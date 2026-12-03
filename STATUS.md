@@ -1,5 +1,18 @@
 # Status
 
+## 2026-12-03: owner decision, scope narrowed to the local core
+
+- **Decision (owner).** No distribution or management work for now: no catalogue, store browsing, signing, manager
+  or launcher tab. The focus is plugins installed from local `.craftplugin` files that run properly and optimally,
+  with capabilities allowed. Get a simple, small, powerful core right first, shared by every app, then release in
+  phases. The next software-factory run will be planned from the owner's instructions.
+- **What changes in [goals.md](docs/goals.md).** Steps 0 (re-sign) and 6 (store publication) are out of scope until
+  the owner reopens them. If the index expires on 2026-12-28, catalogue browse and install fail in every app;
+  installed plugins keep running.
+- **Workspace.** Work now runs in the projectash workspace `~/Projects/artCraft/work/plugin-system`, branch
+  `plugin-system` in every repo; its notes hold the current status, plan and open questions. ADR 0001 (`ws`
+  workspace) is not yet superseded; this folder's `.claude/` hooks and agents do not load there.
+
 ## 2026-12-02: after the run-1129 retrospective
 
 The retrospective (https://claude.ai/artifact/Bsou4wLjg68nNzZZvWqaTi) corrects the run's own account below:
