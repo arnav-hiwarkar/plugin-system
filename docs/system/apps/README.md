@@ -43,7 +43,7 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 |---|---|---|---|
 | [EffectCraft](effectcraft.md) · Local `c365cc90aa69` | L0–L3 | Layer `raster.effect`, `motion.modifier`, `expr.function` | Gate schema 3 before saving. Check install and separate entry approvals, then key and undo the masked float glow (EC006). Break one tile and detect it in the viewer, CLI, still and queue. Revoke during export and check that no file escapes. |
 | [FilmCraft](filmcraft.md) · Local `05825bc05f5a` | L0–L3 | Clip and adjustment `raster.effect`, `raster.transition`, `audio.effect` | After EffectCraft §9 steps 1–4, match both package and module digests with fresh app grants. Gate schema 23 and folder layout 3. Check FC064 on two placements across reverse seek, undo, reopen, proxy and export. Refuse a transition missing a required frame. |
-| [AniCraft](anicraft.md) · Local `3466648aa806` | L0–L3 proposed | Sampled `expr.function`, `command`, `io.exporter` | Gate version 7. Apply an ease (AC075), remove its package and compare every inbetween. Verify an edit to one exposure leaves its sibling unchanged. Prove command, frame-action, export and ease replacements before removing the loader. |
+| [AniCraft](anicraft.md) · Local `3466648aa806` | L0–L3 | Sampled `expr.function`, `command`, `io.exporter` | Gate version 7. Apply an ease (AC075), remove its package and compare every inbetween. Verify an edit to one exposure leaves its sibling unchanged. Prove command, frame-action, export and ease replacements before removing the loader. |
 
 ### Images, paths and materials
 
@@ -95,7 +95,7 @@ Test a missed helper block, a trap and a stop separately. Measure stream misses 
 The [needs studies](../needs/README.md) examined 332 product rows. A row can describe one workflow, a product
 family or part of a product. The [independent checks](../needs/GAPS.md) assessed the earlier design and found
 46 buildable, 197 with a stated loss and 89 blocked. The app plans reassess those rows against revision 2.
-They record **322 verdicts**. AniCraft still needs its ten reassessments.
+They now record **332 verdicts** including [AniCraft's ten studies](anicraft.md#product-workflows).
 
 - **Buildable** means the plan names contracts for the studied workflow.
 - **Loss** means the chapter identifies a missing part of that workflow.
@@ -109,14 +109,14 @@ no revision 2 verdict. IDs are local to each study.
 |---|---|---:|---:|---:|---:|
 | [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 12 | 16 | 0 |
 | [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 6 | 17 | 5 |
-| [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 14 | 14 | 2 |
+| [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 10 | 18 | 2 |
 | [PhotoCraft](../needs/checks/photo.md) | 3.1–3.28 | 28 | 14 | 12 | 2 |
 | [LightCraft](../needs/checks/light.md) | 1–28 | 28 | 12 | 11 | 5 |
 | [VectorCraft](../needs/checks/vector-fig.md) | T01–T18 | 18 | 7 | 8 | 3 |
 | [FigCraft](../needs/checks/vector-fig.md) | T19–T35 | 17 | 5 | 6 | 6 |
 | [MaterialCraft](../needs/checks/material-texture-ani.md) | M1–M10 | 10 | 4 | 4 | 2 |
 | [TextureCraft](../needs/checks/material-texture-ani.md) | T1–T10 | 10 | 5 | 3 | 2 |
-| [AniCraft](../needs/checks/material-texture-ani.md) | A1–A10 pending | 0 | — | — | — |
+| [AniCraft](../needs/checks/material-texture-ani.md) | A1–A10 | 10 | 5 | 5 | 0 |
 | [SoundCraft and LoopCraft](../needs/checks/audio-contract.md) | 01–30 shared | 30 | 8 | 17 | 5 |
 | [DesignCraft](../needs/checks/design-deck-pdf.md) | D1–D12 | 12 | 0 | 11 | 1 |
 | [DeckCraft](../needs/checks/design-deck-pdf.md) | K1–K9 | 9 | 1 | 3 | 5 |
@@ -129,7 +129,7 @@ no revision 2 verdict. IDs are local to each study.
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct revision 2 rows** | | **322** | **102** | **167** | **53** |
+| **Distinct revision 2 rows** | | **332** | **103** | **176** | **53** |
 
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
@@ -146,9 +146,9 @@ Do not extrapolate a suite success rate from those inventories.
 
 ## Where the design still needs work
 
-- **AniCraft** has a kind table and examples. Add extension offers, map the new host responsibilities to source,
-  apply D19 to player replies and review A1–A10. The earlier check found 5 buildable and 5 with loss. Keep that
-  result separate. Include the recommended inventory changes and order the adapter work by its closing proofs.
+- The [video checks](../needs/checks/video-contract.md) give discriminating fixtures for the three
+  hosts. Verify the same graph in both editors, audio-edge transitions in FilmCraft and the missing
+  legacy Test Movie actions in AniCraft before claiming those replacements.
 - **Craft Anything** needs an independent set of product rows. The note workflows belong to NoteCraft.
 - The [geometry review](../needs/checks/geometry-contract.md) applies D111–113 and D124–126 to 68 rows.
   VectorCraft T03 and T04 retain losses. SolidCraft S08 and S09 gain partial routes for scoped sensitivity

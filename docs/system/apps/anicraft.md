@@ -181,6 +181,8 @@ detach just to set a graphic's playback mode on its parent.
 
 | Operation | Inputs and result | Refusal or invariant |
 |---|---|---|
+| `library.copy` edit | Read-only source snapshot, definition roots, one destination, collision choices by id → reference map | Copy each reachable definition once. Reject cycles, unknown linkage or a changed destination |
+| `layer.set_properties` edit | Layer ids, expected types and explicit guide, outline or color values → changed layers | Validate every guided link and lock before applying the subset of `E/cmds_layer.rs:53–57` |
 | `library.symbol_frames` query | Definition and cursor → frame numbers, labels and thumbnail references | Reject a stale definition. Labels can repeat. Avoid first-match selection (`E/cmds_symbol_frames.rs:41–85`) |
 | `element.set_loop` edit | Target, parent frame, mode, child frame and whole-key or split-at-frame policy → affected exposure ids | Range-check before `E/cmds_draw.rs:802–833`. Only the UI uses one-based numbers |
 | `timeline.move_spans` edit | Owner, ordered exposure ids, expected spans and signed deltas → final spans | Check all collisions before the inclusive, overwriting helper at `E/cmds_timeline.rs:625–705`. Keep unrelated holds intact |
@@ -188,6 +190,14 @@ detach just to set a graphic's playback mode on its parent.
 | `bone.pose` edit | Rig occurrence, local frame, joint ids and angles → checked native pose | Resolve controller edges by id, solve limits together and reject a changed joint. Never key a spring's evaluated lag as its authored pose |
 | `camera.set`, `layer.set_depth`, `layer.set_attached` edits | Scene camera and frame with transform, or scene layer with depth in pixels, explicit key flag and frame, or explicit attachment bool → affected key and layer ids | Show the actual holding key and any implicit frame-zero key. Refuse unintended flattening, locked, camera, folder or guide targets for depth and attachment |
 | `actions.set` edit | Exact key start or button trigger, typed action list and stable target links → saved binding | A covering hold alone cannot fire (`E/cmds_actions.rs:56–78`). Require a distinct reviewed split for an interior frame |
+
+For A5, `D/library.rs:411–424` duplicates a single item. Build the dependency graph on the
+authorized snapshot first. Include bitmaps, sounds, controller targets and masks. Resolve each conflict
+by keeping both with a fresh name and id, or explicitly replacing a compatible destination definition
+after showing all its users. Preserve the destination id on replacement. Validate the complete namespace,
+linkage, parent graph and remapped edges before one destination transaction. Check that two branches
+still share one copied child, a copied slider moves only the copied arm and undo restores the previous
+destination users. Never write back to the source.
 
 For AC088 select graphic A in a plain [3,11) hold and set SingleFrame at frame 6 through a
 private picker draft. Split the whole key into [3,6) and [6,11). Keep the prefix id, give the
@@ -472,6 +482,7 @@ Classify the equivalent authoring result in AniCraft. No foreign runtime or bina
 R = `document.read`, E = `document.edit`, M = `media.read`, F = `files`, U = `ui.replace`.
 Limit reads to selection unless the operation needs the library graph or a full timeline.
 Session means control work. A dash means no document API. Each entry receives only its own grants.
+A supplied export stream and sink need no additional file grant. Request M only for further media reads.
 
 | ID and workflow | Kinds | Compute by part | Document | Grants | Earliest level or limit |
 |---|---|---|---|---|---|
@@ -499,42 +510,64 @@ Session means control work. A dash means no document API. Each entry receives on
 | AC051 FrameEDIT | command | session child clock resolution | timeline | R | L2 |
 | AC056 Trace Sequence | job, command | kernel contour fit, session vector keys | vector, timeline | R M E | L2 |
 | AC060 Frame Extender | command | session duration edits | timeline | R E | L2 |
-| AC062 Frame Jumper | command, ui.panel | session player ranges | app commands | R | L2 |
+| AC062 Frame Jumper | command, ui.panel | session editor navigation | app commands | R | Partial · no Test Movie transport |
 | AC065 Convert to Ns | command | host pose sampling, session cadence | timeline | R E | L2 |
 | AC066 SmartMouth | job, command | offline inference, mapped pose keys | audio, motion | R M E | Partial · no qualified alignment |
 | AC073 Sync Symbols to Timeline | command | session loop offsets | timeline | R E | L2 |
-| AC075 EaseCaddy | expr.function, ui.panel, command | kernel samples, session reuse | motion | R E | L2 |
+| AC075 EaseCaddy | ui.panel, command, optional expr.function | sampled curves, session reuse | motion | R E | L2 |
 | AC076 MotionSketch | tool.pointer, command | kernel fit, session path | vector, motion | R E | L2 |
 | AC080 FrameSync | ui.lane, command | host audio, session label mapping | audio, timeline | R M E | L2 |
-| AC087 Unim / Canim | io.exporter | kernel atlas, session attachment metadata | motion, image | R M F | L2 |
+| AC087 Unim / Canim | io.exporter | kernel sheet, proposed part metadata | motion, image | R | Partial · reconstruction |
 | AC088 Keyframe Caddy Pro | ui.panel, command | host thumbnails, session exposure edit | timeline | R E | L2 standalone, L3 with U for replacement |
-| AC089 Snap.svg Animator | io.exporter | session paths, transforms and assets | vector, timeline | R M F | L2 |
-| AC091 Swiffy-style HTML banner | io.exporter, doc.checker | session action validation and HTML | timeline | R F | Partial · unsupported scripts |
-| AC092 DragonBones DesignPanel | ui.panel, io.exporter | kernel weights and atlas, session skeleton | motion, vector | R M F | L2 |
+| AC089 Snap.svg Animator | io.exporter | session paths, transforms and assets | vector, timeline | R | Partial · evaluated scene |
+| AC091 Swiffy-style HTML banner | io.exporter, doc.checker | session action validation and HTML | timeline | R | Partial · unsupported scripts |
+| AC092 DragonBones DesignPanel | ui.panel, io.exporter | kernel sheet, proposed skeleton | motion, vector | R | Partial · weights and hierarchy |
 | AC093 Ruffle | io.preview | foreign movie execution unavailable | — | F | Blocked · no SWF player |
 | AC096 Actions wizard | ui.panel, command | session typed action creation | app commands | R E | L2 |
-| AC098 HTML5 Canvas publish | io.exporter, asset.preset | session portable scene and action bundle | timeline, vector | R M F | L2 |
-| AC099 Generate Sprite Sheet | io.exporter | host raster, kernel packing, session pivots | timeline | R M F | L2 |
+| AC098 HTML5 Canvas publish | io.exporter, asset.preset | session portable scene and action bundle | timeline, vector | R | Partial · typed subset |
+| AC099 Generate Sprite Sheet | io.exporter | host raster, kernel packing, session pivots | timeline | R | L2 |
+| AC100 SVG Sequence | io.exporter | native writer, proposed vector stream | vector, timeline | R | Partial · editable paths |
 
 
 ### All 100 cases
 
-Count once at the earliest complete level. AC suffixes below identify each decision.
-These estimates include native edits and baked results when those satisfy the workflow.
+Use the [individual checks](../needs/checks/anicraft-workflows.md) for the required output and
+failure case. AC suffixes identify the first target level for adapter work or a known loss.
+A target level does not establish coverage. Check the actual bindings before offering an entry.
 
 | Result | Count | Inventory numbers |
 |---|---:|---|
 | L1 | 1 | 44 |
-| L2 | 95 | 1–19, 21–43, 45–65, 67–90, 92, 94–100 |
+| L2 | 88 | 1–19, 21–43, 45–61, 63–65, 67–86, 88, 94–97, 99 |
 | L3 | 1 | 20 |
-| Partial | 2 | 66, 91 |
+| Partial | 9 | 62, 66, 87, 89–92, 98, 100 |
 | Blocked | 1 | 93 |
 
-Cumulative complete totals are 1, 96 and 97. AC044 is usable as an L0 data template and included by L1.
+AC044 is usable as an L0 data template and included by L1.
 Count AC020 as L3 for persistent live controller objects. AC019 can map existing bindings to ordinary pose keys.
 AC042 can change its own tool settings only. The Plugins window retains activation.
 AC091 exports a supported banner locally but cannot translate arbitrary legacy scripts.
 AC093 requires a legacy SWF runtime. The proposed player executes only the host's supported action model.
+
+### Product workflows
+
+Reassess [the ten studies](../needs/material-texture-ani.md) against the routes above. The
+[earlier check](../needs/checks/material-texture-ani.md) also found five Buildable and five Loss.
+A4 and A6 change places. Add separate inventory cases for library conflicts, camera attachment,
+atlas reconstruction and joined video delivery. Keep automatic alignment distinct from AC066.
+
+| Study | Verdict | Closing proof or remaining loss |
+|---|---|---|
+| A1 Rig | Buildable | Use the §3 remap and `bone.pose` with a private constrained drag. Bake native keys and check the copied arm without its controller package. |
+| A2 Tween Manager | Loss | D133 samples survive. Original editable handles and exact discontinuities need a retained source curve and conflict detection. |
+| A3 Shortcuts | Buildable | Bind layer flags, sampled holds and occurrence navigation separately. Test AC046–047 and AC050–052 with focus inside the second copy. |
+| A4 Automatic lip sync | Loss | Five native shape estimates cannot prove the twelve-viseme task. D123 still needs qualified alignment, label mapping and review of repeated cues. |
+| A5 Library | Buildable | Use `library.copy` with both conflict choices. Reopen the destination with the original closed and verify the shared child and media. |
+| A6 Camera | Buildable | The §3 attachment and depth edits preserve a fixed overlay through later camera changes. Runtime scripting belongs to A9. |
+| A7 Sprite sheet | Buildable | Check trim, pivot, duration, deduplication and empty frames in one staged group. Reconstruct each frame independently. |
+| A8 Game atlas | Loss | A7 supplies frames. Still need part identities, timed transforms, swaps and a separately installed compatible importer. |
+| A9 HTML5 Canvas | Loss | Test the portable action subset against an input trace. No arbitrary authored JavaScript or automatic translation of step handlers. |
+| A10 Video | Loss | Joined streams allow local encode and drain. The guest cannot launch or queue a companion encoder. |
 
 ## 9. First five plugins to prove
 
@@ -550,8 +583,9 @@ mutually exclusive with the candidate. Exercise the Test Movie gate separately b
 3. **Dialogue poses, AC066.** Map a trimmed looping sound to labeled mouth keys using real frame boundaries.
    Cancel during analysis and verify no keys. Repeat with an absent label and require an explicit resolution.
 4. **Rig handle, AC004.** Drag a constrained joint through a moving camera. Verify one undo, escape rollback and stale-tab refusal.
-5. **Game atlas, AC087.** Publish a sprite sheet with stable attachment points, tint, trim and empty-frame metadata.
+5. **Sprite sheet, AC099.** Publish trim, pivots, durations and empty-frame metadata.
    Compare independent stage frames and cancel after texture generation without replacing a prior bundle.
+   Reserve AC087 for a further proof with separate parts, attachment points and tint.
 
 ## 10. Risks and open questions
 

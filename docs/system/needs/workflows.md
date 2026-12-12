@@ -16,6 +16,10 @@ point to 132 distinct group labels. This establishes traceability to the earlier
 the action, evidence and public calls under the current design. A group example can miss the defining
 feature of another member.
 
+Pass 08 adds [individual FilmCraft](checks/filmcraft-workflows.md) and
+[AniCraft](checks/anicraft-workflows.md) checks. Use the [video review](checks/video-contract.md)
+for pins and arithmetic. Each inventory remains distinct from its product grades.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct
