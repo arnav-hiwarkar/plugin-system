@@ -1,0 +1,15 @@
+# Lead decisions
+
+Where two chapters disagree, the spine and this log win. Each row is one decision taken by the lead while the
+chapters were written, with the chapter that raised it. Chapters are brought in line in the review pass; until a row
+says "aligned", the named chapter may still show the older form.
+
+| # | Question | Decision | Why | Raised by | Chapters to align |
+|---|---|---|---|---|---|
+| D1 | How does a host learn what a package contains? | From `plugin.json` only. `craft-ext build` runs the module's descriptor export once on the author's machine, in the engine, with no host call served; `craft-ext pack` writes the result. Hosts, installers and `craft-ext inspect` never run package code to describe it. There is no `describe` phase at run time. | Keeps the author's code plain Rust with no constant-expression limits, keeps the existing kit's registration path, and still means opening, installing or inspecting someone else's package runs nothing. | tooling.md request 1 | tooling.md (the `craft.desc` section), permissions.md section 3 ("needs no execution of guest code" holds for hosts and for inspecting a package, not for the author's own build), migration.md section 4 |
+| D2 | How does an author register entries? | The existing `Plugin` builder and `craft_plugin::export!(plugin)` stay. One method per shape family, type-checked against the kind trait. `#[derive(Params)]` stays. No `#[entry]` attribute in version 1. | It is what the 17 existing plugins use, it is ordinary Rust, and D1 removes the only reason to replace it. Misuse the types cannot catch (duplicate ids, a default out of range) fails `craft-ext check`, which runs on every build. | tooling.md request 2 | tooling.md sections 2, 5, 9, 10 |
+| D3 | Which Wasm features may a module use? | Profile `craft-wasm-1`: `simd128`, bulk memory, sign extension, saturating float-to-int, multi-value, mutable globals. Not relaxed SIMD, threads, shared memory, memory64, exceptions or GC. | Bit-exact CPU output on every machine and one private memory per instance. | tooling.md request 3 | aligned in the spine |
+| D4 | How does a released kind grow? | Additions are optional operations with their own names, listed in offers and in entries; a change every entry must follow is a new kind version. | An old plugin keeps binding to a new app and a new plugin can ask whether an app serves an addition. | tooling.md request 4 | aligned in the spine |
+| D5 | Which `craft-ext` commands exist? | The thirteen of tooling.md section 3. An L1 adapter also supplies the headless runner behind `test --app` and `validate --app`. | One tool, one list. | tooling.md request 5 | aligned in the spine |
+| D6 | Do plugin shaders run in view canvases? | Yes, through the same validator and runner as effect shaders, with a required non-shader fallback drawing. | One shader mechanism; software-rendered and web builds still show something. | ui.md | aligned in ui.md |
+| D7 | What counts as a copy at a runtime boundary? | Defined once in engine.md and used by every chapter's budget tables. | Migration and compute budgets must count the same thing. | migration.md | engine.md |
