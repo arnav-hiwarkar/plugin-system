@@ -1753,7 +1753,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `entity@1` | `element.object` | Display representations per view and scale, explode to native geometry, style tables, ids with a generation; block insertions map grips, snaps and plot lists with no entry call | CC, SO | Walls, doors, ARCTEXT |
 | `baseline@1` | `element.object`, `element.field` | Inline placement in a text line with ascent, descent and baseline | WC, DC, DK, NC | MathType inline |
 | `shared@1` | `element.widget` | Ordered per-author records (D134) | FG, DK, NC for opaque records. FG and DK for public choice | Public polls, learning cards |
-| `show@1` | `element.widget`, `element.object`, `element.chart`, `tool.pointer` | Live behaviour in show or playback mode: `ShowEvent::{Visit, Reveal}`, tool admission for ink (D87). The slot states its audience, public or private (D28) | DK, FG, AC | Quizzes, timers, presenter ink |
+| `show@1` | `element.widget`, `element.object`, `element.chart`, `tool.pointer` | Audience-bound `ShowEvent` state in renders, one notification per admitted widget event and separate pointer admission (D147) | DK, FG where offered | Quizzes, timers, presenter ink |
 
 **Host widgets** for [ui.md](ui.md) section 3.5:
 

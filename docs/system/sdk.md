@@ -2984,7 +2984,10 @@ pub enum PublicChoice {
     Pick(ChoiceId),
 }
 
-pub enum ShowEvent { Visit, Reveal }
+pub enum ShowEvent {
+    Visit { visit: VisitId },
+    Reveal { visit: VisitId, build: RevealId },
+}
 
 pub struct EntityId { pub node: NodeId, pub generation: u32 }
 pub enum EntityState { Live(NodeId), Dangling }
@@ -2999,8 +3002,14 @@ impl Entity {
 |---|---|---|
 | Widget records (D134) | Only `act` and admitted `show` can update `mine`. A changed value commits once for the acting editor. `cx.records::<Self::Record>()` yields live `(AuthorId, &Record)` pairs in canonical key order. Reading the map in an action adds its digest to the commit preconditions. The host omits deleted records. IDs are local pseudonyms | `.widget(id, w)` and `Req<Shared>` for replication |
 | Public tally | Set `type Record = PublicChoice` and register `.widget(id, w).choices(question, options)` with a plain question and a fixed list of `(ChoiceId, PlainText)`. The host supplies `ElementEvent::Choose(ChoiceId)` or `ElementEvent::ClearChoice` on an explicit action. `act` may return only that choice or clear respectively. `show` cannot cast a vote. The host independently validates every record and owns the total, including on inert peers. No arbitrary data type can claim this profile | `Req<Shared>`, offered `public-choice@1` record profile |
-| Show events | `ShowEvent::Visit` when the show reaches the element's slide or page; `ShowEvent::Reveal` when the element is revealed. The slot states its audience, public or private (D28) | `Req<Show>` or `Opt<Show>` (`show@1`) |
+| Show events | `Widget::show` receives each admitted event once. In a widget, chart or object render, `cx.show_event() -> Option<&ShowEvent>` borrows the current state for this element. Outside a show or without a binding it is absent. A pointer tool gets admission to its audience's input stream only | `Req<Show>` or `Opt<Show>` (`show@1`) |
 | Entity ids | An id with a generation. A saved `EntityId` resolves to the live node, or to `Dangling` after the node was deleted or replaced, so a dimension never attaches to the wrong geometry | `Req<Entity>` (`entity@1`) |
+
+The opaque `VisitId` and `RevealId` support equality within one audience and run. Neither
+orders slides nor resolves a node. On revisit allocate a new visit, even for the same slide.
+At reveal the visit is unchanged. Drop a reply after the captured event retires. Repainting
+and reconnecting read current state without repeating `show` or its record write. See
+[DeckCraft](apps/deckcraft.md#show-identity-and-reuse) for private and public delivery.
 
 ### 5.17 Assets: entries without code
 
@@ -4363,7 +4372,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
-| `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
+| `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `VisitId`, `RevealId`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
 | `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |

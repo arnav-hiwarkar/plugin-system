@@ -1328,6 +1328,9 @@ Every slot declares its audience, public for projection or private for the prese
 presenter-private. A private slot supplies only its authorized input. A public slot cannot acquire presenter-only data
 through a handle, binding or replacement. The host keeps guest state, derived caches and UI results that have seen
 presenter-private data out of public execution and publication. The same boundary covers rendering and accessibility.
+A record, fallback, thumbnail or session value produced with private show inputs stays private even
+if attached to a public slide. Generate public renditions from public inputs. Drop queued private
+images and expose a blank public surface during [projection changes](apps/deckcraft.md#show-identity-and-reuse).
 
 No guest telemetry. No automatic upload of plugin activity, diagnostic output, document
 content, package identifiers or guest memory. An explicit diagnostic export uses a trusted

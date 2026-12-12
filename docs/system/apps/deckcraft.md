@@ -4,8 +4,8 @@ Revision 2 · 12 December 2026 · Applies D57–D68, D71, D76–D79, D81, D87–
 
 ## 1. Snapshot
 
-This chapter describes proposed plugin support. **All current-app facts and named source seams are from study, not
-verified.** The historical snapshot is `720c81d951b5e74f4c3d547334a27fc89d952405`. See the
+This chapter describes proposed plugin support. [Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) verifies selected paths.
+Other paths and estimates below are from the study. The historical snapshot is `720c81d951b5e74f4c3d547334a27fc89d952405`. See the
 [study](../../redesign/apps/deckcraft.md), [paired seam study](../../redesign/pair/adapters-office.md#deckcraft)
 and [100-case inventory](../../redesign/apps/deckcraft.tsv). Paths use the earlier study's source anchors.
 
@@ -108,8 +108,8 @@ fill and lock properties, row/series keys, connectors and derived reading order.
 Page bulk projections with `query.project::<T>()` and lease edit handles with `query.page()`. Keep presenter
 notes, comments and hidden content separately scoped. Publish animation nodes with trigger, targets, duration,
 ordered build position and sampled properties. The `motion` bridge maps supported native keys through
-`tx.keys_set`, `tx.keys_shift`, `tx.keys_scale` and `tx.keys_remove`. Use `tx.apply_fragment` to remap the
-targets of a stored animation chain. Reject unsupported triggers or interpolation before changing the deck.
+`tx.keys_set`, `tx.keys_shift`, `tx.keys_scale` and `tx.keys_remove`. Use `tx.apply_fragment` only for a compatible fragment supplied by an admitted source.
+The offer lacks a personal build library. Reject unsupported triggers or interpolation before changing the deck.
 
 Typed transactions cover copying slides and master dependencies, shape reorder/transform/style/text edits,
 connector creation, icon/placeholders, semantic tags, chart-data edits and trigger changes. Resolve ancestor
@@ -202,6 +202,33 @@ checkpoint on cancel. The exporter may check its own staged bytes by range befor
 back a failed file set and restores reviewed overwrites. `Publish::PerItem` allows a long exporter batch to keep
 successful items when declared in `const PUBLISH: Publish`. Each file has a `Receipt`.
 
+### Show identity and reuse
+
+The presenter snapshot at this pin includes notes, the next frame and a slide grid. It uses
+deltas. Build the public frame from admitted slide content, never by clearing fields on that
+snapshot. Use separate instance, texture, accessibility, input and fallback owners. The host
+retains show generation, mount, audience, visit, reveal, visibility generation and grant
+generation through final presentation. Give the entry only the [event identities](../sdk.md#516-elements)
+for its projection. An unrevealed element gets no public call or accessible node. On first
+exposure after a hidden build, deliver its Visit then Reveal in order. A repeated build gets a
+new reveal. Settle a notification before advancing its state or retire the outstanding reply.
+A presenter's private tally cannot update a public record. Public choice requires the editor's
+explicit action. Playback, recording and export cannot vote.
+
+Blank, audience switch, lost display or resync invalidates outstanding composites and captures.
+Clear the target first. Require a complete fresh frame before accepting deltas in the new
+generation. A missing delta can retain a frame only within its acknowledged public baseline.
+A reconnect retains the logical visit when still current, without replaying record changes.
+Compare an out-of-order reveal, blank and return to the same slide across the popup, projector,
+recording, thumbnails and screen reader. No private note, future frame or stale ink may escape.
+
+For slide reuse take the complete referenced set, including group descendants, trigger shapes,
+paragraph occurrences, media, layouts and masters. Allocate a source-to-destination map before
+inserting. Reject a missing trigger even if its numeric ID exists in the destination. Preserve
+build order, timing, repeat and sound or refuse before one edit. A future personal library
+needs typed capture, durable inert storage and reopening of this closure. EffectCraft's
+`app.effectcraft.animation.capture` cannot supply DeckCraft builds.
+
 ## 5. UI integration
 
 Use an editor task pane through `PaneArea` and a fixed slot before promising floats. Extend Selection with
@@ -224,8 +251,8 @@ Add a versioned native extension section with placement owner, digest, params/tr
 Use an owner type plus local ID. Save current labels/marks, chart roles and last-good public values as host-native
 content. Inline records carry exact ascent, descent, baseline and advance with accessible text. Keep active
 grants, note projections, timers and broker leases out. The study reports retained foreign
-chart parts. Native unknown extension survival is unverified. Add a reader gate before typed decode and before
-an older writer can discard data. Test recovery and native bytes alongside regular save. A copy remaps masters,
+chart parts. Native unknown extension survival is unverified. Use the [distinct deck envelope](../persistence.md#additional-document-envelopes)
+before allowing a placement write. Check the header before repair or typed decode. Test recovery and native bytes alongside regular save. A copy remaps masters,
 shape and series identities and strips show state. Persist the `DataLink` descriptor, schema and last-good
 value with the chart or text. The user selects or confirms file access on Refresh. An unattended file refresh
 needs a saved `Location` and a recipe started in this session. The host refreshes sibling links under both
@@ -236,8 +263,8 @@ See [persistence](../persistence.md).
 
 ## 7. Required changes to the app
 
-Grades estimate domain work. The adapter uses `adapter.lines` (2,500 handwritten non-test lines). All existing
-DeckCraft seam names below come from the study. The app checkout is absent from this workspace.
+Grades estimate domain work. The adapter uses `adapter.lines` (2,500 handwritten non-test lines).
+The pin is available for read-only checks in the sibling workspace.
 
 | Shared obligation | Level | DeckCraft owner from study |
 |---|---|---|
@@ -282,14 +309,14 @@ DeckCraft seam names below come from the study. The app checkout is absent from 
 
 The [study](../needs/design-deck-pdf.md) and [independent check](../needs/checks/design-deck-pdf.md#4-verdicts-retested)
 count each checked teardown group once. The [inventory](../../redesign/apps/deckcraft.tsv) is a separate set of
-workflow samples. These verdicts judge the proposed desktop offer and use study-only app seams.
+workflow samples. The [individual checks](../needs/checks/deckcraft-workflows.md) remain proposed tests.
 
-**1 buildable · 3 buildable with a stated loss · 5 blocked.**
+**0 buildable · 4 buildable with a stated loss · 5 blocked.**
 
 | Checked product | Revision 2 verdict | Shared contract and remaining loss |
 |---|---|---|
 | K1 think-cell | With loss | D20 and D88 back keyed chart overrides and `DataLink` refresh. D68 allows offline entitlement. Automatic native text-box layout, edit-anyway reconciliation and enterprise seat management remain outside the offer. |
-| K2 PPT Productivity / BrightSlide | With loss → Buildable | D71 backs typed motion and `tx.apply_fragment` supplies an ordered animation chain with remapped targets. It joins the planned ribbon, saved shortcuts, shape edits and slide reuse for the checked workflow. |
+| K2 PPT Productivity / BrightSlide | With loss → Buildable → With loss | The ribbon, shortcuts and shape edits fit. Applying a supplied fragment does not provide capture, storage and later reuse of a personal animation sequence. See [show identity and reuse](#show-identity-and-reuse). |
 | K3 Templafy | Blocked | Local brand kits can supply reusable assets and checks. D67 keeps the tenant, directory and managed library closed. D68 supplies no seat rollout or forced policy. |
 | K4 Mentimeter / Slido | Blocked | D134 allows one public choice per verified editor. A presenter cannot write audience records. Audience phones and live vote collection still need the refused network or local-service broker (D67). |
 | K5 Noun Project | Blocked | D95 backs a local icon browser. The changing service catalogue and account need network (D67). |
@@ -320,7 +347,7 @@ and staged output path when they qualify. Inspect DeckCraft's actual source owne
    Revoke after warming the cache. Check transition boundaries and sampled build keys. Compare output against
    the pinned fonts and layout.
 3. **Commands, panes and local sources, L2.** Add a ribbon action and bound page with one guarded draft.
-   Remap a saved animation chain across slides. Reject a stale parent lock, restore the pane and place an
+   Remap an admitted build chain with its source slide. Reject an unbound trigger. Reject a stale parent lock, restore the pane and place an
    editable item from a local asset source. Fail a multi-file export and verify rollback. Run a local text
    model under the same review constraints as manual edits.
 4. **Linked waterfall, L3.** Bind a GridCraft range through a host link. Reorder CSV and preserve chart roles

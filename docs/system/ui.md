@@ -1051,12 +1051,14 @@ shared or recorded screen. The offer marks each slot; a slot that marks neither 
   into a public surface.
 - A public slot gets only a public projection: the content as the audience sees it, nothing from the presenter's
   side. A plugin that shows in both (a poll with a presenter tally and an audience view) has two mounts in two slots,
-  one per audience, with separate projections; they share data only through the document.
+  one per audience. Only reviewed public document content can cross into the public mount.
 - On a public surface the host draws no plugin toast, HUD, developer overlay or Busy marker.
 
 **Shows (`show@1`).** During a show or playback the host delivers `ShowEvent::Visit` (a slide, page or frame becomes
-current) and `ShowEvent::Reveal` (a build step reveals an element) to the entries that list `show@1`: elements and
-admitted tools. They are notifications with no reply. A widget shows its saved fallback to anyone and runs only where
+current) and `ShowEvent::Reveal` (a build step reveals an element) to admitted widgets.
+The host binds each to the [current visit and audience](apps/deckcraft.md#show-identity-and-reuse).
+Objects and charts can render the state. A tool receives only admitted gestures. No event
+authorizes navigation. A widget shows its public fallback to its admitted audience and runs only where
 its package is on; its state is per-author records merged by author (D87, [persistence.md](persistence.md) section
 13). Show pending and rejected edits separately. On a stale rendition label the picture and
 accessible summary together and withhold its controls. The host's public tally remains readable
