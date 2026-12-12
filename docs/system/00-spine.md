@@ -282,10 +282,11 @@ Plugins that read or change a document use three levels. All three go through th
    **transaction**: staged, validated by the app, committed as one undo step or dropped.
 2. **Families.** Typed, portable wrappers over the common model for a domain: `motion` (layers, keyframes), `timeline`
    (tracks, clips), `image` (layers, masks, selection, channels), `vector` (paths), `text` (stories, ranges,
-   anchors), `table` (cells, ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and patterns), `graph` (nodes, ports),
-   `scene` (cameras, lights, meshes), `page` (spreads, frames), `cad` (entities, constraints), `catalog` (library
-   items, versions, collections, keywords, ratings). A plugin written against a family runs in every app that
-   offers it. A read that may not have data yet answers ready, empty, missing or pending, never a silent blank.
+   anchors), `table` (cells, ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and
+   patterns), `graph` (nodes, ports), `scene` (cameras, lights, meshes), `page` (spreads, frames), `cad` (entities,
+   constraints), `catalog` (library items, versions, collections, keywords, ratings). A plugin written against a
+   family runs in every app that offers it. A read that may not have data yet answers ready, empty, missing or
+   pending, never a silent blank.
 3. **App commands.** Every app command the app chooses to expose is callable by its id with typed arguments. Bindings
    are generated from the app's command registry. This gives plugins the app's full power without the kit modelling
    it, at the price of being app specific.
