@@ -390,8 +390,9 @@ Guest mark edits are unavailable. A transfer link cannot refresh it (D88, check 
 All sinks go through one dependency check and target-specific mapping. A placement that cannot run follows
 [persistence.md §4](../persistence.md#4-fallbacks-by-kind): a saved rendition is used only when it matches the request,
 with a warning and a receipt that names the substitution; otherwise the export blocks with the entry's name. An effect
-the user hid is an authored bypass. An export is one publication (D76): one file or a new folder lands atomically, a
-set into an existing folder all or none, and `Publish::PerItem` exporters get a `Receipt` per file.
+the user hid is an authored bypass. An export is one publication (D76). Require
+[guarded recovery](../permissions.md#output) in an existing folder. Only declared `Publish::PerItem`
+batches retain independent successes. Both modes return a `Receipt` per file.
 
 | Sink | Seam | Boundary and required check |
 |---|---|---|

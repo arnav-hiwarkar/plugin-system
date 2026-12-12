@@ -351,9 +351,9 @@ that names the substitution; otherwise the export blocks with the entry's name. 
 bypass and does not block. On screen a missing effect passes geometry through with a badge
 (`effects/src/lib.rs:24-26`).
 
-An export is one publication (D76): a single file or a new folder lands atomically, a set of files into an existing
-folder lands all or none, and an exporter declaring `Publish::PerItem` (Export for Screens over many artboards) gets a
-`Receipt` per file instead. Atomic group publication is not promised beyond this (check X8).
+An export is one publication (D76). Require [guarded recovery](../permissions.md#output) for sets in an
+existing folder. Export for Screens can declare `Publish::PerItem` for independent artboards. Keep each
+artboard's files together and return a `Receipt` per file in either mode (check X8).
 
 ## 5. UI integration
 
@@ -420,7 +420,7 @@ art keeps its children. Nothing from the old system runs. Top-level unknown keys
 | V10 | `tool.pointer` with hover, ticks, part hits and app-state topics; `geometry.snap` per view region and revision | `crates/tools/src/{lib,input,context}.rs`, `crates/doc/src/hit.rs`, `guides/snap.rs`, `canvas/tool_adapter.rs` | L | Precision tools | Rotated view: anchors land in document space; hover between clicks draws a rubber band with no transaction; pointer motion over a cached region makes no provider call; cancel restores |
 | V11 | Panels, inspectors, bound pages, host preview, passive overlays, handles, status through the kit; Libraries sources; remove the legacy panel renderer | `panel_docking.rs`, `panels/{appearance,properties,libraries}.rs`, `canvas/plugin_overlays.rs`, `dialogs.rs` | L | All View kinds | Mixed selection keeps rows; a designer page's OK commits one undo step; handles follow zoom and rotation |
 | V12 | Hooks and Jobs on the kit (units, checkpoints, Resume); reject required `reactor@1` before activation, preflight `doc.checker` and `hook.check` | `plugin_events.rs` (replaced), `cmd/preflight.rs`, `panels/preflight.rs`, `cmd/fileio/action_batch.rs` | M | Observers, preflight, batches | A save veto blocks save from menu, shortcut, CLI and autosave; a paused batch resumes at its cursor |
-| V13 | Importer and exporter registry through the kit with staged writes, one publication, receipts and warnings | `cmd/fileio/{importer,export,encode,screens,svg}.rs` | L | File formats | Cancel of an all-or-none export into an existing folder leaves it as it was; an import with one undeclared object is refused whole |
+| V13 | Importer and exporter registry through the kit with staged writes, one publication, receipts and warnings | `cmd/fileio/{importer,export,encode,screens,svg}.rs` | L | File formats | Cancel before publication leaves the folder unchanged. Refuse an import with one undeclared object in full |
 | V14 | `element.object`, `element.field`, `element.chart` with stored-art fallback; chart file links refresh on Refresh (D88) | `crates/doc/src/node/{extras,attributes}.rs`, `cmd/graph.rs`, renderer, exporters | L | Plugin objects | Missing provider draws stored art; export uses it only by the rendition rule |
 | V15 | Format version 4, placement records and blobs, legacy records read as missing | `crates/doc/src/{limits,appearance/layers,generated,plugin_data}.rs`, `crates/format` | M | Persistence | v3 file with `plugin.<id>` rows opens, saves, and keeps the rows; v4 file is refused by an old build |
 | V16 | **Remove the legacy plugin system**: `crates/plugins` (Wasm ABI 1 on `wasmi`, `runtime: "js"` filters, loader, registry, safe mode), `cmd/plugin.rs`, `cmd/plugin_call.rs`, `plugin_events.rs`, `ui-egui` `plugin_panel.rs`, `plugin_overlays.rs`, `plugin_runs.rs`, `apps/vectorcraft-plugin-worker`, `apps/vectorcraft-web/src/plugin_workers.rs`, the `vectorcraft_plugins` calls in `crates/effects/src/params.rs:41,129,151,334,384,395`, and `docs/plugins.md` | listed | XL removal (about 24,000 lines) | One plugin system | No crate depends on `vectorcraft-plugins`; legacy fixtures open as missing |
@@ -584,7 +584,7 @@ machinery, Job units, the conformance suite, and the `lumen-glow` package as its
 | 4 | V6, V14: barcode generator (VC057) | Parameters regenerate; stored art is the fallback; export blocks or substitutes by the rendition rule |
 | 5 | V10: tangent arc tool (VC011) with a snap provider, and a pen with hover (T07) | No provider call while the pointer moves over a cached region; hover draws a preview with no transaction; one undo step per gesture |
 | 6 | V8, V12: packaging preflight with white underprint (VC062, VC065) | Apply All over 3,000 objects is one undo step; a save veto holds across every save entry point |
-| 7 | V13: batch layer exporter (T16) | Isolated renders at 1× and 2×; cancelling `Publish::PerItem` retains earlier published files and receipts. Repeat with `AllOrNone` and preserve the original folder |
+| 7 | V13: batch layer exporter (T16) | Render at 1× and 2×. Cancel `Publish::PerItem` and retain completed artboards with both receipts. Fail the last move under `AllOrNone`. Restore owned targets and preserve any external replacement |
 | 8 | V16, V17: remove the legacy system after the ports | No crate depends on `vectorcraft-plugins`; each ported example matches its old output on its fixture |
 
 ## 10. Risks and open questions

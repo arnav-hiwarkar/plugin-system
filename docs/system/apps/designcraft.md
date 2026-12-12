@@ -308,8 +308,8 @@ An `io.exporter` can read its own staged bytes by range for checks (D103). Retur
 plan does not expose the native writer's PDF. Validate that result in the host. A filter on `chain@1` takes the
 preceding exporter's staged output and declares its format and metadata policy. A `hook.check` supplies the
 delivery decision from its own admitted facts. Default `Publish::AllOrNone` stages on the destination volume.
-A file or new folder moves into place atomically. An existing folder's failed set rolls back placed files and
-restores reviewed overwrites. An exporter with `const PUBLISH: Publish = Publish::PerItem` keeps successful
+A file or new folder moves into place atomically. Require [guarded recovery](../permissions.md#output)
+in existing folders. An exporter with `const PUBLISH: Publish = Publish::PerItem` keeps successful
 items in a long batch. `Publication` returns a `Receipt` per file. Document commit and delivery stay separate.
 The host reviews the file count and estimated bytes under `output.review` and checks `disk.reserve`.
 

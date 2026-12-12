@@ -175,8 +175,8 @@ See [compute](../compute.md).
 | Host send and driver path | Refuse guest device requests before enumeration. Expect zero driver, queue and dry-run calls. |
 
 Each export is one `Publication`. Stage on the destination volume. Commit any separate design edit first.
-Keep paired files under `Publish::AllOrNone`. A single file or new folder lands atomically. In an existing
-folder a failed move removes the new members and restores reviewed overwrites. Only independent batches may
+Keep paired files under `Publish::AllOrNone`. Require [guarded recovery](../permissions.md#output)
+for both members. Block a pair with an uncertain outcome. Only independent batches may
 declare `Publish::PerItem`. Keep a `Receipt` per file. Publication failure leaves the design edit in history.
 
 ## 5. UI integration

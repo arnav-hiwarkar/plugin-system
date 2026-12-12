@@ -320,8 +320,8 @@ For layer assignment, apply a native preset to the command draft. Discard the ch
    [scene snapshot](../document-api.md#79-scene) with instance transforms, mesh tolerance, camera, lights,
    material bindings and texture digests. Pick extra textures explicitly. A digest carries no file access.
 9. For one sheet set use one `Publication` with `Publish::AllOrNone`. Stage on the destination volume.
-   A single file or new directory lands atomically. For an existing directory roll back failed moves and
-   restore reviewed overwrites. Only an exporter declaring `Publish::PerItem` keeps independent successes.
+   Require [guarded recovery](../permissions.md#output) for existing directories. Preserve any sheet
+   another writer replaced. Only an exporter declaring `Publish::PerItem` keeps independent successes.
 10. Review count, estimated bytes and destinations. Recheck dependencies and authority before publication.
     Keep a `Receipt` per file, separate from sheet review and the document commit. Undo affects only the
     document. Keep printer selection and spooling in native UI. No guest reaches a plotter.

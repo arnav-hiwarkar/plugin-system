@@ -198,8 +198,8 @@ implementation pin. Browser worker, font, file and popup proofs belong to later 
 Jobs commit checked units under one run undo group. Save the cursor with `cx.checkpoint(&cursor)` and reacquire
 handles on explicit Resume through `cx.cursor::<T>()`. The host can offer `JobEnd::Partial(result)` at the last
 checkpoint on cancel. The exporter may check its own staged bytes by range before publication.
-`Publication` stages output files on the destination volume. `Publish::AllOrNone` rolls
-back a failed file set and restores reviewed overwrites. `Publish::PerItem` allows a long exporter batch to keep
+`Publication` stages output files on the destination volume. Require [guarded recovery](../permissions.md#output)
+for `Publish::AllOrNone` in an existing folder. `Publish::PerItem` allows a long exporter batch to keep
 successful items when declared in `const PUBLISH: Publish`. Each file has a `Receipt`.
 
 ### Show identity and reuse

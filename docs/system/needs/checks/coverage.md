@@ -180,6 +180,12 @@ attached to their original groups until each has its own check.
   LP039 directly tagged. Neither a qualified model nor staged files supply
   [joint track adoption](audio-contract.md#missing-operations). Lock the last destination
   and require zero changes to the original mix.
+- MaterialCraft M9, TextureCraft T9 and StencilCraft T06 keep credit on a qualified file
+  destination. [D161 and D169](../../permissions.md#output) require independent evidence
+  of each file's outcome, even for a set. Fail the last move, then repeat with a third-party
+  replacement and with a flush error after a switch. Restore only under the identity guard.
+  Block uncertain targets before retry. A map and its sidecar cannot succeed independently
+  just because the batch allows independent items.
 - The [141 requirements](../../research/api-scope.md#checks-run) still give 74 covered,
   59 with loss, one after core, six unsupported and one outside the list. A requirement
   can serve several products. The [source comparison](../../apps/provenance.md#pass-20-source-comparison)

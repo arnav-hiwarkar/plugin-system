@@ -366,8 +366,8 @@ live inference call. The audio family can place an existing asset with `region`.
 new sample planes and a grouped track-and-clip creation operation. Keep that limitation visible in section 9.
 
 One output review covers count, estimated bytes and exact overwrites. Check free space throughout staging on
-the destination volume. Move one file or a new folder atomically. In an existing folder use `Publish::AllOrNone`,
-remove newly placed files on failure and restore reviewed backups. Recover interrupted moves before reuse.
+the destination volume. Keep the stem set together under `Publish::AllOrNone`. In an existing folder
+require [guarded recovery](../permissions.md#output) and reconcile interrupted moves before reuse.
 A `Receipt` records each file. Only independent items in a declared `Publish::PerItem` batch may stand separately.
 Keep document commit before publication and report the two outcomes separately. For a browser copy review one checked archive separately. No file receipt from download initiation.
 

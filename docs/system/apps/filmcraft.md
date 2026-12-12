@@ -549,7 +549,8 @@ A cancelled partial canvas (`R/lib.rs:239–243`) or zero-sized failed allocatio
   ids, clocks and timestamps from import are preserved. Output files have no size cap (`output.file`). The host
   keeps `disk.reserve` free. An exporter may read back its own staged output by range (D103).
 - **Publication (D76).** Stage every file on the destination volume, then publish as one `Publication`.
-  `Publish::AllOrNone` is the default. An exporter that declares `Publish::PerItem` gets one outcome per file.
+  Default to `Publish::AllOrNone` with [guarded recovery](../permissions.md#output). A declared
+  `Publish::PerItem` batch may keep finished items. Each item includes its sidecars.
   Each file gets a `Receipt`. The host's "show in folder" button sits on the receipt and nowhere else (D99).
 - **Saved locations (D64).** A watched folder, a LUT folder or a delivery root is a saved `Location`
   (`cx.location(name)`) that survives closing the project. `FolderRef::list(page)` pages it within `folder.page`

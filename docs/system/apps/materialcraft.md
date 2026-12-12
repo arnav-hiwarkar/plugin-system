@@ -374,8 +374,8 @@ file export range at `E/file_cmds.rs:41`.
 For variants freeze the graph once, bind each parameter vector independently and group maps per variant.
 An `io.exporter` writes into one broker `Publication` for the entire texture set and sidecars (D76).
 Stage on the destination volume. Review file count, estimated bytes and overwrites. Check free space through commit.
-Move a new folder or archive atomically. In an existing folder `Publish::AllOrNone` rolls back placed files and
-restores reviewed backups on failure. Recover an interrupted move before reuse. Only an explicitly declared
+Move a new folder or archive atomically. Require [guarded recovery](../permissions.md#output)
+for `Publish::AllOrNone` in an existing folder. Reconcile interrupted moves before reuse. Only an explicitly declared
 `Publish::PerItem` batch can keep independent finished items. Each set stays intact. Issue a `Receipt` per file.
 A separate document edit commits before publication. A file failure leaves it undoable.
 For `.mcmat` v3 allow representable native graphs only. Offer explicit baking into bitmap inputs when necessary.
@@ -576,5 +576,6 @@ against the corresponding native cook in each package.
 4. **Graph edits and analysis.** At L2 cancel a bound layout page, then fail a final wire. Neither changes history.
    Resume a photo Job with fresh handles. Reject a changed source and undo a successful run once.
 5. **Delivery.** Publish a mip chain and linked material. Fail the last move over an existing folder and verify
-   restored bytes. Retry, decode every lane in TextureCraft and compare receipts. At L3 remove a panel replacement
+   restored bytes. Repeat with a flush failure after replacement. Reconcile by identity before retry.
+   Decode every lane in TextureCraft and compare receipts. At L3 remove a panel replacement
    and reopen an orphan annotation with its fallback.

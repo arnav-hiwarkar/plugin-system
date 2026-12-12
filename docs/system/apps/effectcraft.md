@@ -629,11 +629,11 @@ Preserve original input until the entire plan and its completion checks succeed.
 
 Before the first output file validate all active dependencies and sink capabilities.
 Stage the full output set including sidecars and sequences on the destination volume. Recheck every result and
-authorization, then publish as one `Publication` (D76). `Publish::AllOrNone` is the default: a failed set in an
-existing folder rolls back and reviewed overwrites are restored. An exporter that declares `Publish::PerItem` gets
-one outcome per file. Return a `Receipt` per file, including skipped and restored files. The host's "show in
-folder" button sits on the receipt (D99).
-On cancellation, revoke, missing frame or encoder error, discard staged output and preserve prior destinations.
+authorization, then publish as one `Publication` (D76). Default to `Publish::AllOrNone` with
+[guarded recovery](../permissions.md#output). Only a declared `Publish::PerItem` batch may keep independent
+finished items. Keep each item's sidecars together. Return a `Receipt` per file, including skipped, restored
+and uncertain outcomes. The host's "show in folder" button sits on the receipt (D99).
+On cancellation, revoke, missing frame or encoder error, discard unpublished stages. Reconcile uncertain moves before retry.
 Do not certify a rendered frame merely because an image exists. Output files have no size cap (`output.file`).
 The host keeps `disk.reserve` free.
 

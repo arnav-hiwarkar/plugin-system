@@ -309,8 +309,8 @@ offer to keep the last checkpoint or undo the group. Label an incomplete solve. 
 | Batch, CLI, control and conversion | Same preflight for every configuration, child and sidecar, including `E/plugin/export.rs` replacement |
 
 Use one `Publication` per export. Stage on the destination volume. Commit any document change first.
-A single file or new folder lands atomically. For an existing folder, `Publish::AllOrNone` restores backups
-and removes placed files on failure. Only an explicit `Publish::PerItem` exporter retains partial success.
+Offer `Publish::AllOrNone` in an existing folder only with [guarded recovery](../permissions.md#output).
+Block uncertain targets. Only an explicit `Publish::PerItem` exporter retains independent successes.
 Keep a `Receipt` per file and reconcile it before retry. Undo affects the design alone.
 Validate normalized filenames, reserved targets, missing dependencies and permissions before publishing.
 A preview tessellation cannot satisfy an exact file request.

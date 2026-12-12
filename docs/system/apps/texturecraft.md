@@ -448,8 +448,8 @@ Extend `F/export/mod.rs:376,1114` and `F/export/staged_export.rs:12`.
 Resolve Unicode and case collisions, include sidecars and reject unauthorized destinations.
 All chosen sets, tiles, mips and sidecars form one `Publication` with `Publish::AllOrNone` (D76). Review count,
 bytes and exact overwrites. Check free space including backups. Stage on the destination volume. Move a new
-folder or archive atomically. In an existing folder, journal moves, remove files placed on failure and restore
-reviewed backups. Finish interrupted recovery before reuse. Issue a `Receipt` per file. Only a separate long
+folder or archive atomically. For an existing folder require [guarded recovery](../permissions.md#output).
+Preserve externally replaced maps and block disputed targets. Issue a `Receipt` per file. Only a separate long
 batch declaring `Publish::PerItem` can keep finished items, each a complete set. Document edits commit first
 and remain undoable independently of file outcomes.
 Never claim success from the first emitted file. A changed plan needs a new review.
@@ -651,6 +651,8 @@ preview and final digests against native equivalents.
    an invalid normal and require every affected sink to reject it. Remove the shader and compare committed maps.
 4. **Bake and tools.** At L2 pin the cage and mesh. Change a source mid-run and refuse adoption. Resume a valid
    checkpoint and undo once. Exercise the particle tool against two islands and disclose its replay loss.
-5. **Delivery and recovery.** Export 21 sets of five maps each. Force failure on the last move and verify rollback.
-   Retry, decode every packed lane, compare the browser archive and check that only qualified publications have receipts. At L3 disable a replacement
+5. **Delivery and recovery.** Export 21 sets of five maps each. Fail the last move and verify rollback.
+   Repeat with an externally replaced map. Keep the replacement and block retry until reconciled.
+   Decode every packed lane after a successful retry. Compare the browser archive without issuing a
+   publication receipt for a download request. At L3 disable a replacement
    during a drag and verify native focus and the saved guide fallback.
