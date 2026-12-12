@@ -1,6 +1,6 @@
 # SoundCraft plugin design from Logic Pro and Pro Tools workflows
 
-The [inventory](soundcraft.tsv) covers 100 Logic Pro ecosystem workflows, SC001–SC100. A separate Pro Tools comparison below checks the host SoundCraft itself targets. This is a design study. No cross-format compatibility, app proof or performance result is claimed.
+The [inventory](soundcraft.tsv) covers 100 Logic Pro ecosystem workflows, SC001–SC100. The [Pro Tools supplement](soundcraft-protools.md) covers [100 more cases](soundcraft-protools.tsv), PT001–PT100, in SoundCraft’s own target ecosystem. This is a design study. No cross-format compatibility, app proof or performance result is claimed.
 
 ## 1. Scope and method
 
@@ -50,7 +50,7 @@ The [inventory](soundcraft.tsv) covers 100 Logic Pro ecosystem workflows, SC001�
 
 ### Pro Tools adds different acceptance criteria
 
-SoundCraft's [parity study](https://github.com/storytold/soundcraft/blob/6d26c3317e52ffeee9b5b4bf55086c2207a1b4f5/docs/plugin-parity.md) names Pro Tools Ultimate as the target. These comparisons extend the Logic inventory without counting a second product list.
+SoundCraft's [parity study](https://github.com/storytold/soundcraft/blob/6d26c3317e52ffeee9b5b4bf55086c2207a1b4f5/docs/plugin-parity.md) names Pro Tools Ultimate as the target. These comparisons establish additional acceptance criteria. The supplement counts separately and can overlap with Logic products.
 
 | Workflow and evidence | What the shared contract must express | SoundCraft proof |
 |---|---|---|
