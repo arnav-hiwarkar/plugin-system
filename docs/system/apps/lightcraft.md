@@ -121,7 +121,7 @@ matching content (X-058).
 | `extent@1` | `raster.effect` in the export post-processing slot only: a new output grid (D12) | L1 | Same |
 | `interact@1` | `raster.effect` at the three develop points, on the loupe: control points, film-base picks, radial handles (D42, X-103) | L1 | Same |
 | `gpu-compute@1` | `raster.effect` at the develop points and mask components | L1 | Not offered |
-| `inference@1` | Develop stages and mask components (`plan.infer`), and `command`, `job` and `doc.checker` (`cx.services().infer`) (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
+| `inference@1` | Develop effects and mask components (`inference.infer`), and `command`, `job` and `doc.checker` (`cx.services().infer`) (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
 | `taps@1` | `ui.panel`, `ui.page`: the loupe view at a reduced rate under `media.read` | L2 | Same |
 | `preview@1` | `command` with a bound page or question | L2 | Same |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | Same |
@@ -441,7 +441,7 @@ Compute: G graph, S shader, K kernel, I `inference@1` with a `craft-nn-1` model,
 | LC082 | Negative Lab Pro | `raster.effect` at the input or camera-linear point with `interact@1` film-base pick, `asset.preset` | G | none | none | L1 |
 | LC090 | Nik Analog Efex | `raster.effect` at display point | G + S | none | none | L1 |
 | LC095 | Nik Silver Efex | `raster.effect` at display point | G | none | none | L1 |
-| LC092 | Nik Dfine | `raster.effect` at input point, `asset.model` | I | none | none | L1 |
+| LC092 | Nik Dfine | `raster.effect` on a rendered rendition only, `asset.model` if needed. No sensor read | I | none | none | L1 |
 | LC094 | Nik Sharpener | export-point `raster.effect` | G | none | none | L1 |
 | LC028 | LR/Mogrify 2 | export-point `raster.effect` (border, caption) or a `chain@1` exporter | G + host text | `catalog` (metadata) | none | L2 |
 | LC031 | Transparency Exporter | export-point `raster.effect` with alpha | G (key) | none | none | L1 |
@@ -456,10 +456,10 @@ Compute: G graph, S shader, K kernel, I `inference@1` with a `craft-nn-1` model,
 | LC088 | Photomatix HDR batch | `job` | K | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
 | LC093 | Nik HDR Efex | `job`, `ui.page` | K + G | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
 | LC087 | Helicon Focus | `job` | K | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
-| LC084 | DxO PureRAW | `raster.effect` with `raw@1`, or `io.codec`, `asset.model` | I | `catalog` | `files` for the picked original, `document.edit` | L2 |
+| LC084 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1`, Job for return | I conditional on sensor packing and a qualified graph | `catalog` | `files` for the picked original, `document.edit` | L2 |
 | LC085 | Topaz Photo | `raster.effect` at the input point, `job`, `asset.model` | I | `catalog` | `media.read`, `document.edit` | L2 |
-| LC081 | Excire Search | `job` (index into `Scope::Library`), `ui.panel`, `asset.model` | I | `catalog` | `media.read`, `document.edit` (keywords); derived data declared (D97) | L2 |
-| LC072 | Any Vision | `command`, `asset.model` | I | `catalog` | `media.read`, `document.edit` | L2 |
+| LC081 | Excire Search | `job` (scoped vector column with the model and transform pinned), `ui.panel`, `asset.model` | I | `catalog` | `media.read`, `document.edit` (keywords); derived data declared (D97) | L2 |
+| LC072 | Any Vision | `command`, `asset.model` | I for label proposals only. Descriptions require a separate decoder | `catalog` | `media.read`, `document.edit` | L2 |
 | LC001 | Collection Publisher | `job`, `io.exporter`, `ui.page` | host render and codecs | `catalog` | a saved location (D64) | L2 |
 | LC100 | Hard Drive Publish | `job`, receipts and the written-files ledger | host | `catalog` | a saved location | L2 |
 | LC058 | Zip Exporter | `io.exporter` | K (zip) | none | `files` | L2 |

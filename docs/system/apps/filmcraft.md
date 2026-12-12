@@ -150,7 +150,7 @@ stay at their native stage after it.
 | `geometry@1` | raster kinds, `motion.modifier` | L1 | R/mask.rs:170–209, R/graphic_clip.rs:509–516 |
 | `outputs@1` | raster kinds | L1 | named mattes to bound consumers; `outputs.count` (16) |
 | `gpu-compute@1` | raster kinds | L1 | R/plan.rs:692–742, G/lib.rs:53–70; `device.readback` (64 KiB) |
-| `inference@1` | raster kinds, `audio.effect` outside live blocks, `job`, text and doc providers | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
+| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
 | `nest@1` | raster kinds | L1 | R/effects.rs:118–130 for host built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/audio.rs:213,305 clip audio at the mapped source time |
 | `telemetry@1` | raster kinds and `audio.effect` | L1 | U/panels/meters.rs:89, U/panels/scopes.rs:161 |
@@ -577,10 +577,11 @@ A browser pending decoder may resume asynchronously. Do not publish placeholder 
   Use an AudioWorklet for web playback and the browser worker for offline jobs.
   Pre-grow block state, compensate declared latency at parallel joins and drain tails once at output.
   A live block makes no host calls, allocates nothing and runs no graph (D9, D85). Spectral work in an
-  `audio.effect` uses the `craft::dsp` transform inside the pinned instance (X-105). A learned denoiser runs its
-  network as module code inside the block; `inference@1` serves audio only in Jobs and offline renders.
+  `audio.effect` uses the `craft::dsp` transform inside the pinned instance (X-105). A learned insert must independently meet the DSP
+  limits with its own compiled arithmetic. `inference@1` serves audio only in separately admitted Jobs,
+  never in an insert, even during export. See the [audio cases](../needs/checks/model-contract.md#workflow-checks).
   Invalidate stream state on seek, input change or new automation.
-- With `clip@1` an `audio.effect` reads the whole clip's source audio at random, outside the live block, and keeps
+- With `clip@1` a Job scans only bound source ranges. The effect reads prepared results by source tick and keeps
   per-clip placement data that follows splits, moves and copies (D86). Its editor is a `ui.lane` or `ui.page` in
   `clip-editor`, in clip time.
 - Playback and scrub at `U/audio.rs:55,68` route through `E/previews.rs:375,410–460`.
@@ -827,7 +828,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Range reads (D63) | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()` | M/reader.rs:15,315 `ByteReader`, `read_range`; P/item.rs:112 `FileStamp` | `ShellHost::pick`, kit broker | L2 | 14 | broker |
 | Saved locations (D64) | saved `Location`, `cx.location(name)`, `FolderRef::list(page)` | E/media_watch.rs:177,202; E/media_browser.rs:39,217 | `ShellHost::pick`, guarded output | L2 | 19 | Plugins window page |
 | The store (D65) | `cx.store(Scope::{User, Project})` | E/transcript_cache.rs:43,100,135 as model; E/previews.rs:476 | session; `Medium` for checkpoints | L2, L1 for checkpoints | 8 | store quota UI |
-| Inference (D66) | `inference@1`, `plan.infer(model, inputs)`, `asset.model` | plan node at R/lib.rs:655; pack list beside E/speech_models.rs:83. The built-in transcriber stays native | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 19 | `craft-nn-1` runtime |
+| Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model` | plan node at R/lib.rs:655; pack list beside E/speech_models.rs:83. The built-in transcriber stays native | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 19 | `craft-nn-1` runtime |
 | Keys, markers, fragments (D71) | `Key { .. }`, marker ids, `tx.apply_fragment` | P/keyframe.rs:162; E/marker_edit.rs; E/presets.rs:537,685 | `DocumentPort` | L2 | 15, 17 | `StableIds` |
 | Relink (D71) | `tx.relink(asset, input, expected)` | E/relink.rs:541 | `DocumentPort` | L2 | 15 | — |
 | Queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | E/export_tools.rs:718,798 `QueueItem`, `pump_queue` | `DocumentPort`, `OutputHost` | L2 | 13 | queue mapping shape |

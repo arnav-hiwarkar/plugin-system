@@ -152,8 +152,9 @@ Do not extrapolate a suite success rate from those inventories.
 - **Craft Anything** needs an independent set of product rows. The note workflows belong to NoteCraft.
 - **Later decisions** need a contract check before any count changes. Revisit VectorCraft T03 and T04 for
   pre-effect pixels and instanced output (D111), SolidCraft S08 and S09 for datums and checked solid import
-  (D113), and model-dependent entries for the revised inference profile (D114). A decision alone cannot prove
-  that an entry fits a host or its resource budget.
+  (D113). The [inference review](../needs/checks/model-contract.md) applies D123 to D114. Eighteen host
+  plans propose the service. None has qualified a graph on a target. Reassess each product against its
+  full workflow, including preprocessing, model availability and the cost of producing editable results.
 - **Owner decisions** remain in the [decision log](../decisions.md#left-for-the-owner). App-specific questions
   include when to write LightCraft catalogue format 18, how PhotoCraft should warn about baked PSD output and
   whether VectorCraft ships the example ports and loader removal in one release.

@@ -124,7 +124,7 @@ slot. `table.function`: the app does not evaluate formulas. `cite.source`: no ci
 |---|---|---|---|
 | `geometry@1` | Raster and vector kinds, `motion.modifier`: other layers' paths and glyph outlines with glyph ids | L1 | Same |
 | `anim@1` | Every kind with parameters, in Motion: the host owns the keyframe button and curves (D43) | L1 | Same |
-| `inference@1` | Raster kinds (`plan.infer`), and `job`, `command`, `text.checker`, `text.completion`, `doc.checker` (`cx.services().infer`) with a `craft-nn-1` model (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
+| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` (`inference.infer`), and `job`, `command`, `text.checker`, `text.completion`, `doc.checker` (`cx.services().infer`) with a `craft-nn-1` model (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
 | `live@1` | `doc.checker`: incremental findings on committed changes in a watched scope (design lint) | L2 | Same |
 | `preview@1` | `command` with a bound page or question | L2 | Same |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | Same |
@@ -510,7 +510,7 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG058 Figma Exporter | `io.exporter`, `job` | `cx.pixels` per frame and scale | family image + app | R + M + F | L2 |
 | FG060 pdf.to.design | `io.importer` | kernel parse · graph raster fallback | family vector, text | F + E | L2 · loss report |
 | FG068 Brandfetch | `asset.source`, `command` | — | family vector | F + E · local logos | L2 with loss · no brand directory |
-| FG072 Remove BG | `job`, `command`, `asset.model` | `plan.infer` and mask | family image | R + M + E · local model | L2 with loss · not the vendor's service or model |
+| FG072 Remove BG | `job`, `command`, `asset.model` | `cx.services().infer` in a Job and reviewed mask | family image | R + M + E · local model | L2 with loss · not the vendor's service or model |
 | FG073 Artboard Mockups | `asset.source`, `raster.effect`, `io.exporter` | graph warp · shader effect | family image, motion | R + M + F · local mock-ups | L2 with loss · no hosted catalogue |
 | FG075 Figmotion | `command`, `ui.lane`, `motion.modifier` | kernel ease | family motion | R + E | L2 |
 | FG076 LottieFiles | `io.importer`, `io.exporter`, `io.preview` | kernel encode and decode | family motion, vector | R + E + F · local subset | L2 with loss · Lottie semantics, no cloud library |

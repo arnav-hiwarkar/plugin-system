@@ -90,6 +90,12 @@ L0 accepts asset data. Invocation still requires the relevant level and binding.
 | `asset.model` | speech or tracing model | E/cmds_audio_keys.rs:50 | L0 | L · inference budget |
 | `asset.locale` | language resources | src/dialogs.rs:420 | L0 | S · namespace |
 
+At L2 propose `inference@1` only for desktop Jobs with an admitted compute context, scoped source
+and [model dependencies](../compute.md#inference-service). L0 installation alone offers no recognition.
+For AC066 require a speech-to-pose model or timed phoneme alignment and a checked mapping into this
+symbol's labels. A transcript cannot supply those timings. Withhold generation if alignment is missing.
+Keep manual mouth keys editable after model removal.
+
 Exclude `raster.transition` because exposures have no paired cut with media handles.
 Exclude `mesh.effect` and `material.node` because armatures deform 2D content without a mesh or material stack.
 No graded LUT browser, worksheet formulas, note sequencer or citation library is offered.
@@ -374,7 +380,7 @@ Session means control work. A dash means no document API. Each entry receives on
 | AC060 Frame Extender | command | session duration edits | timeline | R E | L2 |
 | AC062 Frame Jumper | command, ui.panel | session player ranges | app commands | R | L2 |
 | AC065 Convert to Ns | command | host pose sampling, session cadence | timeline | R E | L2 |
-| AC066 SmartMouth | job, command | host inference, kernel smoothing, session visemes | audio, motion | R M E | L2 |
+| AC066 SmartMouth | job, command | offline inference, mapped pose keys | audio, motion | R M E | Partial · no qualified alignment |
 | AC073 Sync Symbols to Timeline | command | session loop offsets | timeline | R E | L2 |
 | AC075 EaseCaddy | expr.function, ui.panel, command | kernel samples, session reuse | motion | R E | L2 |
 | AC076 MotionSketch | tool.pointer, command | kernel fit, session path | vector, motion | R E | L2 |
@@ -398,12 +404,12 @@ These estimates include native edits and baked results when those satisfy the wo
 | Result | Count | Inventory numbers |
 |---|---:|---|
 | L1 | 1 | 44 |
-| L2 | 96 | 1–19, 21–43, 45–90, 92, 94–100 |
+| L2 | 95 | 1–19, 21–43, 45–65, 67–90, 92, 94–100 |
 | L3 | 1 | 20 |
-| Partial | 1 | 91 |
+| Partial | 2 | 66, 91 |
 | Blocked | 1 | 93 |
 
-Cumulative complete totals are 1, 97 and 98. AC044 is usable as an L0 data template and included by L1.
+Cumulative complete totals are 1, 96 and 97. AC044 is usable as an L0 data template and included by L1.
 Count AC020 as L3 for persistent live controller objects. AC019 can map existing bindings to ordinary pose keys.
 AC042 can change its own tool settings only. The Plugins window retains activation.
 AC091 exports a supported banner locally but cannot translate arbitrary legacy scripts.

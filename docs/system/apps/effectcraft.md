@@ -172,7 +172,7 @@ never a note stream). This matches the host columns of kinds.md.
 | `outputs@1` | raster kinds | L1 | R/layers.rs:607; `outputs.count` (16) |
 | `gpu-compute@1` | raster kinds | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
 | `draw@1` | `raster.effect`, `raster.generator` | L1 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
-| `inference@1` | raster kinds, `audio.effect`, `job`, text and doc providers | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
+| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
 | `nest@1` | raster kinds | L1 | F/lib.rs:950 for host built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/fx_host.rs:100 |
 | `telemetry@1` | raster kinds and `audio.effect` | L1 | drop-oldest records to the entry's own views |
@@ -476,7 +476,7 @@ Generate deterministic seeds from placement and requested sample identity. The e
 | Camera and lights | `scene@1` | R/fx_host.rs:35–58, R/three_d/light.rs | Sampled transforms and all active lights at each sample time |
 | Meshes | `geometry@1` with `asset.mesh` | crates/model/src/lib.rs:534 | Static mesh or the sequence frame at the sample time, with topology digest. `mesh.vertices` (16,000,000) |
 | Placement data | `cx.data::<T>()`, `plan.blob(name, range)`, `cx.data_state()` | P/props.rs:258 placement record | Supplied input, no host call. The plan sees `DataState::{Fresh, Stale(StaleReason), Missing}` |
-| Model | `plan.infer(model, inputs)` | kit `craft-nn-1` runtime | `Op::Infer` node, tiled with host overlap. A model too slow for preview runs in a Job |
+| Model | `inference.infer(g, &model, inputs)` | kit `craft-nn-1` runtime | `Op::Infer` node, tiled with host overlap. Offer a separate Job for longer work. Refuse when no legal schedule fits |
 
 `Coverage::Selection` is not offered: EffectCraft has no pixel selection. Require `document.read` for external
 scene or path inspection. Host-supplied own inputs need no grant.
@@ -866,7 +866,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Range reads (D63) | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()` | E/footage/media_browser.rs:40 `Browser`; E/footage/availability.rs:157 | `ShellHost::pick`, kit broker | L2 | 19 |
 | Saved locations (D64) | saved `Location`, `cx.location(name)`, `FolderRef::list(page)` | E/output_guard.rs:133 `OutputGuard`; E/footage/media_browser.rs:150 | `ShellHost::pick`, guarded output | L2 | 19 |
 | The store (D65) | `cx.store(Scope::{User, Project})`, `.cache()`, `.index()` | R/disk_cache.rs:181 `DiskIndex` eviction; E/system/storage.rs | session; `Medium` for host checkpoints | L2, L1 for checkpoints | 7, 10 |
-| Inference (D66) | `inference@1`, `plan.infer(model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
+| Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
 | Licences (D68) | `cx.entitlement()`, `.craftlicence` | Plugins window | `AppHost` | L0 | 2 |
 | Expressions (D70) | `ExpressionPlan`, `expr.authored()`, `expr.evaluated(time)`, `expr.sample(times)`, `DraftRef`, `expr.function` | crates/expr/src/lib.rs:84,127,233,246; crates/expr/src/rewrite.rs; E/cmd/prop.rs:1605; U/expression_diagnostics.rs | value driver and `ParamBridge` at L1, `DocumentPort` at L2 | L1, L2 | 13, 15 |
 | Keys (D71) | `Key { .. }`, `motion.ease` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; new KeyId from `StableIds` | `DocumentPort` | L2 | 16 |
@@ -918,7 +918,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC006 Sapphire Glow | raster.effect | graph threshold, convolution and composite | — | none | L1 |
 | EC008 Sapphire Feedback | raster.effect, feedback@1 | graph mix, host history | — | none | L1 |
 | EC014 Sapphire DissolveGlow | raster.transition | graph glow and progress blend | — | none | L1 |
-| EC024 Mocha subject masking | tool.pointer, job, command, inference@1 | job inference with the package's model, kernel contour fit, session keys | image | OF OD E | L2 |
+| EC024 Mocha subject masking | tool.pointer, job, command, inference@1 | qualified Job needs propagation across frames, editable spline fitting and keys. A still-image mask alone loses tracking | image | OF OD E | L2 |
 | EC025 Continuum repair and particles | raster.effect, raster.generator, raster.transition, gpu-compute@1 | graph key, sorted and binned simulation, shader sprites | — | none | L1 |
 | EC026 Mocha Pro | ui.page (workspace), tool.pointer, job, command, raster.effect | graph pyramid, kernel planar solve into a placement blob, session corner pins | motion, vector | OF OD E | L2 |
 | EC028 Silhouette | ui.page (workspace), tool.pointer, raster.effect, nest@1 | session node canvas, kernel strokes, graph key | image | OF OD E | L2 |

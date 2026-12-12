@@ -130,7 +130,7 @@ content library panel, that panel offers `asset.source` at L2.
 | `raw@1` | `raster.effect` at the Camera Raw sensor point: `mosaic16` with pattern, levels and matrices, camera linear and scene linear (D80) | L1 | Same |
 | `interact@1` | `raster.effect` and `raster.generator` in the Filter dialog, Smart Filters and plugin adjustments: control points, pins and warp handles | L1 | Same |
 | `gpu-compute@1` | Every raster kind | L1 | Not offered until the browser GPU path passes its qualification |
-| `inference@1` | Raster kinds, `command` and `job` through `cx.services().infer` (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
+| `inference@1` | `raster.effect` and `raster.generator` plans via `inference.infer`, `command` and `job` via `cx.services().infer` (D123) | L1 for Processor nodes, L2 for Session entries | Not offered |
 | `nest@1` | `raster.effect` in Smart Filters and plugin adjustments: other entries of the package and host built-in filters as nodes (D84) | L1 | Same |
 | `canvas-read@1` | `paint.brush` dab stage in Mixer and Smudge targets | L1 | Same |
 | `taps@1` | `ui.panel`, `ui.page`: the canvas view at a reduced rate under `media.read` | L2 | Same |
@@ -145,7 +145,11 @@ the `vector` family reads in section 3; no Processor slot needs them. `draw@1`, 
 no 3D view. `prompts@1`: PhotoCraft commands ask for a pick through the core questions and tools.
 
 **Added beyond kinds.md.** `raw@1` names PhotoCraft's Camera Raw sensor point; kinds.md already lists PC as a host.
-`inference@1` on `command` and `job` is the D66 Session path.
+Model-backed edits bind [each required asset and helper](../compute.md#inference-service) on the
+consumer. For PC097–099 refuse the requested local server. An independent offline fill would need
+a selection and layer snapshot, pinned text, denoising and image graphs, a seed, a cancellable Job
+and one final new layer with its mask. Revalidate source, selection and canvas before that edit.
+Keep previews private. Expansion needs an explicit canvas edit. This route proves no server integration.
 
 ## 3. Document API
 
@@ -507,8 +511,8 @@ whole workflow is buildable.
 | Ref | Reference | Kinds | Compute | API | Permissions | Level |
 |---|---|---|---|---|---|---|
 | PC003 | Nik Collection | `raster.effect` ×7 with `interact@1` control points and `Coverage::Selection`, `ui.page` designer bound to the placement, `asset.preset` | G + S | none | none | L2 |
-| PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `command` (upscale through `resize` and `RasterSource`), `asset.model` or `.craftmodel` | I | image | `document.edit` | L2 |
-| PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (`resize`, `RasterSource`) | `document.edit` | L2 |
+| PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `command` (upscale through `resize` and `RasterSource`), `asset.model` or `.craftmodel` | I | image | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
+| PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (`resize`, `RasterSource`) | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
 | PC007 | Luminar Neo | `raster.effect`, `ui.page` designer, `command` (sky layer and mask), `asset.model`, `asset.pattern` (skies) | I + G | image | `document.edit` | L2 |
 | PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`create_layer`, `write_mask`) | `document.edit` | L2 |
 | PC012 | Exposure | `raster.effect` ×n, `ui.page` designer, `asset.preset` | G + S (grain, bokeh) | none | none | L2 |
@@ -517,7 +521,7 @@ whole workflow is buildable.
 | PC008 | ON1 Effects | `raster.effect` with an internal stack, `ui.page` designer, mask painting `tool.pointer` writing placement blobs | G + S, I for subject masks | none | none | L2 |
 | PC010 | ON1 NoNoise | `raster.effect`, `asset.model`, split view through `Preview` in a `ui.param` | I | none | none | L1 |
 | PC020 | Boris Optics | `raster.generator` (flares) with `interact@1`, `raster.effect`, flare designer `ui.page`, `command` (new Screen layer) | S | image | `document.edit` | L2 |
-| PC021 | Retouch4me Heal | `command` producing a layer, `asset.model` | I | image (`create_layer`, `RasterSource`) | `document.edit` | L2 |
+| PC021 | Retouch4me Heal | `command` producing a layer, `asset.model` | I | image (`create_layer`, `RasterSource`) | `document.read`, `media.read`, `document.edit` | L2 |
 | PC023 | Frequency separation | `command` (two layers and a group in one transaction) | G (blur, subtract) | image | `document.edit` | L2 |
 | PC059 | Beauty retouch panel | `ui.panel`, `command`s | G | image, cmd `layer.duplicate`, `layer.groupLayers`, `brush.presets.setCurrent` | `document.edit` | L2 |
 | PC052 | Lumenzia | `ui.panel` with a staged preview, `command`s | G (luminance, range, blur) | image (channel reads, `replace_selection`, `write_mask`) | `document.read`, `document.edit` | L2 |
@@ -525,7 +529,7 @@ whole workflow is buildable.
 | PC055 | Raya Pro | `ui.panel`, `job` (blend brackets) | G | image | `document.edit` | L2 |
 | PC056 | Infinite Color | `ui.panel`, `command` | none | image (`create_adjustment`), cmd `layer.newAdjustmentLayer.*`, seeded | `document.edit` | L2 |
 | PC035 | AKVIS Retoucher | `raster.effect` with a `Coverage::Selection` input | K (patch synthesis) | none | none | L1 |
-| PC099 | OpenFill-style generative fill | `ui.panel`, `command`, `asset.model` | I with a packaged model | image | `document.edit` | L2 if the model fits `craft-nn-1`; its loopback-service form is refused (D67) |
+| PC099 | OpenFill | `ui.panel`, `job`, `asset.model` for a possible offline subset | I, unqualified GPU Job | image | `document.read`, `media.read`, `document.edit` for selected input and new layer | Blocked as requested (D67). See [workflow checks](../needs/checks/model-contract.md#workflow-checks) |
 | PC068 | Lazy Nezumi Pro | `paint.brush` stroke stage, `tool.pointer` for guide handles, `ui.overlay` guide display | K | none | none | L2 |
 | PC070 | Kyle T. Webster brushes | `asset.brush` | none | none | none | L0 |
 | PC074 | ParticleShop | `paint.brush` dab stage with rest ticks, `asset.brush`, `ui.page` brush workspace | K + S tip | none | none | L2 |
@@ -537,7 +541,7 @@ whole workflow is buildable.
 | PC084 | Cutterman | `job`, `ui.panel` | `cx.pixels` at scales | image | `media.read`, `files` | L2 |
 | PC077 | Exr-IO | `io.importer`, `io.exporter` | K (channel packing) + host EXR codec service | image (layers and channels from `RasterSource`) | `files` (picker) | L2 |
 | PC081 | NVIDIA Texture Tools Exporter | `io.exporter` | K (BCn), G (mips) | image (`cx.pixels`) | `media.read`, `files` | L2 |
-| PC006 | DxO PureRAW | `io.codec` raw decoder, or `raster.effect` with `raw@1` | I | none | `files` | L2 |
+| PC006 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1` | I only after sensor packing and graph qualification | none | `files` | L2 |
 | PC005 | DxO ViewPoint | `raster.effect` (host `transform` kernel), `interact@1` handles, `ui.page` crop-and-correct designer | G (warp) | none | none | L2 |
 | PC028 | Flexify | `raster.effect` (whole footprint) | S | none | none | L1 |
 | PC050 | Lenscare-style depth blur | `raster.effect` with a `layers@1` parameter for the depth map | G | none | `media.read` | L1 |
@@ -630,7 +634,7 @@ suite, the bound-page and `Preview` machinery, and the `lumen-glow` package as i
 | 5 | P9: brush stages | A stabiliser and a dab emitter replay identically; a resting pen keeps emitting; dab rate is recorded against the built-in brush |
 | 6 | P13, P14: publication, Jobs, hooks | An Image Processor run with `Publish::PerItem` gives one receipt per file; a cancelled all-or-none export leaves the folder unchanged; a paused Job resumes as one undo step |
 | 7 | P6, P8, P16: adjustment layers, generated fills, plugin smart objects | GPU and CPU composites agree; reopen without the plugin shows renditions |
-| 8 | Inference on desktop: P2 model install, `inference@1` on a filter and a command | One `craft-nn-1` fixture model runs on GPU and CPU within `compute.agreement` and tiles with host overlap |
+| 8 | Inference on desktop: P2 model install, `inference@1` on a filter and a command | Run [Soften](../sdk-examples.md#local-model-variant) across seams, then resize a derivative with a separately admitted graph. Compare CPU and GPU. Cancel before adoption and check unchanged history |
 
 ## 10. Risks and open questions
 

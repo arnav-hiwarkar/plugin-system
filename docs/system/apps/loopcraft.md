@@ -203,8 +203,9 @@ source stamps. On cancel, `JobEnd::Partial(result)` may offer the last committed
 An indivisible edit keeps intermediate results private and adopts only the complete result in the final unit.
 
 Run separation through the [compute service](../compute.md) using `craft-nn-1` weights from `asset.model` or a
-user-installed `.craftmodel`. Check the shape, memory, overlap and join rule. Keep the same model digest through
-all windows. Run a real signal fixture on the host GPU and CPU fallback before shipping the offer. There is no
+user-installed `.craftmodel`. Check the shape, memory, overlap and join rule. Pin every graph, transform and join rule across windows.
+Budget the [six-mask case](../needs/checks/model-contract.md#arithmetic) before dispatch. Consume
+counted results by bounded ranges. On cancellation discard incomplete overlap and private stems. Run a real signal fixture on the host GPU and CPU fallback before shipping the offer. There is no
 live inference call. The audio family can place an existing asset with `region`. It lacks a typed writer for
 new sample planes and a grouped track-and-clip creation operation. Keep that limitation visible in section 9.
 
@@ -331,7 +332,7 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 23 · Scaler 3 | With loss | Shared `NotePatch` and note chain. No scanning or hosting third-party instruments. |
 | 24 · VFX Sequencer | Buildable | Same-block note routing before the instrument. |
 | 25 · ShaperBox 3 | Buildable, from loss | D85 adds `AudioLayout::note_input()` to the keyed effect. Apply the envelope inside that call. |
-| 26 · Stem separation | Blocked | Require a qualified D114 model and [editable track creation](../needs/checks/audio-contract.md#missing-operations). An atomic export cannot create the tracks. |
+| 26 · Stem separation | Blocked | Require a qualified D123 model and [editable track creation](../needs/checks/audio-contract.md#missing-operations). An atomic export cannot create the tracks. |
 | 27 · XO | With loss, from blocked | D57–D58 and D63–D65 enable paged scans and a durable sample index. No private audition voice. |
 | 28 · FLkey 2 | Blocked | D69 and D94 exclude controller scripts and device feedback. |
 | 29 · Komplete Kontrol | Blocked | No foreign plugin manager or device control. Local banks cover browsing only. |
