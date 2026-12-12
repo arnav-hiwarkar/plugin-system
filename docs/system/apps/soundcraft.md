@@ -283,8 +283,9 @@ Use `helper.count` (one helper per package per document). Require real-time audi
 workgroup where available. A profile without the required scheduling is offline only.
 A qualified native variant needs a separate grant and a [contained helper](../native.md). Admit the 64-bit
 process under `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores
-and at most 8 workers). Scale requests with armed placements. Use a fixed quantum. A ring presents block N
-in block N + 1. Add that delay per serial node even within a shared helper. Preserve it in bounce. The callback
+and at most 8 workers). One armed native placement holds the document slot for that package (D117).
+Refuse a second native arm before changing the active graph. Use a fixed quantum. A ring presents block N
+in block N + 1. Add that delay per serial node across independently admitted helpers. Preserve it in bounce. The callback
 never waits. Reject a route whose monitoring or event timing cannot tolerate that latency.
 
 ### 4.9 Removing foreign hosts

@@ -732,8 +732,8 @@ https://developer.apple.com/library/archive/documentation/System/Conceptual/ManP
 ### Prepare before playback
 
 A native audio processor is a node with exactly one block of added latency. The audio callback never waits
-for the helper. Schedule armed placements across the prepared DSP workers (section 9). Each uses its own
-pinned instance, scratch and rings. Process blocks in order within a placement. Never overlap its calls.
+for the helper. Reserve the prepared DSP worker for its single admitted placement (section 9).
+Pin the instance, scratch and rings to that placement. Process blocks in order within a placement. Never overlap its calls.
 Keep the same processor run message and buffer slots. Decode the invariant part once at preparation.
 A ring slot carries the varying block fields. The shim invokes `craft_call` on a pre-grown instance.
 A block makes no control-channel round trip. A processor has no host calls. Link FFT, resampling and
@@ -940,12 +940,11 @@ Admit `helper.threads` (1 worker by default, author may declare up to half the c
 the available CPU share. Count all DSP, compute and Job workers together and charge their stacks to memory. Reserve
 dispatcher resources separately within the same process limits. The reservation is per helper.
 
-For playback reserve workers up to the smaller of the armed placement count and the author's declaration.
-Account for workers already in use. Assign independent placements to these workers. A worker can serve several
-placements in sequence only if the schedule fits every block. With no placements armed, release the DSP
-share when the workers are retired. A solver can use the available workers offline. Reserve live capacity
-before admitting background work. Count reservations across helpers so concurrent documents cannot each
-claim the same CPU time. A worker declaration never gives each placement a new pool.
+For playback reserve a DSP worker for the one pinned placement. Account for all stacks and the bridge.
+The process cannot host another placement or a solver concurrently under D117. A solver in a new generation
+may use multiple admitted workers for independent tasks under its single authority. Reserve live capacity
+before admitting background work in other helpers. Count reservations across helpers so concurrent documents
+cannot each claim the same CPU time.
 
 Prepare any changed worker set off the audio thread. If the current generation cannot enforce the new
 allocation, drain at a safe boundary, retire and reap, then prepare a new generation. Never relax a live
@@ -1064,7 +1063,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
   Mark every affected placement.
 - Fail a process with many pending calls → one process failure, with the engine's quarantine policy.
 - Crash during an edit or file handoff → no automatic replay and a definite or unknown receipt.
-- Arm and disarm placements → worker demand scales within the declaration and charges all stacks.
+- Arm and disarm across packages → account every stack and keep all leases until confirmed reaping.
 - Admit several GiB and several workers → every worker confined, aggregate CPU and memory bounded.
 - Request more than the pool can give → precise refusal without displacing live audio.
 - Exceed a resource limit → bounded termination, independent app progress and eventual ledger release.

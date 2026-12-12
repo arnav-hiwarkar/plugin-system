@@ -2785,7 +2785,7 @@ warning. `craft-ext check` refuses a native variant without a fallback.
 | Limit | Value | Raised by |
 |---|---|---|
 | `helper.memory` | 512 MiB per helper, a 64-bit process | `native.helper_memory` in `Craft.toml`, admitted against `memory.pool` |
-| `helper.threads` | 1 worker | `native.helper_threads`, up to half the cores, at most 8; scales with armed placements |
+| `helper.threads` | 1 worker | `native.helper_threads`, up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) |
 | `helper.count` | One helper per package per document | Fixed |
 | `helper.failures` | 2 failed helper processes per variant per app session turn the variant off | Fixed |
 

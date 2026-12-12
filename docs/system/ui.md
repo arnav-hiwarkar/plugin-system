@@ -1419,9 +1419,8 @@ the user granted are listed with Lower. The user may lower any limit here.
 
 ### 9.7 Audio meter and bypass
 
-For audio entries the Resources part, and the app's mixer insert slot, show a meter of the 99th-percentile `process`
-time as a share of the block. It marks a processor that passes the `audio.meter` mark (25 % of the block); the mark
-is advisory and takes no action (D85).
+The Plugins window and mixer insert slot show `audio.meter` as the peak and 99th percentile of
+`process` time divided by the device period (D109). Splitting a block preserves the denominator.
 
 When a completed block misses `audio.deadline`, retain its output. Show the overload and the peak and p99
 costs. Count missed helper slots and disk misses separately. A trap or `audio.stop` bypasses the placement.

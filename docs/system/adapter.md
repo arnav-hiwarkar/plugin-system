@@ -1356,8 +1356,8 @@ For [native audio](native.md#8-real-time-audio), add one block of latency. Never
 callback. Supply device workgroup membership where available. The kit requires real-time scheduling and that
 membership for helper audio workers. A profile unable to grant them is offline only. Charge `helper.count`
 (one helper per package per document), `helper.memory` (512 MiB by default) and `helper.threads` (1 worker by
-default, up to half the cores and at most 8 workers) once per helper. Scale workers with armed placements.
-Charge latency per serial node even when nodes share a helper. Reject a reply for a past presentation slot.
+default, up to half the cores and at most 8 workers) once per helper. Admit one native placement per exclusive helper.
+Charge latency per serial node. Reject a reply for a past presentation slot.
 
 ### 5.10 Per-keystroke providers
 

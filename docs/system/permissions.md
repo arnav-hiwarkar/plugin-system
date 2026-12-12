@@ -1014,8 +1014,8 @@ Suspended → Eligible after recovery or a new grant
    Retire any instance that could retain bytes from the withdrawn scope. Clear projections
    before displaying new context. Signal cancellation without a call into the guest.
 3. Drop drafts, staged outputs and stale replies. Interrupt Wasm and stop or terminate the
-   worker. Kill and reap an affected native helper. If a shared helper owns that retiring
-   context, all its placements retire together. Blocking work stays charged until disposal.
+   worker. Kill and reap the affected scope’s exclusive native helper.
+   A separate scope keeps its own leases. Blocking work stays charged until disposal.
    Show “Access stopped · closing worker” while cleanup runs.
 4. Each final check and sink handoff share a serialization point with revocation. If revoke
    wins, no delivery or publication from that proof can happen. If handoff wins, preserve
