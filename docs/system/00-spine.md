@@ -187,7 +187,7 @@ at all.
 | Context | Used by | Threading | State | Host calls |
 |---|---|---|---|---|
 | **Session** | Commands, views, tools, hooks, providers, jobs | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Lives for the session; the plugin's own state | Synchronous from the author's side; the guest thread blocks, the app never does |
-| **Compute** | Processors | A pool of interchangeable instances, one call per tile, frame or block, on render or audio threads | None between calls, except a declared stream or cache state the host owns | None. Everything was resolved by the plan |
+| **Compute** | Processors | Pixels, geometry and values: a pool of interchangeable instances, one call per tile or frame, on render threads. Audio: one instance pinned to each placement, one call per block, on the thread that renders audio | Pooled instances keep nothing between calls except a declared state the host owns and checkpoints. A pinned audio instance keeps its signal state in its own memory; what must survive a save is declared and host-owned | None. Everything was resolved by the plan |
 
 The app never waits on a session call. It sends, shows the pending state and applies the reply when it arrives. This
 removes the deadlock and re-entrancy problems of API 3 and makes the same protocol work in a browser worker and a
@@ -197,6 +197,17 @@ A processor has up to two phases at run time: **plan** (given parameters, time a
 read and what graph to run; pure, cheap, cached) and **run** (only for custom CPU kernels: fill output buffers from
 input buffers). Its static description (identity, parameters, operations, permissions) is in the manifest and costs
 no call.
+
+`plan` always receives what the host already knows about each input: bounds, pixel grid, format, time range, rate.
+When a plan depends on an input's content (an emitter that needs the alpha bounds, a look that needs the histogram),
+it answers with a **probe**: a short list of reductions from a fixed set (content bounds, statistics, histogram, a
+thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
+calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
+
+A budget for an audio call is a deadline for the block. Missing it is counted, and a placement that keeps missing
+is suspended by policy; only a runaway call is interrupted. On the web an audio processor runs inside the audio
+worklet from a module metered at install. A native audio processor is a node with exactly one block of added
+latency, because the audio callback never waits on another process.
 
 ## 5. Compute: how plugins get native speed
 
@@ -214,11 +225,21 @@ Rules that keep it fast and honest:
 - The plan is data. The host can fuse, cache, tile, reorder and run it on GPU or CPU without calling the plugin.
 - Preview and export run the same plan. A shader runs on a real or software wgpu device, so it needs no CPU twin.
 - Every pass declares its region of interest and what it reads, so the host renders only what is needed.
+- A plan can name extra typed outputs beside the main one (coverage, object ids, depth, motion vectors). Another
+  placement takes one as an input by reference, so mattes and id planes travel without a detour through colour.
+- In a slot the document saves and re-evaluates, a processor keeps the pixel grid the host asked for; its bounds
+  may grow by a declared reach. Changing resolution belongs to commands, exporters and export-only slots.
+- Shader passes cover full-screen fragment and compute work, and draws of host-owned vertex, index and instance
+  buffers with a depth attachment. The plugin never holds the device.
 - Results are cached by content: package digest, entry, parameters, input identities, time, region, quality.
 - Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
   offsets, declared latency and tail.
 - Host **services** give Wasm plugins native-speed building blocks: FFT, resampling, colour transforms, image and
-  audio decode, text shaping, geometry booleans, tensor inference with a model from the package.
+  audio decode, text shaping, geometry booleans, tensor inference with a model from the package. They are plan
+  nodes or session calls. An audio processor cannot call out, so its FFT, resampling and oversampling come from
+  `craft::dsp`, a library linked into its module.
+- The Graph path is not only for pixels. A family may publish its own node library, so a `cad.feature` plans exact
+  modelling operations and a `material.node` plans host graph nodes the same way.
 
 Details and the performance contract are in [compute.md](compute.md).
 
@@ -232,9 +253,10 @@ Plugins that read or change a document use three levels. All three go through th
    **transaction**: staged, validated by the app, committed as one undo step or dropped.
 2. **Families.** Typed, portable wrappers over the common model for a domain: `motion` (layers, keyframes), `timeline`
    (tracks, clips), `image` (layers, masks), `vector` (paths), `text` (stories, ranges, anchors), `table` (cells,
-   ranges), `audio` (tracks, regions, notes), `graph` (nodes, ports), `scene` (cameras, lights, meshes), `page`
-   (spreads, frames), `cad` (entities, constraints). A plugin written against a family runs in every app that offers
-   it.
+   ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and patterns), `graph` (nodes, ports),
+   `scene` (cameras, lights, meshes), `page` (spreads, frames), `cad` (entities, constraints), `catalog` (library
+   items, versions, collections, keywords, ratings). A plugin written against a family runs in every app that
+   offers it. A read that may not have data yet answers ready, empty, missing or pending, never a silent blank.
 3. **App commands.** Every app command the app chooses to expose is callable by its id with typed arguments. Bindings
    are generated from the app's command registry. This gives plugins the app's full power without the kit modelling
    it, at the price of being app specific.
@@ -265,7 +287,7 @@ A short list, enforced at one gate, shown in one place.
 | Permission | Lets an entry | Prompt |
 |---|---|---|
 | none | Compute on inputs the host hands it, draw its own UI, keep its own settings | Never |
-| `document.read` | Read the open document (scope: selection, or whole document) | On enable |
+| `document.read` | Read the open document (scope: selection, or whole document; personal fields such as location, faces and contacts only when named) | On enable |
 | `document.propose` | Offer findings and fixes the user reviews; the app applies an accepted fix | On enable |
 | `document.edit` | Change the open document through transactions | On enable |
 | `media.read` | Read pixels, frames and samples of items other than its own input | On enable |
@@ -293,7 +315,14 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 - A placement pins four things: the kind version, the entry's saved-state version, the package version and the
   package digest. Updating an installed plugin leaves every document's pin alone until the user upgrades the
   placement, which is one undoable step.
-- Opening a document never runs or enables a plugin, even one that is already on.
+- Opening a document never runs or enables a plugin, even one that is already on. The app shows saved or cached
+  results. Plugin code runs when the app next evaluates (a render, a recalculation, playback), and only for entries
+  this user already turned on. A document cannot turn a plugin on.
+- A placement record separates what the app can merge (parameter values by stable id) from the entry's opaque
+  state, which is replaced whole. Apps with live collaboration merge the first and pick one writer for the second.
+- A fallback an app must lay out without the plugin (an inline field, an anchored object) carries its measured
+  size, baseline and accessible text.
+- Where the app's own file cannot carry records (a signed PDF), they live in a sidecar inside a portable bundle.
 - An app raises its file format version before it first writes placement records, so an older app version refuses
   the file instead of dropping them.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
@@ -307,11 +336,14 @@ Full design in [persistence.md](persistence.md).
 
 An app adds one crate, `crates/plugin-adapter`, that implements the host traits for the kinds it hosts, and registers
 its slots. The kit supplies everything else. Target: under 2,500 handwritten lines for a second app that hosts kinds
-another app already hosts.
+another app already hosts. The count is handwritten non-test Rust in `crates/plugin-adapter/src`, document
+projection included; generated bindings, exposure fields on existing app types and the conformance subject are not
+counted.
 
 Shared changes made once in craft-libs: preserve unknown plugin records in the document formats, a parameter and
 keyframe bridge, panel and slot registration in Craft UI with placeholders, the command registry exposure flags, and
-stable node ids where an app lacks them.
+stable node ids where an app lacks them. Unloading without a restart, staged export sinks and the origin tag the
+gate checks add three more; the full list is in [adapter.md](adapter.md) section 9.
 
 Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapter.md](adapter.md).
 
@@ -355,12 +387,15 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 
 ## 13. Adapter levels
 
-An app adopts the system in levels. The Plugins window shows the level of the app it is open in.
+An app adopts the system in levels. The Plugins window shows the level of the app it is open in. The offer is the
+truth and the level is a summary: an app with no pipeline to extend (a word processor whose first use is a
+`text.checker`) skips L1 and is still L2. One step comes before any level in every app: keep plugin records the
+build does not understand, because an older build will open files a newer one wrote.
 
 | Level | The app hosts | Typical cost |
 |---|---|---|
 | L0 | The Plugins window, install from file, Asset kinds (presets, LUTs, palettes, themes, templates) | Days. No engine work |
-| L1 | Processor kinds through its render, audio or evaluation pipeline, with generated parameter UI and saved placements, and the headless runner that `craft-ext test --app` and `validate --app` drive | The main adapter work |
+| L1 | Processor kinds through its render, audio or evaluation pipeline, with generated parameter UI and saved placements, and the headless runner that `craft-ext test --app` and `validate --app` drive. Every output path (preview, export, thumbnails, proxies, print) goes through the same driver | The main adapter work |
 | L2 | Session kinds: commands, panels, tools, jobs, hooks, providers, through the document API and UI slots | Grows with the command registry |
 | L3 | Elements, panel extension points and replacement, cross-app transfer | Per app, by demand |
 
@@ -371,7 +406,7 @@ These names are fixed for all chapters. [kinds.md](kinds.md) owns each contract.
 
 | Shape | Kinds |
 |---|---|
-| Processor | `raster.effect`, `raster.generator`, `raster.transition`, `raster.blend`, `color.transform`, `vector.effect`, `vector.generator`, `mesh.effect`, `material.node`, `paint.brush`, `motion.modifier`, `expr.function`, `table.function`, `audio.effect`, `audio.instrument`, `note.effect` |
+| Processor | `raster.effect`, `raster.generator`, `raster.transition`, `raster.blend`, `color.transform`, `vector.effect`, `vector.generator`, `mesh.effect`, `cad.feature`, `material.node`, `paint.brush`, `motion.modifier`, `expr.function`, `table.function`, `audio.effect`, `audio.instrument`, `note.effect` |
 | Provider | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec`, `io.preview`, `ui.decorations` |
 | Command | `command` |
 | View | `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `ui.status`, `ui.overlay`, `ui.lane` |
@@ -393,4 +428,18 @@ Notes on the less obvious ones:
 - `ui.decorations` supplies badges and marks on items (layers, clips, cells, rows) as data the host draws.
 - A Processor entry may also carry one session-side function, `overlay`, that draws its on-canvas controls. It is
   the only part of a Processor that runs in the session.
-- A stateful Processor (simulation, feedback, audio) declares its state; the host owns, checkpoints and restores it.
+- A stateful Processor (simulation, feedback) declares its state; the host owns, checkpoints and restores it.
+- `cad.feature` is a parametric modelling step: named topology in, a plan of exact host modelling operations out.
+- Control outputs (modulation sources) and note ports are port types on processor kinds, not kinds. A control
+  output takes effect at the start of the next block in every host, so render order never changes the result.
+- `paint.brush` has two stages in one kind: a stroke stage (samples in, samples out) and a dab stage (samples in,
+  dabs out). An entry implements either or both.
+- `command` can ask typed questions while it runs (pick a point, pick a node, enter a distance). Answers are
+  recorded, so a macro or a test replays the command without the user.
+- A hook event can define a typed, bounded reply (an ordered list of actions from that event's vocabulary) that the
+  host applies. A check the host consumes before an irreversible action (send, publish) gives the entry no
+  transaction and no confirmation route.
+- `asset.shader` and shader passes name an interface: `image`, `canvas` or `surface` (material shading in a lit
+  viewport).
+- `asset.template` covers symbol libraries and reusable graph instances; graphic styles are `asset.preset`.
+- `device.script` (hardware controller scripts) is reserved. It ships with the `devices` permission, after the core.
