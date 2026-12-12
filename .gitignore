@@ -24,3 +24,4 @@
 /.claude/agent-memory-local/
 CLAUDE.local.md
 /tools/ws/target/
+/tools/xtask/target/
