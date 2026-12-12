@@ -2722,8 +2722,9 @@ before a guest cursor can persist. A one-time read alone cannot support a resuma
 | Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
 | End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` states what was finished. On cancel the host offers to keep the result of the last checkpoint or discard the run | none | none |
 
-A running Job has its own instance, so the package's panels stay live. It reaches them through progress events
-(`Topic::Job`, section 7.4) and the store (section 8.5), never through `cx.shared`.
+A running Job has its own instance, so the package's panels stay live. A panel can observe an
+admitted run through `Topic::Job(handle)` (§7.4) or a separately authorized store partition
+(§8.5). The Job's `cx.shared` stays private.
 
 ```rust
 impl Job for Analyse {
@@ -3587,7 +3588,7 @@ if cx.watch(Topic::Selection).changed() {
 | `Shared` | An instance-local `shared_mut` value changed |
 | `Record(id)` | An authorized named session record changed (D117) |
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
-| `Job(handle)` | A Job of the package reported progress, paused or ended; `cx.job(handle)` reads its state |
+| `Job(handle)` | An observed run reported progress, paused or ended. Recheck the [observation right](permissions.md#who-can-observe-a-result) on notification and on `cx.job(handle)`. Control requires separate approval |
 | `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
 | `Store(scope)` | The package's store in that scope changed, from this instance or a Job's (section 8.5) |
 

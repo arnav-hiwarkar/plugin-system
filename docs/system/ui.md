@@ -590,7 +590,7 @@ wait on UI.
 
 | Node | SDK | Properties | Events | Role |
 |---|---|---|---|---|
-| Progress | `ui.progress(f32)` or `ui.job_progress(&job)` | determinate or not, stage text; for a job: Pause, Cancel, Resume as in the Jobs list (section 8.3) | pause, cancel | progress bar |
+| Progress | `ui.progress(f32)` or `ui.job_progress(&job)` | stage and fraction for an authorized observer. Offer separately authorized host actions as in the Jobs list (§8.3) | pause, cancel, resume | progress bar |
 | Busy | `ui.busy(t)` | reason; static symbol under reduced motion | — | status |
 | Toast | `cx.report(Report::info(text))` (section 8) | severity, attributed message | dismiss | alert |
 | StatusItem | inside `ui.status@1` views | text, icon, priority | activate | button or status |
@@ -1178,10 +1178,12 @@ toolbar or overlay item can cover them.
   invocation ([engine §6.2](engine.md#62-authority-contexts)). A reusable view can offer a declared command
   for this action. No return into its heap. Require a fresh gesture, independent admission and a live
   delivery check. Cancellation yields no handle. No automatic retry on the view's second pass.
-- **Jobs.** A Job reports `cx.progress(fraction, text)`; the host shows it in the Jobs list (section 8.3) and as a
-  bar in any view that shows `ui.job_progress(&job)`.
-- **Notifications.** The host presents `cx.report(Report::info(text))` with attribution and deduplication,
-  at most `ui.toasts` (3 a minute per entry). Errors reach the log and Problems badge without a modal alert.
+- **Jobs.** A Job reports `cx.progress(fraction, text)` for the Jobs list (section 8.3).
+  A view using `ui.job_progress(&job)` needs a current [observation right](permissions.md#who-can-observe-a-result).
+  Remove the bar and its accessible label together when the right expires.
+- **Notifications.** The host presents `cx.report(Report::info(text))` to the admitted audience
+  with attribution and deduplication, at most `ui.toasts` (3 a minute per entry). Use only
+  [approved host fields](permissions.md#diagnostics-and-replay) for the log and Problems badge.
 - **Floating panels.** A panel can float as a host window. The host creates OS windows; the plugin never sees window
   handles. Floats clamp to visible displays on restore.
 
@@ -1301,8 +1303,9 @@ to one package). It shows Jobs in the current app profile. Filter target, progre
   together, `cx.checkpoint(&cursor)` can return `Paused` or `Cancelled` (D106, `job.cursor` up to 1 MiB).
   Hide Pause for a run that does not checkpoint. Unit budgets still apply within `job.elapsed`
   (10 minutes between checkpoints including waits).
-- **Cancel** stops new commits and ends the run. Keep a checkpoint only if its commit won the race. A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last
-  checkpoint or Discard the run's undo group. Never publish new work during cancellation.
+- **Cancel** stops new commits and ends recovery. Keep an edit only if its commit won the race.
+  A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last committed
+  unit or Discard the run's undo group. Never publish new work during cancellation.
 - **Resume** requires a user action, new instance, rechecked grants, fresh handles and an [eligible local cursor](permissions.md#job-units-pause-and-resume).
   Read `cx.cursor::<T>()` once at entry. Without a cursor offer Restart. If the source stamp changed,
   offer Start over or Discard. Reopening a document never resumes a Job.
@@ -1624,9 +1627,10 @@ An export is one publication (D63, D76). Before anything is written the host sho
 - The host checks free space first and refuses with numbers when the write would break `disk.reserve` (less than
   5 GiB or 5 % free, whichever is smaller): "Needs about 3.8 GiB; that would leave 1.2 GiB free, under the 5 GiB the
   app keeps free".
-- Progress runs in the Jobs list. The result is a receipt per file (placed, replaced, failed with reason), shown
-  with the host's **Show in folder** button (X-077) and Retry for failed items in per-item mode. The publishing entry sees
-  only its [authorized rows](permissions.md#who-can-observe-a-result).
+- Progress runs in the Jobs list. Show each file's outcome. Offer **Show in folder** for a
+  verified delivery and Retry for confirmed failures in per-item mode after fresh admission.
+  For an unknown outcome show **Needs reconciliation** and withhold Retry until the host establishes
+  the outcome. The publishing entry sees only its [authorized rows](permissions.md#who-can-observe-a-result).
 - A plan export (`FamilyPlan`, D75) shows its `Preview` of the plan above the review.
 
 ### 10.3 Size prompts
