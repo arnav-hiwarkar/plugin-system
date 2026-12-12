@@ -6,6 +6,9 @@
 Each file in this folder tests the design against one source ecosystem: it tears down the plugins people rely on
 there, writes a build sheet for each on our kinds, and ranks what is missing. Nothing in the design is built.
 
+Use the [workflow checklist](workflows.md) to check every inventory entry and identify the API and
+host changes needed to recreate it. Separate grouped evidence from individual plugin findings.
+
 | File | Ecosystem | Craft apps |
 |---|---|---|
 | [ae-render.md](ae-render.md) | After Effects: effects, generators, 3D, particles, trackers, keyers, retimers | EffectCraft |

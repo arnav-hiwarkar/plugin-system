@@ -14,6 +14,15 @@ that would fail with the old design. Keep each review independent from the verdi
 an unresolved objection if a reviewer and author disagree. Separate observations, expected tests and
 measured results. No implementation or publication is part of these passes.
 
+## Coverage across the remaining passes
+
+For every app review apply the [per-plugin workflow check](needs/workflows.md) to **every inventory
+entry** and the additional products in its study. Check what the user does, what an author must build,
+which host and shared API changes it needs, and what still fails. Record evidence and exceptions by ID.
+A grouped plan or a single successful example cannot close the other workflows. Pass 05 should link
+models back to affected plugins. Passes 19–20 should reconcile missing calls and account explicitly
+for IDs still awaiting individual checks. Preserve those limits in the handoff.
+
 ## Record of completed work
 
 Append a line per finished pass with relevant files, checks and remaining work. Use the actual work
@@ -24,6 +33,7 @@ completed even when part of a brief moved to a later pass.
 | 01 | Recovered nine revised chapters and two operation studies. [Host index](apps/README.md), [source checks](apps/provenance.md), [motion recount](needs/checks/motion-recount.md), [interruption review](research/interrupt-audit.md). Verified 604 operation IDs and verdict totals. Adopted D115–117, including [entry isolation](research/entry-isolation.md) and scoped Ruler measurements. | Check SDK examples first. Reassess motion identity and the ten AniCraft rows. Test all proposed contracts in real hosts during implementation. |
 | 02 | `19eac49` reviewed [all twelve examples](sdk-examples.md) against [SDK §11](sdk.md#11-twelve-examples) and applied [D118](decisions.md). Three independent reviews covered raster, session and audio calls. Checked 17 Rust registrations, names and links. Parsed 11 Rust blocks with rustfmt and four TOML fragments. Checked both shader parameter lists, checkpoint arithmetic for nine lengths and all 65 splits of the 64-frame fade. | Pass 03 should check the remaining UI examples and staged panel methods. Passes 04 and 18 should settle the bank index keys and verify loader refusals. Rust type checking, shader validation and live host proofs remain open. |
 | 03 | `ae80014` rechecked [12 lockfiles and 40 source references](research/ui-audit.md#settled-input-and-saved-places) at ten available Craft UI revisions. `a9adf12` applied D119 to [UI](ui.md), [SDK §5.12](sdk.md#512-views), examples and host gates. `e95f2c8` aligned 16 [app plans](apps/README.md). Checked [revision 2 §8](revision-2.md#8-alignment-pass) for bindings, tool registration, preview types, audio meters and activity retention. Added missing panel staging, timers, projections, tap and image calls to the SDK. Matched all 32 `cx` names, checked links and 32 UI tables, parsed 14 UI and 11 SDK example blocks with rustfmt. [Bounded checks](research/ui-audit.md#bounded-checks-of-the-ui-proposal) covered 126 click sequences, 360 review orders, paging and fallback bins. | LightCraft’s `cbb530cb7a` was unavailable. Verify resolved features and type-check examples. Prove input provenance from L0, assistive traversal, GPU fallback, docking, recovery, budgets and [T1–48, A1–18 and P1](ui.md#15-conformance) in consuming hosts. |
+| 04 | `12e748d`, `0fa3918`, `87dd89b` applied D120–122. Three independent checks challenged clocks and retirement, event layout and streaming. The [audio review](needs/checks/audio-contract.md) covers 30 products, 34 direct and 266 grouped inventory IDs, source pins, manuals and API gaps. Verified 375 clock pairs, 80 retirement orders, all 257 ramp splits, 72,864 rate splits, 48 copy reservations, four TOML fragments, two fixture hashes and 13 invalid cases. Recounted both host plans and checked all [21 workload definitions](needs/audio-proof.md#5-the-proof-set). The [suite join](needs/workflows.md) accounts for 2,300 IDs. | Run real guarded audio, cancellation and loader tests during implementation. LoopCraft remains unverified. Joint clip editing, grouped sample readiness and editable stems are open. Review model-dependent outcomes in pass 05, loader validation in 18 and the remaining individual workflows across the app reviews. |
 
 ## Design and review assignments
 

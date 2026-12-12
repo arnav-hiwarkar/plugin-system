@@ -19,12 +19,16 @@
 - Pass 02 aligned the [twelve author examples](docs/system/sdk-examples.md) under D118. Diffusion shows a
   placement editor with private preset previews. Bells separates bank selection and folder access from
   live sample playback. The [review record](docs/system/work-plan.md) lists the static checks and remaining
-  proof. The bank index still needs exact TOML keys.
+  proof. Pass 04 supplied the bank index and fixture hashes.
 - Pass 03 applied D119 to [UI](docs/system/ui.md), the SDK and host plans. The [pinned sources](docs/system/research/ui-audit.md#settled-input-and-saved-places)
   show why a trusted prompt needs verified input before events merge. LightCraft's locked revision was
   unavailable. The [bounded checks](docs/system/research/ui-audit.md#bounded-checks-of-the-ui-proposal)
-  cover ordering, review expiry, paging and drawing. All host proofs remain open. Next is audio timing
-  and streaming.
+  cover ordering, review expiry, paging and drawing. All host proofs remain open.
+- Pass 04 applied D120–122 across audio timing, stream admission, bank identity, offline cancellation
+  and bound clip analysis. The [audio check](docs/system/needs/checks/audio-contract.md) moves three
+  workflows to partial coverage. Across 322 assessed product rows, 111 are buildable on paper, 156 have
+  losses and 55 are blocked. [Workflow checks](docs/system/needs/workflows.md) track the separate 2,300
+  inventory IDs. Group coverage still needs individual review. Next is model qualification.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
