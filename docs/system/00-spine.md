@@ -220,12 +220,14 @@ it answers with a **probe**: a short list of reductions from a fixed set (conten
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
 calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
 
-The deadline of an audio call is one block period. A call that misses it is late: its output is discarded and the
-placement passes its dry signal for that block. A few late blocks in a second, or one trap, bypass the placement and
-tell the user. The share of the block a processor uses is a meter the user sees, not a rule. On the web an audio
+The deadline of an audio call is the device period of the path it runs in. The output of a call that finishes late
+is kept, and the meter marks the overload; lateness never switches a plugin off. The host substitutes the dry signal
+or silence only when there is no output: a trap, or a call still running long after its deadline, which is ended.
+Either one bypasses the placement and tells the user. On the web an audio
 processor runs inside the audio worklet from a module metered at install. A native audio processor is a node with
 exactly one block of added latency, because the audio callback never waits on another process. A sampled instrument
-asks for sample pages without waiting; a host loader fills them from a page pool outside the instance's memory.
+keeps the head of each sample in memory and starts streams without waiting; a host loader reads ahead of each voice
+into a page pool outside the instance's memory and copies in only the frames the next block will use.
 [engine.md](engine.md) holds the one definition every chapter cites.
 
 ## 5. Compute: how plugins get native speed
@@ -367,7 +369,7 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 - A placement record separates what the app can merge (parameter values by stable id) from the entry's opaque
   state, which is replaced whole. Apps with live collaboration merge the first and pick one writer for the second.
 - A fallback an app must lay out without the plugin (an inline field, an anchored object) carries its measured
-  size, baseline and accessible text.
+  size, baseline, ascent, descent and accessible text.
 - Where the app's own file cannot carry records (a signed PDF), they live in a sidecar inside a portable bundle.
 - An app raises its file format version before it first writes placement records, so an older app version refuses
   the file instead of dropping them.
