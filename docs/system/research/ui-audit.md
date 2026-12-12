@@ -80,6 +80,81 @@ Enforce one resolved UI type universe per frontend. Reject a second egui source 
 On older pins use a stack of labeled rows where Grid lacks owned columns. Never leak vectors to manufacture static slices.
 Withhold scoped command, float or web offers until an equivalent route passes. Keep generated controls available where qualified.
 
+### Settled input and saved places
+
+**Pass 03, 12 December.** Re-read the twelve lockfiles above and inspected the ten distinct locally readable
+Craft UI revisions in Git. LightCraft's eleventh revision was unavailable in the mirror and the local Cargo
+Git database. The reference tree `10b2df659e` is a comparison point. None of these checks establish enabled
+features, runtime behavior, screen reader output or a qualified target.
+
+These are line numbers under `crates/` at each lock. E and F below mean the first two host rows.
+In `ui-contract/src/runtime/` look up `windows/host.rs::inject_access` and the corresponding
+`egui/injected.rs` construction of `Event::AccessKitActionRequest`. The last columns identify
+`ui-panels/src/docking/spec.rs::command_scope` and
+`ui-canvas/src/canvas/display_part.rs::CanvasBody::display_part`. A dash records no symbol at that path.
+
+| Host or group | Craft UI | Injection | Queued action | Panel scope | Canvas part |
+|---|---|---:|---:|---:|---:|
+| E · EffectCraft | `842aedc3b7` | 241 | 731 | — | — |
+| F · FilmCraft | `51ae85bca9` | 260 | 856 | 319 | 23 |
+| MaterialCraft, AniCraft | `038a272f9c`, `75cec4842c` | 241 | 793 | — | — |
+| DesignCraft, SoundCraft | `586aec6c0f`, `33da5638d0` | 260 | 856 | 319 | 23 |
+| FigCraft, TextureCraft | `6086036ba1` | 260 | 856 | 319 | 23 |
+| PhotoCraft, WordCraft | `fe49a18926`, `823197fcff` | 260 | 856 | 319 | 23 |
+| VectorCraft | `6eb5aad6c7` | 261 | 856 | 319 | 23 |
+
+All ten expose the injection path. Seven have both listed scope and display-part methods.
+The latter registers read-only geometry in F (lines 17–48). It sets focusable and clickable false.
+No inspected pin supplied `attach_accessibility_canvas` in the runtime plugin file above.
+The reference revision's `runtime/egui/plugin.rs:65–72` returns a success flag. Test installation failure
+and actual traversal before offering a web route. Check the consuming dependency graph separately.
+E locks `craft-timeline` to `33be35625e`, distinct from its UI revision. A second copy of a shared UI
+type at a public seam is a blocker. A lockfile alone cannot prove that the types cross.
+
+| Boundary | What the locked sources do | Required bridge behavior |
+|---|---|---|
+| Trust and focus | `ui-panels/src/dialog/modal.rs` offers `initial_focus` and `close_on_enter` at E 218/255, F 252/300. Both `dialog/blocking.rs:59` set Keep and ignore cancel. The injected queue can construct an accessibility request | Bind origin before input joins that queue. Use explicit Cancel focus and disable implicit Enter approval. A dialog result or a shared event variant cannot distinguish injection. Exercise the same action and node through both origins |
+| Frame settlement | `ui-contract/src/runtime/frame.rs` E 599–610, F 683–694 checks layout discard as well as egui discard. A rerun lacks the first pass's edge. `ui-contract/src/contract/memo_view.rs` E 199, F 272 defines the event outbox | Hold the first release with its source and target until the pass settles. A second pass can invalidate it. Sending each pass duplicates work and looking only at the final pass loses it |
+| Gestures | `behavior/src/value.rs` E 221, F 235 represents a single-step change or same-pass begin and commit as `Set`, without a gesture ID | Use the original input sequence. Submit one value or stage it in the open draft. Do not manufacture a second terminal event |
+| Commands | `keymap/src/scope.rs:59` uses a static string in both. `AppCatalog::new` in the runtime commands module rejects non-app scopes in E and context scopes in F | Use owned scopes with a live generation. Withhold unsupported panel shortcuts. Never leak labels or lift panel shortcuts into global scope |
+| Saved places | `behavior/src/dock/workspace.rs` E 489–495, F 514–519 removes unregistered keys from layout into hidden state. E also filters floated panels | Decode the saved key and register an inert place before reconciliation. A missing provider must round-trip through a second save |
+| Retirement | `ui-contract/src/runtime/memory.rs` E 375/433, F 494/552 restricts `forget` and `forget_saved` to the crate | Require public owner retirement including popups, access children and saved state. Changing a widget ID does not show reclamation |
+
+**Apply at the two frontends.** Paths below are under `crates/ui-egui/src/` in the app snapshots.
+These are adapter tasks for [UI §§1, 3, 7 and 10](../ui.md).
+
+- EffectCraft `c365cc90aa` checks focused, maximized and saved panel references in
+  `workspace_state.rs:84–96`. Include all of them in place validation. Route a consumed Escape or clipboard
+  action once across `framework.rs:91,125–127,173` and `dock_ui.rs:432,498`. Never forward it to the root.
+  Keep the Info key at `panels.rs:274`. Native `panels/info.rs:9–43` can sample the viewer and report timing
+  and selected keys. Disclose those losses when reviewing a name-only body. Do not run the sampler for it.
+- FilmCraft `05825bc05f` skips unreadable entries in `dock.rs:265–269`. Decode missing-provider places
+  before that test. Validate the scoped target before dispatch in the single fired-command path
+  (`menus.rs:402`, `framework.rs:191–200`, `app/keys.rs:11–34`). Keep the Info key at `panels.rs:199`.
+  Native `panels/info.rs:19–60` follows subclips and displays media metadata. Explain that loss separately.
+  The shared name-only projection gives no access to source media or sequence statistics.
+
+### Bounded checks of the UI proposal
+
+These calculations test the proposed rules on small inputs. They do not exercise a running bridge.
+
+- **Action order.** Enumerate every nonempty string of A and B through length six. Reading two click
+  booleans in declaration order preserves only A, B and AB. It loses repetitions or order in 123 of
+  126 strings. Ending a batch at each discrete action reproduced all 126. This assumes stable targets.
+  Invalidate a changed target instead of substituting the control under the cursor ([T40–42](../ui.md#15-conformance)).
+- **One review.** For each of verified, injected and unknown origin, permute presentation, activation,
+  invalidation and two completion attempts. Assume an isolated window and a matching target. The
+  first completion may consume a live decision once. Check independently that presentation precedes
+  activation and some completion falls strictly between activation and invalidation. Of 360 orders,
+  eight publish once, all with verified origin. The other 352 publish nothing. Both checks agreed.
+  This assumes the host can tell the three origins apart. Proving that assumption is [adapter D3](../adapter.md).
+- **Paging.** With 128 rows per page, 100,000 items occupy 782 pages, ending in a 32-row page.
+  Loading the first two together and each later page individually takes 781 turns. End requests pages
+  780 and 781 when neither is present. The host source has no guest paging turns.
+- **Drawing.** Enumerating [the fallback](../ui.md#143-a-vectorscope-fed-by-frames) visited every index from 0 through
+  65,535 exactly once across 256 bins. The f32 upload takes 262,144 bytes before framing. This checks
+  coverage and size alone. Render output, semantics and performance still need the real target.
+
 ### Docking, styling and input
 
 - PanelSpecs supplies data. DockPanels renders body, rail footer, fixed footer, content version and optional group view. L/ui-panels/src/docking/panels.rs:20,75–110.
