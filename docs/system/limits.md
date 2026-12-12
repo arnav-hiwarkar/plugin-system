@@ -175,13 +175,39 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `audio.agreement` | engines agree within −120 dBFS; the same engine is bit-identical |
 | `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory |
 
-## 13. Later phases
+## 13. Saved records
+
+What one placement record and one document may hold. [persistence.md](persistence.md) says what each field is.
+
+| Name | Value |
+|---|---|
+| `id.name` | 1 to 64 bytes for an entry, parameter or blob name |
+| `package.id` | 3 to 128 bytes |
+| `package.version` | 128 bytes |
+| `placement.native_key` | 128 bytes per key in the app's native format |
+| `placement.frame` | 64 MiB decoded per placement record, blobs not counted |
+| `placement.state` | 1 MiB of opaque state |
+| `placement.params` | 512 parameter ids, active and retired |
+| `placement.track.keys` | 262,144 keys per parameter track |
+| `placement.keys` | 1,048,576 keys per placement |
+| `placement.refs` | 512 typed references |
+| `placement.extensions` / `placement.extension.bytes` | 64 entries / 256 KiB each |
+| `placement.display.name` | 256 bytes of UTF-8 |
+| `placement.display.icon` | 64 × 64 pixels, RGBA8 |
+| `placement.param.text` / `placement.fallback.text` | 64 KiB of UTF-8 each |
+| `bag.keys` | 128 keys per namespace and owner |
+| `bag.artifact.bytes` / `bag.artifact.keys` | 32 MiB / 65,536 entries per document |
+| `store.index.user` | 256 MiB per package per app profile; raised like `store.index` |
+| `preset.amount` | a factor from 0 to 2 |
+| `migration.memory` / `migration.fuel` / `migration.elapsed` | 64 MiB / 10 million units / 1 s for one saved-state migration |
+
+## 14. Later phases
 
 The network, local-service and device brokers are refused in the core. Their limits are set when the owner opens the
 phase (D67, O12): per grant, declared by the package and shown at consent, with streamed bodies. The earlier figures
 (256 KiB out, 2 MiB in, 15 s, 10 requests a minute) are withdrawn.
 
-## 14. What changed from revision 1
+## 15. What changed from revision 1
 
 | Was | Now | Decision |
 |---|---|---|
