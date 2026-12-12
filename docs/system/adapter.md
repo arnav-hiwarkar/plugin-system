@@ -1749,5 +1749,5 @@ What stays hard, and is app work outside the adapter crate:
 3. Apps without Craft UI docking (AniCraft's own dock, MailCraft's and NoteCraft's fixed panels, SolidCraft's
    vendored egui). Does each write `ShellHost` by hand, or move to Craft UI docking first?
 4. Apps with no frame cache. Does the kit offer an optional result cache, or must each such app add its own?
-5. The ten study apps and LightCraft's pin are unverified. Their rows in section 11 need a source pass before
-   any plan depends on them.
+5. The [source checks](apps/provenance.md) confirm selected symbols for nine study hosts. Recheck remaining
+   assumptions, LoopCraft's source and LightCraft's resolved pins before relying on the estimates in §11.

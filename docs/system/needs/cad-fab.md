@@ -1248,7 +1248,7 @@ and [StencilCraft §3](../apps/stencilcraft.md#3-document-api).
   requires compile-time extension admission, while the shown SDK `ask<Q: Question>` signature has no bound.
   A negative author test should fail before a package can offer undeclared geometric picks.
 - **D21 migration.** [CADCraft §4](../apps/cadcraft.md#4-compute-integration) describes output as staged bytes and
-  [its change requests](../apps/cadcraft.md#spine-change-requests) still ask for the resolved display-list input.
+  the earlier change request asked for the resolved display-list input.
   Kinds §2.6 now includes resolved display lists and typed host-writer plans. The app offer should name exactly
   which one each publish slot accepts.
 - **D20 fallback.** Kinds §3.2 maps cached grips and snaps through nested insert transforms. Persistence §4 saves

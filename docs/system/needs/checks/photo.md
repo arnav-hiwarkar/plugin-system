@@ -423,8 +423,8 @@ of the dossier. No entry grants network in core, adds a second gate, admits in-p
    those names. `mask` and mask-from-selection cover part of `write_mask`. If an operation is app-specific,
    publish it as such instead of advertising the shared family as its author surface.
 5. **Overlay used for interactive work · confirmed in part.**
-   [PhotoCraft §8](../../apps/photocraft.md#8-reference-plugins) L401 maps ON1's mask brush to `ui.overlay`
-   and L429 uses it for MagicPicker's HUD. Kinds §2.8 L1467–1478
+   The earlier [PhotoCraft reference table](../../apps/photocraft.md#81-reference-plugins) at L401 mapped ON1's mask brush to `ui.overlay`
+   and L429 used it for MagicPicker's HUD. Kinds §2.8 L1467–1478
    defines passive marks and tooltip hits only. UI §5.3 L683–689 says “no hits, no capture and no keys.”
    Lazy Nezumi's guides at app L413 and Lumenzia's display at L407 can use passive marks for display. Direct
    guide adjustment needs a tool, and an overlay alone does not implement Lumenzia's private canvas preview.

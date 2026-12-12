@@ -291,7 +291,7 @@ its own memory (§2.5).
 plan is cached by package digest, entry, parameter values, input identities, time, region, quality, placement data
 stamp and probe answers.
 
-**Compute paths.** A plan mixes four paths per node ([spine §5](00-spine.md#5-compute-how-plugins-get-native-speed)):
+**Compute paths.** A plan mixes four paths per node ([spine §5](00-spine.md#5-compute-paths-and-their-costs)):
 
 | Path | Plan node | Runs | Note |
 |---|---|---|---|
