@@ -1,10 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 09 on Figma operations. Check for a recovered
-census before adding 200 or more distinct sourced user tasks. Test shared objects, ownership, offline
-collaboration, widgets and authoring against [FigCraft](system/apps/figcraft.md). Preserve individual
-operation IDs for pass 10's independent review. Follow the latest [decisions](system/decisions.md),
+[design programme](system/work-plan.md). Continue with pass 10. Independently recount the
+[311 Figma and FigJam operations](system/needs/figma-ops.md) against the SDK and host plans. Review
+[FigCraft’s 100 inventory checks](system/needs/checks/figcraft-workflows.md) separately from T19–35.
+Check the design-suite product rows across [FigCraft](system/apps/figcraft.md),
+[VectorCraft](system/apps/vectorcraft.md) and [DesignCraft](system/apps/designcraft.md).
+Start with merged widget pictures, actor identity on reconnect, transfer ownership, exact variant
+matching and prototype editing. Preserve the original grades and report changes by ID.
+Follow the latest [decisions](system/decisions.md),
 including D115–133. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)

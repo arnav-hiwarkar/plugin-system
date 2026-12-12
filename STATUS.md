@@ -49,7 +49,12 @@
   and [AniCraft](docs/system/apps/anicraft.md#product-workflows) add 200 individual workflow checks
   and reassess 40 product cases. The suite now has 103 buildable on paper, 176 with loss and 53
   blocked across 332 rows. Live proofs and full Test Movie replacement remain open.
-  Pass 09 covers Figma operations.
+- Pass 09 added [311 Figma and FigJam operations](docs/system/needs/figma-ops.md) from 92 public
+  help articles. The first reading finds 72 complete routes on paper, 110 partial, 75 missing and
+  54 excluded. [FigCraft checks](docs/system/needs/checks/figcraft-workflows.md) cover 100 inventory
+  tasks separately. Concurrent votes can leave a stale picture after a merge. None of the 35 prototype
+  tasks has a complete author route. Pass 10 independently checks these findings and the design-suite
+  product rows. The 332 product verdicts remain unchanged.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
