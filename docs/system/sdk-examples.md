@@ -1,7 +1,7 @@
 # The author SDK in twelve examples
 
 **Revision 2 · 12 December 2026.** These API 4 designs apply D45, D51, D54–55, D57–61, D78, D81–82,
-D86, D99, D102, D106, D109–110 and D117–121. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
+D86, D99, D102, D106, D109–110 and D117–123. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
 defines package fields and [UI](ui.md) defines the widget and drawing vocabulary. All checks below are
 expected results for future fixtures. No plugin here has been compiled or run.
 
@@ -70,6 +70,63 @@ craft_plugin::export!(plugin);
 Try the same digest in EffectCraft and FilmCraft. Zero intensity preserves every channel. A bright pixel
 near the edge should light a neighbouring transparent pixel across a tile boundary. Check both RGB and the
 coverage raised by `add_light`. The largest blur sets the reach. Keep the layer count static.
+
+#### Local model variant
+
+Keep Glow available. Register a second effect `soften` for hosts with `inference@1`. For this
+fixture use a self-contained opset 13 graph with one depthwise `Conv`, three groups, stride one,
+one zero pad on each side, no bias. Each of the three f32 kernels is the outer product of [1,2,1]
+with itself divided by 16. Use fixed [1,3,256,256] ports. This tests the model route with an
+independently computable answer. It makes no claim about learned denoising.
+
+```toml
+[[asset]]
+id = "denoise"
+kind = "asset.model"
+file = "assets/denoise.onnx"
+name = "Soften fixture"
+licence = "example-weights-1"
+
+[[entry.soften.models]]
+asset = "denoise"
+required = true
+inputs = ["noisy"]
+outputs = ["clean"]
+image = { axes = "NCHW", channels = "RGB", space = "linear-srgb", alpha = "preserve-straight", scale = 1, border = "zero" }
+```
+
+```rust
+struct Soften;
+
+impl Entry for Soften {
+    type Params = ();
+    type Access = ();
+    type Ext = (Req<Inference>,);
+}
+
+impl Raster for Soften {
+    type Inputs = Source;
+
+    fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
+        let inference = cx.require::<Inference>();
+        let model = inference.model("denoise")?;
+        let src = g.read(inputs.source);
+        let clean = inference.infer(g, &model, &[src]).tile(256, 1).output("clean")?;
+        g.output(clean)
+    }
+}
+
+fn plugin() -> Plugin {
+    Plugin::new().effect("glow", Glow).effect("soften", Soften)
+}
+```
+
+Replace (a)'s registration function in this variant. Convert to straight linear RGB, zero RGB at
+zero alpha and reapply original coverage on return. A tile has 254 interior pixels per axis.
+For a 509 × 255 opaque black frame put one white pixel at (253,253). Expect ¼ there, ⅛ immediately
+right and 1/16 diagonally across the seam. Compare with the same full-grid convolution, including
+the padded final row and column. Refuse zero overlap. Disable the model and reopen with the same
+placement. Glow still works, Soften retains its pin and cannot export a new result.
 
 ### (b) Ripple, a shader with no Rust
 
@@ -709,6 +766,59 @@ source tick. Missing coverage passes through. Stale data also passes through wit
 Keep the validity in the rendition fingerprint. A supposedly fresh track without the requested sample
 or with a changed region fails visibly. Relink during analysis must reject publication. Undo a completed
 solve in one step.
+
+#### Using a motion model in a Job
+
+For a two-frame test of `Track`, replace `cx.services().flow(last, &frame)?.mean(region)?`
+with `displacement(cx, last, &frame)?`. Set `Track::Ext` to `(Req<Inference>,)`. Preserve the
+source and transaction rules. Use only full-frame synthetic pairs in their native 520 × 960 grid.
+`FrameSize::Longest(960)` alone cannot guarantee this. Reject smaller regions and wrong shapes.
+
+```toml
+[[asset]]
+id = "flow"
+kind = "asset.model"
+file = "assets/shift-fixture.onnx"
+name = "Point displacement fixture"
+licence = "example-weights-1"
+
+[[entry.track.models]]
+asset = "flow"
+required = true
+inputs = ["previous", "current"]
+outputs = ["translation"]
+image = { axes = "NCHW", channels = "RGB", space = "linear-srgb", alpha = "preserve-straight", scale = 1, border = "zero" }
+```
+
+Use opset 13. Each input is f32 [1,3,520,960], opaque black with one unit red pixel.
+Subtract previous from current. Gather channel zero on axis one and reshape to [1,499200].
+Multiply with `MatMul` by a constant f32 [499200,2] matrix whose row i holds
+`[i mod 960, floor(i/960)]`. Reshape the result to [2]. This computes the difference in
+point positions exactly for these inputs. It cannot estimate motion in footage.
+
+```rust
+fn displacement(
+    cx: &mut JobCx<'_, Track>,
+    previous: &Frame,
+    current: &Frame,
+) -> Result<[f32; 2]> {
+    let model = cx.require::<Inference>().model("flow")?;
+    let inputs = [
+        TensorInput::frame("previous", previous),
+        TensorInput::frame("current", current),
+    ];
+    let result = cx.services().infer(&model, &inputs)?;
+    let mut xy = [0.0_f32; 2];
+    result.read("translation", 0, &mut xy)?;
+    Ok(xy)
+}
+```
+
+Move the point from (17,40) to (19,37). Expect [2,−3] in input pixels and [−2,3] in reverse.
+Test a missing model, swapped ports and a changed source. Keep the prior track intact on failure.
+For a real model, require a qualified translation output or a separately specified reduction of
+dense flow. Convert to layer pixels using the actual scale before accumulation. Keep only validated
+numbers and source identities in the cursor. A recurrent variant must replay its state after pause.
 
 ### (i) Ruler: a tool, an overlay and a panel with a canvas
 

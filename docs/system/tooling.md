@@ -3,7 +3,7 @@
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [00-spine.md](00-spine.md)
 
 **Revision 2, 12 December 2026.** Aligned the author tools with [decisions.md](decisions.md) D1, D5, D40, D51,
-D54, D56, D62, D66, D93, D95, D97, D101, D105, D106, D109, D110 and D114. [sdk.md](sdk.md) defines the author API.
+D54, D56, D62, D66, D93, D95, D97, D101, D105, D106, D109, D110, D114 and D123. [sdk.md](sdk.md) defines the author API.
 [limits.md](limits.md) defines the limits.
 
 This chapter covers the `craft-ext` command, project layout, generated manifest, `craft-plugin-test`, validator,
@@ -182,6 +182,7 @@ params = [
 | `licence.key`, `licence.features` | The publisher's public key file and the feature names a licence may grant (D68); see below. |
 | `entry.<id>.permissions.<family>` | `reason` within `consent.reason` (`text.reason`, 240 Unicode scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
 | `entry.<id>.needs` | Declared needs of one entry; see below. |
+| `[[entry.<id>.models]]` | Bind `asset` to a local model ID, `required` to a boolean and `inputs` and `outputs` to ordered port names. For image ports declare axes, channels, colour space, alpha handling, output scale and border in `image`. A shared mapping applies to all raster ports. For distinct mappings key `image` by port. See [Soften](sdk-examples.md#local-model-variant). |
 | `[[asset]]` | A no-code entry with `id`, an `asset.*` kind, name and optional category. Supply `file` for a member or `pack` for a separate model. An embedded model also requires a licence identity and any bounds the graph cannot supply. |
 | `[[shader]]` | An `asset.shader` entry (section 9). |
 | `[[entry]]` | A code entry described in TOML, only for modules without a descriptor export (section 12). |
@@ -352,14 +353,14 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
     { "id": "warm-print", "kind": "asset.lut@1.0", "version": 1, "variants": [], "name": "Warm Print", "file": "assets/warm-print.cube" },
     {
       "id": "denoise", "kind": "asset.model@1.0", "version": 1, "variants": [], "file": "assets/denoise.onnx",
-      "model": { "profile": "craft-nn-1", "operators": 412, "weights": 100663296, "estimate": 429916160,
+      "model": { "profile": "craft-nn-1", "operators": 1, "weights": 108, "estimate": 1572972,
         "licence": "example-weights-1",
         "schema": { "inputs": [{"name":"noisy","type":"f32","shape":[1,3,256,256]}],
                     "outputs": [{"name":"clean","type":"f32","shape":[1,3,256,256]}] } }
     },
     {
       "id": "upscale", "kind": "asset.model@1.0", "version": 1, "variants": [],
-      "pack": { "id": "com.example.paper.upscale", "content": "c41d07e2...", "profile": "craft-nn-1", "estimate": 1879048192,
+      "pack": { "id": "com.example.paper.upscale", "version": 1, "content": "c41d07e2...", "profile": "craft-nn-1", "estimate": 1879048192,
         "licence": "example-upscale-2",
         "schema": { "inputs": [{"name":"source","type":"f16","shape":[1,3,256,256]}],
                     "outputs": [{"name":"result","type":"f16","shape":[1,3,512,512]}] } }
@@ -388,7 +389,8 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].state`, `operations`, `fallback` | descriptor | State version and `max_bytes` for a stateful entry, required and optional operations, `name@major`; the kind's fallback (spine section 9). |
 | `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from `Access` and `Ext`; reasons and narrower scopes from `Craft.toml`. `common::OwnData` and `common::OwnFrames` add no permission row; they add the plain consent line of D60. |
 | `records[]` | descriptor | Each session record has a stable ID, schema version, typed schema, binding class, lifetime, writers and readers. Validate entry references, roles, writer membership in the reader set and size bounds. Show the routes in `inspect`. Records carry no grants (D117). |
-| `entries[].model`, `pack` | check, pack | Each declares profile, licence identity, ordered input and output schema with bounded dimensions, and memory estimate. An embedded member adds converted compute node count and weight bytes. A separate pack adds its id and content identity. |
+| `entries[].models[]` | entry configuration checked against descriptor | Require `inference@1` on a supported kind. Each `edges` row names this asset's `output`, target `asset` and `input`. Validate types, axes, bounds and both identities. Check each `helpers` row by local id, operation, version, port schemas and parameters. Treat helper IDs as edge endpoints in the same consumer namespace. |
+| `entries[].model`, `pack` | check, pack | Each declares profile, licence identity, ordered input and output schema with bounded dimensions, and memory estimate. An embedded member adds converted compute node count and weight bytes. A separate pack adds its id, version and content identity. |
 | `entries[].variants`, `presets` | pack | Code variants holding the entry; presets checked against `params` and packed as `presets/<entry>/*.craftpreset` (D54). |
 | `entries[].proposed` | descriptor | Proposed extensions, operations or kinds used (section 11). Non-empty means development only. |
 | `members[]` | pack | Every member but `plugin.json`: canonical path, size, SHA-256. |
@@ -464,9 +466,13 @@ binds nowhere. Check the following items.
 - Every `asset.macro` step against each offer: the command exists and binds, its arguments match its `Params`
   (C3110), and each recorded answer matches its question (C3111); see section 12.
 
-**Model validation (D66, D114).** Use the conversion and memory rules of
+**Model validation (D123).** Use the conversion and memory rules of
 [compute.md section 9](compute.md#9-host-services) and the [model study](needs/models.md#4-operator-set).
-Neither check nor install evaluates the model.
+Neither check nor install evaluates the model. The Paper manifest excerpt shows asset records only
+for the two models. Their presence gives no entry the right to call them. Check the
+[Soften binding](sdk-examples.md#local-model-variant) and the [Track binding](sdk-examples.md#using-a-motion-model-in-a-job)
+separately. For a descriptor-free `[[entry]]` use nested `[[entry.models]]` on that table without
+an ID segment.
 
 For an embedded graph infer tensor names, order, types and fixed dimensions from the verified member. Bind
 dynamic dimensions to author-declared maxima. Refuse a missing bound, contradictory declaration or absent
@@ -478,12 +484,11 @@ schema and licence as well as the digest and profile with the independently veri
 output order and a different licence with unchanged dimensions. Neither can activate the consumer. A licence
 label identifies the declared terms and cannot authorize an operation or unlock a paid feature.
 
-1. Accept standard-domain graphs from opsets 7 to 19. Convert to `nn.profile` (`craft-nn-1`) with the source
-   opset's semantics. Fold constants, remove identities, lower `Einsum` and expanded normalisation, and fuse
-   the attention pattern. Count only the resulting compute nodes against `nn.nodes` (16,384 per graph, C4103).
-   Count weights in initializers, constant nodes and verified external member ranges, including folded values.
-   Apply `nn.weights` (`package.member`, 256 MiB per embedded file, or `model.pack`, 4 GiB for the entire pack,
-   C4105). A larger model cannot ship as one pack.
+1. Apply [portable import](compute.md#inference-service) to each actual graph. Enforce `nn.graph` before
+   decoding. Admit only supported source semantics within opsets 7–19. Reject disallowed nodes even when
+   unreachable. Count the lowered operations before scheduling against `nn.nodes` (C4103). Count decoded
+   constants in initializers, literal nodes and external ranges before and after folding against `nn.weights`
+   (C4105). Print both totals, the final weight bytes and the separate archive and expanded totals.
 2. Validate each converted operator, attributes and operand types. Cover sampling at computed coordinates,
    indexed gathers and ordered scatters, recurrent cells, convolution with computed weights and constant-k
    top-k selection. Reject unsupported operators, other domains, graph branches, loops and in-graph signal
@@ -494,17 +499,20 @@ label identifies the declared terms and cannot authorize an operation or unlock 
    Bound intermediates too. The host slices attention scores that would exceed `nn.tensor` (1 GiB per tensor).
    Reject remaining oversized tensors (C4104), naming the node, shape and byte count. Use the host or device
    budget for model tensors, independently of the shader storage array limit.
-4. Print the compute node count, weight type and bytes, largest tensor and memory estimate for the largest
-   declared input or the offered tile including overlap. Add weight bytes to peak live non-weight tensor bytes.
+4. Print compute nodes, weight types and bytes, largest logical tensor and the portable estimate at
+   the maximum legal step of each declared symbol before backend fusion, tiling or slicing. Add final
+   decoded weight bytes to peak live non-weight tensor bytes.
    Use topological order with ties broken by graph order. Count inputs from the start, results from creation
    through their last read and final outputs through return. Count reads and new outputs together and aliases once.
-5. For CPU and GPU schedules, show work and peak RAM and device bytes at the maximum declared shape and the
+5. Keep that portable figure independent of the offer. For CPU and GPU schedules, show work and peak RAM and device bytes at the maximum declared shape and the
    minimum legal tile. Include simultaneous packed and expanded weights, alignment, padding, overlaps, scratch,
    copies, conversions, validation and pending submissions. Report C4106 for unbounded workspace. Install repeats
    the static checks and reports the same estimates for the same offer.
 6. At admission recompute the peaks for actual shapes, backend and concurrency. Charge host tensors to the host
    and device pools. `needs.memory_max` limits the guest's own linear memory. Retained device state counts
-   against its owning session or Job across calls.
+   against its owning session or Job across calls. Report an unsupported helper at bind and a missing
+   model as a dependency blocking activation. Withhold just the affected feature on an optional miss. Report the first failing asset,
+   source node, port and limit. Exclude input values, prompts, tensors and local paths from receipts.
 
 `--previous` compares permissions, scopes, derived data declarations, removed entries, parameter types,
 state changes without a migration (C3201) and raised needs. `--fix` applies machine fixes only (locale keys,
@@ -527,15 +535,19 @@ grain-panel  ui.panel@1.0
                    src/lib.rs:65:10  .panel("grain-panel", GrainPanel::default)
                    help: move keyframing into its own entry, or keep this one out of photocraft with .apps(..)
 denoise  asset.model@1.0  craft-nn-1
-  412 compute nodes after conversion (nn.nodes 16,384)  weights f16 96 MiB  largest tensor 288 MiB
-  estimate 410 MiB = 96 MiB weights + 314 MiB peak live tensors at 1024x1024 tiles including overlap
-  maximum input 1024x1024  work 18 Gops  CPU peak RAM 410 MiB  GPU peak RAM 128 MiB, device 424 MiB
-  minimum tile 256x256     work 20 Gops  CPU peak RAM 122 MiB  GPU peak RAM 104 MiB, device 132 MiB
-upscale  asset.model@1.0  pack models/upscale.craftmodel
+  1 compute node after conversion  weights f32 108 bytes  largest tensor 786432 bytes
+  portable estimate 1572972 bytes = 108 + 2 × 786432 at fixed 256x256
+  backend schedules omitted from this excerpt
+upscale  asset.model@1.0  negative test with a replacement graph
   C4100 operator Loop is not in craft-nn-1  node 117 "refine/loop"
         help: export the loop body as a separate graph and run the loop in the plugin
 2 errors, 2 not hosted, 0 warnings
 ```
+
+The [Soften graph](sdk-examples.md#local-model-variant) has 27 f32 coefficients and two simultaneous
+3 × 256 × 256 f32 tensors. This is the logical graph estimate. Include the source, colour conversion,
+alpha, tile overlap and backend workspace separately for actual admission. The failing `upscale` input
+is a mutation of the example. Never write it as a verified pack.
 
 ### `build`
 
@@ -607,7 +619,7 @@ audit found. Exits 0, 1, 3, 4. Output: section 1 and section 5.
 
 ```text
 craft-ext pack [--out <dir>] [--twice] [--no-build]
-craft-ext pack model <model file> --id <pack id> [--name <text>] [--license <SPDX>] [--out <file.craftmodel>]
+craft-ext pack model <graph> --id <pack id> --version <n> --license <identity> [--schema <file>] [--data <file>]... [--out <file.craftmodel>]
 craft-ext pack licence --key <secret key> --package <id> [--features <f,...>] [--until <date>|--trial <date>]
                        [--install-code <code>] [--out <file.craftlicence>]
 craft-ext pack licence --new-key <dir>
@@ -627,11 +639,12 @@ Print the content identity and the transport digest (SHA-256 of the file), as in
 Refuse precompiled Wasm artifacts and compiler caches at pack, inspection and install. The code path accepts
 only the declared core module under the static profile. Assets never supply runtime cache entries (D116).
 
-**A model pack** (D66, D114). Apply the model checks above. Write a deterministic `.craftmodel` archive with the
-`model.json` fields and indexed graph and weights of [compute.md section 9](compute.md#9-host-services).
-Include id, version, profile, tensor schema, licence, converted node count, weight bytes and memory estimate.
-Record the shape and schedule assumptions with the estimate. Install recomputes the count, bytes and estimate.
-Enforce `model.pack` (4 GiB, C0441). The user installs the pack from the Plugins window. Until the pack passes
+**A model pack** (D123). Require a positive version and the exact licence identity. Supply `--schema`
+for bounds or interface details absent from the graph. Use `--data` once per external member, indexed by
+its unique basename. Never follow a path from the graph. Refuse missing or unused members. Generate
+[`model.json`](compute.md#inference-service) with the portable count, bytes, schema and estimate.
+Write and reopen under [engine §3.1](engine.md#31-archive-layout). Check archive and expanded totals
+independently against `model.pack` (C0441), then verify the content digest. A pack holds one graph. The user installs the pack from the Plugins window. Until the pack passes
 verification, its consumers show the missing dependency and a local install action. Plugins never download it.
 
 **A licence file for testing** (D68). `pack licence` signs a `.craftlicence` with the publisher's Ed25519 secret key:
@@ -1150,7 +1163,7 @@ capture for `run --capture`.
 
 | Level | Checks | Time |
 |---|---|---|
-| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and `code.wasm.revision` known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory at least every entry's `needs.memory_max`. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. C7009 native variant records; each variant holds the manifest's entries. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
+| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and `code.wasm.revision` known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory at least every entry's `needs.memory_max`. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 native variant records; each variant holds the manifest's entries. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
 | 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; unmatched entries listed per app and target. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
 | 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
 | 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |

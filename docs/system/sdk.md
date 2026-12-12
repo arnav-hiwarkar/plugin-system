@@ -371,7 +371,7 @@ time. The extensions used in this chapter:
 | `AuxChannels` | `aux-channels@1` | Depth, motion, normal and id planes of the input | 5.1.5 |
 | `Sound` | `sound@1` | A window of the input's audio samples as a buffer input of a pixel Processor | 5.1.5 |
 | `Nest` | `nest@1` | Another entry of the package, or a host effect, as a plan node; published inner parameters | 5.1.5 |
-| `Inference` | `inference@1` | Running a model through the host, profile `craft-nn-1` | 5.1.5, 6.6 |
+| `Inference` | `inference@1` | Running a declared model through the host, profile `craft-nn-1` | 5.1.5, 6.6 |
 | `GpuCompute` | `gpu-compute@1` | Compute passes, storage arrays and the host sort, bin and scan operations | 5.1.3 |
 | `Draw` | `draw@1` | Shader draws of host-owned vertex, index and instance buffers with depth | 5.1.3 |
 | `Raw` | `raw@1` | The sensor mosaic as an input, with pattern, levels and matrices | 5.1.7 |
@@ -506,10 +506,11 @@ Limits: a `Gradient`, `Curve`, `Steps` or `List` holds at most `param.list` (256
 
 `K` is a marker from `craft::params::kind`. For `NodeRef<K>`: `kind::Layer`, `Clip`, `Track`, `GraphNode`, `Page`,
 `Path`, `Mask`, `Camera`, `Light`, `Mesh`, `Bus`, `Cells`. For `AssetRef<K>`: `kind::Lut`, `Swatch`, `Palette`,
-`Pattern`, `BrushTip`, `Preset`, `Model` (inference weights), `MeshAsset` (3D geometry), `Bank`, `FontFile`. A
+`Pattern`, `BrushTip`, `Preset`, `Model` (declared model asset), `MeshAsset` (3D geometry), `Bank`, `FontFile`. A
 reference survives renames and reordering. A missing target reads as `None` and the host shows the control as
 unresolved. A Processor never follows a reference itself: the plan turns it into an input (section 5.1.5). A session
-entry resolves it with `cx.doc().node(r.id()?)`.
+entry resolves a node with `cx.doc().node(r.id()?)`. A model picker lists only declared local assets.
+Pass its selected local ID to `Inference::model`. Never resolve it as a document node.
 
 `FileRef` is the only way to name a file. It holds no path. A Processor passes it to the plan, which names the
 decoded content as an input. A session entry reads it by range (section 7.8). A `Location` holds a name and no
@@ -927,7 +928,14 @@ pub struct Published { pub items: Vec<PublishedParam> }
 pub struct PublishedParam { pub id: u32, pub node: u32, pub param: String, pub name: Text }
 
 impl Inference {
+    pub fn model(&self, id: &str) -> Result<Model>;
     pub fn infer(&self, g: &Graph<'_>, model: &Model, inputs: &[Image]) -> InferNode;
+}
+
+impl InferNode {
+    pub fn tile(self, size: u32, overlap: u32) -> Self;
+    pub fn output(self, name: &str) -> Result<Image>;
+    pub fn run(self) -> Result<Image>;
 }
 ```
 
@@ -944,7 +952,7 @@ impl Inference {
 | `aux.plane` | A non-colour plane of the input | none | `None` when the input has no such plane |
 | `sound.sound` | The audio of a bound input over a time window, as `f32` samples with rate and channel count in the buffer header (`sound@1`) | `span.bytes` (64 MiB) | `None` when the input has no sound |
 | `nest.entry` | Another entry of the same package, or a host built-in effect, as a node (`Op::Entry`). `.set(id, value)` fixes an inner parameter; `.published(&list)` binds published ones; `.run()` gives the image. Raster kinds only (D84) | plan admission (compute.md section 3) | `MissingOperation` for an entry the slot cannot host |
-| `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` picks a tensor; `.run()` gives the first | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` when a model pack is not installed; a model too slow for a preview returns a pending result |
+| `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` maps the declared image result back to the grid and `.run()` selects the first image result | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` if a required pack disappears. The host ends a timed-out evaluation even with a pending preview |
 
 The host checkpoints feedback state so that a seek gives the same result as playing to that frame: it keeps
 `replay.interactive` (32) steps while editing and `replay.offline` (4,096) in an export, and stores checkpoints
@@ -955,8 +963,11 @@ placement data: one record per inner parameter, with a stable id, the key of the
 parameter id. A session entry of the package writes the list. The host shows each record as a parameter of the
 placement, resolves its keys and expressions, and hands the values to the nested node.
 
-A `Model` names weights: `Model::asset(&asset_ref)` for an `asset.model` in the package, or `Model::pack(id)` for a
-model pack the user installed (section 5.17). Plugins never download a model (D66).
+Use `cx.require::<Inference>().model("denoise")?` against this entry's declared model assets (§5.17).
+The same local ID lookup resolves embedded and packed graphs. The token holds no readable bytes.
+Bind `&[Image]` in schema order, with explicit conversion, channel, alpha and grid mappings for every
+image. Reject missing ports or non-image inputs. Tile size includes overlap on both sides. Reject
+insufficient halo or a grid change at a fixed-size sink. Use §6.6 for mixed inputs and retained outputs.
 
 A `FileRef` parameter becomes pixels through the plan: `cx.file(&p.texture)` returns a `FileInput`, and
 `g.decode_image(file)` is a host service node. The file is read by the host, once, through the broker.
@@ -2768,7 +2779,7 @@ kinds. Each file is at most `package.member` (256 MiB).
 | `asset.brush` | `.toml` plus tip image | `asset.dictionary` | `.txt` word list |
 | `asset.pattern` | `.png` or `.svg` | `asset.snippet` | `.toml` text with fields |
 | `asset.template` | The app's own document file | `asset.macro` | `.toml` recorded steps |
-| `asset.model` | Inference weights in the `craft-nn-1` profile | `asset.locale` | `.toml` messages |
+| `asset.model` | Inference graph and weights in the `craft-nn-1` profile | `asset.locale` | `.toml` messages |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences | `asset.bank` | [Versioned TOML index](persistence.md#bank-index-version-1) of instrument or effect presets |
 | `asset.font` | A font file, registered for the session through `cx.fonts()` | | |
 
@@ -2792,9 +2803,14 @@ name = "Upscale"
 | `.craftmodel` | A model pack: weights too large for a package member, at most `model.pack` (4 GiB), installed beside the package and validated against `nn.profile` (`craft-nn-1`) (D66) |
 | `.craftlicence` | A licence file the user adds in the Plugins window. The host verifies it offline; the entry reads the result with `cx.entitlement()` (section 8.7) |
 
-An `asset.model` means inference weights only, used through `inference@1` (section 5.1.6); 3D geometry is
+An `asset.model` carries a graph and weights for use only through `inference@1` (sections 5.1.5 and 6.6); 3D geometry is
 `asset.mesh` (D83). An `asset.shader` is a complete effect, generator or transition written as one WGSL function
 with its parameters declared in `Craft.toml`. It is the shortest way to ship a GPU effect. Example (b) is one.
+
+List each consumption in `[[entry.<id>.models]]` with `asset`, `required`, ordered `inputs` and `outputs`,
+and applicable `image` mappings, `edges` and `helpers` ([example](sdk-examples.md#local-model-variant)). Every required asset
+needs `Req<Inference>`. For optional use check both `cx.optional::<Inference>()` and `model(id)` before
+offering that feature. Preserve the selected model on a saved use. Absence cannot change a saved render.
 
 ## 6. Compute for authors
 
@@ -2807,7 +2823,7 @@ with its parameters declared in `Craft.toml`. It is the shortest way to ship a G
 | A combination of standard operations | Graph | Host kernels, fused, on CPU or GPU. No plugin code per pixel | Exact on CPU, tolerance on GPU |
 | Custom per-pixel maths that suits a GPU | Shader | The package's WGSL on the GPU; the host's software path elsewhere | Tolerance |
 | Custom maths that must be exact, or loops that depend on data | Kernel | The package's Wasm with SIMD on render threads | Exact |
-| A trained model in the `craft-nn-1` profile | Inference | The host's executor on the GPU with a CPU fallback (`inference@1`) | Tolerance |
+| A trained model in the `craft-nn-1` profile | Inference | Qualified GPU or deterministic CPU (`inference@1`) | Float tolerance with exact discrete results |
 | An existing native library | Native | The helper process, with a required fallback | Declared per variant |
 
 Start at the top and move down only when the row above cannot express the effect. One plan may mix paths: a kernel
@@ -2998,6 +3014,45 @@ service only as a plan node. A session entry calls it through `cx.services()`. A
 | `flow` | Optical flow between two frames |
 | `infer` | Running a model of the package from session code (`inference@1`), within `nn.nodes` (16,384), `nn.tensor` (1 GiB) and `nn.time` |
 | `random` | A seeded stream with the same definition as `cx.rng` |
+
+#### Local model service
+
+Only `command`, `job`, `text.checker`, `text.completion` and `doc.checker` with the extension and an
+offered call phase can submit a request. A provider limited to returning proposals without calls has
+no route. The service uses the existing operation table. All successful and failed requests count against
+`call.host_calls`. Keep payloads in bounded spans or host handles.
+
+```rust
+impl Services<'_> {
+    pub fn infer(&mut self, model: &Model, inputs: &[TensorInput<'_>]) -> Result<TensorResults>;
+    pub fn transform(&mut self, helper: &str, inputs: &[TensorInput<'_>]) -> Result<TensorResults>;
+}
+
+impl TensorResults {
+    pub fn shape(&self, port: &str) -> Result<TensorShape>;
+    pub fn read<T: TensorElement>(&self, port: &str, start: u64, dst: &mut [T]) -> Result<()>;
+    pub fn retain(&mut self, port: &str) -> Result<RetainedTensor>;
+}
+```
+
+- Build named `TensorInput` values with `slice(port, shape, values)`, `frame(port, &frame)`,
+  `raster(port, &source)` or `retained(port, &state)`. Accept only exact types in [compute §9](compute.md#tensor-rules-for-craft-nn-1).
+  Require every input once in order. Use the declared raster transform. Refuse shape, dtype, port and
+  owner mismatches before dispatch. `shape` reports actual extents including the returned count.
+- `read` copies a checked element range of the logical dense result, omitting padding. Charge each
+  transfer against caller memory, span, time and host-call limits. `retain` moves one named output into
+  host storage for declared edges only. It cannot be read again through the result. Drop releases it.
+  Model and tensor handles cannot implement `Data`. Results expire at call or unit end. Only retained state may cross an
+  uninterrupted checkpoint under the same live owner. Reconstruct it on resume.
+- `transform` selects an advertised, versioned descriptor by local ID. Use resample, short-time forward
+  and inverse transforms, mel bands, token encode/decode, box suppression or mask contours. Include
+  encoding, vocab digest and special IDs, window, hop, padding, normalization, tie order or winding as
+  applicable. Pass text as checked UTF-8 bytes, tokens as integer vectors and variable results as counted
+  arrays. Validate transform ports and retained edges exactly as for a graph. No implicit helper, beam
+  search, transcript, edit or network. A missing required helper withholds the feature at binding.
+- `Unavailable` covers missing dependencies, `InvalidArgument` bad bindings, `TooLarge` hard limits,
+  `OutOfMemory` admission and `OverBudget` exhausted host calls. The engine reports elapsed expiry as `Timeout`.
+  Recheck authority before returning any result. On interruption drop provisional outputs. A panel can launch a Job. Only the Job’s grants apply to its calls.
 
 Two services have their own calls on every session context (D91):
 
@@ -3563,9 +3618,10 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `StaleHandle`, `StaleSnapshot`, `StaleRevision`, `StaleAnchor` | Something read earlier no longer exists in that form |
 | `Conflict`, `Locked`, `Constraint` | The app refused a transaction, or a source stamp changed under stored data |
 | `WrongType`, `OutOfRange`, `TimeRequired`, `TooLarge`, `NotFound` | A value did not fit, or a named thing does not exist |
+| `OutOfMemory` | A memory reservation failed. Report the required and free bytes. |
 | `Quota` | A store, a document's plugin data or the disk reserve is full. The message states the bytes asked and the bytes free |
 | `File(FileError)` | A broker file moved, vanished or went offline: `Changed`, `Missing`, `Offline`, `Denied` (section 7.8) |
-| `Busy`, `Unavailable`, `NotReady` | Try later |
+| `Busy`, `Unavailable`, `NotReady` | A lane is busy, an operation or dependency is unavailable, or work is pending. Resolve a missing dependency before retry. |
 | `OverBudget`, `Cancelled`, `Paused` | The call ran too long; the user or host gave up; the user paused a Job (section 5.14) |
 | `OutcomeUnknown` | A transfer or publish may or may not have happened |
 
@@ -3629,6 +3685,7 @@ impl<E: Entry> SessionCx<'_, E> {
 impl Store<'_> {
     pub fn cache(&mut self) -> Part<'_>;
     pub fn index(&mut self) -> Part<'_>;
+    pub fn vectors(&mut self, column: &VectorColumn) -> Result<VectorIndex<'_>>;
 }
 
 impl Part<'_> {
@@ -3648,6 +3705,7 @@ impl Part<'_> {
 | `cx.settings::<T>()` | A `Params` struct of typed preferences. `get()` returns the approved values. Only trusted host controls commit changes | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
 | `cx.store(scope).cache()` | Data the entry can make again: thumbnails, decoded tables. The host may evict it at any time | One store per package, per scope | `store.cache` (1 GiB a package, never more than 5 % of free disk) | `Quota`; a `get` may return `None` after eviction |
 | `cx.store(scope).index()` | Data that is kept: a library index, simulation checkpoints. `rebuildable(true)` tells the user that Clear loses time, not work | One store per package, per scope | `store.index` (256 MiB a package a library or project); `store.index.user` (256 MiB a package an app profile) | `Quota`: the host asks the user to raise the quota and states the size |
+| `cx.store(scope)?.vectors(&column)` | Vector column in the kept index. `put(row, revision, &[f32])`, `remove(row)`, `nearest(&[f32], k)` return checked results. Match exact model set, transform, positive dimension and metric. Reject non-finite values and zero norm for cosine. Rank only authorized current rows by distance then stable row ID | Bound library or project, D97 applies | Shares index quota, bounded k and paged replies | `Quota`, `InvalidArgument`, `Conflict` |
 | `cx.shared::<T>()` | Local session state | One instance and exact live authority | `call.memory` | none |
 
 | Rule (D65) | Detail |
@@ -3847,8 +3905,8 @@ chapters follow its names. What is left needs a ruling.
 4. **Own frames and sound.** D60 speaks of frames. This chapter reads `common::OwnFrames` as covering the audio
    sample frames of a bound input as well as picture frames, because case X-068 needs it. If that is wrong, an
    audio analysis Job needs `media.read`.
-5. **Plan nodes that need an extension.** The fixed names write `plan.anchor(..)`, `plan.infer(..)` and
-   `plan.sound(..)`. In Rust they are methods of the extension handle that take the graph
+5. **Plan nodes that need an extension.** Temporal sampling, inference and sound use
+   methods of the extension handle that take the graph
    (`temporal.anchor(g, ..)`, `inference.infer(g, ..)`, `sound.sound(g, ..)`), so that a call without the
    extension does not compile (section 3.6). `plan.blob(name, range)` is `g.blob(name, range)`. Other chapters
    may keep the `plan.` spelling in prose.
