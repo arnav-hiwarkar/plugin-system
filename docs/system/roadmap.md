@@ -122,6 +122,10 @@ Rec.709 D65 working grid. Refuse emission at admission. Over opaque white the li
 `(1,0.5,0.5,1)`. Place an unaffected sentinel above the FC adjustment and two moving sources below.
 Compare effect planes directly and each decoded export to its own color and codec oracle. Reopen the
 affected EC proof and repeat both consumers after a kit change. A host-specific rebuild fails F5.
+At E7 and F4 dispatch both placements successfully, then feed the earlier plane to
+the direct writer. Repeat with a duplicate tile, a stale attempt and draft output.
+Require [coverage refusal](adapter.md#what-reached-the-writer) before publication,
+including on a warm hit. Verify the correct decoded control on the same route.
 Test [preset exchange](research/persistence-review.md#a-preset-in-the-second-host)
 separately once both hosts offer animated presets. The paired glow alone proves no project interchange.
 

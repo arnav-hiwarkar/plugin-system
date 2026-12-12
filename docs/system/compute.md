@@ -1564,7 +1564,8 @@ and pipeline independent regions. Never allocate 200 frame buffers up front. Pin
 instance each before activation and refuse the routing change if the required resources cannot be admitted.
 Use the live timing meter to show overload after activation.
 
-Aggregate engine receipts by occurrence and output. Record digest, entry, generation, plan and input hashes,
+Track the [planes consumed by each sink](adapter.md#what-reached-the-writer)
+separately from successful dispatch. Aggregate engine receipts by occurrence and output. Record digest, entry, generation, plan and input hashes,
 quality, path, kernel and shader revisions, adapter identity, cache hits, calls, CPU and queue time, device time
 when available, peak bytes, copies, transfer bytes, completed coverage, fault and fallback. Keep no raw pixels.
 

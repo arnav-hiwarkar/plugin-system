@@ -1022,14 +1022,14 @@ impl TemporalHost<FcRaster> for ClipInputs<'_> {
     fn input_at(&mut self, need: Authorized<TemporalNeed>) -> Result<Input<'_, FcRaster>, InputError> {
         let source = need.args();
         self.renderer
-            .clip_source(self.clip, self.clip.media_time(source.time), source.region)
+            .read_resolved_input(self.clip, source)
             .map(Input::Owned)
             .map_err(InputError::host)
     }
 }
 
 impl Renderer {
-    fn plugin_effect(&mut self, clip: &Clip, effect: &EffectInstance, row: &EffectRow, upstream: Image, job: &FrameJob) -> Result<Image, Stopped> {
+    fn plugin_effect(&mut self, clip: &Clip, effect: &EffectInstance, row: &EffectRow, upstream: Plane<FcRaster>, job: &FrameJob) -> Result<Plane<FcRaster>, Stopped> {
         let driver = self.raster.clone();
         let params = Sampled::<Fc>::new(row.descriptor().params(), |id, time| effect.value_at(id, clip.effect_time(time)));
         let request = Request::new(effect.placement(), job.region(), job.extent())
@@ -1040,17 +1040,23 @@ impl Renderer {
             .params(&params)
             .placement_data(effect.placement_data())
             .cancel(job.cancel());
-        let mut inputs = ClipInputs { renderer: self, clip, upstream: &upstream };
+        let mut inputs = ClipInputs { renderer: self, clip, upstream: upstream.buffer() };
         let planned = driver.plan(row.bound(), &request, &mut inputs);
         let rendered = planned.and_then(|plan| {
             let key = inputs.renderer.cache.key(clip, job).with(plan.fingerprint()).with(plan.input_identities());
             let cache = inputs.renderer.cache.clone();
-            driver.cached(plan, &mut inputs, &cache, key).map(|output| output.into_single())
+            driver.cached(plan, &mut inputs, &cache, key)
         });
-        driver.settle(rendered, &request, Some(upstream))
+        driver.settle(rendered, &request, Some(upstream))?.into_single()
     }
 }
 ```
+
+Here the app's `read_resolved_input` fetches the exact authorized upstream occurrence,
+stage, port, sample and region named by the need and used for its identity. Resolve
+the [time map](compute.md#time-dependencies) once before lookup. Never pass a decoded sample
+back through clip speed or silently switch to raw media. The single-port example
+borrows the upstream plane and retains its identity through settlement.
 
 Saved placements, startup and the frame loop:
 
@@ -1181,7 +1187,16 @@ impl<M: Medium> Driver<M> {
     pub fn plan(&self, bound: &Bound, request: &Request<'_>, host: &mut M::Host<'_>) -> Result<Plan, RenderFailure>;
     pub fn execute(&self, plan: Plan, host: &mut M::Host<'_>) -> Result<Output<M>, RenderFailure>;
     pub fn cached<C: FrameCache<M>>(&self, plan: Plan, host: &mut M::Host<'_>, cache: &C, key: C::Key) -> Result<Output<M>, RenderFailure>;
-    pub fn settle(&self, result: Result<M::Buffer, RenderFailure>, request: &Request<'_>, source: Option<M::Buffer>) -> Result<M::Buffer, Stopped>;
+    pub fn settle(&self, result: Result<Output<M>, RenderFailure>, request: &Request<'_>, source: Option<Plane<M>>) -> Result<Settled<M>, Stopped>;
+}
+
+impl<M: Medium> Settled<M> {
+    pub fn into_single(self) -> Result<Plane<M>, Stopped>;
+    pub fn plane(&self, port: &str) -> Result<&Plane<M>, Stopped>;
+}
+
+impl<M: Medium> Plane<M> {
+    pub fn buffer(&self) -> &M::Buffer;
 }
 ```
 
@@ -1227,7 +1242,7 @@ before scheduling and include the producer, output port and revision in the inpu
 may return coverage alone. No conversion through colour is needed.
 
 A `Request` carries the placement, the region and full extent, the scale, a `TimeContext`, the quality (`Draft`,
-`Preview`, `Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource`, placement data,
+`Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource`, placement data,
 a `Cancel` and the enclosing deadline when present. The app resolves its preview setting to `Draft` or `Final` quality before invoking the planner.
 The kit validates it: a region outside the extent, a non-finite scale or a time outside the placement's span is
 `Unsupported`, never clamped.
@@ -1237,7 +1252,7 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 | Thing | Owner | Rule |
 |---|---|---|
 | Input buffer | The app | Lent for one probe or `execute`. Read-only. The kit keeps no pointer after return |
-| Output buffer | The app | Allocated by `Medium::fill` from the app's pool, so the app's memory accounting sees it. Written whole or dropped |
+| Output buffer | The app pool | Allocated by `Medium::fill` from the app's pool, so the app's memory accounting sees it. Written whole or dropped |
 | Scratch (pyramids, pass targets) | The kit | Charge host scratch to the pool and device targets to the step and device budgets. Guest scratch stays inside linear memory. Lives for one `execute` or in the kit's bounded scratch cache |
 | Guest memory | The kit | The app never sees it |
 | GPU input texture | The app | `Medium::texture` grants sampling only by default. A planned readback requires explicit copy usage or a legal, separately charged device pass into a copyable texture. Reject the route if neither is available |
@@ -1303,7 +1318,9 @@ pub enum RenderFailure {
 }
 ```
 
-A pending input or module returns `Pending` without a Health fault. Other failures enter Health before return.
+A pending input or module returns `Pending` without a Health fault. Cancellation retires only the affected waiter.
+Record other failures against their request, binding and generation before return.
+A stale status cannot qualify or veto another attempt.
 `settle` applies the slot policy once. The app never substitutes a buffer itself.
 
 | Failure | `Preview` | `Final` | `Derived` |
@@ -1354,6 +1371,36 @@ snapshot, leases, destination, generations and accepted coverage to one publicat
   profile for the job. Check every worker before output. A failed required check blocks. An unattended warning
   needs advance acceptance of those exact codes. Headless inspection runs no guest. A farm worker must report
   its actual profile, scope, quality, identities and substitutions.
+
+#### What reached the writer
+
+For rendered output, freeze expected coverage from the requested roots and resolved
+plan before consuming results. Identify each occurrence in dependency order, upstream
+branch, exact time, port and required output region. Include nested sources. A raw source
+export excludes the bypassed stack only when the declared route actually requests raw
+media. NativeCopy has no rendered coverage requirement.
+
+The kit pairs each immutable buffer lease with its provenance in a host-only `Plane<M>`.
+Use a checked source plane for the original input. Match each resolved input identity
+against the supplied lease before lending it to the driver. `settle` checks the requested ports
+and records results or explicit substitutions. `into_single` requires exactly one
+output. `plane` accepts only a requested port name. Neither selector sheds the receipt. A cached plane must pass the same identity,
+authority and quality checks and acquire a fresh handoff for this attempt.
+
+Pass planes through composition, conversion and the writer. A host transform derives a
+new plane from the actual ordered inputs and output lease, including the transform and
+coverage mapping. A fused pass retains the same logical dependencies. A writer consumes
+the plane through the guarded path. Do not accept a loose buffer plus a caller-supplied
+receipt. Keep immutable storage through asynchronous consumption and fences. Share
+dependency records, charge metadata to the request and fold completed regions into
+bounded coverage as the writer drains. Refuse overflow before handoff.
+
+Before admitting a set or item, `Guarded` compares required coverage with what its
+writer consumed under the same attempt, revision, intent, quality and generations.
+Count each required output sample once, excluding halo reads. Fail a gap, duplicate,
+wrong predecessor or unaccepted fallback even with healthy dispatches. Recheck the
+actual decoded result in conformance. Provenance alone cannot verify transform math
+or what a host codec wrote. Delivery still requires the separate broker outcome.
 
 ### 5.9 Audio
 
@@ -1567,17 +1614,17 @@ never skips a case for an offered slot.
 | C15 | Draft preview and evaluated media | Offered preview or `media.read` | A command returns after opening its page. A further call fails. Page and canvas share one private draft. OK publishes once. Close or revoke leaves no history. Preview leaks no readable pixels. Statistics use the requested pinned revision. A cancelled draft discards its staged raster |
 | C16 | Queue and joined export | Offered queue or picture-and-sound source | Reject swapped preset classes and stale revisions before commit. Later source edits leave the accepted snapshot unchanged. Require confirmation or a reviewed batch, ordered streams and a stamped summary |
 | C17 | Local assets | Asset browser at L2 | A bundled source lists pages and previews items without network access. A typed drop reaches the same guarded import path as a native drop |
-| A1 | Asset round trip | L0 | An asset entry appears in the app's library, is usable, and leaves on disable with no restart |
+| A1 | Asset round trip | L0 | Use a standalone asset and remove it on disable without restart. Index a preset with a disabled target but refuse application. No shader execution at L0 |
 | A2 | Offer is stable | All | Regenerate each build target twice. Both results equal its target-qualified file, including for the default. A different target’s file cannot serve it. Run the missing-evidence control in §8 with unchanged bytes |
-| P1 | Every output path | Processor slots | The probe's mark is present in the output of every sink in the offer |
+| P1 | Every output path | Processor slots | Decode every offered render sink. Expect the mark wherever reachable and its absence on a disjoint source export. Swap in an earlier buffer after successful dispatch and require refusal |
 | P2 | No silent pass | Processor slots | A forced failure is marked in preview, stops or warns in final as the slot says, and writes nothing in derived sinks |
 | P3 | Missing plugin round trip | Processor slots | With the package removed: open, edit something else, save, reopen. Record bytes are equal. Export stops or warns. Reinstall renders again |
 | P4 | Unload | All | Disable during a render: running calls finish or cancel, no call starts after `detach`, rows are gone, the old generation's memory is freed, re-enable works |
-| P5 | Cache key | Processor slots | Changing a parameter, time, input, digest or grant changes the key. Changing nothing does not |
+| P5 | Cache key | Processor slots | Change an observable parameter, time, input, digest or grant and forbid stale reuse. Reuse an unchanged static result with a fresh delivery check |
 | P6 | Regions | Raster, geometry | A partial render equals the crop of the full render. Margins are honoured |
 | P7 | Time | Animated slots | Reverse, speed change and hold map correctly. A time-varying probe differs across frames; a static one is reused |
 | P8 | Parameters | Processor, audio | Every accepted kind converts both ways. Keys survive. A preset applies as one undo step |
-| P9 | Dispatch and cancel | Compute routes | Refuse a UI-thread scope. Capture caller and worker identities for a preview. No task runs on the waiting caller. Cancel mid-run and revoke before handoff. Neither publishes a frame or cache entry |
+| P9 | Dispatch and cancel | Compute routes | Refuse a UI-thread scope. Capture caller and worker identities for a preview. No task runs on the waiting caller. Cancel the sole waiter before fill. No publication. Cancel one of two authorized waiters and let only the survivor deliver. Revoke their shared dependency before fill and allow neither delivery nor cache insertion |
 | P10 | Format and colour | Raster and element paint | A superwhite impulse and half-covered alpha probe come back exact. Exercise every offered layout, check named inks and verify conversion or refusal at an incompatible boundary |
 | P11 | GPU | Slots with `gpu: true` | Device loss recovers. CPU and GPU agree within tolerance. A GPU-only probe on a CPU-only run is shown unsupported |
 | P12 | Probes | Pull slots with explicit plans | A repeated reduction hits the cache. Changing its input invalidates it. Exceeding `probe.rounds` (2 rounds per plan) fails with `ProbeLimit` |
@@ -1602,6 +1649,7 @@ each one in its CI. An app may run the same list against itself.
 | Deliberate bug | Must be caught by |
 |---|---|
 | A sink renders through a path that skips plugin rows | P1 |
+| Both placements ran but the encoder consumes only the first result | P1 |
 | `settle` is bypassed and the source is returned on error | P2 |
 | A fallback frame is cached under the success key | P2, P5 |
 | Records of a missing plugin are dropped or re-encoded on save | P3, C3 |
