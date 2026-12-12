@@ -156,9 +156,11 @@ Resolve the `asset.bank` preset ID and sample digests first. Pin each region hea
 against `stream.pool` (one quarter of RAM by default, outside instance memory). Web also charges
 `memory.pool.web` (1 GiB). Start at an offset and rate. The host reads ahead, decodes named lossless formats
 and copies only consumed frames under `stream.fill` (1 MiB per block per placement). Other decoders need a qualified
-helper. Stop or seek through the same bounded queue. Reject old-generation replies. Report `PageState::Pending` with at
-least one fade length left.
+helper. Stop or seek through the same bounded queue. Reject old-generation replies. Sequential
+`block.read` returns `StreamFrames` with `pending: true` while at least one fade length remains.
 Fade a live miss and show the disk meter. Offline waits, never fades. Reject unavailable final sources.
+Random `block.request` calls use `PageState::Pending`. Test the two routes separately with the
+[Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) bank.
 
 Remove the foreign scanner, loaders, main-thread pump, editor and installed-plugin commands in `crates/plugins`
 and `engine/src/hosting.rs`. No foreign binary runs via the kit or a separate menu. Preserve old references as

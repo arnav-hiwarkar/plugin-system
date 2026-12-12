@@ -1,18 +1,19 @@
-# The author SDK: ten plugins on paper
+# The author SDK in twelve examples
 
-12 December 2026 · Design, not yet built · Companion to [sdk.md](sdk.md), under [the spine](00-spine.md)
+**Revision 2 · 12 December 2026.** These API 4 designs apply D45, D51, D54–55, D57–61, D78, D81–82,
+D86, D99, D102, D106, D109–110 and D117–118. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
+defines package fields and [UI](ui.md) defines the widget and drawing vocabulary. All checks below are
+expected results for future fixtures. No plugin here has been compiled or run.
 
-Nothing here is built or compiled. These are the worked examples of the author SDK, moved out of sdk.md by D55. Every
-call they use is defined in [sdk.md](sdk.md); where an example and sdk.md differ, sdk.md wins and the example is wrong.
-
-Each is a whole package: `src/lib.rs`, the `Craft.toml` lines beyond `[package]`, and what the user sees. Every
-call is defined in this chapter. `use craft_plugin::prelude::*;` is the first line of each file and
-`craft_plugin::export!(plugin);` the last; they are shown once, in (a).
+Each letter stands alone. For each Rust package use the prelude and export shown in (a), with the pinned
+dependency from SDK §1.2. Enable `dsp` for (e) and (l), `doc-text` for (f). Supply `[package]` with a distinct
+reverse-DNS ID, name, description and license in `Craft.toml`. Supply `entry.<id>.name`, `param.<id>.name` and
+the message keys used by `t!` in `locales/en.toml`. Only the extra tables are shown. The shader in (b) has no
+Rust scaffold. Each host binds and enables entries independently against its target offer.
 
 ### (a) Glow, as a graph
 
-The classic multi-pass glow of compositing hosts. No pixel code: the host fuses the blurs and runs them on the GPU
-when there is one.
+Extract highlights once and add light at successively smaller radii. The host chooses tiling, fusion and device.
 
 ```rust
 use craft_plugin::prelude::*;
@@ -55,19 +56,20 @@ impl Raster for Glow {
             glow = g.add(glow, g.blur(bright, radius));
             radius *= 0.5;
         }
-        g.output(g.add_scaled(src, glow, p.intensity / p.layers as f32))
+        g.output(g.add_light(src, glow, p.intensity / p.layers as f32))
     }
 }
 
 fn plugin() -> Plugin {
-    Plugin::new().effect("glow", Glow).category("stylise").icon(Icon::asset("assets/glow.svg"))
+    Plugin::new().effect("glow", Glow).category("stylise")
 }
 
 craft_plugin::export!(plugin);
 ```
 
-The user sees "Glow" under Stylise in EffectCraft, FilmCraft and PhotoCraft, with four animatable controls and a
-layer count. Bounds grow by the radius, so the glow is not cut at the layer edge.
+Try the same digest in EffectCraft and FilmCraft. Zero intensity preserves every channel. A bright pixel
+near the edge should light a neighbouring transparent pixel across a tile boundary. Check both RGB and the
+coverage raised by `add_light`. The largest blur sets the reach. Keep the layer count static.
 
 ### (b) Ripple, a shader with no Rust
 
@@ -78,11 +80,13 @@ A distortion written as one WGSL function. The package has no `src/` and no Wasm
 id = "ripple"
 kind = "raster.effect"
 file = "shaders/ripple.wgsl"
+interface = "image"
+time-dependent = true
 name = "Ripple"
 category = "distort"
-reach = { param = "amplitude" }
+reach = 201
 params = [
-    { id = "centre", type = "point", default = "centre", name = "Centre" },
+    { id = "centre", type = "point", default = [0.5, 0.5], space = "frame", name = "Centre" },
     { id = "amplitude", type = "length", default = 12.0, range = [0.0, 200.0], name = "Amplitude" },
     { id = "wavelength", type = "length", default = 80.0, range = [4.0, 2000.0], name = "Wavelength" },
     { id = "speed", type = "float", default = 1.0, range = [-10.0, 10.0], name = "Speed" },
@@ -94,20 +98,20 @@ fn effect(p: vec2<i32>) -> vec4<f32> {
     let at = vec2<f32>(p) + vec2<f32>(0.5);
     let away = at - params.centre;
     let distance = length(away);
-    let phase = distance / params.wavelength - frame.seconds * params.speed;
-    let push = sin(phase * 6.2831853) * params.amplitude;
+    let phase = distance / max(params.wavelength, 0.001) - frame.seconds * params.speed;
+    let push = sin(phase * 6.2831853) * min(params.amplitude, 200.0);
     let direction = away / max(distance, 0.001);
-    return src_sample((at + direction * push) / frame.size);
+    return src_sample(frame_uv(p) + direction * push / vec2<f32>(frame.size));
 }
 ```
 
-The user sees "Ripple" under Distort with a centre handle on the canvas and three sliders. `reach` tells the host
-how far the function reads, so tiles and bounds are right.
+The build wraps `effect` in `craft_pixel`. Cap displacement at 200 render pixels even when enlarged and
+allow one more for the bilinear neighbour. Compare a crop at a nonzero origin with the same full-frame
+pixels. Advance time with speed enabled to catch a missing time dependency.
 
 ### (c) Film grain, a kernel with SIMD
 
-Grain must be identical on every machine and every render, so it is a CPU kernel. The plan computes the cell size
-and the seed once; the kernel does four pixels per step.
+A CPU tile kernel hashes absolute cells in groups of four. The plan computes cell size and seed once.
 
 ```rust
 use craft::simd::{self, F32x4, I32x4};
@@ -120,8 +124,8 @@ struct GrainParams {
     size: f32,
     #[param(default = true)]
     animate: bool,
-    #[param(static, default = Seed::FIXED)]
-    seed: Seed,
+    #[param(static, default = 1, range = 0..=65535)]
+    seed: u32,
 }
 
 struct Grain;
@@ -142,7 +146,7 @@ impl Raster for Grain {
             return g.output(src);
         }
         let frame = if p.animate { cx.frame() as i32 } else { 0 };
-        let seed = math::hash2(frame, 0, (cx.seed() ^ p.seed.value()) as u32);
+        let seed = math::hash2(frame, 0, cx.seed() as u32 ^ p.seed);
         let cell = 1.0 / math::max(cx.px(p.size), 1.0);
         g.output(g.kernel("grain").input(src, Reach::None).args(&(cell, seed)).run())
     }
@@ -154,16 +158,18 @@ impl Raster for Grain {
 
 fn grain_tile(cx: &RunCx<'_, Grain>, src: &[Tile<'_>], out: &mut TileMut<'_>) -> Result<()> {
     let (cell, seed) = *cx.args::<(f32, u32)>();
+    let [source] = src else { return Err(Error::invalid(t!("grain.input"))); };
     let amount = cx.params().amount;
     let rect = out.rect();
     let luma = F32x4::new(0.2126, 0.7152, 0.0722, 0.0);
-    let lanes = F32x4::new(0.0, 1.0, 2.0, 3.0);
+    let lanes = I32x4::new(0, 1, 2, 3);
     for y in rect.y0..rect.y1 {
         let cell_y = I32x4::splat((y as f32 * cell).floor() as i32);
-        let input = simd::pixels(src[0].row(y));
+        let input = simd::pixels(source.row(y));
         let output = simd::pixels_mut(out.row_mut(y));
         for (step, (quad_in, quad_out)) in input.chunks(4).zip(output.chunks_mut(4)).enumerate() {
-            let x = F32x4::splat((rect.x0 + step as i32 * 4) as f32) + lanes;
+            let first = i64::from(rect.x0) + step as i64 * 4;
+            let x = (I32x4::splat(first as i32) + lanes).to_f32();
             let cell_x = (x * F32x4::splat(cell)).floor().to_i32();
             let noise = (simd::hash2(cell_x, cell_y, seed).to_unit() - F32x4::splat(0.5)).to_array();
             for ((pixel, result), n) in quad_in.iter().zip(quad_out).zip(noise) {
@@ -171,7 +177,7 @@ fn grain_tile(cx: &RunCx<'_, Grain>, src: &[Tile<'_>], out: &mut TileMut<'_>) ->
                 let level = (*pixel * luma).sum();
                 let weight = math::max(4.0 * level * (alpha - level) / math::max(alpha, 1.0e-6), 0.0);
                 let grain = F32x4::new(n, n, n, 0.0) * F32x4::splat(amount * weight);
-                *result = (*pixel + grain).max(F32x4::splat(0.0));
+                *result = *pixel + grain;
             }
         }
     }
@@ -183,8 +189,9 @@ fn plugin() -> Plugin {
 }
 ```
 
-The user sees "Grain" with amount, size, an animate switch and a seed. The grain is strongest in the midtones,
-keeps its size at any preview resolution, and an export on another machine matches bit for bit.
+Compare a seven-pixel row with the same row split after pixel three, including a negative origin.
+The leftover lanes must write exactly once. With animation off, equal inputs, scale and seed must give
+equal output across frames. Preserve alpha and signed working RGB. Qualify cross-engine agreement separately.
 
 ### (d) Retime, with `temporal@1`
 
@@ -194,8 +201,8 @@ A speed change with frame blending or motion interpolation, as an effect. It bin
 ```rust
 #[derive(Params)]
 struct RetimeParams {
-    #[param(range = 0.05..=4.0, default = 0.5)]
-    speed: f32,
+    #[param(range = 0.05..=4.0, default = 0.5, static)]
+    speed: f64,
     #[param(default = Blend::Mix)]
     blend: Blend,
 }
@@ -228,43 +235,50 @@ impl Raster for Retime {
             return g.output(g.read(inputs.source));
         };
         let elapsed = cx.time() - range.start;
-        let wanted = range.start + elapsed.scale(f64::from(p.speed), Round::NearestEven);
-        let near = temporal.around(inputs.source, temporal.clamp(wanted));
-        let before = temporal.at(g, inputs.source, near.before);
-        if p.blend == Blend::Nearest || near.weight == 0.0 {
-            return g.output(before);
+        let wanted = range.start + elapsed.scale(p.speed, Round::NearestEven);
+        if wanted.count < range.start.count || wanted.count >= range.end.count {
+            return Err(Error::new(ErrorCode::OutOfRange, t!("retime.outside")));
         }
-        let after = temporal.at(g, inputs.source, near.after);
-        let blended = match p.blend {
-            Blend::Flow => {
-                let motion = g.flow(before, after);
-                let forward = g.warp(before, motion, near.weight);
-                let backward = g.warp(after, motion, near.weight - 1.0);
-                g.mix(forward, backward, near.weight)
+        let near = temporal.around(inputs.source, wanted);
+        let read = |time: Time| {
+            if temporal.clamp(time) == time {
+                temporal.at(g, inputs.source, time)
+            } else {
+                temporal.anchor(g, inputs.source, time)
             }
-            _ => g.mix(before, after, near.weight),
+        };
+        if p.blend == Blend::Nearest || near.weight == 0.0 {
+            return g.output(read(if near.weight < 0.5 { near.before } else { near.after }));
+        }
+        let a = read(near.before);
+        let b = read(near.after);
+        let blended = match p.blend {
+            Blend::Flow => g.frame_blend(a, b, near.weight, Some((g.flow(a, b), g.flow(b, a))), 32.0),
+            _ => g.mix(a, b, near.weight),
         };
         g.output(blended)
     }
 }
 
 fn plugin() -> Plugin {
-    Plugin::new().effect("retime", Retime).category("time")
+    Plugin::new()
+        .effect("retime", Retime)
+        .time_map(TimeMap::Speed(RetimeParams::SPEED))
+        .category("time")
 }
 ```
 
-The user sees "Retime" under Time in EffectCraft and FilmCraft. PhotoCraft does not list it: its slots have no
-other frames to offer. `temporal.clamp` keeps the read inside the ten-second window the extension allows.
+Use a constant speed about the span start. The host resolves the declared map and valid brackets before
+scheduling. At weight 0.75 Nearest chooses the later frame. Flow uses both directions with confidence and
+a 32 px displacement bound. A distant pair uses two of `temporal.anchors` (4 per step) instead of truncating
+the requested time to `temporal.window` (±10 s). Test unequal frame intervals and a still. A request past the
+half-open source span fails visibly. This effect leaves clip duration and sound alone.
 
 ### (e) Compressor, an `audio.effect`
 
-A feed-forward compressor with an optional key input and a gain-reduction meter. It corresponds to the dynamics
-plugin class of audio workstations.
-
-```toml
-[dependencies]
-craft-plugin = { git = "<kit repository>", rev = "<kit revision>", features = ["dsp"] }
-```
+A feed-forward compressor uses the track layout. Require a slot with a key port and a meter feed.
+The user can leave the key disconnected. `AudioLayout::effect()` inherits its main channels from the track.
+Explicit `Channels` belong on fixed buses such as the instrument output in (l).
 
 ```rust
 #[derive(Params)]
@@ -285,13 +299,17 @@ struct CompressorParams {
 struct Compressor {
     rate: f32,
     reduction: f32,
+    threshold: Reserved<[f32]>,
+    ratio: Reserved<[f32]>,
+    attack: Reserved<[f32]>,
+    release: Reserved<[f32]>,
     gain: Reserved<[f32]>,
 }
 
 impl Entry for Compressor {
     type Params = CompressorParams;
     type Access = ();
-    type Ext = ();
+    type Ext = (Req<Sidechain>, Req<Telemetry>);
 }
 
 impl Audio for Compressor {
@@ -304,26 +322,31 @@ impl Audio for Compressor {
     fn prepare(&mut self, cx: &mut PrepareCx<'_, Self>) -> Result<Prepared> {
         self.rate = cx.sample_rate() as f32;
         self.reduction = 0.0;
-        self.gain = cx.reserve::<f32>(cx.max_frames());
+        let n = cx.max_frames();
+        self.threshold = cx.reserve::<f32>(n);
+        self.ratio = cx.reserve::<f32>(n);
+        self.attack = cx.reserve::<f32>(n);
+        self.release = cx.reserve::<f32>(n);
+        self.gain = cx.reserve::<f32>(n);
         Ok(Prepared { latency: 0, tail: Tail::None })
     }
 
     fn process(&mut self, block: &mut Block<'_, Self>) -> Status {
         let frames = block.frames();
         let p = block.params();
-        let threshold = p.threshold.value();
-        let slope = 1.0 - 1.0 / p.ratio.value();
-        let makeup = p.makeup.value();
-        let attack = dsp::smoothing_coefficient(p.attack.value(), self.rate);
-        let release = dsp::smoothing_coefficient(p.release.value(), self.rate);
+        p.threshold.fill(&mut self.threshold[..frames]);
+        p.ratio.fill(&mut self.ratio[..frames]);
+        p.attack.fill(&mut self.attack[..frames]);
+        p.release.fill(&mut self.release[..frames]);
+        p.makeup.fill(&mut self.gain[..frames]);
         let port = if block.connected(Port::KEY) { Port::KEY } else { Port::MAIN };
         let detector = block.input(port);
         for (frame, gain) in self.gain[..frames].iter_mut().enumerate() {
-            let over = math::max(dsp::gain_to_db(detector.peak(frame)) - threshold, 0.0);
-            let target = over * slope;
-            let speed = math::select(target > self.reduction, attack, release);
-            self.reduction += (target - self.reduction) * speed;
-            *gain = dsp::db_to_gain(makeup - self.reduction);
+            let over = math::max(dsp::gain_to_db(detector.peak(frame)) - self.threshold[frame], 0.0);
+            let target = over * (1.0 - 1.0 / self.ratio[frame]);
+            let seconds = if target > self.reduction { self.attack[frame] } else { self.release[frame] };
+            self.reduction += (target - self.reduction) * dsp::smoothing_coefficient(seconds, self.rate);
+            *gain = dsp::db_to_gain(*gain - self.reduction);
         }
         let (input, mut output) = block.io(Port::MAIN);
         for channel in 0..output.channels() {
@@ -343,14 +366,20 @@ fn plugin() -> Plugin {
 }
 ```
 
-The user sees "Compressor" on a track in SoundCraft, LoopCraft and FilmCraft, with five automatable controls, a
-side-chain selector the host adds because of the key input, and a gain-reduction meter in the generated editor.
-`process` allocates nothing: the gain buffer was reserved in `prepare`.
+The host supplies `Timed { offset, event }`. The tracks already include `Event::Param` and
+`Event::ParamRamp`. Filling the prepared slices applies each change once, even halfway through a block.
+The gain slice starts as makeup dB and ends as a linear multiplier. One detector links all main channels.
+Use the DSP conversions on targets where `cx.flushes_denormals()` is false too.
+
+Test a silent key against a loud main input, disconnect it and repeat. Split a ramp across callbacks,
+insert an empty block and compare with one uninterrupted render. Reset must clear gain reduction.
+Keep valid late output and show the overload against `audio.deadline` (the path's device period).
+Substitute dry sound when output is absent. Only a trap or CPU-time stop bypasses the placement.
 
 ### (f) Doubled words, a `text.checker` with a fix
 
-Flags "the the" and offers to remove the repeat. It needs the `doc-text` feature and gets one permission,
-`document.propose`.
+Check only the selected paragraph slice. The offer and consent must cover selected body text
+(`document.read`) and a reviewed replacement (`document.propose`), as in [permissions §3](permissions.md).
 
 ```rust
 #[derive(Default)]
@@ -358,40 +387,38 @@ struct DoubledWords;
 
 impl Entry for DoubledWords {
     type Params = ();
-    type Access = (Propose<text::Replace>,);
+    type Access = (text::SelectedText, Propose<text::ReplaceRange>);
     type Ext = ();
 }
 
 impl TextChecker for DoubledWords {
     fn check(&mut self, cx: &mut ProviderCx<'_, Self>, para: &Paragraph<'_>) -> Result<Vec<TextFinding>> {
         let mut findings = Vec::new();
+        let text = para.text();
         let mut previous: Option<(usize, &str)> = None;
-        for (start, word, ends_clause) in words(para.text()) {
+        let mut start = 0;
+        for piece in text.split_inclusive(char::is_whitespace) {
+            let word = piece.trim_end();
+            let end = start + word.len();
             if let Some((last_start, last)) = previous {
-                if word.len() > 1 && last.to_lowercase() == word.to_lowercase() {
-                    let repeat = para.anchor(last_start + last.len()..start + word.len());
-                    let fix = cx.fix(t!("doubled.fix"), |tx| tx.text()?.replace(repeat, ""))?;
-                    let place = para.anchor(start..start + word.len());
-                    findings.push(
-                        TextFinding::warning("doubled-word", t!("doubled.message", word = word), place).fix(fix),
-                    );
+                if word.chars().count() > 1 && word.eq_ignore_ascii_case(last) {
+                    if findings.len() == 128 {
+                        return Err(Error::new(ErrorCode::TooLarge, t!("doubled.shorten")));
+                    }
+                    let evidence = para.anchor(last_start..end)?;
+                    let repeat = para.anchor(last_start + last.len()..end)?;
+                    let fix = cx.fix(t!("doubled.fix"), |tx| {
+                        tx.text()?.replace(repeat, text::Fragment::plain(""))
+                    })?;
+                    findings.push(TextFinding::new(evidence, "doubled-word", t!("doubled.message")).fix(fix));
                 }
             }
-            previous = (!ends_clause).then_some((start, word));
+            previous = (piece.ends_with(' ') && !word.is_empty() && word.chars().all(char::is_alphanumeric))
+                .then_some((start, word));
+            start += piece.len();
         }
         Ok(findings)
     }
-}
-
-fn words(text: &str) -> impl Iterator<Item = (usize, &str, bool)> {
-    let mut offset = 0;
-    text.split_inclusive(char::is_whitespace).filter_map(move |piece| {
-        let start = offset;
-        offset += piece.len();
-        let token = piece.trim_end();
-        let word = token.trim_end_matches(|c: char| !c.is_alphanumeric());
-        (!word.is_empty()).then_some((start, word, word.len() < token.len()))
-    })
 }
 
 fn plugin() -> Plugin {
@@ -399,15 +426,17 @@ fn plugin() -> Plugin {
 }
 ```
 
-The user sees an underline on the second word in WordCraft, in DesignCraft text frames and in any other text slot.
-The context menu offers "Remove repeated word". Accepting it is the user's act and the app applies it; the plugin
-never edits. Offsets are UTF-8 byte offsets inside the paragraph, and the anchor ties them to the revision, so a
-fix made for old text is refused, not misapplied.
+For “the the”, anchor both words as evidence. Delete only the separating space and the repeat.
+The narrow rule folds ASCII case, keeps UTF-8 byte offsets and skips punctuation, tabs and multiple
+spaces. Test “été été” and “the — the”. Refuse a result beyond `fix.findings` (128 per page).
+The host checks boundaries, revision, protected runs and evidence again on acceptance. Changing the first
+word invalidates the fix even if the deletion range still matches. Recheck after accepting one of two
+overlapping findings in “the the the”. Only the host can apply a fix.
 
 ### (g) Distribute, a command with typed questions
 
-Spaces the selected objects evenly, or by a gap the user types or picks. One undo step, and it replays in a macro
-with the recorded answers.
+Measure the selection or arrange it. Ask for the axis in the generated form. Use a core choice for the
+mode and a geometric prompt with an Even keyword for a fixed gap. Require `prompts@1` for that route.
 
 ```rust
 #[derive(Params, Default)]
@@ -425,58 +454,90 @@ enum Axis {
     Vertical,
 }
 
+#[derive(Projection)]
+struct Extent {
+    #[prop(common::BOUNDS)]
+    bounds: Rect,
+}
+
+fn interval(bounds: Rect, axis: Axis) -> (f64, f64) {
+    match axis {
+        Axis::Horizontal => (bounds.x0, bounds.x1),
+        Axis::Vertical => (bounds.y0, bounds.y1),
+    }
+}
+
 struct Distribute;
 
 impl Entry for Distribute {
     type Params = DistributeArgs;
     type Access = (common::SelectedBounds, common::Translate);
-    type Ext = ();
+    type Ext = (Req<Prompts>,);
 }
 
 impl Command for Distribute {
     fn run(&self, cx: &mut CommandCx<'_, Self>, args: &DistributeArgs) -> Result<()> {
-        let rows = cx.doc().selection()?.nodes().project(common::BOUNDS).all()?;
-        if rows.len() < 3 {
-            return Err(Error::user(t!("distribute.need-three")));
-        }
-        let mut items = Vec::with_capacity(rows.len());
-        for node in &rows {
-            let bounds = node.get(common::BOUNDS)?;
-            let (start, end) = match args.axis {
-                Axis::Horizontal => (bounds.x0, bounds.x1),
-                Axis::Vertical => (bounds.y0, bounds.y1),
-            };
-            items.push((node.id(), start, end));
-        }
-        items.sort_by(|a, b| a.1.total_cmp(&b.1));
-        let (first, last) = (items[0].1, items[items.len() - 1].2);
-
         let modes = [
-            ChoiceItem::new("even", t!("distribute.even")),
-            ChoiceItem::new("fixed", t!("distribute.fixed")),
+            ChoiceItem::new("measure", t!("distribute.measure")),
+            ChoiceItem::new("arrange", t!("distribute.arrange")),
         ];
         let Answer::Given(mode) = cx.ask(AskChoice::new(t!("distribute.mode"), &modes))? else {
             return Ok(());
         };
-        let gap = if mode == "fixed" {
-            let Answer::Given(length) = cx.ask(AskDistance::new(t!("distribute.gap")))? else {
-                return Ok(());
-            };
-            length.px()
-        } else {
-            let used: f64 = items.iter().map(|item| item.2 - item.1).sum();
-            (last - first - used) / (items.len() - 1) as f64
+        if mode == "measure" {
+            let rows = cx.doc().selection()?.nodes().project::<Extent>()?.collect_all()?;
+            let total: f64 = rows.into_iter().map(|row| {
+                let (a, b) = interval(row.bounds, args.axis);
+                b - a
+            }).sum();
+            cx.report(Report::info(t!("distribute.total", pixels = total)));
+            return Ok(());
+        }
+
+        let options = [ChoiceItem::new("even", t!("distribute.even"))];
+        let gap = match cx.ask(AskDistance::new(t!("distribute.gap")).keywords(&options))? {
+            Answer::Given(length) => Some(length.px()),
+            Answer::Keyword(_) => None,
+            Answer::Cancelled => return Ok(()),
         };
 
-        cx.doc().edit(t!("distribute.undo"), |tx| {
+        let doc = cx.doc();
+        let mut page = doc.selection()?.nodes().page()?;
+        let mut items = Vec::new();
+        loop {
+            for node in page.iter() {
+                if items.len() == 1000 {
+                    return Err(Error::new(ErrorCode::TooLarge, t!("distribute.limit")));
+                }
+                let (a, b) = interval(node.get(common::BOUNDS)?, args.axis);
+                page.pin(node.id())?;
+                items.push((node.id(), a, b));
+            }
+            match page.more()? {
+                Some(next) => page = next,
+                None => break,
+            }
+        }
+        if items.len() < 3 {
+            return Err(Error::user(t!("distribute.need-three")));
+        }
+        items.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let first = items[0].1;
+        let gap = gap.unwrap_or_else(|| {
+            let used: f64 = items.iter().map(|(_, a, b)| b - a).sum();
+            (items[items.len() - 1].2 - first - used) / (items.len() - 1) as f64
+        });
+        doc.edit(t!("distribute.undo"), |tx| {
             let mut cursor = first;
-            for (id, start, end) in &items {
+            for (id, start, end) in items {
                 let shift = cursor - start;
                 let delta = match args.axis {
                     Axis::Horizontal => Vec2::new(shift, 0.0),
                     Axis::Vertical => Vec2::new(0.0, shift),
                 };
-                tx.translate(*id, delta)?;
+                if shift != 0.0 {
+                    tx.translate(id, delta)?;
+                }
                 cursor += end - start + gap;
             }
             Ok(())
@@ -485,34 +546,41 @@ impl Command for Distribute {
 }
 
 fn plugin() -> Plugin {
-    Plugin::new()
-        .command("distribute", Distribute)
-        .menu("arrange.distribute")
-        .when(Selected::at_least(3))
+    Plugin::new().command("distribute", Distribute).when(Selected::at_least(3))
 }
 ```
 
-The user sees Arrange › Distribute, enabled with three or more objects selected. A small form asks for the axis.
-The prompt line asks "Even or fixed?" and, for fixed, for a gap that can be typed or picked with two clicks.
-Undo restores every object in one step. The permission shown at enable is "read and change the selection".
+Measure reports summed widths or heights from plain values without opening a transaction.
+Arrange reads leased targets after the questions. Use a common space and stable selection order for ties.
+Translation is a relative operation. Bounds are read-only. Use `tx.set_many` for a list of property values,
+as in (j). This example admits at most `draft.steps` (1,000) objects before staging translations.
+For widths 10, 20 and 10 spanning 80 px, Even leaves gaps of 20 px. Replay the recorded coordinate frame
+and snap references. A stale snap, cancellation or a locked target must leave no partial move or undo item.
 
-### (h) Stabilise: a job, placement data and an effect
+### (h) Stabilise with a checkpointed Job and source-keyed data
 
-Three parts in one package. A button on the effect starts a job. The job reads the layer's frames, measures
-motion and writes a track into the placement. The effect is pure: it reads the track and shifts the frame.
+Analyse a short, forward, constant-cadence shot in units of 16 frames. Keep measured source ticks and
+accumulated layer-pixel offsets in the cursor. This example admits up to 4,096 samples. Check the encoded
+cursor against `job.cursor` (1 MiB) at each checkpoint. Longer solves need a paged design.
+Only the final transaction replaces the placement value.
 
 ```rust
-#[derive(Data, Clone, Default)]
+#[derive(Data, Clone)]
+struct TrackSample {
+    tick: i64,
+    drift: [f32; 2],
+}
+
+#[derive(Data, Clone)]
 #[data(id = "track", version = 1)]
 struct TrackData {
-    start: Time,
-    step: Time,
-    offsets: Vec<[f32; 2]>,
+    region: Rect,
+    samples: Vec<TrackSample>,
 }
 
 #[derive(Params)]
 struct StabiliseParams {
-    #[param(handle = rect(Space::Layer))]
+    #[param(handle = rect(Space::Layer), static)]
     region: Rect,
     #[param(action = "track")]
     analyse: Button,
@@ -533,15 +601,22 @@ impl Raster for Stabilise {
 
     fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
         let src = g.read(inputs.source);
-        let Some(track) = cx.data::<TrackData>() else {
-            return g.output(src);
+        match cx.data_state() {
+            DataState::Missing | DataState::Stale(_) => return g.output(src),
+            DataState::Fresh => {}
+        }
+        let Some(track) = cx.data::<TrackData>() else { return Err(Error::invalid(t!("track.value"))); };
+        let Some(time) = inputs.source.source_time() else { return Err(Error::user(t!("track.uncovered"))); };
+        if track.region != cx.params().region {
+            return Err(Error::user(t!("track.reanalyse")));
+        }
+        let index = track.samples.binary_search_by_key(&time.count, |s| s.tick);
+        let Some(sample) = index.ok().and_then(|i| track.samples.get(i)) else {
+            return Err(Error::user(t!("track.uncovered")));
         };
-        let index = (cx.time() - track.start).count / track.step.count.max(1);
-        let Some(offset) = usize::try_from(index).ok().and_then(|i| track.offsets.get(i)) else {
-            return g.output(src);
-        };
+        let [dx, dy] = sample.drift;
         let amount = f64::from(cx.params().strength * cx.scale());
-        let shift = Vec2::new(f64::from(-offset[0]), f64::from(-offset[1])) * amount;
+        let shift = Vec2::new(f64::from(-dx), f64::from(-dy)) * amount;
         g.output(g.transform(src, Transform2::translate(shift)))
     }
 }
@@ -551,38 +626,63 @@ struct Track;
 
 impl Entry for Track {
     type Params = ();
-    type Access = (media::OwnFrames, common::OwnData);
+    type Access = (common::OwnFrames, common::OwnData);
     type Ext = ();
 }
 
 impl Job for Track {
-    fn run(&mut self, cx: &mut JobCx<'_, Self>, _args: &()) -> Result<JobOutcome> {
-        let placement = cx.target().ok_or_else(|| Error::user(t!("track.no-layer")))?;
-        let region = placement.params::<StabiliseParams>()?.region;
-        let (span, step) = (placement.span(), placement.frame_duration());
-        let frames = span.steps(step);
-        let mut offsets = Vec::with_capacity(frames);
-        let mut drift = [0.0f32; 2];
-        let mut previous = None;
-        for index in 0..frames {
-            if cx.cancelled() {
-                return Err(cx.cancel());
+    fn run(&mut self, cx: &mut JobCx<'_, Self>, _args: &()) -> Result<JobEnd> {
+        let mut saved = cx.cursor::<TrackData>();
+        loop {
+            let placement = cx.target().ok_or_else(|| Error::user(t!("track.no-layer")))?;
+            let region = placement.params::<StabiliseParams>()?.region;
+            let count = placement.frame_count();
+            let step = placement.frame_duration();
+            if !(2..=4096).contains(&count) || step.count <= 0 {
+                return Err(Error::unsupported(t!("track.span")));
             }
-            let time = span.start + step * index as i64;
-            let frame = cx.media().frame(placement.input(), time, FrameSize::Longest(960))?;
-            if let ReadState::Ready(frame) = frame {
-                if let Some(last) = &previous {
-                    let motion = cx.services().flow(last, &frame)?.mean(region);
-                    drift = [drift[0] + motion[0], drift[1] + motion[1]];
+            let track = saved.get_or_insert_with(|| TrackData { region, samples: Vec::new() });
+            let next = track.samples.len() as u64;
+            if region != track.region || next >= count {
+                return Err(Error::new(ErrorCode::Conflict, t!("track.changed")));
+            }
+            let end = (next + 16).min(count);
+            let mut previous = None;
+            for index in next.saturating_sub(1)..end {
+                let time = placement.span().start + step * index as i64;
+                let read = cx.media().frame(&placement.input(), time, FrameSize::Longest(960))?;
+                let frame = match read {
+                    ReadState::Ready(frame) => frame,
+                    ReadState::Pending => return Err(Error::new(ErrorCode::NotReady, t!("track.retry"))),
+                    ReadState::Empty | ReadState::Missing => return Err(Error::user(t!("track.missing"))),
+                };
+                let tick = frame.source_time().count;
+                if index < next {
+                    if track.samples.last().map(|s| s.tick) != Some(tick) {
+                        return Err(Error::new(ErrorCode::Conflict, t!("track.changed")));
+                    }
+                    previous = Some(frame);
+                    continue;
                 }
+                let drift = match (previous.as_ref(), track.samples.last()) {
+                    (None, None) => [0.0, 0.0],
+                    (Some(last), Some(base)) if tick > base.tick => {
+                        let delta = cx.services().flow(last, &frame)?.mean(region)?;
+                        [base.drift[0] + delta[0], base.drift[1] + delta[1]]
+                    }
+                    _ => return Err(Error::unsupported(t!("track.order"))),
+                };
+                track.samples.push(TrackSample { tick, drift });
                 previous = Some(frame);
             }
-            offsets.push(drift);
-            cx.progress(index as f32 / frames as f32, t!("track.progress"));
+            drop(previous);
+            cx.progress(end as f32 / count as f32, t!("track.progress"));
+            if end == count {
+                cx.doc().edit(t!("track.undo"), |tx| tx.set_placement_data(&placement, track))?;
+                return Ok(JobEnd::Done);
+            }
+            cx.checkpoint(track)?;
         }
-        let track = TrackData { start: span.start, step, offsets };
-        cx.doc().edit(t!("track.undo"), |tx| tx.set_placement_data(&placement, &track))?;
-        Ok(JobOutcome::Done)
     }
 }
 
@@ -590,14 +690,25 @@ fn plugin() -> Plugin {
     Plugin::new()
         .effect("stabilise", Stabilise)
         .data::<TrackData>()
+        .source_keyed()
         .job("track", Track::default)
 }
 ```
 
-The user adds "Stabilise", drags the region rectangle on the canvas and presses Analyse. The job appears in the
-app's job list with progress and a cancel button. When it ends, the layer is steady, the track is saved with the
-document, and undo removes it. Nothing asks for a permission: the job reads only its own layer and writes only
-its own placement.
+Press Analyse on a placement. The install sheet explains analysis of the bound input and writes to
+this package's placement. No general media read or edit grant follows. Check the original source stamp
+and target at checkpoint and final commit. A pause propagates through `?`. Resume requires a user
+action and a new instance. Reacquire the placement each unit and reread the boundary frame for the first
+pair. Never persist a frame or a leased handle. Cancel before completion leaves the previous track intact.
+
+Repeat the [film review](needs/checks/film.md) cases. Make frame 17 pending, then missing. Neither run
+may append a repeated offset or report success. Resume a paused run after 16 good frames and compare
+with uninterrupted analysis. On square pixels, a 2 px shift at 960 px across a 3,840 px layer means 8
+layer pixels, so the half-scale correction is −4 px. Split or slip the clip and verify lookup by original
+source tick. Missing coverage passes through. Stale data also passes through with a host badge.
+Keep the validity in the rendition fingerprint. A supposedly fresh track without the requested sample
+or with a changed region fails visibly. Relink during analysis must reject publication. Undo a completed
+solve in one step.
 
 ### (i) Ruler: a tool, an overlay and a panel with a canvas
 
@@ -610,8 +721,15 @@ const LINES: SessionRecord<Measurements> = SessionRecord::canvas("lines", 1);
 
 #[derive(Data, Clone, Default)]
 struct Measurements {
-    last_id: u64,
-    lines: Vec<(u64, Point2, Point2)>,
+    last_id: u32,
+    lines: Vec<Line>,
+}
+
+#[derive(Data, Clone)]
+struct Line {
+    id: u32,
+    from: Point2,
+    to: Point2,
 }
 
 #[derive(Default)]
@@ -635,13 +753,13 @@ impl Tool for Ruler {
             Phase::Begin | Phase::Update => self.live = Some((g.start(), g.latest())),
             Phase::Cancel => self.live = None,
             Phase::Commit => {
-                if let Some(line) = self.live.take() {
+                if self.live.take().is_some() && g.start() != g.latest() {
                     let snapshot = cx.record(LINES);
                     let revision = snapshot.revision();
                     let mut next = snapshot.value().clone();
                     next.last_id = next.last_id.checked_add(1)
                         .ok_or_else(|| Error::user(t!("ruler.limit")))?;
-                    next.lines.push((next.last_id, line.0, line.1));
+                    next.lines.push(Line { id: next.last_id, from: g.start(), to: g.latest() });
                     cx.update_record(LINES, revision, next);
                 }
             }
@@ -652,10 +770,12 @@ impl Tool for Ruler {
     fn overlay(&mut self, cx: &ToolCx<'_, Self>, _view: &Viewport, marks: &mut Marks<'_>) {
         marks.space(Space::Document);
         let snapshot = cx.record(LINES);
-        let saved = snapshot.value().lines.iter().map(|&(_, a, b)| (a, b));
+        let saved = snapshot.value().lines.iter().map(|line| (line.from, line.to));
         for (from, to) in saved.chain(self.live.iter().copied()) {
-            marks.line(from, to);
-            marks.label(to, Text::data(format!("{:.1} px", (to - from).length())));
+            marks.line(from, to).stroke(Stroke::hairline(Ink::Accent));
+            marks.hud(to, |ui| {
+                ui.label(t!("ruler.length", pixels = (to - from).length()));
+            });
         }
     }
 }
@@ -679,7 +799,7 @@ impl View for MeasurePanel {
         let revision = snapshot.revision();
         let mut next = snapshot.value().clone();
         let lengths: Vec<f64> =
-            next.lines.iter().map(|(_, from, to)| (*to - *from).length()).collect();
+            next.lines.iter().map(|line| (line.to - line.from).length()).collect();
         if lengths.is_empty() {
             ui.label(t!("ruler.empty"));
             return;
@@ -690,16 +810,18 @@ impl View for MeasurePanel {
                 let top = 24.0 * row as f64;
                 let bar = Rect::new(0.0, top + 4.0, c.width() * length / longest, top + 20.0);
                 c.rect(bar).fill(Ink::Accent);
-                c.text(Point2::new(6.0, top + 16.0), Text::data(format!("{length:.1} px")));
-                c.hit(next.lines[row].0, Hit::rect(bar))
+                c.text(Point2::new(6.0, top + 16.0), t!("ruler.length", pixels = *length), TextStyle::Caption);
+                let target = Rect::new(0.0, top, c.width(), top + 24.0);
+                c.hit(next.lines[row].id, HitShape::rect(target))
                     .cursor(Cursor::Pointer)
+                    .click()
                     .role(Role::Button)
-                    .name(t!("ruler.remove", index = row + 1));
+                    .name(t!("ruler.remove", pixels = *length, index = row + 1));
             }
         });
         for event in canvas.events() {
             if let CanvasEvent::Click { hit, .. } = event {
-                if let Some(index) = next.lines.iter().position(|line| line.0 == hit) {
+                if let Some(index) = next.lines.iter().position(|line| line.id == *hit) {
                     next.lines.remove(index);
                     cx.update_record(LINES, revision, next);
                     return;
@@ -725,13 +847,16 @@ fn plugin() -> Plugin {
 }
 ```
 
-The user sees a Ruler tool in the toolbar of every app with a canvas, and a Measurements panel. Lines stay on the
-canvas while the tool is active. Each bar is a button to a screen reader, with a name. The package asks for no
-permission at all. Bind each hit to the displayed record revision. Discard a click from an older revision
+Require a document-pixel canvas and a panel bound to that same view. Use the release coordinate even
+when the last move was coalesced. Reject oversize updates under `session.record` (64 KiB per record,
+1 MiB retained per active installation). Clear preserves the ID counter. Give even a short bar a whole
+row target. Begin its accessible name with the visible length and include the removal action and row.
+Bind each hit to the displayed record revision. Discard a click from an older revision
 before dispatch. A concurrent write fails the host comparison. Keep the winning snapshot and surface a retry
 notice to the losing writer. Never apply a stale row number to a fresh list. Closing the canvas retires the record.
+Open a second canvas for the same document. It must start empty and ignore the first canvas's events.
 
-### (j) One package, three apps
+### (j) One package, three entries
 
 One build, three entries, each binding where its kind is offered.
 
@@ -755,22 +880,15 @@ struct Vignette;
 impl Entry for Vignette {
     type Params = VignetteParams;
     type Access = ();
-    type Ext = (Opt<AuxChannels>,);
+    type Ext = ();
 }
 
 impl Raster for Vignette {
     type Inputs = Source;
 
     fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
-        let p = cx.params();
         let src = g.read(inputs.source);
-        let ramp = g.ramp(Ramp::radial(cx.to_pixels(p.centre), cx.px(p.inner), cx.px(p.outer)));
-        let edge = match cx.optional::<AuxChannels>().and_then(|aux| aux.plane(g, Plane::Depth)) {
-            Some(depth) => g.multiply(ramp, depth),
-            None => ramp,
-        };
-        let dark = g.multiply(src, g.constant(p.tint));
-        g.output(g.blend(src, g.mask(dark, edge), BlendMode::Over, p.amount))
+        g.output(g.shader(shader!("vignette")).input(src, Sampling::Point).reach(Reach::None).run())
     }
 }
 
@@ -789,14 +907,24 @@ impl Entry for NumberItems {
 
 impl Command for NumberItems {
     fn run(&self, cx: &mut CommandCx<'_, Self>, _args: &()) -> Result<()> {
-        let items = cx.doc().selection()?.nodes().project(common::NAME).all()?;
-        cx.doc().edit(t!("number.undo"), |tx| {
-            for (index, node) in items.iter().enumerate() {
-                let name = format!("{:03} {}", index + 1, node.get(common::NAME)?);
-                tx.set(node.id(), common::NAME, name)?;
+        let doc = cx.doc();
+        let mut page = doc.selection()?.nodes().page()?;
+        let mut changes = Vec::new();
+        loop {
+            for node in page.iter() {
+                let name = node.get(common::NAME)?;
+                page.pin(node.id())?;
+                changes.push((node.id(), format!("{:03} {}", changes.len() + 1, name)));
             }
-            Ok(())
-        })
+            match page.more()? {
+                Some(next) => page = next,
+                None => break,
+            }
+        }
+        if changes.is_empty() {
+            return Ok(());
+        }
+        doc.edit(t!("number.undo"), |tx| tx.set_many(common::NAME, &changes))
     }
 }
 
@@ -806,15 +934,405 @@ fn plugin() -> Plugin {
         .function("ease-out-back", ease_out_back)
         .args(&["t", "overshoot"])
         .command("number-items", NumberItems)
-        .menu("edit.rename")
+        .when(Selected::at_least(1))
 }
 ```
 
-| Entry | Kind | Binds in | What differs by app |
-|---|---|---|---|
-| `vignette` | `raster.effect` | EffectCraft, FilmCraft, PhotoCraft | Where the slot offers `aux-channels@1` with a depth plane, the vignette follows depth. Elsewhere it is flat |
-| `ease-out-back` | `expr.function`, `table.function` | EffectCraft and AniCraft expressions, GridCraft formulas | The spelling of the call: `ease_out_back(..)` or `EASE_OUT_BACK(..)` |
-| `number-items` | `command` | Every app that serves the common node model | The menu path resolves to each app's own Edit menu |
+The file `shaders/vignette.wgsl` uses the image interface from SDK §6.3. The host supplies the centre and
+radii in the render grid. Equal radii give a hard edge. Tint darkens associated RGB without changing alpha.
+An uncalibrated depth plane cannot serve as coverage.
 
-GridCraft shows the package with two usable entries, the function and the command, and notes the effect as "for
-other Craft apps". Nothing in the code names an app.
+```wgsl
+fn craft_pixel(p: CraftPixel) -> vec4<f32> {
+    let src = src_load(p.xy);
+    let d = length(vec2<f32>(p.xy) + vec2<f32>(0.5) - params.centre);
+    var edge = step(params.inner, d);
+    if params.outer > params.inner {
+        edge = smoothstep(params.inner, params.outer, d);
+    }
+    let tint = params.tint.rgb + vec3<f32>(1.0 - params.tint.a);
+    return vec4<f32>(mix(src.rgb, src.rgb * tint, params.amount * edge), src.a);
+}
+```
+
+| Entry | Required offer | Check |
+|---|---|---|
+| `vignette` | `raster.effect` with the image shader path | Compare EffectCraft and FilmCraft on an off-centre crop. Preserve alpha and HDR. |
+| `ease-out-back` | `expr.function` or `table.function` | Test the same arguments in an expression and a GridCraft formula. Both endpoints are exact for overshoot 1. |
+| `number-items` | A command with selected names and a writable name field | Rename 513 short names across `query.page.handles` (512 per page). An expired lease or a locked last node leaves all names unchanged. |
+
+A formula-only offer binds just the function. No general node, rename or Edit menu support follows.
+Nothing in the code names an app.
+
+### (k) Diffusion filter with a placement-bound designer
+
+Open Edit on a Diffusion placement. The host mounts the page with `Bind::Placement(id)`.
+This is a placement editor, so it needs no command or `preview@1`. It uses one pending parameter
+and four named factory presets. Each preset changes just the radius. The main preview follows the
+pending value. Each thumbnail overrides that value for its own render only.
+
+```rust
+#[derive(Params)]
+struct DiffusionParams {
+    #[param(default = 8.0, range = 0.0..=64.0, unit = Unit::Px)]
+    radius: f32,
+}
+
+struct Diffusion;
+
+impl Entry for Diffusion {
+    type Params = DiffusionParams;
+    type Access = ();
+    type Ext = ();
+}
+
+impl Raster for Diffusion {
+    type Inputs = Source;
+
+    fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
+        let src = g.read(inputs.source);
+        let radius = cx.px(cx.params().radius);
+        if radius == 0.0 {
+            return g.output(src);
+        }
+        g.output(g.mix(src, g.blur(src, radius), 0.5))
+    }
+}
+
+#[derive(Default)]
+struct Designer;
+
+impl Entry for Designer {
+    type Params = ();
+    type Access = (common::OwnData,);
+    type Ext = ();
+}
+
+impl View for Designer {
+    fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
+        if !matches!(cx.bound(), Bound::Placement(_)) {
+            ui.label(t!("designer.no-target"));
+            return;
+        }
+        let Some(mut placement) = cx.instance::<DiffusionParams>() else {
+            ui.label(t!("designer.no-target"));
+            return;
+        };
+        ui.bound(Bind::param_of(&placement, DiffusionParams::RADIUS));
+        ui.preview(&Preview {
+            source: PreviewSource::Placement(placement.id()),
+            overrides: Overrides::none(),
+            region: None,
+            scale: 1.0,
+        });
+
+        let presets = [
+            [("clear", t!("look.clear"), 0.0), ("soft", t!("look.soft"), 4.0)],
+            [("haze", t!("look.haze"), 16.0), ("mist", t!("look.mist"), 48.0)],
+        ];
+        let mut picked = None;
+        for (row_key, row) in ["subtle", "strong"].into_iter().zip(presets) {
+            ui.row(|ui| {
+                for (key, name, radius) in row {
+                    ui.column(|ui| {
+                        let mut overrides = Overrides::none();
+                        overrides.set(DiffusionParams::RADIUS, radius);
+                        ui.preview(&Preview {
+                            source: PreviewSource::Placement(placement.id()),
+                            overrides,
+                            region: None,
+                            scale: 0.125,
+                        });
+                        if ui.button(name).clicked() {
+                            picked = Some(radius);
+                        }
+                    }).key(key);
+                }
+            }).key(row_key);
+        }
+        if let Some(radius) = picked {
+            if placement.set(DiffusionParams::RADIUS, radius).is_err() {
+                ui.label(t!("designer.retry"));
+            }
+        }
+    }
+}
+
+fn plugin() -> Plugin {
+    Plugin::new()
+        .effect("diffusion", Diffusion)
+        .editor("diffusion-designer")
+        .page("diffusion-designer", Designer::default)
+        .slot(PageSlot::Dialog)
+}
+```
+
+Keep the row and tile keys stable across turns. Use the named buttons for keyboard access.
+Lay out each thumbnail within `ui.preview.thumb` (256 lp on the longest side).
+The scale is a render factor. The host owns sizing, scrolling and cancellation. No pixels reach the page.
+The four buttons are local parameter presets. A saved multi-field preset goes through
+`tx.apply_preset` in the pending edit (SDK §4.6).
+
+Start at 8 px, choose Mist and drag to 12 px. The main preview, inspector and canvas must agree at 12 px.
+The Mist thumbnail still shows 48 px. Autosave, peers and export must see 8 px. Cancel leaves no history.
+OK revalidates the same target, revision and grants, then commits once. Undo restores 8 px. Delete the
+target or disable the editor during a render and drop both draft and late preview. A slot that lacks
+the page still offers the effect with generated controls. See [UI §8](ui.md).
+
+### (l) Bells, a streaming instrument with a preset bank
+
+Build a monophonic pad for a [SoundCraft](apps/soundcraft.md) or [LoopCraft](apps/loopcraft.md) slot
+offering `streaming@1`. Every key plays the selected recording at its original pitch. A new strike
+replaces the sounding note. Use two long stereo PCM WAV regions at the device rate. Index two programs
+under stable preset IDs. The bank stores references, never a folder grant or the sample bytes.
+
+```toml
+[[asset]]
+id = "bells-bank"
+kind = "asset.bank"
+file = "assets/bells.toml"
+name = "Bells"
+```
+
+[Persistence §9](persistence.md) defines the identities in the bank index. These are the two records
+the packer must resolve. The exact TOML keys inside the index are still unspecified.
+
+| Preset ID | Source preset | Program | Ordered region identities for `hits` |
+|---|---|---|---|
+| `glass` | `presets/bells/glass.toml` | Glass, region 0 | Digest of the glass recording, digest of the brass recording |
+| `brass` | `presets/bells/brass.toml` | Brass, region 1 | Same two digests in the same order |
+
+```toml
+name = "Glass"
+[values]
+region = 0
+```
+
+```toml
+name = "Brass"
+[values]
+region = 1
+```
+
+**Bind off the audio thread.** A user starts the command on the Bells placement. Names locate candidates
+inside the chosen root. Require the host to resolve the selected program and verify both files against
+its ordered digests and supported formats before accepting the transaction. Refuse substitutions and fail
+the whole edit on mismatch. The instrument receives only the bound slots. It cannot list the root.
+
+```rust
+struct BindBells;
+
+impl Entry for BindBells {
+    type Params = ();
+    type Access = (common::OwnData, files::Folder);
+    type Ext = ();
+}
+
+impl Command for BindBells {
+    fn run(&self, cx: &mut CommandCx<'_, Self>, _args: &()) -> Result<()> {
+        let placement = cx.target().ok_or_else(|| Error::user(t!("bells.target")))?;
+        let Some(root) = cx.files().pick_folder()? else { return Ok(()); };
+        let mut glass = None;
+        let mut brass = None;
+        for item in root.list(None)?.collect_all()? {
+            if let FolderItem::File(file) = item {
+                match file.name() {
+                    "glass.wav" => glass = Some(file),
+                    "brass.wav" => brass = Some(file),
+                    _ => {}
+                }
+            }
+        }
+        let (Some(a), Some(b)) = (glass, brass) else {
+            return Err(Error::user(t!("bells.missing")));
+        };
+        cx.doc().edit(t!("bells.bind"), |tx| tx.bind_streams(&placement, "hits", &[a, b]))
+    }
+}
+
+#[derive(Params)]
+struct Program {
+    #[param(range = 0..=1, default = 0, structural)]
+    region: u32,
+}
+
+struct Voice {
+    note: NoteId,
+    stream: Stream,
+    remaining: u64,
+    gain: f32,
+    fade: Option<u32>,
+}
+
+#[derive(Default)]
+struct Bells {
+    slot: Option<StreamSlot>,
+    voice: Option<Voice>,
+    mix: Reserved<[[f32; 2]]>,
+    overflow: bool,
+}
+
+const FADE: u32 = 64;
+
+impl Entry for Bells {
+    type Params = Program;
+    type Access = ();
+    type Ext = (Req<Streaming>,);
+}
+
+impl Bells {
+    fn end(&mut self, block: &mut Block<'_, Self>, offset: u32) {
+        if let Some(v) = self.voice.take() {
+            block.stop(v.stream);
+            self.overflow = block.emit(offset, Event::NoteEnd { note: v.note }).is_err();
+        }
+    }
+
+    fn render(&mut self, block: &mut Block<'_, Self>, start: u32, end: u32) {
+        let Some(v) = &mut self.voice else { return; };
+        let count = v.remaining.min(u64::from(end - start)) as u32;
+        let StreamFrames { samples, pending } = block.read(v.stream, count);
+        if pending && v.fade.is_none() {
+            v.fade = Some(FADE);
+        }
+        let mut finished = None;
+        for (index, pair) in samples.chunks_exact(2).enumerate() {
+            let at = start + index as u32;
+            let mut gain = v.gain;
+            if let Some(left) = &mut v.fade {
+                *left -= 1;
+                gain *= *left as f32 / FADE as f32;
+            }
+            self.mix[at as usize] = [pair[0] * gain, pair[1] * gain];
+            v.remaining -= 1;
+            if v.remaining == 0 || v.fade == Some(0) {
+                finished = Some(at);
+                break;
+            }
+        }
+        if let Some(at) = finished {
+            self.end(block, at);
+        }
+    }
+}
+
+impl Audio for Bells {
+    type State = ();
+
+    fn layout() -> AudioLayout {
+        AudioLayout::instrument(Channels::Stereo)
+            .streams("hits", StreamSpec { slots: 2, preload: 8192, fade: FADE })
+    }
+
+    fn prepare(&mut self, cx: &mut PrepareCx<'_, Self>) -> Result<Prepared> {
+        self.reset();
+        let n = cx.max_frames();
+        let slots = cx.stream_slots("hits");
+        if n > 256 || slots.len() != 2 || slots.iter().any(|s| {
+            s.channels() != 2 || s.rate() != cx.sample_rate() || s.frames() < 8192
+        }) {
+            return Err(Error::unsupported(t!("bells.layout")));
+        }
+        let slot = slots.get(cx.params().region as usize).ok_or_else(|| Error::invalid(t!("bells.region")))?;
+        self.slot = Some(*slot);
+        self.mix = cx.reserve::<[f32; 2]>(n);
+        Ok(Prepared { latency: 0, tail: Tail::None })
+    }
+
+    fn process(&mut self, block: &mut Block<'_, Self>) -> Status {
+        let n = block.frames();
+        self.mix[..n].fill([0.0; 2]);
+        let mut cursor = 0u32;
+        let mut starts = 0u32;
+        for index in 0..block.events().len() {
+            if self.overflow {
+                break;
+            }
+            let at = block.events()[index].offset;
+            if cursor < at {
+                self.render(block, cursor, at);
+                if self.overflow {
+                    break;
+                }
+                cursor = at;
+            }
+            match &block.events()[index].event {
+                Event::NoteOff { note, .. } | Event::Choke { note }
+                    if self.voice.as_ref().is_some_and(|v| v.note == *note) => {
+                        self.end(block, at);
+                    }
+                Event::NoteOn { note, velocity, .. } => {
+                    let (note, gain) = (*note, *velocity);
+                    if starts == 31 {
+                        self.overflow = block.emit(at, Event::NoteEnd { note }).is_err();
+                        continue;
+                    }
+                    self.end(block, at);
+                    if self.overflow {
+                        break;
+                    }
+                    if let Some(slot) = self.slot {
+                        starts += 1;
+                        self.voice = Some(Voice {
+                            note,
+                            stream: block.start(slot, 0, 1.0),
+                            remaining: slot.frames(),
+                            gain,
+                            fade: None,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        if cursor < n as u32 && !self.overflow {
+            self.render(block, cursor, n as u32);
+        }
+        let mut out = block.output(Port::MAIN);
+        for channel in 0..2 {
+            for (dst, pair) in out.channel_mut(channel).iter_mut().zip(&self.mix[..n]) {
+                *dst = pair[channel];
+            }
+        }
+        Status::Continue
+    }
+
+    fn voices(&self) -> VoiceInfo {
+        VoiceInfo { active: u16::from(self.voice.is_some()) }
+    }
+
+    fn reset(&mut self) {
+        self.voice = None;
+        self.overflow = false;
+    }
+}
+
+fn plugin() -> Plugin {
+    Plugin::new()
+        .instrument("bells", Bells::default)
+        .command("bind-bells", BindBells)
+}
+```
+
+**Arm and play.** This fixture admits blocks up to 256 frames. Two full blocks and the fade require
+576 frames at rate 1. At `stream.preload` (8,192 frames by default), pin
+2 × 8,192 × 2 × 4 = 131,072 bytes in the host pool before arm. Separately charge the instance for two
+512-frame onset copies (8,192 bytes), one 256-frame stereo staging interval (2,048 bytes) and the stereo
+mix (2,048 bytes). These are payload costs only. Check residency, read-ahead and fade reserves too.
+Failure to admit the selected resources prevents arm. No page mapping, allocation or waiting in `process`.
+
+- Strike at offset 17 in a 256-frame block. The first 17 frames stay silent. The next block starts at
+  source frame 239. Use the reserved onset copy immediately. A split render must reproduce the same samples.
+  The host copies at most `stream.fill` (1 MiB per block per placement) into staging.
+- Retrigger the same key under a new ID. The old release cannot stop the new note. At most one carried
+  stop and 31 start/stop pairs cost 63 of `stream.requests` (64 per block). An excess strike ends silently
+  with its own `NoteEnd` and leaves the existing voice alone. On output overflow the driver must report
+  and reset affected notes before reuse.
+  Reset retires host streams as well as clearing the local voice. Never send a block-end offset.
+- Delay the loader. On `pending`, fade the protected tail once across calls, even if the split is 20 + 44
+  frames. Stop at zero and show the disk miss. A normal end stops on the last source frame. An offline
+  sequential render waits between blocks or fails. It never uses the live fade to conceal missing content.
+- Change a recording while armed. Allow only the old reserved audio and fade, require rebind and fail
+  offline output. Revoke the root and invalidate even the pinned audio immediately. Drop late fills.
+  Apply Brass while stopped, save, remove the bank and reopen. Keep the applied program and sample
+  identities. Playback requires fresh admitted content. Opening grants nothing and runs no guest.

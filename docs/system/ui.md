@@ -538,7 +538,7 @@ runs only for requested pages (section 14.2). A plugin that fills rows from the 
 | Histogram | `ui.histogram(data)` or `ui.histogram_of(target, StatSpec)` | channels, log scale, clip markers; `histogram_of` is computed and drawn by the host, values never reach the plugin, no permission | probe | image with summary |
 | Scope | `ui.scope(kind, feed)` | waveform, parade, vectorscope (host implementation `imaging/src/ui/scopes/*`) | probe | image with summary |
 | Plot | `ui.plot(|p| …)` | keyed series, axes, legend, ranges | probe, Edit(range), toggle series | figure with table alternative |
-| Preview | `ui.preview(Preview { source, overrides, region, scale })` | the host's render of a placement, entry, stack, item or plan; overrides, region, scale, before and after, pan and zoom, orbit with `view3d@1` (section 3.9) | activate (interest); none while playing | image with summary |
+| Preview | `ui.preview(&preview)` | the host's render of a placement, entry, stack, item or plan; overrides, region, scale, before and after, pan and zoom, orbit with `view3d@1` (section 3.9) | activate (interest); none while playing | image with summary |
 | FrameViewer | `ui.frame_viewer(clip)` | frames of a clip with a host transport, zoom and pan; tools scoped to it | gestures only | image + transport |
 | Viewer3d | `ui.viewer3d(scene)` | host meshes, paths and points in 3D with host orbit, lights and picking | picks only | image with summary |
 | Spectrogram | `ui.spectrogram(feed)` | time-frequency view of audio; selection by brush, lasso and box | selection commits | image + selection as list |
@@ -591,46 +591,31 @@ shows a body within `ui.popover.size` (480 × 640 lp) that closes on Escape, out
 
 ### 3.9 Preview
 
-`ui.preview(Preview { source, overrides, region, scale })` shows the host's own render of a source inside a view
+`ui.preview(&preview)` shows the host's own render of a source inside a view
 (D78). The host renders it on the GPU with the plan an export would use, at preview quality, and draws it. The pixels
 go to the screen, never to the plugin: no `ViewTurn` carries them, and a preview needs no permission (D79). A plugin
 that needs the numbers asks for them under `media.read` with `cx.pixels(target, RenderSpec { region, scale, isolate,
 trim })` or `cx.stats(target, StatSpec)` ([document-api.md](document-api.md) section 10).
 
-```rust
-pub struct Preview {
-    pub source: PreviewSource,
-    pub overrides: Overrides,
-    pub region: Region,
-    pub scale: PreviewScale,
-}
-
-pub enum PreviewSource {
-    Placement(PlacementId),
-    Entry { entry: EntryId, on: NodeId },
-    Stack(NodeId),
-    Item(ItemId),
-    Plan(FamilyPlan),
-}
-```
+Use the `Preview` and `PreviewSource` types in [SDK §5.12](sdk.md). The host resolves the source
+under the mount's current authority. Overrides do not grant access to another placement.
 
 | Source | Shows | Typical use |
 |---|---|---|
 | `Placement(id)` | The placement's output: the pending state of a page bound to it (section 8.1), otherwise the committed state | Filter designers, smart-filter editors |
-| `Entry { entry, on }` | An entry of this package applied to a node that has no placement of it | "What you will get" before applying; look browsers |
+| `Entry(entry_ref)` | An entry of this package applied to a node that has no placement of it | "What you will get" before applying; look browsers |
 | `Stack(node)` | The node's evaluated stack, with any pending state | Before and after of a whole layer or clip |
-| `Item(item)` | A catalogue item (a library photo or clip) with its develop settings | Culling and retouch views in LightCraft (G-LGT-15) |
+| `Item(node)` | A catalogue item (a library photo or clip) with its develop settings | Culling and retouch views in LightCraft (G-LGT-15) |
 | `Plan(plan)` | A typed export plan (`FamilyPlan`, D75) drawn by the host's plan viewer: imposition sheets with marks, a toolpath simulation, a planar placement layout | Imposition and CAM previews before export (X-022) |
 
-**Overrides.** `Overrides::params(values)` or `Overrides::preset(id)` replaces parameter values of a `Placement` or
-`Entry` source for this preview only; the document never sees them. One preview per preset makes a preset grid on the
-user's own frame (G-FLM-21). A mount shows at most `ui.preview.full` (4) previews at full scale and `ui.preview.thumbs`
-(64) thumbnails; past that the host shows placeholders. Thumbnails render visible first, behind the canvas render,
-and stop when scrolled away.
+**Overrides.** Start with `Overrides::none()` and call `overrides.set(id, value)` with a typed parameter ID
+for each preview-only change. Render one thumbnail per preset on the user's own frame (G-FLM-21).
+A mount shows at most `ui.preview.full` (4) previews at full scale and `ui.preview.thumbs` (64) thumbnails.
+Beyond that, show placeholders. Render visible thumbnails first, behind the canvas render. Stop offscreen work.
 
-**Region and scale.** `Region::Whole`, `Region::Rect(space, rect)` or `Region::Selection`; `PreviewScale::Fit`,
-`Fill`, `Factor(f64)` or `Thumbnail(lp)`, a thumbnail being at most `ui.preview.thumb` (256 lp) on its longest side.
-`.at(time)` fixes the time; otherwise the preview follows the playhead and renders when playback stops.
+**Region and scale.** Use `None` for the whole source or `Some(rect)` for a source rectangle. A positive,
+finite `f32` gives the render scale. Fit and fill describe host layout. Limit the longest displayed
+thumbnail side to `ui.preview.thumb` (256 lp). Follow the playhead and refresh when playback stops.
 
 **Before and after, pan and zoom.** `.compare(Compare::Split | SideBySide | Toggle)` shows "before" as the source
 without the entry (`Placement`, `Entry`) or the committed state (when pending). The split position, pan and zoom
@@ -1113,11 +1098,12 @@ A `ui.page` can share one pending state with the canvas and commit once (D78). F
 | Binding | Opened by | The page edits | Commit |
 |---|---|---|---|
 | `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a session entry of the same package | The placement's parameters and, under `common::OwnData`, its placement data and blobs | OK commits one transaction, one undo step named after the entry |
-| `Bind::Draft(pending)` | A command, as its last act: `let pending = cx.pending(label, \|tx\| …)?; cx.open_page(page, Bind::Draft(pending))` | The command's pending transaction | OK commits it as the command's one transaction |
+| `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(label)?`, restates its draft and ends with `cx.open_page(page, Bind::Draft(draft.id()))` (D102) | The command's pending transaction | OK commits it as the command's one transaction |
 
-A processor names its editor page with the `editor(page_id)` modifier, which sdk.md already gives elements and
-instruments: `.effect("color-efex", ColorEfex).editor("color-efex-page")`, with
-`.page("color-efex-page", Designer::default).slot(PageSlot::Workspace)` (or `Dialog`).
+A raster effect, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
+For example (k), `.effect("diffusion", Diffusion).editor("diffusion-designer")` refers to
+`.page("diffusion-designer", Designer::default).slot(PageSlot::Dialog)`. The page binds independently.
+If it is unavailable, retain the generated inspector.
 
 Rules:
 
@@ -1172,7 +1158,7 @@ its edits are limited to the entry's `type Access`. One staged preview per mount
 |---|---|---|
 | Nik, ON1, Exposure, Dehancer, ViewPoint, Luminar (PC) | A filter's own window over one placement, with handles on the image, committing once | `Bind::Placement` page in `workspace` or `dialog`; `Placement` preview with handles and scoped tools (8.1, 3.9) |
 | TK9, Lumenzia, Raya Pro (PC) | A docked panel that shows the result before it is made | Staged preview in a panel (8.2); `Entry` and `Stack` previews in the panel (3.9) |
-| P01, P02, P04, P05, P20 (FC) | Preset browsers that render each preset on the user's frame | `Preview` with `Overrides::preset` at thumbnail scale (3.9) |
+| P01, P02, P04, P05, P20 (FC) | Preset browsers that render each preset on the user's frame | `Preview` with the preset values in `overrides` at thumbnail scale (3.9) |
 | P03, P17, P18 (EC) | An orbit view of the plugin's own 3D render | `.orbit()` under `view3d@1` over a `draw@1` entry; EffectCraft offers it (3.9) |
 | Aftershoot, Nik, Helicon (LC) | A library photo at a chosen zoom and region in a plugin page, with control points on it | `Item` preview; `interact@1` handles in a `Placement` preview (3.9) |
 
@@ -1954,147 +1940,30 @@ craft_plugin::export!(plugin);
 
 ### 14.6 A suggestions side panel with inline cards
 
-Two entries: a `text.checker` provider and a `ui.panel`. Permission: `document.propose` only; the checker reads the
-paragraphs the host hands it. Inline cards are host-drawn from the findings (underlines from
-`canvas_controls/spelling_marks`, a popover with message, fixes and Ignore): zero plugin calls. The list is a host
-source, so scrolling costs nothing. A fix is a staged transaction the user reviews and the app applies (D30).
+Use [Doubled words, example (f)](sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix)
+for the selected-text checker and its reviewed replacement. Test inline underlines, a popover with the
+message, fixes and Ignore, and a side list with keyboard navigation. Draw both surfaces from the same
+host finding IDs. The host owns the excerpt, scroll position, selection, diff and acceptance controls.
+Scrolling a loaded page and moving focus require no guest call.
 
-```rust
-pub struct Plain;
-
-impl Entry for Plain {
-    type Params = ();
-    type Access = (Propose<text::ReplaceRange>,);
-    type Ext = ();
-}
-
-impl TextChecker for Plain {
-    fn check(&mut self, cx: &mut ProviderCx<'_, Self>, para: &Paragraph<'_>) -> Result<Vec<TextFinding>> {
-        let mut out = Vec::new();
-        for (range, word) in para.words() {
-            if let Some(better) = PLAIN_WORDS.get(word.to_lowercase().as_str()) {
-                let fix = cx.fix(t!("plain.use", better = *better), |tx| tx.text()?.replace(range, *better))?;
-                out.push(TextFinding::new(range, "plain-words", t!("plain.msg", word = word)).fix(fix));
-            }
-        }
-        Ok(out)
-    }
-}
-
-#[derive(Default)]
-pub struct Suggestions { picked: Selection<FindingId> }
-
-impl Entry for Suggestions {
-    type Params = ();
-    type Access = (Propose<text::ReplaceRange>,);
-    type Ext = ();
-}
-
-impl View for Suggestions {
-    fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        let open = cx.watch(Topic::Findings).summary().open;
-        ui.label(t!("plain.count", n = open));
-        let list = ui.virtual_list(&mut self.picked).source(ListSource::findings_own()).template(|r| {
-            r.field(Field::Message);
-            r.field(Field::Excerpt).style(TextStyle::Weak);
-            r.action("accept", t!("plain.accept")).action("ignore", t!("plain.ignore"));
-        });
-        if let Some((id, action)) = list.row_action() {
-            let r = if action == "accept" { cx.doc().accept_fix(id, 0) } else { cx.doc().dismiss(id) };
-            cx.report(r);
-        }
-        if let Some(id) = list.activated() {
-            cx.intent(Intent::reveal_finding(id));
-        }
-        if ui.button(t!("plain.accept_all")).enabled(open > 0).clicked() {
-            let r = cx.doc().accept_all_fixes(FindingFilter::own());
-            cx.report(r);
-        }
-    }
-}
-
-pub fn plugin() -> Plugin {
-    Plugin::new().text_checker("plain", || Plain).panel("suggestions", Suggestions::default)
-}
-
-craft_plugin::export!(plugin);
-```
+A separate `ui.panel` entry cannot read the checker's paragraphs or inherit its grant (D117).
+Keep the findings list host-owned. A guest list would need its own admitted projection and authority.
+Route Accept and Apply All through [host review](document-api.md#6-propose-a-fix). Reject synthetic
+acceptance, expired finding IDs, changed evidence and overlapping alternatives. No guest receives
+a commit method for proposed edits.
+Dismissal changes only the review state.
 
 ### 14.7 A filter designer bound to its placement, with a preset grid
 
-A colour filter with its own full-window designer (D78, G-PHO-03) and a preset browser that renders each preset on
-the user's own frame (G-FLM-21). The effect names the page as its editor, so the host opens the page bound to the
-placement from the Filter menu and on a double-click. Sliders bound to the placement drive the pending state with
-zero calls; the canvas, the inspector and both previews show it; Done commits once. No pixel reaches the plugin and
-no permission is needed (D79); `common::OwnData` covers the edits to its own placement.
+Use [Diffusion, example (k)](sdk-examples.md#k-diffusion-filter-with-a-placement-bound-designer)
+for the filter, registration, placement binding and preset grid. Run it first as a dialog, then in a
+`PageSlot::Workspace` where offered. Both routes use the same pending edit (§8.1).
 
-```rust
-#[derive(Default)]
-pub struct Designer { look: Option<PresetId> }
-
-impl Entry for Designer {
-    type Params = ();
-    type Access = (common::OwnData,);
-    type Ext = ();
-}
-
-impl View for Designer {
-    fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        let Some(placement) = cx.instance::<ToneParams>() else { return };
-        ui.split(Axis::Horizontal, |ui| {
-            ui.preview(Preview {
-                source: PreviewSource::Placement(placement.id()),
-                overrides: Overrides::none(),
-                region: Region::Whole,
-                scale: PreviewScale::Fit,
-            })
-            .compare(Compare::Split)
-            .linked("main")
-            .tools(&["tone-brush"]);
-        }, |ui| {
-            ui.properties(|p| {
-                p.row(t!("tone.warmth"), |ui| ui.bound(Bind::param_of(&placement, ToneParams::WARMTH)));
-                p.row(t!("tone.contrast"), |ui| ui.bound(Bind::param_of(&placement, ToneParams::CONTRAST)));
-            });
-            ui.section(t!("tone.looks"), |ui| {
-                ui.wrap(|ui| {
-                    for preset in cx.presets() {
-                        let thumb = ui.preview(Preview {
-                            source: PreviewSource::Placement(placement.id()),
-                            overrides: Overrides::preset(preset.id()),
-                            region: Region::Whole,
-                            scale: PreviewScale::Thumbnail(128.0),
-                        })
-                        .key(preset.id())
-                        .a11y_name(preset.name());
-                        if thumb.clicked() {
-                            self.look = Some(preset.id());
-                        }
-                    }
-                });
-            });
-            if let Some(look) = self.look.take() {
-                let r = cx.apply_preset(&placement, look, PresetMode::Merge);
-                cx.report(r);
-            }
-        });
-    }
-}
-
-pub fn plugin() -> Plugin {
-    Plugin::new()
-        .effect("tone", Tone)
-        .editor("tone-designer")
-        .page("tone-designer", Designer::default)
-        .slot(PageSlot::Workspace)
-        .tool("tone-brush", ToneBrush::default)
-}
-
-craft_plugin::export!(plugin);
-```
-
-On a bound page `cx.apply_preset` adds the preset's values to the pending state like any other edit, so the preset
-choice is undone by Cancel.
+Check keyboard activation and a coalesced radius drag while thumbnail renders are outstanding.
+Compare the inspector, main preview and canvas. The thumbnail override stays local to that tile.
+Cancel or invalidate the binding before the oldest render returns. It must never replace a newer
+image, enter the export cache or publish a change. Confirm the generated controls remain available
+with the designer disabled. Test the same flow with a saved preset using `tx.apply_preset` in the draft.
 
 ## 15. Conformance
 

@@ -190,9 +190,11 @@ inside `memory.pool.web` (1 GiB). Refuse an unadmittable preload with the reques
 Start at the requested offset and rate. Route starts, seeks and stops without blocking. The host loader
 reads ahead and decodes supported lossless formats. Other decoders require a qualified helper. Copy only
 frames consumed by this block under `stream.fill` (1 MiB per block per placement). Never map a page into
-the guest. Reject stale completions on file or generation changes. `PageState::Pending` arrives with at least
-a fade length left. Fade the live voice and show the disk miss. Offline workers wait and never print a fade.
-An unresolved source blocks delivery.
+the guest. Reject stale completions on file or generation changes. For sequential playback,
+`block.read` returns `StreamFrames` with `pending: true` while at least a fade length remains.
+Fade the live voice and show the disk meter. Offline workers wait and never print a fade. An unresolved
+source blocks delivery. Reserve `PageState::Pending` for random `block.request` calls.
+Test the split fade in [Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
 
 ### 3.10 Note effects
 
