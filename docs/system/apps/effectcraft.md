@@ -36,7 +36,9 @@ EffectCraft is a layer compositor with nested compositions, expressions, animate
 `apps/effectcraft-web/src/app.rs:241,275` starts WebRunner. Browser frames and long jobs use separate workers in
 `apps/effectcraft-web/src/frames.rs:91` and `apps/effectcraft-web/src/worker.rs:59`.
 
-- craft-libs including Craft UI 0.1.0 is pinned to `842aedc3b7fd` (`Cargo.toml:135`, `Cargo.lock:1897`).
+- Craft UI and ecproj-format use `842aedc3b7fd`. The lock also has craft-time and craft-timeline at
+  `33be35625e25` (`Cargo.lock:1463–65,1872–83,1897–99`). Check [each dependency](../needs/checks/video-contract.md#source-pins)
+  independently. The compositor's own `crates/time/src/lib.rs:17` uses 254,016,000,000 ticks/s.
 - egui 0.37.0 uses `b9770908e0f3` (`Cargo.toml:263`, `Cargo.lock:3161`). wgpu is 30.0.1 (`Cargo.toml:127`,
   `Cargo.lock:9117`).
 - 706 distinct literal command IDs by the [source census](../research/app-seams.md#counting-commands).
@@ -449,7 +451,7 @@ exact placement. Check authorization again before cache use, presentation, side 
    A user bypass explicitly changes the stack. A disabled entry with an enabled placement is unavailable.
    A controls entry is the exception: its `plan` returns `Graph::passthrough()`, so the walk keeps its parameters
    and drops the pass at no render cost (D71).
-2. In `R/pipeline.rs:788–820,905–916`, replace the static tuple and `filter_map` with ordered, owned descriptors.
+2. In `R/pipeline.rs:788–820,852–866,905–916`, replace the static tuple and `filter_map` with ordered, owned descriptors.
    Carry the original group index across audio groups and disabled rows.
    A missing descriptor creates a visible failure at that index.
 3. Enter at `R/pipeline.rs:1469,1650–1674` after source masks and the conversion into effect space.
@@ -459,10 +461,13 @@ exact placement. Check authorization again before cache use, presentation, side 
    duration. Empty input is intentional here. An unavailable generator needs a matching bake or a marked empty
    fallback.
 5. Place a transition at an explicit layer pair and interval. Resolve both pre-transition inputs on one comp grid.
-   Progress is (t − start) ÷ duration: 0 on the first frame and never 1 inside the span (kinds.md section 2.2, D98).
-   Suppress the paired outgoing contribution only for that pair and interval. Preserve unrelated layers.
-   Require adjacent eligible layers and compatible matte and blend relationships. Refuse double use or ambiguous
-   intervening content. A side is missing only when the entry declares it empty. Nothing is frozen to fill a gap.
+   First admit adjacent ordinary Normal 2D layers. Reject adjustments, track mattes, preserve transparency,
+   backdrop-dependent styles and double use. At the same composition tick independently resolve each
+   layer's source, masks, stack, transform and opacity onto transparent black. Do not use a peer-layer
+   shortcut (`R/fx_host.rs:70–86,170–184` resolve different stages). Replace both contributions with
+   the single mix at the incoming position over the unchanged backdrop. Check an upper sentinel.
+   Use [chronological progress and direction](../compute.md#time-and-stages). This pair slot requires
+   both layers. Outside the interval resume ordinary composition. Exercise the endpoint independently.
 6. Blend entries receive a flattened destination at the native blend operation and the transformed foreground
    with its coverage. Disable opaque-layer elimination when destination reads are declared. Weight opacity exactly
    once.
@@ -479,8 +484,8 @@ exact placement. Check authorization again before cache use, presentation, side 
    A flat image effect on a rendered precomposition is valid. Never treat an extrusion, glyph mesh or sky as a
    flat card by default.
 10. For [nested effects](../compute.md#nested-effects) bind each child id to a declared same-package
-    effect or an exact host offer. Look up the native evaluator through `F/lib.rs:950` only after checking
-    its pinned identity. Admit at most four child levels. Save the `Compound` mapping in the recipe and
+    effect or an exact host offer. Restrict selection to built-ins at `F/lib.rs:741` and execute the
+    pinned spec at :1310. The registry at :805 includes plugins and :950 builds properties. Admit at most four child levels. Save the `Compound` mapping in the recipe and
     the keyed lanes as outer native properties. A preset import remaps the recipe and controls together.
     Validate the expanded graph against the same snapshot and charge it to the outer placement.
 
@@ -488,7 +493,12 @@ exact placement. Check authorization again before cache use, presentation, side 
 
 `P/layer.rs:715–725` maps comp ticks to layer ticks using (comp time − start) × 100 / effective stretch.
 Use the native mapping for playback. For edits use exact rational conversion (§3.2) and retain the original tick. At 200% two comp frames advance one layer frame at equal
-rates. Source time additionally applies remapping, frame interpretation, field choice and blending.
+rates. Native stretch truncates toward zero. At 150%, layer tick 1 maps to comp tick 1 and back to 0.
+Keep the original local tick for a hold (`R/fx_host.rs:147–153`). `R/eval.rs:144–171` prioritizes
+time remap, then protected nested timing, then ordinary layer time. Floor to a child frame only for
+preserved nested rate. Apply D131 once to the resulting source request before bracketing. Key both
+authored and evaluated expression samples by occurrence and clock. Never infer the local tick from
+a rounded Processor value.
 Carry rational composition and footage rates, current Tick, layer span, duration, shutter angle, phase and sample
 index. Use `R/frames.rs:9,82,136` for field parity, fractional positions and frame windows. An interlaced source
 with a progressive interpretation delivers woven rows with field order and field times intact (D98).
@@ -517,7 +527,7 @@ Generate deterministic seeds from placement and requested sample identity. The e
 scene or path inspection. Host-supplied own inputs need no grant.
 Resolve the plan against a bounded acyclic graph of placement, input stage, time and instance path within
 `plan.graph` (64 inputs, 512 nodes, 2,048 edges, 8 streams). The native depth guard of eight
-(`R/fx_host.rs:61`) stays as an app check under it.
+(`R/fx_host.rs:60`) stays as an app check under it.
 A transparent sample outside an explicitly empty interval differs from a failed decode.
 Resolve velocity units, direction and time base from the source mapping. Otherwise require graph optical flow or
 refuse. Keep Z units and invalid-depth convention. Preserve Cryptomatte ID bits, rank pairs, coverage and manifest
@@ -1147,22 +1157,26 @@ new files. Before the first save in package 2, enable the typed placement writer
 
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/effectcraft.desktop.json` from §2. Mount the
    Plugins window. Exercise the [migration](../migration.md) blur fixture as the install smoke test.
-   *Proof:* the generated offer equals the two tables of §2 row for row. One local package installs and enables
+   *Proof:* generate only proven §2 rows for that target. Account for each withheld row. One local package installs and enables
    with no prompt. A two-entry package enables its pure effect alone with its panel denied, and that survives an
    offline restart.
 2. **First graph on a layer (L1).** `ParamBridge`, `Medium` and `ProcessorHost` for `raster.effect` on a masked
-   32-bpc layer: change items 3, 4 and 6. Plugin: Float glow, EC006, expanded into the migrated Lumen Glow package.
+   32-bpc layer, change items 3, 4 and 6. Test the EC006 coverage fixture in distinct graph and custom
+   entries. Keep the full Lumen Glow port separate. Prove the [draft gate](../roadmap.md#first-dependency-graph) before editing.
    Use the [paired reference](../../redesign/pair/README.md) with threshold 1 and a one-delivered-sample box
    radius. *Proof:* at strength 0.5 a transparent surround and center (10,0,0,1) yield center (10.5,0,0,1) and
    neighbor (0.5,0,0,0.5). Key strength, undo, save, reopen, disable and compare a warm cache with cold output.
 3. **Every route and every sink (L1).** The route table of §4 and `Guarded` sinks with `Publication`: change items
    7, 8 and 9. *Proof:* break one tile deliberately and detect the fault in viewer, CLI, still and queue. Revoke
    between frames on each writer: no destination, sidecar or stale success appears and each file has a `Receipt`.
-   Hand the exact glow package bytes to FilmCraft at this point.
+   Exercise `X/pipeline.rs:889–944` separately with a progressive 8-bit sentinel at matching dimensions,
+   no crop, resize or deferred work. Require actual direct YUV dispatch and forced decline. An HDR frame
+   skips this path. Reject old frames left by `X/lib.rs:388` skip-existing behavior.
 4. **Placement record, data and stamps (L1).** Schema 3, the placement variant, placement data, blobs and source
    stamps: craft-libs item 1 and change items 4 and 5. *Proof:* unknown bytes survive read, edit and write and the
    schema-2 reader refuses the file. A blob written in `blob.page` pages reads back by range. Split, trim, stretch
-   and relink give the states of the table in §6 item 5.
+   and relink give the states of the table in §6 item 5. After packages 1–4 pass the complete E8
+   exercise, freeze the [handoff](../roadmap.md#what-the-video-comparison-must-show) for FilmCraft.
 5. **Time and state (L1).** `temporal@1`, anchors, `Op::LayerAtlas`, declared time maps and `feedback@1` with
    store checkpoints: change item 10. Use [EC008](../needs/checks/motion-contract.md#temporal-history).
    Compare cold seek, sequential play and parallel export at frames 15 and 16. Require the two recipes to diverge at 16. Change a hold key at frame five. The prefix is reused and
@@ -1232,8 +1246,7 @@ new files. Before the first save in package 2, enable the typed placement writer
 
 Still open for the lead:
 
-- Joined retime. D82's declared `time_map` covers picture. Whether embedded sound follows the same map is not
-  stated in a shared chapter (G-AER-10). P11 carries the loss until it is.
+
 - Volumes. Dense volume inputs and volume file import stay deferred (D22). P18 carries the loss.
 - Queue row edits. D72 makes rows immutable. Render-manager tools that retarget or reorder existing rows stay
   partial by design; confirm that this is intended.

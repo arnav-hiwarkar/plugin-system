@@ -36,7 +36,7 @@ FilmCraft is a non-linear video editor. Source and Program monitors can display 
 `apps/filmcraft/src/main.rs:201,755` starts desktop and registers its export renderer.
 `apps/filmcraft-cli/src/main.rs:305,369` registers headless rendering and MCP.
 `apps/filmcraft-web/src/lib.rs:148` starts a canvas. The web filesystem publishes separately
-(`apps/filmcraft-web/src/fs.rs:411`).
+(`apps/filmcraft-web/src/fs.rs:364–396`, `apps/filmcraft-web/src/host.rs:168–213`).
 
 - craft-libs including Craft UI 0.1.0 uses `51ae85bca957` (`Cargo.toml:106`, `Cargo.lock:2515`).
   egui 0.37.0 uses `c4550042e06a` (`Cargo.toml:178`, `Cargo.lock:3455`). wgpu is 30.0.1 (`Cargo.lock:10382`).
@@ -50,8 +50,8 @@ FilmCraft is a non-linear video editor. Source and Program monitors can display 
   runs it as a pending job that `E/lib.rs:716,830` pumps.
 - `P/item.rs:65,101,112` defines `MediaClip`, `MediaIdentity` and `FileStamp`. `E/relink.rs:35,63,541` fingerprints
   a file from its size, head and tail and relinks by that identity.
-- `M/reader.rs:15,315` reads media through `ByteReader` and `read_range`. `M/lib.rs:149,174` describes one video
-  and one audio stream per source.
+- `M/reader.rs:15,315` reads media through `ByteReader` and `read_range`. `M/lib.rs:170–193` describes optional
+  video and up to 64 audio streams in file order. See [exact pins](../needs/checks/video-contract.md#source-pins).
 - `.fcproj` is typed JSON at schema 22 in pinned `crates/fcproj-format/src/lib.rs:18–22`.
   `F/lib.rs:110–143` validates and writes. `F/project_folder/checkpoint.rs:80,121` participates in folder history.
 - `E/lib.rs:367,447,1238–1262,1283–1356` separates History and EditorState, merges gestures,
@@ -161,7 +161,7 @@ stay at their native stage after it.
 | `interact@1` | Processor kinds in the Program and Source monitors | L2 | U/panels/monitor.rs:537 |
 | `preview@1` | `command` | L2 | E/lib.rs:1283–1356 candidate edit |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | E/export_tools.rs:798, E/media_watch.rs:202 |
-| `chain@1` | `io.exporter` | L2 | X/run.rs:76 staged output |
+| `chain@1` | `io.exporter` | L2 | X/output.rs:36–67,93–114 requires staging |
 | `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | L2 | U/frames.rs:24–42, U/audio.rs:55; needs `media.read` |
 
 Not offered, and why:
@@ -177,8 +177,8 @@ Not offered, and why:
 - `canvas-read@1`, `pick3d@1`, `mesh-maps@1`, `entity@1`, `baseline@1`, `shared@1`, `show@1`, `scripts@1`,
   `prompts@1`, `reactor@1`, `workspace@1`, `live@1`, `inline@1`, `async@1`.
 
-Against kinds.md section 3.2 this plan refuses nothing and offers nothing extra. It narrows one row: `spatial@1`
-is offered with three layouts only.
+These are targets. Offer only qualified kind and extension pairs under [kinds §3.2](../kinds.md).
+Narrow `spatial@1` to the three layouts listed. Withhold any unsupported projection or route.
 
 ## 3. Document API
 
@@ -213,7 +213,9 @@ Preserve occurrence identity through nesting. Distinguish an edit to a master fr
 - **timeline** inserts, overwrites, splits, lifts, extracts, slips, slides, trims, rolls and sets transition
   spans. Accept sequence ranges as half-open ticks and explicit policies for targets, links, sync locks and
   collisions. Return surviving, created, removed and displaced IDs. Recalculate source requirements on every
-  affected edge. `tx.set_many` moves or retimes many clips as one step and reports the failing index (D57).
+  affected edge. Use [timeline operations](../document-api.md#72-timeline) for insert, split, trim, retime,
+  transition and extract. Other edits require typed app bindings with explicit effects. Withhold until
+  available. `tx.set_many` cannot solve linked timing or grant an edit to another track.
   `timeline.split` keeps the left id and returns the right. A template can protect intro and outro spans from
   stretching (D98).
 - **motion** edits clip transforms, effects and keys. Use the effect clock, including on held media.
@@ -238,8 +240,10 @@ the user confirms, or inside the exact reviewed `batch@1` run. [Render notices](
 carry the run stamp, typed progress and terminal outcomes. An entry cannot edit, reorder, remove or cancel an existing row.
 
 A Job runs in units (D58). `cx.checkpoint(&cursor)` commits the unit's transaction and cursor together within
-`job.cursor` (1 MiB). All committed units of one run form one native undo step through the grouped checkpoint of
-`E/lib.rs:1283–1356`. A checkpointing Job has no total time cap, so analysis of a long clip is not cut short.
+`job.cursor` (1 MiB). Give committed units a run-scoped undo identity.
+`E/lib.rs:1283–1365` groups synchronous work only. Never leave a group open across a yield or fold
+an intervening user edit into a Job. For analysis checkpoint private results, then apply one
+validated final draft. Withhold incremental project writes until isolated undo is proved. A checkpointing Job has no total time cap, so analysis of a long clip is not cut short.
 `job.concurrent` (2) Jobs run per installation.
 
 ### App commands
@@ -275,6 +279,26 @@ private to trusted callers. A user toolbar button stores one exposed command id 
 | `captions.setText` | captions.rs:745 | current cue and speaker |
 | `transcript.removePauses` | transcript.rs:1456 | expose only after checked extraction below |
 
+### Speed, synchronization and linked edits
+
+Offer `app.filmcraft.clip.speedDuration` with sequence, primary clip, explicit linked members, positive
+finite speed, reverse, ripple and pitch policy. Resolve durations using native source spans in
+`D/lib.rs:1278–1350`. For ripple shift later items once by the largest **signed** duration change,
+from each member's old end on its track and the primary's old end on sync-only tracks. Apply the
+native caption mapping and recompute fades and cuts. Show any gaps. Reject duplicate tracks, locked
+dependencies, incidental clamps, unsupported pitch or ambiguous stream mapping. Reordering the
+member list cannot change the primary. A picture effect never invokes this operation.
+
+For FC023 and FC100, page each approved stream under `document.read` and `media.read`. A single
+`clip@1` grant cannot span microphones. Pin stream identity, channel labels, sample rate, occurrence,
+offset and map. A Job checkpoints per-window scores privately. Report ties, drift and residuals.
+Stage `clip.synchronize` with a reference, ordered takes and one signed sample offset per accepted
+take. Keep the reference fixed, report any video snap and preserve the audio residual. An ambiguous
+take stays unplaced. Reject an unavailable exact offset, unsupported drift, or a changed take on
+acceptance. Stage picture-only `multicam.switchAngle` by sequence, occurrence, angle and tick
+without interrupting the mix. Review one bounded edit, including all displaced items. Reject a list
+too large for that draft. A separate picked-file import must rebind every source and show omissions.
+
 ### Two sequences and a reviewed ripple
 
 For a pancake edit, pin the source sequence, range and revision independently of the destination.
@@ -285,19 +309,24 @@ If either revision changes during review, discard the draft. Undo affects the de
 `E/transcript.rs:74,1119–1136` and `D/transcript.rs:68,225,299,313` project words and delete ranges.
 The bulk helper can touch every unlocked A/V track. Do not expose it as a scoped command unchanged.
 
-1. A panel reads a specific sequence's word occurrences under `document.read`.
-   Use `document.propose` for a reviewed correction. Direct authoring commands need `document.edit`.
-2. Resolve ranges on the host. Merge overlaps, snap once, then process from right to left in a candidate sequence.
-   Include targeted tracks, linked members and sync-locked tracks. Include synced captions and preserve unsynced
-   cues. Reject a locked linked member or any affected item outside the grant. Keep sequence markers at absolute
-   ticks. The whole range list is one step of the draft.
-3. Show actual splits, removed spans, shifted clips, affected transitions and a duration delta.
-   Acceptance is tied to project, sequence, revision, selection policy, grant and that exact change set.
-4. Publish using `E/lib.rs:1283–1356` after validation. Buffer selection and events until success.
-   Failure at change two or cancellation restores history, focus, editor state and both timelines.
+1. Read the named sequence under `document.read`. Bind a word to the transcript revision, stream,
+   clip occurrence, source interval and mapped sequence span. `D/transcript.rs:68–107` skips reversed
+   and held clips and can suppress a lower track's word at its midpoint. An apparent gap proves no
+   silence. Require complete evidence for the selected speaker and intervals or refuse.
+2. A `doc.checker` uses `cx.fix` with `Propose` and `document.propose`. A panel can show the result.
+   An editing command instead needs `document.edit` and a reviewed draft. Snap padded pauses inward
+   and selected spoken words outward to frame **indices** then use `tick_of` at each boundary.
+   Discard empty pause candidates. Do not add a rounded frame duration (`D/transcript.rs:197–244`).
+3. Submit `tx.timeline()?.extract(sequence, &tracks, &spans)`. Follow the [closure and refusal
+   rules](../document-api.md#72-timeline). Keep synced caption text across surviving pieces
+   (`D/captions.rs:332–354`). Preview every shift, split, cue, transition and duration delta. Pin
+   acceptance to the complete diff, project, sequence, revision, grant and track policy.
+4. Validate privately before native publication. Buffer selection and events until success. Failure
+   at change two or cancellation leaves history, focus, editor state and both sequences intact.
 5. Remove frames [10,12) and [20,23) from [0,32). Source spans [0,10), [12,20), [23,32)
    land at [0,10), [10,18), [18,27). A targeted item at 40 moves to 35.
-   An untargeted, unsynced item at 40 stays put. Verify A/V link pairs, captions, transitions and one undo.
+   An untargeted, unsynced item at 40 stays put. A synced cue [9,24) becomes [9,19).
+   Verify A/V link pairs, captions, transitions and one undo.
 
 ## 4. Compute integration
 
@@ -324,7 +353,7 @@ vector.
    Run an enabled placement exactly once despite a repeated definition. Preserve native effects on either side.
    A nested entry (`Op::Entry`, D84) is a node of the outer plan: an entry of the same package or a host built-in
    effect, at most `nest.depth` (4) deep. Its `Published` parameters appear as the outer placement's own, with
-   stable ids kept in its placement data.
+   stable ids kept in the typed `Compound` and host-owned lanes (D129).
 5. `R/mask.rs:170–209` mixes each masked result with its original on all four channels.
    Apply opacity masks afterwards, then Motion placement and layer opacity.
    Supply mask geometry separately only when requested. A guest never reapplies host coverage.
@@ -348,7 +377,9 @@ vector.
 
 ### Clocks
 
-`crates/time/src/lib.rs:4` defines 254,016,000,000 ticks per second.
+`crates/time/src/lib.rs:10` re-exports the pinned clock of 254,016,000,000 ticks per second.
+Keep the exact host timestamp and sample identity even when projecting to Processor ticks at
+705,600,000 per second. One Processor tick spans 360 native ticks.
 Use native rational FrameRate and Tick through resolution. Drop-frame is display numbering only.
 Convert to normalized progress or seconds at the last operation that needs it.
 
@@ -365,7 +396,12 @@ Convert to normalized progress or seconds at the last operation that needs it.
 Preserve video source timestamps for variable-rate media. Never infer the second sample from a nominal frame index
 alone. `source_time_at` explicitly ignores remapping keys. Require a validated map for any nonconstant remap or
 refuse it. Treat reversed source playback and reversed transition progress independently.
+Apply [D131](../compute.md#time-dependencies) once to the host source instant. Hold Filters affects
+keys independently. Track the original occurrence and branch through reverse and repeated time.
 For a two-second hold compare four clocks at its start, middle and end with Hold Filters both ways.
+Require an exact presentation bracket or a declared finite exposure. `R/lib.rs:729–736,830–838`
+can return the first picture after a failed second read or skip the next at source Out. For a required
+pair fail instead. Preserve timestamps through proxy selection, cold seek, stepped replay and export.
 
 ### Transition admission and dispatch
 
@@ -392,7 +428,9 @@ media.
 5. Obtain each endpoint after its effects, Motion and opacity on the same output grid.
    An adjustment endpoint samples the same backdrop for both evaluations (`R/lib.rs:247–278`).
    Pass progress (t − start) ÷ duration as in `P/track.rs:290`: 0 on the first frame and never 1 inside the span.
-   Reverse swaps surfaces and complements progress.
+   Keep SDK sides chronological. For reverse, pass the direction to the entry. Only the asymmetric
+   kernel swaps complete ports and complements progress, matching the native treatment at
+   `R/lib.rs:268–277`. Do not also reverse in the planner or reverse the clip clocks.
 6. Dispatch the bound transition before string lookup in `R/transitions.rs:49–72`.
    An unknown ID currently falls through to an ordinary mix. That fallback is forbidden for unavailable
    placements, which show a marked cut. Two sides composite normally. Preserve the surviving blend mode for a valid
@@ -455,7 +493,7 @@ Use the source, upstream stack and track distinctions in `R/vfx.rs:47–55,85,15
 A self-read ends immediately before the current placement at the requested time.
 Resolve referenced clips or tracks with `media.read` even when hidden. Include them in dependency checks.
 A plan reads at most `temporal.samples` (32) samples inside `temporal.window` (±10 s) of the mapped source time,
-plus at most `temporal.anchors` (4) frames anywhere in the clip through `plan.anchor(input, time)` (D82).
+plus at most `temporal.anchors` (4) frames anywhere in the clip through `temporal.anchor(g, input, time)` (D82).
 `Op::LayerAtlas` gives one clip at up to `temporal.atlas` (32) times, charged once. A retime entry declares its
 `time_map`, and the host resolves the source times each output needs before it validates handles. Clip duration
 stays a host edit.
@@ -503,8 +541,9 @@ A cancelled partial canvas (`R/lib.rs:239–243`) or zero-sized failed allocatio
   read and returns `FileError::Changed` on a mismatch. `FileRef::snapshot()` is for small sidecars only, within
   `file.snapshot` (512 MiB).
 - **Stream identity (D72).** An importer reports every stream it finds: id, kind, clock, layout and timestamps.
-  `M/lib.rs:149,174` and `P/source.rs:64` grow from one video and one audio stream to a list, and the project item
-  keeps the ids so relink, proxies and export preserve them. The codec entry demuxes its own container from the
+  Keep the existing list at `M/lib.rs:170–193`. Add stable ids and presentation timing on the
+  project media and map `R/audio.rs:250`'s ordinal through those ids. `P/source.rs:64–87` describes
+  availability. Reject an ambiguous reorder on relink. Rebuild affected proxies and waveforms. The codec entry demuxes its own container from the
   ranges it reads. The host does not need to know the container.
 - **Decoder source options.** A codec's generated parameters are stored on the media master, as raw settings are
   today (`M/raw.rs:26`, `E/raw_settings.rs:86`). Proxies, thumbnails, waveforms and caches key on them. Changing
@@ -534,16 +573,16 @@ A cancelled partial canvas (`R/lib.rs:239–243`) or zero-sized failed allocatio
 | U/frames.rs:44–56 | distinguish smaller bin, timeline and Media Browser thumbnails from playback and scope requests |
 | R/lib.rs:792,860 | render_clip and render_item must honor the target's own scope, never inherit unrelated Program effects |
 | U/frames.rs:1215,1397–1462 | nearest, prefetch, worker and cooperative rendering reject old generations |
-| U/frames.rs:1496–1563 | both plan_job and render_job may take encoded preview first, gate before lookup |
+| U/frames.rs:1496–1563 | gate both encoded preview shortcuts before provider selection. Apply captions exactly once |
 | E/previews.rs:476,530,638,704 | segment memo, decoder, render selection and In-to-Out writers use the same dependency set |
 | E/proxies.rs:238 | proxy creation preserves source interpretation, decoder source options and codec pin, avoid baking clip effects into a source twice |
 | E/keyboard.rs:573,624 and U/menus.rs:365 | Export Frame chooses monitor, time and original full-resolution provider explicitly |
 | E/color.rs:506 and E/graphic_templates.rs:602 | validate direct PNG stills and template posters outside the queue |
 | E/export_tools.rs:509,545,565–573,661 | preflight before caption sidecar, quick export, direct and asynchronous paths |
-| E/export_tools.rs:798,1008,1143 | check enqueue, pump and retry independently against frozen settings |
+| E/export_tools.rs:798,1008,1143 | check enqueue, pump and retry. A renamed retry destination needs a new review and run stamp |
 | X/run.rs:76,113,139,206 and X/lib.rs:22–27,85 | cover synchronous, threaded, movie, MKV, MXF, sequence, GIF, still and audio-only output |
-| X/pipeline.rs:254,288–350,388,416 | direct RGBA8, GPU float and CPU enter the same result check before the export stage, placement, overlay and encode |
-| X/job.rs:163,205 and apps/filmcraft-web/src/fs.rs:411 | browser steps pin one snapshot and recheck before Blob publication |
+| X/pipeline.rs:254,288–350,388,416 | direct RGBA8 can return before finish. Decline it whenever required float processing or an export stage would be skipped. Force each route independently |
+| X/job.rs:163,205 and apps/filmcraft-web/src/host.rs:168–213 | pin staged bytes until browser acceptance. Do not count a queued path as publication |
 | X/registry.rs:101,237 and X/audio_out.rs:236 | approved encoder factories consume validated frame and channel layouts, drain before success |
 | E/interchange.rs:179 and E/aaf_omf.rs:411,444 | interchange reports unrepresentable placements and requires explicit bake or cancellation |
 | E/captions.rs:466 and E/transcript_export/mod.rs:148 | standalone timed text preserves sequence origin, speaker and selected tracks |
@@ -568,8 +607,10 @@ A browser pending decoder may resume asynchronously. Do not publish placeholder 
 - Encoded previews flatten over black. Bypass them for alpha, analysis requiring linear floats, and mismatched
   quality. Gate existing disk results before display as well as new completions. Preserve useful cold caches across
   undo by content.
-- Clip processing enters `R/audio.rs:213,305,349–358` after gain and before intrinsic volume, channel and pan
-  stages. Preserve varispeed, pitch-preserving stretch, transition gains and nested audio.
+- Clip processing enters `R/audio.rs:244–253,347–351,369–373` before clip gain and intrinsic
+  Volume and pan. Check with a nonlinear insert so reversing the stages changes the result. Preserve
+  varispeed, pitch-preserving stretch, transition gains and nested audio. Check `R/audio.rs:398–446`
+  for speed clamping and pitch fallback before promising a joined edit.
   Bind track, submix and master effects in `R/mixer.rs:334,389,567,788,890`.
   Retain send order, live overrides and sample-accurate automation. Never drop animated insert values during strip
   construction.
@@ -590,8 +631,8 @@ A browser pending decoder may resume asynchronously. Do not publish placeholder 
   automation and history. Cover meters (`U/panels/meters.rs:89`), waveforms
   (`U/panels/timeline/waveforms.rs:184`), rendered audio (`E/previews.rs:752`) and `X/audio_out.rs:236` for
   offline and muxed output. Test AAC, MP3, WAV, AIFF and FLAC paths independently. A completed block past
-  `audio.deadline` is retained and marked on the peak and p99 meter (D109). Substitute dry input for a missing
-  helper slot, preserving bus alignment. A trap or `audio.stop` bypasses the placement visibly. Final output
+  `audio.deadline` is retained for an open destination and marked on the peak and p99 meter (D120).
+  Retire the batch on a missed handoff. Substitute dry input for a missing helper slot, preserving bus alignment. A trap or `audio.stop` bypasses the placement visibly. Final output
   waits for complete processing or fails. A live dropout never enters an offline render cache.
 
 ## 5. UI integration
@@ -674,7 +715,9 @@ Unknown fields can disappear on rewrite. Neither optional analysis nor an extra 
    checkpoints and history keep the bytes they still refer to. The native `StabilizerAnalysis`
    (`P/effect.rs:127`) keeps its own field.
 6. Analysis validity (D61). Each analysed input carries a host-written source stamp: rendition fingerprint from
-   `MediaIdentity`, source range and time map. Samples are keyed by source time, never by sequence time. The plan
+   a verified immutable source version or content digest, stream, source ranges and time map.
+   `MediaIdentity` narrows candidates only. A same-size edit in the middle must invalidate the result.
+   Charge source verification to ingest or a cancellable Job. Withhold reuse without evidence. Samples are keyed by source time, never by sequence time. The plan
    reads `cx.data_state()` and the host badges the placement.
 
    | Edit | Effect on stored analysis |
@@ -836,14 +879,14 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Joined output (D72) | exporter input `Streams`, result `MuxPlan` | X/registry.rs:10,35,64; X/pipeline.rs:254; X/audio_out.rs:236; X/mkv_out.rs; X/mxf_out.rs | `OutputHost` | L2 | 14 | `Guarded` sinks |
 | Stream identity (D72) | importer stream ids, clocks, timestamps | M/lib.rs:149,174; P/source.rs:64; P/item.rs:45,65 | `OutputHost`, `DocumentPort` | L2 | 14 | — |
 | Sound in pixel plans (D72) | `sound@1`, `plan.sound(source, window)` | R/audio.rs:213,305 | `ProcessorHost<M>` | L1 | 10 | driver input |
-| Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | X/output.rs:6 `OutputSink`; X/run.rs:76; apps/filmcraft-web/src/fs.rs:411 | every `Guarded` sink | L1 | 13 | `Guarded<A>` |
+| Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | X/output.rs:36–67,93–114, X/run.rs:262,276 and apps/filmcraft-web/src/host.rs:168 | every `Guarded` sink | L1 | 13 | `Guarded<A>` |
 | Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | R/lib.rs:792,860; E/keyboard.rs:573 | raster driver, `DocumentPort` | L2 | 13 | raster driver |
 | Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft.id()))`, `Bind::Placement(id)` | U/panels/export_mode.rs:204; craft-libs frames; E/lib.rs:1283 | `ShellHost`, `DocumentPort` | L2 | 18 | page frames |
 | Host preview (D78) | `ui.preview(&Preview { source, overrides, region, scale })` | R/lib.rs:792 `render_clip`; U/frames.rs:44–56 thumbnail requests | `ShellHost`, preview render path | L2 | 18 | preview mount |
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | R/lib.rs:792,860; U/panels/scopes.rs:161 | `MediaHost<M>` | L2 | 18 | — |
 | New inputs (D80) | `Coverage::Mask`, `Source::PreEffect` | R/mask.rs:170–209; R/vfx.rs:44 `source_frame` | `ProcessorHost<M>` | L1 | 6 | — |
 | Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/monitor.rs:537; U/panels/graphics/overlay.rs:69 | `ShellHost` | L2 | 18 | — |
-| Temporal (D82) | `plan.anchor(input, time)`, `Op::LayerAtlas`, declared `time_map` | R/vfx.rs:47–55,85; R/lib.rs:726–738; P/track.rs:210–220 | `TemporalHost<M>` | L1 | 10 | temporal driver |
+| Temporal (D82) | `temporal.anchor(g, input, time)`, `Op::LayerAtlas`, declared `time_map` | R/vfx.rs:47–55,85; R/lib.rs:726–738; P/track.rs:210–220 | `TemporalHost<M>` | L1 | 10 | temporal driver |
 | Simulation state (D83) | `feedback@1` history, store checkpoints, `Op::Sort`, `Op::Bin`, `Op::Scan` | R/vfx/temporal.rs:681; G/lib.rs:53–70 | compute driver | L1 | 7, 10 | compute driver |
 | Nesting (D84) | `Op::Entry`, `Published` | R/effects.rs:118–130,508 | `ProcessorHost<M>`, `ParamBridge`, `PlacementHost` | L1 | 6 | — |
 | Live audio and clips (D85, D86) | no graph in a block, `clip@1`, `AudioLayout::key_input()` | R/audio.rs:349–358; R/mixer.rs:334,788; E/sync.rs:136 | `AudioHost`, `ShellHost` for editors | L1, L2 | 12, 18 | `AudioDriver` |
@@ -881,7 +924,7 @@ control work.
 | FC017 Motion Tracker | job, command, raster.effect, interact@1 | job flow and fit into placement data, session keys | motion, vector | OF OD E | L2 |
 | FC021 Easify | ui.panel, command | session interpolation edits by key lists | motion | R E | L2 |
 | FC022 PlumePack | job, io.exporter, batch@1 | session dependencies, range copies or re-encode, relinked project copy | timeline | R M F | L2 · no stream-copy trim |
-| FC023 AutoPod Multi-Camera | job, command, clip@1 | job speech activity, session angle cuts in units | app commands | R M E | L2 |
+| FC023 AutoPod Multi-Camera | job, command | scoped microphone comparison, reviewed angle cuts | app commands | R M E | L2 |
 | FC025 AutoPod Jump Cut | job, command | job silence, session reviewed ripple | timeline, audio | R M E | L2 |
 | FC026 FireCut | job, command, inference@1 | job inference with the package's model, session reviewed cuts | timeline, text | R M E | L2 |
 | FC028 Frame.io review | data.connector, command | session deduplicated markers | timeline | R E F | Partial · local snapshot only |
@@ -895,7 +938,7 @@ control work.
 | FC047 Mercalli | job, raster.effect | whole-clip job solve into a blob, shader rolling warp | — | OF OD | L2 |
 | FC053 RSMB | raster.effect, temporal@1 | graph flow and integration | — | none | L1 |
 | FC054 Twixtor | raster.effect, temporal@1 | declared time map, graph bidirectional interpolation | — | none | L1 |
-| FC056 Red Giant Magic Bullet Looks | ui.page (workspace), color.transform, asset.lut, nest@1 | page bound to the placement, preset grid in host preview, graph color | — | OD | L2 |
+| FC056 Red Giant Magic Bullet Looks | ui.page (workspace), raster.effect, asset.lut, nest@1 | page bound to the placement, preset grid in host preview, graph color | — | OD | L2 |
 | FC059 FilmConvert Nitrate | color.transform, asset.lut, raster.effect | graph profile, shader grain | — | none | L1 |
 | FC061 Dehancer | color.transform, raster.effect | graph film response and halation | — | none | L1 |
 | FC062 Boris FX Continuum Lens Flare Dissolve | raster.transition | shader flare, graph progress blend | — | none | L1 |
@@ -909,7 +952,7 @@ control work.
 | FC084 ProEXR | io.importer, io.codec, io.exporter | kernel channel pack and unpack, one named layer per clip | image | F E | L2 · no raw ID planes to effects |
 | FC088 AudioDenoise | audio.effect | `craft::dsp` transform and suppression inside the instance | — | none | L1 |
 | FC098 Film Impact | asset.preset, raster.effect, raster.transition | graph treatment, shader transitions | — | none | L1 |
-| FC100 Syncaila | job, command, clip@1 | job correlation and match, session alignment by list edits | timeline, audio | R M E | L2 |
+| FC100 Syncaila | job, command | scoped stream comparison, reviewed offsets with residuals | timeline, audio | R M E | L2 |
 
 ### All 100 cases
 
@@ -971,7 +1014,7 @@ P08 FilmConvert, P09 Dehancer, P11 Beauty Box and P27 EZTitles (SRT) stay Builda
 | P18 BRAW Studio (FC080) | Blocked | Blocked | D63 and source options back the route for open raw formats | The format is closed and the vendor decoder needs a GPU and more than `helper.threads` allows |
 | P19 AfterCodecs (FC082) | Blocked | Loss | D72 `Streams`, `MuxPlan`; D63 no output cap | No hardware encoder access; the encoder is plugin code |
 | P20 LUT Manager | Loss | Buildable | D64 saved locations; D63 paged folders; D78 | — |
-| P21 AudioDenoise (FC088) | Loss | Loss | D85 | No host model service in a live block; the network runs as module code within `audio.deadline` |
+| P21 AudioDenoise (FC088) | Loss | Loss | D120 and D123 | No host model service in a live block. The insert must qualify its own DSP under the device and CPU limits |
 | P22 Animation Composer (FC013) | Loss | Loss | D71 `tx.apply_fragment`; D98 | No online acquisition (D67) |
 | P23 Watchtower (FC002) | Loss | Buildable | D64; D63 `FolderRef::list(page)` | — |
 | P24 PlumePack (FC022) | Blocked | Loss | D63 range reads with no copy cap; D76; D98 new-document destination | Trimmed media is copied whole or re-encoded. No stream-copy trim of long-GOP sources |
@@ -1008,10 +1051,10 @@ typed placement writer before the first reopen proof in package 2. Complete stam
 Withhold the public L1 offer until packages 2 to 4 pass together.
 
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/filmcraft.desktop.json` from §2: change items 1
-   and 2. *Proof:* the generated offer equals the two tables of §2 row for row. The package EffectCraft handed
+   and 2. *Proof:* every offered row has a target proof. Explain each withheld §2 row. The package EffectCraft handed
    over installs with the same package and module digests and none of EffectCraft's grants.
 2. **Same glow, second host (L1).** `ParamBridge`, `Medium` and `ProcessorHost` on clips and adjustments: change
-   items 3 and 6. Plugin: Float glow, FC064. *Proof:* threshold 1, radius one delivered sample, strength 0.5. A
+   items 3 and 6. Plugin: Float glow, FC064. *Proof:* threshold 1, box radius one delivered sample, strength 0.5. A
    center of (10,0,0,1) gives (10.5,0,0,1) and a clear neighbor gives (0.5,0,0,0.5). Exercise clip and adjustment,
    mask once, two placements, Hold Filters, undo, reopen, reverse seek and export. Remove only the second
    placement's dependency in a negative fixture with distinct pins. Reject stale previews.
@@ -1072,15 +1115,11 @@ Withhold the public L1 offer until packages 2 to 4 pass together.
 8. **Host size.** The estimate leaves 80 lines under `adapter.lines` at L3. Compare handwritten adapter work with
    domain refactoring, fixtures and deletions. Extract shared timing and execution helpers if adapter code exceeds
    the second-host budget.
-9. **Stream lists.** Sources carry one video and one audio stream today. A list touches relink, proxies,
-   waveforms, multicam and every exporter. Until it lands, stream identity cannot be offered.
-10. **Analysis stamps.** `MediaIdentity` fingerprints size, head and tail. Decide whether that is strong enough as
-    the rendition fingerprint, or whether a content digest is needed for media edited in place.
+9. **Stream identity.** Reorder two identically encoded audio streams on relink. Resolve by identity or refuse.
+10. **Analysis stamps.** Change only the middle of a file while preserving metadata. Warm reuse must fail.
 
-Still open for the lead:
+Additional limits:
 
-- Joined retime. Whether a clip's embedded sound follows a plugin's declared `time_map` is not stated in a shared
-  chapter. P07 carries the loss until it is.
 - `extent@1` has FilmCraft's export stage and LightCraft as hosts. If LightCraft's plan refuses it, the extension
   has one host.
 - Image clipboard. D99 puts other formats behind the offer, but no shared chapter defines a call for them. This

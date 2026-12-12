@@ -26,12 +26,13 @@ WordCraft's current checkout is a read-only reference. Its adapter needs a writa
 | Baselines | Captured [revisions](../redesign/BASELINES.md) | Record resolved app, library and UI revisions. Inventory every existing loader, automatic activation path, saved field and output consumer. Build a known-good native-only reference and an intentionally wrong result for each proof. Record pre-existing failures. |
 | Wire and package | Baselines | Kit steps 1–8. From one typed descriptor generate wire, SDK and inspector data. Pack twice, compare content identities, inspect with zero execution, refuse an invalid member and run a bounded guarded guest. Prove cancellation during initialization and cleanup. Retain charges through unwind and recover pool capacity. Exercise authenticated immutable cache hits, changes during load and the no-disk-reuse path (D115–116). |
 | Reader safety | Baselines | Start step 15 and each host's §9 reader prerequisites immediately. Preserve an unknown placement through unrelated edits, undo, recovery and all writers. Check the old reader against the resulting file. A failed gate blocks even L0. |
-| Attachment | Baselines | Step 13 is an in-memory Rust fixture. Pass an asymmetric HDR source through the real effect attachment. Fail on unchanged pixels, a skipped tile or a wrong mask position. Start FilmCraft route inventory here while EffectCraft proves the first binding. |
+| Attachment | Driver controls E0, reader investigation D-read and FilmCraft route inventory R alongside one another | Step 13 (A) attaches a private Rust operation to an EC layer, FC clip and FC adjustment before running a guest in either app. Fail on unchanged pixels, a skipped tile, stale output, wrong mask position and missing dependencies. Check over black and white. |
 | Trust and UI foundation | Baselines | Exercise trusted actions, keyboard and assistive input on the exact framework revisions. Exclude injected app automation. Demonstrate a persistent dock key, safe detach, built-in recovery and a private preview. This precedes exposing an approval action. |
-| Local installation | Wire and package, reader safety, trust and UI foundation | Steps 9–12 and the install/consent portion of step 23. Install off, reopen, enable the pure entry separately, deny the panel and verify an unsupported sibling remains inert. Change authority between request and completion. Prove that no pending result then publishes. Repeat across sibling entries, documents, projections and grant generations. A private marker must never appear in a weaker context, even with one package mailbox (D117). |
-| EffectCraft | Attachment and local installation | Steps 14–19. Fulfil [EffectCraft §9](apps/effectcraft.md) packages 1–4, pulling the typed writer forward before the first save. Test the full artifact and missing or disabled entries. Do not advertise L1 before every sink passes. Freeze the bytes and expected vectors. |
+| Local installation | Wire and package, reader safety, attachment, trust and UI foundation | Steps 9–12 and the install/consent portion of step 23. Install off, reopen, enable the pure entry separately, deny the panel and verify an unsupported sibling remains inert. Change authority between request and completion. Prove that no pending result then publishes. Repeat across sibling entries, documents, projections and grant generations. A private marker must never appear in a weaker context, even with one package mailbox (D117). |
+| Editable placement | Attachment and reader safety per host | Prove typed writers D-write and private generated-inspector drafts B5-core before the first edit. Cancel leaves autosave and history unchanged. B0 renderer and B1 trusted input precede any approval. |
+| EffectCraft | Local installation and editable placement | [EffectCraft §9](apps/effectcraft.md) packages 1–4, steps 14–17 and the paired fixture in 19. Exercise E1–E8. Qualify acceleration (18) separately. Withhold L1 until all applicable sinks pass. Freeze the E8 bytes and expected vectors. |
 | Motion and custom UI | EffectCraft | Steps 20–23. Add a rig, keys and an expression, then a bound custom page. Reject a bad last edit with zero partial writes. Cancel the page during autosave. Restore a replaced panel after a failure. Exercise a tool and panel using separate authorities and one scoped record. |
-| FilmCraft | EffectCraft for attachment and install, motion and custom UI for integrated comparison | Step 24 first half. Hand off one artifact without rebuilding. Verify [FilmCraft §9](apps/filmcraft.md) packages 1–4 including flat and folder history, a second placement and independent grants. Check the first transition separately. |
+| FilmCraft | E8 and FilmCraft's own reader, draft, writer and trust gates | Step 24 first half, F0–F5. Verify [FilmCraft §9](apps/filmcraft.md) packages 1–4 including flat and folder history, a second placement and independent grants. Custom pages and motion can proceed independently. Qualify the first transition separately after F5. |
 | PhotoCraft | FilmCraft | Step 24 second half. Reuse the glow on a masked smart filter. Check tile halos and non-RGB refusal or a declared compatible path. Missing code must not silently flatten a document or change export. |
 | Further author proofs | Shared features qualified in the first pair | Steps 25–35 cover guarded shader work, tools, the other archived packages, author fixtures, browser and native qualification. Run browser and helper checks by target. A platform failure withdraws only affected offers. |
 | Host download | Local installation | Step 36. Check failure and cancellation on host-owned downloads, compare file and download verification, and prove no guest obtains a network capability. Required before replacing the existing library. |
@@ -39,15 +40,35 @@ WordCraft's current checkout is a read-only reference. Its adapter needs a writa
 
 ### What the video comparison must show
 
-Use the same `.craftplugin`, module and entry schema in both apps. Match the delivered grid, premultiplied
+Use the [paired queue](../redesign/pair/queue.md) for E0–E8 and F0–F5 fixtures. The API 4 contracts
+govern execution. [Component tests](../redesign/pair/experiments.md) found two typed serializers
+dropping unfamiliar fields and two placements dropping zero-alpha radiance. The test ZIP held an
+**emission** kernel, with 105 checked dispatches per engine. Only scratch arithmetic exercised
+**coverage** through those placements. Keep separate identities for that ZIP, the SDK example,
+the [coverage fixture](../redesign/pair/README.md#coverage-fixture-v1) and the archival port.
+
+Run the coverage graph first. In [126 paired scalar trials](../redesign/pair/cost.md), median elapsed
+ratios to direct native were 1.015 for a fixed host plan and 8.317 for guest pixels. Those trials kept
+alpha unchanged, with fuel and no SIMD. Retest both paths with D115 guards. Require separate dispatch,
+numerical and timing receipts. Neither those trials nor the [SIMD kernel](research/engine-perf.md)
+qualify editor latency. See the [recount and source pins](needs/checks/video-contract.md).
+
+Use the same `.craftplugin`, module and entry schema in both apps. Freeze archive, content and module
+digests, pins, settings, layouts, denials and reference planes after E8. For the first test fix radius
+to a one-sample box at every delivered scale, zero outside, fixed output extent and a tagged linear
+Rec.709 D65 working grid. Refuse emission at admission. Over opaque white the lit neighbor becomes
+`(1,0.5,0.5,1)`. Place an unaffected sentinel above the FC adjustment and two moving sources below.
+Compare effect planes directly and each decoded export to its own color and codec oracle. Reopen the
+affected EC proof and repeat both consumers after a kit change. A host-specific rebuild fails F5.
+
+Match the delivered grid, premultiplied
 linear color, sample time, mask and edge condition. Keep a distinct exercise for the app's ordinary color
 and quantization rules. An incompatible delivery must produce the declared conversion or refusal.
 At threshold 1, radius one delivered sample and strength 0.5, the central red impulse `(10,0,0,1)` in a
 clear surround must give `(10.5,0,0,1)` at the center and `(0.5,0,0,0.5)` in the adjacent sample.
 Check this against an independent oracle. A matching file hash establishes identity only.
 
-Run both a graph assembled from host kernels and a guest SIMD implementation to separate dispatch from
-pixel work. Compare rendered results before measuring. Exercise EffectCraft preview, CLI, still, render
+Run a distinct custom SIMD entry against the same oracle before measuring. Exercise EffectCraft preview, CLI, still, render
 queue and direct encode. Exercise FilmCraft clips, adjustments, proxies, nested and multicam sources,
 monitor and both off-screen export branches. A cache hit must name the exact dependencies. Replace a
 package on disk, change an upstream key, revoke between frames, fail one tile and remove a dependency of
@@ -58,8 +79,8 @@ output. See the [path checks](../redesign/pair/checks.md) and [format study](../
 
 - **Second editor.** If the author needs an application branch for the glow math, inspect the typed input
   and grid definitions before extending the SDK. An editor's choice of effect position remains local.
-- **Second domain.** As soon as the video comparison and draft gate pass, start step 39 independently of
-  the other ports. Use the same repeated-word checker in WordCraft and DesignCraft. Require unchanged
+- **Second domain.** After E8 and the draft gate, step 39 can proceed alongside FilmCraft.
+  Require both the video and text comparisons before generalizing. Use the same repeated-word checker in WordCraft and DesignCraft. Require unchanged
   formatting, target verification after edits, trusted review, dismissal and a single undo. Run it across
   story boundaries, split styles and protected text. Keep findings out of the wrong document on a switch.
 - **Second audience.** Mount the same UI on the editor and a projected display. Deny private input in the
