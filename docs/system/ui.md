@@ -1619,7 +1619,7 @@ that holds it. Use the [permission wording](permissions.md) for detailed scopes 
 
 ### 10.2 Publication review and receipts
 
-An export is one publication (D63, D76). Before anything is written the host shows the review:
+An export is one publication (D63, D76). Before changing the destination the host shows the review.
 
 ```text
 ┌ Export 1,204 files to "Exports"? ──────────────────────────────────────────────────┐
@@ -1627,22 +1627,25 @@ An export is one publication (D63, D76). Before anything is written the host sho
 │ 1,204 files · about 3.8 GiB · 41.2 GiB free on that volume                         │
 │ shot_0001.jpg … shot_0100.jpg, then shot_####.jpg for 1,104 more                    │
 │ Replaces 12 files that already exist                                       [Show]  │
-│ All or none: if one file fails, nothing is placed and replaced files come back     │
+│ Export as one set. If recovery is uncertain, review before retrying.               │
 │                                                              [Cancel]  [Export]    │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - It states the file count and estimated bytes, lists the first names and a pattern for the rest (`output.review`:
   the first 100 names), and lists overwrites, which the host backs up.
-- An exporter with `Publish::AllOrNone` (the default) lands all or none; the sheet says so. One with
-  `Publish::PerItem` says "Each file is placed when it is ready; a failure leaves the others".
+- Show the [commit boundary](permissions.md#output) before approval. For `Publish::AllOrNone`
+  review the whole set. For `Publish::PerItem` show the item count and grouped files, for example
+  “Each photo and its sidecar stay together. If you stop, completed photos remain.”
 - The host checks free space first and refuses with numbers when the write would break `disk.reserve` (less than
   5 GiB or 5 % free, whichever is smaller): "Needs about 3.8 GiB; that would leave 1.2 GiB free, under the 5 GiB the
   app keeps free".
 - Progress runs in the Jobs list. Show each file's outcome. Offer **Show in folder** for a
   verified delivery and Retry for confirmed failures in per-item mode after fresh admission.
-  For an unknown outcome show **Needs reconciliation** and withhold Retry until the host establishes
-  the outcome. The publishing entry sees only its [authorized rows](permissions.md#who-can-observe-a-result).
+  For a proved switch with an outstanding barrier show **Visible, durability uncertain**.
+  For a disputed switch show **Needs reconciliation**. Withhold Retry for the affected set until
+  the host verifies the result. Never promise restoration based on an error return.
+  The publishing entry sees only its [authorized rows](permissions.md#who-can-observe-a-result).
 - A plan export (`FamilyPlan`, D75) shows its `Preview` of the plan above the review.
 
 ### 10.3 Size prompts
@@ -2248,7 +2251,7 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T34 | Show tool in a deck show; private note canary | Ink visible on the audience surface; no private data on any public path; navigation keys stay with the show |
 | T35 | Jobs list: pause, resume, cancel with a partial result, reopen with an interrupted Job, parked action expiry | Pause at a unit boundary; Resume from the cursor with fresh handles; Keep and Discard behave as section 8.3; reopening never resumes |
 | T36 | Plugins window: Clear data, remove a saved location, Clear index, add an expired licence, a refusal on the Limits part | Bytes stated; location revoked at once; the index warning when not rebuildable; one plain refusal line; refusal states bytes asked and free |
-| T37 | Publication review of 1,204 files, one failing; all-or-none and per-item | All-or-none restores overwrites and places nothing; per-item places the others; receipts per file; Show in folder works |
+| T37 | Review 602 photo and sidecar pairs. Fail one sidecar. Repeat [case 66](permissions.md#14-negative-relations-required-in-ci) in both modes | Show 1,204 files and the right grouping. Confirm guarded restoration or show the unresolved set without Retry. Keep earlier completed items in per-item mode. Show in folder only for verified delivery |
 | T38 | "Edit in" round trip: save in the program, then close the document mid-edit | New version in one undo step; the watch ends on close; the plugin never sees a program or path |
 | T39 | Split a block, finish late, miss one helper slot, force a disk miss, then a trap and CPU-time stops | Keep late output and show peak, p99 and overload. Substitute for the missing slot. Show a distinct disk meter. Only traps and stops bypass and count toward package turn-off. No UI wait |
 | T40 | Two B clicks then A, one layout rerun, then a duplicate reply and a forged future acknowledgement | Deliver B, B, A exactly once. No duplicate write. Reject out-of-range acknowledgement. Keep newer drafts |

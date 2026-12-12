@@ -330,7 +330,7 @@ destination is a saved `Location` with a relative name, checked by `OutputGuard`
   reviewed `batch@1` run. A later edit cannot change the queued output.
 - Adapt `ItemUpdate` (`E/render_queue.rs:181`) and `poll_render` (:854) to the [SDK notice](../sdk.md#710-the-render-queue).
   Pin the request's optional batch token, composition revision, queue version, row and unique run.
-  Persist per-output terminal receipts for `motion.runs()`. Reject a late progress update to an old run.
+  Keep the terminal stamp even with no files. Page output statuses under `doc.motion()?.runs()?` separately from publisher receipts. Reject a late progress update to an old run.
 - Offer [§8 queue operations](../document-api.md#motion-host-operations) through typed wrappers. A
   versioned patch, copy or removal needs an admitted inactive row and document edit. Rebind every new
   destination. Confirm settings saves, starts and encoder handoffs in the host. Batch coverage excuses
@@ -1224,7 +1224,8 @@ new files. Before the first save in package 2, enable the typed placement writer
 12. **Queue and joined output (L2).** `tx.enqueue`, events, receipts, `Streams` and `MuxPlan`: change items 9 and
     19. *Proof:* enqueue three rows from a data file under `batch@1`. Nothing starts before confirmation. Edit the
     composition after enqueue: the output matches the pinned revision and the receipt names it. An exporter
-    receives picture and sound in presentation order. Cancel after file two leaves no partial set.
+    receives picture and sound in presentation order. Cancel after staging file two and expect no publication. Repeat during a switch
+    with an outside replacement and require [guarded recovery](../permissions.md#output).
 13. **Retire the old systems.** Change items 21, 22 and 23. *Proof:* a legacy profile opens with no startup code
     run. Old binaries, helper search paths and installed scripts are inert. A management call from a guest, script
     or MCP is denied.

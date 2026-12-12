@@ -2434,18 +2434,20 @@ pub enum FamilyPlan {
 
 pub enum Publish { AllOrNone, PerItem }
 
-pub struct Publication { pub receipts: Vec<Receipt> }
-
+pub struct Publication(PublicationId);
 pub struct Receipt {
+    pub publication: Publication,
+    pub file: FileId,
     pub item: ItemRef,
     pub version: u64,
-    pub digest: Digest,
     pub destination: Text,
-    pub time: Date,
-    pub outcome: Outcome,
+    pub outcome: Outcome<Delivery>,
 }
-
-pub enum Outcome { Published, Skipped, Failed(ErrorCode), Unknown }
+pub struct Delivery { pub digest: Digest, pub time: Date }
+pub enum Outcome<T> {
+    Published(T), Removed, Restored, Skipped, Refused, Unattempted,
+    Failed(ErrorCode), DurabilityUncertain, Unknown,
+}
 ```
 
 | Plan | Holds | Executed by |
@@ -2471,10 +2473,27 @@ moved into place. Use only [qualified destinations](permissions.md#output).
 Default `Publish::AllOrNone` requires guarded recovery for the entire set. Never remove an
 external replacement. Reconcile uncertain outcomes by publication ID and staged identity
 before retry. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
-item instead, for long batches. The result is one `Receipt` per file. Read this entry's [authorized rows](permissions.md#who-can-observe-a-result)
-with `cx.receipts(filter)`. The destination is a display label. Show in folder is a host control. Before
-writing, the review states the file count and estimated bytes (`output.review`) and the host checks free space
-(`disk.reserve`).
+item instead, for long batches. Keep each item's files together. Before switching destinations, review
+the count and estimated bytes (`output.review`) and check free space (`disk.reserve`).
+
+#### File outcomes
+
+`Publication` is an opaque comparison key issued by the host. A successful writer, folder
+or mirror `publish() -> Result<Publication>` seals the stage for this invocation or Job unit.
+It grants no file access and confirms no delivery. Discard the stage on failure before
+commit. After a successful return or checkpoint, commit any associated draft first,
+then recheck the destination and publish. A later trap cannot undo a committed unit.
+
+Use `cx.receipts(filter)?` in a later admitted call to page this publisher's
+[visible file outcomes](permissions.md#who-can-observe-a-result). Match by publication and
+opaque file identity, even for two sidecars of one item. The destination is a display
+label. The host supplies an item identity and version even for a standalone file.
+Only `Published` carries the verified delivery digest and time. `Removed` confirms a
+mirror deletion. `Restored` requires verified compensation. `DurabilityUncertain`
+means the switch is proved but a required barrier is outstanding. `Unknown` means
+the switch itself is unresolved. Neither permits retry, adoption or a success report.
+A fresh page can reflect reconciliation. An absent row proves nothing about delivery.
+Show in folder remains a trusted host action.
 
 The static catalogue has five classes: `CatalogueKind::Command`, `Effect`, `Transition`, `Preset` and `Swatch`
 (D99, X-075).
@@ -2878,8 +2897,8 @@ impl Job for Analyse {
 ```
 
 **Batches.** With `Req<Batch>` an importer, exporter, command or Job works over an item list (`batch@1`; D99,
-X-005). `batch.items()` gives the list. `batch.receipt(item, outcome)` reports an item result
-(§5.11). Only the broker can confirm file outcomes. On resume the host skips confirmed
+X-005). `batch.items()` gives the list. `batch.receipt(item, outcome)` reports the entry's
+processing result for that item. Only the broker can issue [file outcomes](#file-outcomes). On resume the host skips confirmed
 completions and reconciles uncertain deliveries first. Headless batches require current,
 separately approved coverage. An eligible recorded answer can supply a value. An unanswered
 question ends that item with `AnswerMissing`. Missing required user interaction yields `NeedsUser`.
@@ -4260,7 +4279,7 @@ for an optional create-new root. A saved output root also requires `files::Locat
 a user-started run. `cx.files().stage_folder(root, relative)?` opens a private new directory.
 `stage.create(relative)?` returns a child writer. Call `child.write(bytes)?` and
 `child.finish()?` for each. Only `stage.publish()?` submits the complete set for review,
-returning a `Publication`. Enforce canonical relative components, depth, folded-name
+returning a [provisional publication key](#file-outcomes). Enforce canonical relative components, depth, folded-name
 uniqueness and confinement. Abandoning a child invalidates the stage. No child publish.
 
 For an existing saved root declare `files::Mirror` as well. Use
@@ -4268,7 +4287,7 @@ For an existing saved root declare `files::Mirror` as well. Use
 ledger, then stage `create(key, relative)`, `replace(previous)` or `remove(previous)`.
 The key binds the immutable source occurrence and output role. The first two return
 child writers. A rename creates the replacement and removes the prior object in the same
-reviewed set. `publish()?` returns receipts including removals under the
+reviewed set. `publish()?` seals that set. Read removal outcomes later under the
 [mirror rules](permissions.md#output). A prior record is an opaque single-use reference.
 No guest chooses a run identity or passes an old filename as authority.
 
@@ -4356,8 +4375,13 @@ pub struct RenderRequest {
 pub enum RenderOutput { Preset(PresetId), Exporter { entry: EntryId, settings: Value } }
 pub struct RenderNotice { pub stamp: RenderStamp, pub event: RenderEvent }
 pub enum RenderEvent {
-    Started, Progress(Ratio), Paused, Resumed, Stopped(Receipt),
-    Finished(Receipt), Failed(ErrorCode, Receipt),
+    Started, Progress(Ratio), Paused, Resumed, Stopped, Finished, Failed(ErrorCode),
+}
+pub struct RenderFile {
+    pub stamp: RenderStamp,
+    pub output: OutputId,
+    pub file: FileId,
+    pub outcome: Outcome<()>,
 }
 
 impl<E: Entry> Tx<'_, E> {
@@ -4372,13 +4396,19 @@ impl<E: Entry> Tx<'_, E> {
 | `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
 | Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
 | Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for this entry's submissions. A hook on `events::Render` names submitters with `.render_sources(&["queue"])`. Each route passes the [reader check](permissions.md#who-can-observe-a-result) | none |
-| Reading | `doc.motion()?.queue()` pages the rows: status, progress and any receipt the entry may see. A running row cannot be edited | `StaleSnapshot` |
+| Reading | `doc.motion()?.queue()` pages status, progress and authorized queue outcomes. A running row cannot be edited | `StaleSnapshot` |
 
-Each notice and terminal receipt carries the same `RenderStamp` with row, run, frozen queue version,
-composition revision and optional batch token. Join files by stamp and output id. Keep failed or
-stopped outcomes even for zero published files. `doc.motion()?.runs()?` pages authorized run history
-and receipts after a missed event or reconnect. It requires a queue read. A new attempt gets a new
-stamp. For versioned idle edits and separately approved host actions see
+A terminal `RenderNotice` is the run summary. Keep its `RenderStamp` with row, run,
+frozen queue version, composition revision and optional batch token even on failure before
+the first output. A new attempt gets a fresh stamp. Never attach a publisher's `Receipt`
+or an unbounded list to a notice. `Finished` alone cannot attest to a particular file.
+
+With a separate queue read, `doc.motion()?.runs()?` pages admitted run records after
+reconnect or row removal. Each record exposes its stamp, status and, once terminal,
+`run.files()?` yields a `Page<RenderFile>` of visible outcomes. Join by stamp, output and
+opaque file identity. Zero rows is valid. `Published(())` omits the publisher's delivery
+details. Authorize error codes separately. Omit a row if its required fields are withheld.
+Only the host can reconcile a disputed destination before a fresh attempt. For versioned idle edits and separately approved host actions see
 [the queue contract](document-api.md#render-queue). No ticket or event grants media or file access.
 
 An exporter that takes `Streams` receives picture and sound together and may return a `MuxPlan` (section 5.11). A
@@ -4630,13 +4660,13 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `simd`, `dsp` | Sections 6.4 and 5.9 | new |
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
-| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
+| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FileId`, `Outcome`, `Delivery`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
 | `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
 | `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `VisitId`, `RevealId`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
-| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `Proposing`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
+| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Target`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `Proposing`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |

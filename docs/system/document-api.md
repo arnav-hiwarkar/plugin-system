@@ -662,9 +662,9 @@ After commit, recheck authority and publish as one `Publication`. Require a
 [qualified destination](permissions.md#output). For `Publish::AllOrNone` (default), guard
 each switch and recovery against external replacement. Only restore known unchanged targets.
 If attribution is uncertain, preserve the object and block retries pending reconciliation.
-`Publish::PerItem` explicitly permits separate outcomes. Return a `Receipt` per file including skipped
-or restored files. Project the publishing entry's permitted item, version, digest, destination label and time. Reconcile
-before retry. Publication failure leaves the document in history. Undo changes only the document.
+`Publish::PerItem` permits separate outcomes for whole items. Sealing the stage returns a
+provisional key. Project [broker outcomes](sdk.md#file-outcomes) later, including skipped
+or restored files. Reconcile before retry. Publication failure leaves the document in history. Undo changes only the document.
 
 `cx.open_page(page, Bind::Draft(draft.id()))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
 placement. A Command opens its bound page as its last act (D102). The host holds the draft until OK or Cancel.
@@ -1194,7 +1194,6 @@ impl<E: Entry> Tx<'_, E> {
     pub fn apply_fragment(&mut self, fragment: FragmentRef, remap: FragmentRemap) -> Result<()>;
     pub fn duplicate_tree(&mut self, roots: &[NodeId], mode: CopyMode) -> Result<IdMap>;
     pub fn relink(&mut self, asset: AssetId, input: &FileRef, expected: Digest) -> Result<()>;
-    pub fn enqueue(&mut self, request: RenderRequest) -> Result<Made<QueueId>>;
 }
 ```
 
@@ -1254,26 +1253,15 @@ progress. A new read observes a new queue snapshot. It cannot acquire a destinat
 Persist row and output identity through settings edits, undo and reopen. Reissue live handles on reopen.
 The authorized receipt projection provides comparable stamps across calls. A stamp cannot act as a file handle.
 
-```rust
-pub struct RenderRequest {
-    pub composition: CompId, pub range: Span, pub output: RenderOutput,
-    pub destination: Location, pub name: String, pub batch_row: Option<Symbol>,
-}
-pub enum RenderOutput {
-    Preset(PresetId), Exporter { entry: EntryId, settings: Value },
-}
-pub struct RenderNotice { pub stamp: RenderStamp, pub event: RenderEvent }
-pub enum RenderEvent {
-    Started, Progress(Ratio), Paused, Resumed, Stopped(Receipt),
-    Finished(Receipt), Failed(ErrorCode, Receipt),
-}
-```
+Use the [SDK render types](sdk.md#710-the-render-queue) for enqueue, run notices and
+queue file results. Only the publisher can read [file receipts](sdk.md#file-outcomes).
+A queue read or event subscription cannot widen that projection.
 
 | Queue projection | Fields and order |
 |---|---|
 | Row | `QueueId`, `QueueVersion`, composition id, pinned revision, half-open composition-clock range, render preset id, render settings, frame skip count, enabled, status, elapsed `Duration`, progress ratio and optional `RenderStamp`. Order by insertion. |
-| Output | Stable `OutputId` under its row, preset id or bound exporter and typed settings, destination label, safe relative name where permitted, post action, status and optional receipt. Order by list position. |
-| `RenderStamp` | Row id, run id, frozen queue version and composition revision, optional opaque batch row token supplied by the entry. Emit it on every run event and receipt. Match files by output id plus the receipt's file entry. |
+| Output | Stable `OutputId` under its row, preset id or bound exporter and typed settings, destination label, safe relative name where permitted, post action, status and optional scoped file outcomes. Order by list position. |
+| `RenderStamp` | Row id, run id, frozen queue version and composition revision, optional opaque batch row token supplied by the entry. Emit it on every run event and queue result. Match files by stamp, output id and opaque file id. |
 
 Status is waiting, missing destination, running, paused, stopped, failed or complete. Missing destination means
 the broker cannot resolve a required target. Elapsed time is cumulative running time, excluding pauses.
@@ -1286,7 +1274,7 @@ Read snapshots stay immutable (D72). The command creates a new row version and n
 Wait for a paused run to finish or stop before editing that row. Preserve every prior run and its receipts.
 Use one typed settings patch and one ordered output patch. Match existing outputs by id and issue new ids
 for inserts. Check render and output presets separately. Reject unsupported fields, stale versions, invalid
-skip counts or unapproved post actions. A completed run stays immutable. A copy makes fresh row and output ids,
+skip counts or unapproved post actions. A completed run stays immutable. Append reconciliation evidence separately and project it on a fresh read. A copy makes fresh row and output ids,
 keeps the pinned composition and requires independent destination bindings.
 
 `tx.enqueue(RenderRequest)` stages a queue intent against the resulting composition. Validate its range, preset or
@@ -1294,11 +1282,13 @@ bound exporter and settings schema, relative output name and location grant. Pin
 A failed draft creates no row. A successful enqueue leaves a waiting row. Start with `queue.start`. The host
 confirms or uses the exact reviewed `batch@1` run. Recheck grants before start and publication.
 A later edit cannot change the queued output. Undo of a document
-edit cannot recall published files. Deliver stamped notices in run order. A terminal receipt identifies the
-stamp and publication outcomes by output id and file (§5), including a stopped or failed run with zero
-files. A retry allocates a fresh run id. `doc.motion()?.runs()?` pages admitted frozen run records
-and receipts under queue read even after row removal. Filter [events separately](permissions.md#who-can-observe-a-result) to this submitter and declared readers. Expose inert stamp comparisons across reopen without granting access to destinations. Reconcile by render stamp after
-reconnect. A pause and resume keep that stamp. Stop cancels unfinished work and reports already published files.
+edit cannot recall published files. Deliver notices in run order. Keep the stamped terminal summary
+even for a stopped or failed run with zero files. A retry allocates a fresh run id.
+`doc.motion()?.runs()?` pages frozen run records with separately paged file outcomes under queue
+read even after row removal. Filter [events separately](permissions.md#who-can-observe-a-result)
+to this submitter and declared readers. Compare stamps across reopen without granting access to
+destinations. Reconcile by stamp after reconnect. Pause and resume keep that stamp.
+Stop cancels unfinished work. Preserve confirmed deliveries in the run history.
 Neither action lets the entry control a worker directly.
 
 An exporter may take `Streams` with picture and sound in presentation order, or return `MuxPlan` with encoded
@@ -2679,7 +2669,7 @@ Read with `FileRef::read(range)`. List and filter a granted folder with `FolderR
 controls recursion under `folder.depth` (32 levels). A save pick supplies a brokered output target. `pick_output_folder()` separately selects a create-new destination root. Use
 `cx.files().create(&file)` for its staged writer. For an approved output location,
 `cx.files().stage_folder(root, relative)` stages a new relative directory. Its `create(relative)` returns
-a staged writer for a child file. Call `finish()` on every child before `stage.publish()`. For already published files use the [SDK mirror operations](sdk.md#78-files-clipboard-media). Copy by streaming a permitted
+a staged writer for a child file. Call `finish()` on every child before `stage.publish()` seals the set. For already published files use the [SDK mirror operations](sdk.md#78-files-clipboard-media). Copy by streaming a permitted
 input to a permitted output. Review and publish through §5, under `file.read`, `output.review` and
 `disk.reserve`. No absolute path argument, open
 outside a grant, or raw directory mutation reaches the app.

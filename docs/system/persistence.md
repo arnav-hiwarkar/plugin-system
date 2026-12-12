@@ -913,8 +913,10 @@ mode in an existing folder. See the [broker publication rules](permissions.md#ou
 `Publish::PerItem` commits each item separately and reports each outcome. An item that emits several files uses
 the same all-or-none rule within that item.
 
-Return a `Receipt` per file, with its outcome and the report for any accepted substitution. The host retains
-catalogue item receipts with item, version, digest, destination and time. Keep the full journal private.
+Journal each file by operation, item, version and file identity. Preserve any accepted
+substitution report and confirmed delivery digest, destination and time. Keep the full
+journal private. Expose the [broker projection](sdk.md#file-outcomes) only after checking
+the current outcome under [save recovery](#save-outcomes).
 Check [entry visibility](permissions.md#who-can-observe-a-result) separately for every projected result.
 The host offers Show in Folder on a receipt. A document edit that stages files commits before file publication.
 The document transaction and the publication retain their own outcomes.

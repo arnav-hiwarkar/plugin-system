@@ -622,20 +622,20 @@ with its loss and unplaced-item report, for `PreviewSource::Plan`. It maps appro
 imposition, toolpath or placement writer from a pinned snapshot. A plan that changes the document uses a
 checked draft commit. A machine post is an
 `io.exporter` that takes the toolpath and emits the machine's text. The kit runs `chain@1` filters on another
-exporter's staged output in order, validates each handoff and keeps item receipts with item, version, digest,
-destination and time. Expose only [authorized entry receipts](permissions.md#who-can-observe-a-result). The kit serves `out.read_back(name, range)`
+exporter's staged output in order, validates each handoff and keeps the [broker journal](permissions.md#output). Expose only [authorized entry receipts](permissions.md#who-can-observe-a-result). The kit serves `out.read_back(name, range)`
 from that exporter's own stage only, under `file.read` (4 MiB per read). This exposes no destination contents.
 
 One export creates one `Publication`. The kit owns staging, review, destination identity checks and commit.
 The writer sees a staged sink. Stages live on the destination volume. A single file or new folder lands atomically.
 For a set in an existing folder, `const PUBLISH: Publish` defaults to `Publish::AllOrNone`. The kit journals the
-moves and backs up reviewed overwrites, removes installed members on failure and restores the backups. Recovery
-finishes rollback before reuse of that destination. The backend must support safe replacement and rollback to offer
-that scope. The set has an all-or-none outcome, with no promise that other processes see an instant directory switch.
+moves and backs up reviewed overwrites. Qualify the destination for [guarded recovery](permissions.md#output).
+On a proven abort, compensate only unchanged objects attributable to this publication.
+Preserve competing writes. Reconcile uncertain outcomes before retry. The set can be
+partly visible during recovery. Never promise simultaneous directory visibility.
 `Publish::PerItem` keeps successful items. Each multi-file item still commits as a set. Both modes yield a
-`Receipt` per file. The host can show a published file in its folder from the receipt. Cancel discards
-unpublished stages. Commit any document edit before file publication. Keep separate outcomes. On batch retry
-match the approved inputs, settings and destinations and skip completed items by receipt.
+`Receipt` per file. Cancel discards unpublished stages. After a switch report the actual outcome.
+Commit any document edit before file publication. On retry match the approved inputs, settings and
+destinations against the private journal. Skip confirmed completions even when a guest page is empty.
 
 An `io.codec` uses bounded streaming buffers with backpressure, seek, timestamp reordering, channel layout and
 a final directional [drain](kinds.md#iocodec1). Expose RAW stages only for a validated
@@ -660,7 +660,8 @@ The kit asks before starting unless a reviewed `batch@1` run covers the exact re
 and publication. The native queue uses `OutputHost`, the same sinks and drivers as interactive export, and
 reports events and receipts with the run's `RenderStamp`. Pause and resume retain it. Reconcile by stamp after
 reconnect. The kit delivers [stamped notices](sdk.md#710-the-render-queue) with typed progress and terminal outcomes through
-`cx.watch(Topic::Render)` and `cx.render_events()`. An approved encoder handoff needs a receipt before re-import.
+`cx.watch(Topic::Render)` and `cx.render_events()`. Keep publisher rows private. Page file statuses
+under a separate queue read. Verify the approved encoder delivery in the host journal before re-import.
 
 At L2 resolve a [Job start](permissions.md#starting-a-job) and its broker parameters before the
 kit admits one segment on a fresh instance. Recheck the exact chain on dequeue. It enters `run` once for the whole segment.
@@ -1554,7 +1555,7 @@ never skips a case for an offered slot.
 | C8 | Questions | `command` | Replay all core and offered geometric answers without prompts. A stale snap fails. A missing headless answer fails |
 | C9 | Records | Before L0 | Run the [reader and history matrix](research/persistence-review.md#acceptance-matrix). Preserve unknown bytes. Reject invalid unions and partial inverses. A sync race preserves both generations and returns `Conflict` |
 | C10 | Audience | Public slots | No private notes or capture reach the public projection, even through a second mount |
-| C11 | Exporters | `io.exporter` | Invalid plans never reach writers. Commit uses the previewed revision. Fail a move after a reviewed overwrite, verify all-or-none rollback and restart recovery, then verify per-item receipts in the explicit per-item mode. The filter sees only staged output |
+| C11 | Exporters | `io.exporter` | Invalid plans never reach writers. Commit uses the previewed revision. Run [case 66](permissions.md#14-negative-relations-required-in-ci) through restart with a sidecar, a byte-identical external replacement and a failed post-switch flush. Check identities and outcomes for both commit modes. The filter sees only staged output |
 | C12 | Paged and list edits | L2 document slots | Next page expires leased handles and preserves pinned ones. Projected rows contain plain values. Invalid lists and conflicting fix unions leave the draft untouched |
 | C13 | Checkpoint and source stamp | `job` and source-backed placements | Check a refused commit advances neither cursor nor history. Pause after a saved checkpoint, close and reopen, resume only after user action. Fresh handles continue at the last committed cursor. A cancelled open unit leaves prior commits. Undo the run without losing intervening edits. An unrelated edit allows an analysis commit, while relink rejects it |
 | C14 | File and store scopes | Offered file and store routes | A changed picked file fails. Location names confer no authority, revocation stops further access and a mirror cannot touch files absent from the ledger. Clearing one store scope preserves the others |

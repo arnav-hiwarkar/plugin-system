@@ -634,7 +634,7 @@ machinery, Job units and the conformance suite, and the `lumen-glow` package as 
 | 3 | L14, L9: format 18, XMP namespace, export point, rendition or block | Journal, compaction and XMP round trip; an older LightCraft refuses format 18; a missing stage exports only with a matching rendition |
 | 4 | L10, L12: `catalog` family, panels, search and replace in captions (LC038) | For 10,000 small caption changes within the byte cap, resolve saved links under one revision. Commit one `tx.items_patch` durably before acknowledgment. Refuse an oversized atomic list |
 | 5 | L13, L2 store: a duplicate finder Job (LC078) | A 100,000-photo projection scan pauses, resumes at its cursor with fresh handles and keeps its index in `Scope::Library` |
-| 6 | L9 chains and L15: Collection Publisher (LC001) with a `chain@1` watermark | Per-photo receipts; a republish replaces only files in the ledger; cancel leaves a known state |
+| 6 | L9 chains and L15: Collection Publisher (LC001) with a `chain@1` watermark | Group each photo and sidecar. Check receipts per file. Replace only unchanged ledger members. Reconcile uncertain switches after cancellation |
 | 7 | L4 and L5 negative inversion (LC082) at the ordinary input | Match the film-base pick across proxy and full renders. Check the recipe after XMP round trip. A rendered scan needs no sensor offer |
 | 8 | L4 `raw@1` sensor and unbalanced camera paths | Compare odd crops across tile boundaries. Reject a proxy, absent calibration or a second white balance. Qualify fused and full paths separately |
 | 9 | L15 verified derivative (LC029) | Interrupt after publication. Reorder two versions, retry the same receipt and require one correct stack. Replace a source and require a visible unattached file |

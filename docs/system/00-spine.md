@@ -427,7 +427,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Location | A folder grant the user saved by name for one package |
 | Store | A package's private cache and index, with a quota |
 | Model pack | A separately installed, verified graph and its weights |
-| Publication | One export: staged files moved into place together, with receipts |
+| Publication | One brokered export, committed as a set or by declared whole items. A submission key cannot prove delivery |
 | Limit | A named number in limits.md |
 
 ## 12. What changes from the existing kit and from ADR 0002

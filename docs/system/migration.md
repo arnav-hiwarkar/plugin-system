@@ -540,8 +540,8 @@ There is no runtime description phase.
   outputs in its write ledger.
 - A streamed output uses `output.file` (no cap). The host checks `disk.reserve` (the smaller of 5 GiB and 5 % free)
   and shows count and estimated bytes in the review. `Publication` stages on the destination volume. The default
-  `Publish::AllOrNone` restores overwritten files if a move fails. `Publish::PerItem` allows independent results.
-  A `Receipt` records each result. A document transaction commits before file publication (D26).
+  `Publish::AllOrNone` requires [guarded recovery](permissions.md#output). Restore only verified unchanged
+  targets. Block disputed outcomes. `Publish::PerItem` keeps completed whole items. Record each file outcome. A document transaction commits before file publication (D26).
 - Network, local-service and device brokers are specified for a later phase. The core gate refuses them (D67, D69).
 - Temporal planning uses `temporal.samples` (32 frames per request) in `temporal.window` (±10 s), plus
   `temporal.anchors` (4 frames per step anywhere in the clip). Use `temporal.atlas` (32 times of one layer)

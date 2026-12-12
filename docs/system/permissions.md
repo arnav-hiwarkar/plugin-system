@@ -156,7 +156,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `Op::Infer`, `cx.services().infer`, `transform`, result reads and retained edges | Local compute on admitted inputs only. Require an offered phase, declared dependency and valid owner at submission and delivery. Inherit the full input restrictions. No new family or right to publish. |
 | `cx.render`, `g.source`, `cx.recognise`, raster `size`, `layout`, `read` | Inherit the caller's live source rights and revision. No new family. No screen, preview or unbound graph input. |
 | `cx.raster_writer`, `write_tile`, `finish` | No family for private tiles made by the caller. Check complete, finite, non-overlapping coverage. Publishing requires the destination operation. |
-| `tx.enqueue`, `doc.motion()?.queue()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots need `document.read`. |
+| `tx.enqueue`, `doc.motion()?.queue()`, `doc.motion()?.runs()`, `run.files()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots, history and file status pages need the corresponding `document.read` projection. Recheck each page. |
 | `Topic::Render`, `events::Render`, `cx.render_events()` | Only visible notices for a submitting entry or its declared reader (§6). No queue read or worker control. A background hook needs `background`. |
 | `Streams`, `MuxPlan`, `sound.sound(g, source, window)` | Bound exporter input, validated output plan or declared `sound@1` input only. No extra family within the binding. Publication still needs its destination. |
 | Settings, store, `cx.entitlement()`, `ui.preview(..)` | No family. Check owner and scope (§§6, 10). Preview is display only. |
@@ -999,10 +999,14 @@ cannot offer this mode there. For a long batch, `Publish::PerItem` authorizes in
 An item that emits several files uses the all-or-none rule for its own set. Items already published stand when a
 later item fails or the user stops the batch.
 
-Consume the destination under §8 for that publication. Give a `Receipt` per file and report refused, failed,
+Seal a guest submission provisionally under [SDK §5.11](sdk.md#file-outcomes). A trap after sealing but before the unit or invocation commits discards the stage.
+Consume the destination under §8 at publication.
+Record the actual outcome per reviewed file and report refused, failed,
 unattempted or unknown outcomes where appropriate. A published file's receipt records the item and version,
-digest, destination and time. The trusted receipt
-offers “Show in folder” for its own file. The guest gets no directory handle, path or shell action from that button.
+digest, destination and time. The trusted receipt offers “Show in folder” only for a verified delivery.
+Report success for a file only after its whole commit set has succeeded. An unresolved
+member blocks success and retry for that set. Preserve the exact evidence per member.
+An earlier independent completed item remains eligible for its own receipt. The guest gets no directory handle, path or shell action from that button.
 
 When a command also edits a document, stage the files through the broker and publish only after the document
 transaction commits (D26). A failed transaction discards the stages. Record the document commit and publication
@@ -1026,7 +1030,10 @@ label. A receipt authorizes no later operation, including replacement or catalog
   Show those routes in consent inspection. Require an independently enabled reader and
   authorize the full payload at dispatch and delivery under the session record rules.
   Without such a route only the submitter can watch its own runs. Queue history uses the
-  separate queue read projection. Apply its field policy even to a removed row.
+  separate queue read projection. A stamped terminal notice exposes no publisher row.
+  Give the queue reader only [authorized file statuses](sdk.md#710-the-render-queue)
+  with opaque, nonsequential file keys scoped to the projection. Apply field policy even
+  to a removed row. Neither audience inherits the other reader's rights.
 - Filter before sorting, paging, counts, coalescing, overflow, resync and wakeup. Scope cursors
   and visible revision sequences to the admitted projection. Hidden changes cannot advance
   them. Recheck before delivery. Apply the same rule to Job progress, store and record
@@ -1748,9 +1755,10 @@ and cannot mint a live handle. Run each named variant in the cases below separat
     installation identifier disclosure or activation request.
 65. Ask “Edit in” to launch an unchosen executable, pass guest arguments or substitute a returned file outside
     the watched export → no unapproved launch, extra watch or import.
-66. Fail a move midway through `Publish::AllOrNone` into an existing folder → remove newly placed files and restore
-    reviewed overwrites before reporting failure. In `Publish::PerItem`, the same fault leaves only earlier successful
-    items and reports the failed item separately.
+66. Fail a move after a reviewed overwrite. Restore unchanged attributable objects under the guard.
+    Substitute an outside writer's byte-identical file before recovery → preserve it, block disputed
+    targets and withhold success. Fail a barrier after a proven switch → show uncertain durability.
+    In `Publish::PerItem`, keep earlier items and apply these checks to the whole affected item.
 67. Replay a resumed Job's handle, cursor-encoded grant, stale destination review or interpreter state → no access or
     repeated completed commit. Explicit Resume uses a fresh instance and rechecks any saved location before use.
 68. Advance a leased document page and try an unpinned old handle, or forge a node handle from a projection value →

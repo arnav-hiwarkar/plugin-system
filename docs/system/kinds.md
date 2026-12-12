@@ -1109,19 +1109,19 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   [qualified publication](permissions.md#output) on the destination volume. Default to
   `Publish::AllOrNone`. Recover only attributable, unchanged objects under guarded mutation.
   Leave uncertain outcomes blocked for reconciliation. `Publish::PerItem` gives a per-item outcome
-  instead, for long batches. The result is a `Receipt` per file (item, version, digest, destination, time), readable
+  instead, for long batches. The result is a [broker receipt](sdk.md#file-outcomes) per file, readable
   by the publishing entry under the [receipt policy](permissions.md#who-can-observe-a-result). The review states file count and estimated bytes (`output.review`); the host keeps
   `disk.reserve` free. The entry never holds the destination. Job lane.
 - **Author.** `.exporter("lottie", Lottie::default)` with `impl Exporter`, [sdk.md §5.11](sdk.md#511-providers).
-- **Extensions.** `batch@1` (many outputs, per-item receipts) · `chain@1` (filter another exporter's output).
+- **Extensions.** `batch@1` (many items, one processing result per item) · `chain@1` (filter another exporter's output).
 - **State.** None.
 - **Saved.** N; settings as `asset.preset`. Fallback: Block the selected exporter; keep its settings.
 - **Permissions.** None: the destination is the user's pick in the host export dialog, or a saved location (D64).
   `document.read` when it reads beyond the slot's projection.
 - **UI.** `ui.page` in the export page slot; "show in folder" is the host's button on a receipt.
 - **Performance.** O.
-- **Obligations.** Host: publish by the rule above; validate and execute a family plan with its own writer; cancel
-  leaves nothing. Plugin: writes only to the staged writer or the plan.
+- **Obligations.** The host validates and executes a family plan with its own writer. Cancel discards
+  pending stages and preserves completed items. The plugin writes only to the staged writer or plan.
 - **Conformance.** Cancel during staging publishes nothing · an external replacement survives failed recovery
   · a `PerItem` exporter reports each item · report lists every dropped feature · an invalid family plan is refused
   before the writer runs · unplaced quantities in a placement plan are reported, never dropped.
@@ -1701,7 +1701,7 @@ Each need the requirements study left without a contract gets the smallest fitti
 | Expression and formula functions (K19, K77) | `expr.function` and `table.function`; separate `.expr_function` and `.table_function` IDs may share the Rust function; `async@1` for pending results; expressions reach plugins as `ExpressionPlan` (D70) | Kinds plus extension | Keep value types, pending results and saved evaluation fallback specific to each evaluator |
 | Scripting (K101, H30, H38) | `scripts@1` after the core on `command` and `hook.event`: the entry is an interpreter, the user script is an `asset.snippet` or document text with a language tag. Macros are typed steps apart from scripts (D94) | Extension | A language runtime is an ordinary sandboxed entry; the user's script can do only what the entry was granted |
 | Compound effects that nest other effects (K14, H02) | `nest@1`: `Op::Entry` places an entry of the same package or a host built-in effect as a plan node, with `Published` inner parameters; raster kinds only (D84). Audio racks are host chains (K60) | Extension | The host stays the composer; no plugin calls another plugin |
-| Batch and per-item receipts (K73, K94, K102, H14, H37) | `batch@1` on `io.importer`, `io.exporter`, `command` and `job` (D99, X-005); `Receipt` per item (D76) | Extension and document API | Batching is a way of running existing kinds |
+| Batch and per-item receipts (K73, K94, K102, H14, H37) | `batch@1` on `io.importer`, `io.exporter`, `command` and `job` (D99, X-005); item reports and separate broker receipts per file (D186) | Extension and document API | Batching is a way of running existing kinds |
 | Scene and geometry reads (R08–R13; H01, H03–H05, H11) | `scene@1`, `geometry@1`, `layers@1`, `aux-channels@1` for Processors; the `scene` and `vector` families for session kinds; `asset.mesh` for 3D geometry (D83) | Extensions | Withhold scene and geometry inputs while bindings are missing. Session reads cannot substitute in a processor plan |
 | Named outputs (W02; H10, H08) | `outputs@1`: typed extra outputs (coverage, ids, depth, motion) taken by reference; a mask generator may output coverage only (D11) | Extension | A keyer's matte and a tracker's mask are more outputs of the same processor |
 | Animatable parameters (D43) | `anim@1`: a slot offers it when its parameters can be keyframed or automated | Extension | ui.md's keyframe button relies on it |
@@ -1772,7 +1772,7 @@ A target in this table alone cannot support an author claim.
 | `workspace@1` | Text and doc providers, `command`, `job` | Frozen, authorized members as one input. One native write destination, separate reviewed files (D151) | CA, CC, DC, GC, SO, WC | Compare, book-wide checks |
 | `preview@1` | `command` | Staged live preview while its dialog, page or question is open; Cancel restores; OK commits once | All 22 | Filter dialogs |
 | `prompts@1` | `command` | Point, distance and angle questions with frame and snap references, keyword options up to `prompt.keywords` (8) (D45, D81) | CC, SO, ST | Express Tools, Lee Mac |
-| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, eligible checkpoint recovery, inert answers, current approval for headless runs | All 22 | Templater, PitStop Server, Image Processor |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, processing result per item, eligible checkpoint recovery, inert answers, current approval for headless runs | All 22 | Templater, PitStop Server, Image Processor |
 | `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC, DC | Watermark, metadata policy, resize |
 | `scripts@1` | `command`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | None in core | Scripter, LISP consoles |
 | `reactor@1` | `hook.event` | Withheld. Requires a typed draft with declared order, loop guard and one undo step | SO, VC | Associative text, parametric rules |
