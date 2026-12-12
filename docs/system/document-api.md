@@ -1593,14 +1593,16 @@ impl Read<'_> {
     pub fn resolve(&self, anchor: TextAnchor) -> Result<TextRange>;
     pub fn comments(&self, range: TextRange) -> Result<Page<Comment>>;
     pub fn changes(&self, range: TextRange) -> Result<Page<TrackedChange>>;
+    pub fn tracking(&self, range: TextRange) -> Result<TrackingPolicy>;
     pub fn fields(&self, range: TextRange) -> Result<Page<FieldInfo>>;
 }
 impl Edit<'_, '_> {
     pub fn replace(&mut self, anchor: TextAnchor, insert: Fragment) -> Result<()>;
+    pub fn rewrite(&mut self, anchor: TextAnchor, pieces: &[RewritePiece]) -> Result<()>;
     pub fn style(&mut self, anchor: TextAnchor, patch: StylePatch) -> Result<()>;
     pub fn comment(&mut self, anchor: TextAnchor, body: String) -> Result<Made<CommentId>>;
     pub fn resolve_comment(&mut self, id: CommentId) -> Result<()>;
-    pub fn review(&mut self, change: ChangeId, choice: ReviewChoice) -> Result<()>;
+    pub fn review(&mut self, changes: &[ChangeId], choice: ReviewChoice) -> Result<()>;
     pub fn field(&mut self, at: TextAnchor, spec: FieldInit) -> Result<Made<FieldId>>;
 }
 
@@ -1621,12 +1623,14 @@ and offsets. Map DesignCraft `ComposedStory` ranges once per story even when a w
 grants no context past its boundary.
 
 An anchor keeps biased endpoints in the host's edit map plus source, context, style, language and protection evidence.
-With inward bias an insertion at the start precedes the range and one at the end follows it. Map through unrelated edits
-and unambiguous splits or joins. A deletion of an endpoint, edit inside evidence, ambiguous mapping, new barrier or
+Mapping is optional. The first WordCraft offer requires the exact revision. Where an edit map is
+offered, inward bias leaves an insertion at the start before the range and one at the end after
+it. Map only through unrelated edits and unambiguous splits or joins allowed by that host.
+A deletion of an endpoint, edit inside evidence, ambiguous mapping, new barrier or
 exhausted change log expires it. A caret takes one explicit bias. Revalidate all dependencies after mapping. Mapping a
 location alone never approves a fix. Collaboration uses the app's position transform.
 
-Replacement inherits native insertion formatting. A rich fragment names validated styles and references. Patch only
+Plain replacement inherits native insertion formatting. A rich fragment names validated styles and references. Patch only
 specified fields. The app enforces tracking, reviewer identity and roles. Review actions require explicit rights and
 live change ids. Field updates go through typed sources, never executable text or flattened display runs. Recompose
 affected stories and verify references before publication. A plugin cannot see IME preedit. Defer checks for composing
@@ -1649,6 +1653,58 @@ the layout revision before using a result to make edits. `cx.fonts()` pages inst
 saved `FontId` as exact, missing or substituted with the actual face id. Use `installed()` to browse and
 `resolve_id(id)` for a specific face. The descriptor includes family and style names and an id per face.
 Equal names do not imply equal faces. Local resolution cannot download a font.
+
+#### Preserving mixed formatting
+
+For a spelling correction, **keep the unchanged runs**. An SDK
+[rewrite](sdk.md#77-family-calls) partitions one nonempty anchored range into ordered
+nonempty source slices. Every slice is anchored in the same admitted paragraph and
+projection. Require complete, exactly-once coverage, without overlaps or gaps.
+Validate the host's legal caret map on both the source and the resulting text, including
+joins with unchanged neighbors. Preserve original UTF-8 bytes without normalization.
+
+| Piece | Host action |
+|---|---|
+| `Keep(slice)` | Retain exact text, native runs, character styles, overrides, language and direction. Even a grapheme spanning runs can be kept whole. |
+| `Replace(slice, value)` | Require nonempty inline text and a single native formatting source throughout the slice. Use that source for every new grapheme. A visually identical mixture of direct and inherited formatting is still mixed. |
+| `Delete(slice)` | Remove only the named slice. Give no adjacent run the formatting of the removed text. |
+
+An insertion within one style can replace a whole grapheme with that grapheme plus
+the addition. Use an explicit caret with native affinity for a standalone insertion.
+No invented correspondence by longest match or proportional offsets. For mixed styles
+supply smaller pieces or request a separate rich edit with explicit styling. Reject
+barriers including embedded objects, fields, paragraph breaks, changed link boundaries,
+unsupported foreign markup and intersecting pending revisions. A local edit wholly
+within a linked occurrence retains membership and the old accepted source value.
+A plain fix cannot silently flatten several styles. Require a rewrite for nonempty
+mixed-style substitution. A deletion needs no inferred style.
+
+Validate the full list and resulting native spans before changing any. A rewrite counts
+as one list edit with every byte charged. For a batch, map all slices against the same
+base. Apply from the end of each story backwards on a detached candidate, checking the
+final joins, style changes, reference graph and layout again. Conflicting edits at the
+same insertion boundary fail together. Drop no protected match from a reviewed batch.
+
+#### Deciding tracked changes
+
+`changes(range)` returns admitted occurrences with opaque revision-bound `ChangeId`,
+kind, native extent, group membership and only separately admitted author or deleted
+content. A change spanning several runs has one identity. The host retains the full
+relationship graph privately. A partial projection cannot reveal the other endpoint
+of a move. `tracking(range)` reports the current effective recording policy, lock and
+whether the current principal may decide changes here. It cannot change the policy.
+
+A command can stage **one** list of change IDs and one choice, Accept or Reject, for
+trusted review. Refuse duplicate, stale or contradictory targets. Require the list to
+cover every member of coupled changes, including both ends of a move, and authority
+over their full effects. No expansion by selection, visibility filter, user name or
+shared revision index. Recheck role, tracking lock, document and review generations,
+structure, references and exact diff. Only the reviewed host action can commit the
+isolated draft. Do not toggle tracking. Keep existing attribution and unrelated
+changes. Retire all old IDs on decision, undo, redo or reopen.
+
+A suggestion can add new tracked insertions and deletions under the native author.
+It cannot resolve an existing change. Dismissing it records no revision decision.
 
 #### Placeholders, computed labels and fields
 
@@ -1704,6 +1760,11 @@ on a detached draft and present the text, style, wrap, page and overset diff. Re
 version, grants, destination generation, occurrence, font and layout dependencies before one
 commit. Commit content, source version, accepted bases and link state together. Undo all of
 them together. Do not run the connector on undo, reopen or sibling refresh.
+
+A [WordCraft recipient slot](apps/wordcraft.md#one-letter-per-record) identifies a
+typed column in an approved schema. Only a selected record supplies its row. Never
+reuse a row-specific `DataLink` as a template slot, or refresh generated letters
+when a source changes. File snapshots and sibling links retain their separate grants.
 
 Foreign citation and equation fields stay inert and atomic. A deliberate conversion reads the admitted payload,
 maps supported citation keys or equation structure to a native field and previews omissions. Replace the entire

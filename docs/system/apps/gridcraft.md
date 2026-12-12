@@ -248,6 +248,12 @@ Validate destination range, overlap, resize, formulas, protection and pivots.
 Prepare a private workbook with a staged table update and recalc.
 Only after user approval publish the rows, connector revision and all dependent effects.
 A failure leaves old values and marks data-source status without mutating cells.
+For a keyed file pull, seal one `SourceSnapshot` only after validating the complete
+typed schema, key uniqueness across pages and source version. Reject a mixed-generation
+pull. An ordinal or renamed display header cannot identify a record. An unkeyed file
+may supply static rows but cannot drive [linked updates](../document-api.md#keyed-range-refresh)
+or [WordCraft recipient slots](wordcraft.md#one-letter-per-record). A separate host must
+acquire its own approved source. No live workbook or file handle crosses apps.
 Retain a committed row snapshot. Mark freshness distinctly.
 Write-back produces a staged changeset for review and picked export in core.
 A later broker write uses a declared operation under the scoped grant and required release review. Keep its

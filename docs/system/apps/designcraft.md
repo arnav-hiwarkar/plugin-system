@@ -200,6 +200,10 @@ labels that share offsets. Keep table cells and protected markers separate. Show
 findings incrementally and run full-story work as a job. Drop findings after font reload, tracking changes,
 reflow, undo, document switch or grant loss. An accepted fix uses the host's tracking-aware path from
 `crates/engine/src/cmd/text/edit.rs` with current expected bytes, formatting and scope. It produces one undo step.
+Offer [D145 rewrite pieces](../document-api.md#preserving-mixed-formatting) within one
+admitted paragraph even across frame breaks. Keep the story as the source of offsets.
+Recheck the recomposed lines and overset before accepting. Do not infer the WordCraft
+change-decision operation from the shared checker.
 The [paired observer study][wordcraft-pair] describes the WordCraft package reused for this proof.
 
 [wordcraft-pair]: ../../redesign/pair/adapters-design.md#designcraft--review-a-suggestion-against-final-composition

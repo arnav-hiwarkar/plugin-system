@@ -1,6 +1,6 @@
 # WordCraft
 
-Revision 2 · 12 December 2026 · D24, D29, D56–D68, D76, D78, D88, D91, D95, D99, D102 and D105.
+Revision 2 · 12 December 2026 · D24, D29, D56–D68, D76, D78, D88, D91, D95, D99, D102, D105, D138 and D145–146.
 
 Design for Microsoft Word workflows. Nothing described in this chapter is built yet.
 Source evidence comes from the read-only upstream checkout at
@@ -140,13 +140,21 @@ where live handles are needed. The next handle page releases the earlier lease u
 Project computed list labels from the native numbering counters in `crates/doc/src/numbering.rs` and folios from
 `DocLayout` in `crates/engine/src/session/layout.rs`. `TextWindow` supplies the owning paragraph or page and layout
 revision. Labels occupy no editable bytes. Checks bind their evidence to the same text and layout snapshot.
+For a bounded local contract check, read admitted paragraphs, internal destinations
+and computed labels under whole-document scope. Index definitions in `doc.checker`.
+Attach a warning to the source paragraph with the definition node as related evidence.
+Bind a proposed text repair to the exact offending bytes. Review navigates the
+finding in the host. Limit negative conclusions to the checked projection. Report
+an incomplete check on omitted stories or exhausted budgets. Never assert that a
+term is undefined from a selection alone.
 
 ### Typed operations to expose
 
 | Operation | Native validation and expected result |
 |---|---|
 | Read stories, runs and visible ranges | Explicit role, language, style fields and grapheme boundaries; no skipped lengths |
-| Replace a text range | Expected text, style affinity and tracking policy; unchanged neighboring formatting |
+| Replace a text range | Expected text, style affinity, preserved pieces and current tracking policy. Validate unchanged neighboring formatting |
+| Decide tracked changes | `text::ReadChanges` and `text::Review` for a complete set of live change IDs with one explicit Accept or Reject choice |
 | Apply character or paragraph style | Typed property and explicit style reference; resolved styles preview before publish |
 | Splice rich fragment | Allowlisted nodes, resource and list remap, inherited protections; one insertion |
 | Insert or split paragraph and section | Legal nested story position; retain section linkage and list continuations |
@@ -189,7 +197,7 @@ permissions, macro recording controls, passwords, launch and raw control stay cl
 | 15 | `review.wordCount` · `cmd/review.rs:77` | Counts over authorized projection |
 | 16 | `table.repeatHeader` · `cmd/table.rs:171` | Semantic header repair |
 | 17 | `table.altText` · `cmd/table.rs:181` | Typed accessibility edit |
-| 18 | `mailings.insertField` · `cmd/mailings.rs:124` | Bind named merge field |
+| 18 | `mailings.insertField` · `cmd/mailings.rs:124` | Insert a keyed column slot. A row-specific linked range is a separate operation |
 | 19 | `file.inspect` · `cmd/tools/specs.rs:69` | Authorized categories; sanitization is separate |
 | 20 | `file.exportPdf` · `cmd/file.rs:106` | Host-owned delivery intent and sink |
 
@@ -267,6 +275,13 @@ overlapping issue affordances by severity, range and provider in a single popove
 Use color, underline style and accessible labels to distinguish issues.
 Native spelling, tracked-change marks and plugin findings can share a range.
 
+Do not route a reviewed batch through the editor's Replace All. At `286aa1442625`,
+`crates/engine/src/cmd/edit.rs:853–923` scans shown stories, filters protected
+matches, then uses selection and paste for tracking or one source character's properties
+for untracked replacement. Instead apply only the enumerated [anchored pieces](../document-api.md#preserving-mixed-formatting).
+Keep untouched runs native. Under tracking, record only changed slices as deletions
+and insertions. Refuse if the native path would coalesce them with an earlier revision.
+
 A click or keyboard command opens a host-owned card with exact offending text,
 whitespace-aware diff, rule reason and provider name.
 Proofing's provider section groups issues by severity, language and location.
@@ -298,9 +313,29 @@ A host action can add an explicit token to the personal dictionary via
 Supply only affected token membership through the approved projection.
 A personal dictionary remains local and is outside document and broker payloads.
 
+### Review existing changes
+
+A reviewer can decide a [complete tracked change set](../document-api.md#deciding-tracked-changes)
+independently of the proofing card. At the pinned source,
+`crates/engine/src/cmd/review/changes.rs:977–990` compacts the revision array.
+At lines 1046–1117 the current navigation target and selection can choose different
+native changes. Bind each change by snapshot, story, affected fragments and native
+kind. Keep both move ends and structural effects together. Resolve the entire group
+against the frozen candidate before compaction. Refuse a kind lacking an exact native
+resolver, a changed view or role, locked tracking or any omitted required member.
+Never reuse the caret-based command for an ID list. The host can scroll to an issue
+without granting a plugin a selection command.
+
+Test two authors with neighboring insertions and a comment splitting one insertion.
+Decide the split insertion once. Then replay the other ID after compaction. It must
+expire even when the same integer is still valid. Verify surviving attribution,
+comments, undo, reopen and native decisions without the plugin. Try one hidden end
+of a move and verify that neither endpoint changes.
+
 ### Completion and protected stories
 
-Completion receives a bounded caret-local prefix and, if in scope, its suffix.
+Inline completion receives a bounded caret-local prefix and, if in scope, its suffix.
+Use the [selection request](../sdk.md#511-providers) for an explicit rewrite.
 Require the current caret and selection epoch, language, direction and committed revision.
 Render a short insertion as accessible ghost text, or render a rewrite as a diff
 when replacing a nonempty range. Enter and Tab retain their native meaning
@@ -308,12 +343,13 @@ unless a visible, eligible completion takes the documented shortcut.
 Escape, movement, selection change, a new keystroke, focus loss and permission change
 remove the ghost. A separate key command or button authorizes acceptance.
 An explicit Generate or Translate uses a selected range and shows a reviewed replacement.
+A mixed-style passage needs a validated piece map. Unsupported structure yields no replacement.
 All acceptance uses the same native transaction path as proofing.
 
 | Case | Coverage and behavior |
 |---|---|
 | IME composition | No request from preedit text. Suspend affected marks and completions. Resume from the committed result and retain native composition grouping. |
-| Tracked insertion | Project visible insertion text under the current final-view policy. Respect protection and review roles at accept. |
+| Tracked insertion | Project visible inserted text under the current final-view policy. Proofing cannot rewrite an unresolved insertion. |
 | Tracked deletion | Exclude it and its byte length in every proofing view, including All Markup. Never use tracked old text for surrounding context. |
 | Hidden, no-proof and linked runs | Hard gaps. Highlight or edit permissions do not authorize reading skipped runs. |
 | Comments | Exclude from normal body proofing. An explicit comment editor binding uses a separate story and allowed content, without exposing thread authors or other replies. |
@@ -382,17 +418,47 @@ A `Connector { schema, pull }` replaces the chosen recipient input at
 Page picked data with typed columns, stable row keys and a captured revision. Honor cancellation between pages.
 Show mapping, duplicate headers, codepage, row errors and representative results before
 commit. Do not interpret field values as instructions or formula code.
-WordCraft keeps filters and sort in its native Mailings state and folds the selected
-columns into the same `mailings.insertField` and `mailings.finish` paths.
-Preview one row in private layout and publish a checked documents manifest or print plan.
-Recipient fields and source bytes stay outside logs, history labels, recovery reports and
-plugin settings. Store approved schema and mapping separately from picked source authority.
-Map each editable placeholder to a stable `TextRange` in the story model. `mailings.insertField` binds the
-`DataLink` through `tx.link_range` at L2. Keep the expected schema, source range, version and last value.
-A file refresh needs a selected or confirmed file. An unattended refresh needs a saved `Location` and a
-user-started run in this session. The host refreshes sibling-document links under both documents' policies at
-L3. `transfer` can supply a snapshot once. Missing sources mark saved values stale. Changed schema or conflict
-with a local edit requires review before replacement. Guests produce local letters and files.
+For **one editable value** use `tx.link_range` at L2 and [keyed refresh](../document-api.md#keyed-range-refresh).
+A local correction stays attached to that occurrence. Under tracking, block refresh
+while that occurrence contains unresolved changes. Recompute divergence after a
+decision. If an incoming update would create a pending tracked edit, withhold that
+update until the host can resolve its source base together with the tracked change.
+Never suspend tracking to make refresh work. A sibling-document refresh stays with
+the L3 host under both policies. Transfer supplies one snapshot.
+
+### One letter per record
+
+For a **template** use [the Mailings calls](../sdk.md#77-family-calls). Store slot
+identity, expected schema, column key and format. The input row varies per letter.
+In `crates/engine/src/cmd/mailings/merge.rs:63–75` a case-insensitive header can
+choose the first match and missing data can become empty text. Lines 260–300 describe
+native fields that skip or advance records. Reusing this path unchanged could mix
+two people's information on one page.
+
+1. Bind one approved, sealed pull. Validate unique typed column and row keys across
+   pages. Map foreign names once in trusted UI. Reject ambiguous names, schema drift,
+   missing cells, error values and nulls without a declared rendering. Preserve an
+   actual empty string. Never execute source text as a field, formula or markup.
+2. Freeze the template revision, every slot and its owning story, source identity and
+   digest, formatting locale, font and layout inputs and the nonempty ordered list of
+   distinct admitted row keys. Preview one selected key in all stories, including
+   repeated headers. Display the final order and recipient count before approval.
+   A preview never authorizes an altered recipient list.
+3. Compose each record into a private section with independent header and footer
+   content. Remap internal references per copy. Refuse links across recipients,
+   next-record or skip instructions, unsupported conditional fields, unresolved
+   revisions, unpreservable parts and unsafe page overflow. Recheck the entire result
+   after pagination. A template, grant, data or layout change invalidates the proof.
+4. Budget each host Job unit and all staged pages. Keep checkpoints private, including
+   the next ordinal within the frozen key list. Explicit Resume rebinds the same
+   inputs and revalidates staged sections or rebuilds privately. Cancel or fail on
+   the last recipient with no new document. Adopt one reviewed editable document,
+   with rendered values and no live recipient links. Preserve the original template.
+   Print or file delivery requires a separate host action. No guest mail dispatch.
+
+Keep recipient values outside logs, undo labels, cursor diagnostics and package
+settings. A recovered adopted document contains the approved text. A saved template
+carries no file access or recipient table by default.
 
 ### Macros and other checks
 
@@ -481,11 +547,9 @@ The profile owns grants, bindings, pane choice, personal dictionaries and genera
 Autosave and recovery carry the last committed records together with the native model.
 Keep text findings, remote results, credentials, job caches and inactive previews out of both.
 
-Typed JSON currently ignores unmodeled data at the tree boundary. Add a versioned,
-lossless outer retention field and stable node keys. Check actual behavior of the old
-JSON decoder before selecting a new discriminator. Make new lossless files fail old
-editable open with a distinct recognized envelope or extension when the legacy path
-can otherwise drop them. Keep explicit plain export for older editors.
+Typed JSON currently ignores unmodeled data at the tree boundary. Use the
+[versioned native envelope](../persistence.md) with stable node keys and lossless
+retention. Verify refusal in the old reader. Keep explicit plain export for older editors.
 Use recovery's engine routes in `crates/engine/src/recovery.rs:25`, `:64`, `:82`.
 Unknown well-framed records pass through with intact bytes and references.
 General unknown DOCX paragraph XML is retained when the native fingerprint remains
@@ -733,6 +797,7 @@ EffectCraft closes the first adapter proofs for the suite. Reuse its qualified k
 2. **L2 · Repeated words and local completion.** Reuse the shared admission and staged-edit path. Run identical
    checker bytes in WordCraft and DesignCraft over RTL, emoji, IME, a protected field and a moved cell. Close with
    matching findings, a stale completion discarded, one tracked edit corrected by one Undo and a clean PDF.
+   Run the [mixed-style case](../sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix) and decide an unrelated native revision separately.
 3. **L2 · Selected-data assembly.** Wire the mailings source and linked ranges to the broker, bound dialog and
    native layout. Close with correct computed labels, a changed schema refused, one reviewed refresh and a
    failed or revoked all-or-none publication that leaves prior destination bytes intact.

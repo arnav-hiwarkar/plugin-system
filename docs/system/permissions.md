@@ -260,6 +260,13 @@ Proposals cannot apply themselves, synthesize acceptance, trigger an external ac
 deferred executable code. A snap suggestion follows the same host acceptance rule through its
 tool's actual user gesture.
 
+A proposed [rewrite](document-api.md#preserving-mixed-formatting) can preserve the
+source formatting without exposing undeclared style fields. It cannot read a deletion,
+resolve an existing change or approve a decision. A tracked occurrence read needs
+`text::ReadChanges` with explicit coverage of sensitive fields. Existing change
+decisions additionally require `text::Review` under `document.edit`, native reviewer
+rights and a fresh trusted action over the complete displayed group.
+
 ### `document.edit`
 
 `tx.submit` and edit-class family or app operations stage changes in the app's transaction.
@@ -272,6 +279,12 @@ The grant cannot save over the project file, run code through a command, contact
 change global app preferences. Writes to location, people or faces require the corresponding named sensitive scope on
 `document.edit`. The check covers direct writes, list edits and effects expanded from commands, even when the entry does
 not read the field. A base edit grant does not cover these writes.
+
+For [letters](apps/wordcraft.md#one-letter-per-record), authorize recipient fields
+including contacts independently of template reads. Check sensitive writes in the new
+document too. A chosen file, a connector's grant or a slot name conveys none of these
+rights to a second entry. Recheck both source and destination before adoption. Print,
+publication and delivery remain separate host actions.
 
 Private placement data uses the owner check above. For an analysis Job, compare the host's source stamp at commit with
 the stamp at start. A change elsewhere in the document does not invalidate the result. The target must still pass the

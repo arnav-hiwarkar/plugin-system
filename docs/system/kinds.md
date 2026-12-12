@@ -879,7 +879,8 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   findings: rule id, severity (Error, Warning, Information, Hint, as LSP), message, byte range, related ranges, and up
   to `fix.alternatives` (8) fixes, each a list of text edits. A fix is a staged transaction the user reviews and the
   app applies; the entry never commits it (D30). Fixes may be lazy: the host calls `resolve` when the user opens the
-  finding. A newer revision cancels an older request. Reads beyond the paragraph only with `workspace@1` or a
+  finding. A newer revision cancels an older request. An offered [mixed-style rewrite](document-api.md#preserving-mixed-formatting)
+  retains explicit slices. A suggestion cannot decide native tracked changes. Reads beyond the paragraph only with `workspace@1` or a
   whole-document scope.
 - **Author.** `.text_checker("house-style", HouseStyle::load)` with `impl TextChecker`,
   [sdk.md §5.11](sdk.md#511-providers).
@@ -904,7 +905,8 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   layers · FC titles and captions · AC. All at L2.
 - **Contract.** Request `Rewrite { selection, context, intent }` in core; `Inline { before, after }` with `inline@1`.
   Reply: up to `fix.alternatives` (8) proposals, each a list of text edits shown as a diff or ghost text; partial
-  proposals may stream. Language tags are kept. Provider lane, or the Job lane for long requests.
+  proposals may stream as inert previews. Only final anchored changes may be accepted.
+  Preserve language tags unless a separate language change is offered and reviewed. Provider lane, or the Job lane for long requests.
 - **Author.** `.text_completion("rewrite", Rewriter::default)` with `impl TextCompletion`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** `inline@1` · `workspace@1` · `inference@1`.

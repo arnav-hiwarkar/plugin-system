@@ -487,6 +487,27 @@ The host checks boundaries, revision, protected runs and evidence again on accep
 word invalidates the fix even if the deletion range still matches. Recheck after accepting one of two
 overlapping findings in “the the the”. Only the host can apply a fix.
 
+A different checker correcting “teh cat” must preserve the bold noun and italic
+article. With `Propose<text::RewriteRange>` and `para.text() == "teh cat"`, use the
+original byte boundaries. The provider returns the fix on a finding for `target`.
+
+```rust
+let target = para.anchor(0..7)?;
+let article = para.anchor(0..3)?;
+let rest = para.anchor(3..7)?;
+let fix = cx.fix(t!("article.fix"), |tx| {
+    tx.text()?.rewrite(target, &[
+        text::RewritePiece::Replace(article, "the".into()),
+        text::RewritePiece::Keep(rest),
+    ])
+})?;
+```
+
+Only the article changes under tracking. If “te” and “h” have different native
+styles, refuse this proposal. Test an accent split across two styled runs and a
+repeated word elsewhere. A stale finding must never relocate to the other word.
+See [D145](document-api.md#preserving-mixed-formatting).
+
 ### (g) Distribute, a command with typed questions
 
 Measure the selection or arrange it. Ask for the axis in the generated form. Use a core choice for the

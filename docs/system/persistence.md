@@ -1192,6 +1192,14 @@ Never resolve it against a coincident location name without destination approval
 transfer carries the admitted value only. Neither carries approval, active refresh work,
 a staged decision or a source handle. Unsupported readers cannot rewrite live links.
 
+A [WordCraft template](apps/wordcraft.md#one-letter-per-record) stores stable slot
+and column keys, expected schema and format. Rebind the source on use. A generated
+letter keeps its materialized content, without a live link to the recipient list.
+Keep native runs, attribution and coupled change relationships through edit, history
+and recovery. Rebuild review handles on every load. Neither a compacted revision
+index nor a finding is a saved approval. Refuse an editable rewrite when native
+relationships or retained foreign parts cannot survive it.
+
 Network, local-service and device broker calls are refused in the core. A saved link supplies no broker authority.
 
 ## 11. Copy, drag and transfer

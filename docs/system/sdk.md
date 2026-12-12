@@ -2261,6 +2261,13 @@ computed label. `TextFinding::new(evidence, rule, message).fix(fix)` binds a dia
 Within `cx.fix`, use `tx.text()?.replace(anchor, text::Fragment::plain(value))` for a plain replacement.
 A subrange must lie inside the admitted evidence. See example (f) and [document API §6](document-api.md).
 
+**Completion.** Match `CompletionRequest::Rewrite { selection, context, intent }`
+in core. The selection supplies admitted paragraph windows, anchors and style evidence.
+Context is read-only. An explicit translation intent carries the target language tag.
+`Inline { before, after }` requires `inline@1` and carries an anchored caret. Return
+only fixes within the captured selection or at that caret. Preview fragments are inert.
+A final proposal needs the original selection epoch, evidence and fresh acceptance.
+
 **Importers.** File formats are manifest data: `.formats(&[Format::new("csv", "text/csv")])` with `.magic(bytes)`.
 The host chooses an importer by magic bytes without running it, or the user chooses the file type explicitly.
 There is no `sniff` method (D99, X-015). An importer of media reports each stream's identity, kind, time base and
@@ -2391,7 +2398,7 @@ orientation. Neither operation exposes another entry's stage or automatically re
 
 | Trait | Methods after `cx` | Returns |
 |---|---|---|
-| `TextCompletion` | `complete(at: &Caret<'_>)` | A short list of `Proposal`s, each a staged text fix |
+| `TextCompletion` | `complete(request: &CompletionRequest<'_>)` | A short list of `Proposal`s, each a staged text fix |
 | `Snap` | `candidates(query: &SnapQuery)` | `Vec<SnapPoint>`: position, label, the nodes it refers to |
 | `Decorations` | `decorate(items: &[NodeId])` | `Vec<Decoration>`: badge, tint or note per item (D33) |
 | `Library<K>` | `search(query: &Search)`, `fetch(item: &ItemId)` | A page of items; one item's content. `K` is `Cite` or `Asset` |
@@ -3709,10 +3716,31 @@ impl<E: Entry> Tx<'_, E> {
 
 A `TextRange` is a story, two directed positions, a projection and a revision. `text.selection()`,
 `windows(range, context)`, `runs(range)`, `comments(range)`, `changes(range)` and `fields(range)` return pages;
-`anchor(range, bias)` and `resolve(anchor)` keep a range across edits. Computed labels (list numbers, folios)
+`anchor(range, bias)` captures evidence and `resolve(anchor)` checks it subject to the host's mapping policy. Computed labels (list numbers, folios)
 appear in the text projection and occupy no editable bytes. `tx.link_range` makes a range a host placeholder: it
 stays editable and linked to its `DataLink` (D88). A file link refreshes on the user's Refresh, or unattended only
 through a saved location (section 7.8). A sibling link is refreshed by the host with no plugin code.
+
+For an [anchored rewrite](document-api.md#preserving-mixed-formatting) declare
+`Propose<text::RewriteRange>` in a checker or completion provider. A direct edit
+needs `text::RewriteRange` under document edit. Use `para.anchor(bytes)?` for each
+piece in `tx.text()?.rewrite(target, &pieces)?`. The typed `text::RewritePiece`
+variants are `Keep(TextAnchor)`, `Replace(TextAnchor, String)` and `Delete(TextAnchor)`.
+Use `tx.text()?.style(anchor, patch)?` with `text::Style` or its proposal form for
+an intentional style change. `text::StylePatch` takes optional face, size, fill and
+tracking fields in the [fragment units](document-api.md#75-text). Omitted fields
+stay untouched per run. For admitted context use `window.labels()` and
+`window.destinations()` for computed labels and internal reference targets.
+`finding.related(anchor)` on a `TextFinding` attaches other evidence, never edit scope.
+
+With `text::ReadChanges`, use `doc.text()?.tracking(range)?` and `changes(range)?`.
+Collect the admitted `row.id()` values within their lease. A command declaring
+`text::Review` can stage `tx.text()?.review(&ids, text::ReviewChoice::Reject)?`
+or the corresponding `Accept` choice. The host requires a separate
+[review decision](document-api.md#deciding-tracked-changes). No proposal or macro
+can take that decision. With `text::Comment`, `tx.text()?.comment(anchor, body)?`
+returns a draft comment ID. Resolving a thread requires `text::ResolveComment`
+and `resolve_comment(id)?`. Neither operation can read private replies.
 
 For [keyed refresh](document-api.md#keyed-range-refresh) use `doc.text()?.links(range)?` with
 `text::ReadLinks` to page the permitted occurrences, current value, base and status. A completed
@@ -3733,6 +3761,22 @@ requires `data::PreviewOp` and returns a detached proof. For an ordered list use
 with `data::MergeOp`. Its `JobTicket` reports a new document only after final adoption.
 Neither operation can start a connector or resolve an image path. The picker exposes completed
 authorized pulls only. A missing input needs a separate acquisition and fresh review.
+
+For [WordCraft letters](apps/wordcraft.md#one-letter-per-record) use the generated
+`craft::app::wordcraft::mailings` module in a command. Start with the approved
+`snapshot` from `cx.pick_source()?`. Its `columns()?` and `rows()?` page typed keys
+and permitted values. The author may filter and sort those rows locally. A column
+key also carries its schema identity.
+
+| Call and access marker | Result |
+|---|---|
+| `mailings::insert_field(tx, mailings::InsertField { at, column, format })?` · `InsertFieldOp` | Insert a native template slot at a captured caret. Use a column from the snapshot and a host text, date or numeric format. Returns a draft field ID. |
+| `mailings::preview(doc, mailings::Preview { template, snapshot, key })?` · `PreviewOp` | Use a committed template and one row key. Show a detached native proof with a status and permitted diagnostics. |
+| `mailings::letters(cx, mailings::Letters { template, snapshot, keys })?` · `LettersOp` | Submit the ordered row keys and same committed template to a host Job. Its ticket reports one new document only after reviewed adoption. |
+
+The template is the bound document root. Read it under `document.read`. Insertion
+and new-document adoption require their respective `document.edit` scopes. These
+calls cannot pick a new source internally, start printing or send mail.
 
 **Table** (`doc.table()?`, `tx.table()?`). `rows_write` and `move_rows` are list edits. Sheets are created,
 renamed and reordered with `create_sheet(book, name, place)`, `rename_sheet(sheet, name)` and
@@ -4289,7 +4333,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `simd`, `dsp` | Sections 6.4 and 5.9 | new |
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
-| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
+| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
 | `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
