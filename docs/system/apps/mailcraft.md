@@ -1,8 +1,11 @@
 # MailCraft
 
+Revision 2 · 12 December 2026 · D19, D24, D56–D58, D63–D68, D76, D78, D95, D97, D99, D102 and D105.
+
 Design for Outlook workflows. Nothing described in this chapter is built yet.
 App facts and source locations are **from study, not verified** in this workspace.
-[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) · [permissions](../permissions.md) ·
+[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
+[permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md) · [Office Add-ins prior art](../research/prior-art.md#office-add-ins)
 
 ## 1. Snapshot
@@ -23,9 +26,13 @@ No web editor or target parity is established by the supplied study.
 | Undo | `crates/engine/src/session.rs:1567` snapshot history and `:5422` guarded execution. `crates/engine/src/undo.rs` accounts for server-touched values. Send and permanent deletion are irreversible. |
 | Render and sync | HTML becomes native display blocks in `crates/html`. Compose renders `RichBody`. Native sync jobs own account I/O, with `sync.request` and `sync.apply` boundaries. |
 
-[MailCraft domain study](../../redesign/apps/mailcraft.md) · [Workspace adapters](../../redesign/pair/adapters-workspace.md#mailcraft)
+[MailCraft domain study](../../redesign/apps/mailcraft.md) ·
+[Workspace adapters](../../redesign/pair/adapters-workspace.md#mailcraft)
 
 ## 2. Kinds hosted and slots
+
+Generate `offers/mailcraft.desktop.json` from the slots below, at version `1.0` for the listed contracts.
+Desktop and its headless runner share the same entry and scope checks. A web build has no plugin offer in this pass.
 
 | Kind | Slot | Built-in seam from study, not verified | Level | Grade and reason |
 |---|---|---|---|---|
@@ -39,21 +46,25 @@ No web editor or target parity is established by the supplied study.
 | `io.importer`, `io.exporter` | Message/archive input, calendar or local report output | native PST, calendar and print flows | L2 | L · safe format and sink policy |
 | `command` | Mail ribbon, compose tools and calendar actions | engine `CommandSpec`, `session.rs:5422` | L2 | L · exact target and no send path |
 | `ui.panel`, `ui.inspector` | Reader and compose task panes, calendar and task details | `mail_view.rs:136`, `calendar_view.rs:1142`, `tasks_view.rs:57` under UI | L2 add, L3 extend/replace | XL · shared UI qualification |
-| `ui.param`, `ui.page`, `ui.status` | Analysis options, export settings and reader summary | `crates/ui-egui/src/chrome.rs:473` and compose settings | L2 | M · proof without extra reads |
+| `ui.param`, `ui.page`, `ui.status` | Analysis options, export dialog and reader summary | `crates/ui-egui/src/chrome.rs:473` and compose settings | L2 | M · proof without extra reads |
 | `ui.overlay` | Host-rendered draft underline and calendar preview | `crates/ui-egui/src/spelling.rs:846`, `calendar_view.rs:1142` | L2 | L · anchors and trusted chrome |
 | `ui.decorations` | Scoped message and task row status | `crates/ui-egui/src/mail_view.rs:136`, `tasks_view.rs:57` | L2 | M · authorized visible targets only |
 | `tool.pointer` | Calendar planning overlay | native week view in `calendar_view.rs` | L2 | L · collision, focus and timed recurrence |
 | `job` | Analyze chosen mail, draft or free/busy and stage artifacts | `crates/host/src/jobs.rs` | L2 | L · immutable scope and no sync on trial |
 | `hook.event` | Selection, draft and named committed rule events | selection, compose and sync apply paths | L2 | M · scoped event generation |
-| `hook.check` | Advisory review at native Send | `crates/engine/src/send_warnings.rs` | L2 | L · explicit no authorization path |
+| `hook.check` | Local draft review and file delivery check | `crates/engine/src/send_warnings.rs` and output routes | L2 | L · exact revision, advisory draft result |
 
-There is no L1 Processor pipeline for mail. Keep HTML, image and audio rendering native.
-No studio, formula or motion Processors. No `geometry.snap`, `cite.source`, `io.codec`,
-`io.preview`, `ui.lane` or `hook.timer` in the offer.
-No document Elements. Accepted rich text, templates and calendar items are native
-data, and sent mail stays interoperable. No embedded live panels or pixels for tracking.
-LUT, palette, gradient, pattern, brush and shader asset forms have no offered consumer.
-L3 adds panel extensions and replacement, plus approved `transfer`.
+### Extension offers
+
+| Extension | Kind | Slot | Level |
+|---|---|---|---|
+| `inline@1` | `text.completion` | Compose caret | L2 |
+| `inference@1` | `text.checker`, `text.completion`, `job` | Local proofing, selected rewrite and explicit draft analysis | L2 |
+| `preview@1` | `command` | Pending edit in a host dialog or page | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | Reviewed local batch and headless replay | L2 |
+
+MailCraft starts running entries at L2, with the headless runner. Native draft, mail and calendar data stay
+interoperable. MailCraft offers no Processor or Element slot. Unlisted kinds and extensions have no slot.
 
 ## 3. Document API
 
@@ -63,7 +74,9 @@ message, draft, task, event and rule. Calendar recurrence uses app commands
 and native projection. Keep scope at the selected message, draft or events.
 An account handle qualifies item identity without exposing credentials
 or enumerating mailbox content. No whole-account default or cross-account search.
-A thread relationship is a separately approved read.
+A thread relationship is a separately approved read. The `Session` projects only admitted fields
+through `query.project::<T>()`. Take leased handle pages only for admitted targets that need edits.
+Apply ordered draft/item list edits in native undo, rechecking the account and field scopes.
 
 | Node | Public shape when authorized |
 |---|---|
@@ -124,9 +137,9 @@ on the resulting draft as a separate action.
 The reader provides selected authorized message headers and sanitized native blocks.
 Do not hydrate attachments, resolve embedded URLs, fetch pixels, execute HTML or
 deliver a payload to external CRM when a pane opens. Links display as inert text.
-The entry may prepare a local task, pick a destination file or request a reviewed
-connector operation. User consent shows exact selected fields, recipient and account
-before a named post-core upload. Hide Bcc, recipient suggestions, contact identities,
+The entry may prepare a local task or pick a destination file. A local `Connector { schema, pull }` reads
+picked records in revision-stamped pages and honors cancellation between pages. Any later upload binds the reviewed
+fields, recipient and account under the D67 broker. Hide Bcc, recipient suggestions, contact identities,
 other folders, thread bodies, attachments and quoted remote content by default.
 Bcc stays unavailable to guests in the first offer, including metadata and counts.
 Project explicitly approved To/Cc values only for allowed preview with a bounded
@@ -141,8 +154,9 @@ worker and one current foreground request. The host paints underline geometry in
 `spelling.rs:846` and a suggestion card. Accept enters one reversible native
 `RichBody` edit with an expected text check. A completion ghost also expires on
 caret movement, compose closure or a switch to a different forwarded message.
-No automatic spellchecker network. A paid translation or writing service needs
-`network` and fresh per-request projection review after the broker ships.
+Foreground proofing and completion use the [Provider, per keystroke](../limits.md#3-one-call-by-shape) row
+with `call.work` (20 ms) and `call.elapsed` (50 ms). Use the kit's local inference for admitted content,
+and send longer work to an explicit Job. Hosted writing and translation wait for the network phase (D67).
 
 ### Calendar, rules and native Send
 
@@ -151,7 +165,7 @@ selected date range. Read titles, attendee data or attached content only when se
 granted and implemented. Preserve floating dates, all-day boundaries and recurrence
 exceptions. Render a time-blocking ghost in native week geometry.
 On accept, stage a host-native local appointment or `.ics` file to an approved
-destination. Event invites, RSVP publication and cross-account moves remain native.
+destination. Native event invites, RSVP publication and cross-account moves stay outside plugin dispatch.
 An external scheduling lookup needs a reviewed post-core `network` operation.
 A local planner uses only approved intervals and works offline.
 
@@ -163,15 +177,16 @@ evaluation. Use `background` only for a named approved unattended trigger
 alongside the right document read, and stop on revoke. Account sync and plugin
 activation are separate. A rule result is neither a send nor an auto-reply.
 
-Native send warnings at `crates/engine/src/send_warnings.rs` always run.
-An optional local `hook.check` may advise from a deliberately scoped projection
-after the user's Send click. Its result or timeout is one input to trusted send UI.
-It receives no outbound action and never supplies confirmation, trust or a Bcc edit.
-Set an initial 50 ms foreground budget for local preparation and analysis. If the
-entry is unavailable or times out, show the exact advisory outcome.
-A local plugin check shall never weaken a required native warning or decide
-recipient privacy. Native send action binds the confirmed draft revision and actual
-recipients. Test that a guest cannot mint or reuse confirmation parameters.
+At L2 the user can run local draft review. It consumes the scoped draft snapshot, and advice expires when
+the draft or its authorized recipients change. Keep native Send and its warnings independent of plugin work.
+
+A plugin-assisted host-owned Send workflow waits for the network phase (D67). In that phase, a check consumed
+before Send uses `hook.check.each` (250 ms per check) and `hook.check.total` (2 s for the event).
+The entry receives the admitted projection and returns its typed answer. It has no transaction, question or
+confirmation route (D19 and [Spine Appendix A](../00-spine.md#appendix-a-kind-names-version-1) ). The host displays the
+result
+or timeout and binds the user's confirmation to the exact draft revision and actual recipients. Native warnings
+and recipient protections still apply. Account sign-in and ordinary native Send give the entry no network grant.
 
 | Boundary | Format and cache policy |
 |---|---|
@@ -189,8 +204,8 @@ Place task panes next to reading and compose views. Add a short attributed
 reader banner beneath trusted sender chrome, with host-defined navigation.
 Provide a ribbon group and message/context actions via native command eligibility.
 Underlines and draft cards share the same quote and selection boundaries.
-Calendar tool overlays map confirmed native time to visible week coordinates
-and have an equivalent keyboard action.
+Passive calendar overlays draw the proposed block. Handles, capture and drags live in `tool.pointer`,
+which maps native time to the visible week coordinates. Supply an equivalent keyboard action.
 
 L3 permits Calendar Side and Task Details body replacement after pin qualification.
 Keep the reading document renderer, compose, sender warnings, Send modal, native
@@ -202,6 +217,9 @@ winit stack. Keep headless previews usable where possible.
 
 ## 6. Persistence
 
+Opening and recovery show committed values and run no plugin code (D24). One `hook.event` entry binds to one
+event. The host delivers Opened at the first admitted demand of the session (D99).
+
 Store local plugin placement/metadata only for accepted draft, calendar or mailbox
 records in an app-owned versioned sidecar keyed by verified stable local identities.
 Do not attach plugin state to incoming message bytes, Internet headers, HTML,
@@ -210,7 +228,8 @@ Store accepted content and task/event data in the native model.
 Track sync or draft replacement by local lineage and account. Avoid content hash alone
 as identity for repeated messages or duplicates across accounts.
 Keep grants, pane selection and connection settings in the user profile.
-Clear advisory replies, raw recipients and pending jobs on close or revoke.
+Clear transient advisory replies and raw recipients on close or revoke. Retire pending Job handles. Durable
+checkpoints stay in the scoped store under the shared pause, Resume and revocation rules.
 
 Audit unknown mailbox metadata today at the current pin. The new native backup/share
 format must preserve unknown framed records and check the reader version before
@@ -222,7 +241,23 @@ foreign add-in metadata. The native editor receives no unsupported remote sync e
 
 ## 7. Required changes to the app
 
-S <200 lines, M <800, L <2,500, XL ≥2,500. The kit owns shared registry, grants,
+Keep the kit-facing crate within `adapter.lines` (2,500 handwritten non-test Rust lines).
+
+### Revision 2 host seams
+
+Jobs use the shared unit budget `job.unit`, record progress with `cx.checkpoint(&cursor)` and load
+`cx.cursor::<T>()` on explicit Resume. The host reacquires handles, validates native dependencies and can let the
+user keep a checkpointed partial result. Reopen never resumes a Job.
+
+| Level | Contract | MailCraft owner from the source study |
+|---|---|---|
+| L0 | Offline `.craftlicence`, `asset.model` and user-installed `.craftmodel` | Desktop bootstrap and Plugins window in native chrome |
+| L2 | Paged local reads, ordered edits, Job units and undo grouping | `Session`, `RichBody`, `crates/engine/src/undo.rs` and `crates/host/src/jobs.rs`; keep progress, cancel and explicit Resume in the Jobs UI, separate from account sync |
+| L2 | Range reads, saved locations, scoped store and publication | Attachment picker and native archive/calendar/report writers use the file broker. The profile and account-selected local scope supply stable keys. Mount store sizes, Clear and location removal in Plugins |
+| L2 | `inference@1` | `MailApp` bootstrap supplies the compute context with CPU fallback. Compose proofing and explicit Jobs pass scoped inputs. A derived record about a person stays in scoped storage under D97 |
+| L2 | Draft-bound pages and host-rendered preview | Compose and calendar views render the pending draft in host chrome. The command opens the page last. No draft is held by the entry while the page is open |
+
+The kit owns shared registry, grants,
 bounded workers, snapshots and view controls. MailCraft owns the account ceiling,
 compose identity, sync state and native Send.
 
@@ -255,8 +290,9 @@ compose identity, sync state and native Send.
    Qualify target pins; prove native sender affordances, keyboard navigation and restore.
 7. **L · Local output and persistence.** Mailbox storage, draft save, local archives,
    print and calendar output. Test unavailable provider and export with no raw recipient leakage.
-8. **M · Post-core connector binding.** Mail-owned projections, exact service operation
-   and staged receipts. Test one reviewed send, changed selection or grant, and no default upload.
+8. **Network phase · Connector and Send boundary.** Attach the host-owned operation to the exact draft
+   and staged artifact. Prove stale selection or revoked grant refuses delivery. Exercise the pre-send check
+   without any transaction or confirmation route.
 
 ## 8. Reference plugins
 
@@ -266,7 +302,7 @@ folder publication and tracking remain separate from the plugin offer.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
-| MA001 HubSpot Sales for Outlook | `data.connector`, `ui.panel` | Common | `document.read` for selected permitted sender; `files` for picked CRM export; `network` for reviewed company/contact lookup | Partial · Local contact context and drafted note. |
+| MA001 HubSpot Sales for Outlook | `data.connector`, `ui.panel` | Common | `document.read` for selected permitted sender; `files` for picked CRM export; `network` for reviewed company/contact lookup | Blocked · The local contact panel is a separate comparison. |
 | MA002 Salesforce Outlook Integration | `data.connector`, `ui.panel`, `command` | Common | `document.read` and `document.propose` for selected message; `network` for approved CRM read or single write | Partial · Stage a record without automatic upload. |
 | MA003 Dynamics 365 App for Outlook | `data.connector`, `ui.panel`, `command` | Common | `document.read` for chosen event or mail; `network` for selected fields to tenant service | Partial · Local record or appointment proposal. |
 | MA007 Pipedrive Outlook add-in by Stehrway | `data.connector`, `ui.panel` | Common | `document.read` and `files` for selected cache; `network` for named pipeline query | Partial · Offline sidebar. |
@@ -276,9 +312,9 @@ folder publication and tracking remain separate from the plugin offer.
 | MA015 Mailmeteor for Outlook | `data.connector`, `command`, `job` | Family | `files` for picked table, `document.edit` for draft proposals; `network` for optional reviewed dataset fetch | Partial · No bulk send or recipient leak. |
 | MA016 Clio Outlook add-in | `data.connector`, `command` | Common | `document.read` for selected matter mail; `files` for chosen export; `network` for approved case upload | Partial · Offline staged case artifact. |
 | MA019 Zendesk for Microsoft Outlook | `data.connector`, `command` | Common | `document.read` on selected headers/body; `network` for a reviewed ticket update | Partial · Local draft with selected fields. |
-| MA022 Zoom for Outlook | `data.connector`, `command` | App command | `document.read` for busy intervals; `document.edit` for local event; `network` for approved meeting credential-free request | Partial · Offline slot proposal without invites. |
+| MA022 Zoom for Outlook | `data.connector`, `command` | App command | `document.read` for busy intervals; `document.edit` for local event; `network` for approved meeting credential-free request | Blocked · Local slot proposals cannot provision the meeting. |
 | MA027 Microsoft Teams Meeting add-in | `data.connector`, `command` | App command | `document.read`/`document.edit` for selected local event; `network` for approved meeting link | Partial · Native host handles invitation. |
-| MA028 Calendly for Outlook | `ui.overlay`, `data.connector`, `ui.panel`, `command` | Family | `document.read` for allowed local intervals; `network` for hosted scheduling | Partial · Offline free/busy preview. |
+| MA028 Calendly for Outlook | `ui.overlay`, `data.connector`, `ui.panel`, `command` | Family | `document.read` for allowed local intervals; `network` for hosted scheduling | Blocked · Local free/busy preview cannot schedule the service's booking. |
 | MA029 Doodle for Outlook | `data.connector`, `ui.panel`, `command` | App command | `document.read` for allowed intervals, `files` for calendar artifact; `network` for approved scheduling query | Partial · Local candidates, no participant publication. |
 | MA033 Boomerang for Outlook | `command`, `job`, `ui.panel` | App command | `document.read`/`document.edit` for local follow-up; `network` for hosted data where approved | Partial · No delayed send or background upload. |
 | MA037 Viva Insights add-in | `doc.checker`, `ui.panel` | Common | `document.read` for approved aggregate intervals | L2 · Tracking-free local schedule metrics. |
@@ -291,12 +327,12 @@ folder publication and tracking remain separate from the plugin offer.
 | MA052 Grammarly for Outlook | `text.checker`, `text.completion`, `ui.panel` | Family | `document.propose` for proposals; `document.read` for additional chosen context; `network` later per reviewed outgoing text | Partial · Offline text checker first. |
 | MA055 LanguageTool desktop app with Outlook | `text.checker`, `ui.panel` | Family | `document.propose` for proposals; local-service for qualified local daemon or `network` for reviewed HTTPS service | Partial · Local packaged rules avoid broker. |
 | MA056 DeepL for Outlook | `text.completion`, `ui.panel` | Family | `document.propose` for translation; `network` for reviewed chosen text and language | Partial · Offline model subset. |
-| MA059 Copilot in Outlook | `text.completion`, `doc.checker`, `ui.panel` | Family | `document.read`/`document.propose` for chosen text; `network` for exact cloud prompt and content | Partial · Local summary and rewrite on bounded inputs. |
+| MA059 Copilot in Outlook | `text.completion`, `doc.checker`, `ui.panel` | Family | `document.read`/`document.propose` for chosen text; `network` for exact cloud prompt and content | Blocked · Local selected-message analysis is a separate workflow. |
 | MA060 Exclaimer Outlook add-in | `asset.snippet`, `command`, `data.connector` | Family | `document.edit` on draft; `files` for picked signature library; `network` for approved organization lookup | Partial · Local signature fragment. |
 | MA063 WiseStamp for Outlook | `asset.snippet`, `command` | Family | `document.edit` for draft; `network` for named hosted templates | Partial · Materialized offline signature. |
 | MA065 KnowBe4 Phish Alert Button | `doc.checker`, `job` | Common | `document.read` for permitted evidence; `files` for staged report; `network` for exact reviewed upload | Partial · No auto-forward or deletion. |
 | MA067 Microsoft Report Message add-in | `doc.checker`, `job` | Common | `document.read` for selected metadata; `network` for approved report upload | Partial · Produce a local inert report. |
-| MA073 Virtru for Outlook | `doc.checker`, `io.exporter` | App command | `document.read` and `files` for chosen artifact; `network` for qualified external service | Partial · Native protection requires host authority. |
+| MA073 Virtru for Outlook | `doc.checker`, `io.exporter` | App command | `document.read` and `files` for chosen artifact; `network` for qualified external service | Blocked · Protected delivery and remote key operations wait for the network phase. |
 | MA075 Proofpoint Adaptive Email DLP | `doc.checker`, `hook.check` | Family | `document.propose` for advice; `document.read` for extra selected context; `network` only for deliberate remote analysis | Partial · Local advisory cannot authorize sending. |
 | MA077 Send Later for Thunderbird | `command`, `ui.panel` | App command | None for local UI | Blocked · Native user must schedule/deliver the draft. |
 | MA078 Quicktext for Thunderbird | `asset.snippet`, `command` | Family | `document.edit` for draft insertion; `files` for optional requested template | L2 · Offline snippets. |
@@ -307,35 +343,26 @@ folder publication and tracking remain separate from the plugin offer.
 | MA094 MailCraft PST import | `io.importer`, `job` | App command | `files` for picked data and `document.edit` for native staged import | L2 · Archive import with explicit scope. |
 | MA100 MailCraft MCP server | `command` | App command | `document.read`/`document.edit` where approved for exact invocation | Partial · Typed CLI/MCP parity versus guest transport. |
 
-### Coverage of all 100 inventory rows
+### Checked product coverage
 
-L0 **0** · L1 **0** · L2 **17** · L3 **0** · Partial **76** · Blocked **7**.
+**0 buildable · 1 buildable with a stated loss · 5 blocked** across 6 checked Mail product rows.
+The checked baseline has the same counts. See the [study](../needs/office-notes.md#3-teardowns) and its
+[independent check](../needs/checks/office-notes.md#4-verdicts-retested).
 
-| Core outcome | Inventory IDs | Basis and limiting dependency |
+| Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| Partial | MA001–MA010, MA016–MA021, MA038–MA048 | Local selected-context panels and prepared drafts, references or exports. Live CRM, ticketing, work and storage operations need the broker. |
-| Partial | MA011–MA015, MA034–MA036 | Local timing, review, selected-content analytics or composed artifacts. Send queues, tracking pixels and silent uploads are unavailable. |
-| Partial | MA022–MA033, MA058, MA082 | Local appointment, scheduling, poll or calendar file preparation. Network lookup is reviewed after broker; invitation and delivery authority stay native. |
-| L2 | MA037, MA049, MA078–MA080, MA083–MA084, MA086, MA088, MA092–MA099 | Local scoped analysis, output, templates, safe rule subset, advice and native projections. |
-| Partial | MA050–MA051, MA065–MA076 | Local review, status and staged evidence. A named secure/reporting/signing service needs reviewed transport. Native send, trust and keys remain closed. |
-| Partial | MA052–MA057, MA059–MA064 | Offline model, dictionary, signature or template components. Cloud writing, organization schemes and remote language models need reviewed service calls. |
-| Partial | MA100 | Inbound MCP may expose explicit typed invocation. Server trust and execution stay native. |
-| Blocked | MA077, MA081, MA085, MA087, MA089–MA091 | Scheduled/automatic sends, agent approval, external unsubscribe and persistent global trust settings are closed. |
+| M3 Mailmeteor | With loss | The core personalizes native drafts from a picked table. Dispatch and tracking wait for the network phase and separately authorized host-owned delivery. |
+| M1 HubSpot, M2 Calendly, M4 Virtru, M5 Zoom, M6 Copilot | Blocked | CRM logging, remote booking, key and access service, meeting provisioning and cloud triage wait for D67. Local contact views, draft review and inference are different workflows. Continuous triage and tracking need separate decisions. |
 
-## 9. First five proof plugins
+### Recommended inventory additions
 
-1. **Offline compose proofing.** Reuse the WordCraft checker package on two drafts
-   with identical body text. Compare locale, revoke mid-check and undo one accepted fix.
-2. **Local CRM pane.** Pick a file and show only the matched current contact context.
-   Plant private recipient canaries and verify zero leakage or network activity.
-3. **Local planner.** Place a tentative block using free/busy and a recurrence exception.
-   Export an ICS file through the picker. Assert zero invites and no sync publication.
-4. **Rule and phishing-report draft.** Run a scoped classifier with a reversible category
-   and staged local report. Attempt a synthetic send and confirm native refusal.
-5. **Calendar body replacement.** Explicitly choose a provider, use it with keyboard and
-   restore built-in. Fault with a native warning open and verify warning and focus behavior.
+| Add | Change or flag |
+|---|---|
+| Event-based Send policy as a later-phase row | Split MA015 into local personalization, campaign dispatch and tracking. Prefer the modern web add-in for MA025. |
 
-## 10. Risks and open questions
+<a id="10-risks-and-open-questions"></a>
+
+## Risks and open questions
 
 | Risk | Settlement |
 |---|---|
@@ -346,7 +373,20 @@ L0 **0** · L1 **0** · L2 **17** · L3 **0** · Partial **76** · Blocked **7**
 | UI fork parity | Run native Wayland focus, drops, paste and keyboard/reading usability before selecting the pin. |
 | Export scope | Check exact MIME, calendar and print outputs against selected fields and absent provider. |
 
-## Spine change requests
+<a id="9-first-five-proof-plugins"></a>
 
-- Make explicit that a host's irreversible action, such as native Send, can consume
-  a plugin advisory without giving the entry a transaction or confirmation route.
+## 9. First work packages and closing proofs
+
+EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+
+1. **L0 · Records and binding.** Reuse EffectCraft's local install, off/enable, revoke and retention harness.
+   Close with exact local draft records across inert reopen and no provider authority inherited through CLI.
+2. **L2 · Compose proofing and draft review.** Reuse WordCraft's checker bytes and the shared private-draft
+   driver. Close on IME, cross-account identical content, stale replies, Bcc canaries, revoke and one native Undo.
+   Prove every plugin dispatch route to Send is refused.
+3. **L2 · Local contact and schedule.** Bind the picked-input Job and its page to the draft or local appointment.
+   Close on recurrence, DST, a cancelled export that preserves old bytes, and no invite or sync enqueue.
+4. **L2 · Local rule and report.** Close with an approved reversible category and a brokered local report.
+   Attempt the native send route from the entry and verify that authority and queue state remain unchanged.
+5. **L3 · Calendar pane.** Close with keyboard navigation, native focus restoration and warnings still visible
+   if the replacement fails.

@@ -1,8 +1,11 @@
 # WordCraft
 
+Revision 2 · 12 December 2026 · D24, D29, D56–D68, D76, D78, D88, D91, D95, D99, D102 and D105.
+
 Design for Microsoft Word workflows. Nothing described in this chapter is built yet.
-Source evidence is from the upstream reference checkout at `286aa1442625`.
-Implementation needs a writable fork. Source paths below are relative to WordCraft.
+Source evidence comes from the read-only upstream checkout at
+`/home/ash/Projects/artCraft/work/plugin-system/wordcraft/`, pinned at `286aa1442625`. Implementation needs a
+writable fork. Source paths below are relative to the checkout.
 The [spine](../00-spine.md) fixes the vocabulary. The [adapter contract](../adapter.md),
 [text and common model](../document-api.md),
 [permissions](../permissions.md), [UI](../ui.md) and [persistence](../persistence.md)
@@ -38,15 +41,15 @@ Native position paths shift as blocks move and are private to the adapter.
 Review metadata already represents comments and tracked changes.
 Live coauthoring is a future host feature (`docs/gaps.md:142`). The local rollback
 boundary is the first target.
-[WordCraft seam audit](../research/app-seams.md#wordcraft--286aa1442625) · [WordCraft study](../../redesign/apps/wordcraft.md)
+[WordCraft seam audit](../research/app-seams.md#wordcraft--286aa1442625) ·
+[WordCraft study](../../redesign/apps/wordcraft.md)
 
 ## 2. Kinds hosted and slots
 
-L0 hosts the Plugins window and Assets. L2 is the first executable level needed for proofing.
-L1 adds no Processor here. Table formulas stay Word field semantics. Include the applicable
-headless runner conformance when hosting session entries.
-L3 adds Elements and the named panel extension, replacement and transfer surfaces.
-Grades size the local domain change for each binding. Section 7 groups shared work.
+WordCraft first runs plugin code at L2, which includes the headless runner (D29).
+Generate `offers/wordcraft.desktop.json` from the desktop slots below, at version `1.0` for the listed contracts.
+`offers/wordcraft.web.json` records zero plugin entries in this pass. Web execution needs worker, font and
+pagination proofs.
 
 | Kind | Slot in WordCraft | Native registration or seam | Level | Grade and reason |
 |---|---|---|---|---|
@@ -61,6 +64,7 @@ Grades size the local domain change for each binding. Section 7 groups shared wo
 | `asset.macro` | Macros library | `crates/engine/src/cmd/tools/specs.rs:28`, `:42` | L0 | M · import inert typed steps |
 | `asset.model` | Local proofing and language resources | `crates/engine/src/packs/store.rs:65` | L0 | M · validate inert resources for host inference |
 | `asset.locale` | Plugin labels in active app language | `crates/ui-egui/src/ribbon/references.rs:83` | L0 | S · shared lookup |
+| `asset.font` | Package fonts for text and inline objects | `wordcraft_fonts::FontDb` | L0 | M · session registration |
 | `text.checker` | Inline proofing and Review findings | `crates/layout/src/para/proof.rs:21`, `crates/engine/src/cmd/review.rs:83` | L2 | L · safe background ranges and accept |
 | `text.completion` | At the caret and Rewrite Selection | `crates/ui-egui/src/canvas.rs:618`, `crates/engine/src/cmd/edit.rs:149` | L2 | L · separate caret lifecycle and preview |
 | `doc.checker` | Accessibility, consistency and document inspection | `crates/engine/src/cmd/accessibility.rs:25`, `crates/engine/src/cmd/tools/specs.rs:69` | L2 | L · semantic projection and repairs |
@@ -73,7 +77,7 @@ Grades size the local domain change for each binding. Section 7 groups shared wo
 | `ui.panel` | Review task pane and optional content pane | `crates/ui-egui/src/panes.rs:46`, `panes/host.rs:25` under the same UI root | L2 add, L3 extend/replace | L · open state, restore and recovery |
 | `ui.inspector` | Selection summary | `crates/ui-egui/src/panes/inspector.rs:13` | L2 add, L3 extend | M · scope structure and styles |
 | `ui.param` | Provider and field settings | `crates/ui-egui/src/dialogs.rs:19` | L2 | M · bounded settings and draft controls |
-| `ui.page` | Export and preferences pages | `crates/ui-egui/src/backstage/pages.rs:191`, `options.rs:1155` | L2 | M · use stable requests |
+| `ui.page` | Export dialog and preferences pages | `crates/ui-egui/src/backstage/pages.rs:191`, `options.rs:1155` | L2 | M · use stable requests |
 | `ui.status` | Proofing results in the status bar | `crates/ui-egui/src/chrome/status_bar.rs:29` | L2 | S · aggregate authorized counts |
 | `ui.overlay` | Range marks and margin adornments | `crates/ui-egui/src/canvas.rs:595`, `:828` | L2 | M · clipped layout mapping |
 | `ui.decorations` | Badges beside headings and scoped review items | `crates/ui-egui/src/panes/nav.rs:235` | L2 | M · host draws marks from admitted outline nodes |
@@ -86,15 +90,19 @@ Grades size the local domain change for each binding. Section 7 groups shared wo
 | `element.chart` | Editable chart and static chart fallback | `crates/engine/src/cmd/chart.rs:30`, `crates/engine/src/io_ext.rs:92` | L3 | L · capture data and native drawing |
 | `element.widget` | Structured content control | `crates/doc/src/control.rs:227` | L3 | L · protection, static rendering and author actions |
 
-Unhosted Processors cover raster, color, vector, mesh, material, brush, motion, expression,
-worksheet and audio evaluation. WordCraft consumes native images, paths and fields.
-`geometry.snap` serves geometry tools that this profile lacks.
-Built-in media decoding stays with the app, so `io.codec` and `io.preview` are outside this offer.
-`ui.lane` has no layer list or timeline slot. `hook.timer` has no document need here.
-`asset.lut`, `asset.gradient`, `asset.brush`, `asset.pattern` and `asset.shader`
-require asset or evaluation targets outside this profile.
-Use one document-scoped event subscription for active editing. Live cloud suggestions have
-their own post-core policy and eligibility. See [§4](#4-evaluation-integration).
+### Extension offers
+
+| Extension | Kind | Slot | Level |
+|---|---|---|---|
+| `inline@1` | `text.completion` | Caret | L2 |
+| `baseline@1` | `element.object`, `element.field` | Inline story flow | L3 |
+| `live@1` | `doc.checker` | Committed document and layout checks | L2 |
+| `workspace@1` | `text.checker`, `text.completion`, `doc.checker`, `command`, `job` | Admitted chapters and picked documents | L2 |
+| `inference@1` | `text.checker`, `text.completion`, `job` | Local proofing, selected rewrite and explicit scans | L2 |
+| `preview@1` | `command` | Pending edit in a host dialog or page | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | Reviewed local batch and headless replay | L2 |
+
+Asset fonts use the session resolver. Other unlisted kinds and extensions have no slot in this offer.
 
 ## 3. Document API
 
@@ -125,7 +133,13 @@ Introduce stored story and paragraph keys and remap copied subtrees with their i
 Retain useful native object IDs after qualifying their lifetime. Keep session handles separate
 from saved references. Selections preserve direction and disjoint parts. A rectangular
 selection grants only admitted cells or spans, including the native merged-cell owner rule.
-The projection filters before measuring paragraph, revision and comment counts.
+The projection filters before measuring paragraph, revision and comment counts. L2 projects bulk facts through
+`query.project::<T>()` and uses `query.page()` only
+where live handles are needed. The next handle page releases the earlier lease unless pinned.
+
+Project computed list labels from the native numbering counters in `crates/doc/src/numbering.rs` and folios from
+`DocLayout` in `crates/engine/src/session/layout.rs`. `TextWindow` supplies the owning paragraph or page and layout
+revision. Labels occupy no editable bytes. Checks bind their evidence to the same text and layout snapshot.
 
 ### Typed operations to expose
 
@@ -204,7 +218,6 @@ does not become part of the plugin binding.
    It preserves offsets for native proofing, including excluded lengths.
 3. Map projected byte boundaries privately to grapheme boundaries in native `Pos`.
    Resolve edges once on snapshot, even for emoji spanning two styled runs.
-   Start with up to 4 KiB per window, up to eight windows and 32 KiB per foreground batch.
    Long paragraphs use bounded sentence windows and overlap on legal boundaries.
    The core containing the first marked grapheme owns the finding. The final core
    owns insertion at document end.
@@ -214,18 +227,11 @@ does not become part of the plugin binding.
    Record dirty paragraph keys and affected style, language, field and protection inputs.
    Remove invalidated marks immediately. Coalesce per document and entry.
    Paint and keystroke handlers enqueue invalidations and perform zero guest calls.
-5. Start with the kit's 150 ms checker debounce after committed typing.
-   Prioritize caret-visible windows. Submit a separate latest-only completion request
-   with no debounce. Completion never holds a keystroke or layout.
-6. Admit one active foreground call per entry and one latest pending batch per document.
-   For starter sizing use a 64 MiB ceiling for a foreground pure-rule instance, capped
-   by the kit's stricter limit. Larger models use an explicit job setting.
-   Cap a foreground local proofing call and a completion at 50 ms wall time,
-   under the shared budget and with the stricter ceiling prevailing.
-   Charge projected bytes, queue and allocations to the entry.
-   Reserve a separate bounded lane for explicit document scans.
-   A cold model reports pending and initializes away from the typing path.
-   Saturation collapses dirty sets to a rescan of the visible authorized projection.
+5. Use the kit's per-keystroke driver. It coalesces committed changes to the latest revision, with visible windows
+   first. The editor and layout never wait for proofing or completion.
+6. Apply the [Provider, per keystroke](../limits.md#3-one-call-by-shape) row to foreground proofing and completion:
+   `call.work` (20 ms) and `call.elapsed` (50 ms). Charge memory, replies and host calls to the same row.
+   Slow models and whole-document scans run as explicit Jobs away from the typing path.
 7. Use the kit's finding store, with cache keys by entry, digest, rule/configuration generation,
    scope, projection identity and text/run digest. Include language and dictionary
    generations. Geometry has a separate layout key. A reflow can remap the same
@@ -288,7 +294,7 @@ Undo of an accepted suggestion restores original text, marks and caret in one st
 Dismiss this occurrence by rule and host anchor. Ignore a rule by entry, rule version
 and locale in the profile. Reset affected cache entries on either preference change.
 A host action can add an explicit token to the personal dictionary via
-`crates/engine/src/cmd/review.rs:89`. A checker never writes that dictionary.
+`crates/engine/src/cmd/review.rs:89`. The native dictionary owns that write.
 Supply only affected token membership through the approved projection.
 A personal dictionary remains local and is outside document and broker payloads.
 
@@ -353,22 +359,27 @@ Keep that bridge's tab and consent policy, and route its accepted edits through
 the same native field operations. `crates/ui-egui/src/zotero.rs:159` is the poll
 boundary. Preserve the case where a displaced document refuses a late insert.
 Expose typed citation data to guests.
-Preserve imported ADDIN field instructions and the existing result as inert foreign data.
-A first-party conversion imports only recognized records, previews field replacements,
-and retains unknown or unrecognized fields as opaque Word data.
-Opening a file never chooses a citation provider or refreshes its library.
+Preserve foreign citation and equation fields as inert, atomic content with their saved results. A user-started
+conversion reads admitted field data, maps a recognized citation key or equation to native structure and previews
+omissions. Acceptance replaces the whole field and keeps the original for round trip, or requires review of the
+loss. Undo restores the original. Unknown fields stay opaque. Opening runs no provider or conversion.
 
 Equations use native semantic math on insert or a static accessible fallback on export.
 A package can add a semantic editor through a pane and field parameters.
-Word receives OMML where the result is representable. Put image, speech and plain-text
+L2 exposes `cx.fonts()` through `wordcraft_fonts::FontDb`, including matched handles, metrics and outlines.
+At L0 the font adapter registers `asset.font` for the session. Registration stays within the resolver's session
+scope, with no persistent installation into the system font catalogue. WordCraft's native math layout still
+serves native equations. A plugin lays out its own inline shape from the resolver's data. Word receives OMML
+where the result is representable. L3 saves the inline object's ascent, descent and accessible result. Put image, speech
+and plain-text
 fallbacks behind the host's format policy.
 Variables consume an explicitly named document value or pinned row, through the field's
 declared inputs. Store the materialized value and its provenance. Avoid automatic changes
 to stored values on open.
 
-The `data.connector` replaces the chosen recipient input at
+A `Connector { schema, pull }` replaces the chosen recipient input at
 `crates/engine/src/cmd/mailings.rs:75`.
-Project picked bytes into typed columns and rows with a stable schema and snapshot digest.
+Page picked data with typed columns, stable row keys and a captured revision. Honor cancellation between pages.
 Show mapping, duplicate headers, codepage, row errors and representative results before
 commit. Do not interpret field values as instructions or formula code.
 WordCraft keeps filters and sort in its native Mailings state and folds the selected
@@ -376,7 +387,12 @@ columns into the same `mailings.insertField` and `mailings.finish` paths.
 Preview one row in private layout and publish a checked documents manifest or print plan.
 Recipient fields and source bytes stay outside logs, history labels, recovery reports and
 plugin settings. Store approved schema and mapping separately from picked source authority.
-A refresh requires a new host-reviewed input. No guest sends mail.
+Map each editable placeholder to a stable `TextRange` in the story model. `mailings.insertField` binds the
+`DataLink` through `tx.link_range` at L2. Keep the expected schema, source range, version and last value.
+A file refresh needs a selected or confirmed file. An unattended refresh needs a saved `Location` and a
+user-started run in this session. The host refreshes sibling-document links under both documents' policies at
+L3. `transfer` can supply a snapshot once. Missing sources mark saved values stale. Changed schema or conflict
+with a local edit requires review before replacement. Guests produce local letters and files.
 
 ### Macros and other checks
 
@@ -398,8 +414,8 @@ Compare uses separately picked inputs and produces a reviewed result.
 Sanitization builds a separate derivative from approved content, removes original
 revision payloads and all selected metadata, and re-inspects staged bytes.
 Refuse release on unresolved coverage, including retained unknown parts.
-Use host authorization before external signature requests, from staged immutable bytes only.
-Private signing keys and signing decisions stay with the host or user.
+Core can stage an immutable signature artifact for the user. Remote signature requests wait for the network
+phase. Private signing keys and signing decisions stay with the host or user.
 
 ### Output and cache boundaries
 
@@ -453,6 +469,9 @@ Opening a plugin pane requests its registered scope; it never expands it.
 
 ## 6. Persistence
 
+Opening and recovery show committed values and run no plugin code (D24). One `hook.event` entry binds to one
+event. The host delivers Opened at the first admitted demand of the session (D99).
+
 Use host-owned placements with stable IDs, exact digest, state, parameters and fallback.
 Attach field and object placements to their owning story element.
 Use a document-owned collection for a shared connector snapshot or document-owned data.
@@ -491,14 +510,34 @@ Signed and encrypted native flows retain host policy.
 When the package is missing or off, show saved math, display text or drawing with
 an unavailable reason. Refresh and editing the plugin parameters need the exact pin.
 An explicit Freeze converts a static value to its native representation.
-Open and recovery never invoke guest code. Reinstall or a reviewed upgrade retains a
+Reinstall or a reviewed upgrade retains a
 clear version boundary. Tests compare missing, disabled, damaged and future versions.
 [Placement and upgrade rules](../persistence.md)
 
 ## 7. Required changes to the app
 
-Size estimates cover one reviewable implementation item. S is under 200 lines,
-M under 800, L under 2,500 and XL 2,500 or more.
+Keep the kit-facing crate within `adapter.lines` (2,500 handwritten non-test Rust lines).
+
+### Revision 2 host seams
+
+Jobs use the shared unit budget `job.unit`, record progress with `cx.checkpoint(&cursor)` and load
+`cx.cursor::<T>()` on explicit Resume. The host reacquires handles, validates native dependencies and can let the
+user keep a checkpointed partial result. Reopen never resumes a Job.
+
+When a session entry declares `common::OwnData` in `type Access`, the placement owner checks the package and
+installation before allowing `tx.set_placement_data` or `tx.placement_blob`. Native save and undo retain sealed
+blob references through the common codec.
+
+| Level | Contract | WordCraft owner |
+|---|---|---|
+| L0 | Offline `.craftlicence`, validated `asset.model` and `.craftmodel` packs | Desktop bootstrap and Plugins window, with `crates/engine/src/packs/store.rs` for resource identity |
+| L2 | Projection pages, ordered list edits, linked ranges, Job checkpoints and one undo group per run | `DocState`, `crates/engine/src/session/{run,history,layout}.rs`, `crates/engine/src/cmd/mailings.rs` and the Plugins task UI |
+| L2 | Range reads, explicit snapshots, folder pages and saved locations | File picker and `crates/engine/src/{io,io_ext}.rs`; recipes save location names. The broker rechecks the file or root identity |
+| L2 | Scoped cache and index, with sizes, sensitivity and Clear | Desktop profile and persistent document identity in `DocState`; the Plugins window owns storage controls |
+| L2 | `inference@1` | Desktop bootstrap supplies the kit compute context with CPU fallback; proofing hooks schedule bounded calls and the Job path takes slower input |
+| L2 | Draft-bound pages, host preview and publication | `session/layout.rs` renders the pending document in the host dialog or preview surface. The command opens the bound page last. `io_ext.rs`, Print to File and merge route file outputs to the publication broker |
+| L3 | Placement-bound page, data and blobs, measured fallback and shared record codec | Story element owners in `crates/doc/src/{para,control}.rs`, managed storage and `docx` package writer. L3 fields and charts retain exact saved data and fallback without activation |
+
 Keep the adapter crate focused on mapping, dispatch and slots. Domain work sits in
 the native owner. The kit owns scheduling, validation, results, UI rendering, checks,
 caches, macro validation, codecs for shared records and grants.
@@ -520,7 +559,7 @@ caches, macro validation, codecs for shared records and grants.
 ### Changes in WordCraft
 
 1. **M · Install and binding.** Add `crates/plugin-adapter`, desktop bootstrap and Plugins action.
-   Wire the generated offer and separate web feature once workers qualify. Test install/off/enable and wrong target.
+   Wire the desktop offer first. Test install/off/enable, wrong target and headless parity.
 2. **L · Command dispatch.** `engine/src/lib.rs`, `cmd.rs`, `session/run.rs`; use the typed effect
    registry and one principal-aware ingress. Test UI, CLI and MCP yield the same admitted proofing edit.
 3. **L · Guarded transaction.** `session/run.rs`, `session/history.rs`, `doc_state.rs`; add private
@@ -571,12 +610,12 @@ The workload is the behavior described by each inventory row. Buildability descr
 Craft implementation of that behavior. The package does not run the reference plugin.
 L0 covers Assets, L1 Processors, L2 session work and L3 Elements or deeper UI/transfer.
 Partial means a usable subworkflow exists in core. Blocked means the defining behavior
-requires missing authority, infrastructure or semantics. The full disposition below
-covers all 100 IDs once. [WordCraft workload inventory](../../redesign/apps/wordcraft.tsv)
+requires missing authority, infrastructure or semantics.
+[WordCraft workload inventory](../../redesign/apps/wordcraft.tsv)
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
-| WC001 Grammarly for Windows and Mac | `text.checker`, `text.completion`, `ui.panel` | Family | `document.propose`; `document.read` for explicitly selected larger context; `network` later for reviewed cloud text | Partial · Offline writing assistant and reviewed online lookup are specified below. |
+| WC001 Grammarly for Windows and Mac | `text.checker`, `text.completion`, `ui.panel` | Family | `network` only in the later phase | Blocked · The local proof below exercises a separate house-style checker. |
 | WC002 ProWritingAid Word Add-In | `text.checker`, `doc.checker`, `ui.panel` | Family | `document.propose`; `document.read` for chosen manuscript and named metrics; `network` for hosted reports | Partial · Local consistency and readability reports across chapters. |
 | WC003 LanguageTool for Microsoft Word | `text.checker`, `ui.panel` | Family | `document.propose`; bundled grammar and dictionary locally; `network` for named cloud operation, or local-service for a reviewed local server | Partial · Pinned rules and visible diagnostics. |
 | WC004 PerfectIt | `text.checker`, `doc.checker`, `ui.panel` | Family | `document.propose`; `document.read` for chosen chapters; `files` for a picked style sheet | L2 · Compare spelling, hyphenation and capitalization across selected chapters. |
@@ -584,12 +623,12 @@ covers all 100 IDs once. [WordCraft workload inventory](../../redesign/apps/word
 | WC006 BriefCatch | `text.checker`, `ui.panel` | Family | `document.propose`; `document.read` for chosen text | L2 · Local legal style rules with a reviewed diff. |
 | WC008 Writefull for Word | `text.completion`, `ui.panel` | Family | `document.propose`; `network` for selected scholarly text to a named provider | Partial · Local rewriting with a packaged model. |
 | WC010 QuillBot Word Add-in | `text.completion`, `ui.panel` | Family | `document.propose`; `network` for remote paraphrase of reviewed text | Partial · Local rewriting with a bounded model. |
-| WC015 DeepL for Word | `text.completion`, `ui.panel` | Family | `document.propose`; `network` for selected text and language pair | Partial · Offline model where licensed and available. |
+| WC015 DeepL for Word | `text.completion`, `ui.panel` | Family | `document.propose`; `network` for selected text and language pair | Blocked · D67 defers the hosted translation workflow. |
 | WC016 Claude for Word | `text.completion`, `doc.checker`, `ui.panel` | Family | `document.propose`; `document.read` for chosen context; `network` for approved prompt and text | Partial · Local writing assistant with bounded context. |
 | WC017 Wordfast Classic | `data.connector`, `text.completion`, `command` | Family | `files` for translation memory; `document.read` and `document.propose` for selected passages; `network` for remote memory lookup | Partial · Local segment alignment and a durable native document. |
 | WC020 Microsoft Editor in Word for the web | `text.checker`, `text.completion` | Family | `document.propose`; `network` for reviewed cloud proofing | Partial · Native-quality offline spelling and grammar. |
-| WC021 Zotero Word Plugin | `cite.source`, `element.field`, `ui.panel` | App command | `files` for local metadata; `document.edit` on insertion; local-service only for a guest connection to the named desktop library | Partial · Core snapshot; L3 live field path. The independent built-in bridge remains. |
-| WC022 Mendeley Cite | `cite.source`, `element.field`, `ui.panel` | App command | `files` for metadata and `document.edit` on insert; `network` for account library search | Partial · Core snapshot; L3 managed field. |
+| WC021 Zotero Word Plugin | `cite.source`, `element.field`, `ui.panel` | App command | `files` for picked local metadata. The host inserts citations. Live guest lookup needs an authenticated local service in the later phase | Partial · Core snapshot; L3 live field path. The independent built-in bridge remains. |
+| WC022 Mendeley Cite | `cite.source`, `element.field`, `ui.panel` | App command | `network` for the account library in the later phase | Blocked · A picked export supports an independent citation source. |
 | WC023 EndNote Cite While You Write | `cite.source`, `element.field`, `ui.panel` | App command | `files` for a picked export and `document.edit` on insert; local-service for a named local library if qualified; `network` for hosted sync or lookup | Partial · Preserve foreign field results independently. |
 | WC025 Paperpile for Word | `cite.source`, `element.field`, `ui.panel` | Family | `files` for local metadata; `document.edit` for source insertion; `network` for library search | Partial · Snapshot and local references before broker. |
 | WC029 Litera Best Authority | `doc.checker`, `element.field`, `ui.panel` | App command | `document.read` for authorities and page layout; `document.propose` and `document.edit` for reviewed marks and table insertion | L3 · Resolve page numbers after layout and store authority data. |
@@ -601,39 +640,40 @@ covers all 100 IDs once. [WordCraft workload inventory](../../redesign/apps/word
 | WC048 Draftable for Office | `job`, `ui.panel` | Family | `files` for a second document; `document.read` and `document.propose` for comparisons | L2 · Produce matched diffs and reviewed native operations. |
 | WC051 RedactPro | `doc.checker`, `job`, `io.exporter` | Family | `document.read` and `document.propose`; `files` for derivative | L2 · Remove matching content and verify independent output bytes. |
 | WC053 Contract Companion | `doc.checker`, `text.checker`, `ui.panel` | Family | `document.read` for chosen clauses and `document.propose` for precise repairs | L2 · Local defined-term and cross-reference rule pack. |
-| WC056 Docusign for Word | `job`, `io.exporter`, `ui.panel` | App command | `files` for chosen output; `document.read` for selected content; `network` for authorized signing request upload | Partial · Stage and hash an immutable copy. No guest signing or automatic dispatch. |
+| WC056 Docusign for Word | `job`, `io.exporter`, `ui.panel` | App command | `files` for chosen output; `document.read` for selected content; `network` for authorized signing request upload | Blocked · Local preparation can stage and hash a copy. The signature request waits for D67. |
 | WC061 officeatwork — Template Chooser | `asset.template`, `asset.source`, `ui.panel` | Common | `files` for selected packs; `network` for hosted tenant template search; `document.edit` for native insert | Partial · Local gallery and detached templates in core. |
 | WC067 SmartDocs | `asset.template`, `element.widget`, `command` | App command | `document.read` for selected schema; `document.edit` for assembly; `files` for optional local data | L3 · Use typed controls and generated local documents. |
 | WC068 DocXtools Companion Numbering | `doc.checker`, `command` | App command | `document.read` and `document.propose` to preview list repairs; `document.edit` for explicitly invoked batch | L2 · Validate style and numbering remap in preview. |
 | WC075 Word Mail Merge | `data.connector`, `command`, `job` | App command | `files` for selected recipients and output; `document.read` for template and `document.edit` for field insertion | L2 · Produce local letters. No guest mail dispatch. |
-| WC076 Excel-to-Word Document Automation | `data.connector`, `element.field`, `command` | Family | `files` for picked table, or `transfer` for a reviewed workbook value; `document.edit` for bound fields | L3 · Resolve typed columns in L3. |
+| WC076 Excel-to-Word Document Automation | `data.connector`, `element.field`, `command` | Family | `files` for picked table; `document.edit` for bound fields; host-owned sibling link | L3 · Refresh a bound native range. A transfer is consume-once. |
 | WC083 Word Accessibility Checker | `doc.checker`, `ui.panel` | Family | `document.read` for accessible nodes and `document.propose` for repairs | L2 · Check structure on the exact visual and semantic projection. |
 | WC084 Grackle Office | `doc.checker`, `io.exporter`, `ui.panel` | Family | `document.read` and `document.propose`; `files` for staged delivery | L2 · Local semantic checker and independently verified export. |
 | WC085 axesWord | `doc.checker`, `io.exporter` | Family | `document.read` for tagged structure and `files` for staged output | L2 · Verify required tag, order and alt-text relations. |
 | WC087 Adobe Acrobat PDFMaker | `io.exporter`, `job` | Family | `document.read` for print snapshot and `files` for output | L2 · Native and separately checked PDF delivery. |
 | WC088 WordToEPUB | `io.exporter`, `doc.checker` | Family | `document.read` for scoped semantic content and `files` for EPUB | L2 · Build and validate reading order and navigation. |
-| WC092 MathType for Microsoft 365 | `element.field`, `ui.panel`, `command` | App command | `document.edit` for semantic math, `document.read` for chosen formula; `files` for optional picked resources | L3 · Offline equation editing with OMML and safe static fallback. |
+| WC092 MathType for Microsoft 365 | `element.field`, `ui.panel`, `command` | App command | `document.edit` for semantic math and `document.read` for chosen formulas | With loss · Offline math editing with OMML where representable and accessible fallback. |
 | WC098 TAU Format | `doc.checker`, `ui.panel`, `job` | Family | `document.read` for structure and layout; `document.propose` for reviewed improvements | L2 · Conformance checker with bounded repagination preview. |
 
-### Coverage of all 100 inventory rows
+### Checked product coverage
 
-L0 **0** · L1 **0** · L2 **47** · L3 **10** · Partial **37** · Blocked **6**.
+**1 buildable · 4 buildable with a stated loss · 5 blocked** across 10 checked Word product rows.
+The checked baseline is 0 / 5 / 5. See the [study](../needs/office-notes.md#3-teardowns) and its
+[independent check](../needs/checks/office-notes.md#4-verdicts-retested). Verdicts are design assessments.
 
-| Core outcome | Inventory IDs | Basis and limiting dependency |
+| Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| Partial | WC001, WC002, WC003, WC007–WC011, WC013–WC017, WC020 | Local style, dictionary, translation memory or small-model features. Full hosted features require the reviewed service broker and licensed models. |
-| L2 | WC004–WC006, WC012, WC018–WC019 | Local editorial checks or typed text/format edits. |
-| Partial | WC021–WC028, WC030 | Local metadata, citation snapshots and static bibliographies. Live providers require network or a reviewed local service and L3 managed fields. |
-| L3 | WC029, WC034 | Managed authority fields, native reference data and pagination. |
-| Partial | WC031–WC033 | Local clause and citation checks. Licensed authorities or scoring require a reviewed service. |
-| L2 | WC035–WC036, WC038–WC040, WC042, WC047–WC049, WC051–WC054, WC058–WC060 | Native citations in exports, compare, inspection, reviewed repairs and verified derivative creation. |
-| Blocked | WC037, WC041, WC043–WC046 | Live collaboration, shared versioning and rights enforcement are native product services. Scoped local review does not provide these services. |
-| Partial | WC050, WC055–WC057 | Stage and review local artifacts. Broker and authorized provider integration needed for remote review or signature routing. |
-| Partial | WC061–WC062, WC064–WC066, WC081 | Use local templates, policies and assets. Hosted libraries need network and access to their licensed data. |
-| L3 | WC063, WC067 | Structured controls and governed document assembly. |
-| L2 | WC068–WC072, WC074–WC075, WC080, WC082–WC091, WC094–WC100 | Native editing, a picked table for local mail merge, layout, accessible output and reading aids. Build the stated artifact or checker as an original package. |
-| L3 | WC073, WC076, WC078–WC079, WC092–WC093 | Structured widgets, linked document variables, diagrams and equations from authorized inputs. |
-| Partial | WC077 | Static spreadsheet snapshot and mapped fields. Live foreign spreadsheet links need a supported connector and refresh approval. |
+| W6 Litera Contract Companion | Buildable, up from loss | D88 and [Document API §7.5](../document-api.md#75-text) add computed list labels and folios to the authorized text projection. The checker can compare native labels and propose anchored repairs. |
+| W2 LanguageTool | With loss | Local basic rules. Hosted premium checks and local servers wait for D67. The local peer must also authenticate. |
+| W3 Zotero | With loss | Picked sources and native fields. D88 adds reviewed foreign-field conversion. Live library lookup waits for D67 and an authenticated peer. |
+| W5 MathType and ChemType | With loss | D91 supplies declared fonts, metrics and outlines. The port still implements math layout, and vendor format and activation parity are outside the offer. |
+| W7 HotDocs | With loss | Typed inputs and local merge. General branching interviews and shared answer formats lack a contract. Hosted assembly waits for D67. |
+| W1 Grammarly, W4 Mendeley Cite, W8 DeepL, W9 Docusign, W10 Copilot in Word | Blocked | Branded cloud checks, library, translation, signing and file grounding wait for D67. O1 keeps continuous online proofing off. Local models, picked citations and prepared artifacts are separate workflows. |
+
+### Recommended inventory additions
+
+| Add | Change or flag |
+|---|---|
+| HotDocs interactive assembly, ChemType and a separate Copilot row for file grounding | Tag the retired Grammarly Office add-in as history and keep the desktop integration separate. |
 
 ### Grammarly-style proof in core
 
@@ -661,39 +701,14 @@ L0 **0** · L1 **0** · L2 **47** · L3 **10** · Partial **37** · Blocked **6*
 
 ### Online proof after the broker ships
 
-1. Bind a separate optional online operation to the named HTTPS endpoint and purpose.
-   The host offers cloud proofing only when the broker is qualified, the published
-   operation is available and the corresponding entry holds `network`.
-   Use the allowed connector path from [permissions §9](../permissions.md#9-network-local-services-and-devices).
-2. The user chooses Check with Online Proofing for selected text or a reviewed set of
-   authorized windows. The host shows destination, account and exact text projection.
-   A standing grant leaves each transmission subject to its one-use review.
-   Typing and scrolling continue to use local proofing.
-3. The host builds the typed request from the reviewed snapshot. It sends no native
-   positions, comments, tracked old text or personal dictionary. Treat replies as
-   bounded untrusted text and suggestions. Bind them to the exact reviewed input.
-4. If text, selection scope, provider or grant changes, refuse stale approval or results.
-   Present valid online suggestions in the same host UI with provider attribution.
-   They receive the same tracked-change and undo behavior. Dropping the cloud grant
-   leaves the local package binding usable. A service that requires silent continuous
-   transmission has no binding under the current permission contract.
+The D67 gate refuses online and local-service proofing in core. A later phase can offer a reviewed selection
+check using the named host operation and scoped grant. Review binds the exact outgoing text or staged artifact to
+the account and destination. Typing stays local under O1. Check that hidden stories, tracked deletions, comments
+and dictionaries are absent from the reviewed payload, and that a changed grant or input retires the reply.
 
-## 9. First five proof plugins
+<a id="10-risks-and-open-questions"></a>
 
-1. **Repeated words.** Same `text.checker` bytes in WordCraft and DesignCraft.
-   Use mixed RTL and emoji text, a field gap, IME and a moved table cell. Compare exact
-   ranges and fixes. Accept under tracking, undo once and check an exported PDF.
-2. **Local completion.** Show a caret-scoped word or sentence completion and a selected
-   rewrite. Prove input latency, expiry on movement and drop on a concurrent change.
-3. **Local references and equation field.** Import selected bibliographic records,
-   render a bibliography and editable math, then round-trip with Word and an empty store.
-   Verify imported foreign field instructions and exact fallback.
-4. **Letter assembly.** Merge a picked table into a native template and produce a checked
-   folder of documents. Revoke between preview and finish and observe zero publication.
-5. **Accessible release check.** Show semantic findings, accept one header/alt-text repair,
-   then independently validate the PDF and a sanitized release derivative with planted metadata.
-
-## 10. Risks and open questions
+## Risks and open questions
 
 | Risk | Measurement or decision |
 |---|---|
@@ -706,10 +721,21 @@ L0 **0** · L1 **0** · L2 **47** · L3 **10** · Partial **37** · Blocked **6*
 | Print and export bypass | Trace every sink in §4 and assert one delivery preflight for native GUI, headless, merge, print and direct byte outputs. |
 | Collaboration race | Run overlapping committed operations from two actors and verify current grants, exact target and author-local inverse before enabling sync. |
 
-## Spine change requests
+<a id="9-first-five-proof-plugins"></a>
 
-- Align the L1 headless runner requirement with offer levels that skip processor slots.
-  WordCraft's first executable use is a session entry and needs the same runner.
-- Record an explicit decision for continuous online proofing. The shipped design here
-  uses a fresh reviewed action for every send. Automatic cloud checking would need a
-  new owner-approved consent design and a separate proof of scoped disclosure.
+## 9. First work packages and closing proofs
+
+EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+
+1. **L0 · Records and binding.** In a writable fork, reuse EffectCraft's local package lifecycle, target offers,
+   version gate and recovery harness. Close with an installed-but-off package and exact unknown records through
+   save and reopen. Prove an old writer refuses a document it cannot retain.
+2. **L2 · Repeated words and local completion.** Reuse the shared admission and staged-edit path. Run identical
+   checker bytes in WordCraft and DesignCraft over RTL, emoji, IME, a protected field and a moved cell. Close with
+   matching findings, a stale completion discarded, one tracked edit corrected by one Undo and a clean PDF.
+3. **L2 · Selected-data assembly.** Wire the mailings source and linked ranges to the broker, bound dialog and
+   native layout. Close with correct computed labels, a changed schema refused, one reviewed refresh and a
+   failed or revoked all-or-none publication that leaves prior destination bytes intact.
+4. **L3 · Citation, math and saved fallback.** Convert a recognized foreign field, undo it, keep an unknown
+   field inert and reopen with the package absent. Close with saved baseline, exact supported Word round trip
+   and independent inspection of PDF and a sanitized derivative.

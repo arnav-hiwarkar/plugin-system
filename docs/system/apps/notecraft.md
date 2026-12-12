@@ -1,8 +1,11 @@
 # NoteCraft
 
+Revision 2 · 12 December 2026 · D24–D25, D56–D58, D63–D68, D76, D78, D87, D91, D94–D95, D99, D102 and D105.
+
 Design for OneNote workflows. Nothing described in this chapter is built yet.
 Baseline app facts and source references are **from study, not verified** here.
-[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) · [permissions](../permissions.md) ·
+[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
+[permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md)
 
 ## 1. Snapshot
@@ -23,9 +26,13 @@ Desktop and headless come first.
 | Undo and sync | `crates/ui-egui/src/history.rs:47`, `:76` page undo, ink `Pad::settle` at `inkpad.rs:465`, page writer `crates/store/src/coordination.rs:19` and watcher `crates/engine/src/watch.rs`. |
 | Layout and render | `pageedit.rs:82` caret and block layout, `app.rs` renderer and `inkpad.rs` pressure input/recognition. Page protection stays in `store/src/protect.rs`. |
 
-[Source study](../../redesign/apps/notecraft.md) · [Workspace adapter study](../../redesign/pair/adapters-workspace.md#notecraft)
+[Source study](../../redesign/apps/notecraft.md) ·
+[Workspace adapter study](../../redesign/pair/adapters-workspace.md#notecraft)
 
 ## 2. Kinds hosted and slots
+
+Generate `offers/notecraft.desktop.json` from the slots below, at version `1.0` for the listed contracts.
+The first executable level is L2, including headless. A web build has no plugin offer in this pass.
 
 | Kind | Slot | Built-in seam from study, not verified | Level | Grade and reason |
 |---|---|---|---|---|
@@ -40,24 +47,31 @@ Desktop and headless come first.
 | `text.checker`, `text.completion` | Page Proofing and Rewrite Selection | `app/proofing.rs:330`, `pageedit.rs:82` under UI | L2 | L · semantic ranges and drafts |
 | `doc.checker` | Accessibility and link checks | `crates/ui-egui/src/app.rs:14127`, `crates/store/src/links.rs` | L2 | M · scoped tree and links |
 | `asset.source`, `data.connector` | Local clip and table library | `crates/import/src/lib.rs` and page import | L2 | L · normalize picked inputs |
+| `asset.font` | Package fonts for note text and fields | Page editor and native print font resolution | L0 | M · session registration |
 | `cite.source` | Insert reference snippet | `crates/store/src/links.rs` plus editor | L2 | M · typed local metadata |
 | `io.importer`, `io.exporter` | Import Notebook and Export | `crates/import/src/lib.rs`, `crates/store/src/export.rs` | L2 | L · stage formats and report loss |
 | `command` | Ribbon, search and page menu | `crates/engine/src/commands.rs:1600` | L2 | L · scoped writer |
 | `ui.panel`, `ui.inspector` | Right task pane and organizer sections | `crates/ui-egui/src/app.rs:15585`, `app/proofing.rs:515` | L2 add, L3 extend/replace panel | L · focus and restore |
-| `ui.param`, `ui.page`, `ui.status` | Job parameters, import/export and status | `crates/ui-egui/src/app.rs:16993`, `poll_import` | L2 | M · typed forms and state |
+| `ui.param`, `ui.page`, `ui.status` | Job parameters, import/export dialog and status | `crates/ui-egui/src/app.rs:16993`, `poll_import` | L2 | M · typed forms and state |
 | `ui.overlay`, `tool.pointer` | Ink preview, text marks and scoped page tool | `inkpad.rs:465`, `pageedit.rs:82` under UI | L2 | L · host input and local geometry |
 | `ui.decorations` | Page and outline row badges | `crates/ui-egui/src/app.rs:15632` | L2 | M · authorized committed page state |
 | `job` | Ink recognition, clips and batch organization | `inkpad.rs:484`, `poll_import` under UI | L2 | L · detached immutable work |
 | `hook.event`, `hook.check` | Committed notebook changes and output check | `crates/engine/src/watch.rs`, `store/src/export.rs` | L2 | M · coalesced and scoped |
 | `element.field`, `element.object`, `element.widget` | Equation/variable, shaped object, interactive learning card | `crates/ui-egui/src/pageedit.rs`, `crates/ink/src/lib.rs:168` | L3 | XL · native format and inert fallback |
 
-No L1 Processor. Ink access is a finished-stroke job and tables are note content,
-so motion, brush, raster/vector/color, mesh/material, audio, note/animation, expression
-and formula Processors are outside the offer.
-No guest snap or continuous stroke plugin in the first profile.
-Exclude `io.codec`, `io.preview`, `ui.lane`, `element.chart` and `hook.timer`.
-LUT, pattern, gradient, standalone brush and shader asset forms have no package consumer.
-Printed and recorded media stay native and retain their own authority.
+### Extension offers
+
+| Extension | Kind | Slot | Level |
+|---|---|---|---|
+| `inference@1` | `text.checker`, `text.completion`, `job` | Local selected text and completed-ink or scan Jobs | L2 |
+| `baseline@1` | `element.object`, `element.field` | Inline note flow | L3 |
+| `shared@1` | `element.widget` | Learning card records by author | L3 |
+| `preview@1` | `command` | Pending edit in a host dialog or page | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | Reviewed local batch and headless replay | L2 |
+
+Embedded tables are native note content. NoteCraft offers no `table.function@1` or per-page `workspace` view.
+A page-specific board is a task pane beside the editor. `scripts@1` is deferred under D94 and O4. Other unlisted
+kinds and extensions have no slot.
 
 ## 3. Document API
 
@@ -74,7 +88,9 @@ patch table cells, preserve internal link referents, and replace selected stroke
 with a checked shape. Remap owned link targets on copy. Untouched HTML or Markdown
 fragments and companion data remain intact. Build a private plan against all
 touched bodies, layouts, anchors and assets. Branch on protected or changed data
-before history is staged. Selection retains page focus, text/ink boundary and point space.
+before history is staged. Selection retains page focus, text/ink boundary and point space. Read large note scopes in
+`query.project::<T>()` pages and validate ordered table list edits against the same page revision.
+Page tables support materialized values and edits. Formula results, when produced by a Job, are ordinary content.
 
 Classify counted specs using Query, Edit and Job and Normal, Management, Core
 and Internal marks. Record view actions and broker-mediated outcomes separately.
@@ -98,13 +114,18 @@ Wire `Anchors::follow` and `save_body_checked` under one compatible commit.
 Use current editor draft and writer status to choose the captured committed view.
 After edit or external watcher notification cancel stale checker work; launch only
 after composition settles. No whole-notebook proofing unless explicitly granted.
-Keep page tree vector, page revision and authoritatively captured attachment identities.
+Keep the page order, revision and captured attachment identities. A local `Connector { schema, pull }` pages
+selected data with row keys and source revision, honoring cancellation between pages.
+Index admitted page and task fields in the library-scoped `cx.store(Scope::Library).index()`.
+Use the notebook watch to retire changed rows and resume a rebuild by explicit Job action.
+Task and query panels recheck the page anchor at accept. There is no host-evaluated inline notebook query slot.
 
 **Ink.** The pen path holds all raw pointer samples. After `Pad::settle`, offer only
 completed selected strokes or a recognized raw-stroke batch to a user-enabled job.
 Use pressure, points and optional time in versioned units. Install stable `StrokeId`
-with optional capture time. Encoded strokes omit device identifiers. A local packaged
-model returns a bounded shape or transcription with range evidence and confidence.
+with optional capture time. Encoded strokes omit device identifiers. An admitted `asset.model` or user-installed
+`.craftmodel` can process a selected stroke or audio input
+through `inference@1` and return a bounded shape or transcript with evidence and confidence.
 Native recognition has first choice where active. Render a host ghost.
 Accept a single ink/text group that preserves or replaces the chosen stroke set exactly.
 Undo restores source strokes and their attachments. Ink replay requires explicit timing;
@@ -113,6 +134,7 @@ requires its own `media.read` where outside the bound input and a valid time map
 Speech marks and links follow the original recording clock.
 
 **Sync and consistency.** The external-folder watcher is a source of invalidations.
+Keep native multi-file notebook transactions under D25. A separate file export follows D26 and D76.
 Take admitted file and metadata digests under store coordination, and recheck before
 publication. Stage multi-page bodies, metadata, assets, stroke and link IDs under
 one writer plan. Use a durable manifest and startup recovery before opening a notebook.
@@ -135,8 +157,9 @@ additional authorization. Guest jobs have no sync token or hidden peer revisions
 | HTML/Markdown, attachment, notebook copy and clipboard interchange | Preserve records only on qualified native routes. Foreign artifacts materialize supported content and report loss. |
 | Other native writers, batch and CLI | Enumerate before advertising. Check stale identical pages, protected sections and unavailable placement on every delivery route. |
 
-For a local web clip, import picked sanitized HTML, selected text and explicit
-embedded images. Display source title and capture date as provenance. A URL is inert
+For a local web clip, the host passes picked bytes to `io.importer`. Return a draft with sanitized HTML,
+selected text and explicit embedded images for host review. No extra file or document grant is needed. Display source
+title and capture date as provenance. A URL is inert
 and a missing asset stays missing until a separate approved import. Apply one native
 page edit and retain its links and headings in printable output.
 
@@ -149,12 +172,16 @@ At L3 extend Organizers and allow explicitly chosen replacements for the Organiz
 and Thesaurus bodies. Keep close, focus and Restore native.
 Use page-space underlines, margin marks and shapes tied to stable text or ink anchors.
 Cards use virtualized render geometry and accessible navigation.
-An ink preview never captures pointer before the native pen mode accepts a tool switch.
+Ink previews are passive. `tool.pointer` owns gestures after the native pen mode admits the tool.
+A page board opens beside the editor and uses reviewed native note edits. The editor retains the page body.
 Keep section unlock, file conflict, backup/restore and recording approval host-owned.
 Qualify vendored pen pressure, pinch, TalkBack and RTL behavior before adopting the
 renderer-bearing pin. Verify no guest activity on repaint or pen samples.
 
 ## 6. Persistence
+
+Opening and recovery show committed values and run no plugin code (D24). One `hook.event` entry binds to one
+event. The host delivers Opened at the first admitted demand of the session (D99).
 
 Persist stable ink IDs and optional time in host-owned `ink.svg` metadata.
 Store notebook placement records in a reserved app-owned metadata companion indexed
@@ -167,12 +194,35 @@ Package portable notebook copies with managed companions and version information
 OneNote interchange uses supported static pages, text, images and logical ink through
 a qualified importer/exporter. Do not promise lossless `.one` interop.
 Preferences, grants and clipped source authorization remain local.
-Store citation and text fallback or a bounded visible drawing for a missing package.
+Store citation and text fallback or a bounded visible drawing for a missing package. Inline elements save
+ascent, descent, baseline and accessible text. L3 learning-card widgets store per-author sub-records and
+show saved fallback to readers with the package absent or off (D87).
 Native notes, images and ink remain editable independently.
 
 ## 7. Required changes to the app
 
-S <200 lines, M <800, L <2,500, XL ≥2,500. The kit owns gate, typing scheduler,
+Keep the kit-facing crate within `adapter.lines` (2,500 handwritten non-test Rust lines).
+
+### Revision 2 host seams
+
+Jobs use the shared unit budget `job.unit`, record progress with `cx.checkpoint(&cursor)` and load
+`cx.cursor::<T>()` on explicit Resume. The host reacquires handles, validates native dependencies and can let the
+user keep a checkpointed partial result. Reopen never resumes a Job.
+
+When a session entry declares `common::OwnData` in `type Access`, the placement owner checks the package and
+installation before allowing `tx.set_placement_data` or `tx.placement_blob`. Native save and undo retain sealed
+blob references through the common codec.
+
+| Level | Contract | NoteCraft owner from the source study |
+|---|---|---|
+| L0 | Offline `.craftlicence`, session fonts and validated model resources | Plugins window, native text/print font resolver and desktop model pack install |
+| L2 | Paged reads, list edits, Job units and undo groups | `pageedit.rs`, `save_body_checked`, page and ink histories, and the notebook store coordinator. `poll_import` and the task pane expose progress and explicit Resume |
+| L2 | Range files, saved locations, library index and publications | `crates/import/src/lib.rs`, `crates/store/src/export.rs` and the notebook identity in the store. Broker exported files, mount storage usage and Clear, and start saved-location recipes only by user action |
+| L2 | `inference@1` and font service | App bootstrap supplies the kit compute context with CPU fallback. `inkpad.rs` supplies completed strokes to Jobs. `pageedit.rs` and native print map `cx.fonts()` to matches, metrics and outlines |
+| L2 | Bound pages and host preview | Native page editor and dialog chrome display the same pending import or cleanup. The command opens its bound page last. Host drawing stays separate from the entry's data |
+| L3 | Placement data, blobs, source identity and widget records | `crates/store/src/{page,coordination}.rs` stores companions with body and fallback. Compare the page or ink source revision before publishing saved analysis. Keep per-author widget records and unknown data |
+
+The kit owns gate, typing scheduler,
 driver and UI renderer. The app owns tree, formats, page/ink history and writers.
 
 ### Changes to make once in craft-libs
@@ -247,31 +297,31 @@ are the core target. Cloud clipping and invitations use the post-core permission
 | NC098 Template Notebook Structure | `asset.template` | Common | None for asset listing; host user chooses insertion | L0 · Portable notebook structure. |
 | NC100 TOC in Current Page | `doc.checker`, `command` | Family | `document.read` for selected page structure; `document.edit` for insert | L2 · Native heading links and resolved targets. |
 
-### Coverage of all 100 inventory rows
+### Checked product coverage
 
-L0 **2** · L1 **0** · L2 **78** · L3 **4** · Partial **16** · Blocked **0**.
+**2 buildable · 8 buildable with a stated loss · 0 blocked** across 10 checked Note product rows.
+The checked baseline has the same counts. See the [study](../needs/office-notes.md#3-teardowns) and its
+[independent check](../needs/checks/office-notes.md#4-verdicts-retested).
 
-| Core outcome | Inventory IDs | Basis and limiting dependency |
+| Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| L0 | NC098–NC099 | Inert notebook structure and snippet assets. |
-| L2 | NC001–NC004, NC006–NC007, NC011, NC014–NC015, NC018, NC020–NC025, NC027, NC029–NC030, NC034–NC035, NC038–NC043, NC045–NC066, NC068, NC070–NC088, NC089–NC090, NC092–NC097, NC100 | Local edits, text, table, archive, navigation, completed ink and organization. |
-| L3 | NC008, NC037, NC044, NC067 | Document-owned mind map, math, reusable generated page or inline note field with fallback. |
-| Partial | NC005, NC009–NC010, NC012–NC013, NC016–NC017, NC019, NC026, NC028, NC031–NC033, NC036, NC069, NC091 | Offline file, native edits, selected metadata or capture subset. Full workflows require reviewed transport, transfer, provider format, native reminder machinery, timed audio/ink, formula engine or author data. |
+| N5 Calendar, N8 Spaced Repetition | Buildable | Native daily-note creation and selected-deck review fit the page store, scoped commands and private package settings. |
+| N1 Dataview, N3 Tasks | With loss | D57 and D65 support watched notebook indexes and stable row summaries in panes. Live inline query results have no contract. DataviewJS stays out under D94. |
+| N2 Templater | With loss | Typed templates and reviewed native command steps fit. User JavaScript, shell commands and general branching template programs stay outside the core. |
+| N4 Kanban, N6 Excalidraw | With loss | A board in a side pane and a bounded diagram with an element fallback fit. D95 leaves the per-page editor/workspace slot unoffered. Shared drawing sessions depend on the app's sharing service. |
+| N7 Git | With loss | Picked local history can be inspected. There is no guest repository action or subprocess on grant of a folder. Remote sync waits for D67 and host-owned repository conflict handling. |
+| N9 Web Clipper | With loss | Picked captures import locally. Browser capture stays outside the plugin system. Hosted Interpreter waits for D67. |
+| N10 Copilot | With loss | D65 and D66 support a scoped local index and local model operations backed by the offered profile. Hosted grounding and named model-server links wait for D67. |
 
-## 9. First five proof plugins
+### Recommended inventory additions
 
-1. **Repeated words.** Reuse the WordCraft and DesignCraft checker bytes on a mixed
-   RTL note, including a hot external-file edit while results are pending.
-2. **Local clip.** Import selected HTML and one image with provenance. Reopen and
-   print with the entry absent. No unexpected retrieval.
-3. **Notebook template.** Duplicate linked pages and attachments with new IDs.
-   Inject a crash and conflicting sync change during publish.
-4. **Offline handwriting.** Project completed strokes and review native replacement.
-   Restore the precise points and pressure in one undo.
-5. **Durable math note.** Save L3 math and ink labels, remove the package, then print
-   and verify a faithful fallback and recovery after sync.
+| Add | Change or flag |
+|---|---|
+| The ten note teardown workflows, including Excalidraw; native Bases; Notion databases and views; Sync and Publish; theme tokens versus CSS | Keep NC031 as a browser-capture comparison. Track native Bases separately from plugin Kanban. |
 
-## 10. Risks and open questions
+<a id="10-risks-and-open-questions"></a>
+
+## Risks and open questions
 
 | Risk | Settlement |
 |---|---|
@@ -282,7 +332,20 @@ L0 **2** · L1 **0** · L2 **78** · L3 **4** · Partial **16** · Blocked **0**
 | Legacy ink has no time | Verify newly captured timing and explicit unavailability for old traces. |
 | Cross-notebook scope leaks | Test same paragraph IDs, hidden attachments, linked refs and locked sections across notebooks. |
 
-## Spine change requests
+<a id="9-first-five-proof-plugins"></a>
 
-- Extend the shared persistence guidance for multi-file notebooks changed by a
-  separate sync client. Native commits require guarded recovery and an explicit conflict outcome.
+## 9. First work packages and closing proofs
+
+EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+
+1. **L0 · Records and coordination.** Reuse EffectCraft's lifecycle and record conformance, including inert open.
+   Close with unknown page metadata retained and guarded recovery that preserves a sync client's third version.
+2. **L2 · Repeated words.** Reuse WordCraft and DesignCraft checker bytes and the shared staged-edit path. Close
+   with matching findings in authorized HTML and Markdown, no edit to protected text and a stale reply discarded
+   after an external file change.
+3. **L2 · Local clipping and templates.** Close with an imported clip that prints from native material, linked
+   template pages copied with remapped IDs, and old destination bytes after a failed export.
+4. **L2 · Offline handwriting and indexed tasks.** Close with an explicitly resumed Job rejecting a stale page,
+   completed strokes restored by one Undo and task panes omitting barred pages.
+5. **L3 · Durable math and learning card.** Close with per-author edits merged, baseline preserved, and readable
+   print fallback after a sync move and package removal.

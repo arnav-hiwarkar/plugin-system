@@ -1,10 +1,13 @@
 # Craft Anything
 
+Revision 2 · 12 December 2026 · D24, D26, D56–D58, D63–D68, D76, D78, D94–D95, D99, D102 and D105.
+
 Design for project analysis, local tooling and evidence review. The reference set
 comes from developer tools, accessibility tools and automation workflows.
 Nothing described in this chapter is built yet.
 App facts and source locations are **from study, not verified** in this workspace.
-[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) · [permissions](../permissions.md) ·
+[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
+[permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md)
 
 ## 1. Snapshot
@@ -23,9 +26,14 @@ The study used `46ed8278a5bfaaf09c818c95bcdfd01e856014b2`.
 | Editing and undo | No in-app file editor in the study. `crates/platform/src/fs.rs::write_atomic` writes one file. Multi-file commit and undo must be implemented. |
 | Layout/evaluation | `crates/ui-egui/src/workbench.rs:96`, `:651`, `:890`, `:1062` fixed workbench and read-only code. Check rounds in `crates/ai/src/rebuild/kinds/mod.rs`. |
 
-[CA source study](../../redesign/apps/craft-anything.md) · [Workspace adapter study](../../redesign/pair/adapters-workspace.md#craft-anything)
+[CA source study](../../redesign/apps/craft-anything.md) ·
+[Workspace adapter study](../../redesign/pair/adapters-workspace.md#craft-anything)
 
 ## 2. Kinds hosted and slots
+
+Generate `offers/craft-anything.desktop.json` from the desktop slots below, at version `1.0` for the listed contracts.
+The CLI uses the checked headless path at L2. `offers/craft-anything.web.json` records zero plugin entries for
+the web artifact viewer.
 
 | Kind | Slot | Built-in seam from study, not verified | Level | Grade and reason |
 |---|---|---|---|---|
@@ -38,17 +46,22 @@ The study used `46ed8278a5bfaaf09c818c95bcdfd01e856014b2`.
 | `data.connector`, `asset.source` | Select local evidence or token/reference libraries | `crates/engine/src/project.rs`, project view | L2 | M · typed imported evidence |
 | `io.importer`, `io.exporter` | Import report or export review artifact | workspace and evidence save routes | L2 | L · validated byte formats and delivery |
 | `ui.panel`, `ui.inspector` | Inspector tabs and console | `crates/ui-egui/src/workbench.rs:890`, `:1062` | L2 add, L3 extend/replace | XL · shared renderer and DockArea |
-| `ui.param`, `ui.page`, `ui.status` | Check options, artifact export and progress | `crates/ui-egui/src/schema_form.rs`, `jobs.rs` | L2 | M · host-owned semantic controls |
+| `ui.param`, `ui.page`, `ui.status` | Check options, artifact export dialog and progress | `crates/ui-egui/src/schema_form.rs`, `jobs.rs` | L2 | M · host-owned semantic controls |
 | `ui.overlay` | Read-only code gutter and evidence highlights | `crates/ui-egui/src/workbench.rs:651` | L2 | M · file revision and geometry |
 | `ui.decorations` | Scoped check and file markers | `crates/ui-egui/src/evidence_ui.rs:204` | L2 | M · host owns provenance and result status |
 | `job`, `hook.event` | Authorized check round and project invalidations | `run_checks_within`, `Engine::call_inner` | L2 | L · bounded jobs and filtered events |
 
-No L1 Processor or L3 Element; authored files and proof evidence remain native data.
-No geometry, media, simulation, motion, audio or spreadsheet pipelines here.
-No `geometry.snap`, `cite.source`, `io.codec`, `io.preview`, `tool.pointer`,
-`ui.lane` or `hook.timer`. App actions cover navigation and static pictures.
-No LUT, gradient, pattern, brush or shader package consumer.
-L3 adds named pane extensions, controlled inspector replacement and reviewed transfer.
+### Extension offers
+
+| Extension | Kind | Slot | Level |
+|---|---|---|---|
+| `workspace@1` | `text.checker`, `text.completion`, `doc.checker`, `command`, `job` | Selected project files and evidence | L2 |
+| `inference@1` | `text.checker`, `text.completion`, `job` | Explicit local text and evidence analysis | L2 |
+| `preview@1` | `command` | Pending edit in a host dialog or page | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | Reviewed local batch and headless replay | L2 |
+
+The source viewer is read-only. `inline@1` has no caret-editing slot, and `scripts@1` is deferred under D94
+and O4. There are no Processor, Element or canvas tool slots. Other unlisted kinds and extensions have no slot.
 
 ## 3. Document API
 
@@ -61,14 +74,17 @@ separate authorized evidence nodes. Limit filesystem traversal to picked roots a
 scoped files. Do not include prompts, account data, VCS credentials or hidden paths.
 Never follow a symlink or reference out of the grant.
 
-Typed operations replace an exact UTF-8 range, generate a bounded set of relative files,
-rename a chosen file with checked references, store provenance or annotate a selected
-evidence item. Since CA has no source editor, preview a read-only patch and integrate
-with an app-owned writer. Require an expected old digest or expected absence for each
-target. Recheck actual filesystem effects and preserve a history receipt.
-A staged file mutation needs a write-capable picker grant in addition to edit scope.
-Document `Tx` stages the batch. Host review and filesystem publication follow the
-file broker and journal, with exact per-target status if a sink fails partway.
+The common document transaction edits the project manifest, check recipes, provenance and scoped evidence.
+File changes are staged separately. A text replacement carries an exact UTF-8 range and expected old digest.
+A generated file carries a checked relative destination and expected absence. Require the exact picker authority
+for every target. File renames and deletes stay in native project tools.
+
+Stage every file on the destination volume, review the patch and commit any associated document transaction.
+Then recheck authority and publish the file set as one `Publication` (D26 and D76). Use `Publish::AllOrNone`
+for a coherent patch or generated project. Each file has a `Receipt`. On failure the broker restores reviewed
+overwrites. Any committed document changes remain in history, with the file outcome visible alongside them.
+Document Undo affects document state. A separate reviewed file restoration may use retained versions and
+requires fresh target checks and publication. Retry reconciles the original receipts first.
 
 At implementation, count initialized `ToolSpec` entries per modality and origin.
 Use Query, Edit and Job classes and Normal, Management, Core and Internal marks.
@@ -81,7 +97,7 @@ at the pin. Ordered high-value workflows follow.
 | 5–8 | Query project language; Show file; Open read-only artifact; Show source evidence | View versions without raw path authority |
 | 9–12 | Run check; Stop check; Read result; Compare check rounds | Bounded checks and typed outcomes |
 | 13–16 | View screenshot; Inspect accessibility tree; Import an evidence report; Export review | Scoped local evidence with manifest |
-| 17–20 | Preview text replacement; Prepare template files; Accept reviewed changes; Undo file batch | Exact patch with native approval, journal and conflict handling |
+| 17–20 | Preview text replacement; Prepare template files; Publish reviewed changes; Restore file versions | Exact patch with native approval, publication journal and conflict handling |
 
 Raw process, agent, model, browser-control, external MCP, approval and global
 settings operations stay outside guest dispatch. Host commands can produce
@@ -104,14 +120,14 @@ authorized evidence through their own existing policy.
    the exact candidate and admitted files. Imported evidence remains attributed import.
    A package's result is an evaluation observation; the host stamps whether the
    check ran and whether independently collected evidence supports the claim.
-5. When a selected file changes, retire pending outputs and flag dependent evidence stale.
-   Unrelated edits can retain a result only when the complete dependency set proves
-   unaffected. Fixture observations and native accessibility data stay separate from
-   generated commentary. Re-run on an explicit new snapshot.
-6. For project changes stage all files, review normalized diffs and apply one
-   journaled group. Check owner, collisions, destination, file identity and symlinks.
-   Roll back only changes that still match the group's contents. Undo preserves later
-   outside edits. Recover each journal before granting reads of touched project state.
+5. A local `Connector { schema, pull }` pages selected evidence records with their source revision and
+   honors cancellation between pages. A selected file change retires pending outputs and marks dependent evidence
+   stale. Unrelated edits can retain a result only when the complete dependency set proves it is unaffected.
+   Fixture observations and native accessibility data keep their own provenance. Re-run on an explicit new snapshot.
+6. Show a host-rendered patch from the reviewed plan. If a command uses a draft-bound page, it opens the page
+   as its last act. The host holds the draft until OK or Cancel. Commit and publish in the order in §3.
+   Recover the broker journal before allowing another publication to the affected targets. A conflict with an
+   out-of-band edit requires review. Preserve the identity of the file as well as its bytes.
 
 | Boundary | Format and handling |
 |---|---|
@@ -125,9 +141,8 @@ authorized evidence through their own existing policy.
 No check can transform external tool output into new authority.
 When two findings quote one report, both link to the same source observation. A
 second quotation cannot turn that report into an independent check. A package reads
-only previously captured local evidence, selected files and owned
-settings. A reviewed remote report fetch may use `network` post-core with a named
-endpoint. Remote agent actions and external MCP servers remain outside the package API.
+previously captured local evidence, selected files and owned settings. Remote report and hosted schema reads
+wait for D67. Remote agent actions and external MCP servers remain outside the package API.
 
 ## 5. UI integration
 
@@ -141,6 +156,9 @@ row. Guest output cannot rewrite the prompt, synthesize focus actions on trusted
 or cause capture. Qualify WARP filtering and a single compatible egui stack.
 
 ## 6. Persistence
+
+Opening and recovery show committed values and run no plugin code (D24). One `hook.event` entry binds to one
+event. The host delivers Opened at the first admitted demand of the session (D99).
 
 Keep plugin placements for configured check recipes in the project manifest and
 per-check evidence under the host store. Retain exact package/entry/digest, parameters,
@@ -156,7 +174,24 @@ handles, agent prompts, secrets or network credentials as metadata.
 
 ## 7. Required changes to the app
 
-S <200 lines, M <800, L <2,500, XL ≥2,500. Kit owns runtime, gate, check drivers,
+Keep the kit-facing crate within `adapter.lines` (2,500 handwritten non-test Rust lines).
+
+### Revision 2 host seams
+
+Jobs use the shared unit budget `job.unit`, record progress with `cx.checkpoint(&cursor)` and load
+`cx.cursor::<T>()` on explicit Resume. The host reacquires handles, validates native dependencies and can let the
+user keep a checkpointed partial result. Reopen never resumes a Job.
+
+| Level | Contract | Craft Anything owner from the source study |
+|---|---|---|
+| L0 | Offline `.craftlicence`, `asset.model` and user-installed `.craftmodel` | Desktop bootstrap and Plugins window |
+| L2 | Paged projections, native metadata edits, Job units and undo grouping | `crates/engine/src/{workspace,session,project}.rs`, the typed `Evidence` owner and workbench Jobs UI. Resume revalidates candidate and file generations |
+| L2 | Picked files by range, saved locations, scoped store | `crates/platform/src/fs.rs` and workspace identity. The kit stores approved location names and cached or indexed analysis under the project/profile scope. Plugins shows use and Clear |
+| L2 | File publication and receipts | Workbench output review and `platform/src/fs.rs` provide guarded staging and exact target checks to the kit. The evidence ledger displays document and file outcomes separately |
+| L2 | Draft-bound pages and host preview | `crates/ui-egui/src/{schema_form,workbench}.rs` and the read-only patch view. OK or Cancel resolves the draft once |
+| L2 | `inference@1` | Desktop bootstrap supplies the kit compute context with CPU fallback. The check runner projects only the explicitly selected input; existing agent services stay host-owned |
+
+Kit owns runtime, gate, check drivers,
 shared output policy and widgets. CA owns project selection, provenance and checks.
 
 ### Changes to make once in craft-libs
@@ -174,9 +209,9 @@ shared output policy and widgets. CA owns project selection, provenance and chec
 2. **L · Evidence and check dispatch.** `ai/src/rebuild/kinds/{mod,plugin_check}.rs`,
    `engine/src/{lib,session,project}.rs`, evidence crate. Test absent runtime, incomplete
    fixture, stale candidate and independently failed check all stay out of Passed.
-3. **XL · Scoped multi-file writer.** `platform/src/fs.rs`, workspace and adapter.
-   Test external mutation, cancellation, crash recovery, same-content different file and
-   undo/redo against the intended versions.
+3. **XL · Guarded publication.** `platform/src/fs.rs`, workspace and adapter. Route the approved set through
+   the kit publication journal. Prove restoration after a failed move, unchanged review identity, crash
+   recovery and independent document undo.
 4. **L · Project and evidence projection.** Workspace, file snapshots and artifact codecs.
    Test out-of-scope canaries, selected SARIF/coverage, malformed inputs and frozen review.
 5. **L · UI and pins.** Workbench, theme, evidence UI, jobs and manifests.
@@ -231,31 +266,24 @@ services have their own authority and compatibility boundaries.
 | CA094 GraphQL Code Generator | `data.connector`, `command`, `job` | Family | `files` for approved schema and output; `document.edit` for staged changes; `network` only for a separately reviewed hosted schema | L2 · Offline generated types and reviewed diffs. |
 | CA100 Apple Shortcuts | `asset.macro`, `command` | App command | None for inert recipe assets | Blocked · OS-wide automation and handoffs stay outside the package. |
 
-### Coverage of all 100 inventory rows
+### Checked product coverage
 
-L0 **0** · L1 **0** · L2 **63** · L3 **1** · Partial **31** · Blocked **5**.
+**0 buildable · 0 buildable with a stated loss · 0 blocked** among checked Craft Anything product rows.
+The [office and notes study](../needs/office-notes.md#3-teardowns) and
+[its check](../needs/checks/office-notes.md#4-verdicts-retested)
+assign the note teardowns to NoteCraft. Craft Anything appears in inventory comparisons and has no separate checked
+teardown. The local evidence and read-only source views above are design examples. Hosted lookups and model-server
+connections wait for D67. Browser control, devices and scripts remain outside the core.
 
-| Core outcome | Inventory IDs | Basis and limiting dependency |
-|---|---|---|
-| L2 | CA001–CA008, CA017–CA019, CA021–CA026, CA028–CA033, CA036–CA043, CA046–CA049, CA052–CA055, CA058–CA059, CA061–CA072, CA086–CA095 | Selected local files, native read-only evidence, bounded analyzers, data projections and staged workspace edits. |
-| L3 | CA060 | User-selected replacement inspector for typed graph evidence. |
-| Partial | CA009–CA016, CA020, CA027, CA034–CA035, CA044–CA045, CA050–CA051, CA056–CA057, CA073–CA085 | Local parser or imported evidence subset. Continuous editor/LSP, external programs or devices, live debugger/browser control and foreign runtime parity require capabilities outside this offer. |
-| Blocked | CA096–CA100 | Foreign editor engines, OS automation, macro execution and active Blender/Office-style object semantics are outside this workbench. |
+### Recommended inventory additions
 
-## 9. First five proof plugins
+| Add | Change or flag |
+|---|---|
+| The ten note teardown workflows, including Excalidraw; native Bases; Notion databases and views; Sync and Publish; theme tokens versus CSS | Use these as comparisons for selected-file and evidence workflows. Keep CA033–CA035 as diagram comparisons. |
 
-1. **Local README check.** Port the legacy behavior. Missing, crashed and truncated checks
-   cannot pass. Run the same fixture through desktop, headless and the normal rebuild round.
-2. **SARIF and coverage.** Load chosen reports, match admitted source revisions and
-   prove zero disclosure from unselected neighboring files.
-3. **Accessible fixture review.** Compare reading/focus order across captured states,
-   including a missing state and a manual issue that remains unresolved.
-4. **Local template generator.** Preview exact outputs, mutate a destination while
-   pending, then prove conflict, journal recovery and one group undo.
-5. **Evidence graph body.** Replace the inspector for a selected JSON artifact.
-   Revoke with the pane open and verify native provenance, layout and focus.
+<a id="10-risks-and-open-questions"></a>
 
-## 10. Risks and open questions
+## Risks and open questions
 
 | Risk | Settlement |
 |---|---|
@@ -265,8 +293,20 @@ L0 **0** · L1 **0** · L2 **63** · L3 **1** · Partial **31** · Blocked **5**
 | UI patch drift | Qualify WARP renderer, accessibility and no duplicate egui types before pinning. |
 | Evidence laundering | Import adversarial claims and missing observations. Verify the host shows true origin and cannot mint a pass. |
 
-## Spine change requests
+<a id="9-first-five-proof-plugins"></a>
 
-- Define whether common node transactions can include on-disk project files when the
-  file broker requires separate publication. CA stages behind both gates and records
-  exact outcomes for the filesystem batch.
+## 9. First work packages and closing proofs
+
+EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+
+1. **L0 · Retention and registry.** Reuse EffectCraft's local lifecycle and exact record codec. Close with
+   inert project reopen, no legacy package authority carried forward and desktop/headless offer parity.
+2. **L2 · README and evidence checks.** Reuse the shared guarded driver. Close with identical scoped outcomes
+   in desktop, headless and the normal rebuild round. Failures and missing or truncated evidence stay out of Passed.
+3. **L2 · SARIF and coverage.** Match selected report anchors to exact file revisions. Close with neighboring
+   file canaries absent and stale evidence labeled in the inspector and exported review.
+4. **L2 · Local template or patch.** Exercise a mixed manifest edit and file set. Close with no file publication
+   after a failed draft, restored old bytes after a failed move, per-file receipts, crash recovery and independent
+   document Undo.
+5. **L3 · Evidence graph body.** Close on native focus and provenance after disable or failure. Reopen a static
+   viewer bundle without executing the entry.

@@ -1,10 +1,14 @@
 # GridCraft
 
+Revision 2 · 12 December 2026 · D24, D56–D58, D63–D65, D68, D76, D78, D88–D89, D91, D94–D95, D99, D102 and D105.
+
 Design for Excel workflows. Nothing described in this chapter is built yet.
 All current app facts and source locations are **from study, not verified** in this workspace.
 The source paths below point into the GridCraft tree named in the studies.
-[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) · [permissions](../permissions.md) ·
-[UI](../ui.md) · [persistence](../persistence.md) · [Excel custom-function evidence](../research/prior-art.md#excel-custom-functions)
+[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
+[permissions](../permissions.md) ·
+[UI](../ui.md) · [persistence](../persistence.md) ·
+[Excel custom-function evidence](../research/prior-art.md#excel-custom-functions)
 
 ## 1. Snapshot
 
@@ -25,9 +29,14 @@ The core crates are `core`, `formula`, `functions`, `model`, `calc`, `xlsx`,
 | Add-ins and refresh | `crates/engine/src/cmd/extra.rs:322` lists zero add-ins. `cmd/pivot/layout.rs:234` refreshes pivots. Data connection and query editing need new domain work. |
 | Chart and output | `crates/model/src/features.rs:501` defines 29 chart kinds. Chart render, raster and sparkline paths feed the view and print; XLSX has separate chart serialization. |
 
-[Earlier study](../../redesign/apps/gridcraft.md) · [Office adapter study](../../redesign/pair/adapters-office.md#gridcraft)
+[Earlier study](../../redesign/apps/gridcraft.md) ·
+[Office adapter study](../../redesign/pair/adapters-office.md#gridcraft)
 
 ## 2. Kinds hosted and slots
+
+Generate `offers/gridcraft.desktop.json` from the desktop slots below, at version `1.0` for the listed contracts.
+`offers/gridcraft.web.json` records zero plugin entries in this pass. Web qualification covers calc and session
+workers, print and export.
 
 | Kind | Slot | Built-in seam from study, not verified | Adapter level | Grade and reason |
 |---|---|---|---|---|
@@ -46,13 +55,14 @@ The core crates are `core`, `formula`, `functions`, `model`, `calc`, `xlsx`,
 | `doc.checker` | Formulas › Audit and Watch | `crates/ui-egui/src/panes.rs`, `formulas.watchWindow` | L2 | L · authorized graph and formula projection |
 | `data.connector` | Data › Get Data and Refresh | `crates/engine/src/cmd/extra.rs`, `cmd/pivot/layout.rs:234` | L2 | XL · schema, refresh plans and atomic range update |
 | `asset.source` | Local workbook/template library | New and Open surfaces | L2 | M · file and catalog handles |
+| `asset.font` | Package fonts for workbook text and chart labels | UI text formatting and chart/print font resolution | L0 | M · session registration |
 | `io.importer` | Open and Data Import | `data.getData`, `data.fromTextCsv` | L2 | L · preview and bounded table input |
 | `io.exporter` | Save a report or range | native XLSX/CSV/PDF writers | L2 | L · distinguish formulas and values |
 | `command` | Ribbon, palette, context menu and Automate | `crates/engine/src/lib.rs:720`, `crates/ui-egui/src/ribbon.rs` | L2 | L · resolve ranges and impacts |
 | `ui.panel` | Analysis task pane, Watch and Format Chart | `crates/ui-egui/src/panes.rs` | L2 add, L3 extend/replace | L · typed pane and native restore |
 | `ui.inspector` | Selection and Format Chart properties | `crates/ui-egui/src/panes.rs` | L2 add, L3 extend | M · bounded data |
 | `ui.param` | Insert Function and chart settings | `crates/ui-egui/src/function_library.rs` | L2 | M · validate units and capture |
-| `ui.page` | Import, export and function settings | `crates/ui-egui/src/ribbon.rs` | L2 | M · host format workflow |
+| `ui.page` | Import/export dialog and function settings | `crates/ui-egui/src/ribbon.rs` | L2 | M · host format workflow |
 | `ui.status` | Selection statistics and recalc status | `crates/ui-egui/src/app.rs` | L2 | S · committed summaries |
 | `ui.overlay` | Precedent arrows and selected-cell marks | `crates/ui-egui/src/grid/show.rs` `paint_overlays` | L2 | L · frozen panes and scroll |
 | `ui.decorations` | Cell and sheet validation badges | `crates/ui-egui/src/grid/show.rs` `paint_panes` | L2 | M · native batch drawing without guest cell calls |
@@ -64,15 +74,18 @@ The core crates are `core`, `formula`, `functions`, `model`, `calc`, `xlsx`,
 | `element.widget` | Sheet-owned input/control surface | chart placement and cell object ownership | L3 | L · typed controls and no macros |
 | `element.object` | Static report or barcode object | chart insertion and drawing relationships | L3 | L · anchor plus editable data when representable |
 
-Skip image, color transform, painting, mesh, material, motion, expression and audio
-Processors. Worksheet evaluation has one callable kind. Native Office chart transforms
-stay app-owned. `geometry.snap` has no plug-in drafting slot. `cite.source` and
-`element.field` do not replace formula, named range or connector semantics.
-`io.codec` and `io.preview` stay native. `ui.lane` has no timeline.
-`hook.timer` is excluded from refresh and formula evaluation.
-`asset.lut`, `asset.gradient`, `asset.brush`, `asset.pattern`, `asset.shader`,
-`asset.model` and `asset.dictionary` have no standalone consumer in this offer.
-Packaged models for an offline analytical job can be bounded package resources.
+### Extension offers
+
+| Extension | Kind | Slot | Level |
+|---|---|---|---|
+| `async@1` | `table.function` | One pending result per generation | L1 |
+| `live@1` | `doc.checker` | Committed workbook audit | L2 |
+| `workspace@1` | `text.checker`, `text.completion`, `doc.checker`, `command`, `job` | Admitted sheets and picked workbook comparisons | L2 |
+| `preview@1` | `command` | Pending edit in a host dialog or page | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | Reviewed local batch and headless replay | L2 |
+
+Worksheet formulas have one callable Processor kind. `scripts@1` is deferred under D94 and O4.
+Live streams stay off under O1. Other unlisted kinds and extensions have no slot in this offer.
 
 ## 3. Document API
 
@@ -96,15 +109,17 @@ A graph read filters unauthorized dependents and precedents before traversal and
 | Pivot | Source reference, dimensions, aggregations and cache state |
 | Connector | Admitted source identity, destination, snapshot generation, schema and status |
 
-Typed edits set literal values and formulas separately, clear a typed property set,
-insert/delete rows and columns with reference remapping, fill with explicit direction,
-sort and filter an admitted table, add names, change formats, attach comments,
-set cell validation, move chart anchors and replace its bounded series.
-Validate current workbook, sheet structure, expected input, spill expansion, merged cells,
-protection and actual indirect changes. Text pasted as data stays literal.
-Use translated relative formulas only in a dedicated Fill operation.
-Turn trial solves and chart drags into private previews.
-One accepted body yields one snapshot undo step and one coherent recalc invalidation.
+Use the table family operations in [Document API §7.6](../document-api.md#76-table). `tx.rows_write` writes
+ordered typed literals or formulas, including to a sheet created earlier in the same draft. Clear names its
+property classes. Fill alone translates relative references. Insert and delete rows or columns with native
+reference remapping. `tx.move_rows` moves whole rows with styles, row heights, notes and validation. Reject
+duplicates, split merges and partial spills before applying the list.
+
+Create, rename and reorder sheets with native name and protection checks. Keep stable sheet keys and recheck
+resolved references. Create tables, sort or filter an admitted table, add names, patch formatting or validation,
+attach comments and move chart anchors or replace series. Validate spill extent, protection and indirect effects.
+Projection reads page values and authorized dependencies without keeping a handle per cell. A reviewed edit
+produces one snapshot undo step and one coherent recalc invalidation.
 
 Initialize and count the active registry on every target. Use Query, Edit and Job classes
 and Normal, Management, Core and Internal marks. Keep native view actions and
@@ -157,7 +172,7 @@ Send only normal evaluated arguments, with no live workbook handle and no implic
 formula source or address metadata. Lazy evaluation and conditional arguments remain
 the formula engine's work. Account for range traversal and marshaled bytes.
 
-One vector call over a range uses typed contiguous buffers and a work limit.
+One vector call over a range uses typed contiguous buffers and the applicable Processor row in limits.md.
 Batch same-entry independent cells only when their plans, configuration and volatility
 agree. Bound dimensions and total bytes before allocating. Results are one scalar
 or an array with a validated rectangle. No plugin claims ownership of output cells.
@@ -168,7 +183,9 @@ Use the current results for one coherent downstream evaluation.
 ### Recalculation and cache
 
 1. Normalize a formula at parse/bind. Build normal dependency edges from formula
-   references or explicitly modeled native dependencies. Reject undeclared extra reads.
+   references or explicitly modeled native dependencies. Reject undeclared extra reads. Opening restores formulas,
+   cached values and stale status inertly. The next scheduled or user-requested recalculation is the first
+   possible evaluation, and admits only already-enabled entries (D24). Manual mode waits for Recalculate.
 2. Resolve graph predecessors first. Preserve the existing topological and dynamic
    reference paths and native strongly connected component handling.
 3. Send READY input to the L1 Processor. The validated plan names input layouts
@@ -179,7 +196,7 @@ Use the current results for one coherent downstream evaluation.
 
 Enable pure synchronous calls first. The UI need not wait on an unbounded computation.
 Use a private calculation task when a batch is heavy. Only the calc owner publishes.
-Browser work runs in the qualified worker. The task receives a frozen calculation
+The task receives a frozen calculation
 snapshot with checked dependency state. Undo, new formula, sheet mutation or removal
 of a binding retires results. Kill or cancel over-budget calls and map to a clear
 native timeout error, preserving last trusted native values only as stale display.
@@ -205,19 +222,17 @@ When saving, preserve authored formulas and mark last committed results and spil
 stale. Delivery either uses a matching admitted fallback or waits through the normal
 job UI and then blocks if there is no valid result.
 
-A live data stream is a `data.connector` input owned by the host. Its revisions feed
-pure L1 functions as captured values. The core supports replay of a picked sequence
-and committed offline snapshots. The post-core broker permits each reviewed refresh.
-A native app stream would need separate approved broker subscription semantics.
-No Processor can own network sessions, subscriptions, timers or order placement.
-Batch streaming updates to the latest complete snapshot, never partial arrays.
-Make workbook version, selected upstream dataset and value digest part of replay.
-An unattended market feed remains outside the current permissions offer.
+The core supports replay of a picked sequence and committed offline snapshots. `async@1` completes once
+for its admitted generation. Live data streams, account-backed market refresh and local terminals wait for the
+broker phase (D67). Subscriptions stay off under O1. Pure Processors receive captured arguments only. Include
+workbook version, selected dataset and value digest in replay.
 
 ### Connectors, Solver and audit
 
-Offline `data.connector` reads picked CSV, TSV, JSON records or another supported
-file snapshot. A typed table carries source digests, stable header and type schema,
+Offline `data.connector` uses `Connector { schema, pull }`. A paged pull over picked CSV, TSV, JSON records or
+another supported file captures its revision and honors cancellation. A saved `Location` supports repeated
+folder pulls after the user starts the recipe or watch in the session. A changed file gives `FileError::Changed` . A
+typed table carries source digests, stable header and type schema,
 null, errors, locale and date system. Expose a bounded deterministic transform plan
 for filter, project, join and group. Keep step preview and explicit refresh in Data.
 Validate destination range, overlap, resize, formulas, protection and pivots.
@@ -226,14 +241,17 @@ Only after user approval publish the rows, connector revision and all dependent 
 A failure leaves old values and marks data-source status without mutating cells.
 Retain a committed row snapshot. Mark freshness distinctly.
 Write-back produces a staged changeset for review and picked export in core.
-A later broker write needs exact operation, account, data and one-use review;
-remote commit cannot join Workbook Undo.
+A later broker write uses a declared operation under the scoped grant and required release review. Keep its
+receipt independent of Workbook Undo.
 
-GC002/GC019 use the private trial operation behind `crates/engine/src/cmd/solver.rs`
-(`Evaluator`, `Trial::new`). Expose selected parameters, objectives and finite
-case limits. Sandbox iterations and output. Do not alter the live solver model until
-accept. Check actual selection, spill ownership, structure, protection and constraints
-against the same capture. Use one native edit to keep chosen input values.
+Solver and risk Jobs take a `table.fork` of their declared ranges. GridCraft pins workbook, structure and
+calculation generations and projects admitted inputs, formulas, styles, merges, spills and dependencies in
+pages. The entry runs trials on that private data with its own evaluator and seeds. The native solver in
+`crates/engine/src/cmd/solver.rs` provides an independent comparison for supported models. There is no guest
+call to run the workbook calculator on the fork. A checkpoint records the cursor and trial/seed position.
+Resume reacquires the fork and checks source generations before continuing. Cancel releases the snapshot.
+The accepted rectangle writes in one `tx.rows_write` block, after rechecking source and destination, expected
+values, spills and protection. The live workbook recalculates only after that block commits.
 
 Audit as `doc.checker`. Supply formula AST and dependency graph only when explicitly
 granted. Compare structure and referenced values across authorized ranges, trace
@@ -248,7 +266,10 @@ Capture typed x/y values, format information, titles and alternate descriptions.
 The entry supplies bounded display data with point coordinates, drawing semantics and
 optional editable series. The host computes text metrics, hit regions, layout and
 native fallback from the same validated result across zoom, screen, raster and print.
-Keep dataset digest, axes and type schema in the cache key. Use stable anchor IDs,
+Keep dataset digest, axes and type schema in the cache key. An L3 chart in a sibling app can bind the native
+range with a `DataLink::Sibling` under both document policies (D88). The host refreshes that link without
+plugin code. A picked file link can refresh under its own grant. A transferred value is a one-time snapshot. Use stable
+anchor IDs,
 including resize, moving across sheet and copying. Do not invoke a guest per grid cell.
 
 | Output or boundary | Policy |
@@ -289,6 +310,9 @@ Never use a cached stale cell in a required fresh report.
 
 ## 6. Persistence
 
+Opening and recovery show committed values and run no plugin code (D24). One `hook.event` entry binds to one
+event. The host delivers Opened at the first admitted demand of the session (D99).
+
 Store one exact entry pin per symbol definition or workbook placement as applicable.
 Formula cells reference the workbook binding plus arguments. Use XLSX standard cached
 cell results and spill representation where possible, plus a namespaced bounded Craft
@@ -313,7 +337,29 @@ Recovery copies hold exact records and no temporary connection leases.
 
 ## 7. Required changes to the app
 
-S <200 lines, M <800, L <2,500, XL ≥2,500. The kit owns shared drivers, processor budgets,
+Keep the kit-facing crate within `adapter.lines` (2,500 handwritten non-test Rust lines).
+
+### Revision 2 host seams
+
+Jobs use the shared unit budget `job.unit`, record progress with `cx.checkpoint(&cursor)` and load
+`cx.cursor::<T>()` on explicit Resume. The host reacquires handles, validates native dependencies and can let the
+user keep a checkpointed partial result. Reopen never resumes a Job.
+
+When a session entry declares `common::OwnData` in `type Access`, the placement owner checks the package and
+installation before allowing `tx.set_placement_data` or `tx.placement_blob`. Native save and undo retain sealed
+blob references through the common codec.
+
+| Level | Contract | GridCraft owner from the source study |
+|---|---|---|
+| L0 | Offline `.craftlicence` and session font registration | The Plugins window at the Add-ins entry in `crates/engine/src/cmd/extra.rs`; native text and chart/print font resolver |
+| L1 | Guarded formula evaluation and sinks | `crates/calc/src/{eval/call,recalc}.rs` and the native workbook, chart, print and clipboard paths |
+| L2 | Paged workbook reads, sheet and row edits, Job checkpoints and run history | `Arc<Workbook>`, `Session` snapshot history and the calc graph; Jobs use the Solver pane for progress and explicit Resume |
+| L2 | Range file reads, snapshots, saved locations, scoped stores and publication | Data commands, native picker, workbook/profile identity and broker-bound XLSX, CSV and PDF writers. The Plugins window shows store and location controls |
+| L2 | `cx.fonts()` matching, metrics and outlines | Native worksheet and chart/print text resolution, using the session's registered font resources |
+| L2 | Draft-bound pages and host-rendered previews | `crates/ui-egui/src/{panes,ribbon}.rs` holds dialog chrome. The command opens the page last. Grid and chart views render the draft without giving pixels to the entry |
+| L3 | Placement data, blobs and chart fallback | `crates/model/src/features.rs`, workbook identity and the XLSX Craft part. Stamp saved chart analysis with the captured range and revision. Invalidate changed sources, retain stable series and fallback |
+
+The kit owns shared drivers, processor budgets,
 snapshot pooling, staged UI and gate logic. GridCraft owns formula, range and chart semantics.
 
 ### Changes to make once in craft-libs
@@ -328,7 +374,7 @@ snapshot pooling, staged UI and gate logic. GridCraft owns formula, range and ch
 ### Changes in GridCraft
 
 1. **M · Add-in entry and runtime.** `crates/plugin-adapter`, app bootstrap, `cmd/extra.rs:322`,
-   framework and manifest. Generate offers. Test native and qualified web bindings.
+   framework and manifest. Generate the desktop offer. Prove desktop and headless binding.
 2. **XL · Function registry, graph and publication.** `functions/src/lib.rs`,
    `calc/src/{eval/call,recalc}.rs`, graph, Standing and native errors. Prove canonical
    name resolution, LAMBDA, cycle refusal and frozen-generation async result.
@@ -367,7 +413,7 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
 | GC001 Analysis ToolPak (Microsoft) | `table.function`, `command`, `job` | Family | `document.read` on chosen inputs and `document.edit` on output table; pure formula calls use no grant | L2 · Statistics, regression and histograms. |
-| GC002 Solver (Microsoft and Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` on model range and `document.edit` on approved decisions | L2 · Private trials and an atomic accepted solution. |
+| GC002 Solver (Microsoft and Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` on model range and `document.edit` on approved decisions | With loss · Private trials for formulas the guest evaluator implements. |
 | GC003 Power Query (Get and Transform) | `data.connector`, `ui.panel`, `job` | Family | `files` for picked exports; `document.edit` to update a table; `network` for approved cloud or DB HTTPS requests | Partial · Local query preview, joins and refresh in core. |
 | GC004 Power Pivot data model | `data.connector`, `ui.panel`, `job` | Family | `files` for source data and `document.edit` for materialization; `network` for approved OLAP lookup | Partial · Local transforms; full model needs app-owned relations and measure engine. |
 | GC005 Spreadsheet Inquire | `doc.checker`, `ui.panel`, `ui.overlay` | Family | `document.read` for formula text and graph subset; `document.propose` for repairs | L2 · Explain only admitted precedents. |
@@ -377,15 +423,15 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | GC011 Linked data types (Stocks, Geography) | `data.connector`, `element.widget` | Family | `files` for a picked table, `document.edit` for imported data, `network` for named lookup | Partial · Snapshot-based offline linked values. |
 | GC012 Euro Currency Tools | `table.function` | Family | None for formula arguments | L1 · Pure currency conversion using supplied fixed rates. |
 | GC016 Excel Labs (advanced formula environment) | `ui.panel`, `command` | App command | `document.read` for selected formula and `document.edit` for edit | L2 · Named LAMBDA and formula tooling. |
-| GC019 Lumivero @RISK | `table.function`, `job`, `ui.panel` | Family | `document.read` on distribution input and `document.edit` to materialize result | L2 · Seeded trials isolated from workbook. |
+| GC019 Lumivero @RISK | `table.function`, `job`, `ui.panel` | Family | `document.read` on distribution input and `document.edit` to materialize result | With loss · Seeded trials over the admitted fork. Formula coverage is limited to the guest evaluator. |
 | GC020 PrecisionTree (Lumivero) | `job`, `element.chart`, `ui.panel` | Family | `document.read` for selected scenarios and `document.edit` to insert | L3 · Editable decision tree chart fallback. |
 | GC022 Evolver and RISKOptimizer (DecisionTools Suite) | `job`, `command` | App command | `document.read` for bounded model and `document.edit` to commit | L2 · Compare independent trial results. |
 | GC026 Analytic Solver (Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` and `document.edit`; `files` for optional selected model artifact | L2 · Bounded optimization and result reports. |
 | GC027 OpenSolver | `job`, `command` | App command | `document.read` and `document.edit` | L2 · Local solver with reviewed constraints. |
-| GC031 XLSTAT (Lumivero) | `table.function`, `job`, `ui.panel` | Family | None for bound formula input; `document.read` and `document.edit` for analysis action | L2 · Statistical tests and report. |
+| GC031 XLSTAT (Lumivero) | `table.function`, `job`, `ui.panel` | Family | None for bound formula input; `document.read` and `document.edit` for analysis action | L2 · Local statistics and a report on a new sheet. |
 | GC034 NumXL | `table.function` | Family | None for typed numeric arguments | L1 · Local time-series function library. |
 | GC036 QI Macros | `job`, `element.chart` | Family | `document.read` and `document.edit` for chart output | L3 · Control charts with editable data. |
-| GC039 Bloomberg Excel Add-in (BDP, BDH, BDS) | `data.connector`, `table.function` | Family | `files` for picked terminal export; `network` for named feed read, or local-service for approved local terminal identity | Partial · Use committed rates offline. No unattended stream. |
+| GC039 Bloomberg Excel Add-in (BDP, BDH, BDS) | `data.connector`, `table.function` | Family | D67 for account-backed pulls, O1 for streams | Blocked · An imported, licensed snapshot is a different workflow. |
 | GC041 FactSet Office Add-in (FDS formulas) | `data.connector`, `table.function` | Family | `files` and `document.edit` on snapshot import; `network` for account-backed lookup | Partial · Pure computations use pinned data. |
 | GC046 Oracle Smart View for Office | `data.connector`, `job` | Family | `files` for exports, `document.edit` for sheet updates, `network` for named tenant lookup or separately reviewed write | Partial · Offline changeset export precedes live write-back. |
 | GC055 CData Connect Spreadsheets | `data.connector`, `ui.panel` | Family | `files` for snapshot; `network` for reviewed connector host operations | Partial · No driver or arbitrary query socket. |
@@ -401,37 +447,37 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | GC086 Synkronizer | `doc.checker`, `job`, `command` | Family | `document.read` and `document.propose`; `files` for selected comparison input; `document.edit` for approved sync | L2 · Compare workbooks with scoped grouped update. |
 | GC088 DataSnipper | `doc.checker`, `ui.panel` | Family | `files` for picked offline evidence and `document.read`/`document.propose` for matches | L2 · Document-to-table evidence and exact claims. |
 | GC089 Zebra BI for Excel | `element.chart`, `ui.panel` | Family | `document.read` for series and `document.edit` for placement | L3 · Visual variance and native PDF fallback. |
-| GC090 think-cell | `element.chart`, `command`, `ui.panel` | Family | `document.read` and `document.edit`, optionally `transfer` for reviewed slide handoff | L3 · Editable waterfall, labels and accessible export. |
+| GC090 think-cell | `element.chart`, `command`, `ui.panel` | Family | `document.read` and `document.edit`; host-owned sibling link | With loss · Native editable chart and linked Craft data. Foreign refresh is outside the offer. |
 | GC094 UpSlide | `element.chart`, `data.connector` | Family | `files` for data pick, `document.read` and `document.edit`; `transfer` in a supported target; `network` for hosted linked content | Partial · Static report assembly without live Office sync. |
-| GC098 Autosheet (formerly GPT for Work) | `data.connector`, `text.completion`, `ui.panel` | Family | `document.read` and `document.propose` for selected values; `network` for reviewed prompt/input or packaged model offline | Partial · No per-cell network calls. |
+| GC098 Autosheet (formerly GPT for Work) | `data.connector`, `text.completion`, `ui.panel` | Family | `document.read` and `document.propose` for selected values; `network` in the later phase | Blocked · The named hosted workflow waits for D67. |
 | GC100 ArcGIS for Microsoft 365 (Esri) | `data.connector`, `element.chart` | Family | `files` for offline geometry; `network` for approved map or enrichment lookup | Partial · Offline map chart lacks hosted maps and enrichment. |
 
-### Coverage of all 100 inventory rows
+### Checked product coverage
 
-L0 **0** · L1 **2** · L2 **43** · L3 **11** · Partial **33** · Blocked **11**.
+**1 buildable · 8 buildable with a stated loss · 1 blocked** across 10 checked Grid product rows.
+The checked baseline is 0 / 9 / 1. See the [study](../needs/office-notes.md#3-teardowns) and its
+[independent check](../needs/checks/office-notes.md#4-verdicts-retested).
 
-| Core outcome | Inventory IDs | Basis and limiting dependency |
+| Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| L1 | GC012, GC034 | Local deterministic scalar or vector functions. |
-| L2 | GC001–GC002, GC005–GC006, GC008–GC009, GC013–GC014, GC016–GC017, GC019, GC021–GC029, GC031–GC033, GC035, GC062, GC065, GC069–GC075, GC078–GC086, GC088 | Local statistics, approved trial solves, tool panes, typed macros, formula audit and offline data review. |
-| L3 | GC018, GC020, GC030, GC036, GC038, GC076, GC089–GC092, GC097 | Host-owned generated diagrams and charts or stable embedded report elements. |
-| Partial | GC003–GC004, GC010–GC011, GC015, GC039–GC060, GC087, GC093–GC094, GC098–GC100 | Local picked data, bounded reports or static visuals. Full workflow needs named remote data, modeled OLAP, map services, partner transfer or licensed content. |
-| Blocked | GC007, GC037, GC061, GC063–GC064, GC066–GC068, GC077, GC095–GC096 | Foreign code or runtime, remote orchestration, editor integration, workbook shell changes or proprietary execution/protection formats. |
+| G4 XLSTAT | Buildable, up from loss | D89 and [Document API §7.6](../document-api.md#76-table) let a Job create a worksheet and write its local statistics report in the same draft. Numeric and format proofs are still owed. |
+| G1 Kutools, G2 ASAP Utilities | With loss | D89 adds sheet and row operations. The broader toolbars still need desktop shell or window actions outside the typed offer. |
+| G3 Solver, G5 @RISK | With loss | D89 defines the private snapshot and writeback. Private trials still need a guest evaluator, with numeric parity and coverage limits on formulas and other packages' functions. |
+| G7 Power Query with SQL Server | With loss | D64 allows repeated local folder queries. SQL, source folding and remote write-back wait for D67 and a qualified service operation. |
+| G8 think-cell | With loss | D88 supplies native sibling-app links. Foreign app links and chart interchange still lose refresh or fidelity. |
+| G9 PerfectXL | With loss | D89 supplies workbook structure. A scoped audit still withholds unauthorized dependencies, including external ones. |
+| G10 PyXLL | With loss | Pure synchronous, declared volatile and one-shot async ports fit. Python, scripts and host side effects stay outside the core, and provider-fed functions wait for D67 and O1. |
+| G6 Bloomberg | Blocked | Account-backed current, historical and bulk pulls wait for D67. O1 keeps quote subscriptions off. A picked licensed snapshot is a separate input. |
 
-## 9. First five proof plugins
+### Recommended inventory additions
 
-1. **Vector statistics.** Install an L1 array function and independently check typed
-   values, blank/errors, shape, occupied spill, undo, cache, cycles and missing-package reopen.
-2. **Local query from selected CSV.** Preview a schema and replace an approved table.
-   Modify the destination after preview and prove zero writes on refusal.
-3. **Formula audit.** Annotate an admitted precedent chain in frozen RTL panes;
-   compare arrow geometry after scroll and show no withheld cells.
-4. **Constrained Solver.** Run deterministic private trials and commit selected decisions.
-   Change protection and fail the final item, then verify worksheet and history identity.
-5. **Waterfall chart.** Ship the same typed series through sheet, PDF and XLSX;
-   reopen without the entry and compare exposed fallback data and display.
+| Add | Change or flag |
+|---|---|
+| No new product row | Split GC003 into local folder and SQL/folding/privacy cases. Split GC064 into synchronous, async, volatile and provider-fed functions. Separate Bloomberg real-time, historical and bulk data. Mark GC018 as retired. |
 
-## 10. Risks and open questions
+<a id="10-risks-and-open-questions"></a>
+
+## Risks and open questions
 
 | Risk | Measurement or decision |
 |---|---|
@@ -443,9 +489,22 @@ L0 **0** · L1 **2** · L2 **43** · L3 **11** · Partial **33** · Blocked **11
 | Full chart and output coverage | Trace all sinks in actual app and repeat image, CSV, native save and PDF output with unavailable placements. |
 | Remote refresh | Decide whether reviewed single pulls suffice. Benchmark batching and exact outgoing value review before adding a service. |
 
-## Spine change requests
+<a id="9-first-five-proof-plugins"></a>
 
-- Clarify the transition from inert open to the first explicit recalculation. GridCraft
-  restores cached state on open and admits the installed function at the next qualifying action.
-- Define whether brokered streaming is a future permission protocol. The design uses
-  offline replay or reviewed pulls and keeps live market subscriptions unavailable.
+## 9. First work packages and closing proofs
+
+EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+
+1. **L0 · Records and lifecycle.** Reuse EffectCraft's install/off/enable, offer and retention harness.
+   Close with a workbook that retains an unknown record and cached formulas through inert reopen.
+2. **L1 · Vector statistics.** Reuse the guarded driver and headless parity path with the workbook value lane.
+   Close with matching results for mixed blanks and errors, conflict-free spill, rejection of occupied cells and
+   retired async replies ignored after a newer recalc.
+3. **L2 · Local query and workbook structure.** Wire the snapshot, staged preview and native undo. Close with a
+   CSV load into a newly created report sheet, a rename and reorder that preserve references, and a row move
+   that keeps formatting. Refuse a changed or protected destination with zero writes.
+4. **L2 · Solver and audit.** Run a private fork of an admitted model. Pause and explicitly resume with the
+   same seeds, reject a stale source and accept a completed block once. Compare against independent arithmetic
+   and prove withheld formula edges stay hidden.
+5. **L3 · Linked waterfall.** Send typed series to a sibling Craft host. Close with host-owned refresh, identical
+   saved data in screen, PDF and XLSX fallbacks, and no guest execution during reopen.
