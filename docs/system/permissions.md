@@ -131,6 +131,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `vector::SelectedParts`, `vector::ReadStroke`, `vector::SetStroke` | Read explicit selection and appearance under `document.read`. Write only the checked row under `document.edit`. Changing the pick set needs `common::SetSelection`. |
 | Table `fork` and its block reads | Job only, `document.read` on every range. |
 | `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |
+| NoteCraft daily pages, study cards, outline and ink | Require scoped reads, independent edit rights for creation, persistent identity, grading and replacement, and `media.read` for a recording seek. Closed sections, other learners and omitted attachments stay out of indexes, watches and counts. |
 | MailCraft `drafts::preview`, `drafts::create` | Require a sealed permitted pull and scoped template and contacts read. Creation also needs local draft edit including contacts and native review. Neither allows mailbox sync, transport headers, hidden recipients or Send. |
 | PdfCraft `ocr::align` | Require current document read and edit on the page, `media.read` on the same raster, copy permission and a permitted change class. A recognition result conveys no edit authority. |
 | Native page plans | Require authorized output for every occurrence. A print grant cannot release a clear file. Recheck restrictions and protection before delivery. No native PDF bytes in a plan reply. |

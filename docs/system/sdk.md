@@ -3646,6 +3646,24 @@ edit. The host requires current review before commit. No recipient override, raw
 headers, send or queue argument. Count the expanded content against `draft.bytes`.
 Reject an oversized set intact. Only a new reviewed selection can narrow the run.
 
+With `app-notecraft`, use the generated `craft::app::notecraft` modules below.
+Each function takes its context then a generated record, for example
+`study::grade(tx, study::Grade { card, expected, day, rating, algorithm, due, state })?`
+with `study::GradeOp`. Require scoped reads on the captured inputs. An Edit needs a
+matching document edit. A foreground Action requires fresh user input. Use the
+[notebook generation](apps/notecraft.md#page-identity-and-study-records) throughout.
+
+| Operation and context | Arguments and result |
+|---|---|
+| `daily::month(doc, Month)` | Section, calendar, month, zone and cursor to permitted date keys and presence, including the host's captured local day. No implicit content counts. |
+| `daily::open(cx, Open)` | Foreground Action on section, civil day, zone and expected index. Open an existing page. An explicit create choice with format and template also requires edit and native confirmation. Return the resulting page reference. |
+| `study::cards(doc, Cards)` | Page a selected deck by cursor. Return admitted card sides with occurrence, source stamp, local schedule generation, current day and previous bounded state. |
+| `study::grade(tx, Grade)` | Check the exact occurrence, learner, day and schedule generation. Stage one reviewed grade and next state under the existing placement data limits. |
+| `outline::refresh(tx, Refresh)` | Page, generated block or new insertion anchor, ordered heading references and expected revision to one native linked index. |
+| `ink::strokes(doc, Strokes)` | Selected group and cursor to completed stroke IDs and bounded page-point samples with pressure, optional relative ticks, time base and authorized recording anchors. Preserve the group stamp across pages. |
+| `ink::replace(tx, Replace)` | Expected group, ordered selected IDs and corrected text or an offered shape with resolved endpoints to one provisional replacement. Reject unsupported shape classes. |
+| `ink::seek(cx, Seek)` | Foreground Action on the selected timed stroke and recording stamp. Requires media authority. Return the resolved recording tick or `Unavailable`. |
+
 ### 7.6 Typed access
 
 `Entry::Access` is a tuple of operation types. An operation type is a zero-sized marker, one per operation in the

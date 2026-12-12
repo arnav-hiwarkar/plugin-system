@@ -3,7 +3,8 @@
 Revision 2 · 12 December 2026 · D24–D25, D56–D58, D63–D68, D76, D78, D87, D91, D94–D95, D99, D102 and D105.
 
 Design for OneNote workflows. Nothing described in this chapter is built yet.
-Baseline app facts and source references are **from study, not verified** here.
+[Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) verifies selected paths.
+Other observations below are from the study.
 [Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
 [permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md)
@@ -110,7 +111,8 @@ Use these 20 native workflows to locate exact IDs at the implementation pin.
 **Page and section changes.** Parse authorized page blocks as typed text/run, table
 or object data. Retain a private mapping from projected grapheme ranges to semantic
 paragraph anchors and original format positions. Do not send raw HTML to a text provider.
-Wire `Anchors::follow` and `save_body_checked` under one compatible commit.
+Treat `Anchors::follow` as a navigation hint. A body-only `save_body_checked` comparison
+cannot validate a plugin edit.
 Use current editor draft and writer status to choose the captured committed view.
 After edit or external watcher notification cancel stale checker work; launch only
 after composition settles. No whole-notebook proofing unless explicitly granted.
@@ -119,6 +121,42 @@ selected data with row keys and source revision, honoring cancellation between p
 Index admitted page and task fields in the library-scoped `cx.store(Scope::Library).index()`.
 Use the notebook watch to retire changed rows and resume a rebuild by explicit Job action.
 Task and query panels recheck the page anchor at accept. There is no host-evaluated inline notebook query slot.
+
+### Page identity and study records
+
+Use the [generated notebook calls](../sdk.md#75-app-commands) on a scoped, committed
+snapshot. For an untagged block return a temporary occurrence bound to that snapshot.
+Reading never writes an anchor. At the first approved edit mint persistent identities
+in the same transaction as the change. Preserve them through native moves. Allocate
+new identities on copy and remap internal links. An external rewrite that loses or
+duplicates the mapping needs manual repair. Never use nearest text, normalized words,
+a byte offset or an old paragraph index as the deciding identity. Validate exact text,
+format and boundaries against D145. Compare untouched source bytes including leading
+newlines, front matter, links and embedded assets after serialization. Refuse a lossy
+round trip before history changes.
+
+- **N5.** A panel shows the chosen civil month in an explicit zone. Choose a section,
+  date format and inert template in native review. Use the unique key (notebook,
+  section, calendar, civil date). Freeze the date at the click. Zone, display name and
+  template affect interpretation or creation, never identity. Bind an existing unkeyed
+  note only after confirmation. Reject ambiguous names and incomplete section access.
+  Under the writer guard open a single matching page or create one with the index entry.
+  Racing creators must resolve to the same page or return conflict. Navigation needs
+  no history. Undo creation only if that version remains current.
+- **N8.** Explicitly bind each selected Markdown card to a durable occurrence and side.
+  Page its admitted prompt, answer and schedule. Reveal locally before accepting a
+  rating. The command computes a new civil due date from the captured day, algorithm
+  version, prior state and rating. Write one native companion record keyed by notebook,
+  card, direction and local learner with an expected generation. Keep the schedule
+  out of general settings and shared widgets. Two identical prompts remain distinct.
+  Copy without borrowing a review history. An altered question needs review before
+  reusing progress. One confirmed grade advances once, undo restores the prior record
+  with a fresh generation, and a delayed duplicate cannot revive it. Ordinary Markdown
+  stays readable with the package absent. No vault-wide scheduling claim.
+- **NC100.** Resolve heading occurrences before rendering an index. Replace one
+  generated block by its own identity. Exclude it from the input list. A moved heading
+  keeps its link, two identical titles retain different links and a second unchanged
+  refresh makes no edit.
 
 **Ink.** The pen path holds all raw pointer samples. After `Pad::settle`, offer only
 completed selected strokes or a recognized raw-stroke batch to a user-enabled job.
@@ -132,13 +170,19 @@ Undo restores source strokes and their attachments. Ink replay requires explicit
 an old stroke with no capture time gets a clear unsupported state. Recording audio
 requires its own `media.read` where outside the bound input and a valid time mapping.
 Speech marks and links follow the original recording clock.
+The `ink` operations below never infer time from point order. Split and join allocate
+new stroke identities. The selection stamp includes grouping, stacking, transform,
+pressure and recording generation. Reject a stale connector endpoint or an unsettled
+pen group. A native seek does not deliver samples or start playback.
 
 **Sync and consistency.** The external-folder watcher is a source of invalidations.
 Keep native multi-file notebook transactions under D25. A separate file export follows D26 and D76.
 Take admitted file and metadata digests under store coordination, and recheck before
 publication. Stage multi-page bodies, metadata, assets, stroke and link IDs under
 one writer plan. Use a durable manifest and startup recovery before opening a notebook.
-Reverify expected old bytes at each publication and stop on a foreign change.
+Require a conditional write or effective exclusion of other writers through replacement.
+A last read before rename leaves a race. Without that guarantee offer a detached native copy
+at an approved new destination. Never attempt in-place multi-file adoption there.
 Recover only files whose current contents match a journal version.
 Do not overwrite a third version from a sync client. Report a native conflict.
 Use one committed step that the page and ink editors both understand. Reopen never
@@ -255,7 +299,8 @@ driver and UI renderer. The app owns tree, formats, page/ink history and writers
 
 ## 8. Reference plugins
 
-[100-case inventory](../../redesign/apps/notecraft.tsv). Local formats and finite operations
+[100-case inventory](../../redesign/apps/notecraft.tsv) · [Individual checks](../needs/checks/notecraft-workflows.md).
+Checkers need both scoped read and propose. Local formats and finite operations
 are the core target. Cloud clipping and invitations use the post-core permission policy.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
@@ -266,33 +311,33 @@ are the core target. Cloud clipping and invitations use the post-core permission
 | NC005 OneNote Batch Cloud | `job`, `data.connector` | App command | `files` for picked local export, `network` for account notebook operations | Partial · Local batch; no automatic remote mirror. |
 | NC006 OneNote Gem - Favorites | `ui.panel`, `command` | Common | `document.read` for chosen page identities | L2 · Local notebook favorites. |
 | NC008 Mind Map for OneNote | `element.object`, `ui.panel`, `command` | Common | `document.read` for selected outline and `document.edit` for canvas placements | L3 · Persist editable mind map with fallback. |
-| NC009 Pons for MindManager and OneNote | `data.connector`, `element.object` | Family | `files` for picked outline exports; `transfer` when a supported Craft peer offers a typed value | Partial · Local snapshot from foreign mind maps. |
+| NC009 Pons for MindManager and OneNote | `data.connector`, `element.object` | Family | Picked outline export, separate document edit for placement. No transfer slot | Partial · Local snapshot from foreign mind maps. |
 | NC012 Auto OneNote | `hook.event`, `command` | App command | `document.read`/`document.edit` for chosen page; `background` for unattended events if separately offered | Partial · Finite user jobs and admitted triggers; no unattended remote sync. |
 | NC014 Bridge for EndNote and OneNote | `cite.source`, `command` | Family | `files` for picked metadata; `document.edit` for insertion | L2 · Local bibliography note. |
-| NC016 Anchor to OneNote for PDF | `io.importer`, `command` | Family | `files` for picked PDF content or `transfer` across supported Craft apps | Partial · Local manual clipping; no ambient cross-app control. |
+| NC016 Anchor to OneNote for PDF | `io.importer`, `command` | Family | Bound importer bytes and scoped command edit. No transfer slot | Partial · Local manual clipping; no ambient cross-app control. |
 | NC018 Gem Table for OneNote | `data.connector`, `command` | Family | `document.read` and `document.edit` for table | L2 · Sort and transform embedded note table. |
 | NC021 OneCalendar | `ui.panel` | Common | `document.read` for allowed dates | L2 · Local calendar views. |
 | NC026 OneMore Table Formulas | `command`, `data.connector` | Family | `document.read`/`document.edit` on note table | Partial · Materialized results; no worksheet recalculation. |
 | NC028 OneMore Reminder Commands | `hook.event`, `ui.panel` | Common | `document.read` on allowed task metadata; `background` for approved unattended native scheduling when implemented | Partial · Local task preview, app scheduler required. |
 | NC030 OneMore Snippets | `asset.snippet`, `command` | Family | `document.edit` for inserting captured snippet | L2 · Native editable content. |
-| NC031 OneNote Web Clipper | `io.importer`, `command` | Family | `files` for picked HTML or clipboard on approved paste; `network` for approved page lookup if available | Partial · Offline clip with source provenance. |
+| NC031 OneNote Web Clipper | `io.importer`, `command` | Family | Bound importer bytes or `clipboard` for an approved paste. No page lookup | Partial · Offline clip with source provenance. |
 | NC032 OneNote Class Notebook | `asset.template`, `job`, `command` | App command | `files` for picked outputs and `document.edit` for local assembly; `network` for named roster lookup | Partial · Offline classroom templates, no bulk cloud dispatch. |
 | NC033 Rocketbook OneNote destination | `io.importer`, `job` | Family | `files` for picked scan; `network` for named cloud ingest if qualified | Partial · Offline scan and metadata. |
-| NC034 Obsidian Importer | `io.importer`, `job` | Family | `files` for picked source and `document.edit` for imported notebook | L2 · Remap links and preserve unresolved references. |
+| NC034 Obsidian Importer | `io.importer`, `job` | Family | Bound importer construction, separate grants for extra Job inputs and edits | L2 · Remap links and preserve unresolved references. |
 | NC035 Ink Replay (Microsoft OneNote) | `job`, `ui.panel` | Family | `document.read` for chosen timed strokes | L2 · Playback for newly recorded timing. |
 | NC036 Transcription and Ink (Microsoft OneNote) | `command` | Family | `document.read` for selected anchors and `media.read` for the approved recording | Partial · Seek by recorded ink timestamps. Missing alignment disables seek. No transcription required. |
 | NC037 Math Assistant (Microsoft OneNote) | `job`, `element.field`, `ui.panel`, `command` | Family | `document.read` for selected strokes and `document.edit` for insertion | Partial · Correct a math candidate before field creation. Raster OCR cannot establish equation recognition. |
-| NC038 MyScript Notes handwriting conversion | `job`, `command`, `ui.overlay` | Family | `document.read` for completed selected strokes, `document.propose` for recognition and `document.edit` only for explicit edit; local model | Partial · Requires a qualified stroke model. Offline handwriting candidates. |
-| NC039 MyScript Notes shape conversion | `job`, `command`, `ui.overlay` | Family | `document.read` for completed selected strokes, `document.propose` for ghost; `document.edit` only for explicit edit; local model | Partial · Requires a qualified stroke model. One accepted native shape with undo. |
+| NC038 MyScript Notes handwriting conversion | `job`, `command`, `ui.overlay` | Family | `document.read` on completed strokes and `document.edit` for reviewed replacement | Partial · Requires a qualified stroke model. Offline handwriting candidates. |
+| NC039 MyScript Notes shape conversion | `job`, `command`, `ui.overlay` | Family | `document.read` on completed strokes and `document.edit` for reviewed replacement | Partial · Requires a qualified stroke model. One accepted native shape with undo. |
 | NC044 Make Blank Annual Journal | `asset.template`, `element.object`, `command` | Family | `document.edit` for generated notebook fragment | L3 · Durable page bundle and fallback. |
-| NC054 Import CSV | `io.importer`, `command` | Family | `files` for picked CSV and `document.edit` for inserted table | L2 · Local typed table. |
+| NC054 Import CSV | `io.importer`, `command` | Family | Bound importer construction, `document.edit` for separate command insertion | L2 · Local typed table. |
 | NC056 Search & Replace | `text.checker`, `command` | Family | `document.read`/`document.propose` for findings and `document.edit` for explicit batch | L2 · Exact ranges and protected sections. |
 | NC067 Add Footnote | `element.field`, `command` | Family | `document.edit` for note anchor and field | L3 · Break and link references preserved. |
 | NC069 Recent Edits with Author Info | `doc.checker`, `ui.panel` | Common | `document.read` for explicitly opted-in local history | Partial · No assumed remote identity or hidden history. |
 | NC072 Collect Clipped URLs | `doc.checker`, `job` | Common | `document.read` for selected clips; `files` for report | L2 · URL display as inert values. |
 | NC079 Show Ink Anchors | `ui.overlay`, `ui.panel` | Family | `document.read` for selected ink coordinates and link fields | L2 · Clip overlay to visible page. |
 | NC083 Extract segment | `command`, `job` | Family | `document.read`/`document.edit` for extracted region and destination | L2 · Preserve native linking. |
-| NC085 Perfect Printouts | `io.importer`, `command`, `job` | Family | `files` for chosen input and `document.edit` for edit | L2 · Native printouts with static images and retained labels. |
+| NC085 Perfect Printouts | `io.importer`, `command`, `job` | Family | Bound importer bytes, scoped read and edit for later layout | L2 · Native printouts with static images and retained labels. |
 | NC088 Sort Pages | `command` | App command | `document.read`/`document.edit` in admitted notebook branch | L2 · Stable sorted subtree without lost descendants. |
 | NC091 Function | `command`, `data.connector` | Family | `document.read`/`document.edit` on picked cells | Partial · One-shot formula result; no live calc. |
 | NC094 Tag Summary for Specific Tag | `doc.checker`, `command` | Common | `document.read` for selected tag scope and `document.edit` if creating summary | L2 · No withheld counts. |
@@ -307,7 +352,8 @@ The checked baseline has the same counts. See the [study](../needs/office-notes.
 
 | Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| N5 Calendar, N8 Spaced Repetition | Buildable | Native daily-note creation and selected-deck review fit the page store, scoped commands and private package settings. |
+| N5 Calendar | Buildable | D150 binds local navigation and guarded creation to one civil day in the chosen section. |
+| N8 Spaced Repetition | Buildable | D150 gives a selected card a reviewed, durable schedule and a checked source occurrence. Private settings alone could not supply this. |
 | N1 Dataview, N3 Tasks | With loss | D57 and D65 support watched notebook indexes and stable row summaries in panes. Live inline query results have no contract. DataviewJS stays out under D94. |
 | N2 Templater | With loss | Typed templates and reviewed native command steps fit. User JavaScript, shell commands and general branching template programs stay outside the core. |
 | N4 Kanban, N6 Excalidraw | With loss | A board in a side pane and a bounded diagram with an element fallback fit. D95 leaves the per-page editor/workspace slot unoffered. Shared drawing sessions depend on the app's sharing service. |
