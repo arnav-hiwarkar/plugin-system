@@ -155,7 +155,7 @@ One trait, three implementations, the same wire messages on all three.
 
 | Runtime | Where | Notes |
 |---|---|---|
-| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks; a stuck call is stopped by protecting its memory) for pixel tiles and offline audio, and **guarded** (epoch interruption) for everything else. |
+| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks) for pixel tiles and offline audio on worker threads the kit owns, and **guarded** (epoch interruption) for everything else, including every thread the kit does not own. A stuck fast call is stopped by protecting its memory. A loop that touches no memory cannot be stopped that way: its worker is parked at idle priority and replaced, the plugin is turned off, and a second such loop moves the package to the guarded engine for good. |
 | Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. wasmi is kept only for pinned replay checks. |
 | Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one entry's authority at a time and is retired and reaped before it serves another. There is no in-process native tier. |
 
@@ -182,8 +182,9 @@ interpreter shipped as an ordinary plugin), build on the same ABI without the ki
 A buffer is a block of pixels, samples, text, geometry or bytes with a typed layout. The host places a call's input
 buffers in the instance's memory before the call and reads output buffers from it after, with no intermediate copy
 and no encoding. Layouts are fixed and versioned (`rgba32f premultiplied linear`, `f32 planar audio`, `utf8 text with
-run table`, `path segments`). The guest sees safe slices. Shader and host-kernel paths never bring pixels to the CPU
-at all.
+run table`, `path segments`). The guest sees safe slices. An edge whose two ends are on the GPU never brings pixels to
+the CPU. A plan that mixes CPU and GPU passes, or ends in a CPU sink, pays one explicit, budgeted transfer per
+crossing.
 
 ### Two execution contexts
 
@@ -219,7 +220,7 @@ An author picks per pass. One effect can mix all four.
 | Path | The plugin supplies | The host runs | Cost against built-in code |
 |---|---|---|---|
 | **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
-| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms. Draws of geometry are the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback |
+| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms. Draws of geometry are the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback between GPU passes |
 | **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Measured 0.96 to 1.14 times native with SIMD operations; ceiling 1.3 |
 | **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
 

@@ -42,6 +42,8 @@ says "aligned", the named chapter may still show the older form.
 | D34 | Shader profile. | Core: full-screen fragment and compute, no vertex stage, no depth. `draw@1` extension: draws of host-owned vertex, index and instance buffers with depth. This refines D13. | Every host can serve the core; EffectCraft offers `draw@1`. | kinds.md request 7, effectcraft.md | compute.md, kinds.md |
 | D35 | Slots. | Add `workspace`, `clip-editor`, `instrument-window`. | Full-window editors, Melodyne-class clip editing, instrument UIs. | kinds.md request 6 | spine aligned; ui.md |
 | D36 | Dialogs. | A dialog is a `ui.page` in the `dialog` slot. `ui.page` is any view in a host-owned frame; `ui.panel` is a docked view. No `ui.dialog` kind. | One kind for host-framed views. | kinds.md request 2 | ui.md (drop `ui.dialog@1`), photocraft.md |
+| D37 | Limits of the fast engine. | Fast runs only on kit-owned worker threads (pixel tiles, offline audio). A stuck call is stopped by protecting its memory. A loop that touches no memory is parked at idle priority and its worker replaced; the plugin is turned off; a second such loop moves the package to the guarded engine permanently. Any thread the kit does not own is guarded. | Memory protection cannot stop a register-only loop; the failure must be bounded. | compute.md request 1 | engine.md, compute.md |
+| D38 | Readback. | No readback between GPU passes. A plan that mixes CPU and GPU, or ends in a CPU sink, pays one explicit, budgeted transfer per crossing. | The earlier "never" was too strong. | compute.md request 2 | spine aligned |
 
 ## Left for the owner
 
