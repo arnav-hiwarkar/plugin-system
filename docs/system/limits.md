@@ -243,6 +243,10 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `outputs.count` | 16 named outputs per plan |
 | `nest.depth` | 4 levels of nested entries |
 | `mesh.uv` | 8 UV sets per mesh |
+| `mesh.vertices` | 16,000,000 vertices per mesh |
+| `snap.items` | 4,096 snap candidates per query |
+| `decorations.item` | 4 decorations per item |
+| `timer.min` | 1 s shortest period of a `hook.timer` |
 | `compute.agreement` | CPU and GPU results agree within a maximum normalised error of 0.001 and an RMS of 0.0001 |
 | `shader.module` | 256 KiB per member, 64 functions, call depth 32, 32,768 IR expressions, 64 KiB private storage per invocation |
 | `shader.bindings` | 8 sampled textures including tables, 8 samplers, 4 write targets, 16 KiB of uniforms, 4 author storage buffers |
