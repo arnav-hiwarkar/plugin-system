@@ -125,6 +125,8 @@ binding or action. A call that combines rows must pass each applicable check.
 | `keys_set`, `keys_shift`, `keys_scale`, `keys_remove`, `set_expression`, `clear_expression`, `enable_expression`, `apply_fragment`, `relink` | `document.edit` on each resolved target. Check every binding and remap. `relink` also needs `files` for the picked input. |
 | Text `selection`, `windows`, `runs`, `comments`, `changes`, `fields`, `anchor`, `resolve` | `document.read` on the range, including any requested context and computed labels. |
 | `link_range` | `document.edit`. The link conveys no access. File refresh needs a live `files` grant (§6). The host alone refreshes sibling links. |
+| `text::ReadLinks`, `text::RefreshLinks` | Scope link inspection and comparison to `document.read`, including retained bases. Require a separately admitted file source and allowed fields for `pick_source`. Recheck file authority, `document.edit`, derived layout and host confirmation before adoption. |
+| `table::ReadRows`, `table::MoveRows` | Scope document-table reads and edits to the admitted table, row structure, cell stories and affected formatting. A row key cannot open an ungranted story. |
 | `vector::SelectedParts`, `vector::ReadStroke`, `vector::SetStroke` | Read explicit selection and appearance under `document.read`. Write only the checked row under `document.edit`. Changing the pick set needs `common::SetSelection`. |
 | Table `fork` and its block reads | Job only, `document.read` on every range. |
 | `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |

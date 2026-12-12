@@ -3633,11 +3633,35 @@ appear in the text projection and occupy no editable bytes. `tx.link_range` make
 stays editable and linked to its `DataLink` (D88). A file link refreshes on the user's Refresh, or unattended only
 through a saved location (section 7.8). A sibling link is refreshed by the host with no plugin code.
 
+For [keyed refresh](document-api.md#keyed-range-refresh) use `doc.text()?.links(range)?` with
+`text::ReadLinks` to page the permitted occurrences, current value, base and status. A completed
+host-admitted file pull supplies a sealed `SourceSnapshot` via the command's source picker
+`cx.pick_source()?`. Its `field(row_key, column_key)?` returns a checked `DataLink::File` for
+`tx.link_range`. A snapshot conveys no access to the original bytes or other columns.
+`doc.text()?.refresh(&links, &snapshot)?` takes the selected `LinkId` list and returns a
+revision-bound `RefreshPlan` with paged differences. Stage `tx.refresh_links(plan)?` with
+`text::RefreshLinks` as one list edit. The host resolves divergent choices and confirms the
+final recomposed draft. A guest cannot supply the approvals. No receipt means no assumption
+that an edit landed. Sibling updates remain host-only.
+
+Use the generated `craft::app::designcraft::data` bindings for a
+[merged edition](apps/designcraft.md#processors-providers-and-elements).
+`data::preview(doc, data::Preview { template, snapshot, key, mapping, overflow })?`
+requires `data::PreviewOp` and returns a detached proof. For an ordered list use
+`data::merge(cx, data::Merge { template, snapshot, keys, mapping, overflow })?`
+with `data::MergeOp`. Its `JobTicket` reports a new document only after final adoption.
+Neither operation can start a connector or resolve an image path. The picker exposes completed
+authorized pulls only. A missing input needs a separate acquisition and fresh review.
+
 **Table** (`doc.table()?`, `tx.table()?`). `rows_write` and `move_rows` are list edits. Sheets are created,
 renamed and reordered with `create_sheet(book, name, place)`, `rename_sheet(sheet, name)` and
 `reorder_sheet(sheet, place)`. `table.fork(&ranges)` is a Job-only snapshot of declared ranges for bulk compute;
 the Job pages blocks from it, computes privately and writes the result back with one `rows_write` as one block
 (D89). A stale source or a protected cell rejects the whole write with `Conflict` or `Locked`.
+
+For `document-rows@1`, read `doc.table()?.rows(table_id)?` with `table::ReadRows` and use
+`tx.move_rows(&rows, before)?` with `table::MoveRows` under the [document table rules](document-api.md#76-table).
+The destination key remains stationary. Sheet creation, `rows_write` and `fork` need sheet offers.
 
 **Page** (`doc.page()?`) (D90).
 

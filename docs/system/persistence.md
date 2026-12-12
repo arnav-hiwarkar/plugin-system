@@ -1156,6 +1156,15 @@ the link and saved text without carrying grant, handle or credentials. When the 
 show the saved text and offer Relink. A sibling-app link refreshes through the host. A consume-once transfer
 supplies only a snapshot.
 
+For [keyed occurrences](document-api.md#keyed-range-refresh) keep the binding ID, directed
+story anchors, typed keys, expected schema, accepted source version and value, local style
+evidence and last known resolution status through save, undo and recovery. Treat retained
+values as document content under the same read policy. A duplicate gets a fresh occurrence.
+A cross-document copy may preserve a dormant descriptor under explicit native copy policy.
+Never resolve it against a coincident location name without destination approval. A plain
+transfer carries the admitted value only. Neither carries approval, active refresh work,
+a staged decision or a source handle. Unsupported readers cannot rewrite live links.
+
 Network, local-service and device broker calls are refused in the core. A saved link supplies no broker authority.
 
 ## 11. Copy, drag and transfer

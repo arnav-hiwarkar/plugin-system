@@ -786,6 +786,11 @@ An L2 app that skips L1 still uses the kit's headless runner and any render or p
 | D93, layout and ink | L1, `Medium` and `ParamBridge`. L3, element display lists | Negotiates declared layouts, converts and reports an unsupported layout with an available conversion action | Describe native layouts, space and alpha truthfully. Preserve named inks in element paint |
 | D95, D105, offers | L0 and every later level, `AppHost::offer` and conformance | Generates canonical files and host columns and checks each offered capability against the real adapter | Use the typed builder. Give local `asset.source` to every app asset browser at L2 and exercise native slots, routes and sinks in conformance |
 
+For D138 the kit seals the complete connector snapshot after checking keys across pages.
+`DocumentPort` preserves range and row identities, compares base and local evidence, stages
+reflow and exposes the final diff to the trusted review. An adapter unable to compose a private
+candidate omits the operation. The host's output checker owns native imposition bytes.
+
 The file broker keeps folder grants per package and app profile. A recipe or watch starts only when the user starts
 it in the current session. A mirror may replace or delete only a file the ledger records for that package.
 The kit owns `file.read` (4 MiB per read, no file size cap), `file.snapshot` (512 MiB per explicit copy),

@@ -139,7 +139,10 @@ Typed transactions must cover replace styled range, set attributes, create frame
 inline/floating object, create and apply styles, set reading order/alt text, insert anchor/reference,
 set or refresh a merge binding and relink from a granted handle. Expose computed list labels and folios with
 their layout revision. Use `query.project::<T>()` for scans and `query.page()` for leased edit handles.
-The L2 `table` offer covers document tables, `tx.rows_write`, `tx.move_rows` and `table.fork` in a Job.
+The L2 `table` offer uses [document-rows@1](../document-api.md#76-table) for keyed reads
+and `tx.move_rows`. Do not offer sheet writes, workbook edits or `table.fork` here.
+`table.function` evaluates admitted row inputs separately. Offer [keyed text refresh](../document-api.md#keyed-range-refresh)
+only after the host can keep occurrence identity across editing, save and recovery.
 Use one write destination per transaction, including book workflows. Validate entire scope at commit, including
 locked layers, note/cell boundaries, anchors, derived changes and changed paragraphs. Stage reflow, captions,
 autosize and guide selection in the draft. Publish document, selection, history and events only after the
@@ -173,8 +176,8 @@ page or story destinations pinned to the composed revision.
 | `links.list` | Query status, uses and handles | `links.rs:36` |
 | `links.relink` | Edit with brokered source handle | `links.rs:44` |
 | `data.source.select` | I/O staging plus typed source edit | `datamerge.rs:38` |
-| `data.preview` | Query isolated merge preview | `datamerge.rs:76` |
-| `data.merge` | Edit or staged job by destination | `datamerge.rs:79` |
+| `data.preview` | Query on a detached snapshot only, never the live handler | `datamerge.rs:76` |
+| `data.merge` | Staged Job targeting a new document only | `datamerge.rs:79` |
 | `preflight.run` | Query built-in and plugin findings for snapshot | `preflight.rs:32` |
 | `anchor.create` | Edit anchored text identity | `xref.rs:21` |
 | `xref.insert` | Edit field targeting resolved anchor | `xref.rs:12` |
@@ -224,17 +227,28 @@ Applying a fix is an explicit user act and the app resolves it on the current do
 
 `data.connector` supplies `Connector { schema, pull }`. Pull pages carry the source revision and stable row
 keys. Normalize typed data and check each image handle before Data Merge sees it. Use `tx.link_range` to bind
-an editable `TextRange` to a `DataLink` with a record key and field. `Placeholder` and the range remapping in
-`crates/doc/src/edit.rs:896` carry the binding through typing, deletion and moves. A copied range gets its own
-identity. Copy and reopen keep the last value and link descriptor. Refresh is explicit or runs within a
-user-started recipe over a saved `Location`. The host refreshes sibling links. Detect schema drift, duplicate
-keys and local edits, then show value and style changes and composed pages before acceptance. Loss of access
-leaves a visible stale value. A user can export edited rows to a separately chosen staged file.
+an editable `TextRange` to a `DataLink` with a record key and field. Keep persistent occurrence
+identity separate from Data Merge's literal `Placeholder`. Adapt the range remap at
+`crates/doc/src/edit.rs:879–926`. Skip marker search for linked ranges. Do not retarget a deleted
+or split binding. Apply the [three-way comparison](../document-api.md#keyed-range-refresh) to
+each occurrence. Only an approved file refresh or a user-started recipe with a saved location can
+supply the new snapshot. The host alone refreshes sibling links. Show changed values, styles and
+composed pages before acceptance. A separate file export can return reviewed rows.
 
-Large merges compose in staged documents. Each Job unit checks its inputs, reports progress and checkpoints
-with `cx.checkpoint(&cursor)`. Resume needs a user action and uses `cx.cursor::<T>()` with fresh handles.
-Document edits join one undo group per run. On cancellation the host can offer `JobEnd::Partial(result)` from
-the last checkpoint. File delivery has a separate publication and receipts.
+Generate `app.designcraft.data.preview@1` and `app.designcraft.data.merge@1` under
+[SDK §7.5](../sdk.md#75-app-commands). Both require a pinned template, sealed source generation,
+ordered unique row keys, typed field to story or image-slot map, style keys and allowed overflow
+policy. A Query takes one key and returns a detached proof with page count, paged overset ranges,
+missing assets and a host-only preview. Refuse unknown keys. A Job rechecks the reviewed inputs
+and builds a private new document in key order. Never substitute the ordinal-based live preview
+or silently choose a nearby row.
+
+Run alpha wrap, thread composition and final native reflow outside the live interaction. Recheck
+page removals and pinned fonts. A checkpoint keeps only private staged work, input digests and
+next key. Resume by user action with fresh handles and matching evidence. On a duplicate, failed
+last page, unapproved overset or cancellation, publish nothing and keep the previous edition intact.
+A partial Job report can describe completed work without opening the unfinished edition. Adopt all
+pages in one new-document operation. File output has its own publication and receipts.
 
 At L2 `cx.fonts()` leases native font handles with matching, metrics and outlines. The equation plugin lays
 out math from admitted font data and prepares glyph runs or paths before its pure render. DesignCraft has no
@@ -278,7 +292,8 @@ model. Convert for the requested proof or output intent, or refuse with an avail
 Elements use one display list with `Target::{Screen, Print, Plot}`. Print paint keeps named inks, tint and
 overprint through native separations. The app uses screen and print targets for its own sinks.
 
-An `io.exporter` can read its own staged output by range for checks (D103). A filter on `chain@1` takes the
+An `io.exporter` can read its own staged bytes by range for checks (D103). Returning an imposition
+plan does not expose the native writer's PDF. Validate that result in the host. A filter on `chain@1` takes the
 preceding exporter's staged output and declares its format and metadata policy. A `hook.check` supplies the
 delivery decision from its own admitted facts. Default `Publish::AllOrNone` stages on the destination volume.
 A file or new folder moves into place atomically. An existing folder's failed set rolls back placed files and
@@ -350,7 +365,9 @@ refuse edit/save or render the safe rendition. Preserve unknown byte records and
 snippets and safe copy. Remap local IDs and anchors deliberately on paste. A failed migration leaves old bytes
 and fallback intact. Clear live findings and proposals on reopen. The Opened event waits for the first admitted
 demand. A paused Job requires explicit Resume. Grants and fonts are session or profile state. Persist only
-the saved location name and last committed data with a link. See [persistence](../persistence.md).
+the saved location name and [native link data](../persistence.md#saved-data-links) with a link.
+Persist table row keys, story references and section identities through v6 compaction. Import v5
+rows with fresh keys before exposing them. An imported duplicate needs a complete remap.
 
 Book/chapter output binds each chapter to its own document revision. The local code audit verified no
 collaboration protocol for plugin state here. Keep placements document-local. For review imports use stable
@@ -363,7 +380,7 @@ lines). The kit owns host-call enforcement, UI views, package management, Job sc
 
 | Shared obligation | Level | DesignCraft owner |
 |---|---|---|
-| Paged projections, list edits and links | L2; L3 saved elements | `crates/doc/src/{story,datamerge,edit}.rs` provides native range identity. `crates/compose::ComposedStory` maps folios and occurrence geometry. `crates/engine::Session` and `cmd/{text,datamerge,interactive}.rs` validate lists, refresh and internal destinations. |
+| Paged projections, list edits and links | L2; L3 saved elements | Add native range and row keys to `crates/doc/src/{story,datamerge,table,edit}.rs`. `crates/compose::ComposedStory` maps folios and occurrence geometry. `crates/engine::Session` and `cmd/{text,datamerge,interactive}.rs` validate lists, refresh and internal destinations. |
 | Job units and resume | L2 | `crates/engine::Session` and `HistoryEntry` join Job units by run. `cmd/{book,export_batch}.rs` use pinned chapters and receipts. `crates/ui-egui/src/export_batch_dialog.rs` carries progress and Resume. |
 | Placement data, blobs and source stamps | L1 reads, L2 writes | `crates/doc::Document`, `item/effects.rs` and `crates/format` retain attachments and fallback assets. The renderer supplies the source rendition fingerprint. Same-package writes use `common::OwnData` and `tx.set_placement_data` or `tx.placement_blob`. Evaluate `cx.data_state()` before using `plan.blob`; invalidate on relink and preserve referenced content through copies. |
 | File reads, saved locations, scoped store and offline licence | L0 licence; L2 files and store | `crates/engine/src/{file_access,lib}.rs` supplies picker handles and stable profile/document scope. `crates/ui-egui/src/dialogs.rs` mounts licence, Locations and Clear in Plugins. The broker uses `FileRef::read(range)` and paged `FolderRef::list(page)`; `FileError::Changed` rejects a changed file. Recipes name locations and reconcile only their own ledger. The kit keeps scoped cache and index data and applies sensitive-data rules (D97). |
@@ -435,19 +452,23 @@ workflow samples. These verdicts judge the proposed desktop offer.
 
 **0 buildable · 11 buildable with a stated loss · 1 blocked.**
 
+[Pass 10](../needs/checks/design-contract.md#designcraft-products) keeps these twelve verdicts.
+The [100 inventory checks](../needs/checks/designcraft-workflows.md) include additional tasks
+and source-specific limits.
+
 | Checked product | Revision 2 verdict | Shared contract and remaining loss |
 |---|---|---|
-| D1 EasyCatalog | With loss | D57, D64 and D88 support paged pull and editable keyed ranges, with reviewed refresh. A separate file export can return edited rows. ODBC, database write-back and live PIM stay closed under D67. |
+| D1 EasyCatalog | With loss | D57, D64 and D138 support paged pull and editable keyed ranges, with reviewed refresh. A separate file export can return edited rows. ODBC, database write-back and live PIM stay closed under D67. |
 | D2 XMPie uCreate Print | With loss | D58, D76 and D88 support local variable-data proofs and staged merge outputs. The plan has no production writer that streams a fresh layout for each recipient or unattended server run. |
 | D3 IDImposer / Imposer Pro | Blocked → With loss | D75 and D78 give the exporter a typed plan and native sheet preview for PDF or host print. The plan does not produce a new editable layout document. |
 | D4 MathTools | With loss | D20, D91 and X-035 in D99 give measured inline fallback and admitted font outlines. The object is atomic in a line. Built-in math assembly, breakable equations and numbering parity remain outside the offer. |
 | D5 IndexMatic | With loss | D88 exposes computed folios, ranges and internal destinations. Local index links can use the native hyperlink edit. Book-wide destinations and ambiguous or overset matches still need separate handling. |
-| D6 Kahrel scripts | With loss | D89 supports formatting-aware row moves. D94 supports saved typed recipes. Arbitrary user scripts and general cross-book note and index restructuring remain outside the offer. |
+| D6 Kahrel scripts | With loss | D138 supports formatting-aware document row moves. D94 supports saved typed recipes. Arbitrary user scripts and general cross-book note and index restructuring remain outside the offer. |
 | D7 BarcodeMaker / DataLinker | With loss | D57 and D93 support batched paths with native process or spot ink. File-backed jobs can regenerate codes. ODBC and live database-linked updates stay closed under D67. |
 | D8 InPreflight | With loss | D57 and D103 support paged findings and checks on the exporter's own PDF. Original linked bytes still need admitted file input. Arbitrary nested font and ink facts are not guaranteed. |
-| D9 Active Tables class | With loss | D89 defines formatting-aware row moves and pinned ranges for bulk edits. The offer does not promise arbitrary rich cell stories or full formula semantics. |
+| D9 Active Tables class | With loss | D138 defines formatting-aware row moves in one section without vertical merges. The offer does not promise arbitrary rich cell stories or full formula semantics. |
 | D10 Redokun | Blocked → With loss | D88 provides stable editable ranges for local exchange. Export and reimport XLIFF with reviewed matches and copyfit. D66 allows admitted local models at L2 but gives no named model parity. Online memory, service drafts and collaboration stay closed under D67. |
-| D11 MadeToTag | With loss | D30 and D90 back typed structure repairs. D103 lets an exporter inspect its own artifact. The native writer bounds tagging, style mapping and PDF/UA coverage. Unattended server production is outside the offer. |
+| D11 MadeToTag | With loss | D30 and D90 back typed structure repairs. D103 covers only the entry’s own byte output. The native writer bounds tagging, style mapping and PDF/UA coverage. Unattended server production is outside the offer. |
 | D12 WoodWing Studio | Blocked | D67 refuses the editorial service. Hooks have no authority to replace Save or enforce editorial checkout. Offline D68 licences do not provide managed deployment. |
 
 ### Recommended inventory additions
@@ -475,7 +496,8 @@ headless runner and output receipt fixtures when they qualify.
    with a diff. Check stale anchors, duplicate rows, changed files and saved-location revocation. Prove resumed
    Job undo and replay a capture from one unit. Exercise one admitted local text model on the same review path.
 4. **Preflight and imposition, L2.** Share a booklet entry with PdfCraft. Compare preview, native booklet and
-   staged PDF/X plates on one pinned plan. Read back the entry's output, then inject a file-set failure and
+   staged PDF/X plates on one pinned plan through the host. Separately read back the byte exporter's
+   own output, then inject a file-set failure and
    verify overwrite recovery and receipts. Refuse delivery when a required check has gone unavailable.
 5. **Inline equation and chart, L3.** Prove the measured fallback after a font change, copy and reopen without
    the package. Check line breaks, accessible output, named inks and chart override remapping.

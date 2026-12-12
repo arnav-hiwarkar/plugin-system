@@ -718,8 +718,8 @@ type, never memory.
 - **Contract.** Arguments are scalars, ranges as typed arrays with per-cell errors, or omitted; result is a scalar, an
   array with a validated rectangle (spill), or an error. Flags: `pure` (default), `volatile` (receives the recalc
   instant and seed as explicit inputs). Batches of independent calls share one call. See
-  [apps/gridcraft.md §4](apps/gridcraft.md#4-evaluation-integration). Bulk compute over ranges is a `job` on a
-  `table.fork` snapshot (D89).
+  [apps/gridcraft.md §4](apps/gridcraft.md#4-evaluation-integration). Bulk sheet compute where offered is a `job` on a
+  `table.fork` snapshot (D89). DesignCraft offers document rows separately without a workbook fork (D138).
 - **Author.** The same `.function(..)` with table types, [sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction).
 - **Extensions.** `async@1` (pending, then value, off the calc owner).
 - **State.** None.
@@ -1016,11 +1016,12 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Hosts.** GC Get Data · WC mail merge · DC data merge · DK · NC · FG variables · EC template rows · FC transcript
   logs and template data · VC · AC · PD · CC, SO and ST data links · MA · CA. All at L2.
 - **Contract.** A `Connector { schema, pull }` (D99, X-018): a `Source` parameter struct (including a recorded step
-  list as a repeating group); `schema(source)` returns typed columns; `pull(source, page)` returns one page of rows
-  with row keys and the source revision, and honours cancel between pages. Runs in the Job lane. The host binds the
+  list as a repeating group); `schema(cx, source)` returns typed columns. `pull(cx, source, request, rows)` fills a `RowSink`
+  with keyed rows from one source revision. Honor cancel between pages. Reject duplicate keys across
+  pages before exposing the completed snapshot. Run in the Job lane. The host binds the
   snapshot to a native table or to linked text ranges (`DataLink`, `TextRange`, D88) and keeps it as the offline value.
   Refresh is the user's Refresh, or unattended only through a saved location (D64).
-- **Author.** `.connector("folder-csv", FolderCsv::default)` with `impl Library<Rows>`,
+- **Author.** `.connector("folder-csv", FolderCsv::default)` with `impl Connector`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None.
 - **State.** Session.

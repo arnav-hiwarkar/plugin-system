@@ -180,3 +180,55 @@ The following calculations and native counterexamples specify acceptance tests. 
 A native same-document move retains ownership. A cross-document widget copy loses interaction
 by explicit choice, or fails. A static path transfer never conveys author keys. An independent
 file import keeps no authority to acknowledge, discard or reissue the source's pending work.
+
+## DesignCraft products
+
+At `3352c3c78dcbc194b4d59640c127bb1270b41b60`, all [twelve assessments](../../apps/designcraft.md#8-reference-plugins)
+retain their earlier grades, **0/11/1**. D138 changes what a host must prove. See the
+[100 inventory checks and manual sample](designcraft-workflows.md) separately. The earlier
+catalogue synchronization, barcode and translation manuals were unavailable for this recheck.
+
+**D1, D2 and D7.** At `crates/doc/src/datamerge.rs:171–186` the marker has no accepted row
+value. `crates/doc/src/edit.rs:879–926` maps offsets and `crates/engine/src/lib.rs:1166`
+calls marker synchronization. In `crates/engine/src/cmd/datamerge.rs:659–695` a lone matching
+literal elsewhere can replace the lost target. Write two identical `<<Price>>` strings.
+Replace the linked one with €10. Refresh to €12 after reordering rows. Only the first occurrence
+may change, and the barcode must still belong to that row. Undo, save and reopen. Verify the
+old accepted value, field keys and style evidence. With no second literal the original marker
+path can drop the link altogether.
+
+The native preview at lines 218–247 clamps the row number, replaces the live document and
+advances its revision. Merge at 250–315 clears source data and opens a new document. Use
+[the private trial](../../apps/designcraft.md#processors-providers-and-elements). Change one
+recipient's graphic and force wrap on the last page. Reject overset or a late image denial
+without changing selection, template, revision or previous edition. Repeat across a checkpoint
+and a duplicate key on the next page. No live database write-back, unattended production
+run or qualified streaming writer follows from this test.
+
+For [range refresh](../../document-api.md#keyed-range-refresh) enumerated every base, local and
+incoming string over `9`, `10`, `010`, `€10`, U+0065 U+0301 and U+00E9. Exact equality gives
+**216** cases, six unchanged, 30 only local, 30 only incoming, 30 convergent and 120 divergent.
+An ordinal or numeric comparison would confuse `010` and `10`. These are value checks only.
+Change one interior style after preview and require a new diff. Refuse an ambiguous grapheme map.
+
+**D6 and D9.** Native rows lack durable keys and each cell owns a story
+(`crates/doc/src/table.rs:56–61`, `table/cell.rs:23–27,214–220`). The move at
+`table/edit.rs:163–181` removes the row before inserting at an index. In A B C D, move B
+before D. Passing the original index gives A C D B instead of A C B D. Over **572** distinct
+ordered pairs in lengths 2 through 12 this fails 286 times, including 66 intended no-ops.
+For lengths 2 through 7 take each stationary row and every nonempty ordered subset of other rows.
+Walk the retained keys, emitting the moving list just before the destination. Subtracting the
+number of removed predecessors from the destination index agrees in all **16,036** cases,
+including 56 no-ops. Inserting at the unchanged index, even clamped, fails **13,152** times.
+Test story identity and formatting after reopen. Refuse vertical merges, section crossings
+and hidden writes. No general script execution or sheet formula parity.
+
+**Other rows.** D3 compares ten pages padded to twelve for saddle output with two eight-page
+signatures requiring sixteen. Native `crates/pdf/src/export/booklet.rs:45–70` covers saddle
+and consecutive cases. Neither proves an editable imposed document. For D4 verify equation
+metrics after font loss and keep multi-line math outside the atomic object. D5 requires an
+occurrence for repeated parent text and cannot promise a cross-book destination. For D8 and
+D11 check fonts and spot inks inside a linked illustration and verify the native tag tree in
+the resulting PDF. D103 reads the entry's own staged bytes only. For D10 change quoted text
+after local translation export and reject the stale import. D12 remains blocked. A local note
+cannot enforce server checkout.

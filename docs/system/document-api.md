@@ -1613,6 +1613,35 @@ under both documents' policies. Never retain a transfer token. A connector pulls
 or cycles. Keep the last value visibly stale on a missing source. Review conflicts with local edits before
 replacing content. Apply accepted updates through native history.
 
+#### Keyed range refresh
+
+Under D138, a field `SourceRange` contains typed row and column keys from one sealed host
+snapshot. Reject absent, duplicate or type-changing keys across the complete pull, including
+page seams. Never re-resolve a row by its ordinal, display text or field label. The host issues
+a fresh `LinkId` per occurrence. Preserve story, directed boundary association, link, schema,
+last accepted value and style evidence as [native data](persistence.md#saved-data-links).
+Editing text expires an old proposal but keeps unambiguous range membership. Never search for
+a replacement occurrence after deletion.
+
+For a file update use the [SDK refresh calls](sdk.md#77-family-calls) on a single source
+snapshot. Compare exact typed values against the last accepted source value, independently
+per occurrence. Use this ordered rule even for an empty string.
+
+| Condition | Proposed content | Base after acceptance |
+|---|---|---|
+| Source unchanged | Keep local changes | Same value |
+| Local unchanged | Apply incoming value | Incoming |
+| Same edit on both sides | Keep one copy | Incoming |
+| Different edits on both sides | Require an explicit choice of local or incoming for that occurrence | Incoming, retaining a chosen local difference |
+
+Carry a style override only across unique grapheme correspondence. A missing key, ambiguous
+style map, protection conflict, changed field type, broken anchor or invalid resource leaves the
+previous occurrence intact and marked unresolved. A refused batch advances no bases. Recompose
+on a detached draft and present the text, style, wrap, page and overset diff. Recheck source
+version, grants, destination generation, occurrence, font and layout dependencies before one
+commit. Commit content, source version, accepted bases and link state together. Undo all of
+them together. Do not run the connector on undo, reopen or sibling refresh.
+
 Foreign citation and equation fields stay inert and atomic. A deliberate conversion reads the admitted payload,
 maps supported citation keys or equation structure to a native field and previews omissions. Replace the entire
 field on acceptance. Preserve the original for round trip or refuse lossy conversion without review. Undo restores
@@ -1647,6 +1676,19 @@ impl<E: Entry> Tx<'_, E> {
     pub fn move_rows(&mut self, rows: &[RowId], before: RowId) -> Result<()>;
 }
 ```
+
+**Document tables (D138).** Negotiate the `document-rows@1` operation subset separately from
+sheet operations. `table.rows(table_id)` pages persistent row keys, ordered cell story references,
+metrics, section and structure revision for the granted table. A row key includes its table
+and generation. Use the existing `tx.move_rows` list on one captured table and one stationary
+target. Remove all distinct moving keys, locate the retained destination, then insert the list
+immediately before it in caller order. Reject a moving destination, stale permutation, locked
+cell, header or footer crossing or a vertical merge. Move whole cell stories, formatting, row
+metrics and horizontal spans. Preserve link identity. Validate derived references and reflow
+before one undoable adoption. No change means no history. Edit plain cell content through
+permitted story ranges. Do not infer workbook, bulk formula write or fork support.
+
+**Sheets.**
 
 Capture active cell, disjoint selection parts, merge and spill origins. A block distinguishes formula descriptor,
 cached value, display, format, validation and pending or stale status. Filter precedents and dependents before
