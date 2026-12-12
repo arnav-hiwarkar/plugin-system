@@ -37,7 +37,7 @@ It says nothing about other files, remote branches or dependency resolution.
 
 At pass 20 all twelve study commits for nine hosts still resolved offline. In the
 [source tables](#confirmed-source-locations), expand each abbreviated Rust path, remove duplicate
-paths within each host and compare blob IDs with local HEAD. Use both geometry commits for each
+paths within each host and compare blob IDs with the recorded local commits below. Use both geometry commits for each
 of CADCraft and SolidCraft, and split MailCraft by UI and engine. This gives **44 distinct host and
 path pairs, 55 comparisons**. Verified local availability of each pinned blob with
 `git --no-lazy-fetch cat-file -s <blob>`. Six comparisons differ across five files. Line numbers
@@ -52,6 +52,12 @@ in this table refer only to the indicated later commits.
 
 The other local heads compared were CADCraft `8273ef22d617`, Craft Anything `46ed8278a5bf`,
 DeckCraft `720c81d951b5`, GridCraft `b118cb30a6f1` and PdfCraft `11ba8d884c67`.
+Two sibling checkouts advanced during the audit. A second comparison at SolidCraft
+`37fb38693b92` gave the same six file identities as `2679e73561b0`. At PdfCraft
+`17b486b0def5` one additional file differed. In `U/panels/side_panels.rs`, `PanelId`
+remains at 36, `dock` moves to 631 and `native_windows(false)` to 682.
+Use the first comparison for the totals above.
+
 An unchanged file cannot establish unchanged dependencies. A changed blob alone cannot establish
 a behavior change. Keep the original plan pins.
 
