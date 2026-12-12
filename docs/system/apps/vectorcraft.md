@@ -127,7 +127,7 @@ hierarchy and VC093 needs surface mapping beyond this offer. No browser endpoint
 
 | Extension | On which kinds and slots | Level | Web |
 |---|---|---|---|
-| `geometry@1` | `vector.effect`, `vector.generator`, `raster.effect`: other objects' paths and glyph outlines with glyph ids | L1 | Same |
+| `geometry@1` | Withhold other objects' paths and glyph outlines until typed bindings exist. Core vector inputs remain separate | L1 | Same |
 | `interact@1` | `vector.effect`, `vector.generator`, `raster.effect`: session-side handles on the canvas (D42, X-103) | L1 | Same |
 | `reactor@1` | `hook.event`: runs inside the triggering transaction in declared order, with a loop guard | L2 | Same |
 | `preview@1` | `command` with a bound page or question | L2 | Same |

@@ -350,7 +350,9 @@ Spatial parameters are fractions of the long edge (`pipeline/src/lib.rs:17-18`).
 pixel-unit parameters per render size, so a 400 px thumbnail and a 60 MP export agree. At the input point the
 coordinates are the source's; after geometry they are the output's. A plan declares its reach; the host renders the
 visible region of the loupe plus reach, and whole images for thumbnails and export. Develop stages keep the requested
-grid (D12); only the export post-processing slot may change it, with `extent@1`.
+grid (D12). Only the export post-processing slot may change it with [Extent](../sdk.md#512-the-graph-path).
+For LC028 translate the original inside a larger canvas, preserving sample spacing. For LC008
+check the requested crop and exact delivered dimensions before the encoder starts.
 
 ### Per-image recipes
 

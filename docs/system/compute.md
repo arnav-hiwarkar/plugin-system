@@ -136,6 +136,12 @@ A fixed-bounds glow may read a halo. An expanding glow also enlarges the definit
 A saved, re-evaluated slot keeps the requested pixel grid. Bounds may grow only by a declared reach within
 the slot's margin. Resolution changes belong to commands, exporters and export-only slots. Only an export-only
 `raster.effect` slot may offer `extent@1` for a different output grid. Internal resolution changes stay local.
+Resolve the [output grid](sdk.md#512-the-graph-path) once for the full export before calculating
+output tiles or allocating the sink. Validate dimensions, per-axis filter scales, aspect, layout,
+all required planes, working bytes and encoder support. Freeze the result in the plan, downstream
+placements, cache identity and staged output. All tiles and frames of a fixed-size stream must
+agree. Abort the stage on a mismatch. A border changes placement, a resize changes sampling,
+and neither silently retries at the original size.
 
 1. Intersect requested writes with each named definition. Outside the definition the result is transparent
    or the role's declared empty value. A missing input is an error unless explicitly optional.
@@ -921,7 +927,7 @@ There is no synchronous replanning inside a running pass.
 ### Seek equals play
 
 Under `feedback@1` the host owns immutable image and array history per placement. Use
-`feedback.previous(g, initial)` or `feedback.history(g, back, initial)` to read earlier images on the image grid.
+`feedback.history(g, back, initial)` with positive lag (`1` for the preceding image) to read earlier images on the image grid.
 `feedback.keep(g, image)` supplies the next image. For a particle stream use
 `feedback.history_array::<[f32; 4]>(g, "pool", 4096, Step::hz(60), Initial::Clear)`.
 `history.previous()` reads the last completed array. `feedback.advance(g, history, next)` supplies its replacement

@@ -98,7 +98,7 @@ until both hosts offer the same typed profile and [receipt protocol](../persiste
 | `pick3d@1.0` | `paint.brush` on paint targets | L1 |
 | `pick3d@1.0` | `tool.pointer` in the mesh viewport | L2 |
 | `mesh-maps@1.0` | `material.node`, `mesh.effect` and all three raster slots | L1 |
-| `gpu-compute@1.0` | `material.node`, `mesh.effect`, `raster.effect`, `raster.generator`, `raster.blend` on desktop | L1 |
+| `gpu-compute@1.0` | `material.node`, `raster.effect`, `raster.generator` on desktop | L1 |
 | `inference@1.0` | `job` in the bake queue | L2 |
 | `preview@1.0` | `command` with a staged edit | L2 |
 | `batch@1.0` | `io.importer`, `io.exporter`, `command`, `job` on reviewed items | L2 |

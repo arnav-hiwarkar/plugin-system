@@ -230,14 +230,14 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `slot(slot)`, `size(size)` | views | The slot a view asks for and its preferred size |
 | `targets(kinds)` | inspector, overlay, decorations | The node types the view attaches to |
 | `cursor(c)`, `samples(s)`, `snap(s)`, `strokes(targets)` | tool | Pointer cursor, sample delivery, snapping, the `StrokeTarget`s it paints on |
-| `editor(page_id)` | elements, instruments, raster effects, generators and transitions | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
+| `editor(page_id)` | elements, instruments, clip-bound audio effects, raster effects, generators and transitions | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
 | `renders(targets)` | elements | The `Target`s beside the screen the element renders for: print, plot (section 5.16) |
 | `preset_state(channel)` | entries with portable private state | Choose `PresetState::Opaque` or `PresetState::Data` when both channels exist. Reject a missing or nonportable channel |
 | `data::<T>()`, `blob(name)`, `source_keyed()` | processors | The placement data type, a named blob the plan may bind, and data keyed by source time (section 5.14) |
 | `starts_jobs(&ids)` | Command and View | Allowed same-package Job IDs for delegated starts (§5.14). A parameter button instead names its direct Job in the parameter schema |
 | `render_sources(&ids)` | Hook on `events::Render` | Named same-package submitters for this reader (§7.10). Grants no queue access |
 | `children(&targets)` | raster entries with `nest@1` | Declare possible `Nested` targets. Bind only those selected in the placement. Check the installed offer before use |
-| `input(name, point)`, `optional_input(name, point)` | raster kinds | A declared input beside the kind's own: coverage or the source before effects (section 5.1.7) |
+| `input(name, point)`, `optional_input(name, point)` | raster, vector effects, material nodes and mesh effects | Only the source forms in §§5.1.7, 5.4 and 5.5. Resolve the point and scale before evaluation |
 | `output(name, plane)`, `main(plane)` | raster kinds | Named extra outputs and a non-colour main output (D11). Adds `outputs@1` to the required extensions |
 | `feedback(origin, step, depth, interval)` | image streams under `feedback@1` | Publish the grid, lag depth and checkpoint interval (§5.1.5) |
 | `time_map(map)` | raster kinds with `temporal@1` | The declared map from output time to source time (section 5.1.5) |
@@ -245,6 +245,7 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `interact()` | processors | Registers the entry's `Handles` part, the `interact@1` extension (section 5.1.8) |
 | `step(step)` | brush | The fixed step of the dab stage: a distance in model units or a time (section 5.6) |
 | `derives(kind)` | session entries | Declares data derived from pixels about people (section 8.5, D97) |
+| `lut_safe()` | colour transform | Permit a checked RGB table bake within the advertised domain (§5.3) |
 | `args(names)` | function | Argument names for help and autocomplete |
 | `apps(ids)` | every entry | Narrows the entry to named apps. Rarely needed |
 
@@ -370,9 +371,9 @@ impl Entry for Echo {
 | `cx.offer()` | always | `&Offer`: `app()`, `slot()`, `kind_version()`, `has::<X>()`, `input(point)`, `layouts()`, `limits()` |
 
 An entry with `Req<X>` binds only in slots that offer `X`. An `Opt<X>` absence alone does not block binding.
-Test it at run time. The following markers have proposed bindings. Raster `scene@1` and `geometry@1`
-still lack [typed author calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
-Withhold those offers until the binding exists. Session reads cannot substitute.
+Test it at run time. A usable route also requires the right phase and methods.
+Generate eligibility from [kinds §3.2](kinds.md#32-additions-and-the-extension-list).
+The SDK cannot add another host or an operation through a marker alone.
 
 | Marker | Extension | Adds | Section |
 |---|---|---|---|
@@ -388,7 +389,14 @@ Withhold those offers until the binding exists. Session reads cannot substitute.
 | `Draw` | `draw@1` | Shader draws of host-owned vertex, index and instance buffers with depth | 5.1.3 |
 | `Raw` | `raw@1` | A negotiated sensor or camera point with its exact interpretation | 5.1.7 |
 | `Interact` | `interact@1` | The session-side handles of a Processor | 5.1.8 |
-| `Sidechain`, `MultiOut`, `NoteExpression`, `Streaming`, `Clip` | audio extensions | Key and side inputs, extra buses, per-note expression, stream slots, clip access | 5.9 |
+| `Sidechain` | `sidechain@1` | Key input or analysis input according to layout | 5.9 |
+| `MultiOut` | `multi-out@1` | Extra effect or instrument buses | 5.9 |
+| `NoteExpression` | `note-expression@1` | Per-note events | 5.9 |
+| `Streaming` | `streaming@1` | Instrument stream slots | 5.9 |
+| `Clip` | `clip@1` | Placement, lane and Job binding | 5.14 |
+| `ControlOut` | `control-out@1` | Next-block control ports | 5.9 |
+| `Modulation` | `modulation@1` | Effect and instrument offsets | 5.9 |
+| `Spatial` | `spatial@1` | Only matched effect layouts. Object trajectories still need a typed event | 5.9 |
 | `Telemetry` | `telemetry@1` | Display feeds for a processor’s own views | 5.9 |
 | `LivePreview` | `preview@1` | A staged live preview while a command is open | 5.10 |
 | `Prompts` | `prompts@1` | Point, distance and angle questions | 5.10 |
@@ -401,10 +409,24 @@ Withhold those offers until the binding exists. Session reads cannot substitute.
 | `Workspace` | `workspace@1` | One sealed selection of permitted sources for a text or document provider, Command or Job | 7.5 |
 | `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
 | `Entity` | `entity@1` | Entity ids with a generation; saved references that resolve or dangle | 5.16 |
+| `Anim` | `anim@1` | Host automation, no call | 4.4 |
+| `Outputs` | `outputs@1` | Declared planes and graph outputs | 5.1.7 |
+| `Extent` | `extent@1` | Change the final export grid | 5.1.2 |
+| `.pending()` | `async@1` | Builder declares the requirement for a table function | 5.8 |
+| `Inline` | `inline@1` | Caret input for a completion | 5.11 |
+| `Live` | `live@1` | Incremental checker scheduling | 5.11 |
+| `Baseline` | `baseline@1` | Measured inline fallback | 5.16 |
+| `Shared` | `shared@1` | Per-editor widget records | 5.16 |
+| Withheld | `geometry@1` | No typed extra path, mesh or glyph projection for processors | 5.4, 5.7 |
+| Withheld | `scene@1` | No typed per-sample camera and light binding | 5.1.5 |
+| Withheld | `reactor@1` | No transaction-bound hook phase | 5.15 |
+| Deferred | `scripts@1` | Interpreter policy outside the core (O4) | 12 |
+| Reserved | `rays@1` | No contract or binding | 6.3 |
 
-`Anim` names `anim@1`, a registry extension with no methods: a slot offers it when its parameters can be keyframed or
-automated (section 4.4). `rays@1` is reserved and has no methods. The full list is in kinds.md section 3.2. A
-contract only one app needs is named `app.<app>.<name>@1` and lives in `craft::app::<app>::ext`.
+[Scene and geometry requirements](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence)
+leave ordinary bound vector inputs and scoped session reads available. Those routes cannot
+substitute for a missing plan input. Use `craft::app::<app>::ext` for an adapter extension
+such as `app.lightcraft.library@1` (§7.7). Generate the marker from its local schema.
 
 Other chapters write a plan node as `plan.anchor(input, time)`. In Rust the plan is the `Graph` argument, bound as
 `g` in this chapter. A node that needs no extension is a method of `Graph`. A node that needs an extension is a
@@ -861,8 +883,17 @@ Nothing runs while the graph is built. The host fuses the nodes, picks CPU or GP
 
 The reach of a host kernel is known: a blur of radius `r` reads `r` pixels beyond the request and grows the bounds
 by `r`. An author states reach only for a shader or kernel of their own. The output keeps the requested pixel grid;
-bounds may grow by reach (D12). An effect cannot change resolution. Global operations such as blur pyramids, glow
+bounds may grow by reach (D12). Global operations such as blur pyramids, glow
 and flow are tiled by the host, so a large frame needs no larger instance (D62).
+
+Only an export-only `raster.effect` with `Extent` can finish with a different grid.
+For a resized export, take `let extent = cx.require::<Extent>();`, construct
+`let grid = extent.grid(width, height)?;` with positive `u32` pixel dimensions, then
+return `extent.output(g, g.resample(src, grid, Filter::Bilinear), grid)`.
+The grid covers the complete frame from origin zero at the offered pixel aspect.
+Use an explicit transform for crop or border placement. This is the same graph
+output with a checked grid override. Reject a second finish or an incompatible
+image. [Resolve the grid](compute.md#grids-extent-and-demand) before tiling.
 
 A `Buffer` is a host-owned span of plain values. A kernel takes one with `.buffer(b)` and reads it with
 `cx.buffer::<T>(i)`; a shader takes one with `.buffer(name, b)` and reads it as a one-dimensional strip.
@@ -981,7 +1012,6 @@ pub struct Atlas { pub image: Image, pub cells: Vec<PixelRect> }
 pub enum TimeMap { Speed(ParamId<f64>), Remap(ParamId<Curve>), Stored }
 
 impl Feedback {
-    pub fn previous(&self, g: &Graph<'_>, initial: Initial) -> Image;
     pub fn history(&self, g: &Graph<'_>, back: u8, initial: Initial) -> Image;
     pub fn keep(&self, g: &Graph<'_>, image: Image);
     pub fn history_array<T: Plain>(&self, g: &Graph<'_>, name: &'static str, len: u32, step: Step, initial: Initial)
@@ -1041,7 +1071,7 @@ impl InferNode {
 | `temporal.anchor` | A frame anywhere in the clip, beside the samples: a reference frame, a clean plate | `temporal.anchors` (4 a step) | `TooLarge` |
 | `temporal.atlas` | The input at many times in one image, one cell per time (`Op::LayerAtlas`) | `temporal.atlas` (32 times) | `TooLarge` |
 | `.time_map(map)` on the builder | Declares which source times an output time needs, so the host can fetch and cache them: a speed parameter, a remap curve, or a map stored in placement data | none | a plan that reads outside its declared map fails with `InvalidArgument` |
-| `feedback.previous`, `history`, `keep` | The output of an earlier local frame, `back` frames ago, and the image to keep for the next | `feedback.history` (8) | `initial` is used before the first frame |
+| `feedback.history`, `keep` | The output of an earlier local frame, `back` frames ago, and the image to keep for the next | `feedback.history` (8) | `initial` is used before the first frame |
 | `feedback.history_array`, `advance` | A named array of records carried frame to frame at a fixed `Step`, for simulation state. `history.previous()` is the last state; `advance` names the next | `device.array` (64 MiB) | `TooLarge` |
 | `layers.layer` | Another layer at `LayerStage::Source`, `Masked` or `Composited`. Derives `media.read`, because the pixels are not the entry's own input | none | `None` when the reference is unresolved |
 | `aux.plane` | A non-colour plane of the input | none | `None` when the input has no such plane |
@@ -1049,7 +1079,7 @@ impl InferNode {
 | `nest.entry(g, node, ports)` | One `Op::Entry` with named images and one main image result. Resolve the node's fixed fields and sampled published controls from the placement (D129) | Expanded plan under [compute §3](compute.md#nested-effects) | `MissingOperation` for unavailable targets. Invalid port or conflicting value fails the plan |
 | `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` maps the declared image result back to the grid and `.run()` selects the first image result | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` if a required pack disappears. The host ends a timed-out evaluation even with a pending preview |
 
-For image feedback `previous` is lag one. Declare the stream with
+For the preceding image use `feedback.history(g, 1, initial)`. Declare the stream with
 `.feedback(origin, step, depth, interval)` on the entry. Use `Origin::PlacementStart` and
 `Step::Frame` for one step per local frame. The interval is a positive count of steps between
 checkpoint candidates. Depth covers the largest positive lag. Require the same initial value on
@@ -1144,7 +1174,11 @@ An entry may also declare inputs beside the ones its kind gives (D80), and the c
 pub enum Coverage { Selection, Mask }
 
 pub mod input {
-    pub enum Source { PreEffect }
+    pub enum Source { PreEffect, MeshMap(super::MapRole) }
+
+    impl Source {
+        pub fn at_scale(self, samples_per_unit: f64) -> ScaledSource;
+    }
 }
 
 pub enum Layout { Rgba32f, Cmyka32f, Lab32f, Gray32f, Coverage32f, Spot(u8), Mosaic16 }
@@ -1330,7 +1364,11 @@ impl ColorTransform for FilmLook {
 ```
 
 Errors and rules are those of 5.1.9. A point kernel receives values in the working space and must not depend on
-their position or order.
+their position or order. The four components are working RGBA. Require explicit,
+permitted conversion for other layouts or refuse this kernel. Never reinterpret print channels.
+`.lut_safe()` permits the host to test a fixed RGB transform over the offered domain with
+alpha preserved. Pin parameters, spaces and sampling. Refuse a bake with undeclared clipping,
+alpha dependence or a failed error test. The declaration alone cannot certify equivalence.
 
 ### 5.4 `vector.effect`, `vector.generator`, `mesh.effect`, `cad.feature`
 
@@ -1663,7 +1701,8 @@ pub trait Modifier: Entry + Sync {
 }
 ```
 
-`Units` lists the units in order: `index`, `count`, `bounds`, `centre`, and for text `line` and `word`. `Deltas`
+`Units` lists the units in order: `index`, `count`, `bounds`, `centre`, base transform,
+opacity and colour in the host's declared unit space, and for text `line` and `word`. `Deltas`
 takes one `Delta` per unit: offset, rotation, scale, opacity, colour mix. Unset units stay unchanged.
 
 ```rust
@@ -1784,7 +1823,7 @@ The three kinds share the trait and differ in layout. The builder method checks 
 
 | Method | Layout must have | May add |
 |---|---|---|
-| `audio_effect` | A main audio input and a main audio output | `note_input()`: notes into an effect, such as a note-triggered gate |
+| `audio_effect` | A main audio input and a main audio output | `note_input()` for note triggers, `key_input()` with `sidechain@1` |
 | `instrument` | A note input and a main audio output; no main audio input | `key_input()` with `sidechain@1` |
 | `note_effect` | A note input and a note output; no main audio | `side_input()` with `sidechain@1`: an audio input for analysis only |
 
@@ -4107,6 +4146,10 @@ write `tx.vector()?.stroke(path, stroke)?` with `vector::SetStroke`. Check the c
 geometry and topology even when replacing geometry in the same draft.
 The [vector](document-api.md#74-vector), [graph](document-api.md#78-graph) and
 [scene](document-api.md#79-scene) read and edit tables supply the remaining family methods.
+For a session inspection read `doc.scene()?.camera(id, Some(at))?` and page
+`doc.scene()?.lights(scene, Some(at))?` at the same instant. Use `tx.scene()?.lens(camera, focal)?`
+only on an editable scene. A camera projection confers no processor input. Use
+`tx.graph()?.connect(out, input)?` for a checked edge between compatible ports.
 For a material export read `doc.graph()?.ports(node)?` in published order. A connected raster
 output supplies a revision-bound `RenderTarget` for `cx.pixels` (§7.9) under `media.read`.
 

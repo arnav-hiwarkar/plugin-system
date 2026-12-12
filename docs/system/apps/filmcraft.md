@@ -141,16 +141,16 @@ stay at their native stage after it.
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/vfx.rs:47–55,85,153–159; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
 | `feedback@1` | `raster.effect`, `raster.generator` | L1 | store checkpoints; `feedback.history` (8) |
 | `layers@1` | raster kinds | L1 | R/vfx.rs:44 `FxEnv::track`, clip and track references |
-| `geometry@1` | raster kinds, `motion.modifier` | L1 | R/mask.rs:170–209, R/graphic_clip.rs:509–516 |
+| `geometry@1` | Withhold extra raster and modifier projections pending typed inputs | L1 | R/mask.rs:170–209, R/graphic_clip.rs:509–516 |
 | `outputs@1` | raster kinds | L1 | named mattes to bound consumers; `outputs.count` (16) |
-| `gpu-compute@1` | raster kinds | L1 | R/plan.rs:692–742, G/lib.rs:53–70; `device.readback` (64 KiB) |
+| `gpu-compute@1` | raster effects, generators and transitions | L1 | R/plan.rs:692–742, G/lib.rs:53–70; `device.readback` (64 KiB) |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
 | `nest@1` | raster kinds | L1 | R/effects.rs:118–130 for host built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/audio.rs:213,305 clip audio at the mapped source time |
 | `telemetry@1` | raster kinds and `audio.effect` | L1 | U/panels/meters.rs:89, U/panels/scopes.rs:161 |
 | `sidechain@1` | `audio.effect` | L1 | R/mixer.rs:334,389 sends and `AudioLayout::key_input()` |
 | `spatial@1` | `audio.effect` | L1 | layouts mono, stereo and 5.1 only (L/R/C/LFE/Ls/Rs); no ambisonic orders or object beds |
-| `clip@1` | `audio.effect`, `ui.lane`, `ui.page` in `clip-editor`, `job` | L1 for the effect, L2 for editors and Jobs | R/audio.rs:349–358, E/sync.rs:136; data follows splits, moves and copies |
+| `clip@1` | `audio.effect`, `ui.lane`, `job`. A `clip-editor` page binds through the placement | L1 for the effect, L2 for editors and Jobs | R/audio.rs:349–358, E/sync.rs:136; data follows splits, moves and copies |
 | `extent@1` | `raster.effect` in the export stage | L2 | X/pipeline.rs:254,288–350; the stage may return a grid that differs from the sequence grid |
 | `interact@1` | Processor kinds in the Program and Source monitors | L2 | U/panels/monitor.rs:537 |
 | `preview@1` | `command` | L2 | E/lib.rs:1283–1356 candidate edit |
@@ -367,7 +367,8 @@ vector.
    Keep caption burn and delivery overlays at their native output stage.
 10. The export stage runs once per output frame after the sequence render and before output placement
     (`X/pipeline.rs:254,288–350`). With `extent@1` it may return another grid, which becomes the frame that
-    placement, overlays and the encoder receive. It never runs in the monitors.
+    placement, overlays and the encoder receive. Freeze the [negotiated grid](../compute.md#grids-extent-and-demand)
+    before encoding. A later frame with another size fails the stage. It never runs in the monitors.
 
 ### Clocks
 

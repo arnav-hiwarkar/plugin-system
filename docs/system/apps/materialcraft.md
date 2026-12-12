@@ -94,7 +94,7 @@ At L3 add the panel extensions in section 5 and reviewed material archive exchan
 |---|---|---|
 | `outputs@1.0` | `raster.effect`, `raster.generator`, `raster.blend` in the graph | L1 |
 | `mesh-maps@1.0` | `material.node`, `mesh.effect` | L1 |
-| `gpu-compute@1.0` | `material.node`, `mesh.effect`, `raster.effect`, `raster.generator`, `raster.blend` on desktop | L1 |
+| `gpu-compute@1.0` | `material.node`, `raster.effect`, `raster.generator` on desktop | L1 |
 | `inference@1.0` | `job` in the material queue | L2 |
 | `preview@1.0` | `command` with a staged edit | L2 |
 | `batch@1.0` | `io.importer`, `io.exporter`, `command`, `job` on reviewed items | L2 |

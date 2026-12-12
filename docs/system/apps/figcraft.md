@@ -122,7 +122,7 @@ slot. `table.function`: the app does not evaluate formulas. `cite.source`: no ci
 
 | Extension | On which kinds and slots | Level | Web |
 |---|---|---|---|
-| `geometry@1` | Raster and vector kinds, `motion.modifier`: other layers' paths and glyph outlines with glyph ids | L1 | Same |
+| `geometry@1` | Withhold extra paths and glyph outlines for raster, vector and modifier entries pending typed bindings | L1 | Same |
 | `anim@1` | Every kind with parameters, in Motion: the host owns the keyframe button and curves (D43) | L1 | Same |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` (`inference.infer`), and `job`, `command`, `text.checker`, `text.completion`, `doc.checker` (`cx.services().infer`) with a `craft-nn-1` model (D66) | L1 for Processor nodes, L2 for Session entries | Not offered |
 | `live@1` | `doc.checker`: incremental findings on committed changes in a watched scope (design lint) | L2 | Same |

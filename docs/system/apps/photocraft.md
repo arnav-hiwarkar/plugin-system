@@ -129,7 +129,7 @@ content library panel, that panel offers `asset.source` at L2.
 | `outputs@1` | `raster.effect` in the Filter menu and Smart Filters: a `coverage` output (D11, D46) that a command can write as a mask, and ids | L1 | Same |
 | `raw@1` | `raster.effect` at `SensorCodes` or `BalancedCameraLinear` under D142 | L1 | Only where qualified |
 | `interact@1` | `raster.effect` and `raster.generator` in the Filter dialog, Smart Filters and plugin adjustments: control points, pins and warp handles | L1 | Same |
-| `gpu-compute@1` | Every raster kind | L1 | Not offered until the browser GPU path passes its qualification |
+| `gpu-compute@1` | Raster effects, generators and transitions where hosted | L1 | Not offered until the browser GPU path passes its qualification |
 | `inference@1` | `raster.effect` and `raster.generator` plans via `inference.infer`, `command` and `job` via `cx.services().infer` (D123) | L1 for Processor nodes, L2 for Session entries | Not offered |
 | `nest@1` | `raster.effect` in Smart Filters and plugin adjustments: other entries of the package and host built-in filters as nodes (D84) | L1 | Same |
 | `canvas-read@1` | `paint.brush` dab stage in Mixer and Smudge targets | L1 | Same |

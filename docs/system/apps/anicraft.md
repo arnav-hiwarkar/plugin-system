@@ -90,15 +90,22 @@ L0 accepts asset data. Invocation still requires the relevant level and binding.
 | `asset.model` | speech or tracing model | E/cmds_audio_keys.rs:50 | L0 | L · inference budget |
 | `asset.locale` | language resources | src/dialogs.rs:420 | L0 | S · namespace |
 
-At L1 qualify `anim@1` on native keyable fields, `geometry@1` on supplied shapes, `layers@1` for
-authorized peers, `temporal@1` for earlier raster stages and `feedback@1` for admitted streams
-([kind restrictions](../kinds.md)). At L2 add `preview@1` commands and `batch@1` on checked jobs,
-commands and I/O. Keep `show@1` for audience-scoped playback surfaces. It grants no frame hook.
+| Extension target | Scope | Level |
+|---|---|---|
+| `anim@1` | Native keyable fields | L1 |
+| `layers@1` | Authorized peers | L1 |
+| `temporal@1` | Earlier raster stages | L1 |
+| `feedback@1` | Admitted raster effect and generator streams | L1 |
+| `geometry@1` | Withhold extra projections pending typed bindings. Preserve core shape inputs | L1 |
+| `preview@1` | Commands | L2 |
+| `batch@1` | Jobs, commands and I/O with item checks | L2 |
+| `inference@1` | Desktop Jobs with an admitted compute context and scoped source | L2 |
+| `show@1` | Audience-scoped playback surfaces. Grants no frame hook | L3 |
+
 Withhold `clip@1`, `interact@1`, `scripts@1`, `taps@1`, `sound@1`, `scene@1`, `chain@1` and
 `gpu-compute@1`. A shader fragment and a compute dispatch have different admission requirements.
 
-At L2 propose `inference@1` only for desktop Jobs with an admitted compute context, scoped source
-and [model dependencies](../compute.md#inference-service). L0 installation alone offers no recognition.
+Check [model dependencies](../compute.md#inference-service). L0 installation alone offers no recognition.
 For AC066 require a speech-to-pose model or timed phoneme alignment and a checked mapping into this
 symbol's labels. A transcript cannot supply those timings. Withhold generation if alignment is missing.
 Keep manual mouth keys editable after model removal.

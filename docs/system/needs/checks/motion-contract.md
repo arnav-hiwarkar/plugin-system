@@ -226,7 +226,7 @@ compatibility with a traversal-dependent restart or exact vendor pixels.
 
 ```rust
 let feedback = cx.require::<Feedback>();
-let prev = feedback.previous(g, Initial::Clear);
+let prev = feedback.history(g, 1, Initial::Clear);
 let next = g.mix(g.read(inputs.source), prev, 0.5);
 feedback.keep(g, next);
 g.output(next)

@@ -189,7 +189,7 @@ Asset entries bind as data. No asset supplies an executable variant.
 | Class | Lives | Owner | Used by |
 |---|---|---|---|
 | None | Nothing survives a call | — | Every Processor by default, Assets |
-| Stream | Carried between ordered calls of one placement | Host. Raster and vector: up to `feedback.history` (8) previous outputs and declared state buffers, checkpointed by the host and restored on seek. Audio: the instance memory, never checkpointed | `feedback@1` effects, simulations, audio DSP, codecs |
+| Stream | Carried between ordered calls of one placement | Host. Raster effects and generators: up to `feedback.history` (8) previous outputs and declared state buffers, checkpointed by the host and restored on seek. Audio: the instance memory, never checkpointed | `feedback@1` effects, simulations, audio DSP, codecs |
 | Cached | Derived data the host may drop and recompute | Host, keyed by content: package digest, entry, parameters, input identities, time, region, quality | Optical flow, analysis, thumbnails, snap sets |
 | Session | The plugin's actor state for one app session, plus private settings and the package store | Plugin | Views, providers, commands, hooks, tools |
 
@@ -399,7 +399,8 @@ type, never memory.
   as nodes · `sound@1` audio samples as input · `anim@1` keyframed parameters · `telemetry@1`.
 - **State.** None; Stream with `feedback@1`; Cached for flow and analysis.
 - **Saved.** L. Fallback: matching saved raster or input with a badge; final output rendition or block.
-- **Permissions.** None. `common::OwnData` and `common::OwnFrames` belong to session entries of the package, not to
+- **Permissions.** Bound inputs need none. `layers@1` and external masks need `media.read`.
+  `common::OwnData` and `common::OwnFrames` belong to session entries of the package, not to
   the Processor (D60). `native` only for a native path.
 - **UI.** Generated inspector with keyframes (`anim@1`), presets, randomise and declared canvas handles. Custom rows
   by `ui.param`; a designer by a sibling `ui.page` bound to the placement.
@@ -428,7 +429,7 @@ type, never memory.
   `interact@1`, `gpu-compute@1`, `draw@1`, `inference@1`, `nest@1`, `sound@1`, `anim@1`.
 - **State.** None, or Stream with `feedback@1`.
 - **Saved.** L. Fallback: saved raster or a transparent placeholder with bounds; rendition or block.
-- **Permissions.** None. A 3D renderer's models arrive as `asset.mesh` content or placement blobs written by a sibling
+- **Permissions.** None for bound inputs. `layers@1` needs `media.read`. A 3D renderer's models arrive as `asset.mesh` content or placement blobs written by a sibling
   importer (D83).
 - **UI.** Generated; optional designer page.
 - **Performance.** P, O.
@@ -453,7 +454,7 @@ type, never memory.
 - **Extensions.** `temporal@1`, `layers@1`, `outputs@1`, `gpu-compute@1`, `inference@1`, `nest@1`, `anim@1`.
 - **State.** None.
 - **Saved.** L. Fallback: saved segment or a native hard cut at the edit point; rendition or block.
-- **Permissions.** None.
+- **Permissions.** None for the cut. `layers@1` needs `media.read`.
 - **UI.** Generated; the host draws duration and alignment in its timeline.
 - **Performance.** P, O.
 - **Obligations.** Host: progress by the rule above; sides rendered by the host stack; empty sides only where
@@ -473,7 +474,7 @@ type, never memory.
   colour before the host applies opacity and mask. The graph holds only point nodes and one point shader or point
   kernel.
 - **Author.** `.blend("soft-burn", SoftBurn)`, [sdk.md §5.2](sdk.md#52-rastergenerator-rastertransition-rasterblend).
-- **Extensions.** `gpu-compute@1`, `anim@1`.
+- **Extensions.** `anim@1`.
 - **State.** None.
 - **Saved.** L. Fallback: saved composition or normal source-over; rendition or block.
 - **Permissions.** None.
@@ -526,7 +527,7 @@ type, never memory.
   Invalidate on a new raster stamp even for unchanged paths. Keep the seed and paint order on Expand.
 - **Author.** `.vector_effect("halftone", Halftone)` with `impl Vector`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
-- **Extensions.** `feedback@1` (growth sims), `geometry@1` (other objects' paths), `interact@1`, `anim@1`.
+- **Extensions.** `geometry@1` (other objects' paths), `interact@1`, `anim@1`.
 - **State.** None.
 - **Saved.** L with Expand as Bake. Fallback: materialised geometry or original paths with a badge.
 - **Permissions.** None.
@@ -564,7 +565,7 @@ type, never memory.
   A mesh slot grants no host ray queries (D83).
 - **Author.** `.mesh_effect("decimate", Decimate)` with `impl MeshEffect`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
-- **Extensions.** `feedback@1`, `gpu-compute@1`, `mesh-maps@1`.
+- **Extensions.** `mesh-maps@1`.
 - **State.** None.
 - **Saved.** L. Fallback: saved mesh or input mesh with a badge.
 - **Permissions.** None.
@@ -866,8 +867,7 @@ readiness under the same budgets. A failed binding cannot replace a playing prog
   analysis input from `AudioLayout::side_input()`. With `control-out@1` it has control outputs: named control streams
   the host offers as modulation sources, applied from the start of the next block (D10).
 - **Author.** `.note_effect("arp", Arp::default)`, [sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect).
-- **Extensions.** `note-expression@1`, `control-out@1`, `sidechain@1`, `scripts@1` (user scripts within the block
-  deadline), `anim@1`.
+- **Extensions.** `note-expression@1`, `control-out@1`, `sidechain@1`, `anim@1`. Neither audio host admits user scripts.
 - **State.** Stream.
 - **Saved.** L. Fallback: input notes pass with a notice and a clean note reset.
 - **Permissions.** None.
@@ -1184,7 +1184,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   layers and clips, validation badges on cells and sheets, standards badges on CAD layers, stale-feature warnings in a
   feature tree, node diagnostics, issue badges in bookmarks, message and page row status, grid badges in a photo
   library (D33). It is a Provider, not a view, because thousands of rows must be answered as data, never mounted.
-- **Hosts.** EC, FC, AC, MC, TC, WC, GC, PD, CC, SO, MA, NC, CA. All at L2.
+- **Hosts.** EC, FC, FG, AC, LC, MC, TC, WC, GC, PD, CC, SO, MA, NC, CA. All at L2.
 - **Contract.** The host asks with a batch of visible item ids of one item type (layer, clip, track, cell, row, node,
   page, message) and the document revision; the provider answers per item up to `decorations.item` (4) decorations,
   each an icon (host icon set or a package icon), a tone token, a tooltip and an optional count. The host draws at
@@ -1674,7 +1674,7 @@ The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 | `asset.model` | Graph and weights for `inference@1` only (D83, D123). A model in the `craft-nn-1` profile with input and output tensor schema and licence, validated at check and install with its memory stated (D66) | EC, FC, FG, AC, LC, MC, TC, SC, LP, WC, DC, DK, SO, ST, MA, NC, CA at L0 and PC at L1 | D |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences (D83) | EC, MC, TC, SO (new in revision 2; the app plans add the rows) | D |
 | `asset.bank` | A [version 1 preset index](persistence.md#bank-index-version-1) for instruments and effects | SC, LP (new) | D |
-| `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, PC, VC, FG, AC, WC, DC, GC, DK, PD, NC (new) | D, embedded where the format allows |
+| `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, PC, VC, FG, WC, DC, GC, DK, PD, NC | D, embedded where the format allows |
 | `asset.locale` | Strings for the package's entries | All except LP | D |
 
 Large content (sample libraries, scans, camera originals) is not an asset: it stays outside, read by range through
@@ -1692,8 +1692,8 @@ Each need the requirements study left without a contract gets the smallest fitti
 | CAD custom entities (K86, H39) | `element.object` + `entity@1`; grips and named snap points are core parts of every element (D20); `geometry.snap` for app-wide snaps | Extension | An entity is an owned object with more representations, not a new execution pattern |
 | Exact parametric features (K88; SO) | `cad.feature`: named topology in, a plan of exact host modelling operations out | Kind (D16) | No other kind takes named topology or plans exact solids |
 | Self-contained editor surfaces with a real preview (U08, U15; H02, H04, H08, H16, H27) | `ui.page` in the `workspace` slot, host widgets `Preview`, `FrameViewer`, `Viewer3d`, `Spectrogram`, `PianoRoll`, and pages bound to a draft or placement (D78) | Host widget and slot | The preview must be the host's own render; a plugin-drawn copy would drift from export |
-| Expression and formula functions (K19, K77) | `expr.function` and `table.function`; separate `.expr_function` and `.table_function` IDs may share the Rust function; `async@1` for pending results; expressions reach plugins as `ExpressionPlan` (D70) | Kinds plus extension | The two evaluators differ in value types, not in contract |
-| Scripting (K101, H30, H38) | `scripts@1` on `command`, `note.effect` and `hook.event`: the entry is an interpreter, the user script is an `asset.snippet` or document text with a language tag. Macros are typed steps apart from scripts (D94) | Extension | A language runtime is an ordinary sandboxed entry; the user's script can do only what the entry was granted |
+| Expression and formula functions (K19, K77) | `expr.function` and `table.function`; separate `.expr_function` and `.table_function` IDs may share the Rust function; `async@1` for pending results; expressions reach plugins as `ExpressionPlan` (D70) | Kinds plus extension | Keep value types, pending results and saved evaluation fallback specific to each evaluator |
+| Scripting (K101, H30, H38) | `scripts@1` after the core on `command` and `hook.event`: the entry is an interpreter, the user script is an `asset.snippet` or document text with a language tag. Macros are typed steps apart from scripts (D94) | Extension | A language runtime is an ordinary sandboxed entry; the user's script can do only what the entry was granted |
 | Compound effects that nest other effects (K14, H02) | `nest@1`: `Op::Entry` places an entry of the same package or a host built-in effect as a plan node, with `Published` inner parameters; raster kinds only (D84). Audio racks are host chains (K60) | Extension | The host stays the composer; no plugin calls another plugin |
 | Batch and per-item receipts (K73, K94, K102, H14, H37) | `batch@1` on `io.importer`, `io.exporter`, `command` and `job` (D99, X-005); `Receipt` per item (D76) | Extension and document API | Batching is a way of running existing kinds |
 | Scene and geometry reads (R08–R13; H01, H03–H05, H11) | `scene@1`, `geometry@1`, `layers@1`, `aux-channels@1` for Processors; the `scene` and `vector` families for session kinds; `asset.mesh` for 3D geometry (D83) | Extensions | Each is an input a plan requests; offering it is the app's choice |
@@ -1723,14 +1723,17 @@ profiles, a symbol is an `asset.template`, an expression function is an `expr.fu
 **Shared extensions, version 1.** This table lists 45 names, including one reserved name. Appendix A
 points here. A shared extension missing from this table cannot be offered. The hosts column is the registry's proposal for
 each app; it lists only apps that host the kinds the extension applies to, and drops offers an app plan refuses.
-An app publishes only offers it can honor (D95). Withhold raster scene and geometry projections
-pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
+An app publishes only offers it can honor (D95). Apply the [SDK availability rules](sdk.md#36-extensions-and-the-offer) first.
+Withhold `scene@1` and `geometry@1` across all processors pending the
+[missing projections](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
+Withhold `reactor@1` pending a typed phase. Scripts remain outside the core under O4.
+A target in this table alone cannot support an author claim.
 
 | Extension | Applies to | Adds | Hosts | Reference users |
 |---|---|---|---|---|
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | Reads of the bound input at other times: at most `temporal.samples` (32) samples per plan inside `temporal.window` (±10 s), plus up to `temporal.anchors` (4) `temporal.anchor(g, input, time)` reads; shutter interval and samples; `time_map`; `Op::LayerAtlas` of up to `temporal.atlas` (32) frames (D82) | EC, FC, AC | Twixtor, echo, deflicker, RSMB |
-| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect`, `mesh.effect` | Causal stream state: a state buffer and persistent shader targets carried frame to frame, at most `feedback.history` (8) frames; advance once per complete step before host mix, seek by replay from a verified checkpoint or origin (D83, D130) | EC, FC, AC | Particular, Feedback, Plexus growth |
-| `layers@1` | Raster kinds | `LayerRef` parameters resolved at a time, with the choice of source, masks or effects applied | EC, FC, AC, PC | Displacement maps, Set Matte |
+| `feedback@1` | `raster.effect`, `raster.generator` | Causal stream state: a state buffer and persistent shader targets carried frame to frame, at most `feedback.history` (8) frames; advance once per complete step before host mix, seek by replay from a verified checkpoint or origin (D83, D130) | EC, FC, AC | Particular, Feedback, Plexus growth |
+| `layers@1` | Raster kinds | `NodeRef<kind::Layer>` parameters resolved under `media.read` at a time, with the choice of source, masks or effects applied | EC, FC, AC, PC | Displacement maps, Set Matte |
 | `geometry@1` | Raster and vector kinds, `motion.modifier` | Mask paths and coverage, shape paths, glyph outlines with glyph ids, `asset.mesh` geometry, of the bound and referenced layers at a time | EC, FC, AC, VC, FG | Plexus, 3D text extrusion, mask-aware glows |
 | `aux-channels@1` | Raster kinds | Typed non-colour planes: depth, motion vectors, normals, position, object id, `IdMatte` with coverage; colour management off | EC, PC | Cryptomatte, Lenscare depth |
 | `scene@1` | `raster.effect`, `raster.generator` | Camera, lights and 3D layer transforms at each sample time; a depth output the host composites with its own 3D | EC | Element 3D, Particular, Real Lens Flares |
@@ -1738,41 +1741,41 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `extent@1` | `raster.effect` | An output grid that differs from the requested grid, in export-only slots (D12) | LC, FC (export stages) | Upscalers at export, lens reprojection |
 | `raw@1` | `raster.effect` | [Sensor or camera point](compute.md#raw-stages) with exact input and output interpretation. Ordinary scene stages need no RAW extension | LC, PC | Sensor denoise before host demosaic, camera-space correction |
 | `interact@1` | Processor kinds with a canvas | Session-side handles and drags for the placement, beyond declared handles (D42) | EC, FC, PC, LC, VC | Flare position, corner pins, mesh warp |
-| `gpu-compute@1` | Raster kinds, `mesh.effect`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, LC, MC, TC | Particle sims, histograms |
-| `draw@1` | `raster.effect`, `raster.generator` | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
+| `gpu-compute@1` | `raster.effect`, `raster.generator`, `raster.transition`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, LC, MC, TC | Particle sims, histograms |
+| `draw@1` | `raster.effect`, `raster.generator`, or `ui.panel` and `ui.page` paired with `view3d@1` (D78) | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
 | `rays@1` | Raster kinds | Reserved: ray queries against host acceleration structures (D83). No host offers it | None | Path tracers, ambient occlusion |
-| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` plans only. `command`, `job`, `text.checker`, `text.completion`, `doc.checker` in permitted session phases | `inference.infer(g, &model, inputs)` emits `Op::Infer`. `cx.services().infer(&model, inputs)` submits a gated call. Require declared assets and helpers within `nn.*` (D123) | [Per-host routes](needs/checks/model-contract.md#workflow-checks). No blend, audio block, view or unoffered provider call | Use a separate Job for speech and separation |
+| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` plans only. `command`, `job`, `text.checker`, `text.completion`, `doc.checker` in permitted session phases | `inference.infer(g, &model, inputs)` emits `Op::Infer`. `cx.services().infer(&model, inputs)` submits a gated call. Require declared assets and helpers within `nn.*` (D123) | EC, FC, PC, FG, AC, LC, MC, TC, SC, LP, WC, DC, DK, SO, ST, MA, NC, CA. Check [per-host routes](needs/checks/model-contract.md#workflow-checks) | Use a separate Job for speech and separation |
 | `nest@1` | Raster kinds | `Op::Entry`: an entry of the same package or a host built-in effect as a plan node, at most `nest.depth` (4) deep; `Compound` binds stable child ids, named images and `Published` lanes to declared targets. One main image per child ([D129](compute.md#nested-effects)) | EC, FC, PC | S_Effect builder, Looks |
 | `anim@1` | Every kind with parameters | Keyframes and automation on the entry's parameters; the host owns the keyframe button and curves (D43) | EC, FC, FG, AC, DK, SC, LP | Any animatable effect |
 | `sound@1` | Pixel Processors | `sound.sound(g, source, window)`: a window of audio samples as a buffer input (D72) | EC, FC | Audio spectrum, beat-driven effects |
 | `telemetry@1` | Raster and audio kinds | Small records from the processor to its own views, drop-oldest, at display rate | SC, LP, FC, EC | Meters, analyser EQ, tracker status |
 | `sidechain@1` | Audio kinds | `key_input()` on effects and instruments, `side_input()` on note effects | SC, LP, FC | Compressors, vocoders |
-| `multi-out@1` | Audio kinds | Extra output buses | SC, LP | Drum machines, multi-out samplers |
+| `multi-out@1` | `audio.effect`, `audio.instrument` | Extra output buses | SC, LP | Drum machines, multi-out samplers |
 | `note-expression@1` | `audio.instrument`, `note.effect` | Per-note `NoteExpression` including pitch, separate `Pressure` and voice info | SC, LP | MPE synths |
-| `spatial@1` | `audio.effect` | Layouts to 9.1.6, ambisonic orders, object beds, object position as an automation stream | SC, FC | Atmos panners, upmixers |
+| `spatial@1` | `audio.effect` | Matched surround or ambisonic layouts. Withhold moving objects until a typed event binds | SC, FC | Atmos panners, upmixers |
 | `clip@1` | `audio.effect`, `ui.lane`, `job` | Bound source scan in a Job, local time and beat maps, indexed results and split-aware placement data (D86, D122) | SC, LP, FC | Melodyne, VocAlign |
 | `control-out@1` | Audio kinds | Routing of control output ports (D10), read from the next block | SC, LP | LFO tools, envelope followers |
-| `modulation@1` | Audio kinds | `Event::Modulation` offsets per parameter and per voice, separate from the base value | SC, LP | Any modulatable synth |
+| `modulation@1` | `audio.effect`, `audio.instrument` | `Event::Modulation` offsets per parameter and per voice, separate from the base value | SC, LP | Any modulatable synth |
 | `streaming@1` | `audio.instrument` | Bound `StreamSlot` regions, checked starts, seeks, stops and random pages. Live starvation fades. Offline waits or fails (D121) | SC, LP | Large sampled instruments |
 | `mesh-maps@1` | `material.node`, raster kinds in TC, `mesh.effect` | Baked mesh maps with provenance: curvature, occlusion, position, normal, thickness, id | TC, MC | Smart masks, edge wear |
 | `canvas-read@1` | `paint.brush` | Read the preceding private step within the pickup footprint. The host stamps dabs | PC, TC | Mixer brushes, smudge |
 | `pick3d@1` | `paint.brush`, `tool.pointer` | The surface hit under the pointer: position, normal, UV and part (D81) | TC | Projection painting, mesh picks |
 | `async@1` | `table.function` | Pending state, completion by generation, cancellation | GC | Monte Carlo functions |
-| `inline@1` | `text.completion` | Ghost text at the caret while typing | WC, MA, CA | Code completion |
+| `inline@1` | `text.completion` | Ghost text at the caret while typing | WC, MA | Code completion |
 | `live@1` | `doc.checker` | Incremental checks on committed changes in a watched scope | DC, FG, WC, GC | Live preflight, design lint |
-| `workspace@1` | Text and doc providers, `command`, `job` | Frozen, authorized members as one input. One native write destination, separate reviewed files (D151) | Per host offer | Compare, book-wide checks |
+| `workspace@1` | Text and doc providers, `command`, `job` | Frozen, authorized members as one input. One native write destination, separate reviewed files (D151) | CA, CC, DC, GC, SO, WC | Compare, book-wide checks |
 | `preview@1` | `command` | Staged live preview while its dialog, page or question is open; Cancel restores; OK commits once | All 22 | Filter dialogs |
 | `prompts@1` | `command` | Point, distance and angle questions with frame and snap references, keyword options up to `prompt.keywords` (8) (D45, D81) | CC, SO, ST | Express Tools, Lee Mac |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, eligible checkpoint recovery, inert answers, current approval for headless runs | All 22 | Templater, PitStop Server, Image Processor |
-| `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC | Watermark, metadata policy, resize |
-| `scripts@1` | `command`, `note.effect`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | GC, CA, CC. No SC or LP offer | Scripter, LISP consoles |
+| `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC, DC | Watermark, metadata policy, resize |
+| `scripts@1` | `command`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | None in core | Scripter, LISP consoles |
 | `reactor@1` | `hook.event` | Runs inside the triggering transaction in declared order with a loop guard; staged edits merge into the same undo step | SO, VC | Associative text, parametric rules |
 | `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | `cx.tap(spec)` on viewer output and audio buses at a reduced rate; needs `media.read` | EC, FC, PC, LC, SC | Scopes, vectorscopes |
 | `view3d@1` | `tool.pointer`, `ui.overlay`, `geometry.snap`, `element.object`, `ui.panel`, `ui.page` | 3D view space: rays, picks on faces, edges and vertices, 3D handles | MC, TC, SO, CC, EC | Gizmos, UV tools |
 | `entity@1` | `element.object` | Display representations per view and scale, explode to native geometry, style tables, ids with a generation; block insertions map grips, snaps and plot lists with no entry call | CC, SO | Walls, doors, ARCTEXT |
 | `baseline@1` | `element.object`, `element.field` | Inline placement in a text line with ascent, descent and baseline | WC, DC, DK, NC | MathType inline |
 | `shared@1` | `element.widget` | Ordered per-author records (D134) | FG, DK, NC for opaque records. FG and DK for public choice | Public polls, learning cards |
-| `show@1` | `element.widget`, `element.object`, `element.chart`, `tool.pointer` | Audience-bound `ShowEvent` state in renders, one notification per admitted widget event and separate pointer admission (D147) | DK, FG where offered | Quizzes, timers, presenter ink |
+| `show@1` | `element.widget`, `element.object`, `element.chart`, `tool.pointer` | Audience-bound `ShowEvent` state in renders, one notification per admitted widget event and separate pointer admission (D147) | DK, FG, AC where offered | Quizzes, timers, presenter ink |
 
 **Host widgets** for [ui.md](ui.md) section 3.5:
 
@@ -1853,9 +1856,9 @@ the core; **Not covered** with the reason.
 | K07 | Tracker, stabiliser, solve | `job` + `ui.page` workspace with `FrameViewer` + `tool.pointer` + `command`; track data as placement data | Covered |
 | K08 | Colour grade, LUT, film look | `color.transform` + `asset.lut` + `asset.preset` | Covered |
 | K09 | Scopes, monitors, proof views | `ui.panel` + `taps@1` + host `Scope`, soft proof as `color.transform` in proof slots | Loss for scopes of private drafts (D119) |
-| K10 | Particles and simulation | `raster.effect` or `raster.generator` + `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `gpu-compute@1` (with `Op::Sort/Bin/Scan`), `draw@1`; Newton-class as `job` + `command` | Loss: instanced mesh draws need `draw@1`, offered only by EC; elsewhere sprites and points through compute |
-| K11 | 3D and camera-aware effect | `raster.generator` or `raster.effect` + `scene@1`, `geometry@1`, `outputs@1`, `draw@1`; `asset.mesh` geometry | Loss: vertex draws and depth need `draw@1`, offered only by EC; ray queries wait for the reserved `rays@1` (D83) |
-| K12 | Deep, AOV, Cryptomatte | `raster.effect` + `aux-channels@1` | Covered |
+| K10 | Particles and simulation | `raster.effect` or `raster.generator` + `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `gpu-compute@1` (with `Op::Sort/Bin/Scan`), `draw@1`; Newton-class as `job` + `command` | Loss. Scene and geometry inputs withheld. Instanced mesh draws need `draw@1`, offered only by EC; elsewhere sprites and points through compute |
+| K11 | 3D and camera-aware effect | `raster.generator` or `raster.effect` + `scene@1`, `geometry@1`, `outputs@1`, `draw@1`; `asset.mesh` geometry | Loss. Scene and geometry inputs withheld. Vertex draws and depth need `draw@1`, offered only by EC; ray queries wait for the reserved `rays@1` (D83) |
+| K12 | Deep, AOV, Cryptomatte | `raster.effect` + `aux-channels@1` | Loss. Flat planes and ID coverage only, no deep sample lists |
 | K13 | Restoration, denoise, upscale, inpaint | `raster.effect` + `temporal@1`, `inference@1` with an `asset.model` or `.craftmodel` pack; `job` for profiles; upscale as a `command` making a derivative or `extent@1` in export-only slots | Loss: refuse outside-profile graphs and unproved tile joins (D123) |
 | K14 | Compound effect builder | `raster.effect` or `raster.transition` + `nest@1`, `Compound` and `Published` (D129), `ui.page` workspace with `NodeGraph` and `Preview` under `common::OwnData` | Loss: declared image children only. No independent child clock, feedback or peer package. Outer transitions mix the two sides |
 | K15 | Adjustment layer, smart filter | `raster.effect` bound to the host stack slots | Covered |
@@ -1865,7 +1868,7 @@ the core; **Not covered** with the reason.
 | K19 | Expression function and library | `expr.function`; library as `asset.snippet` | Covered |
 | K20 | Keyframe assistant | `command` (motion family) + `ui.panel` | Covered |
 | K21 | Rig and controller | `command` + `expr.function` (`ExpressionPlan`, D70) + `motion.modifier` + `tool.pointer` | Loss: requires an expression grammar (EC, FG, MC, CC, SO). AC samples eases only |
-| K22 | Shape and text animator | `motion.modifier` + `geometry@1` | Covered |
+| K22 | Shape and text animator | `motion.modifier` | Loss. Unit deltas work on paper, additional outlines lack an input binding |
 | K23 | Title and motion template | `asset.template` + optional `raster.generator`, `motion.modifier` | Covered |
 | K24 | Caption, subtitle, transcript | `io.importer`, `io.exporter`, `job` + `inference@1` with a speech model in `craft-nn-1` (D66), `ui.panel`, `command` | Loss: existing captions can be edited. Fresh speech requires a qualified front end, split decoding and time alignment |
 | K25 | Timeline edit tool | `command` (timeline family) + `tool.pointer` + `job` | Covered |
@@ -1895,10 +1898,10 @@ the core; **Not covered** with the reason.
 | K49 | Material publish and export preset | `io.exporter` + `asset.preset` | Covered |
 | K50 | Audio effect | `audio.effect` | Covered |
 | K51 | Instrument | `audio.instrument` + `note-expression@1`, `multi-out@1`, `streaming@1` | Covered |
-| K52 | MIDI and note effect | `note.effect` (+ `scripts@1`) | Covered |
+| K52 | MIDI and note effect | `note.effect` for compiled transforms | Loss. No user script in the callback |
 | K53 | Piano-roll and pattern tool | `command` (audio family notes) + `preview@1` | Covered |
-| K54 | Clip-attached processor | `audio.effect` + `clip@1` + `job` + `ui.lane` | Covered |
-| K55 | Offline audio process, restoration | Host offline render of any `audio.effect`; whole-clip work as `job` writing a new clip version; `ui.page` with `Spectrogram` | Covered |
+| K54 | Clip-attached processor | `audio.effect` + `clip@1` + `job` and a bound `ui.page` | Covered |
+| K55 | Offline audio process, restoration | Host offline render of an admitted `audio.effect` | Loss. A Job cannot adopt new editable audio buffers |
 | K56 | Audio analysis | `job` returning typed artifacts + `command` mapping | Covered |
 | K57 | Meter and analyser | `audio.effect` + `telemetry@1` + view with `Meter`, `Spectrum` | Covered |
 | K58 | Spatial and surround | `audio.effect` + `spatial@1` | Loss: the final object renderer stays a host stage |
@@ -1939,7 +1942,7 @@ the core; **Not covered** with the reason.
 | K93 | Discipline toolset | A package of `command`, `element.object`, `hook.event`, `doc.checker` and assets | Covered by composition |
 | K94 | Design automation, configurator | `job` + `batch@1` + `ui.page` | Covered |
 | K95 | Preflight rule and profile | `doc.checker` + `hook.check` + `asset.preset` | Covered |
-| K96 | Imposition | `io.exporter` returning `FamilyPlan::Imposition`, previewed as `PreviewSource::Plan` (D148) | Native sheet output only. No editable imposed document follows from the plan |
+| K96 | Imposition | `io.exporter` returning `FamilyPlan::Imposition`, previewed as `PreviewSource::Plan` (D148) | Loss. Native sheet output only. No editable imposed document follows from the plan |
 | K97 | PDF page and document tool | `command` + `batch@1` | Covered |
 | K98 | Plot, print, RIP | `asset.preset` page setups and plot styles; element plot display lists; `command` starts the host print | Loss: devices are host-only |
 | K99 | Colour management, profiles | `command` + `color.transform` + `asset.palette` | Loss: measuring devices are host-only |
@@ -1988,8 +1991,8 @@ the core; **Not covered** with the reason.
 
 [D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
 and K48 to Loss. Count the stated limits on K09, K72 and K118 as losses too.
-D144 moves K80 to Loss. The totals are **86 covered** including
-K93 by composition and K136 by the host, **47 with a named loss**, 1 after core (K131), 6 not covered
+D144 moves K80 to Loss. D180 narrows K12, K22, K52 and K55. Count K96 as a loss because the requested new document is missing.
+The totals are **80 covered** including K93 by composition and K136 by the host, **53 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
 re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions that now define them.
 
@@ -1997,7 +2000,7 @@ re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions th
 
 ● means the app plan hosts the kind, with the overrides of D66, D86 and D95. Rows with the same hosts are grouped.
 `n` is the number of hosts. `cad.feature` runs in one app (SO). `table.function`, `material.node`,
-`audio.instrument` and `note.effect` stay in two apps; every other kind is portable to three or more. Asset kinds are
+`audio.instrument` and `note.effect` stay in two apps; the other code kinds target three or more. Asset kinds are
 in §2.13.
 
 | Kind | EC | FC | PC | VC | FG | AC | LC | MC | TC | SC | LP | WC | DC | GC | DK | PD | CC | SO | ST | MA | NC | CA | n |
@@ -2027,7 +2030,7 @@ in §2.13.
 | `io.importer` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 22 |
 | `io.exporter` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 21 |
 | `io.codec`, `io.preview` | ● | ● | ● | ● | ● | ● | ● | ● | ● |   |   |   | ● |   | ● |   | ● | ● | ● |   |   |   | 14 |
-| `ui.decorations` | ● | ● |   |   |   | ● |   | ● | ● |   |   | ● |   | ● |   | ● | ● | ● |   | ● | ● | ● | 13 |
+| `ui.decorations` | ● | ● |   |   | ● | ● | ● | ● | ● |   |   | ● |   | ● |   | ● | ● | ● |   | ● | ● | ● | 15 |
 | `command`, `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `job`, `hook.event` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 22 |
 | `ui.status`, `ui.overlay`, `hook.check` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 21 |
 | `ui.lane` | ● | ● |   |   | ● | ● |   |   | ● | ● |   |   | ● |   | ● |   |   |   |   |   |   |   | 8 |
@@ -2052,7 +2055,7 @@ in §2.13.
 | 8 | `vector.effect` and `vector.generator` | 10 | Live vector effects across vector, layout, design, CAD and motion | One halftone in VC, FG, DC |
 | 9 | `io.importer` and `io.exporter` | 22 and 21 | A format written once serves every app with the family | One SVG importer in VC, FG, DC |
 | 10 | `text.completion` | 11 | One rewrite provider for every text surface | One local-model rewriter in WC, MA, DK |
-| 11 | `asset.*` | 22 | Zero-prompt content: presets, LUTs, palettes, templates, fonts | One palette pack in every app at L0 |
+| 11 | `asset.*` | 22 | Zero-prompt content: presets, LUTs, palettes, templates, fonts | One palette pack in the 18 listed palette hosts |
 
 ## 7. What is deliberately not a kind
 

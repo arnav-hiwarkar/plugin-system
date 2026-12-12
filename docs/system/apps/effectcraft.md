@@ -161,14 +161,14 @@ never a note stream). This matches the host columns of kinds.md.
 |---|---|---|---|
 | `anim@1` | every slot whose entry has parameters | L1 | native `Property` tracks (P/props.rs:60); `placement.track.keys` (262,144), `placement.keys` (1,048,576) |
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/fx_host.rs:112, R/pipeline.rs:1694; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
-| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect` | L1 | replace R/cache.rs:778 input hint with complete history stamps; `feedback.history` (8) |
+| `feedback@1` | `raster.effect`, `raster.generator` | L1 | replace R/cache.rs:778 input hint with complete history stamps; `feedback.history` (8) |
 | `layers@1` | raster kinds | L1 | R/fx_host.rs:70,170 |
 | `geometry@1` | raster and vector kinds, `motion.modifier` | L1 | R/fx_host.rs:89,187, R/frames.rs:242, `asset.mesh` through crates/model |
 | `aux-channels@1` | raster kinds | L1 | R/fx_host.rs:122, crates/raster/src/channels3d.rs:33; planes depth, motion, normals, position, object id, `IdMatte` |
 | `scene@1` | `raster.effect`, `raster.generator` | L1 | R/fx_host.rs:35–58, R/three_d/camera.rs, R/three_d/light.rs |
 | `outputs@1` | raster kinds | L1 | R/layers.rs:607; `outputs.count` (16) |
-| `gpu-compute@1` | raster kinds | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
-| `draw@1` | `raster.effect`, `raster.generator` | L1 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
+| `gpu-compute@1` | raster effects, generators and transitions | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
+| `draw@1` | `raster.effect`, `raster.generator` at L1. At L2 also `ui.page` and `ui.panel` paired with `view3d@1` for their own graph | L1, L2 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
 | `nest@1` | raster kinds | L1 | revisioned subset of F/lib.rs:741 built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/fx_host.rs:100 |
@@ -193,10 +193,9 @@ Not offered, and why:
 - `scripts@1`, `prompts@1`, `reactor@1`, `workspace@1`, `live@1`, `inline@1`, `async@1`. Plugin entries do not run
   user scripts here (D94, O4).
 
-Every row above matches the host column of kinds.md section 3.2. This plan refuses nothing kinds.md lists and
-offers nothing it does not.
+Apply [shared eligibility](../kinds.md#32-additions-and-the-extension-list) before qualifying a slot.
 
-The `scene@1` and `geometry@1` rows are targets. Withhold each raster offer until the
+The `scene@1` and `geometry@1` rows are targets. Withhold these additional inputs across Processor kinds until the
 [missing author calls](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence)
 exist and §4 supplies the same sampled identities. An app-side renderer hook alone cannot satisfy an offer.
 
