@@ -1732,10 +1732,9 @@ a node with one block of latency, which the host reports; its helper is describe
 
 ### 5.10 Session entries and `command`
 
-Commands, providers, views, tools, jobs and hooks run in the session context. A package's session entries under
-one user profile share one instance and one actor: calls are serialised, off the app's UI and render threads. Each
-running Job has an instance of its own in the same authority context, so the package's panels stay live while it
-works (D58). The gate checks every call against the entry that made it (D47). A host call looks like a function
+Commands, providers, views, tools, jobs and hooks run in the session context. A package's serial actor dispatches to an isolated
+instance for each entry and exact authority (D117). Jobs run separately so views stay live. A change of
+document, effective permissions or private audience invalidates the old binding. The gate checks every call against the entry that made it (D47). A host call looks like a function
 call and blocks the plugin's own thread only. The app never waits; it shows a pending state and applies the reply.
 
 The six session contexts dereference to `SessionCx<'_, E>`:
@@ -1750,7 +1749,7 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 | `services()`, `recognise(raster)`, `fonts()` | Host services | 6.6 |
 | `settings::<T>()`, `store(scope)` | Settings and the durable store | 8.5 |
 | `entitlement()` | `Entitlement`: the licence state | 8.7 |
-| `shared::<T>()`, `shared_mut::<T>()` | One value per type per instance; a change wakes the package's views | 5.12 |
+| `shared::<T>()`, `shared_mut::<T>()` | One value per type, private to the current instance. Only its own views can wake | 5.12 |
 | `app_state(topic)`, `set_app_state(topic, value)` | The app's foreground colour, background colour and active brush | 5.13 |
 | `watch(topic)` | `Watched`: `changed()` is true once after each committed change | 7.4 |
 | `start_job::<J>(id, &args)` | `Result<JobHandle>`: starts a job of this package | 5.14 |
@@ -2161,10 +2160,28 @@ is one undo step: `begin` at press, `set` while moving, `commit` at release.
 `cx.instance::<P>()` gives an inspector or a page the placement it was opened for: `get()` returns its parameters
 as `P`, `set(id, value)` changes one through the host, and `data::<T>()` reads its placement data. `cx.bound()`
 tells a page what it was opened on: `Bound::Draft(&mut EditDraft)`, `Bound::Placement(instance)` or `Bound::None`
-(section 5.10). Entries of one package share session state through `cx.shared::<T>()`, where `T: Default +
-'static`; changing it through `shared_mut` gives every mounted view of the package a turn. This is session state
-of one instance. It is not the `shared@1` extension, and a running Job, which has its own instance, does not see
-it: a Job reaches the views through progress and the store (section 5.14).
+(section 5.10). Use `cx.shared::<T>()` and `cx.shared_mut::<T>()` for a value inside this instance only.
+Here `T: Default + 'static`. A separate entry, Job or document gets no view of that value. Jobs reach
+authorized panels through scoped progress and store deliveries (section 5.14).
+
+**A tool and panel can exchange a typed session record.** Declare one versioned
+`SessionRecord<T>` with `T: Data + Default` and a host binding. For example, define
+`const LINES: SessionRecord<Measurements> = SessionRecord::canvas("lines", 1)`. Register it once with
+`.record(LINES, &["ruler", "measurements"], &["ruler", "measurements"])` on the package builder.
+The lists are writers then readers. `SessionRecord<T>` is a copyable declaration key. It contains no value or authority. The canvas is a live host binding shared by the tool and the panel for
+that view. Never infer a binding from focus or accept an arbitrary canvas ID from the guest.
+
+| Surface | Operation |
+|---|---|
+| `cx.record(LINES)` | The admitted, read-only snapshot for this invocation. Gives `value()` and a host `revision()`. An authorized new binding starts at the type's default. No synchronous host read during drawing. |
+| `cx.update_record(LINES, revision, value)` | Stage an owned replacement in this reply. On success the host compares binding, grants and revision before commit. One staged change per key per call. Returns `()` and reports the outcome on the next turn. No guest code runs during publication. |
+| `cx.watch(Topic::Record(LINES.id()))` | Coalesced invalidation for admitted readers of this record. Include the updated snapshot on the next turn. An overlay declaring the record as an input is invalidated automatically. |
+| `cx.record_result(LINES)` | Return `Option<Result<()>>` once on the next turn to its writer. A stale revision gives `Conflict` and a fresh authorized snapshot. Preserve the new value and ask the user to retry. Never replay a positional delete by index. |
+
+The manifest lists the schema, IDs and roles. Reject mismatched versions, undeclared writers, incompatible
+bindings and oversize values (`session.record`). Recheck input provenance at send and delivery
+([permissions §6](permissions.md)). Drop all copies on binding loss. Keep persistent data in the store or
+a placement. This API has no role in collaborative `shared@1` widgets.
 
 A view shows the host's own render with the `Preview` widget (D78). The pixels go to the screen and never to the
 plugin, so it needs no permission.
@@ -2986,7 +3003,8 @@ if cx.watch(Topic::Selection).changed() {
 | `Selection`, `Document`, `Time`, `Tool` | The selection, any committed transaction, the playhead, the active tool changed |
 | `Node(id)`, `Prop(id, key)` | One node or one property changed |
 | `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
-| `Shared` | A `shared_mut` value of the package changed |
+| `Shared` | An instance-local `shared_mut` value changed |
+| `Record(id)` | An authorized named session record changed (D117) |
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | A Job of the package reported progress, paused or ended; `cx.job(handle)` reads its state |
 | `Render` | A render this package queued moved on; `cx.render_events()` drains the `RenderEvent`s (section 7.10) |
@@ -3398,7 +3416,7 @@ impl Part<'_> {
 | `cx.settings::<T>()` | A `Params` struct of typed preferences, shown on the package's settings page: `get()`, `set(id, value)` | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
 | `cx.store(scope).cache()` | Data the entry can make again: thumbnails, decoded tables. The host may evict it at any time | One store per package, per scope | `store.cache` (1 GiB a package, never more than 5 % of free disk) | `Quota`; a `get` may return `None` after eviction |
 | `cx.store(scope).index()` | Data that is kept: a library index, simulation checkpoints. `rebuildable(true)` tells the user that Clear loses time, not work | One store per package, per scope | `store.index` (256 MiB a package a library or project); `store.index.user` (256 MiB a package an app profile) | `Quota`: the host asks the user to raise the quota and states the size |
-| `cx.shared::<T>()` | Session state | One instance, one app session | `call.memory` | none |
+| `cx.shared::<T>()` | Local session state | One instance and exact live authority | `call.memory` | none |
 
 | Rule (D65) | Detail |
 |---|---|

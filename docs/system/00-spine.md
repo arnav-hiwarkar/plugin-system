@@ -145,7 +145,7 @@ The engine knows five things.
 |---|---|
 | **Package** | Verified, immutable, addressed by digest. |
 | **Module** | The compiled code of a package for one runtime. Compile once per compatible digest and reuse authenticated snapshots where available (D116). |
-| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context: a package's session entries under one user profile share one session instance, a running Job has its own, and the gate still checks every call against the entry that made it. |
+| **Instance** | One mutable copy of a module for an entry and exact admitted scope. Share scheduling and immutable code. Jobs and live streams own separate instances. See [engine §6.2](engine.md#62-authority-contexts) and D117. |
 | **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
 | **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. Admission is relative to the machine and a refusal states the bytes ([limits.md](limits.md)). |
 
@@ -192,7 +192,7 @@ crossing.
 
 | Context | Used by | Threading | State | Host calls |
 |---|---|---|---|---|
-| **Session** | Commands, views, tools, hooks, providers; Jobs, each in its own instance | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Lives for the session; the plugin's own state | Synchronous from the author's side; the guest thread blocks, the app never does |
+| **Session** | Commands, views, tools, hooks, providers; Jobs, each in its own instance | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Entry-local state for the life of the exact binding. Named records link authorized entries | Synchronous from the author's side; the guest thread blocks, the app never does |
 | **Compute** | Processors | Pixels, geometry and values: a pool of interchangeable instances, one call per tile or frame, on render threads. Audio: one instance pinned to each placement, one call per block, on the thread that renders audio | Pooled instances keep nothing between calls except a declared state the host owns and checkpoints. A pinned audio instance keeps its signal state in its own memory; what must survive a save is declared and host-owned | None. Everything was resolved by the plan |
 
 The app never waits on a session call. It sends, shows the pending state and applies the reply when it arrives. This

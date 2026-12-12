@@ -212,24 +212,26 @@ Never try an API 3 symbol after a failed API 4 lookup.
 ### Authority and placement
 
 A helper is a 64-bit process. It serves one [authority context](engine.md#62-authority-contexts) for its
-entire life (D47, D58). That context is a package in an app session under a user profile. Before a slot can
+entire life (D117). The authority includes the precise entry, document, audience and input scope. Before a slot can
 serve any other context, close admission, retire the old process and confirm reaping. Start a fresh generation
 with new channels, mappings and handles. A change of digest, policy or retained access also requires retirement.
 
 Within a context the host keys document work by installation and live document identity.
 `helper.count` (one helper per package per document) includes startup and retirement. Two windows on the same
-document share the row. Reopening creates a new identity. Pin the verified image and generation to the row.
+document share the capacity limit. Reopening creates a new identity. Pin the verified image and generation to the row.
 Pool interchangeable pixel, geometry and value instances. Pin a separate audio instance and signal state to
 each armed placement. Closing the document retires its helper. A crash affects every instance in that process.
 
 Each helper has one launch, control channel and process reservation. Those costs are per helper. Each armed
 placement still needs its own signal state and transport latency.
 
-The package's session entries share one session instance. Its actor orders calls across documents.
-If the session runs natively, keep that instance in the app-session row. Document rows never replicate it.
-The host binds the document, if any, to each session invocation. A documentless call cannot acquire a document
-by supplying an id. The host looks up each outstanding call privately and checks the invoking entry, phase,
-grants, handles and scope again on every host request and before publication. There is no union of entry grants.
+A native session entry occupies the slot for its exact binding. A documentless session uses a separate
+app-session slot with no document access. Never use that slot for document work. While a slot is occupied,
+queue a different authority only when the current work can finish and the process can be reaped within
+budget. If the current instance must remain pinned, report the competing native configuration unavailable
+before arm. A separately admitted Wasm alternative can run in its own instance. Do not switch silently.
+This limits simultaneous native-only tools from the same package. Show the conflict in the app offer diagnostics.
+One package may still provide several Wasm entries and one active native accelerator per document.
 
 A thread, instance id or message tag cannot isolate hostile code inside one process. Assume it can see all
 memory and impersonate any outstanding call there. Never place another authority context in that process.
@@ -237,7 +239,7 @@ Invalidate pending calls and retire all affected generations when the context is
 
 ### Solver Jobs
 
-Each running Job has its own instance in the same authority context. It can use a dedicated admitted helper
+Each running Job segment has its own authority and exclusive process lease. It can use a dedicated admitted helper
 worker in the document row. This consumes a worker and its stack within the reservation in section 9.
 Keep the session actor available for panels. Send progress events and share durable results through the scoped
 store. Report `cx.progress` at least once per unit without charging `call.host_calls`. Queue work without a free
@@ -747,8 +749,8 @@ It restores the worker's previous mode on return. It reports the effective mode 
 Apply `audio.agreement` (within −120 dBFS across engines on content with a decaying feedback tail, bit-identical on
 the same engine). Recreate signal state on rearm. Saved `State` and placement data survive a save (D108).
 A format change tears down and prepares again outside the callback.
-Submit input block N for presentation in block N + 1. Count one block per node even for two placements in
-the same helper. Sum delays along each path. Preserve the same compensation in an offline bounce.
+Submit input block N for presentation in block N + 1. Count one block per node. Distinct placements need distinct authorities.
+Exercise a serial native chain with two separately admitted packages. Sum delays along each path. Preserve the same compensation in an offline bounce.
 Align faster parallel paths to the slowest. Report transport and algorithmic latency in samples separately.
 
 ### Rings and ownership
@@ -1046,7 +1048,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Request inference from native and Wasm → same host plan and service checks, no device handle.
 - Multiple audio placements in one document → one process, distinct pinned instances and signal state.
 - Same plugin in two documents → distinct processes, channels, settings leases and staging buffers.
-- Panel and command share the session instance → a command-only operation from the panel is refused.
+- A panel attempts to reuse a command lease → refuse the operation and verify separate process generations.
 - Switch authority context → retirement and confirmed reaping before a new generation can use the slot.
 - Solve while a panel receives clicks → independent Job instance, live panel and progress events.
 - Interrupt on either side of checkpoint commit → cursor and edits advance together or neither advances.
@@ -1078,7 +1080,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Leave stale bytes in row padding → no old bytes visible to a later principal.
 - Stop draining control traffic → bounded queue and independent deadline retirement.
 - Render four bands and a reference frame → identical covered pixels and copy counters matching section 5.
-- Send an impulse through two serial nodes in one helper → exactly two blocks plus declared algorithmic delays.
+- Send an impulse through two serial nodes in separate admitted helpers → exactly two blocks plus declared algorithmic delays.
 - Wrap the audio ring repeatedly → ordered presentation with fixed storage and no callback allocation.
 - Return invalid counts, NaN, infinity or stale events → aligned bypass or silence for that quantum.
 - Finish after `audio.deadline` with the presentation slot still open → keep the result, mark overload, keep playing.

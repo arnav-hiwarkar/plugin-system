@@ -81,8 +81,8 @@ Three rules hold for every port.
 2. **Every plugin request arrives as `Authorized<T>`** ([permissions.md](permissions.md) section 4). It has private
    fields, no constructor outside the kit, no `Clone` and no deserialiser. `args()` reads the resolved arguments.
    A port cannot be called with an unchecked request, in a test or by mistake.
-   A package's session entries share one session instance per profile, with a separate instance for each running
-   Job in the same authority context. The gate checks each call against the entry that made it.
+   Map the current document, entry, origin, projection and temporary grants to a host authority (D117).
+   Share a mailbox within a package. Keep mutable instances and replies scoped to the exact authority.
 3. **The UI thread never waits for a plugin.** It serves queued work in `pump`. No port waits on a session
    actor. A host call never enters a guest. Queue resulting events and calls for later delivery. Release document
    locks before waiting for a user, I/O or a render. Only a render thread can join compute work (§5.1).

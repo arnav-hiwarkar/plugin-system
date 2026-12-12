@@ -602,10 +602,13 @@ its own placement.
 ### (i) Ruler: a tool, an overlay and a panel with a canvas
 
 A measuring tool. Dragging in the viewport draws a line with its length. A panel lists the measurements as bars;
-clicking a bar removes it. The tool and the panel share session state and touch no document.
+clicking a bar removes it. The tool and the panel share a host-owned canvas record (D117). A drag stays
+private until release. Both entries receive snapshots bound to the canvas where the measurement was taken.
 
 ```rust
-#[derive(Default)]
+const LINES: SessionRecord<Measurements> = SessionRecord::canvas("lines", 1);
+
+#[derive(Data, Clone, Default)]
 struct Measurements {
     lines: Vec<(Point2, Point2)>,
 }
@@ -628,7 +631,11 @@ impl Tool for Ruler {
             Phase::Cancel => self.live = None,
             Phase::Commit => {
                 if let Some(line) = self.live.take() {
-                    cx.shared_mut::<Measurements>().lines.push(line);
+                    let snapshot = cx.record(LINES);
+                    let revision = snapshot.revision();
+                    let mut next = snapshot.value().clone();
+                    next.lines.push(line);
+                    cx.update_record(LINES, revision, next);
                 }
             }
         }
@@ -637,7 +644,7 @@ impl Tool for Ruler {
 
     fn overlay(&mut self, cx: &ToolCx<'_, Self>, _view: &Viewport, marks: &mut Marks<'_>) {
         marks.space(Space::Document);
-        for (from, to) in cx.shared::<Measurements>().lines.iter().chain(self.live.iter()) {
+        for (from, to) in cx.record(LINES).value().lines.iter().chain(self.live.iter()) {
             marks.line(*from, *to);
             marks.label(*to, Text::data(format!("{:.1} px", (*to - *from).length())));
         }
@@ -655,9 +662,15 @@ impl Entry for MeasurePanel {
 
 impl View for MeasurePanel {
     fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        cx.watch(Topic::Shared);
+        cx.watch(Topic::Record(LINES.id()));
+        if let Some(Err(_)) = cx.record_result(LINES) {
+            ui.label(t!("ruler.retry"));
+        }
+        let snapshot = cx.record(LINES);
+        let revision = snapshot.revision();
+        let mut next = snapshot.value().clone();
         let lengths: Vec<f64> =
-            cx.shared::<Measurements>().lines.iter().map(|(from, to)| (*to - *from).length()).collect();
+            next.lines.iter().map(|(from, to)| (*to - *from).length()).collect();
         if lengths.is_empty() {
             ui.label(t!("ruler.empty"));
             return;
@@ -677,20 +690,22 @@ impl View for MeasurePanel {
         });
         for event in canvas.events() {
             if let CanvasEvent::Click { hit, .. } = event {
-                let lines = &mut cx.shared_mut::<Measurements>().lines;
-                if (hit as usize) < lines.len() {
-                    lines.remove(hit as usize);
+                if (hit as usize) < next.lines.len() {
+                    next.lines.remove(hit as usize);
+                    cx.update_record(LINES, revision, next);
+                    return;
                 }
             }
         }
         if ui.button(t!("ruler.clear")).clicked() {
-            cx.shared_mut::<Measurements>().lines.clear();
+            cx.update_record(LINES, revision, Measurements::default());
         }
     }
 }
 
 fn plugin() -> Plugin {
     Plugin::new()
+        .record(LINES, &["ruler", "measurements"], &["ruler", "measurements"])
         .tool("ruler", Ruler::default)
         .cursor(Cursor::Crosshair)
         .samples(Samples::Latest)
@@ -702,7 +717,9 @@ fn plugin() -> Plugin {
 
 The user sees a Ruler tool in the toolbar of every app with a canvas, and a Measurements panel. Lines stay on the
 canvas while the tool is active. Each bar is a button to a screen reader, with a name. The package asks for no
-permission at all.
+permission at all. Bind each hit to the displayed record revision. Discard a click from an older revision
+before dispatch. A concurrent write fails the host comparison. Keep the winning snapshot and surface a retry
+notice to the losing writer. Never apply a stale row number to a fresh list. Closing the canvas retires the record.
 
 ### (j) One package, three apps
 

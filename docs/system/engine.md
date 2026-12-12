@@ -207,8 +207,8 @@ paper.craftplugin                 a ZIP
   locales/<tag>.toml              messages
 ```
 
-One Wasm module per package in format 1. Reason: a session is one actor per plugin, so one module keeps "the
-plugin's own state" one thing. A second module is a second package.
+Format 1 has one Wasm module per package. Compile the code once. Instantiate it independently for each
+authority under section 6.2. A second module is a second package.
 
 The archive is deterministic and deliberately narrow. The verifier accepts only what `craft-ext pack` writes:
 
@@ -259,6 +259,7 @@ numbers.
 | `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `needs.memory_max` of its entries |
 | `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
+| `records[]` | optional | Named session routes (D117) with id, schema, version, binding, lifetime and explicit writer and reader entry IDs. Reject duplicate, undeclared or incompatible endpoints. |
 | `members[]` | `{ path, size, sha256 }` | The content index, minus the manifest itself |
 
 Each entry:
@@ -587,39 +588,41 @@ not for what its entry declared. `memory.grow` past the cap, or past what the po
 
 ### 6.2 Authority contexts
 
-**Definition (D47, amended by D58).** An **authority context** is one package, in one app session, under one user
-profile. A package's session entries in that context share one session instance and its state. Each running Job of
-the package has one more instance in the same context for as long as it runs (section 11.5). The gate checks every
-call against the entry that made it: the grants it consults are that entry's, never the package's or another entry's.
-The spine states it in section 4; this is the one definition in the chapters, and
-[permissions.md](permissions.md) cites it.
+**Definition (D117).** The host mints an opaque `Authority` for an exact execution scope. Start with installation,
+approved digest, variant, entry, app session and user profile. Include the live document instance or an explicit
+documentless binding, audience, grant and scope generations, invocation origin and the effective input and
+output permissions. Include narrower bindings such as an individual placement, a selected region, a temporary
+pick, a private view or a bound draft. Compare host identities and generations. Window titles, labels and
+equal content digests do not establish equal authority.
 
-In the engine an `Authority` is an opaque 64-bit id the host assigns, one per authority context. The engine
-enforces three rules and attaches no other meaning:
-
-1. An instance is created for one authority and serves only that authority for its whole life.
-2. Pools, streams, session instances and Job instances are keyed by `(module, authority)`. Nothing is shared across
-   keys except the immutable compiled code.
-3. `Engine::retire(authority)` ends every call and drops every instance of that authority, running Jobs included.
-
-Per-entry checking needs no second instance. Every call carries its entry index, and `ActiveCall` (section 9.2)
-hands the gate the entry of the running call, so a host call from a panel is checked against the panel's grants
-even though the panel and a command share memory.
-
-Being in one context does not mean sharing memory. A Job instance and the session instance of its package share an
-authority and nothing else: no linear memory, no handle, no call in progress. The context says only that both act for
-the same package and profile, that the gate reads the same installation's grants for each (per entry, as above), and
-that one `retire` ends both.
+1. A guest cannot choose its authority. No mutable memory, table, global, pending call, handle, retained UI
+   state or unchecked result crosses this boundary. Only immutable validated code can be shared directly.
+   Issue new IDs on close and reopen, scope changes and revocation. An unknown comparison requires a fresh
+   instance. Preserve the app's own stable object references separately.
+2. Contexts are fixed for their lifetime. A session action that can receive a one-shot input uses a disposable
+   invocation instance from the start. Bind each scoped response to that call and record it as a restriction
+   on all subsequent deliveries. A reusable instance cannot accept a wider pick in place. The host can instead
+   stage a new action in a disposable instance with reviewed inputs. Never widen an existing grant.
+3. `Engine::retire(authority)` closes admission and publication, invalidates pending replies, views, watches and
+   derived partitions, then stops all its guest work under section 10. The host indexes affected contexts by
+   source, so closing a document or revoking a grant also retires dependent Jobs and streams. A package-wide
+   disable sweeps every context. Unrelated entries retain their grants.
+4. Session records, Job updates, cached data, placement state and document changes cross the boundary only
+   through the [gate](permissions.md). No grant or handle follows a value. A generation change between
+   validating and delivering the value discards it. Apply this to browser message ports and native process
+   leases too. See [isolation cases](research/entry-isolation.md).
 
 ### 6.3 The session instance
 
-One **session actor** per authority context: one per plugin per app session per profile. It is the evolution of
-the three lane threads per plugin in `K/crates/plugin-host/src/forward.rs:208-222` into one.
+Use one serial **session actor** per package installation, app session and profile. Each `Session` is a
+scoped sender into that mailbox. Dispatch on the host-issued authority before consulting mutable state.
+Key coalescing and completion by authority, mount and generation. One actor controls order and back-pressure.
+It grants no cross-entry access.
 
 | Aspect | Rule |
 |---|---|
 | Thread | One kit thread, `craft-plugin-<n>`, created on the first session call, 1 MiB stack. It exits after 60 s with an empty mailbox; the instance stays and the next message starts a thread again |
-| Instance | One guarded instance, shared by every session entry of the package in this authority context, created on first use |
+| Instance | Lazy guarded instance per live authority. Charge every instance separately. Reuse only on exact identity, retire on scope loss. |
 | Mailbox | Bounded by `session.mailbox`: 256 messages or 4 MiB of request bytes, whichever comes first |
 | Order | One message at a time, in send order. A reply is posted before the next message starts |
 | Classes | *Ordered* (commands, clicks, text input, lifecycle) is never dropped or reordered. *Latest* (pointer moves, selection or time changes, redraw requests) carries a key; a queued message with the same key is replaced in place, so a Latest stream holds one slot however fast it is sent |
@@ -627,12 +630,11 @@ the three lane threads per plugin in `K/crates/plugin-host/src/forward.rs:208-22
 | Replies | Each completion carries the caller's token. The host drops a completion whose plugin generation, document or mount is gone (`forward.rs:157-204`, `Bound`, kept) |
 | Life | Until the app session ends, the entry set is retired, a call fails hard (trap, hard stop, protocol fault) or a hot reload swaps it |
 
-Jobs do not run on the actor (D58, X-026). Each running Job has its own guarded instance in the same authority
-context, on a job lane (section 11.5), so a long Job never delays a click and the package's panels stay live while it
-runs. This is the one case where a package has more than one session-context instance: one session instance per
-package per profile, plus one per running Job. The two share no memory. A Job reaches the panels through progress
-events, which arrive at the actor as mailbox messages, and through the package store. A Job instance is dropped when
-its segment ends: at the end of the run, at a pause, or at a failure.
+Jobs run outside the actor. Each uninterrupted segment has its own guarded instance and scoped authority
+(section 11.5). A checkpoint can commit a unit without replacing that instance. Pause, stop, failure or final
+completion ends the segment. Resume creates a fresh authority from checked inputs. Authorized observers
+receive bounded progress events through the actor. Persist durable results through the scoped store. A
+panel can stay responsive without retaining any of the Job's private memory.
 
 ### 6.4 Compute instances
 
@@ -645,7 +647,7 @@ A **pool** per `(module, configuration, authority)` holds interchangeable instan
 | Rule | Detail |
 |---|---|
 | Checkout | `Pool::checkout` pops an idle instance or creates one. It never waits for another thread's instance. It prefers the instance this thread used last, so buffer reservations stay warm |
-| No reset between calls | A Processor `run` is a pure function of its request and buffers by contract. Reuse without reset keeps a tile call at 30 ns of overhead (measured, P§2.3) instead of 8 µs plus first-touch page faults. The contract is enforced by tests: tile, thread and instance-order invariance (section 17), and in developer mode one call in 64 is re-run on a fresh instance and compared |
+| Reuse | Require the same authority and identical admitted input scope. When a tile, time or channel has a narrower grant, use a fresh instance. A verified reset would have to clear linear memory, tables, globals, bindings and pending work. Until proved, destroy instead. Keep tile, thread and instance-order invariance tests for purity. Measure fresh instantiation, first touch and memory as well as warm calls. |
 | After any failure | Trap, stop, protocol fault or bad output: the instance is dropped, never returned |
 | Idle | Dropped after 30 s, and least recently used first under memory pressure (section 11.4) |
 
@@ -1626,7 +1628,7 @@ What happens at a checkpoint:
 | A unit over its budget | Stopped like any guarded call (section 10.5). The open unit's transaction is dropped and the instance with it. Units already committed stay. The run is listed as interrupted, with Resume at its last cursor. It counts toward `call.overruns` |
 | Between two units of one segment | Keep the same instance, stack and heap. Release leased handles at each successful checkpoint. Durable state must also suffice for a fresh resume. A device tensor retained by a Job belongs to that running owner (section 12.4) |
 | Between two segments | No instance. It was dropped when the segment ended, and its lane and memory were freed. Nothing in guest memory survives. What the Job needs afterwards must be in the cursor, in placement data or blobs it committed, or in the package store |
-| The package's panels | The session instance stays available. Report `cx.progress` at least once per unit. The host coalesces these updates by run for the actor, without charging `call.host_calls`. Send the final completion to the actor too |
+| The package's panels | The panel instance stays available. Report `cx.progress` at least once per unit. The host coalesces these updates by run for the actor, without charging `call.host_calls`. Send the final completion to the actor too |
 | Pause | Show Pausing until the next successful checkpoint. Save first and return `Paused`. The paused run releases its lane and instance, leaves `job.concurrent` and offers Resume |
 | Cancel | A cancellation observed outside checkpoint publication drops uncommitted work. At a saving checkpoint finish the atomic commit and return `Cancelled` after saving. A cancelled guest can report `JobEnd::Partial(result)` while unwinding. Offer to keep the last committed result or undo the entire group |
 | Interrupted | A trap, stop, retirement, close or crash discards uncommitted work. The last durable cursor determines Resume even if the guest never received the commit acknowledgement. Without a cursor only an explicit restart is possible |
@@ -2081,5 +2083,4 @@ that runner. A regression of more than 10% fails the build.
 ## Spine change requests
 
 None open. The eight requests of revision 1 were decided (D1, D9, D37, D40, D47, D48) and the spine carries each
-outcome. D58 amends the spine's instance rule to one session instance per package per profile plus one per running
-Job; section 6.2 states it.
+outcome as amended by D115–117. Section 6.2 defines execution authority.

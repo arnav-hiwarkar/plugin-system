@@ -184,8 +184,8 @@ time against `memory.pool` with a refusal that states the bytes asked and free (
 | Cached | Derived data the host may drop and recompute | Host, keyed by content: package digest, entry, parameters, input identities, time, region, quality | Optical flow, analysis, thumbnails, snap sets |
 | Session | The plugin's actor state for one app session, plus private settings and the package store | Plugin | Views, providers, commands, hooks, tools |
 
-A package's session entries under one user profile share one session instance; each running Job has its own
-instance in the same authority context (D47 as amended by D58).
+A package's actor dispatches to separate session instances under D117. Every Job segment has its own
+instance. Buffer and message handoffs go through the host.
 
 **Placement data** (D32, D59 to D61). A placement may carry a typed, versioned value of at most `placement.value`
 (16 MiB) and named blobs of up to `blob.bytes` (4 GiB) each, written in pages of `blob.page` (1 MiB). Both are saved in
@@ -1360,7 +1360,7 @@ changes.
   that never checkpoints keeps `job.elapsed` (10 minutes). At most `job.concurrent` (2) Jobs run per installation;
   more wait in the queue. The user sees progress and can pause or cancel at any unit. A paused or interrupted Job is
   listed with Resume; resume is a user action, gets fresh handles and starts from `cx.cursor::<T>()`. Reopening a
-  document never resumes one (D24). A running Job has **its own instance** in the package's authority context, so the
+  document never resumes one (D24). A running Job has **its own instance** with its own scoped authority, so the
   package's panels stay live; it talks to them through progress events and the store. The run ends with
   `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`: on cancel the host offers to keep the last
   checkpoint's result. **Inputs:** frozen snapshot reads, paged; the frames of the inputs bound to its own placement,

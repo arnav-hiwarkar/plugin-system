@@ -93,7 +93,7 @@ pass. Never more than two.
 | An event with interest: click, commit, selection, activate, drop, menu pick, page request | Repaint, hover, focus moves, scrolling inside loaded pages |
 | A watched topic changed (`cx.watch(Topic::Selection)`, document revision, the slot's own projection, app state) | Resizing within a size class (`Compact` < 240 lp, `Regular`, `Wide` > 480 lp) |
 | A timer it set fired (`cx.after(ms)`, `cx.every(ms)`, period at least `ui.timer` (100 ms)) | Theme, scale or locale change (host resolves tokens and messages) |
-| A `cx.shared_mut::<T>()` value of the package changed (`Topic::Shared`) | Tooltips, host animation, accessibility queries, measurement passes |
+| Instance-local `Topic::Shared` or admitted `Topic::Record(id)` changed (D117) | Tooltips, host animation, accessibility queries, measurement passes |
 | A job or host call it started completed; a frame tap delivered (at most the declared rate) | Dock moves within one window |
 | The size class changed and the view read `cx.size_class()` | Preview pan, zoom, compare split, render progress |
 | The host dropped the mount's pending state (`Topic::Pending`, section 8.2) | |

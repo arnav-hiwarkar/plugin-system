@@ -338,6 +338,7 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `module.data` | 1,024 | Data segments in a module | Nobody |
 | `module.custom` | 4 MiB | Custom sections other than the three known ones | Nobody |
 | `module.stack` | 256 KiB | Native stack for guest code (P§1.3) | Nobody |
+| `session.record` | 64 KiB per record and 1 MiB of retained records per active package installation | Encoded transient records and aggregate retained bytes. Also charge the app pool. | Nobody |
 | `session.mailbox` | 256 messages or 4 MiB | Queued messages of one session actor | Nobody |
 | `session.stalled` | 5 s | Age of the oldest queued message before "not responding" | App may lower |
 | `call.queue_wait` | 2 s | A host call's wait for the app pump before `Busy` | App may lower |

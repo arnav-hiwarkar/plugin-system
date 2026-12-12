@@ -111,7 +111,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName` and `common::Translate` each cover only their own edit. |
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
-| `Instance`, `Shared`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's shared state, this package's admitted Job or the visible store partition (§6). |
+| `Instance`, `Shared`, `Record(id)`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's local state, an admitted session record, this package's admitted Job or the visible store partition (§6). |
 | `cx.app_state`, `Topic::App` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
 | Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. |
 | `Propose<Op>`, `cx.fix` | `document.propose` for that fix. The user decides, the host applies. |
@@ -547,10 +547,10 @@ The adapter can consume the proof to obtain the immutable resolved arguments and
 resource lease via the kit. There is no `Authorized<Value>` escape hatch. A proof for a read
 cannot construct the proof for a draft or commit.
 
-Session entries share one session instance per installed package and app profile. Each running Job has its own
-instance in that [authority context](engine.md#62-authority-contexts). Progress events and scoped store operations
-let it communicate with panels. The host derives a fresh entry principal for each call. The gate controls new
-calls and deliveries. Entries that share guest memory can see bytes already delivered to that instance.
+The issuer derives a fresh entry principal for every call. The [engine](engine.md#62-authority-contexts)
+separates mutable state by entry and exact effective authority (D117). Keep every narrower audience, input
+grant and document generation in the binding. Recheck all of them at each delivery. This prevents a panel
+with no text grant seeing a sibling command's private caption through a shared heap.
 
 The app adapter keeps the raw app document methods inside the app-owned implementation of
 `DocumentPort`. The kit only receives typed ports, a static offer and opaque bindings. It passes
@@ -847,8 +847,8 @@ The Plugins window shows use and quota by scope and part. A prompt for a raise s
 Reserve quota before writing. Clear removes the chosen data and retires in-flight writes to it before confirming.
 Cache eviction cannot remove the index.
 
-Store data inherits the sensitivity of every private input that was available to the invocation. In a shared
-session instance that includes inputs still reachable in its state. The host records source scope and decision
+Store data inherits the sensitivity of every private input available during the lifetime of the producing
+instance. Keep inherited restrictions on values delivered through another host operation. The host records source scope and decision
 generations for derived data and admits writes only to partitions with the same or narrower authority and lifetime.
 Check the current entry's authority to those inputs for values, keys, usage, watches and changes to the partition.
 If the scope expires or is revoked, retire its derived data before any further delivery.
@@ -864,6 +864,30 @@ cursors. Clear removes it with the chosen store data. Release requires both the 
 explicit host review that names the people data. A pixel read or document edit grant cannot supply that review.
 The gate can enforce the label on known inputs and outputs. It cannot infer from arbitrary guest bytes that an
 entry computed an undeclared face signature.
+
+### Transient records between entries
+
+A session record is a typed, host-mediated value for a named binding in one package generation (D117).
+See [SDK §5.12](sdk.md). The manifest declares the schema, writers, readers, binding and lifetime. No
+file path, handle, executable, grant, arbitrary untyped payload or authority-bearing reference fits its schema.
+Include the named routes in offer inspection and consent review. Sharing a canvas measurement under the
+same audience requires no extra document permission. A record may never enlarge the recipient's access.
+
+1. Derive the scope from the host binding. Only the declared writer can submit a checked value at the
+   current revision. Validate shape, bounds and source restrictions before changing state. Charge retained
+   bytes to the package and copies to each recipient. A record may contain derived values. Conservatively
+   apply the restrictions of every private input available to the writer, including transitive sources.
+2. Require every intended reader's authorized scope to cover those restrictions. Deny a broader destination
+   before mutating the record. Recheck at every delivery, including existence, revision, length, change notices,
+   status, progress, error text and drag payloads. An absent or ineligible reader learns nothing about the value.
+   A notification cannot cause the host to execute a privileged action on the writer's behalf.
+3. Invalidate records, queued notifications, rendered copies and subscribers when a required scope, audience
+   or document expires. No session record survives close, reload, author change or grant withdrawal.
+   A denied update leaves no observable revision change. Race a selection change with a queued success and
+   verify the stale generation cannot populate the new canvas.
+4. Treat store values and Job reports by the same source rules. Explicitly approved document commits such as
+   a typed track for the bound placement use the document's own publication policy. A local UI record cannot
+   replace a committed placement, a reviewed change, or the per-author widget protocol.
 
 ## 7. Consent and review
 
