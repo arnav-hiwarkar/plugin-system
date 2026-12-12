@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "api": "craft.turn/1",
+  "id": "org.example.halo-test",
+  "version": "0.0.0",
+  "name": "Halo test fixture",
+  "entries": [{
+    "id": "halo",
+    "kind": "transform",
+    "schedule": "preview-offline",
+    "persistence": "live",
+    "state": 1,
+    "module": {"wasm": "wasm/halo.wasm"},
+    "requires": ["test.fixed-border-tile@1.0"],
+    "optional": [],
+    "capabilities": ["image.bound-input"],
+    "params": []
+  }]
+}
