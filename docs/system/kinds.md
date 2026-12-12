@@ -1191,9 +1191,13 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   is re-resolved against those nodes on replay and fails `StaleAnswer` when they are gone. A headless run with an
   unanswered question fails `AnswerMissing`. A command asks the host for a pick; it never drives a plugin tool (D99,
   X-014).
+  **Motion (D127–128).** `anim@1` lets the host automate a placement. A session command separately
+  declares reads and edits on admitted curves. Retain leased key targets across pages, persist only
+  inert links and validate the final set of keys and neighbours atomically. A host Job returns a
+  `JobTicket<T>` for later status reads. See [SDK §7](sdk.md#7-document-access).
   **Host flows.** A command may start a host flow and read its state, never hold its keys: signing
   (`cx.host_flow(Flow::Sign)`, `page.signing_state()`, D90), a render (`tx.enqueue(RenderRequest)` with
-  `RenderEvent::{Started, Progress, Finished(Receipt), Failed}`, D72; the user confirms the start unless a reviewed
+  `RenderNotice` carrying a frozen `RenderStamp` and `RenderEvent` ([SDK §7.10](sdk.md#710-the-render-queue)), D72; the user confirms the start unless a reviewed
   `batch@1` run covers it), an external edit (`cx.edit_in(file_type, EditMode)`, D92) and a page bound to its draft
   (`cx.open_page(page, Bind::Draft(draft.id()))` as its last act, D102).
 - **Author.** `.command("stagger", Stagger)` with `impl Command`,

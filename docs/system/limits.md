@@ -113,7 +113,7 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 
 | Name | Value |
 |---|---|
-| `query.page.handles` | 512 nodes with handles per page |
+| `query.page.handles` | 512 handle-bearing rows per page, including nodes and key targets |
 | `query.page.rows` | 4,096 rows or 1 MiB per page of a projection read (plain values, no handles) |
 | `query.collect_all` | 4,096 rows; past that, page |
 | `handles.live` | 65,536 live handles per session; a page lease releases its handles when the next page is fetched |

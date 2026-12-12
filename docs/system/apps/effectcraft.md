@@ -216,7 +216,7 @@ composition, key track or queue in one reply.
 | Layer | kind (footage, composition, solid, null, shape, text, camera, light, adjustment, audio), source, start, in and out, stretch, remap, flags, name, comment, label, parent, matte, transform | LayerId independent of stack index |
 | Group, effect, mask | stable kind id, display name, enabled, mode, path, feather, order, placement, the child kinds it accepts | persistent full group UID |
 | Property | stable kind id, value type, dimensions, units, limits, static value, animatable, expression eligible, keys, expression | UID with stable parameter ID |
-| Key | `Key { id, time, value, ease_in, ease_out, interpolation, roving, label }` from `Keyframe` (K/lib.rs:67) | new persisted KeyId, kept through retime, reorder, undo and save |
+| Key | `Key<T>` including both sides, indexed label and mute from `Keyframe` (K/lib.rs:67–101) | persist a key generation and issue a leased `KeyId` and inert `SavedKey` (D127) |
 | Marker | owner, time, duration, label, cue text, protected range (P/settings.rs:275) | new persisted MarkerId |
 | Text and contents | runs, paragraph attributes, selectors, ordered shape contents, paths, copies | group identity plus revision-bound range |
 | Pin group | source mesh revision, pins with rest and animated position, attachment, weight (E/cmd/puppet.rs:152–562) | pin id inside the group UID |
@@ -225,7 +225,7 @@ composition, key track or queue in one reply.
 | Queue row | queue id, submitting revision, composition snapshot, span, output choice, status, progress, receipt | immutable row, destination shown as a label only |
 
 Selection reads state their order. `selected_properties` follows the captured property list order.
-`selected_keys` returns keys by curve and then time. Layers return in stack order, top first.
+`selected_keys` follows property order then local time. Layers return in stack order, top first.
 The stable kind id is the language-independent name of a group or property. The display name is separate and
 editable. A group read lists the child kinds it accepts, so a tool can test an insertion before it stages one.
 
@@ -239,7 +239,7 @@ section 7). The native column names what carries each one.
 | `doc.motion()?.layers(comp)`, layer and property pages | E/cmd/query.rs:216–224 (`comp.info`, `layer.tree`) over P/comp.rs:80, P/layer.rs:598 | Page in stack order. A layer names its kind. Follow a source by typed handle |
 | `tx.set_many` on name, comment, label, start, in, out, static values | E/cmd/prop.rs:1584, E/cmd/layer_time.rs | One step per list. Start, in and out move independently, so a stagger never trims the source |
 | `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | K/lib.rs:748 `set_key`, E/cmd/prop.rs:1593, E/cmd/key_transform.rs:156 | Convert composition to layer ticks once. Recompute auto and roving neighbors in the draft (K/lib.rs:471) |
-| `motion.ease(key, side, ease)` | K/lib.rs:44,431 `Ease`, `side_ease` | One side only. The offer publishes the admissible influence interval and precision of `Ease` |
+| `motion.ease(key, side, ease)`, `motion.ease_many(&patches)` | K/lib.rs:44,431 `Ease`, `side_ease` | One side only. The offer publishes the admissible influence interval and precision of `Ease` |
 | `motion.layer`, `motion.parent(.., compensate)` | E/cmd/layer.rs:48–67,145 | Return the made handle. Reject a descendant parent or a singular inverse |
 | Ordered contents: create, duplicate, move, delete at any depth | E/cmd/layer.rs:216, E/cmd/prop_groups.rs:366, R/shapes.rs:182 | Page children in render order. Refuse a split that changes an operator's input set |
 | Path, shape and text keys | K/value.rs:8,303 `ShapePath`, `Value`; K/text_doc.rs:418 `TextDoc` | Hold across incompatible topology, discrete styles and text |
@@ -253,6 +253,27 @@ section 7). The native column names what carries each one.
 | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)` | P/render_queue.rs:1560, E/cmd/render_queue.rs:1237, E/render_queue.rs:698 | §3.4 |
 | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110, crates/expr/src/sample.rs:124 | `media.read`. A pending decode never becomes black pixels |
 | `cx.render(graph)`, `cx.raster_writer(size, layout)` | E/session/render.rs:10, E/cmd/frame_export.rs:45 | `Layout::Rgba32f` only. A Job writes an enlarged pre-render and adopts it with `tx.add_asset` |
+
+**Native changes for D127.** Replace time-based key selection (`E/doc_state.rs:5–9,79`) on every
+writer. Save generations with curves, including muted keys, and keep allocation independent of history
+branches (`E/history.rs:26–44`). Restore before and after selection with project history in
+`E/session/edit.rs:52–65,164–178`. Project and selection must publish together. Keep layer ticks exact.
+At 150% stretch, 3 → 4 → 2 by truncated round trip (`P/layer.rs:715–725`). A local key read must return 3.
+Reject an inexact conversion into another clock unless rounding was explicitly selected.
+
+Do not route a full-record edit through `set_key`. Equal-time writes preserve old sides there. The native
+transform at `E/cmd/key_transform.rs:58–109` snaps, skips locked layers and discards collisions. Build
+the final set by id before solving, then recheck the endpoints and neighbours (`K/lib.rs:471–525`),
+permissions and selection. Reject invalid roving or silent flag changes. Map feather evidence per path
+key (`K/value.rs:8–30,127–163`). Hold on a closure change even at equal vertex count.
+
+On composition or layer creation bind exact duration and per-layer remap eligibility before seeding.
+Use the [family rules](../document-api.md#fragments-and-copies) for first detach, restore and promotion.
+Replace regenerated instance ids and time-zero snapshots (`P/essential.rs:304–350,487–514`). Persist the
+pair identity and resolve inherited values at sample time. Replace the partial push-back at
+`E/cmd/essential.rs:758–795`. A 200% stretch taking two instance seconds to one master second doubles
+a signed speed of 3 to 6 with unchanged influence. An unmappable expression must prevent relinking.
+Save captured property sets as project fragments through the generated store and open operations.
 
 The other families keep their earlier scope.
 
@@ -270,7 +291,8 @@ The other families keep their earlier scope.
 
 Duplicate a nested composition in topological order. Allocate all destination IDs first.
 Copy a shared child once, rewrite edges inside the copy, preserve external references by explicit choice.
-Rewrite parents, mattes, controls, pin attachments and expression bindings through the returned `IdMap`.
+Rewrite parents, mattes, controls and pin attachments through the returned `IdMap`. Apply the
+`Deep(CopyOptions)` policy to expression targets and every instance hop.
 Never rewire the source graph temporarily as the archived Organiser did.
 Reject a cycle, locked destination, name-only reference or unresolved internal edge before publishing.
 
@@ -278,6 +300,8 @@ Reject a cycle, locked destination, name-only reference or unresolved internal e
 
 The slot publishes grammar id `effectcraft.expr` and its version, taken from `crates/expr` (D70).
 `ExpressionPlan { source, bindings, enabled }` is stored beside the native expression text.
+`motion.expression(property, instance)` pins the occurrence. Validate each `Binding::Input` path,
+clock and source link. Offer selector context only while evaluating the matching text unit (D127).
 
 | Contract | Native carrier | EffectCraft rule |
 |---|---|---|
@@ -288,7 +312,7 @@ The slot publishes grammar id `effectcraft.expr` and its version, taken from `cr
 | Bound inputs | crates/expr/src/host.rs, crates/expr/src/rewrite.rs | A plan set by a plugin compiles in bound mode: only its `bindings` resolve. Layer lookups by name, dynamic lookups and undeclared times are rejected |
 | `expr.function` | crates/expr/src/lib.rs:84 | Pure typed arguments. Charge nested sampling to the host evaluator budget as well as the kit budget |
 | Missing function package | P/props.rs:60 plus the stored fragment | Keep the plan. Return the last baked value with `baked` set, or `Missing`. Never substitute zero |
-| Bake | E/cmd/keys_more.rs:240, E/cmd/expr_tools.rs:398 | Sample, write keys and disable together. Keep the original keys in the stored fragment so unbake restores them |
+| Bake | E/cmd/keys_more.rs:240, E/cmd/expr_tools.rs:398 | Sample, write keys and disable together. Link every property to the stored record through `authored()?.bake`. Restore after reopen only if all evidence still matches |
 
 A property reports whether it accepts an expression. An expression typed by the user in the native editor keeps the
 native language, including name lookups. Only a plan written through the family is held to bound mode. Reading such
@@ -304,18 +328,21 @@ destination is a saved `Location` with a relative name, checked by `OutputGuard`
 
 - Start stays a host action. `E/render_queue.rs:698` runs only after the user confirms, or inside the exact
   reviewed `batch@1` run. A later edit cannot change the queued output.
-- `RenderEvent::{Started, Progress, Finished(Receipt), Failed}` come from `ItemUpdate` (`E/render_queue.rs:181`)
-  and `poll_render` (:854). The envelope carries the row id. The receipt names the pinned revision, so a caller
-  matches each file to the composition version and data row it enqueued.
-- An entry cannot edit, enable, disable, duplicate, remove, redirect or cancel an existing row. Those stay user
-  actions in the Render Queue panel. An entry that wants different settings enqueues a new row.
+- Adapt `ItemUpdate` (`E/render_queue.rs:181`) and `poll_render` (:854) to the [SDK notice](../sdk.md#710-the-render-queue).
+  Pin the request's optional batch token, composition revision, queue version, row and unique run.
+  Persist per-output terminal receipts for `motion.runs()`. Reject a late progress update to an old run.
+- Offer [§8 queue operations](../document-api.md#motion-host-operations) through typed wrappers. A
+  versioned patch, copy or removal needs an admitted inactive row and document edit. Rebind every new
+  destination. Confirm settings saves, starts and encoder handoffs in the host. Batch coverage excuses
+  only its exact start. Pause, resume and stop need the live stamp and host approval. Never expose worker
+  controls. Withhold encoder targets without reviewed host integration and terminal receipts.
 - Queue access grants no stream reads and no worker control. Post-render import, replacement and proxy actions
   (`E/render_queue.rs:945`) run only after a successful publication.
 
 ### 3.5 What the operation census changes
 
 [needs/ae-ops.md](../needs/ae-ops.md) counts 234 operations that session tools of this ecosystem perform. Its
-Part 4 finds that D57, D70, D71 and D72 cover 26, cover 37 in part and miss 171. Most misses are nouns the shared
+Part 4 scored the early decisions alone. Use the [revised check](../needs/checks/motion-contract.md) for current boundaries. Most misses are nouns the shared
 decisions leave to the app: which layers, groups, fields and values exist. This section supplies them. The table
 states who answers each ranked group.
 
@@ -326,17 +353,17 @@ states who answers each ranked group.
 | V03, V04, V17: test an insertion, insert a child, reacquire a sibling | accepted child kinds on the group, `Made` handles, UIDs independent of order | Supplied by the projection |
 | V10: capture selected layers and properties in a stated order | §3.1 selection rule | Supplied |
 | L11, L12, L14, L20, L21: names, parent with compensation, transforms, trims, source start | §3.2 `tx.set_many`, `motion.parent` | Supplied |
-| L15: convert a point between layer and composition space | `motion.bounds` and the layer transform read; the conversion runs in the plugin | Supplied as data |
+| L15: convert a point between layer and composition space | `motion.space`, `doc.transform` and `Map::point` with the instance and time | Supplied as data |
 | C19: read or seek the current time | captured time in every snapshot; `app.effectcraft.viewer.seek` (D98) | Supplied |
 | X01: does a target accept expressions | §3.1 Property row | Supplied |
-| K10 to K15: two-sided interpolation, ease by dimension, auto and continuity flags, spatial tangents, roving | `Interpolation`, `SpatialTangents` and `Ease` map one to one onto `Keyframe` | Supplied; the offer publishes the influence interval |
+| K10 to K15: two-sided interpolation, ease by dimension, auto and continuity flags, spatial tangents, roving | `Interpolation`, `SpatialTangents`, `Ease` and validated final-set edits under D127 | Supplied; the offer publishes the influence interval |
 | V15, V16, X02 to X08: expressions on new targets, authored and evaluated reads | §3.3 | Covered by D70 |
 | X09, X10: bake and restore | §3.3 Bake row; the bake fragment owns exactly the keys it wrote | Supplied |
 | S05, M09: free paths and pins | §3.2 path keys and pin rows; pin rotation only where the native pin has it | Part: pin fields follow `E/cmd/puppet.rs` |
 | T02: replace source text and keep the styled document | text family range edits over `TextDoc` | Supplied |
-| G04 to G07: template instance overrides | read the override list (`P/essential.rs:294`) and set an override through `tx.set_many`; restore and push-back stay user actions | Part |
+| G04 to G07: template instance overrides | D127 linked overrides and §8 restore or reviewed promotion | Proposed |
 | Q01, Q02, Q13, Q17: read rows, enqueue, start with confirmation, events | §3.4 | Covered by D72 |
-| Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | refused; enqueue a new row | Not offered |
+| Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | D128 versioned patches on inactive rows with checked output bindings | Proposed |
 | Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) in the row, pinned revision in the receipt | Supplied |
 | O04, O05: pick files and folders, read and write data files | `files` with host pickers, `FileRef::read(range)`, saved `Location` | Covered by D63, D64 |
 | O08, O09, O10, O11, U07: system commands, sockets, running script files, scheduled script tasks, global key binding | refused (D67, D94) | Never offered |
@@ -349,11 +376,12 @@ must name the rendered version.
 
 Scan the initialized registry on each target and diff against the 706-ID source list.
 Require explicit classification for generated commands and aliases before publishing the offer.
-An exposed command is named `app.effectcraft.<native id>`.
+Bind reviewed operations by versioned `app.effectcraft` id. Native ids below identify carriers only.
 A query returns a filtered snapshot under `document.read`. A draft edit requires `document.edit`.
 Sampling another item also requires `media.read`. File-valued operations require picker handles and `files`.
-Deny management, preferences, raw automation, script evaluation, undo, arbitrary batch strings, queue start and
-unclassified operations. Classify nested parameter values against the current draft. A property changed to a file
+Deny management, arbitrary preferences, raw automation, script evaluation, undo, arbitrary batch strings,
+raw queue start and unclassified operations. The [generated §8 operations](../document-api.md#motion-host-operations)
+are separate reviewed offers, including renderer and preview preferences and confirmed queue requests. Classify nested parameter values against the current draft. A property changed to a file
 slot cannot accept a path string.
 Keep `Session::execute` (`E/session/dispatch.rs:10`) as an app caller. Generate typed wrappers around the admitted
 operations. A user toolbar button stores one exposed command id, its version and validated arguments in the host
@@ -452,7 +480,7 @@ exact placement. Check authorization again before cache use, presentation, side 
 ### Time, channels and state
 
 `P/layer.rs:715–725` maps comp ticks to layer ticks using (comp time − start) × 100 / effective stretch.
-Use those exact conversion routines in both directions. At 200% two comp frames advance one layer frame at equal
+Use the native mapping for playback. For edits use exact rational conversion (§3.2) and retain the original tick. At 200% two comp frames advance one layer frame at equal
 rates. Source time additionally applies remapping, frame interpretation, field choice and blending.
 Carry rational composition and footage rates, current Tick, layer span, duration, shutter angle, phase and sample
 index. Use `R/frames.rs:9,82,136` for field parity, fractional positions and frame windows. An interlaced source
@@ -471,11 +499,11 @@ Generate deterministic seeds from placement and requested sample identity. The e
 | Mask or paths | `geometry@1`, `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | Distinguish raster mask from cubic control points. Preserve inversion, feather and origin |
 | Input before this stack | `Source::PreEffect` | R/pipeline.rs:1469 | The layer source after masks and before the first effect. Refuse on an adjustment layer |
 | Animated parameters | `anim@1` | R/fx_host.rs:126–156 | Sample only declared properties. Return keys sorted in the requested clock |
-| Sound | `sound@1`, `plan.sound(source, window)` | R/fx_host.rs:100 | A window of samples as a buffer input with rate and channels. `media.read` outside the placement's own layer |
+| Sound | `sound@1`, `sound.sound(g, source, window)` | R/fx_host.rs:100 | A window of samples as a buffer input with rate and channels. `media.read` outside the placement's own layer |
 | Auxiliary planes | `aux-channels@1`, `IdMatte` | R/fx_host.rs:122 and crates/raster/src/channels3d.rs:33 | Select named planes, aliases and manifests before EXR decode. An `IdMatte` parameter keeps the namespace, picked with the host's picker |
 | Camera and lights | `scene@1` | R/fx_host.rs:35–58, R/three_d/light.rs | Sampled transforms and all active lights at each sample time |
 | Meshes | `geometry@1` with `asset.mesh` | crates/model/src/lib.rs:534 | Static mesh or the sequence frame at the sample time, with topology digest. `mesh.vertices` (16,000,000) |
-| Placement data | `cx.data::<T>()`, `plan.blob(name, range)`, `cx.data_state()` | P/props.rs:258 placement record | Supplied input, no host call. The plan sees `DataState::{Fresh, Stale(StaleReason), Missing}` |
+| Placement data | `cx.data::<T>()`, `g.blob(name, range)`, `cx.data_state()` | P/props.rs:258 placement record | Supplied input, no host call. The plan sees `DataState::{Fresh, Stale(StaleReason), Missing}` |
 | Model | `inference.infer(g, &model, inputs)` | kit `craft-nn-1` runtime | `Op::Infer` node, tiled with host overlap. Offer a separate Job for longer work. Refuse when no legal schedule fits |
 
 `Coverage::Selection` is not offered: EffectCraft has no pixel selection. Require `document.read` for external
@@ -859,7 +887,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Paged reads (D57) | `query.project::<T>()`, `query.page()`, `Page<T>` | E/cmd/query.rs:216–224; P/props.rs:60,258 | `DocumentPort` | L2 | 15 |
 | List edits (D57) | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | E/cmd/prop.rs:1584,1593; E/cmd/key_transform.rs:156; K/lib.rs:748 | `DocumentPort` over `SnapshotDraft` | L2 | 16 |
 | Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd::{Done, DoneWith(report), Partial(result)}` | E/background/jobs.rs:25,120,326 `TaskCtl`, `spawn_task`, `collapse_undo`; E/analysis/job.rs:29 | `DocumentPort`, `ShellHost` | L2 | 15, 18 |
-| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `plan.blob(name, range)` | P/props.rs:258 placement record; checked writer E/cmd/file.rs:107–143; E/system/storage.rs for usage | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 |
+| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `g.blob(name, range)` | P/props.rs:258 placement record; checked writer E/cmd/file.rs:107–143; E/system/storage.rs for usage | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 |
 | Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | bound input of the placement at R/fx_host.rs:112; E/analysis/frames_key.rs | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 4, 18 |
 | Source stamps (D61) | `cx.data_state()`, `DataState`, commit when the stamp is unchanged | R/reads.rs `FileStamp` replaced by content identity; P/layer.rs:715–725 time map; E/cmd/relink.rs:188; E/footage/footage_reload.rs | `PlacementHost` and input resolution | L1 | 4, 7 |
 | Memory (D62) | `memory.declared` (up to 4 GiB), `memory.pool` (¼ of RAM) | R/memory.rs:164 `Accountant` | `Medium` | L1 | 7 |
@@ -879,7 +907,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Template slots (D71, D98) | `motion.expose(property, slot)` | P/essential.rs:26,36 `EssentialGraphics`, `EgControl` | `DocumentPort` | L2 | 20 |
 | Render queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | P/render_queue.rs:1560 `RenderQueueItem`; E/cmd/render_queue.rs:1237; E/render_queue.rs:181,698,854 | `DocumentPort`, `OutputHost` | L2 | 9, 15 |
 | Joined output and stream identity (D72) | exporter input `Streams`, result `MuxPlan` | E/render_queue.rs:110 `Exporter`; X/pipeline.rs:597; X/encode.rs:104,336; P/footage.rs:201 | `OutputHost` | L2 | 9, 19 |
-| Sound in pixel plans (D72, X-063) | `sound@1`, `plan.sound(source, window)` | R/fx_host.rs:100 `audio` | `ProcessorHost<M>` | L1 | 14 |
+| Sound in pixel plans (D72, X-063) | `sound@1`, `sound.sound(g, source, window)` | R/fx_host.rs:100 `audio` | `ProcessorHost<M>` | L1 | 14 |
 | Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | E/output_guard.rs:133,895–900; E/render_queue.rs:90 `ExportResult`, :945 | every `Guarded` sink | L1 | 9 |
 | Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | E/session/render.rs:10,110; E/cmd/frame_export.rs:45 | raster driver, `DocumentPort` | L2 | 9, 18 |
 | Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft.id()))`, `Bind::Placement(id)` | U/panels/dialogs.rs:846; craft-libs `workspace` frame; E/session/edit.rs:52 | `ShellHost`, `DocumentPort` | L2 | 17 |
@@ -949,7 +977,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC071 Overlord | command, asset.source | session typed transfer and mapping | text, vector | T E | L3 |
 | EC075 Motion Studio | ui.panel, command | session align, anchor, nulls, keys and eases by list edits | motion | R E | L2 |
 | EC083 Bodymovin | io.exporter | session translate supported paths and keys, sample unsupported expressions | motion, vector | R F | L2 |
-| EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by row id | motion | R E F | L2 |
+| EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by run stamp and output | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
 | EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
 
@@ -1031,7 +1059,7 @@ Session rows. Numbers are the check's sheet numbers.
 | 6 EaseCopy | Loss | Buildable | D71 | — |
 | 7 Rift | Loss | Buildable | D57 `tx.set_many`; D71 `tx.keys_shift`, markers | — |
 | 8 Motion (EC075) | Loss | Loss | D57; D71 | No download of tools (D67) |
-| 9 KBar (EC076) | Loss | Loss | D98 user button | No script buttons (D94) |
+| 9 KBar (EC077) | Loss | Loss | D98 user button | No script buttons (D94) |
 | 10 Expressionist and iExpressions | Blocked | Loss | D70 | The native expression field is not replaceable. Plans written by a plugin use bound mode |
 | 11 Ray Dynamic Color | Blocked | Loss | D70; D71 controls entry | No palette sync between projects without a user action |
 | 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents | — |
@@ -1108,7 +1136,7 @@ new files. Before the first save in package 2, enable the typed placement writer
    builder entry nests a host built-in blur and a same-package glow. A published parameter keys, saves and reopens.
    A fifth nesting level is refused. A controls entry adds parameters and no render time.
 8. **Document reads and list edits (L2).** `DocumentPort` over `SnapshotDraft`, paged projections and list edits:
-   change items 15 and 16. *Proof:* a 10,000-key property pages within `query.page.rows`. Shifting 5,000 keys is one
+   change items 15 and 16. *Proof:* a 10,000-key property takes at least 20 pages under `query.page.handles`. Shifting 5,000 keys is one
    step and one undo. A list with one bad row reports its index and changes nothing. Key ids survive retime, undo,
    save and reopen.
 9. **Motion family and expressions (L2).** §3.2 and §3.3: change items 13, 15 and 16. *Proof:* the four acceptance

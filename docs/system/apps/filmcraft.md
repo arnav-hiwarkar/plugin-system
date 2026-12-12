@@ -234,8 +234,8 @@ Preserve occurrence identity through nesting. Distinguish an edit to a master fr
 The export queue is read with `doc.motion()?.queue()` and extended with `tx.enqueue(RenderRequest)`, where the
 composition is a sequence (D72). The row maps to `QueueItem` (`E/export_tools.rs:718`). The output is a host preset
 or an `io.exporter` entry with settings. The destination is a saved `Location`. The host starts a row only after
-the user confirms, or inside the exact reviewed `batch@1` run. `RenderEvent::{Started, Progress, Finished(Receipt),
-Failed}` carry the row id. An entry cannot edit, reorder, remove or cancel an existing row.
+the user confirms, or inside the exact reviewed `batch@1` run. [Render notices](../sdk.md#710-the-render-queue)
+carry the run stamp, typed progress and terminal outcomes. An entry cannot edit, reorder, remove or cancel an existing row.
 
 A Job runs in units (D58). `cx.checkpoint(&cursor)` commits the unit's transaction and cursor together within
 `job.cursor` (1 MiB). All committed units of one run form one native undo step through the grouped checkpoint of

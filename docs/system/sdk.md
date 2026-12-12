@@ -3153,7 +3153,7 @@ pub struct Word { pub text: String, pub bounds: Quad, pub confidence: f32, pub l
 | Call | Does | Needs | Errors |
 |---|---|---|---|
 | `cx.recognise(&raster)` | Text recognition: words with boxes and confidence | Offered where the host has a recognition model; the raster comes from a read the entry is already allowed (section 7.9) | `Unsupported`; `TooLarge` past `nn.tensor` (1 GiB) |
-| `cx.fonts()` | `Fonts`: `resolve(&query)` and `matching(&query)` give font handles, `metrics(&font)` and `outline(&font, glyph)` give metrics and glyph outlines, and `register(asset)` makes an `asset.font` of the package usable for the session. Math layout is the plugin's own work over outlines and metrics | none | `NotFound`; `InvalidArgument` for a font file the host refuses |
+| `cx.fonts()` | `Fonts`: `installed()` pages face descriptors, `resolve_id(id)` returns exact, missing or substituted with the actual `FontId`, `resolve(&query)` and `matching(&query)` give font handles, `metrics(&font)` and `outline(&font, glyph)` give metrics and glyph outlines, and `register(asset)` makes an `asset.font` of the package usable for the session. Math layout is the plugin's own work over outlines and metrics | none | `NotFound`; `InvalidArgument` for a font file the host refuses |
 
 Contrast and other picture statistics are `cx.stats` (section 7.9).
 
@@ -3242,13 +3242,13 @@ impl<T> Page<T> {
 | `query.project::<T>()` | `Page<T>` of plain values: `T` derives `Projection`, each field a typed property. No handles, so rows may be kept as long as the entry likes. A scalar such as `project::<String>()` needs one unambiguous selected field | `query.page.rows` (4,096 rows or 1 MiB) a page | `TooLarge` for one row past the page: project fewer fields |
 | `query.page()` | `Page<Node<'_>>`: handles, for edits and `get` | `query.page.handles` (512) a page. Fetching the next page releases the handles of the last one, except those kept with `page.pin(id)` | `StaleHandle` on a released handle |
 | `page.more()` | The next page, or `None`. A continuation is used once | `handles.live` (65,536) live handles a session | `StaleSnapshot` when the snapshot is gone |
-| `page.collect_all()` | All remaining rows, or an error: it never truncates | `query.collect_all` (4,096 rows) | `TooLarge`: page instead |
+| `page.collect_all()` | All remaining rows, with automatic pinning for leased results, or an error | `query.collect_all` (4,096 rows) | `TooLarge`: page instead |
 | `doc.batch()` | Unrelated reads in one host call | `query.batch` (64 reads) | `TooLarge` |
 
 | Type | Main calls |
 |---|---|
-| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `save_link(id)`, `resolve_link(&link)`, `selection`, `query`, `catalogue(kinds)`, `assets(folder)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
-| `Node<'_>` | `id`, `ty`, `parent`, `children`, `get(prop)`, `at(prop, time)`, `source(prop)`, `anchor(fields)` |
+| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `save_link(id)`, `resolve_link(&link)`, `selection`, `selection_in(domain)`, `query`, `catalogue(kinds)`, `assets(folder)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
+| `Node<'_>` | `id`, `ty`, `revision`, `parent`, `children`, `child_slot(slot, ty)`, `references(edge)`, `get(prop)`, `at(prop, time)`, `source(prop)`, `anchor(fields)` |
 | `Prop<T>` | A typed property constant such as `common::NAME: Prop<String>`, `common::BOUNDS: Prop<Rect>` |
 | `Selection<'_>` | `nodes`, `single`, `len`, `primary` |
 | `Query<'_>` | `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit(n)`, `project::<T>()`, `page()` |
@@ -3295,6 +3295,7 @@ if !renames.is_empty() {
 ```rust
 impl<'c, E: Entry> Tx<'c, E> {
     pub fn create(&mut self, ty: TypeId, place: Place) -> Result<Made<NodeId>>;
+    pub fn child(&mut self, parent: Target, slot: SlotId, ty: TypeId) -> Result<Made<NodeId>>;
     pub fn duplicate(&mut self, id: NodeId, place: Place, mode: CopyMode) -> Result<Made<NodeId>>;
     pub fn duplicate_tree(&mut self, roots: &[NodeId], mode: CopyMode) -> Result<IdMap>;
     pub fn move_to(&mut self, id: NodeId, place: Place) -> Result<()>;
@@ -3303,19 +3304,29 @@ impl<'c, E: Entry> Tx<'c, E> {
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
     pub fn set_many<T: Field>(&mut self, prop: Prop<T>, values: &[(NodeId, T)]) -> Result<()>;
     pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
-    pub fn link(&mut self, node: impl Into<Target>, prop: Prop<NodeId>, to: Target) -> Result<()>;
+    pub fn link<T: NodeField>(&mut self, node: impl Into<Target>, prop: Prop<T>, to: Target) -> Result<()>;
     pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
     pub fn adjust_selection(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
     pub fn require(&mut self, revision: Revision) -> Result<()>;
 }
 
 pub struct Place { pub parent: Target, pub slot: SlotId, pub position: Position }
-pub enum CopyMode { Deep, Linked, Local }
+pub enum CopyMode { Deep(CopyOptions), Linked, Local }
+pub struct CopyOptions {
+    pub nested: bool, pub footage: bool, pub depth: Option<u32>,
+    pub outside: OutsideLinks, pub expressions: ExpressionLinks,
+}
+pub enum OutsideLinks { Keep, Reject }
+pub enum ExpressionLinks { Rewrite, Keep }
 ```
 
 `Made<T>` is a handle usable later in the same transaction. `place` says where a copy goes and `CopyMode` says
-what it carries: `Deep` copies the node and what it owns, `Linked` shares its sources, `Local` makes a local copy
-of a linked item (D99, X-076). `duplicate_tree` copies several roots at once and returns an `IdMap` from each
+what it carries. All modes copy owned children. `Local` keeps source links, `Linked` preserves the
+linked-item relation and `Deep(options)` follows the specified reference edges once per distinct object
+through the named depth, or all depths for `None`. Apply both outside and expression policies to every
+instance path. Reject incomplete rewrites. `tx.child` addresses a unique fixed child in the draft.
+`NodeField` accepts direct and optional node links only. Clear an optional link with `tx.set` and
+`None`. A read-only parent requires the motion edit below (D127). `duplicate_tree` copies several roots at once and returns an `IdMap` from each
 source id to its copy, so references inside the copied set point at the copies and the originals are never
 redirected (D71).
 
@@ -3324,7 +3335,7 @@ A list edit changes many targets in one call and is one step of the draft (D57):
 | List edit | Changes | Family |
 |---|---|---|
 | `tx.set_many(prop, &values)` | One property on many nodes | common |
-| `tx.keys_set(target, &keys, mode)` | Keys of one property: insert, upsert or replace a span | motion |
+| `tx.keys_set(target, &keys, mode)` | Insert, upsert or replace a span. Return `Vec<Made<KeyId>>` in input order for `SelectionTarget::DraftKey` | motion |
 | `tx.keys_shift(&keys, delta)`, `tx.keys_scale(&keys, pivot, factor)`, `tx.keys_remove(&keys)` | Move, retime or remove listed keys, keeping ids, values and flags | motion |
 | `tx.rows_write(&rows)` | Rows of typed values or formulas, as one block | table |
 | `tx.move_rows(&rows, before)` | Whole rows, with their formatting | table |
@@ -3366,7 +3377,7 @@ if cx.watch(Topic::Selection).changed() {
 | `Record(id)` | An authorized named session record changed (D117) |
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | A Job of the package reported progress, paused or ended; `cx.job(handle)` reads its state |
-| `Render` | A render this package queued moved on; `cx.render_events()` drains the `RenderEvent`s (section 7.10) |
+| `Render` | A render this package queued moved on; `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
 | `Store(scope)` | The package's store in that scope changed, from this instance or a Job's (section 8.5) |
 
 Changes are coalesced: a view gets one turn after a transaction, whatever its size. A watch holds at most
@@ -3383,11 +3394,18 @@ use craft::app::effectcraft::{self, layer};
 
 if cx.app::<effectcraft::App>().is_some() {
     cx.doc().edit(t!("rig.undo"), |tx| {
-        let null = layer::new_null(tx, layer::NewNull { name: "Control".into(), ..Default::default() })?;
-        tx.link(target, common::PARENT, null.into())
+        let null = layer::new_null(tx, layer::NewNull { comp, name: "Control".into() })?;
+        tx.motion()?.parent(target, Some(null.layer.into()), true)
     })?;
 }
 ```
+
+Here `target` is a layer target. Declare the motion parent edit too. Use `None` to detach and
+`false` to preserve local values instead of compensating the world pose.
+Generated host Jobs return `JobTicket<T>`. In a later session call `ticket.status(cx)?` yields
+`Pending`, `Ready(T)`, `Cancelled` or `Failed(ErrorCode)` under the original entry and live grants.
+A package Job started by `start_job` uses `JobHandle`. See [host operations](document-api.md#motion-host-operations).
+`cx.buttons()?` pages the current entry's stored user bindings under [§9](document-api.md#9-selection-focus-and-invocation).
 
 `layer::new_null` compiles when `Access` holds `layer::NewNullOp`. An entry that lists an app operation binds
 only in that app unless the operation is wrapped: `Opt<layer::NewNullOp>` binds everywhere and the call returns
@@ -3470,7 +3488,8 @@ pub struct Key<T> {
     pub ease_out: Vec<Ease>,
     pub interpolation: Interpolation,
     pub roving: bool,
-    pub label: Option<Colour>,
+    pub label: Option<KeyLabel>,
+    pub muted: bool,
 }
 
 pub struct ExpressionPlan { pub source: String, pub bindings: Vec<Binding>, pub enabled: bool }
@@ -3484,12 +3503,24 @@ impl<T: Field> Expression<T> {
 
 | Call | Does | Limit | Errors |
 |---|---|---|---|
-| `motion.keys(curve, span)`, `motion.selected_keys()` | Pages of `Key<T>` with every field above (D71) | `query.page.rows` (4,096 rows or 1 MiB) | `StaleSnapshot` |
+| `motion.keys(curve, span)`, `motion.selected_keys()` | `Page<Key<T>>` on a typed curve, `Page<KeyTarget>` across the selection. Use `page.pin_key(row)?` before advancing | `query.page.handles` (512), `handles.live` | `StaleSnapshot`, `StaleHandle` |
+| `motion.save_key(id)?`, `motion.resolve_key(&saved)?` | `SavedKey` and a freshly checked `Option<KeyTarget>`. Use `row.property::<T>()?` and `row.curve::<T>()?` for typed access | Same scope as the field | No rebinding by time |
+| `tx.motion()?.ease_many(&patches)` | One checked list of `(KeyId, Side, Ease)` on independent manual cubic sides | One draft step | Duplicate side, wrong mode or ambiguous channel rejects all |
+| `motion.contour(space, closed, &anchors)?` | An immutable `ContourValue` for a static or timed write. See [§7.1](document-api.md#keys-and-time) for key identity and correspondence | `span.bytes`, `vector.segments`, `draft.bytes` | Reject stale geometry or mismatched feather evidence |
+| `motion.can_remap(layer)?`, `tx.motion()?.duration(made, frames, rate)?` | Test the actual layer, initialize a composition or placeholder in whole frames | Exact ticks | Reject invalid clock or role |
 | `tx.keys_set`, `keys_shift`, `keys_scale`, `keys_remove` | List edits of keys (section 7.3) | `draft.steps`, `draft.bytes` | A missing or repeated id rejects the list |
-| `motion.expression(property)` gives `expr` | `expr.authored()` returns the base, the saved plan, its status and diagnostics without running it. `expr.evaluated(time)` and `expr.sample(&times)` evaluate at the pinned revision; `sample` is one host call (D70) | `temporal.samples` (32) times a call | `Missing` with a diagnostic when a bound `expr.function` is not installed and nothing is baked; never zero |
+| `motion.expression(property, instance)` gives `expr` | `expr.authored()` returns the base, the saved plan, its status and diagnostics without running it. `expr.evaluated(time)` and `expr.sample(&times)` evaluate at the pinned revision; `sample` is one host call (D70) | `temporal.samples` (32) times a call | `Missing` with a diagnostic when a bound `expr.function` is not installed and nothing is baked; never zero |
 | `tx.motion()?.set_expression(target, plan)`, `clear_expression(target)`, `enable_expression(target, on)` | Sets a property's `ExpressionPlan`. `target` is a `PropertyRef`: an existing property, or `made.property(key)?`, a `DraftRef` to a property of a node created earlier in the same transaction | `param.string` (64 KiB) of source | `InvalidArgument` with source ranges |
 | `tx.apply_fragment(fragment, remap)` | Applies a stored animation fragment through a typed map from its local names to targets | `draft.bytes` | `InvalidArgument` for an unmapped name |
 | `tx.relink(asset, &file, expected)` | Replaces an asset's source with a picked file, checked against the old digest; needs `files` | none | `Conflict` on a stale digest; `InvalidArgument` for an incompatible replacement |
+
+Build an `InstancePath` from `InstancePath::root(comp)` and `.through(layer)` per nesting step.
+`Binding::Input` also requires an instance. Specify offsets in its named clock. Use
+`Binding::Selector { index, count, incoming }` only on a text selector's amount. Read
+`expr.authored()?.bake` to recover the current bake record id after reopening. See
+[expression evaluation](document-api.md#expressions). Read public host effect fields through
+their advertised document schema under scoped read access. Writes require the corresponding edit.
+Only the owning package can access private placement data. A sealed descriptor cannot be adopted.
 
 A plugin's function for expressions is an `expr.function` entry (section 5.8); a plan binds it by package, entry
 and version. A controls entry, one that holds parameters for expressions and rigs to read and draws nothing, is a
@@ -3556,7 +3587,8 @@ properties, keywords and versions of many items in one step; item reads are page
 
 ### 7.8 Files, clipboard, media
 
-A plugin never sees a path. The broker hands out handles for the files and folders the user picked (D63, D64).
+An entry never receives a filesystem path for I/O. With a matching live folder grant a media
+field `relative_source` may show a relative display label. It cannot reopen an item. The broker hands out handles for the files and folders the user picked (D63, D64).
 
 ```rust
 impl FileRef {
@@ -3672,13 +3704,18 @@ pub struct RenderRequest {
     pub output: RenderOutput,
     pub destination: Location,
     pub name: String,
+    pub batch_row: Option<Symbol>,
 }
 
 pub enum RenderOutput { Preset(PresetId), Exporter { entry: EntryId, settings: Value } }
-pub enum RenderEvent { Started, Progress, Finished(Receipt), Failed }
+pub struct RenderNotice { pub stamp: RenderStamp, pub event: RenderEvent }
+pub enum RenderEvent {
+    Started, Progress(Ratio), Paused, Resumed, Stopped(Receipt),
+    Finished(Receipt), Failed(ErrorCode, Receipt),
+}
 
 impl<E: Entry> Tx<'_, E> {
-    pub fn enqueue(&mut self, request: RenderRequest) -> Result<()>
+    pub fn enqueue(&mut self, request: RenderRequest) -> Result<Made<QueueId>>
     where
         E::Access: Has<motion::Enqueue>;
 }
@@ -3688,8 +3725,15 @@ impl<E: Entry> Tx<'_, E> {
 |---|---|---|
 | `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
 | Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
-| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: pairs of queue row id and `RenderEvent` (`Started`, `Progress`, `Finished(Receipt)`, `Failed`) for the renders this package queued. A hook listens with `events::Render` | none |
+| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for the renders this package queued. A hook listens with `events::Render` | none |
 | Reading | `doc.motion()?.queue()` pages the rows: status, progress and any receipt the entry may see. A running row cannot be edited | `StaleSnapshot` |
+
+Each notice and terminal receipt carries the same `RenderStamp` with row, run, frozen queue version,
+composition revision and optional batch token. Join files by stamp and output id. Keep failed or
+stopped outcomes even for zero published files. `doc.motion()?.runs()?` pages authorized run history
+and receipts after a missed event or reconnect. It requires a queue read. A new attempt gets a new
+stamp. For versioned idle edits and separately approved host actions see
+[the queue contract](document-api.md#render-queue). No ticket or event grants media or file access.
 
 An exporter that takes `Streams` receives picture and sound together and may return a `MuxPlan` (section 5.11). A
 Processor reads rendered sound as a buffer with `sound@1` (section 5.1.5).
@@ -3985,7 +4029,7 @@ Deliberately not in the SDK:
 | Threads and `async` | The host schedules. A Processor is parallel because the host calls many instances |
 | A GPU device, a window, a native widget, the app's UI toolkit | Shaders go through the validator; UI goes through `Ui` |
 | Host calls in Processors, clocks, global state | Rule R8 |
-| Reading another package's data, settings, store or placements | Packages are isolated from each other |
+| Reading another package's private data, settings, store or placement state | Packages are isolated from each other |
 | Loading code or downloading models at run time | A package is what was built, checked and digested; a model pack is a file the user installs (D66) |
 | Licence servers, dongles, machine identifiers | The host verifies a licence file offline (D68) |
 | Foreign plugin formats loaded in process | D86 |
@@ -4003,18 +4047,15 @@ chapters follow its names. What is left needs a ruling.
 2. **Rust floor.** The access error message of section 7.6 needs `#[diagnostic::on_unimplemented]` (Rust 1.78).
    No decision names the minimum Rust version.
 3. **Feature names.** `doc-<family>` and `app-<app>` are used here (section 7.1). No decision fixes the scheme.
-4. **Own frames and sound.** D60 speaks of frames. This chapter reads `common::OwnFrames` as covering the audio
-   sample frames of a bound input as well as picture frames, because case X-068 needs it. If that is wrong, an
-   audio analysis Job needs `media.read`.
-5. **Plan nodes that need an extension.** Temporal sampling, inference and sound use
+4. **Plan nodes that need an extension.** Temporal sampling, inference and sound use
    methods of the extension handle that take the graph
    (`temporal.anchor(g, ..)`, `inference.infer(g, ..)`, `sound.sound(g, ..)`), so that a call without the
    extension does not compile (section 3.6). `plan.blob(name, range)` is `g.blob(name, range)`. Other chapters
    may keep the `plan.` spelling in prose.
-6. **Names changed to avoid a collision.** The pre-effect input point is `input::Source::PreEffect`, because
+5. **Names changed to avoid a collision.** The pre-effect input point is `input::Source::PreEffect`, because
    `Source` in the prelude is the raster input struct. The audio channel enum is `Channels`, because `Layout` is
    the colour layout. `Block::reprepare()` replaces `request(AudioRequest::Reprepare)`, because `request` is the
    stream call. Each needs the lead's confirmation.
-7. **Stream calls.** D121 fixes the error and progress forms in §5.9.2. Engine §6.6 names the lossless profiles.
-8. **Raw messages.** D109 adds raw MIDI to the event layout. Section 5.9.2 delivers `Event::Midi` only for a
+6. **Stream calls.** D121 fixes the error and progress forms in §5.9.2. Engine §6.6 names the lossless profiles.
+7. **Raw messages.** D109 adds raw MIDI to the event layout. Section 5.9.2 delivers `Event::Midi` only for a
    short message the host did not map to another event. Whether an entry may ask for all raw messages is open.

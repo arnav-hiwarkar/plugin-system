@@ -636,7 +636,7 @@ resulting revision or publish neither. Keep versions for waiting-row edits and s
 The kit asks before starting unless a reviewed `batch@1` run covers the exact request. Recheck grants on start
 and publication. The native queue uses `OutputHost`, the same sinks and drivers as interactive export, and
 reports events and receipts with the run's `RenderStamp`. Pause and resume retain it. Reconcile by stamp after
-reconnect. The kit delivers row ids and `RenderEvent::{Started, Progress, Finished(Receipt), Failed}` through
+reconnect. The kit delivers [stamped notices](sdk.md#710-the-render-queue) with typed progress and terminal outcomes through
 `cx.watch(Topic::Render)` and `cx.render_events()`. An approved encoder handoff needs a receipt before re-import.
 
 At L2 the kit's Job lane admits one segment on a fresh instance. It enters `run` once for the whole segment.

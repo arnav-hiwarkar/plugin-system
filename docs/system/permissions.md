@@ -206,6 +206,12 @@ no call or publication authority from a sibling entry.
 
 ### `document.read`
 
+In a motion projection the host can expose declared public effect parameters, including typed keys
+and admitted links on another package's effect. Check scope on both ends. Editing those host fields
+requires the corresponding `document.edit` operation. Neither grant opens another entry's placement
+record, sealed bytes, store, private graph or inactive installation inventory. A broker-approved
+relative source label under a matching folder grant cannot be used as a path argument.
+
 `doc.selection`, `doc.query`, `node.get`, family reads and document topics of `cx.watch` need this grant.
 Read markers named `Selected…` use selection scope. Other document read markers require whole-document scope.
 Selection scope is a host projection of current selected nodes or ranges in the bound document.
