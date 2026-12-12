@@ -222,7 +222,7 @@ composition, key track or queue in one reply.
 | Pin group | source mesh revision, pins with rest and animated position, attachment, weight (E/cmd/puppet.rs:152–562) | pin id inside the group UID |
 | Camera and light | world transform, lens, cone, type, color, intensity | layer and sample time |
 | Template control | exposed property, type, default, range, group, order (P/essential.rs:26,36) | control id, never a display name |
-| Queue row | queue id, submitting revision, composition snapshot, span, output choice, status, progress, receipt | immutable row, destination shown as a label only |
+| Queue row | queue id, submitting revision, composition snapshot, span, render preset, outputs, status, progress, optional run stamp | immutable snapshot, destination shown as a label only |
 
 Selection reads state their order. `selected_properties` follows the captured property list order.
 `selected_keys` follows property order then local time. Layers return in stack order, top first.
@@ -323,7 +323,8 @@ plan.
 
 `doc.motion()?.queue()` pages immutable rows built from `RenderQueueItem`. `tx.enqueue(RenderRequest)` stages a new
 row through the native `renderQueue.add` path against the resulting composition and pins the revision at commit
-(D72). The output is a host preset from `P/render_templates.rs` or an `io.exporter` entry with settings. The
+(D72). Pin the render preset separately from the first output. Map `P/render_templates.rs` by preset class
+and revision. An `io.exporter` with settings can replace only the output preset. The
 destination is a saved `Location` with a relative name, checked by `OutputGuard` (`E/output_guard.rs:133`).
 
 - Start stays a host action. `E/render_queue.rs:698` runs only after the user confirms, or inside the exact
@@ -365,15 +366,15 @@ states who answers each ranked group.
 | G04 to G07: template instance overrides | D127 linked overrides and §8 restore or reviewed promotion | Proposed |
 | Q01, Q02, Q13, Q17: read rows, enqueue, start with confirmation, events | §3.4 | Covered by D72 |
 | Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | D128 versioned patches on inactive rows with checked output bindings | Proposed |
-| Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) plus D128 run stamp, output id and pinned version in the receipt | New host state required |
+| Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) plus D186 run stamp with pinned version, output id and scoped file outcome | New host state required |
 | O04, O05: pick files and folders, read and write data files | `files` with host pickers, `FileRef::read(range)`, saved `Location` | Covered by D63, D64 |
 | F06: opaque effect data | Retain sealed bytes through load, copy and save | Partial. No replacement |
 | F01, O03: installed effects and numeric dispatch | Offer catalogue and declared commands only | Full inventory and raw menu dispatch excluded |
 | O08, O09, O10, O11, U07: system commands, sockets, running script files, scheduled script tasks, global key binding | refused (D67, D94) | Never offered |
 
 Three combined cases from the census are proofs in §9: an ease transfer that needs K10 to K15 together, a live limb
-that needs a draft target, pins, path keys, diagnostics and a reversible bake, and a version render whose receipt
-must name the rendered version.
+that needs a draft target, pins, path keys, diagnostics and a reversible bake, and a version render whose stamped
+file outcomes must match the rendered version.
 
 ### 3.6 Command exposure
 
@@ -940,7 +941,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Fragments (D71) | `tx.apply_fragment(fragment, remap)` | E/cmd/anim_presets.rs:202; E/cmd/edit.rs:359,412 | `DocumentPort` | L2 | 15 |
 | Relink and deep copy (D71) | `tx.relink`, `tx.duplicate_tree(roots, CopyMode) -> IdMap` | E/cmd/relink.rs:188; E/cmd/project_items.rs:282; P/essential.rs:795 | `DocumentPort` | L2 | 15 |
 | Template slots (D71, D98) | `motion.expose(property, slot)` | P/essential.rs:26,36 `EssentialGraphics`, `EgControl` | `DocumentPort` | L2 | 20 |
-| Render queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | P/render_queue.rs:1560 `RenderQueueItem`; E/cmd/render_queue.rs:1237; E/render_queue.rs:181,698,854 | `DocumentPort`, `OutputHost` | L2 | 9, 15 |
+| Render queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderNotice` | P/render_queue.rs:1560 `RenderQueueItem`; E/cmd/render_queue.rs:1237; E/render_queue.rs:181,698,854 | `DocumentPort`, `OutputHost` | L2 | 9, 15 |
 | Joined output and stream identity (D72) | exporter input `Streams`, result `MuxPlan` | E/render_queue.rs:110 `Exporter`; X/pipeline.rs:597; X/encode.rs:104,336; P/footage.rs:201 | `OutputHost` | L2 | 9, 19 |
 | Sound in pixel plans (D72, X-063) | `sound@1`, `sound.sound(g, source, window)` | R/fx_host.rs:100 `audio` | `ProcessorHost<M>` | L1 | 14 |
 | Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | E/output_guard.rs:133,895–900; E/render_queue.rs:90 `ExportResult`, :945 | every `Guarded` sink | L1 | 9 |
@@ -1013,7 +1014,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC071 Overlord | command, asset.source | session typed transfer and mapping | text, vector | T E | L3 |
 | EC075 Motion Studio | ui.panel, command | session align, anchor, nulls, keys and eases by list edits | motion | R E | L2 |
 | EC083 Bodymovin | command or Job with a picked writer | read supported shapes and keys, report unsupported expressions | motion, vector | R F | Partial · no timed vector stream for the exporter |
-| EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by run stamp and output | motion | R E F | L2 |
+| EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, scoped file outcomes by run stamp and output | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
 | EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
 
@@ -1042,7 +1043,8 @@ EC083–084 are in that earlier L2 estimate. Their local session subset still la
 - EC039, 040 and 062 can exchange scenes or passes and render a subset locally.
   Proprietary production renderers, live external scene bridges and unrestricted GPU APIs remain unavailable.
 - EC076 and 077 get user command buttons with saved arguments (D98) and presets. Installed scripts are excluded.
-- EC088–090, 092 and 098 can enqueue rows and read events and receipts (D72). Start needs the user's confirmation
+- EC088–090, 092 and 098 can enqueue rows, observe stamped notices and separately request
+  queue read access for file outcomes (D186). Start needs the user’s confirmation
   or a reviewed `batch@1` run. Service lifetimes, separate process orchestration, server control and headless
   startup belong to the host.
 - EC097 requires a remote farm. Plugins get no network (D67), so remote submission and credentials stay refused.
@@ -1221,9 +1223,9 @@ new files. Before the first save in package 2, enable the typed placement writer
     the same pending state. Drag a handle through a half-resolution nested view, cancel once, then commit one undo.
     The entry holds no `media.read` and receives no pixels. An orbit in the page leaves the composition camera
     unchanged. Revoke while the page is open.
-12. **Queue and joined output (L2).** `tx.enqueue`, events, receipts, `Streams` and `MuxPlan`: change items 9 and
+12. **Queue and joined output (L2).** `tx.enqueue`, stamped notices, file outcomes, `Streams` and `MuxPlan`: change items 9 and
     19. *Proof:* enqueue three rows from a data file under `batch@1`. Nothing starts before confirmation. Edit the
-    composition after enqueue: the output matches the pinned revision and the receipt names it. An exporter
+    composition after enqueue. Check the output against the pinned revision in its run stamp. An exporter
     receives picture and sound in presentation order. Cancel after staging file two and expect no publication. Repeat during a switch
     with an outside replacement and require [guarded recovery](../permissions.md#output).
 13. **Retire the old systems.** Change items 21, 22 and 23. *Proof:* a legacy profile opens with no startup code

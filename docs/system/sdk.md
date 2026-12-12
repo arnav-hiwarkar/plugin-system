@@ -9,7 +9,7 @@ streaming). It also fixes the rows of [needs/CONTRADICTIONS.md](needs/CONTRADICT
 X-001, X-003 to X-006, X-010 to X-012, X-014 to X-018, X-021, X-025, X-030, X-038, X-042 to X-045, X-068 and X-070
 to X-082. Numeric limits are cited by their [limits.md](limits.md) name with the value beside it. Section numbers
 are kept. Section 7.7 has new content (family calls; the old naming table is gone). Sections 7.9, 7.10 and 8.7 are
-new. Section 13 keeps only open questions. D118 aligns the reference and twelve worked examples
+new. Section 13 lists remaining qualification checks. D118 aligns the reference and twelve worked examples
 with the projection, source-time, placement editor and stream contracts.
 
 Nothing in this chapter is built. It specifies `craft-plugin`, API 4: the one crate an author uses to write a plugin
@@ -22,7 +22,7 @@ chapter uses its names and signatures.
 
 Contents: 1 the SDK in one page · 2 design rules · 3 packages and entries · 4 parameters · 5 the nine shapes ·
 6 compute · 7 document access · 8 shared small types · 9 testing · 10 module map · 11 twelve examples ·
-12 other languages and what is left out · 13 open questions.
+12 other languages and what is left out · 13 qualification still needed.
 
 ## 1. The SDK in one page
 
@@ -2472,8 +2472,8 @@ the destination. An export is one `Publication` (D76). Everything is staged on t
 moved into place. Use only [qualified destinations](permissions.md#output).
 Default `Publish::AllOrNone` requires guarded recovery for the entire set. Never remove an
 external replacement. Reconcile uncertain outcomes by publication ID and staged identity
-before retry. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
-item instead, for long batches. Keep each item's files together. Before switching destinations, review
+before retry. For a long batch `const PUBLISH: Publish = Publish::PerItem` makes each item a separate
+commit set. Keep its files together and record a separate outcome for each file. Before switching destinations, review
 the count and estimated bytes (`output.review`) and check free space (`disk.reserve`).
 
 #### File outcomes
@@ -2852,10 +2852,10 @@ before a guest cursor can persist. A one-time read alone cannot support a resuma
 
 | Part | Rule | Limit | Error |
 |---|---|---|---|
-| Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | [`job.unit`](limits.md#3-one-call-by-shape) and `draft.bytes` | See §8.1 for the exhausted resource |
+| Unit | Start a fresh budget. Open at most one transaction with `cx.doc().edit(..)` | [`job.unit`](limits.md#3-one-call-by-shape) and `draft.bytes` | See §8.1 for the exhausted resource |
 | `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `Denied` for ineligible retention, `TooLarge`, `Cancelled`, `Paused`, `Conflict` when the source stamp changed |
 | `cx.cursor::<T>()` | Read once, at the start of `run`. `Ok(None)` only on a first run. Resume yields `Ok(Some(cursor))` from the last checkpoint. A decode failure invalidates the segment before any new effects. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
-| `cx.progress(fraction, text)` | Updates the host's progress row. Free: not a host call | Call it at least once a unit | none |
+| `cx.progress(fraction, text)` | Updates the host’s progress row. Exempt from `call.host_calls` only | Call it at least once a unit | none |
 | Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) bounds each unit, first and last included, even while waiting | `job.concurrent` (2) Jobs run per installation. More wait in the queue | `Timeout` |
 | Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
 | End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` identifies prior committed results only. On cancel offer Keep or undo the group. No further publication or resume | none | none |
@@ -4360,19 +4360,25 @@ A `RasterSource` is taken by reference by the image edits of section 7.7, by `cx
 
 ### 7.10 The render queue
 
-A command or a Job queues a render; it never drives one (D72).
+A Command or Job stages a queue row (D72). The host drives the render. Use the versioned
+`RenderPresetRef` for frame production and `OutputPresetRef` for encoding. Each identifies
+one preset and revision in its target registry. Obtain them from the respective classes of
+[`queue.presets`](document-api.md#motion-host-operations) under separate read authority.
+A bound exporter replaces the encoding choice only. An unrelated preset with the same title
+cannot replace either reference.
 
 ```rust
 pub struct RenderRequest {
     pub composition: CompId,
     pub range: Span,
+    pub render: RenderPresetRef,
     pub output: RenderOutput,
     pub destination: Location,
     pub name: String,
     pub batch_row: Option<Symbol>,
 }
 
-pub enum RenderOutput { Preset(PresetId), Exporter { entry: EntryId, settings: Value } }
+pub enum RenderOutput { Preset(OutputPresetRef), Exporter { entry: EntryId, settings: Value } }
 pub struct RenderNotice { pub stamp: RenderStamp, pub event: RenderEvent }
 pub enum RenderEvent {
     Started, Progress(Ratio), Paused, Resumed, Stopped, Finished, Failed(ErrorCode),
@@ -4385,15 +4391,15 @@ pub struct RenderFile {
 }
 
 impl<E: Entry> Tx<'_, E> {
-    pub fn enqueue<I>(&mut self, request: RenderRequest) -> Result<Made<QueueId>>
+    pub fn enqueue<I, J>(&mut self, request: RenderRequest) -> Result<Made<QueueId>>
     where
-        E::Access: Has<motion::Enqueue, I>;
+        E::Access: Has<motion::Enqueue, I> + Has<files::Location, J>;
 }
 ```
 
 | Part | Rule | Errors |
 |---|---|---|
-| `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
+| `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and a live saved write grant (`files`) | `InvalidArgument` for a bad range, preset class, exporter or name, `Conflict` on a changed preset revision, `Denied` for missing authority |
 | Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
 | Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for this entry's submissions. A hook on `events::Render` names submitters with `.render_sources(&["queue"])`. Each route passes the [reader check](permissions.md#who-can-observe-a-result) | none |
 | Reading | `doc.motion()?.queue()` pages status, progress and authorized queue outcomes. A running row cannot be edited | `StaleSnapshot` |
@@ -4667,6 +4673,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
 | `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `VisitId`, `RevealId`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
 | `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Target`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `Proposing`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
+| `doc::motion` | Queue types include `RenderRequest`, `RenderPresetRef`, `RenderOutput`, `OutputPresetRef`, `RenderStamp`, `RenderNotice`, `RenderEvent` and `RenderFile` (§7.10) | new |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |

@@ -1979,7 +1979,7 @@ the core; **Not covered** with the reason.
 | K121 | Importer | `io.importer` | Covered |
 | K122 | Exporter | `io.exporter` | Covered |
 | K123 | Codec and format | `io.codec` | Loss: each direction, layout, calibration and codec must qualify. Native requires a separate helper proof |
-| K124 | Render-queue output, publish | `io.exporter` in the queue slot; `tx.enqueue(RenderRequest)` with `RenderEvent`s (D72); `hook.event` after export | Loss: no plugin network for upload (D67) |
+| K124 | Render-queue output, publish | `io.exporter` in the queue slot; `tx.enqueue(RenderRequest)` with stamped `RenderNotice` records (D186); `hook.event` after export | Loss: no plugin network for upload (D67) |
 | K125 | Live link, round trip | Host `transfer` between Craft apps; host "Edit in" through `cx.edit_in(file_type, EditMode)` (D92); `io.exporter` and `io.importer` with stable ids | Covered |
 | K126 | Preset pack | `asset.preset` | Covered |
 | K127 | Asset library and browser | Local `asset.source` + `ui.panel` (D95) | Loss: no plugin network for online catalogues (D67) |

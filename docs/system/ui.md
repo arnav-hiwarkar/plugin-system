@@ -1313,7 +1313,7 @@ to one package). It shows Jobs in the current app profile. Filter target, progre
 - **Pause** shows Pausing until the next successful checkpoint. After saving the edits and cursor
   together, `cx.checkpoint(&cursor)` can return `Paused` or `Cancelled` (D106, `job.cursor` up to 1 MiB).
   Hide Pause for a run that does not checkpoint. Unit budgets still apply within `job.elapsed`
-  (10 minutes between checkpoints including waits).
+  (10 minutes per unit including waits, through checkpoint or final return).
 - **Cancel** stops new commits and ends recovery. Keep an edit only if its commit won the race.
   A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last committed
   unit or Discard the run's undo group. Never publish new work during cancellation.

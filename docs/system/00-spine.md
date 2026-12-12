@@ -378,8 +378,9 @@ in a local activity log. Full design in [permissions.md](permissions.md).
   counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
   that changes what it was computed from marks it stale, and the placement shows it.
 - A file export requires a [qualified destination](permissions.md#output). A browser download alone
-  cannot confirm publication. Require a whole switch for a single file, new folder or set, or for each complete
-  item when per-item outcomes were declared. Check each file’s broker outcome for confirmed delivery.
+  cannot confirm publication. Require a whole switch for a single file or new folder. For a set in an existing
+  folder require guarded recovery. Confirm delivery only for a complete set or each complete item
+  when per-item outcomes were declared. Check the broker outcome for every file.
   Recovery can leave an unconfirmed result or an outside replacement.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.

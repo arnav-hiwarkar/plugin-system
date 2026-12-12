@@ -196,7 +196,7 @@ A second open sequence is never implicit authority to edit it. Every list read r
 | Caption | text, style, language, interval | track, optional word anchors |
 | Graphic | text runs, paths, transform, template controls | source graphic or instance override |
 | Mixer channel | gain, pan, mute, solo, sends, automation | track, submix, output layout |
-| Queue row | queue id, submitting revision, sequence snapshot, span, output choice, status, progress, receipt | immutable row, destination shown as a label only |
+| Queue row | queue id, submitting revision, sequence snapshot, span, render preset, outputs, status, progress, optional run stamp | immutable snapshot, destination shown as a label only |
 
 Use project IDs for durable ownership, session-bound handles for access and a separate placement ID for each
 effect. Never address a repeated effect by the first matching string (`P/track.rs:222–227`).
@@ -228,8 +228,8 @@ Preserve occurrence identity through nesting. Distinguish an edit to a master fr
   `E/relink.rs:541` and check the old digest, the replacement stamp, stream mapping and every use.
 
 The export queue is read with `doc.motion()?.queue()` and extended with `tx.enqueue(RenderRequest)`, where the
-composition is a sequence (D72). The row maps to `QueueItem` (`E/export_tools.rs:718`). The output is a host preset
-or an `io.exporter` entry with settings. The destination is a saved `Location`. The host starts a row only after
+composition is a sequence (D72). The row maps to `QueueItem` (`E/export_tools.rs:718`). Bind the render preset
+independently from the output preset or `io.exporter` with settings. The destination is a saved `Location`. The host starts a row only after
 the user confirms, or inside the exact reviewed `batch@1` run. [Render notices](../sdk.md#710-the-render-queue)
 carry the run stamp, typed progress and terminal outcomes. An entry cannot edit, reorder, remove or cancel an existing row.
 
@@ -823,8 +823,8 @@ The kit owns gates, descriptors, plan execution, stream state, plugins UI, confo
     Compare live and offline impulse position, bus latency, seeks, tail and cached audio with a changed send.
 13. **L · E/export_tools.rs, E/keyboard.rs, X/run.rs, X/job.rs and web fs.rs.**
     Guard every queue, still, browser and direct writer in §4. Stage sidecars with the principal file and publish
-    as one `Publication` with receipts. Revoke after queue admission and again before publication. Verify zero
-    partial or replaced outputs.
+    as one item. Verify revocation before the switch leaves previous bytes intact. Revoke after the switch
+    and require reconciliation from the broker journal. Never overwrite an outside replacement.
 14. **XL · X/registry.rs, X/mkv_out.rs, X/mxf_out.rs, M, P/item.rs, E/interchange.rs, E/aaf_omf.rs and
     E/graphic_templates.rs.**
     Offer import, range-read stream decode with stream lists and source options, joined encoders, preview,
@@ -879,7 +879,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model` | plan node at R/lib.rs:655; pack list beside E/speech_models.rs:83. The built-in transcriber stays native | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 19 | `craft-nn-1` runtime |
 | Keys, markers, fragments (D71) | `Key { .. }`, marker ids, `tx.apply_fragment` | P/keyframe.rs:162; E/marker_edit.rs; E/presets.rs:537,685 | `DocumentPort` | L2 | 15, 17 | `StableIds` |
 | Relink (D71) | `tx.relink(asset, input, expected)` | E/relink.rs:541 | `DocumentPort` | L2 | 15 | — |
-| Queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | E/export_tools.rs:718,798 `QueueItem`, `pump_queue` | `DocumentPort`, `OutputHost` | L2 | 13 | queue mapping shape |
+| Queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderNotice` | E/export_tools.rs:718,798 `QueueItem`, `pump_queue` | `DocumentPort`, `OutputHost` | L2 | 13 | queue mapping shape |
 | Joined output (D72) | exporter input `Streams`, result `MuxPlan` | X/registry.rs:10,35,64; X/pipeline.rs:254; X/audio_out.rs:236; X/mkv_out.rs; X/mxf_out.rs | `OutputHost` | L2 | 14 | `Guarded` sinks |
 | Stream identity (D72) | importer stream ids, clocks, timestamps | M/lib.rs:149,174; P/source.rs:64; P/item.rs:45,65 | `OutputHost`, `DocumentPort` | L2 | 14 | — |
 | Sound in pixel plans (D72) | `sound@1`, `sound.sound(g, source, window)` | R/audio.rs:213,305 | `ProcessorHost<M>` | L1 | 10 | driver input |

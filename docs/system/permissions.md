@@ -304,7 +304,7 @@ See [placement records](persistence.md#2-the-placement-record).
 
 A Command or Job can stage `tx.enqueue(RenderRequest)` under `motion::Enqueue`. Check `document.edit` on the
 composition and `files::Location` for a saved destination with write scope. The sheet says “Queue renders of
-[scope] to [location]”. Validate range, preset or exporter, settings and name. Commit pins the resulting
+[scope] to [location]”. Validate range, render preset, output preset or exporter, settings and name. Commit pins the resulting
 composition revision. Failure leaves no row. Recheck at start and publication. Start needs user confirmation
 unless this exact render is part of a reviewed `batch@1` run. Queue access supplies no frames or samples.
 
@@ -1774,7 +1774,9 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 73. Change the source stamp during an own-placement analysis Job → no stale result commits. An unrelated edit
     preserves the matched-stamp control.
 74. Try `tx.enqueue` without `motion::Enqueue`, `document.edit`, `files::Location` or the saved write grant,
-    or fail a later draft step → no queue row. Start without confirmation or a covering batch → no file work.
+    or fail a later draft step → no queue row. Check both marker omissions at compile time and in raw requests.
+    Substitute an output preset for a render preset or change the selected revision before commit → no row.
+    Start without confirmation or a covering batch → no file work.
 75. Offer a chained exporter a different stage or use the input stage as a destination grant → no extra input
     or publication.
 76. Spend the shared pre-action check budget or pass an interactive import through the Provider lane →

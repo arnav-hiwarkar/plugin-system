@@ -1251,7 +1251,7 @@ master and revalidates all dependent instances. Preview and review its expanded 
 composition snapshot, span, settings revision, enabled bit, ordered outputs, status, elapsed running time and
 progress. A new read observes a new queue snapshot. It cannot acquire a destination grant.
 Persist row and output identity through settings edits, undo and reopen. Reissue live handles on reopen.
-The authorized receipt projection provides comparable stamps across calls. A stamp cannot act as a file handle.
+The authorized run projection provides comparable stamps across calls. A stamp cannot act as a file handle.
 
 Use the [SDK render types](sdk.md#710-the-render-queue) for enqueue, run notices and
 queue file results. Only the publisher can read [file receipts](sdk.md#file-outcomes).
@@ -1271,17 +1271,20 @@ publishes their separate ids, revisions and settings schemas, including units, d
 
 Use §8 queue commands to stage changes to rows without an active run by id and expected queue version.
 Read snapshots stay immutable (D72). The command creates a new row version and never changes a running snapshot.
-Wait for a paused run to finish or stop before editing that row. Preserve every prior run and its receipts.
+Wait for a paused run to finish or stop before editing that row. Preserve every prior run and its scoped file outcomes.
 Use one typed settings patch and one ordered output patch. Match existing outputs by id and issue new ids
 for inserts. Check render and output presets separately. Reject unsupported fields, stale versions, invalid
 skip counts or unapproved post actions. A completed run stays immutable. Append reconciliation evidence separately and project it on a fresh read. A copy makes fresh row and output ids,
 keeps the pinned composition and requires independent destination bindings.
 
-`tx.enqueue(RenderRequest)` stages a queue intent against the resulting composition. Validate its range, preset or
-bound exporter and settings schema, relative output name and location grant. Pin the resolved revision at commit.
+`tx.enqueue(RenderRequest)` stages a queue intent against the resulting composition. Validate its range,
+render preset and first output (output preset or bound exporter with checked settings), relative name
+and location grant. Check both preset classes and revisions before pinning their settings and the
+resulting composition at commit. If either revision changed, return `Conflict`. Create exactly one
+initial output and use `queue.patch` for subsequent changes where offered.
 A failed draft creates no row. A successful enqueue leaves a waiting row. Start with `queue.start`. The host
 confirms or uses the exact reviewed `batch@1` run. Recheck grants before start and publication.
-A later edit cannot change the queued output. Undo of a document
+A later composition or preset edit cannot change the frozen run. Undo of a document
 edit cannot recall published files. Deliver notices in run order. Keep the stamped terminal summary
 even for a stopped or failed run with zero files. A retry allocates a fresh run id.
 `doc.motion()?.runs()?` pages frozen run records with separately paged file outcomes under queue
@@ -2454,16 +2457,16 @@ negotiated binding can invoke it. Display order and localized titles confer no a
 | `settings.change` · Action | Offered preference key and typed value. Show the change in host UI and return the accepted value or cancellation. It cannot edit grants, process settings or installation state. |
 | `media.replace-sequence` · Edit | Asset id, expected digest and brokered sequence input with explicit order (§10). Lower to relink. Return the same asset id and interpretation diagnostics. |
 | `media.read-swatches` · Query | Admitted file and offered swatch codec. Page ordered names and tagged `Colour` values with their source models. Report unsupported models without silently converting. |
-| `queue.presets` · Query | Render or output class. Page the matching §7.1 preset ids, titles, versions and schemas. |
+| `queue.presets` · Query | Render or output class. Page the matching §7.1 preset ids, titles, versions and schemas. Issue the corresponding [class-specific references](sdk.md#710-the-render-queue). |
 | `queue.patch` · Edit | Row id and version, optional range, skip, enabled and render preset, typed render patch and ordered output edits (add, move, patch, remove). A patch can select an output preset, edit writable settings or set a brokered destination and relative name. Post action is none or import to an explicit project folder. Return new version and output ids. |
-| `queue.copy`, `queue.remove` · Edit | Explicit row id and version. Refuse running or paused rows. Copy takes fresh brokered destinations. Return new row and output draft ids, or the removed row id. A removed row leaves its prior run receipts available. |
+| `queue.copy`, `queue.remove` · Edit | Explicit row id and version. Refuse running or paused rows. Copy takes fresh brokered destinations. Return new row and output draft ids, or the removed row id. A removed row leaves prior runs available under the same read checks. |
 | `queue.save-preset` · Action | Render or output class, name and validated settings snapshot. Confirm the new preset in host UI. Return its preset id. Save no ticket, file grant or source. |
 | `queue.start`, `queue.pause`, `queue.resume`, `queue.stop` · Action | Start takes enabled row ids and versions. The host confirms unless the exact reviewed batch covers them. The other actions take a live render stamp. Return affected stamps and observe transitions and publication through §7.1. |
 | `queue.encoders` · Query | Page offered encoding targets by stable `EncoderId`, display title and supported media formats. Include install availability and whether the target allows an approved start. |
 | `queue.send-to-encoder` · Action | Row ids and versions, offered `EncoderId`, separately approved destinations and start policy (queue only or request start). Return a ticket for each accepted hand-off, its render stamp and state. Unsupported start policy fails before hand-off. |
 
-A project copy never deletes live items. A re-import after render begins only after the matching file receipt,
-through a separately admitted project edit. The host offers an encoding target only for an installed
+A project copy never deletes live items. Re-import requires host confirmation of the matching delivery
+and a separately admitted project edit. The host offers an encoding target only for an installed
 `io.exporter` or an app-owned, reviewed encoder integration. For an external encoder, the host alone
 hands off frozen media through approved stages. The review names the encoder, outputs and start policy.
 The host maps acceptance, failure and completion back to the ticket and stamp. Refuse targets that cannot
@@ -3115,7 +3118,7 @@ dirty state, events, peer diff and receipts.
 | Motion copies | Copy a shared composition once. Rename controls, fit protected spans, reopen and verify all bindings. Preserve originals. Reverse an ease on unequal intervals. Reject colliding shifted keys. |
 | Motion schema and selection | Walk fixed and extensible groups in order. Add an effect and edit the original by id. Enable remap and key its fixed child in the draft. Change focus and keep the captured selection. Reject a hidden or stale edit target. |
 | Motion paths and text | Reorder a shape operator with its prior scope, rotate a feathered contour and edit mixed text styles. Reject a broken dependency, mismatched topology and unintended font substitution. |
-| Queue | Fail after enqueue before commit. Expect no row. Change the document after acceptance and check pinned output, ordered events and receipts. |
+| Queue | Fail after enqueue before commit. Expect no row. Change the document after acceptance and check pinned output, ordered notices and separately scoped file outcomes. |
 | Raster and statistics | Compare isolated and composited crops with reference reductions. Change selection epoch, omit one tile and revoke before adoption. |
 | Page and CAD | Reject an ambiguous split snap, changed stock, stale imposition and an unverified redaction. Refuse silent signing. |
 | Data and fixes | Edit a linked range locally before refresh. Reorder formatted rows, invalidate a fork and apply a reviewed union containing conflicting list writes. Require no partial adoption. |
