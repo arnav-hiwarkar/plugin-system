@@ -133,3 +133,126 @@ adapter is built. In revision 2 each plan must:
 6. **Keep the first steps concrete.** End with the ordered first work packages for the app's adapter, each with the
    proof that closes it. After Effects work (EffectCraft) comes first in the suite; say what your app can reuse
    from it.
+
+## 8. Alignment pass
+
+The twelve chapters were revised at the same time, and the lead took decisions D100 to D110 while they were being
+written. This pass removes what is left of the differences. It is a narrow pass: apply the list for your file, check
+your file against the other chapters as they now stand, and change nothing else.
+
+Rules for this pass, on top of sections 4 to 6:
+
+- sdk.md is the author surface (D51) and is finished for this pass. Where your file spells an author-facing name or
+  signature differently from sdk.md, sdk.md wins, including where it differs from section 3 of this brief: for example
+  `input::Source::PreEffect`, audio `Channels`, `temporal.anchor(g, ..)`, `g.blob(..)`, `FilePreview`, `Widget`,
+  `cx.bound()` with `Bound::{Draft, Placement, None}`, `block.start`, `block.seek`, `block.stop`, `block.read` with
+  `StreamFrames { samples, pending }` and `StreamSpec { slots, preload, fade }`, `cx.flushes_denormals()`,
+  `out.read_back`, `cx.render_events()`, the events `NoteEnd`, `Choke` and `Midi`, `CopyMode::{Deep, Linked, Local}`.
+- limits.md now holds every limit your chapter proposed, some with a changed value or name. Cite each by name with the
+  value limits.md gives. Delete any table in your file that defines limits. Withdrawn names: `audio.late`,
+  `audio.fault`, `build.descriptor` (use `describe.elapsed` and `describe.memory`), `log.activity` (use `activity.age`
+  and `activity.records`), `consent.author_text` (use `consent.reason`).
+- D109 and D110 replace the live-audio late rule and complete sample streaming. Read both rows and
+  needs/audio-proof.md section 6. No chapter may still say that a late block is discarded, that lateness bypasses a
+  placement, or that sample pages are mapped.
+- If your file's list names something another file must do, it is already on that file's list. Do not edit it.
+
+### engine.md
+
+- D109: section 11.6 and wherever the late rule appears. The deadline is the device period of the path. A late call's
+  output is kept. The host substitutes dry signal or silence only for a trap, a stop, or a missed helper block.
+  Lateness never bypasses. `audio.stop` is measured in the call's own thread time. The meter shows peak and 99th
+  percentile. `prepare` carries the denormal flag (`cx.flushes_denormals()`); the web rule is software flushing in
+  `craft::dsp`. Committed memory and armed preload pages are touched before arm and kept resident (`audio.resident`).
+- D110: section 6.6. Preload heads, streams started at an offset with a rate and stopped, read-ahead by the host
+  loader, only consumed frames copied (`stream.fill`), nothing mapped, the miss rule and the disk meter, the named
+  lossless formats the loader decodes (choose them and say so), `stream.page` in frames, `stream.slots`,
+  `stream.preload`, `stream.requests`.
+- The event record carries `NoteEnd`, `Choke`, `Midi` and ramps as sdk.md section 5.9 has them; `audio.events`.
+- D106: `cx.checkpoint` returns `Paused` or `Cancelled` after saving; remove Open 7. D107 is superseded by D109;
+  remove Open 8 and Open 10 if D109 settles them, and say what remains open on the web.
+- D101: a capture of a Job is a folder of per-unit `.crec` files; captures mark Job seams. Section 15 says
+  `craft-ext test --replay`; the command is `run --capture`.
+- Descriptor: it runs in `craft-ext build`, not `pack` (D1, D40). Map a trapped descriptor to C0123 and an over-long
+  one to C0124 (tooling.md section 2).
+- The manifest table of section 3.2 gains the fields tooling.md section 2 and sdk.md section 3 define (`needs`,
+  `layouts`, `model`, `pack`, `licence`, `store`, `stream` as slots, preload and fade).
+- Helper recovery cites `helper.failures` and `helper.retry`.
+
+### compute.md
+
+- Section 8 (audio): drop "restore IEEE subnormal handling on Wasm entry" and the three-overruns policy; cite engine.md
+  section 11.6 and D109. The `craft::dsp` list gains fast `log` and `pow`, a split-mode FFT and a non-uniform
+  partitioned convolver.
+- Plan nodes are spelled as sdk.md has them (extension-handle methods taking the graph). Buffer layout codes and
+  `history_array` as engine.md sections 6.4 and 8.1 have them.
+- Section 9: add the memory-estimate method `craft-ext check` prints and the fields of a model's `model.json`, as
+  tooling.md cites them. If needs/models.md exists, read its "Operator set" and "Limits check" sections and add any
+  operator in its groups (a) and (b) that `craft-nn-1` lacks, each with a fixture rule; list group (c) operators you
+  leave out and the product classes that lose them.
+- `plan.graph` is 64 inputs, 512 nodes, 2,048 edges and 8 streams.
+
+### native.md
+
+- D109 and D110 in section 8: late and stop per engine.md section 11.6; flush-to-zero set by the helper; pool pages
+  are copied in, not mapped; the helper's audio workers get real-time scheduling and join the device workgroup where
+  the system has one, and a profile that cannot grant it is offline only (the chapter starts the Linux worker at
+  `SCHED_OTHER`). One helper per package per document; its cost is per helper, not per placement.
+- Manifest field names are tooling.md's: `code.native[].resources { helper_memory, helper_threads }`.
+- A helper Job follows D106.
+
+### ui.md
+
+- D109: the audio meter shows the peak and the 99th percentile and marks an overload; there is no bypass notice for
+  lateness, only for a trap or a stop; add the disk meter for stream misses (D110).
+- D102 as sdk.md spells it: `cx.bound()` with `Bound`; a command opens its page as its last act.
+- D104: the `io.preview` trait is `FilePreview`; `Preview` is the host preview.
+- Every `ViewCx` and `ToolCx` method, tool registration form and type this chapter introduced must exist in sdk.md
+  with the same spelling. Where sdk.md lacks one, list it in your report; where it spells it differently, follow
+  sdk.md.
+- Activity retention is `activity.age` and `activity.records`.
+
+### tooling.md
+
+- The manifest `stream` record is slots, preload and fade (D110); add `.derives` (D97); `memory_max` per entry.
+- Offers are per build target, `offers/<app>.<target>.json` (D105); `offers table` generates the host columns of
+  kinds.md from them.
+- Test host calls `host.data_state` and `host.file_changed`; `Tolerance::exact()` must exist in sdk.md section 9 or be
+  dropped; colour layouts are declared in `Craft.toml` as sdk.md has it.
+- The audio benchmark set is P1 to P21 of needs/audio-proof.md section 5; `bench --set audio` names them.
+- D101: a Job capture is a folder with one `.crec` per unit.
+- If needs/models.md exists, the model validator and memory report follow compute.md section 9.
+
+### permissions.md
+
+- `OwnFrames` covers the audio sample frames of a bound input (X-068). The operations sdk.md section 7 added are in
+  the access table: `media::Pixels`, `media::Stats`, `files::Location`, `motion::Enqueue`, `common::AppState`,
+  `common::SetAppState`; `Derived::People` (D97).
+- A licence file: say what a `.craftlicence` holds and that the signature is Ed25519 over those fields (D68).
+- Cite `store.index.user`; the audio link is `engine.md#116-live-audio-timing`.
+- D103: an exporter may read back its own staged output by range; say why this gives it nothing new.
+
+### persistence.md
+
+- Section 4 fallback rows for `cad.feature` (last good exact result, marked stale; block a rebuild that needs it),
+  `ui.decorations` (native badges; proceed), `asset.mesh`, `asset.bank` and `asset.font`.
+- Format qualification rows for DeckCraft's native extension section and PdfCraft's sidecar and portable bundle.
+- Limits by the names and values limits.md section 14 now has.
+
+### adapter.md
+
+- D105 in section 6.1: target-qualified offer filenames for the default target too.
+- D109 and D110: late-output handling and stream routing seams.
+- D108: an app that renders on its UI thread needs a render thread, because the UI thread cannot open a scope.
+- `adapter.lines` is in limits.md.
+
+### sdk-examples.md
+
+- Every example must compile on paper against sdk.md as it now stands. In particular: (h) uses `JobEnd` with a
+  checkpoint loop, `common::OwnFrames`, `cx.data_state()`, and no longer stores the previous drift for a frame that
+  was not ready while reporting success; queries use `project::<T>()` with `#[derive(Projection)]` and leased handles
+  for editable results; edits use `tx.set_many` where a list is written; (e) uses the one `Audio` trait with
+  `Channels` and the D109 event layout; (i) uses `HitShape::rect`; (g) uses the question types of D45 and D81.
+- Add two examples that the needs research showed are the common hard cases: (k) a filter with a designer page bound
+  to its placement with a host preview and a preset grid (D78), and (l) a sampled instrument with stream slots and a
+  preset bank (D110).
