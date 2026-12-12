@@ -51,7 +51,7 @@ unchanged root in the same call. These inputs exercise the parser and comparison
 | Substitute a path dependency and a source-free lock row | Fail | Pass | Fail |
 | Change both query and fragment | Fail | Fail | Fail |
 | Change lock repository | Fail | Fail | Fail |
-| Shorten manifest revision to seven digits | Fail | Fail | Fail |
+| Shorten manifest revision to seven characters | Fail | Fail | Fail |
 
 The archive pools the hits it finds, ignores path rows and checks only a query prefix before
 comparing fragments (`pin.rs:71–97,225–263`). [API 4 pin checks](../tooling.md#pin) need a
@@ -95,6 +95,34 @@ A single `build.craft_libs` field cannot replace the lock and feature evidence.
 | SolidCraft, both | No craft-ui / path 0.37.0 | Check the vendored fork and wgpu 30.0.2 before UI or device claims. |
 | StencilCraft | `351401b89f3a` / `14c39fed1817` | PDF and docpath also at `92d392cff132`. Nesting uses `d4f749b034fc`. |
 
+### Which root supplies the patch
+
+The EC manifest at `c365cc90aa69` declares craft-ui directly from Git at line 135 and
+patches egui at 255–263. FC at `05825bc05f5a` does so at 106 and 162–178. The two
+apps select different revisions of both libraries. Test the kit alone and under each app.
+
+I checked seven resolutions with Cargo 1.99.1 offline, using an empty Cargo home and
+empty Rust libraries outside the project. Two paths A and B contain the same synthetic
+`proof-surface` package at 0.1.0 and 0.1.1 respectively. The kit requests version
+`0.1`. Each patch below is a `[patch.crates-io]` entry at the **root** pointing at
+one path. Generate each lock and inspect `cargo metadata --locked --offline --format-version 1`
+under `resolve.nodes`. For the last two rows keep the kit's own patch to B.
+
+| Root and dependencies | Root patch | Observed surface |
+|---|---|---|
+| Kit alone | None | Offline resolution failed |
+| Kit alone | B | B |
+| App depends on kit and directly on B | B | B once |
+| App depends on kit and directly on A | B | A and B. Both versions satisfied the requests. |
+| App depends only on A | B | A. B appears only under `patch.unused` in the lock. |
+| App depends only on kit | None | Offline resolution failed despite the kit patch |
+| App depends only on kit | A | A |
+
+In the third and fifth cases `cargo tree -d` printed no duplicates. Only one of those
+graphs actually used B. Require the expected package ID on each edge. This experiment
+exercises root selection and explicit path dependencies. The real Git revisions,
+features and target builds still need [per-consumer checks](../tooling.md#pin).
+
 ### Recovering the locked UI files
 
 The missing commit in one clone and missing file in another can describe the same source.
@@ -119,6 +147,31 @@ per revision without substituting a newer tree. Under `crates/` they are
   and 232/720 respectively in the host and injected files. Neither runtime plugin file
   has `attach_accessibility_canvas`. Prove origin before merging events and test
   [trusted input](../ui.md#10-consent-sheets-and-trusted-ui) on each built frontend.
+
+## What the second pair should report
+
+I exercised the [DoubledWords](../sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix)
+scan in isolated Rust 2024. Pass the text directly. At the anchor calls collect
+`(evidence start, deletion start, shared end)` in UTF-8 bytes. Replace the size error
+with a failed result. Leave splitting, comparison, offsets and the 128 limit unchanged.
+The following 16 controls matched. Each deletion begins with an ASCII space.
+
+| Input | Expected triples |
+|---|---|
+| `the the` or `THE the` | (0, 3, 7) |
+| `the the the` | (0, 3, 7) and (4, 7, 11) |
+| `été été` | (0, 5, 11) |
+| `🙂 the the` | (5, 8, 12) |
+| Two lines of `the the` separated by one LF | (0, 3, 7) and (8, 11, 15) |
+| `the` repeated with a tab, LF, two spaces or a nonbreaking space | None |
+| `ÉTÉ été`, `the — the`, `the the.`, `a a`, `the`, empty input | None |
+
+Also tested one through 130 copies of `été` separated by single spaces. For each
+adjacent pair at zero-based index `i` expect `(6i, 6i + 5, 6i + 11)`. At 129 words
+all 128 findings fit. At 130 the whole result fails. This is a scan of one supplied
+string. A host need not project multiple lines into one paragraph. No SDK, projection,
+protected range, anchor lifetime, tracked edit or undo ran. Keep these cases for the
+[installed comparison](../roadmap.md#the-text-pair).
 
 ## Which old behavior needs a new test
 

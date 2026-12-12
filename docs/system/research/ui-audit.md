@@ -83,9 +83,11 @@ Withhold scoped command, float or web offers until an equivalent route passes. K
 ### Settled input and saved places
 
 **Pass 03, 12 December.** Re-read the twelve lockfiles above and inspected the ten distinct locally readable
-Craft UI revisions in Git. LightCraft's eleventh revision was unavailable in the mirror and the local Cargo
-Git database. [Pass 22](delivery-review.md#recovering-the-locked-ui-files) adds the eleventh row by joining two object stores. The reference tree `10b2df659e` is a comparison point. None of these checks establish enabled
-features, runtime behavior, screen reader output or a qualified target.
+Craft UI revisions in Git. No single checked store supplied LightCraft's revision and the
+required files. [Pass 22](delivery-review.md#recovering-the-locked-ui-files) adds the eleventh
+revision by joining two object stores. The reference tree `10b2df659e` is a comparison point.
+These checks cannot establish enabled features, runtime behavior, screen reader output
+or a qualified target.
 
 These are line numbers under `crates/` at each lock. E and F below mean the first two host rows.
 In `ui-contract/src/runtime/` look up `windows/host.rs::inject_access` and the corresponding
