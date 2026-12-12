@@ -2,8 +2,7 @@
 
 API 4 specification. Nothing specified in this chapter is built yet.
 
-Revision 2 · 12 December 2026 · Applies D1, D15, D26, D31, D40, D45, D47, D48, D51, D56–D65, D67–D72,
-D74–D82, D85, D86, D88–D92, D97–D99, D102, D103, D106, D109 and D110 where they govern access.
+Revision 2 · 12 December 2026 · Applies the [decisions](decisions.md) through D158 where they govern access.
 
 This chapter follows sections 3, 4, 6 and 8 of the [spine](00-spine.md).
 The inputs are the [isolation study](research/isolation-native.md), the [kit audit](research/kit-audit.md)
@@ -1048,7 +1047,21 @@ Store data inherits the sensitivity of every private input available during the 
 instance. Keep inherited restrictions on values delivered through another host operation. The host records source scope and decision
 generations for derived data and admits writes only to partitions with the same or narrower authority and lifetime.
 Check the current entry's authority to those inputs for values, keys, usage, watches and changes to the partition.
+Resolve the partition **before** key lookup (D158). Within one installation, profile, native
+scope and store part, the host binds a partition by durable source restrictions, audience,
+retention policy and decision generations. Use the same partition across entries only for
+equivalent bindings. Recheck those dependencies before use. An ephemeral instance ID cannot
+serve as a durable key. If access changes during an operation, reject the stale binding.
+Never fall through to a broader partition on a miss. Two partitions can use the same logical
+key. Reads, replacements, removals, revision checks, lists, watches and usage remain local.
+Treat a stored value as input. It carries no instruction to use a grant or perform an action.
 If the scope expires or is revoked, retire its derived data before any further delivery.
+
+Charge all partitions to the existing aggregate caps. Expose exact shared headroom only
+in the trusted host's [limit report](limits.md#1-rules). A guest can still observe its own
+admission success, failures and cache misses under contention. Where policy requires those
+observations to be independent, require isolated reservations and eviction or withhold the
+operation. Filtering the error text alone cannot guarantee independence.
 Durable storage needs durable authority for private input. A broader store scope or different key cannot supply it.
 General settings hold typed preferences. Users change them through trusted controls. They cannot carry
 arbitrary bytes derived from private document or clipboard input.
@@ -1789,7 +1802,6 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 118. Submit a fix with a hidden edit in a list or the host's Apply All selection → no out-of-scope edit.
 119. Present a sibling's grant through shared state or a pending page → no new call or publication right.
      Retire every dependent instance on revocation before retained data can reach a different scope.
-
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every
 exposed app command, generate argument branch, origin and missing-effect tests from the

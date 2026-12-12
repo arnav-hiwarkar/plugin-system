@@ -968,7 +968,7 @@ Engine error codes are 1 to 63 in `ERRORS`. Kinds and operations use 64 and up.
 
 | Code | Name: meaning | Retry | Code | Name: meaning | Retry |
 |---:|---|---|---:|---|---|
-| 1 | `BadMessage`: a message failed to decode | No | 11 | `OutOfMemory`: the instance's cap or the plugin memory pool, with the bytes asked and the bytes free | After freeing, or after a raise |
+| 1 | `BadMessage`: a message failed to decode | No | 11 | `OutOfMemory` from the instance cap or plugin pool. Keep free bytes in the host (§10.2) | After freeing, or after a raise |
 | 2 | `BadBuffer`: a span or layout is out of bounds or inconsistent | No | 12 | `OverBudget`: output size or host-call count exceeded | No |
 | 3 | `Unsupported`: unknown entry, phase or operation index | No | 13 | `Trapped`: guest trap, with the trap kind | No |
 | 4 | `Forbidden`: host call in a phase that has none | No | 14 | `Panicked`: guest panic, host code only outside fixtures | No |
@@ -1465,9 +1465,9 @@ whether the bytes exist on this machine at that moment. An entry that declares 4
 while its inputs are small, and is refused when it asks for more than the machine can give. The pool is a share of RAM,
 so the same package gets different answers on a laptop and on a workstation, from one rule.
 
-Every memory refusal states bytes: what was asked, what is free, and which number refused. `OutOfMemory` carries them,
-and the user sees, for example, "Needs 396 MiB, 210 MiB free in the plugin pool" with the action that would help:
-close a document, turn off an idle plugin, or grant a raise.
+Keep the full `OutOfMemory` record inside the host. The user sees "Needs 396 MiB, 210 MiB free
+in the plugin pool" with an action such as closing a document or granting a raise. Project the
+[public refusal](limits.md#1-rules) before encoding a guest reply or sending a tool event.
 
 Not charged to the pool: device memory ([compute.md](compute.md) section 5), the stream page pool (`stream.pool`,
 section 6.6), and images the host owns, such as a `RasterSource`.
@@ -1624,7 +1624,7 @@ CPU. When the pool cannot give the bytes the engine does, in order:
 4. Queue `Background` work until memory returns.
 5. Fail the call with `OutOfMemory`.
 
-The refusal states the bytes asked, the bytes free and the size of the pool, and the host shows them with the action
+The private refusal states the bytes asked, the bytes free and the size of the pool. The host shows them with the action
 that would help (section 10.2). It is not memoed and counts toward no quarantine: the plugin did nothing wrong.
 
 A refusal at the instance's own cap is a different failure with the same code. It names the cap ("Needs more than its

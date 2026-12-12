@@ -1533,8 +1533,9 @@ Limits · Clean Plate
   [ ] Larger offline       doubles call.work and call.elapsed for offline renders and Job units
 ```
 
-Every refusal states the bytes asked and the bytes free and the action that would help (limits.md rule 3). Raises
-the user granted are listed with Lower. The user may lower any limit here.
+This trusted window shows the requested and available amounts and a useful action. Keep
+aggregate figures out of guest views, terminal messages and copied reports ([limits rule 3](limits.md#1-rules)).
+List user grants with Lower. The user may lower any limit here.
 
 ### 9.7 Audio meter and bypass
 

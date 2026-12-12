@@ -909,7 +909,7 @@ An independently authorized last good build stays available, marked stale. Keep 
 | Shader error | Host shader diagnostic code and eligible prior shader | Source diagnostic with a caret |
 | Trap or panic | Placement failure badge and redacted host code | Redacted failure. Only an admitted fixture can produce a trap capture |
 | Budget exceeded | The budget that was hit, its limits.md name and the measured value | Same |
-| Need refused at admission | The bytes asked and the bytes free, and the limit's name | Same |
+| Need refused at admission | Requested and available amounts and the limit's name in trusted UI | Code, public limit name and caller-known request size only ([D158](limits.md#1-rules)) |
 
 Saving a document that holds placements of a dev build records the dev digest, and the app warns once per document:
 "This document uses a development build of Paper. Others need the same build to render it."

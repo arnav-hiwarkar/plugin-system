@@ -964,8 +964,9 @@ cannot each claim the same CPU time.
 Prepare any changed worker set off the audio thread. If the current generation cannot enforce the new
 allocation, drain at a safe boundary, retire and reap, then prepare a new generation. Never relax a live
 sandbox. Until then keep the old reservation charged. If the change cannot be made safely, leave current
-playback intact and refuse the new arm. Report the resource, requested and free bytes or worker counts,
-and a remedy such as disarming another placement or using offline render.
+playback intact and refuse the new arm. Show the resource, requested and free bytes or worker counts
+and a remedy such as disarming another placement or using offline render in the
+[trusted host report](limits.md#1-rules).
 
 ### Enforcement
 

@@ -173,7 +173,7 @@ The result for the app is a list: `Bound { slot, unavailable_optional: Vec<ExtId
 Filter menu, Smart Filters and plugin adjustment layers at once. The Plugins window shows each reason in plain words
 ("Needs frames from other times, which PhotoCraft's filters do not offer"). Binding is recomputed per call only for
 dynamic availability (a device lost, a grant revoked); the result can narrow, never widen. Memory is admitted at run
-time against `memory.pool` with a refusal that states the bytes asked and free (D62).
+time against `memory.pool`. On refusal the [trusted host report](limits.md#1-rules) shows requested and free bytes.
 
 For models check profile and helper revisions per slot. A static match still requires the [local
 dependencies](engine.md#24-binding-capability-negotiation) to be ready before activation.
@@ -1743,7 +1743,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `workspace@1` | Text and doc providers, `command`, `job` | Frozen, authorized members as one input. One native write destination, separate reviewed files (D151) | Per host offer | Compare, book-wide checks |
 | `preview@1` | `command` | Staged live preview while its dialog, page or question is open; Cancel restores; OK commits once | All 22 | Filter dialogs |
 | `prompts@1` | `command` | Point, distance and angle questions with frame and snap references, keyword options up to `prompt.keywords` (8) (D45, D81) | CC, SO, ST | Express Tools, Lee Mac |
-| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, resume from checkpoint, recorded answers, grants given ahead, headless runner | All 22 | Templater, PitStop Server, Image Processor |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, eligible checkpoint recovery, inert answers, current approval for headless runs | All 22 | Templater, PitStop Server, Image Processor |
 | `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC | Watermark, metadata policy, resize |
 | `scripts@1` | `command`, `note.effect`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | GC, CA, CC. No SC or LP offer | Scripter, LISP consoles |
 | `reactor@1` | `hook.event` | Runs inside the triggering transaction in declared order with a loop guard; staged edits merge into the same undo step | SO, VC | Associative text, parametric rules |

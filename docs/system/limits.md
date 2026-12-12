@@ -16,7 +16,11 @@ replaces any of them with a measured value.
    the named party may raise it. Nobody raises a framing limit.
 2. **Admission is relative to the machine.** Memory is a share of RAM, device memory a share of the adapter's budget,
    disk a share of free space. A laptop and a workstation get different answers from the same table.
-3. **A refusal states numbers.** "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help.
+3. **Show the user the numbers.** The authorized host can say "Needs 396 MiB, 210 MiB free in the plugin pool"
+   and offer an action. Keep that record private. Guest replies, portable errors and developer streams get
+   the code, applicable public limit name and caller-known request size only. Never include aggregate usage,
+   shared free space or another consumer's identity. Apply [D158](permissions.md#package-resources-settings-and-store)
+   before formatting. Privately retained details still follow the diagnostic rules.
 4. **Scale comes from mechanism, not from a bigger number.** Paged reads, list edits, tiles, units with checkpoints,
    range reads and streamed writers remove the need for most caps. A cap stays only where it bounds one indivisible
    step.

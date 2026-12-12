@@ -416,8 +416,8 @@ memory hardware also enforce physical availability. Include already reserved byt
 
 Apply lower slot and user limits. Ask the user for a declared raise above a default with its size.
 Reduce concurrency, tile eligible work and reuse released scratch before refusing. Never split an indivisible
-frame or pretend a device allocation was freed before its fence. Refusals name the resource, requested and free
-bytes, and a useful action. A declaration alone reserves nothing.
+frame or pretend a device allocation was freed before its fence. [Trusted limit reports](limits.md#1-rules) name the resource,
+requested and free bytes and a useful action. A declaration alone reserves nothing.
 
 ## 4. Host kernel library
 
@@ -1408,7 +1408,7 @@ A barred graph cannot request a native exception, local service or download.
    placement step or session request including all tiles. Retained allocations still consume the device
    budget. Do not assume resident weights for a cold run. Check actual adapter buffer and binding limits
    independently of `nn.tensor`. `needs.memory_max` limits the guest's linear memory. If a full pass
-   cannot fit, try legal tiles, then the permitted CPU path. Refuse with required and free bytes when neither fits.
+   cannot fit, try legal tiles, then the permitted CPU path. If neither fits, show the full refusal only in trusted host UI.
    `nn.time` uses the caller's `call.elapsed` (250 ms for preview, 15 s for offline Processors, 5 s for ordinary
    Providers or Commands, 50 ms for per-keystroke Providers and 60 s per Job unit). Include queue-independent
    staging and validation. A preview may show pending while within budget. Stop at expiry and

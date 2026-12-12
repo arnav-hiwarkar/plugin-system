@@ -318,8 +318,8 @@ name = "Warm"
 
 A permission table can add a reason, narrow a scope or name the optional feature that needs the permission. It
 cannot add a permission: the set comes from `Entry::Access` and `Entry::Ext`. A `needs` table declares a need above
-a default, up to the ceiling of [limits.md](limits.md), and the host admits it against the machine or refuses with
-the bytes asked and the bytes free.
+a default, up to the ceiling of [limits.md](limits.md). On refusal the trusted host shows the
+user how much was requested and how much is available.
 
 | Key | Raises or states | Ceiling |
 |---|---|---|
@@ -846,8 +846,9 @@ pub struct Binned { pub records: Array, pub starts: Array }
 | `scan(g, counts)` | `Op::Scan` | The exclusive prefix sum of a count array: compaction and emission | as above |
 | `draw(g, shader)` | draw step | A draw of host-owned vertex, index and instance buffers with depth, `.mesh(asset)`, `.instances(array)` | `device.instances` (1,048,576); `device.triangles` (4,194,304) |
 
-A small GPU result may feed a later planning request (`device.readback`, 64 KiB). Errors: `TooLarge` at admission,
-stating the bytes asked and the bytes free; `Unsupported` where `optional::<GpuCompute>()` is `None`. A mesh is an
+A small GPU result may feed a later planning request (`device.readback`, 64 KiB). Admission can
+return `TooLarge` with a [host limit report](limits.md#1-rules) or `Unsupported` where
+`optional::<GpuCompute>()` is `None`. A mesh is an
 `AssetRef<kind::MeshAsset>` (`asset.mesh`, 3D geometry, single or a timed sequence). Ray queries are reserved as
 `rays@1`.
 
@@ -2752,9 +2753,11 @@ impl Job for Analyse {
 ```
 
 **Batches.** With `Req<Batch>` an importer, exporter, command or Job works over an item list (`batch@1`; D99,
-X-005). `batch.items()` gives the list, `batch.receipt(item, outcome)` records one `Receipt` per item (section
-5.11), and the host skips confirmed completed items on resume. Only the broker can confirm file outcomes. Reconcile unknown results first. A headless batch uses recorded answers and grants
-given ahead; a question with no recorded answer ends the item with `AnswerMissing`.
+X-005). `batch.items()` gives the list. `batch.receipt(item, outcome)` reports an item result
+(§5.11). Only the broker can confirm file outcomes. On resume the host skips confirmed
+completions and reconciles uncertain deliveries first. Headless batches require current,
+separately approved coverage. An eligible recorded answer can supply a value. An unanswered
+question ends that item with `AnswerMissing`. Missing required user interaction yields `NeedsUser`.
 
 **Placement data** is how the result of a job reaches a pure Processor (D32, D59). A placement may carry one
 typed, versioned value and any number of named blobs. Session entries of the same package write them in a
@@ -3590,7 +3593,7 @@ if cx.watch(Topic::Selection).changed() {
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | An observed run reported progress, paused or ended. Recheck the [observation right](permissions.md#who-can-observe-a-result) on notification and on `cx.job(handle)`. Control requires separate approval |
 | `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
-| `Store(scope)` | The package's store in that scope changed, from this instance or a Job's (section 8.5) |
+| `Store(scope)` | The current authorized store partition changed (§8.5) |
 
 Filter by current audience and scope before coalescing. A view gets one turn after a visible transaction, whatever its size. A watch holds at most
 `watch.pending` (256) undelivered changes, then one resync notice. `cx.changes()` returns the `ChangeSet` since the
@@ -4249,8 +4252,8 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `StaleHandle`, `StaleSnapshot`, `StaleRevision`, `StaleAnchor` | Something read earlier no longer exists in that form |
 | `Conflict`, `Locked`, `Constraint` | The app refused a transaction, or a source stamp changed under stored data |
 | `WrongType`, `OutOfRange`, `TimeRequired`, `TooLarge`, `NotFound` | A value did not fit, or a named thing does not exist |
-| `OutOfMemory` | A memory reservation failed. Report the required and free bytes. |
-| `Quota` | A store, a document's plugin data or the disk reserve is full. The message states the bytes asked and the bytes free |
+| `OutOfMemory` | A memory reservation failed. Only the authorized host sees shared capacity (§8.5) |
+| `Quota` | A store, a document's plugin data or the disk reserve is full. Include only the public limit and caller-known request size where available |
 | `File(FileError)` | A broker file moved, vanished or went offline: `Changed`, `Missing`, `Offline`, `Denied` (section 7.8) |
 | `Busy`, `Unavailable`, `NotReady` | A lane is busy, an operation or dependency is unavailable, or work is pending. Resolve a missing dependency before retry. |
 | `OverBudget`, `Cancelled`, `Paused` | The call ran too long; the user or host gave up; the user paused a Job (section 5.14) |
@@ -4345,7 +4348,8 @@ impl Part<'_> {
 | Scope | `Scope::User` is the user's app profile. `Scope::Library` and `Scope::Project` are the library or project the host has bound; `store` returns `Unsupported` where the app has none |
 | Keys and values | Logical keys of at most `wire.key` (128 bytes): no paths, and no access to another package or profile. A value is a `Data` value, or bytes written by page with `write` (`blob.page`, 1 MiB) and read by range |
 | What the user sees | Usage and quota per scope and part in the Plugins window, with Clear. `Craft.toml` states the expected index size (`store.index_expected`, section 3.4) |
-| Jobs and views | A Job and the package's views run in different instances and meet in the store: one writes, the other watches `Topic::Store(scope)` (section 7.4) |
+| Jobs and views | A Job and a view with equivalent store bindings can exchange values. One writes and the other watches `Topic::Store(scope)` (§7.4) |
+| Key lookup | The host selects the [partition](permissions.md#package-resources-settings-and-store) first. The same key in a different partition names a different value. Usage covers this partition only. [Shared capacity](limits.md#1-rules) stays in the trusted host |
 | Sensitivity (D97) | Partition by app, profile and installation. Inherit the restrictions of every private input available to the producing instance. When that grant is revoked or expires, the host retires the derived data first |
 | Data about people | An entry that makes signatures or embeddings of people from pixels declares it with `.derives(Derived::People)`. Such data lives only in the scoped store, is cleared with it, and leaves only through an action the user reviews. It may not be copied into settings, parameters or placement data |
 

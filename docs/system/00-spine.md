@@ -345,7 +345,9 @@ A short list, enforced at one gate, shown in one place.
 | `native` | Run native code in the helper | On enable, with a warning |
 
 Private settings and a private store (an evictable cache and a kept index, with a quota the user sees) need no
-permission. Required and optional declarations for `network`, `local-service` and `devices` fail core binding (D67, D69). A paid plugin reads `cx.entitlement()`: the host checks a licence file offline. Sending a file to
+additional permission family. The host resolves [store keys](permissions.md#package-resources-settings-and-store)
+within the current source restrictions. Only trusted host UI shows shared free space.
+Required and optional declarations for `network`, `local-service` and `devices` fail core binding (D67, D69). A paid plugin reads `cx.entitlement()`: the host checks a licence file offline. Sending a file to
 another program is a host action the user sets up; a plugin never names a program.
 
 Grants are per entry, per app, per profile. The consent sheet lists entries with what each asks, in plain words.

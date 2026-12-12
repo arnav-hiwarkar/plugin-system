@@ -1282,6 +1282,11 @@ per library or project). For `Scope::User` apply `store.index.user` (256 MiB per
 `Craft.toml` states the expected index size (`store.index_expected`) and a raise prompts with the requested size.
 User settings continue in the local settings store.
 
+Use the [bound partition](permissions.md#package-resources-settings-and-store) before any lookup,
+write or delete, including after restart. Persist its protected scope and dependency identity
+alongside the data. A missing or unverifiable binding cannot become the caller's default partition.
+A shared quota does not merge key spaces. Clear invalidates pending writes before returning.
+
 Separate access to a local index from release into a document. Permit portable data only
 when the host has authorized the entire input set for that document, audience and lifetime
 under the document's ordinary commit policy. A portable flag, schema or digest alone cannot

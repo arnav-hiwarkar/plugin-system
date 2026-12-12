@@ -201,7 +201,7 @@ An offered vocabulary import maps reviewed paths and aliases to native term ids 
 
 At the first code level, `Plugins::start` sets `EngineOptions.memory_pool` from machine capacity and user settings.
 Use `memory.pool` (one quarter of RAM, minimum 1 GiB, maximum 16 GiB) or `memory.pool.web` (1 GiB). The kit admits
-instances, helpers and CPU tensors together. Show requested and free bytes on refusal. The kit drains completions
+instances, helpers and CPU tensors together. Keep requested and free bytes in the [trusted host report](limits.md#1-rules) on refusal. The kit drains completions
 and `Engine::reports` into Health and the Plugins window, including stalled execution domains, quarantine and audio faults.
 
 ### 2.3 `ParamBridge`: the app's value model to the kit's
