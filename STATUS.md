@@ -110,6 +110,13 @@
   separates correctness, qualification and regressions. No new runtime measurements or verdict
   changes. Pass 17 checks saved data, migration and recovery.
 
+- Pass 17 applied [D168–172](docs/system/decisions.md). The [saved data review](docs/system/research/persistence-review.md)
+  tested four pinned format libraries and found that a folder flush failure can return success or
+  error with the new file already visible. MaterialCraft's older cleanup can select a newer backup
+  for removal. Isolate recovery roots, migrate complete curves, check shared undo by write identity
+  and record transfer adoption with the edit. The [24 host cases](docs/system/research/persistence-review.md#acceptance-matrix)
+  remain open. No product grade changes. Pass 18 follows an author's workflow.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

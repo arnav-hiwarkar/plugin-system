@@ -1,13 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 17 on saved data and migration.
-Start with [decisions](system/decisions.md) through D167, [persistence](system/persistence.md)
-and the [format study](redesign/pair/formats.md). Compare the SDK, runtime, format crates and
-host plans with the archived forks. Trace version changes, undo, collaboration and transfers
-between hosts through partial failure. Include examples of old and new readers and an exact
-acceptance matrix. Carry the [performance review](system/research/performance-review.md)
-into inert open, cancellation and recovery. Check when a result may become durable.
+[design programme](system/work-plan.md). Continue with pass 18 on the author workflow.
+Start with [decisions](system/decisions.md) through D172, [SDK](system/sdk.md),
+[examples](system/sdk-examples.md), [tooling](system/tooling.md), [engine](system/engine.md)
+and [permissions](system/permissions.md). Check one multi-entry package from author input
+to generated descriptor, ABI, CLI, failure reporting, debugging and reload. Verify
+[direct migration rows](system/tooling.md#saved-schema-inputs), versioned private channels,
+exact old digest and fixture refusals against the [saved data cases](system/research/persistence-review.md#acceptance-matrix).
+Keep developer reload separate from an explicit placement upgrade.
 
 The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
 with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)
