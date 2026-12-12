@@ -130,6 +130,13 @@
   fall outside those categories. No host is qualified. Pass 20 independently audits
   the 332 product verdicts and separate operation counts.
 
+- Pass 20 matched the [22 host plans](docs/system/apps/README.md) to 332 distinct study rows.
+  The [evidence audit](docs/system/needs/checks/coverage.md) moves seven cases to loss,
+  leaving **72 buildable on paper, 207 with loss and 53 blocked**. It separately checks
+  1,149 operation IDs and corrects three text edits. Of 2,300 inventory entries, 266 still
+  have only grouped audio evidence. Host execution remains unverified. Pass 21 checks
+  consistency across contracts, limits and examples.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

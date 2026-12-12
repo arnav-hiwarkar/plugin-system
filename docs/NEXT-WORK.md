@@ -1,20 +1,21 @@
 # Plugin system work queue
 
-**12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 20 on evidence and coverage.
-Read [decisions](system/decisions.md) through D182. Recount each app's product rows from
-its own evidence, reconcile all 22 plans and update the host index. Audit the separate
-operation censuses against their sources. Show the counting method and remaining limits.
-The [API review](system/research/api-scope.md) found 74 covered requirements and 59 with
-loss among 141. Keep these counts separate. Challenge product verdicts that depend on
-withheld processor inputs, editable chart marks, guest reactors, hook-started Jobs,
-timed vector export or atomic multi-track edits.
+**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 21.
+Use the [current design](system/README.md) and [decisions](system/decisions.md) through D182.
+Check contradictions across chapters with independent reviews of public calls, resource limits
+and host behavior. Resolve each finding at the chapter that owns the contract. Check examples
+and callers for stale aliases. Record remaining questions and evidence before the delivery review.
 
-The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
-with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)
-covers 2,300 IDs with 2,000 individual tests on paper, 34 direct audio tags and 266 grouped audio IDs.
-Keep checking each workflow against the app and API changes it needs. Revisit affected verdicts
-when a platform cannot provide a required capability.
+Use the [pass 20 audit](system/needs/checks/coverage.md) to test any change to the
+[22 host plans](system/apps/README.md). Of 332 distinct product cases, 72 are buildable on
+paper, 207 have a loss and 53 are blocked. Check the text range patch against motion T03
+and design A51–52. Check recovery claims against D161 and D169, including an outside writer
+and uncertain file outcomes. Revisit a grade only with a supported route or a concrete gap.
+
+Keep the four operation censuses (1,149 IDs), [141 API requirements](system/research/api-scope.md)
+and [2,300 inventory entries](system/needs/workflows.md) separate. The inventory has 2,000
+individual proposed checks, 34 direct audio tags and 266 grouped audio IDs. LoopCraft lacks
+a local source check. Craft Anything has no product study. No app has passed a live proof.
 
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
