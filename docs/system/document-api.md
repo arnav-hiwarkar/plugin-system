@@ -438,13 +438,11 @@ The kit invalidates the backing resource on retirement even when a guest retains
 
 ## 4. Watch committed changes
 
+Use only [SDK topics](sdk.md#74-watching). Structural, property, text, layout and media
+changes can invalidate an admitted `Document`, `Node` or `Prop` projection. A focus switch
+never redirects a subscription to another document. Retire a lost binding before dispatch.
+
 ```rust
-pub enum Topic {
-    Selection, Document, Structure, Property, Time, ActiveDocument, Tool, Render,
-    Text, Layout, Recalculated, Media, App(TopicId),
-    Node(NodeId), Prop(NodeId, PropertyKey), Instance, Shared, AppState(AppState),
-    Pending, Record(RecordId), Job(JobHandle), Store(Scope),
-}
 pub struct Watch {
     pub topics: Vec<Topic>,
     pub nodes: Vec<NodeId>,
@@ -469,7 +467,6 @@ pub enum Change {
 Route `Pending`, `Record`, `Job` and `Store` through their mount, named record, observed run
 or authorized partition respectively. Check the audience before queuing and again on delivery.
 They invalidate readers independently of document revisions and create no document delta.
-See [SDK topics](sdk.md#74-watching).
 
 `cx.watch(topic).changed()` reports an invalidation once. `cx.changes()` gives the delta. App state topics include
 `AppState::{Foreground, Background, Brush}`. For sheets, coalesce to the last settled
@@ -640,7 +637,7 @@ shared page once within that account. A raise needs a prompt stating the size. S
 staging on failure. Retain bytes while history or another version refers to them. Painted masks use native nodes.
 
 `cx.data::<T>()` supplies the declared value. `cx.blob(name)` returns a `Blob` with `len` and checked `read(range)`.
-`plan.blob(name, range)` binds the range as a buffer input. Processor reads use supplied inputs and make no host
+`g.blob(name, range)` binds the range as a buffer input. Processor reads use supplied inputs and make no host
 calls. Include data version, content digests, ranges and state in cache keys. See [persistence](persistence.md).
 
 The host stamps each analysed input with rendition fingerprint, source range and time map. Key samples by source
@@ -671,7 +668,7 @@ before retry. Publication failure leaves the document in history. Undo changes o
 
 `cx.open_page(page, Bind::Draft(draft.id()))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
 placement. A Command opens its bound page as its last act (D102). The host holds the draft until OK or Cancel.
-Intersect the command and page authorities at handoff and publication. Keep preview caches separate.
+Intersect the command and page authorities at handoff, every restatement and commit. Keep preview caches separate.
 A panel preview ends at acceptance, cancellation, scope loss, document switch or any committed edit.
 Restate ordinary gestures from base. For ordered strokes append each new admitted sample once to
 the host prefix (D126). Drop late replies. OK or release submits the final
@@ -1047,7 +1044,8 @@ draft supplies replacement values for all its uses.
 | `motion.extrusion` in fixed `geometry` on supported space shape or text layers | `bevel: BevelKind` (none, flat, round), keyable `bevel_depth: Length`, `depth: Length` and `hole_bevel_depth: Length` (local px) |
 
 Use the styled fragment contract in §7.5 for text and character ranges. A text key holds the entire fragment,
-including an explicit empty cue. Set character and paragraph styles by range, separately from native layout.
+including an explicit empty cue. Replacing the whole source requires its own write. Range styling
+has the narrower patch surface below.
 A camera initializer takes a world centre in px. A light initializer takes a world centre and offered light kind.
 `active_camera(comp, instance, at)` returns the permitted `Option<LayerId>` at composition time. It is
 `None` for the default view if no explicit camera contributes.
@@ -1305,7 +1303,7 @@ Neither action lets the entry control a worker directly.
 
 An exporter may take `Streams` with picture and sound in presentation order, or return `MuxPlan` with encoded
 packets for the host container writer. Preserve stream ids, clocks and timestamps from import. `sound@1` supplies
-a pixel plan with `plan.sound(source, window)`. Queue access grants no stream reads or worker control.
+a pixel plan with `sound.sound(g, source, window)`. Queue access grants no stream reads or worker control.
 
 #### Motion coverage
 
@@ -1501,7 +1499,7 @@ layer-id/visibility pairs. Resize takes positive integer pixel dimensions and a 
 and masks together and refuse unsupported planes. Check dimensions, locks, alpha, non-colour planes, scratch and undo space before adoption. Reject unsupported
 conversions. A selection edit gives no mask access. A new-document destination follows §11.
 
-Processors can declare `Coverage::{Selection, Mask}`, `Source::PreEffect` for the layer before its stack, or an
+Processors can declare `Coverage::{Selection, Mask}`, `input::Source::PreEffect` for the layer before its stack, or an
 `IdMatte` parameter. Key caches by selection epoch, mask revision, transforms and pick identity where used.
 Under `raw@1`, `mosaic16` carries sensor pattern, levels and matrices at an offered point. A raw decoder is an
 `io.codec`. Original file bytes require a separate file grant.
@@ -1651,8 +1649,11 @@ em, tagged fill and stroke colours, and stroke width in points. Paragraph fields
 or justified alignment and explicit leading in points or automatic leading. Preserve runs and paragraphs in
 `Node::get`, `tx.set` and hold keys on `motion.text.source`. The host resolves the displayed fonts; a read
 retains the requested id even if the displayed face differs. For range edits use the range's snapshot anchor
-and `tx.text()?.style(anchor, patch)`. Return mixed attributes as separate runs. Omitted style patch fields
-keep their existing values on every affected run.
+and `tx.text()?.style(anchor, patch)`. The [SDK patch](sdk.md#77-family-calls) applies only to face,
+size, fill and tracking, for both edits and proposals. Preserve every omitted field on each run,
+including pair kerning and stroke. Return mixed attributes as separate runs. Paragraph alignment
+and leading have no range setters. A named native style or a whole fragment cannot substitute
+for those fields in a patch.
 
 `doc.text()?.layout(owner, at)` gives `TextLayoutRead` with layout revision, committed box and overflow flag,
 overset range when admitted, and `lines: Page<ComposedLine>` in reading order. A line has a half-open text range
@@ -2572,8 +2573,8 @@ Build controls in `View::ui`. A bound choice or edit returns the committed value
 with captured modifiers. A focused canvas can declare `CanvasEvent::Key` interest and handle its owned keys
 with modifiers. Use `ui.shortcut(command)` for a command bound in the host keymap. The host owns focus and
 routes only the eligible control or command its action.
-Open a `ui.page@1` in the dialog slot via `cx.open_page(page, bind)`. Handle host OK and Cancel in the
-page's next turn. Closing or Escape is Cancel. The pending draft follows §5.
+Open a `ui.page@1` in the dialog slot via `cx.open_page(page, bind)`. The host settles [OK and Cancel](ui.md#81-pages-bound-to-a-placement-or-a-commands-draft)
+without another guest turn. Closing or Escape discards the draft. Apply §5 even if the page never runs again.
 
 ## 10. Assets and media
 

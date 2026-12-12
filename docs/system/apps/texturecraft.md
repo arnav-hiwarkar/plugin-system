@@ -162,7 +162,7 @@ source sites in section 1. The kit owns the grants, workers and storage policy.
 |---|---|---|
 | Before L0 | `F/project_file` and `C/project.rs` | Gate the format before recovery. Copy unknown placement frames and referenced content unchanged. |
 | L0 | `U/windows.rs` | Mount kit installation, offline `.craftlicence` import and entitlement display. Separate `asset.mesh` from model weights. |
-| L1 | `C/layer.rs`, `V/field_cache_key.rs`, `F/project_file` | Attach typed data and blob digests to the owner. Stamp the resolved inputs, range and time map. Share immutable blobs on copy. Mark changed inputs stale and bind requested ranges via `plan.blob(name, range)`. |
+| L1 | `C/layer.rs`, `V/field_cache_key.rs`, `F/project_file` | Attach typed data and blob digests to the owner. Stamp the resolved inputs, range and time map. Share immutable blobs on copy. Mark changed inputs stale and bind requested ranges via `g.blob(name, range)`. |
 | L1 | `V/eval.rs`, `R/gpu_composite`, `U/viewport.rs` | Lend buffers and the compute context, validate dependencies per output and keep device reservations through completion. Route all section 4 outputs through `Guarded`. |
 | L2 | `C/project.rs`, `E/session.rs`, `E/layer_cmds.rs` | Pin revision for `query.project::<T>()` and `query.page()`. Release unpinned handles on page change. Check `tx.set_many` against the complete draft before one swap. |
 | L2 | `U/bake_job.rs::BakeJob`, `B/bake_request.rs`, `E/session.rs` | Bind each Job run to one undo group. Commit units with `cx.checkpoint(&cursor)`. Show pause, cancel and explicit Resume. Reacquire handles and compare input stamps on resume and commit. |
@@ -270,7 +270,7 @@ At L1 expose every `material.node` socket in [kinds §2.3](../kinds.md). Colour 
 Vector2 and Vector3 preserve signed data and arity. Value keeps its declared type. Label carries nearest-sampled
 `r32uint` identities. Spline uses f64 `path segments` and Mesh uses `mesh` with typed attributes. Declare input
 and parameter dependencies per output. Resolve Repeat at graph edges separately from UV island adjacency.
-For layer filters lend `Source::PreEffect`, `Coverage::Mask` and `Coverage::Selection` at the corresponding
+For layer filters lend `input::Source::PreEffect`, `Coverage::Mask` and `Coverage::Selection` at the corresponding
 stack point. Include selection epoch in the key. The L2 image draft stages mask writes and channel creation.
 Keep the existing u16 sparse paint encoding distinct from composite precision and the dense bake format.
 

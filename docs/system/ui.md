@@ -1206,7 +1206,7 @@ A `ui.page` can share one pending state with the canvas and commit once (D78). F
 | Binding | Opened by | The page edits | Commit |
 |---|---|---|---|
 | `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a command or view of the same installation | The bound parameter projection. Require `common::OwnData` for guest edits and access to placement data or blobs | OK commits one transaction, one undo step named after the entry |
-| `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(label)?`, restates its draft and returns `cx.open_page(page, Bind::Draft(draft.id()))` as its last act (D102) | The command's pending transaction | OK commits it as the command's one transaction |
+| `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(cx, label)?`, restates its draft and returns `cx.open_page(page, Bind::Draft(draft.id()))` as its last act (D102) | The command's pending transaction | OK commits it as the command's one transaction |
 
 A raster effect, generator, transition, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
 For example (k), `.effect("diffusion", Diffusion).editor("diffusion-designer")` refers to

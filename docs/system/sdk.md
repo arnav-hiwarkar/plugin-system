@@ -56,7 +56,7 @@ every path in this chapter is written `craft::…`. `craft_plugin::…` is the s
 
 | Part | Contents | Section |
 |---|---|---|
-| `craft::prelude` | `Plugin`, `Entry`, every kind trait, every context, `Params`, `Result`, `Error`, `t!`, `log!`, the small types, the alias `craft`, and the modules `math`, `dsp`, `common`, `media`, `files`, `input`, `kind` plus each enabled family | all |
+| `craft::prelude` | `Plugin`, `Entry`, every kind trait, every context, `Params`, `Result`, `Error`, `t!`, `log!`, the small types, the alias `craft`, and the modules `math`, `dsp` when enabled, `common`, `media`, `files`, `input`, `kind` plus each enabled family | all |
 | Processor modules | `raster`, `color`, `geometry`, `material`, `paint`, `modifier`, `function`, `audio` | 5.1 to 5.9 |
 | Compute helpers | `simd`, `math`, `dsp` | 6 |
 | Session modules | `command`, `provider`, `ui`, `tool`, `job`, `hook`, `element` | 5.10 to 5.16 |
@@ -125,7 +125,7 @@ the package. The user sees Glow with one slider labelled in pixels.
 | R2 | Undeclared access does not compile | A permission the user never saw must be impossible, not merely refused | Stringly typed host calls, a dynamic `call(name, json)`, a context that offers everything |
 | R3 | No `unsafe` in author code | The sandbox contains faults, but a plugin that corrupts its own memory still breaks the user's work | Raw pointers in any public signature; `craft::simd` wraps every intrinsic |
 | R4 | No `async`, and no lifetimes an author must name | Host calls look like plain function calls. A context lifetime is always the elided `'_` | Futures, callbacks that outlive the call, stored borrows of a context |
-| R5 | Stable Rust only | An author installs one toolchain. Every block in this chapter compiles on stable | Associated type defaults, specialisation, nightly features |
+| R5 | Stable Rust only | An author installs one toolchain. Test complete examples against the stable toolchain pinned by the kit revision | Associated type defaults, specialisation, nightly features |
 | R6 | Simple things are short, hard things are possible | A blur is ten lines. A tracker is three entries in one package | Mandatory boilerplate beyond `Entry` and one kind trait |
 | R7 | The description is data, produced once at build | A host never runs code to learn what a package is (D1) | Any `describe` call at run time, any entry list that depends on the machine |
 | R8 | A Processor is a pure function of what the plan named | Caching, tiling, preview and export must agree | Host calls, clocks, globals and files inside `plan` and `run` |
@@ -428,10 +428,10 @@ leave ordinary bound vector inputs and scoped session reads available. Those rou
 substitute for a missing plan input. Use `craft::app::<app>::ext` for an adapter extension
 such as `app.lightcraft.library@1` (§7.7). Generate the marker from its local schema.
 
-Other chapters write a plan node as `plan.anchor(input, time)`. In Rust the plan is the `Graph` argument, bound as
-`g` in this chapter. A node that needs no extension is a method of `Graph`. A node that needs an extension is a
-method of that extension's handle and takes the graph first, so that using it without declaring the extension does
-not compile: `temporal.anchor(g, input, time)`.
+Use `g` for the `Graph` argument. Bind an ordinary range with `g.blob(name, range)`.
+An extension operation takes the graph through its declared handle, as in
+`temporal.anchor(g, input, time)`, `sound.sound(g, source, window)` and
+`inference.infer(g, &model, inputs)`. Require the marker before constructing the node.
 
 #### Requesting a capability
 
@@ -956,8 +956,8 @@ return `TooLarge` with a [host limit report](limits.md#1-rules) or `Unsupported`
 `AssetRef<kind::MeshAsset>` (`asset.mesh`, 3D geometry, single or a timed sequence). Ray queries are reserved as
 `rays@1`.
 
-A shader pass runs on the GPU. On a machine or build without one the host runs the same WGSL through its software
-path. The result agrees within tolerance T, not bit for bit (section 6.7).
+A shader pass requires a qualified device. A software device must qualify independently.
+Withhold the route if neither device can run it. The result agrees within tolerance T, not bit for bit (section 6.7).
 
 #### 5.1.4 The kernel path
 
@@ -1259,8 +1259,8 @@ Registered with `.effect("glow", Glow).interact()`, which compiles when the entr
 each commit. Geometry that refers to parameters symbolically (`Pt::param`, `Len::param`) is redrawn by the host
 during a drag with no call. A handle bound to a parameter is dragged by the host. A free handle
 (`marks.handle(pt).free(id)`) sends its drag to `drag`, which may set parameters of its own placement with
-`tx.set_param(id, value)` under `common::OwnData`. In a slot that does not offer `interact@1` the declared handles
-still work. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool row of section 5.0.
+`tx.set_param(id, value)` under `common::OwnData`. If optional `interact@1` is absent, only the host's parameter handles remain. A required
+`interact@1` that is absent prevents binding. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool row of section 5.0.
 
 #### 5.1.9 Errors and rules
 
@@ -2905,12 +2905,12 @@ transaction. The Processor receives them as inputs, so they are part of the cach
 
 ```rust
 impl<E: Entry> Tx<'_, E> {
-    pub fn set_placement_data<T: Data>(&mut self, placement: &Placement, value: &T) -> Result<()>
+    pub fn set_placement_data<T: Data, I>(&mut self, placement: &Placement, value: &T) -> Result<()>
     where
-        E::Access: Has<common::OwnData>;
-    pub fn placement_blob(&mut self, placement: &Placement, name: &str) -> Result<BlobWriter<'_>>
+        E::Access: Has<common::OwnData, I>;
+    pub fn placement_blob<I>(&mut self, placement: &Placement, name: &str) -> Result<BlobWriter<'_>>
     where
-        E::Access: Has<common::OwnData>;
+        E::Access: Has<common::OwnData, I>;
 }
 
 impl BlobWriter<'_> {
@@ -3237,7 +3237,7 @@ offering that feature. Preserve the selected model on a saved use. Absence canno
 | The effect is | Path | Runs | Agreement |
 |---|---|---|---|
 | A combination of standard operations | Graph | Host kernels, fused, on CPU or GPU. No plugin code per pixel | Exact on CPU, tolerance on GPU |
-| Custom per-pixel maths that suits a GPU | Shader | The package's WGSL on the GPU; the host's software path elsewhere | Tolerance |
+| Custom per-pixel maths that suits a GPU | Shader | The same WGSL on a qualified hardware or software device | Tolerance |
 | Custom maths that must be exact, or loops that depend on data | Kernel | The package's Wasm with SIMD on render threads | Exact |
 | A trained model in the `craft-nn-1` profile | Inference | Qualified GPU or deterministic CPU (`inference@1`) | Float tolerance with exact discrete results |
 | An existing native library | Native | A qualified helper. Graph nodes require a fallback image. A native-only entry may lack a portable variant | Declared per variant |
@@ -3631,7 +3631,9 @@ previous version's values by guessing the key. Save no handles or grants.
 
 ### 7.3 Transactions
 
-All edits go through one transaction. It is atomic, validated by the app, and one undo step with the given label.
+All edits go through one atomic transaction. The app validates it and records one undo step with
+the given label. Here `Target` is `doc::Target` for existing and staged nodes. An element's
+`element::Target` selects a rendition and cannot address a node.
 
 ```rust
 let doc = cx.doc();
@@ -3731,20 +3733,21 @@ if cx.watch(Topic::Selection).changed() {
 
 | `Topic` | Fires after |
 |---|---|
-| `Selection`, `Document`, `Time`, `Tool` | The selection, any committed transaction, the playhead, the active tool changed |
+| `Selection`, `Document`, `Time`, `Tool` | The admitted selection, committed projection, playhead or active tool changed |
 | `Recalculated` | GridCraft settled the captured workbook generation. Read `cx.changes().calculation()` for its optional stamp. Resync requires a fresh read |
 | `Node(id)`, `Prop(id, key)` | One node or one property changed |
 | `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
 | `Pending` | The panel's private candidate changed or was discarded while the mount stayed admitted |
 | `Shared` | An instance-local `shared_mut` value changed |
 | `Record(id)` | `SessionRecord::id()` supplies the opaque `RecordId`. An authorized named session record changed (D117) |
-| `App(topic)` | An admitted app-specific notification |
+| `App(topic)` | A declared app-specific notification under its offered read scope |
 | `AppState(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | An observed run reported progress, paused or ended. Recheck the [observation right](permissions.md#who-can-observe-a-result) on notification and on `cx.job(handle)`. Control requires separate approval |
 | `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
 | `Store(scope)` | The current authorized store partition changed (§8.5) |
 
-Filter by current audience and scope before coalescing. A view gets one turn after a visible transaction, whatever its size. A watch holds at most
+This table is the complete public topic set. [Filter](document-api.md#4-watch-committed-changes)
+by current audience and scope before coalescing. Hidden edits cannot wake a reader. A view gets one turn after a visible transaction, whatever its size. A watch holds at most
 `watch.pending` (256) undelivered changes, then one resync notice. `cx.changes()` returns the `ChangeSet` since the
 view's last turn, for a view that updates incrementally.
 
@@ -3854,7 +3857,8 @@ No file operation is available on a checker context.
 
 `Entry::Access` is a tuple of operation types. An operation type is a zero-sized marker, one per operation in the
 registry: `common::SelectedBounds`, `common::Translate`, `motion::SelectedKeys`, `files::Open`. Tuples hold up to
-sixteen members and nest, so a large set is written as a few named groups.
+sixteen members and nest. Group exact operations with local type aliases. Reject duplicates after
+expansion, including through nested aliases. No family wildcard can acquire new effects on a later build.
 
 ```rust
 type Reads = (common::SelectedNames, common::SelectedBounds);
@@ -3868,8 +3872,8 @@ impl Entry for Tidy {
 ```
 
 Every gated method carries a bound of the form `E::Access: Has<Op, Index>`. `Has` is implemented for tuples that
-contain `Op`; `Index` is inferred. A call whose operation is missing does not compile, and the error names the
-fix:
+contain `Op`. The compiler infers the index path through the tuple. For the negative case set
+`type Access = Reads` and keep the translation call. Compilation must fail. The proposed diagnostic is
 
 ```text
 error[E0277]: `Tidy` does not declare the operation `common::Translate`
@@ -4226,9 +4230,9 @@ impl Location {
 }
 
 impl<E: Entry> SessionCx<'_, E> {
-    pub fn location(&mut self, name: &str) -> Result<Option<Location>>
+    pub fn location<I>(&mut self, name: &str) -> Result<Option<Location>>
     where
-        E::Access: Has<files::Location>;
+        E::Access: Has<files::Location, I>;
 }
 ```
 
@@ -4308,12 +4312,12 @@ image bound to the caller and a revision (D77, D79).
 impl<E: Entry> SessionCx<'_, E> {
     pub fn render(&mut self, graph: impl FnOnce(&Graph<'_>) -> Result<Image>) -> Result<RasterSource>;
     pub fn raster_writer(&mut self, size: Size2, layout: Layout) -> Result<RasterWriter<'_>>;
-    pub fn pixels(&mut self, target: impl Into<RenderTarget>, spec: RenderSpec) -> Result<ReadState<RasterSource>>
+    pub fn pixels<I>(&mut self, target: impl Into<RenderTarget>, spec: RenderSpec) -> Result<ReadState<RasterSource>>
     where
-        E::Access: Has<media::Pixels>;
-    pub fn stats(&mut self, target: impl Into<RenderTarget>, spec: StatSpec) -> Result<ReadState<Stats>>
+        E::Access: Has<media::Pixels, I>;
+    pub fn stats<I>(&mut self, target: impl Into<RenderTarget>, spec: StatSpec) -> Result<ReadState<Stats>>
     where
-        E::Access: Has<media::Stats>;
+        E::Access: Has<media::Stats, I>;
 }
 
 pub struct RenderSpec { pub region: Option<Rect>, pub scale: f32, pub isolate: bool, pub trim: bool }
@@ -4367,9 +4371,9 @@ pub enum RenderEvent {
 }
 
 impl<E: Entry> Tx<'_, E> {
-    pub fn enqueue(&mut self, request: RenderRequest) -> Result<Made<QueueId>>
+    pub fn enqueue<I>(&mut self, request: RenderRequest) -> Result<Made<QueueId>>
     where
-        E::Access: Has<motion::Enqueue>;
+        E::Access: Has<motion::Enqueue, I>;
 }
 ```
 
@@ -4699,26 +4703,14 @@ Deliberately not in the SDK:
 | A dynamic `call(name, bytes)` escape hatch | Rule R2 |
 | Changing resolution in a saved slot | D12. Resizing belongs to commands and exporters |
 
-## 13. Open questions
+## 13. Qualification still needed
 
-The change requests of revision 1 are closed: D51 makes this chapter the one author-facing API and the other
-chapters follow its names. What is left needs a ruling.
+Use the stable compiler pinned by the kit revision in the [generated project](tooling.md).
+Publish a lower supported compiler version only after exercising its derives, access errors,
+target features and all examples. Require the failed build in §7.6 even if diagnostic wording differs.
 
-1. **Access groups.** Should families export ready-made access groups (all reads of a family, all edits) for
-   large plugins, or must every operation be listed? Listing is exact for consent but long for a tool with fifty
-   operations.
-2. **Rust floor.** The access error message of section 7.6 needs `#[diagnostic::on_unimplemented]` (Rust 1.78).
-   No decision names the minimum Rust version.
-3. **Feature names.** `doc-<family>` and `app-<app>` are used here (section 7.1). No decision fixes the scheme.
-4. **Plan nodes that need an extension.** Temporal sampling, inference and sound use
-   methods of the extension handle that take the graph
-   (`temporal.anchor(g, ..)`, `inference.infer(g, ..)`, `sound.sound(g, ..)`), so that a call without the
-   extension does not compile (section 3.6). `plan.blob(name, range)` is `g.blob(name, range)`. Other chapters
-   may keep the `plan.` spelling in prose.
-5. **Names changed to avoid a collision.** The pre-effect input point is `input::Source::PreEffect`, because
-   `Source` in the prelude is the raster input struct. The audio channel enum is `Channels`, because `Layout` is
-   the colour layout. `Block::reprepare()` replaces `request(AudioRequest::Reprepare)`, because `request` is the
-   stream call. Each needs the lead's confirmation.
-6. **Stream calls.** D121 fixes the error and progress forms in §5.9.2. Engine §6.6 names the lossless profiles.
-7. **Raw messages.** D109 adds raw MIDI to the event layout. Section 5.9.2 delivers `Event::Midi` only for a
-   short message the host did not map to another event. Whether an entry may ask for all raw messages is open.
+Check the [feature list](#12-crate-layout) against generated bindings. Keep the raster input
+struct `Source` distinct from `input::Source::PreEffect`, colour `Layout` from audio
+`Channels`, and `Block::reprepare()` from streaming requests. Test a mapped pedal and an
+unmapped one against [§5.9.2](#592-contexts-and-events). Only the latter may produce
+a raw `Midi` event. There is no second feed of all device messages.

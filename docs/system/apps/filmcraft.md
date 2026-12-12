@@ -502,7 +502,7 @@ Restore the last matching predecessor on seek. Missing history triggers replay f
 require bounded continuation with cancellation ([D130](../compute.md#7-cpu-kernels-and-simulation)).
 A preview quality checkpoint never initializes final output.
 
-`sound@1` gives a pixel plan `plan.sound(source, window)`: a window of the clip's own audio at the mapped source
+`sound@1` gives a pixel plan `sound.sound(g, source, window)`: a window of the clip's own audio at the mapped source
 time, from `R/audio.rs:213,305`, as a buffer input. Audio of another clip or track needs `media.read`.
 
 Whole-clip analysis is a Job, not a plan. Under `common::OwnFrames` it pages every frame of the clip its placement
@@ -869,7 +869,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Paged reads (D57) | `query.project::<T>()`, `query.page()` | E/commands.rs:25,65 registry queries; P/track.rs:64,268 | `DocumentPort` | L2 | 15 | generated family dispatch |
 | List edits (D57) | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | E/keyframe_move.rs; E/commands.rs:4237; D/lib.rs:370,937,1104 | `DocumentPort` | L2 | 15 | key bridge in craft-libs |
 | Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd` | E/lib.rs:716,830 `Job`, `pump_jobs`; grouped checkpoint E/lib.rs:1283–1356 | `DocumentPort`, `ShellHost` | L2 | 19 | kit Job runner |
-| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `plan.blob(name, range)` | placement record beside P/effect.rs:106,127; F/project_folder store | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 | `PlacementTable`, blob page store |
+| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `g.blob(name, range)` | placement record beside P/effect.rs:106,127; F/project_folder store | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 | `PlacementTable`, blob page store |
 | Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | the clip the placement sits on: R/vfx.rs:44 `FxEnv::source_frame`; E/stabilizer.rs:33 as model | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 4, 19 | gate rule |
 | Analysis validity (D61) | `cx.data_state()`, `DataState`, recheck stamp, target generation, pin and authority | P/item.rs:101 `MediaIdentity`; E/relink.rs:35,541; D/lib.rs:95,370 split; E/slip.rs:29; E/trim.rs:38 | `PlacementHost` and input resolution | L1 | 4, 8 | stamp format |
 | Memory (D62) | `memory.declared`, `memory.pool` | M/cache.rs:23 `FrameCache` budget | `Medium` | L1 | 8 | — |
@@ -882,13 +882,13 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | E/export_tools.rs:718,798 `QueueItem`, `pump_queue` | `DocumentPort`, `OutputHost` | L2 | 13 | queue mapping shape |
 | Joined output (D72) | exporter input `Streams`, result `MuxPlan` | X/registry.rs:10,35,64; X/pipeline.rs:254; X/audio_out.rs:236; X/mkv_out.rs; X/mxf_out.rs | `OutputHost` | L2 | 14 | `Guarded` sinks |
 | Stream identity (D72) | importer stream ids, clocks, timestamps | M/lib.rs:149,174; P/source.rs:64; P/item.rs:45,65 | `OutputHost`, `DocumentPort` | L2 | 14 | — |
-| Sound in pixel plans (D72) | `sound@1`, `plan.sound(source, window)` | R/audio.rs:213,305 | `ProcessorHost<M>` | L1 | 10 | driver input |
+| Sound in pixel plans (D72) | `sound@1`, `sound.sound(g, source, window)` | R/audio.rs:213,305 | `ProcessorHost<M>` | L1 | 10 | driver input |
 | Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | X/output.rs:36–67,93–114, X/run.rs:262,276 and apps/filmcraft-web/src/host.rs:168 | every `Guarded` sink | L1 | 13 | `Guarded<A>` |
 | Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | R/lib.rs:792,860; E/keyboard.rs:573 | raster driver, `DocumentPort` | L2 | 13 | raster driver |
 | Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft.id()))`, `Bind::Placement(id)` | U/panels/export_mode.rs:204; craft-libs frames; E/lib.rs:1283 | `ShellHost`, `DocumentPort` | L2 | 18 | page frames |
 | Host preview (D78) | `ui.preview(&Preview { source, overrides, region, scale })` | R/lib.rs:792 `render_clip`; U/frames.rs:44–56 thumbnail requests | `ShellHost`, preview render path | L2 | 18 | preview mount |
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | R/lib.rs:792,860; U/panels/scopes.rs:161 | `MediaHost<M>` | L2 | 18 | — |
-| New inputs (D80) | `Coverage::Mask`, `Source::PreEffect` | R/mask.rs:170–209; R/vfx.rs:44 `source_frame` | `ProcessorHost<M>` | L1 | 6 | — |
+| New inputs (D80) | `Coverage::Mask`, `input::Source::PreEffect` | R/mask.rs:170–209; R/vfx.rs:44 `source_frame` | `ProcessorHost<M>` | L1 | 6 | — |
 | Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/monitor.rs:537; U/panels/graphics/overlay.rs:69 | `ShellHost` | L2 | 18 | — |
 | Temporal (D82) | `temporal.anchor(g, input, time)`, `Op::LayerAtlas`, declared `time_map` | R/vfx.rs:47–55,85; R/lib.rs:726–738; P/track.rs:210–220 | `TemporalHost<M>` | L1 | 10 | temporal driver |
 | Simulation state (D83) | `feedback@1` history, store checkpoints, `Op::Sort`, `Op::Bin`, `Op::Scan` | R/vfx/temporal.rs:681; G/lib.rs:53–70 | compute driver | L1 | 7, 10 | compute driver |

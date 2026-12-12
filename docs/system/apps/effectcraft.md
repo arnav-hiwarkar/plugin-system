@@ -509,7 +509,7 @@ Generate deterministic seeds from placement and requested sample identity. The e
 | Retimed source | declared `time_map` | P/layer.rs:715–725 | The host maps each output time to source times before it resolves samples. The window is centred on the mapped source time |
 | Other layer at comp time | `layers@1` | R/fx_host.rs:70,170 | `media.read`, choose raw or through masks and effects, refuse recursive processed self |
 | Mask or paths | `geometry@1`, `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | Distinguish raster mask from cubic control points. Preserve inversion, feather and origin |
-| Input before this stack | `Source::PreEffect` | R/pipeline.rs:1469 | The layer source after masks and before the first effect. Refuse on an adjustment layer |
+| Input before this stack | `input::Source::PreEffect` | R/pipeline.rs:1469 | The layer source after masks and before the first effect. Refuse on an adjustment layer |
 | Animated parameters | `anim@1` | R/fx_host.rs:126–156 | Sample only declared properties. Return keys sorted in the requested clock |
 | Sound | `sound@1`, `sound.sound(g, source, window)` | R/fx_host.rs:100 | A window of samples as a buffer input with rate and channels. `media.read` outside the placement's own layer |
 | Auxiliary planes | `aux-channels@1`, `IdMatte` | R/fx_host.rs:122 and crates/raster/src/channels3d.rs:33 | Select named planes, aliases and manifests before EXR decode. An `IdMatte` parameter keeps the namespace, picked with the host's picker |
@@ -949,7 +949,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Host preview (D78, D104) | `ui.preview(&Preview { source, overrides, region, scale })` | E/session/render.rs:110; P/essential.rs:736 `with_overrides`; U/frames.rs:2097 | `ShellHost`, preview render path | L2 | 18 |
 | 3D in pages (D78) | `view3d@1`, `.orbit()` | R/three_d/camera.rs; R/fx_host.rs:35–58; U/panels/viewer/tools.rs:32 | `ShellHost` | L2 | 18 |
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110; crates/expr/src/sample.rs:124 | `MediaHost<M>` | L2 | 18 |
-| New inputs (D80) | `Coverage::Mask`, `Source::PreEffect`, `IdMatte` | R/masks.rs; R/pipeline.rs:1469; crates/raster/src/channels3d.rs:33 | `ProcessorHost<M>`, `Medium`, `ParamBridge` | L1 | 11 |
+| New inputs (D80) | `Coverage::Mask`, `input::Source::PreEffect`, `IdMatte` | R/masks.rs; R/pipeline.rs:1469; crates/raster/src/channels3d.rs:33 | `ProcessorHost<M>`, `Medium`, `ParamBridge` | L1 | 11 |
 | Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/viewer/tools.rs:81; U/panels/viewer_overlays.rs:190 | `ShellHost` | L2 | 18 |
 | Anchors, atlas, time map (D82) | `temporal.anchor(g, input, time)`, `Op::LayerAtlas`, declared `time_map` | R/fx_host.rs:70,112; R/frames.rs:82,136; P/layer.rs:715–725 | `TemporalHost<M>`, `Medium` | L1 | 10 |
 | Whole-clip analysis (D82) | a Job pages the bound clip in order under `common::OwnFrames` | E/analysis/frames_key.rs; E/background/jobs.rs:120 | `MediaHost<M>` | L2 | 18 |

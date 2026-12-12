@@ -193,7 +193,7 @@ Asset entries bind as data. No asset supplies an executable variant.
 
 | Class | Lives | Owner | Used by |
 |---|---|---|---|
-| None | Nothing survives a call | — | Every Processor by default, Assets |
+| None | No result may depend on residual instance bytes | — | Every Processor by default, Assets |
 | Stream | Carried between ordered calls of one placement | Host. Raster effects and generators: up to `feedback.history` (8) previous outputs and declared state buffers, checkpointed by the host and restored on seek. Audio: the instance memory, never checkpointed | `feedback@1` effects, simulations, audio DSP, codecs |
 | Cached | Derived data the host may drop and recompute | Host, keyed by content: package digest, entry, parameters, input identities, time, region, quality | Optical flow, analysis, thumbnails, snap sets |
 | Session | One entry instance under its exact authority. Settings and store have separate lifetimes | Plugin | Views, providers, commands, hooks, tools |
@@ -267,7 +267,7 @@ identity mapping. Without one, keep the old pin and preserve it inert if necessa
 
 | Archived (API 3, `archive/pre-redesign-20261212`) | This chapter |
 |---|---|
-| `Effect` trait with `spec`, `layout`, `render`, `pass`, `overlay`, `drag`, `migrate`, `button` (`sdk/effect.rs:16-51`) | `Raster` trait whose `plan` builds a `Graph`, plus named kernels ([sdk.md §5.1](sdk.md#51-rastereffect)). `overlay` and `drag` move to the `interact@1` session part; `migrate` to the `Params` derive; `button` becomes a `Trigger` parameter handled by a sibling command |
+| `Effect` trait with `spec`, `layout`, `render`, `pass`, `overlay`, `drag`, `migrate`, `button` (`sdk/effect.rs:16-51`) | `Raster` trait whose `plan` builds a `Graph`, plus named kernels ([sdk.md §5.1](sdk.md#51-rastereffect)). `overlay` and `drag` move to the `interact@1` session part; use [host lane mappings and private `Migrate`](sdk.md#45-state-versions-and-migration). A `Button` names a command or Job via `action` |
 | `Plugin::new()` builder and `export!` | Kept (D2), one method per kind role with the entry id first (D51). The descriptor comes from `craft-ext build` (D1, D40) |
 | `EffectSpec` (id, params, `time_dependent`, `reads`, `shader`, `designer`) | The generated entry descriptor. `reads` becomes `Ext` and `Access`; `time_dependent` becomes `temporal@1`/`feedback@1`; `shader` becomes a plan shader node or `asset.shader`; `designer` becomes a sibling `ui.page` bound to the placement |
 | `Layout` and `Plan`/`PlanPass`, 21 `HostKernel`s, pointwise fusion | Kept as the graph path. `PlanImage::SourceAt` becomes `temporal@1`, `Layer` becomes `layers@1`; the kernel library grows ([compute.md §4](compute.md#4-host-kernel-library)) |
@@ -312,8 +312,8 @@ placement with `ProbeLimit`, so an entry that needs more over-requests instead. 
 [compute.md §3](compute.md#content-probes). Zero occupied pixels is a valid answer. Pending media stops planning.
 
 **Instances (D9).** Pixel, geometry and value Processors use **pooled** instances: the host calls any instance of
-the pool, one call per tile, frame or batch, and an instance keeps nothing between calls except declared state the
-host owns and checkpoints. An audio Processor is one instance **pinned** to its placement, with its signal state in
+the pool, one call per tile, frame or batch, under the [same authority](engine.md#64-compute-instances). A reused instance can retain bytes.
+Results must depend only on supplied inputs and declared host-owned state. An audio Processor is one instance **pinned** to its placement, with its signal state in
 its own memory (§2.5).
 
 **Calls.** The host plans when a render, audio graph or evaluation needs the placement and the plan cache misses. The
@@ -325,7 +325,7 @@ stamp and probe answers.
 | Path | Plan node | Runs | Note |
 |---|---|---|---|
 | Graph | Host kernel library nodes; a family may publish its own node library (`cad` modelling nodes for `cad.feature`) | Host CPU and GPU twins, fused and tiled; global operations (blur pyramids, glow, flow) tiled by the host (D62) | [compute.md §4](compute.md#4-host-kernel-library). Inference is `inference.infer(g, &model, inputs)` under `inference@1` |
-| Shader | A plan shader node naming `shaders/name.wgsl` | Host-owned wgpu pass, naga-validated. **Core profile: full-screen fragment passes only** (D39). `gpu-compute@1` adds compute passes, storage buffers and `Op::Sort`, `Op::Bin`, `Op::Scan`; `draw@1` adds draws of host-owned vertex, index and instance buffers with a depth attachment | Each shader names an interface (D23, D54, D96): `image` (pixels in a plan), `canvas` (drawing in a view) or `surface` (material shading in a lit viewport), [compute.md §5](compute.md#5-plugin-shaders). A software device runs the core profile where no GPU exists |
+| Shader | A plan shader node naming `shaders/name.wgsl` | Host-owned wgpu pass, naga-validated. **Core profile: full-screen fragment passes only** (D39). `gpu-compute@1` adds compute passes, storage buffers and `Op::Sort`, `Op::Bin`, `Op::Scan`; `draw@1` adds draws of host-owned vertex, index and instance buffers with a depth attachment | Each shader names an interface (D23, D54, D96): `image` (pixels in a plan), `canvas` (drawing in a view) or `surface` (material shading in a lit viewport), [compute.md §5](compute.md#5-plugin-shaders). A software device must qualify independently. Withhold shader work without a qualified device |
 | Kernel | A plan kernel node naming a registered kernel and its reach | Entry's Wasm function per tile, SIMD on, under guarded execution | Measure against `bench.guarded` and the optimization goal `bench.simd` in [compute](compute.md). |
 | Native | A plan native node | Same kernel built for the host triple, in the helper over shared memory | Needs the `native` grant |
 
@@ -345,7 +345,7 @@ author surface for all four is [sdk.md §5.1](sdk.md#51-rastereffect) and [§6](
 | Output grid (D12) | In a slot the document saves and re-evaluates, the output keeps the pixel grid the host requested. Only commands, exporters and export-only slots change resolution (`extent@1`) |
 | Region of definition | Default is the union of input regions (effect) or the layer bounds (generator). It may grow beyond the input bounds only by a declared reach. An infinite region is clipped by the host |
 | Region of interest | Per input: the requested region grown by a declared reach, or the whole input |
-| Declared inputs (D80) | Beside the kind's inputs, an entry may declare `Coverage::Selection` (the active selection, with its epoch in the cache key), `Coverage::Mask`, `Source::PreEffect` (the layer before its effects), an `IdMatte` pick parameter, and placement data and blobs (§1.6). Each host advertises the input points it supports; an entry that requires an unsupported one does not bind |
+| Declared inputs (D80) | Beside the kind's inputs, an entry may declare `Coverage::Selection` (the active selection, with its epoch in the cache key), `Coverage::Mask`, `input::Source::PreEffect` (the layer before its effects), an `IdMatte` pick parameter, and placement data and blobs (§1.6). Each host advertises the input points it supports; an entry that requires an unsupported one does not bind |
 | Extra outputs (D11, D46) | Beside `main`, a plan may name typed outputs through `outputs@1`: `coverage` (`coverage32f`), `ids` (`r32uint` with coverage), `depth` (`r32f` with validity), `motion` (`rg32f` with confidence), at most `outputs.count` (16). Another placement takes one by reference. A mask generator may make `coverage` its only output |
 | Tiles | 256 × 256 by default, chosen by the host. Output for a pixel must not depend on tiling. Count all device reads under [the placement step](limits.md#5-device-gpu). Tiling never renews `device.texels` |
 | Time | On the tick clock, 705,600,000 per second (D53), plus frame duration and, with `temporal@1`, shutter |
@@ -398,15 +398,14 @@ type, never memory.
   tile order and repaint. See [the distinguishing tests](needs/checks/motion-contract.md#temporal-history).
 - **Author.** `.effect("glow", Glow)` with `impl Raster<Inputs = Source>`, [sdk.md §5.1](sdk.md#51-rastereffect).
 - **Extensions.** `temporal@1` other times, anchors, layer atlas, shutter · `feedback@1` causal state · `layers@1` other
-  layers · `geometry@1` masks, shapes, glyphs, meshes · `aux-channels@1` depth, motion, normals, ids · `scene@1`
-  camera and lights · `outputs@1` typed extra outputs · `extent@1` new grid in export-only slots · `raw@1` develop
+  layers · `aux-channels@1` depth, motion, normals, ids · `geometry@1` and `scene@1` withheld (§3.2) · `outputs@1` typed extra outputs · `extent@1` new grid in export-only slots · `raw@1` develop
   input · `interact@1` on-canvas session part · `gpu-compute@1` · `draw@1` · `inference@1` · `nest@1` other entries
   as nodes · `sound@1` audio samples as input · `anim@1` keyframed parameters · `telemetry@1`.
 - **State.** None; Stream with `feedback@1`; Cached for flow and analysis.
 - **Saved.** L. Fallback: matching saved raster or input with a badge; final output rendition or block.
 - **Permissions.** Bound inputs need none. `layers@1` and external masks need `media.read`.
-  `common::OwnData` and `common::OwnFrames` belong to session entries of the package, not to
-  the Processor (D60). `native` only for a native path.
+  Plan and kernel code have no session calls. The [session handle](sdk.md#518-on-canvas-controls-interact1)
+  may use `common::OwnData` for `tx.set_param` on this placement. Keep `common::OwnFrames` on a separate session entry. `native` only for a native path.
 - **UI.** Generated inspector with keyframes (`anim@1`), presets, randomise and declared canvas handles. Custom rows
   by `ui.param`; a designer by a sibling `ui.page` bound to the placement.
 - **Performance.** P for preview, O for export.
@@ -430,7 +429,7 @@ type, never memory.
   defaults to layer bounds.
 - **Author.** `.generator("aurora", Aurora)` with `impl Raster<Inputs = ()>`,
   [sdk.md §5.2](sdk.md#52-rastergenerator-rastertransition-rasterblend).
-- **Extensions.** `temporal@1` (shutter), `feedback@1`, `layers@1`, `geometry@1`, `scene@1`, `outputs@1`,
+- **Extensions.** `temporal@1` (shutter), `feedback@1`, `layers@1`, `outputs@1`,
   `interact@1`, `gpu-compute@1`, `draw@1`, `inference@1`, `nest@1`, `sound@1`, `anim@1`.
 - **State.** None, or Stream with `feedback@1`.
 - **Saved.** L. Fallback: saved raster or a transparent placeholder with bounds; rendition or block.
@@ -532,7 +531,7 @@ type, never memory.
   Invalidate on a new raster stamp even for unchanged paths. Keep the seed and paint order on Expand.
 - **Author.** `.vector_effect("halftone", Halftone)` with `impl Vector`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
-- **Extensions.** `geometry@1` (other objects' paths), `interact@1`, `anim@1`.
+- **Extensions.** `interact@1`, `anim@1`. Extra paths under `geometry@1` remain withheld (§3.2).
 - **State.** None.
 - **Saved.** L with Expand as Bake. Fallback: materialised geometry or original paths with a badge.
 - **Permissions.** None.
@@ -551,7 +550,7 @@ type, never memory.
 - **Contract.** As `vector.effect` with empty paths and no pre-effect grid. May read the frame bounds it fills.
 - **Author.** `.vector_generator("qr", Qr)`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
-- **Extensions.** `geometry@1`, `interact@1`, `anim@1`.
+- **Extensions.** `interact@1`, `anim@1`. Withhold `geometry@1` (§3.2).
 - **State.** None.
 - **Saved.** L, or B when inserted by a command. Fallback: materialised geometry or bounds with a marker.
 - **Permissions.** None.
@@ -698,7 +697,7 @@ type, never memory.
   properties), time, parameters. Output: per-unit deltas. Values medium. Called every frame. A single-phase
   Processor: the plan is implicit.
 - **Author.** `.modifier("cascade", Cascade)` with `impl Modifier`, [sdk.md §5.7](sdk.md#57-motionmodifier).
-- **Extensions.** `geometry@1` (glyph and shape outlines), `anim@1`.
+- **Extensions.** `anim@1`. Withhold glyph and shape outlines under `geometry@1` (§3.2).
 - **State.** None.
 - **Saved.** L, or B as keys. Fallback: saved property samples or unmodified properties.
 - **Permissions.** None.
@@ -970,7 +969,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Performance.** K with `live@1`, O for full audits.
 - **Obligations.** Host: one findings list per document, stale removal, fix review. Plugin: anchors only from the
   admitted projection.
-- **Conformance.** Fix on a changed node returns `StaleAnchor` · Apply All commits once or not at all · a structural
+- **Conformance.** Changed evidence returns `StaleRevision` · unmappable target returns `StaleAnchor` · Apply All commits once or not at all · a structural
   fix applies as one undo step and undoes whole · findings stable across two identical runs.
 
 #### `geometry.snap@1`
@@ -1807,7 +1806,7 @@ A target in this table alone cannot support an author claim.
 A product is one package of entries that share code, presets, locales and placement data and never call each other;
 the host composes them. G denotes graph, S shader, K Wasm kernel and N native.
 These rows describe the ingredients a product would need. Apply [availability](#32-additions-and-the-extension-list)
-per entry. Rows 2 and 3 need withheld inputs for their full results. A separate host grant
+per entry. Rows 2, 3 and 10 need withheld inputs for their full results. A separate host grant
 cannot supply a missing projection.
 
 | # | Product (reference class) | Entries by kind | Extensions | Path | Permissions |
@@ -1839,8 +1838,8 @@ cannot supply a missing projection.
 | 25 | Chart pack (think-cell) | `element.chart` ×12 with native placement and parameter inspector | `show@1` | Values | Bound series only. Guest insertion and mark edits missing |
 | 26 | Preflight suite (PitStop) | `doc.checker` with staged fixes the app applies; `hook.check` before export; `asset.preset` profiles ×20; `command` batch fixes; `job` report | `live@1`, `batch@1` (command, job) | Values | `document.read`, `document.propose`, `document.edit` (batch fix command) |
 | 27 | Parametric EQ (Pro-Q) | `audio.effect` EQ; `ui.inspector` editor with `Spectrum` and curve canvas | `sidechain@1`, `telemetry@1`, `modulation@1`, `anim@1` | K (SIMD in the callback) | None |
-| 28 | Wavetable synth (Serum) | `audio.instrument`; `ui.page` in `instrument-window`; `command` import wavetable into placement data; `asset.bank` | `note-expression@1`, `multi-out@1`, `modulation@1`, `telemetry@1` | K | `document.edit` for the import command; the wavetable is the user's pick |
-| 29 | Sampler with a large library (Kontakt) | `audio.instrument`, `ui.page` editor and `asset.bank`. Neither audio host offers instrument scripts | `streaming@1`, `multi-out@1`, `note-expression@1` | K | `files` (a content root or saved `Location`) |
+| 28 | Wavetable synth (Serum) | `audio.instrument`; `ui.page` in `instrument-window`; `command` import wavetable into placement data; `asset.bank` | `note-expression@1`, `multi-out@1`, `modulation@1`, `telemetry@1` | K | `files::Open` for the picked wavetable and `common::OwnData` for the bound placement |
+| 29 | Sampler with a large library (Kontakt) | `audio.instrument`, `ui.page` editor and `asset.bank`. Neither audio host offers instrument scripts | `streaming@1`, `multi-out@1`, `note-expression@1` | K | A session entry needs `common::OwnData` for `tx.bind_streams` and the supplying file grants for external samples |
 | 30 | Pitch-correction clip editor (Melodyne) | `audio.effect` render; `job` note analysis into placement data; bound `ui.page` with `PianoRoll` and optional `ui.lane` marks; `command` correct to scale | `clip@1`, `telemetry@1` | K + host FFT | `common::OwnFrames` and `common::OwnData` for the job (X-068) |
 | 31 | CAD toolset (Express Tools) | `command` ×40; `element.object` entities; `geometry.snap`; explicit rebuild command while reactors are withheld; `asset.snippet` block library | `prompts@1`, `entity@1` | Values | `document.read`, `document.edit` |
 | 32 | Material node pack (Dete Node Pack) | `material.node` ×10; `asset.snippet` graph fragments; `asset.preset` | `mesh-maps@1` | G + S | None |

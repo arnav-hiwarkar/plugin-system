@@ -1435,7 +1435,7 @@ call (D32, D59). Session code of the same package wrote that data earlier, in a 
 | Input | Bound by | Reaches `run` as |
 |---|---|---|
 | The placement's typed value | `cx.data::<T>()` | One bytes input (format 64) holding the value's canonical bytes, at most `placement.value` (16 MiB) |
-| A range of a named blob | `plan.blob(name, range)` in `plan` | One bytes input per bound range, at most `span.bytes` long. A blob may be `blob.bytes` (4 GiB) long: a plan binds the ranges a step reads, never the blob |
+| A range of a named blob | `g.blob(name, range)` in `plan` | One bytes input per bound range, at most `span.bytes` long. A blob may be `blob.bytes` (4 GiB) long: a plan binds the ranges a step reads, never the blob |
 
 | Rule | Detail |
 |---|---|
