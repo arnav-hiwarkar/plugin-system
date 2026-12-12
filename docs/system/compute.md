@@ -336,7 +336,7 @@ selects its result in this validated graph under the same authority and a privat
 
 The host binds and expands each child under its own declared rights, intersected with the caller's available
 inputs and grants. Check enabled state, slot, extensions, parameter types and port layouts. Reject a recursive
-target even at another time, duplicate IDs or conflicting writers. Scope history by placement and child path.
+target even at another time, duplicate IDs or conflicting writers. Include the active child path in the parent's dependency stamp. Children have no independent history.
 Charge expanded work, probes, transfers and live bytes to the same request. Include child pins, parameters,
 published mappings and the expanded graph in the key. Apply each child's declared failure policy as in §13. Propagate failure to final preflight.
 

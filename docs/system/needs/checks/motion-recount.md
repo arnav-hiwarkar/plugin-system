@@ -2,6 +2,9 @@
 
 12 December 2026 · Independent design review at `436f928` in plugins-home
 
+For the current assessment see [D127–130 and the worked examples](motion-contract.md).
+Keep this review as the before column.
+
 **193 of 234 operations have a route in the document design. Of those, 17 conflict with the SDK.**
 That leaves 176 routes with no direct contradiction found, 36 incomplete contracts and 5 exclusions.
 The [earlier check](ae-ops.md) credited 229. The 36 changes come from requiring a way to make the input,

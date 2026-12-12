@@ -363,7 +363,9 @@ impl Entry for Echo {
 | `cx.offer()` | always | `&Offer`: `app()`, `slot()`, `kind_version()`, `has::<X>()`, `input(point)`, `layouts()`, `limits()` |
 
 An entry with `Req<X>` binds only in slots that offer `X`. An entry with `Opt<X>` binds everywhere and tests at run
-time. The extensions used in this chapter:
+time. The following markers have proposed bindings. Raster `scene@1` and `geometry@1`
+still lack [typed author calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
+Withhold those offers until the binding exists. Session reads cannot substitute.
 
 | Marker | Extension | Adds | Section |
 |---|---|---|---|
@@ -4002,9 +4004,9 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 |---|---|---|
 | `prelude` | Everything an entry normally names; the alias `craft` | kept |
 | `plugin` | `Plugin`, `Entry`, `Req`, `Opt`, `Offer`, `Icon`, `Format`, `PageSlot`, `Entitlement` | `Plugin` kept; the run-time `Describe` call is gone |
-| `params` | `Params`, `ParamEnum`, `ParamId`, `Migrate`, `SavedState`, `SavedValue`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
+| `params` | `Params`, `ParamEnum`, `ParamId`, `Anim`, `Migrate`, `SavedState`, `SavedValue`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
 | `data` | `Data`, `Plain`, `Projection` | replaces author use of `wire` |
-| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap`, `Nest`, `Nested`, `Compound`, `Child`, `ChildId`, `PublishedId`, `Setting`, `Published`, `PublishedParam`, `ChildField` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
+| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap`, `Temporal`, `Feedback`, `Initial`, `Origin`, `Step`, `Nest`, `Nested`, `Compound`, `Child`, `ChildId`, `PublishedId`, `Setting`, `Published`, `PublishedParam`, `ChildField` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
 | `input` | `Source`, the declared input points | new |
 | `color` | `ColorTransform`, `PointGraph`, `Lut1d` | new |
 | `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `PieceId`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |

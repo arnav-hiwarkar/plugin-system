@@ -1672,8 +1672,8 @@ profiles, a symbol is an `asset.template`, an expression function is an `expr.fu
 **Extensions, version 1.** This table is the single complete list: 45 extensions, one of them reserved. Appendix A
 points here, and an extension missing from it cannot be offered. The hosts column is the registry's proposal for
 each app; it lists only apps that host the kinds the extension applies to, and drops offers an app plan refuses.
-The app plans do not list extension offers yet (§1.5), so each must add its row of offers; an offer is made or not,
-never conditional (D95).
+An app publishes only offers it can honor (D95). Withhold raster scene and geometry projections
+pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
 
 | Extension | Applies to | Adds | Hosts | Reference users |
 |---|---|---|---|---|
@@ -1749,13 +1749,13 @@ the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N nativ
 | # | Product (reference class) | Entries by kind | Extensions | Path | Permissions |
 |---|---|---|---|---|---|
 | 1 | Glow (Sapphire Glow) | `raster.effect` glow; `asset.preset` ×40 | `anim@1` | G (threshold, blur pyramid, screen) + S for streaks | None |
-| 2 | Particle system (Particular) | `raster.effect` and `raster.generator` particles; `ui.page` designer in `workspace` with `Preview`; `asset.preset` ×200 | `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `outputs@1` (depth), `gpu-compute@1`, `draw@1` where offered | S (compute; draws with `draw@1`) | None |
-| 3 | 3D renderer (Element 3D) | `raster.generator` scene; `ui.page` scene setup with `Viewer3d`; `asset.mesh` models; `io.importer` for OBJ and glTF into placement blobs | `scene@1`, `geometry@1`, `outputs@1` (depth, ids), `draw@1`, `gpu-compute@1` | S | None: the importer gets the picked file as its input |
+| 2 | Particle system (Particular) | `raster.effect` and `raster.generator` particles; `ui.page` designer in `workspace` with `Preview`; `asset.preset` ×200 | `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `outputs@1` (depth), `gpu-compute@1`, `draw@1` where offered | S (compute; draws with `draw@1`) | `document.read` for scene data, `media.read` for extra layers, `common::OwnData` for designer edits |
+| 3 | 3D renderer (Element 3D) | `raster.generator` scene; `ui.page` scene setup with `Viewer3d`; `asset.mesh` models; `io.importer` for OBJ and glTF into placement blobs | `scene@1`, `geometry@1`, `outputs@1` (depth, ids), `draw@1`, `gpu-compute@1` | S | `document.read` for scene data, `common::OwnData` for edits. The importer receives the picked file. Separate file reads require `files` |
 | 4 | Optical-flow retimer (Twixtor) | `raster.effect` retime; `raster.effect` motion blur | `temporal@1`, `aux-channels@1` where offered, `outputs@1` (vectors) | G (host optical flow) + K | None |
 | 5 | Planar tracker (Mocha) | `job` track writing placement data; `ui.page` workspace with `FrameViewer`; `tool.pointer` spline scoped to the viewer; `command` apply as keys, corner pin or mask; `raster.effect` insert | `batch@1`, `preview@1` | K (SIMD) in the job, G for the insert | `common::OwnFrames` and `common::OwnData` for the job; `document.edit` for the apply command |
 | 6 | Keyer (Keylight) | `raster.effect` key | `outputs@1` (matte as coverage), `interact@1` | G + S | None |
 | 7 | Denoiser (Neat Video) | `raster.effect` denoise; `job` profile writes placement data; `ui.page` profile editor with `Preview` | `temporal@1`, `gpu-compute@1` | S + K, N optional | `common::OwnFrames` and `common::OwnData` for the profile job |
-| 8 | Film look and LUT pack (FilmConvert) | `color.transform` look; `asset.lut` ×60; `asset.preset` ×60 | — | G (LUT3D) | None; the LUT part installs with no prompt |
+| 8 | Film look and LUT pack (FilmConvert) | `color.transform` look, `raster.effect` grain and halation, `asset.lut` ×60, `asset.preset` ×60 | — | G (LUT3D, blur) + S | None; the LUT part installs with no prompt |
 | 9 | Rigging toolkit (Duik) | `command` ×30 (bones, IK, controllers); `expr.function` ×12 (IK, springs); `motion.modifier` (follow-through); `ui.panel`; `tool.pointer` pose | `preview@1`, `anim@1` | Values | `document.read`, `document.edit` |
 | 10 | Title template pack (Motion Bro titles) | `asset.template` ×80; `motion.modifier` ×6; `raster.generator` ×4 backgrounds; `asset.font` ×4 | `geometry@1` | G + values | None |
 | 11 | Transition pack (Film Impact) | `raster.transition` ×30; `asset.shader` ×20 | `temporal@1` for motion-blur transitions | S | None |
@@ -1801,12 +1801,12 @@ the core; **Not covered** with the reason.
 | K06 | Keyer, matte, roto | `raster.effect` + `outputs@1` (coverage taken by reference), `interact@1`; roto as `tool.pointer` + `command` writing masks | Covered |
 | K07 | Tracker, stabiliser, solve | `job` + `ui.page` workspace with `FrameViewer` + `tool.pointer` + `command`; track data as placement data | Covered |
 | K08 | Colour grade, LUT, film look | `color.transform` + `asset.lut` + `asset.preset` | Covered |
-| K09 | Scopes, monitors, proof views | `ui.panel` + `taps@1` + host `Scope`; soft proof as `color.transform` in proof slots | Covered |
+| K09 | Scopes, monitors, proof views | `ui.panel` + `taps@1` + host `Scope`, soft proof as `color.transform` in proof slots | Loss for scopes of private drafts (D119) |
 | K10 | Particles and simulation | `raster.effect` or `raster.generator` + `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `gpu-compute@1` (with `Op::Sort/Bin/Scan`), `draw@1`; Newton-class as `job` + `command` | Loss: instanced mesh draws need `draw@1`, offered only by EC; elsewhere sprites and points through compute |
 | K11 | 3D and camera-aware effect | `raster.generator` or `raster.effect` + `scene@1`, `geometry@1`, `outputs@1`, `draw@1`; `asset.mesh` geometry | Loss: vertex draws and depth need `draw@1`, offered only by EC; ray queries wait for the reserved `rays@1` (D83) |
 | K12 | Deep, AOV, Cryptomatte | `raster.effect` + `aux-channels@1` | Covered |
 | K13 | Restoration, denoise, upscale, inpaint | `raster.effect` + `temporal@1`, `inference@1` with an `asset.model` or `.craftmodel` pack; `job` for profiles; upscale as a `command` making a derivative or `extent@1` in export-only slots | Loss: refuse outside-profile graphs and unproved tile joins (D123) |
-| K14 | Compound effect builder | `raster.effect` + `nest@1` (`Op::Entry` over entries of the same package and host built-ins, `Published` inner parameters, D84); `ui.page` workspace with `NodeGraph` and `Preview` | Loss: declared image children only. No independent child clock, feedback or peer package. Outer transitions mix the two sides |
+| K14 | Compound effect builder | `raster.effect` or `raster.transition` + `nest@1`, `Compound` and `Published` (D129), `ui.page` workspace with `NodeGraph` and `Preview` under `common::OwnData` | Loss: declared image children only. No independent child clock, feedback or peer package. Outer transitions mix the two sides |
 | K15 | Adjustment layer, smart filter | `raster.effect` bound to the host stack slots | Covered |
 | K16 | Selection and mask generator | Live: `raster.effect` with a coverage-only output and `Coverage::{Selection, Mask}` inputs (D80); baked: `command` (image family masks and channels) + `ui.panel`; `asset.macro` | Covered |
 | K17 | RAW develop stage and recipe | Stage: `raster.effect` + `raw@1`. Recipe: `command` on develop settings + `batch@1` | Covered |

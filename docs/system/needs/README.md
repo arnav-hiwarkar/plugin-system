@@ -13,7 +13,7 @@ host changes needed to recreate it. Separate grouped evidence from individual pl
 |---|---|---|
 | [ae-render.md](ae-render.md) | After Effects: effects, generators, 3D, particles, trackers, keyers, retimers | EffectCraft |
 | [ae-session.md](ae-session.md) | After Effects: scripts, panels, rigging, expressions, workflow, import and export | EffectCraft |
-| [ae-ops.md](ae-ops.md) | 234 After Effects script and panel operations with an [independent recount](checks/motion-recount.md) | EffectCraft |
+| [ae-ops.md](ae-ops.md) | 234 After Effects script and panel operations with an [independent recount](checks/motion-recount.md) and [current contracts](checks/motion-contract.md) | EffectCraft |
 | [film.md](film.md) | Premiere Pro, DaVinci Resolve, Final Cut | FilmCraft |
 | [photo.md](photo.md) | Photoshop | PhotoCraft |
 | [photo-ops.md](photo-ops.md) | 361 Photoshop operations, including working copies and editable content | PhotoCraft |
@@ -21,6 +21,7 @@ host changes needed to recreate it. Separate grouped evidence from individual pl
 | [vector-fig.md](vector-fig.md) | Illustrator, Figma | VectorCraft, FigCraft |
 | [design-deck-pdf.md](design-deck-pdf.md) | InDesign, PowerPoint, Acrobat | DesignCraft, DeckCraft, PdfCraft |
 | [audio.md](audio.md) | Logic Pro, Pro Tools, FL Studio | SoundCraft, LoopCraft |
+| [EffectCraft workflows](checks/effectcraft-workflows.md) | 100 checks, sampled scene and geometry gaps, draft scopes and output authority | EffectCraft |
 | [Current audio check](checks/audio-contract.md) | 30 product workflows, 300 inventory IDs, required author and host operations and bounded checks | SoundCraft, LoopCraft |
 | [audio-proof.md](audio-proof.md) | Real-time audio hosts and samplers: what the audio contract must prove | SoundCraft, LoopCraft |
 | [models.md](models.md) | Sixteen model classes, [evidence checks and qualification tests](checks/model-contract.md) | every app that offers inference |

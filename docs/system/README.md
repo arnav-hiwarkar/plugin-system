@@ -73,7 +73,8 @@ does not fit this offline contract.
   integrations, built-ins and adjacent tools. It cannot establish a popularity ranking or current compatibility.
 - The [product assessments](apps/README.md) use a smaller, separately graded sample. The operation censuses
   ask a different question. Can an author construct every argument, identify a target and observe the result
-  using the public surface? The [motion recount](needs/checks/motion-recount.md) shows why those distinctions matter.
+  using the public surface? The [motion recount](needs/checks/motion-recount.md) and
+  [worked motion examples](needs/checks/motion-contract.md) show why those distinctions matter.
 - The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
   isolated components. Production requires guarded execution, actual editor workloads, output comparison,
   cancellation and resource accounting. One fast kernel cannot qualify an app.

@@ -35,7 +35,7 @@ still needs the negotiated offer, generated types and an adapter test. **Zero ap
 | P | F06 | Partial | Preserve sealed values on open, copy and save. The descriptor is read-only. No API 4 replacement, decoding or adoption even for equal codec versions. |
 | P | F01, O03 | Excluded | No full installation inventory or dispatch by numeric menu id. Show offered effects and declared typed commands only. A disabled installation must be indistinguishable from absence here. |
 
-**Reconciliation:** 176 + 17 + 33 = **226 routes**, one partial, seven exclusions. The five carried
+The revised count is 176 + 17 + 33 = **226 routes**, one partial and seven exclusions. The five carried
 exclusions are O08–O11 and U07. This is a delta against the original review standard. It does not
 regrade 234 operations as working EffectCraft features. [Host §3](../../apps/effectcraft.md#3-document-api)
 adopts the [motion family](../../document-api.md#71-motion) and separately generated
@@ -191,7 +191,7 @@ child, independent child stream or intermediate pixel readback. Reserve the whol
 `plan.graph` and `nest.depth` (four child levels). Validate the 513th active plus retired lane as
 an overflow even if the inspector only shows one.
 
-**Finite checks run.** Used two child-id pairs, both storage orders, both connection orders,
+**Finite checks run.** Used child ids (11, 22) and (501, 72), both storage orders, both connection orders,
 the second operation enabled or bypassed, x in {−¼, 0, ¼, 2}, three
 gains {1, 1½, 2}, five quarter-step weights and coverage {0, ½, 1}. Round-tripped the fixture
 through plain JSON and compared evaluation by id against direct substitution in 2,880 cases.
@@ -199,6 +199,17 @@ Indexing by storage order changed 928 results. Checked the transition equation o
 input pairs at nine sample times, including the endpoint. These calculations do not exercise
 the proposed codec, editor, image kernels or GPU. The numerical branch test uses outer coverage
 only. The extra port and built-in variant still need host proofs.
+
+**Preset remap check.** In a second plain-data fixture start with node ids 1 and 2 and lane 1.
+Replace into an unrelated placement with the same numbers in use. For both storage orders, shift
+node and lane definitions by the receiving high-water mark (2, 11 or 100). Move linear keys
+at relative ticks 0 and 4 to anchors −4, 0 or 7 within the admitted span. Independently omit
+or perform each of seven reference shifts, two edge ends, two mix ports, two gain targets and
+one track owner. Resolve only against the new active definitions. Of 2,304 combinations, 2,286
+left a stale reference. All 18 complete mappings agreed with the five expected unmasked samples
+for x = ¼ and weight ¼, in order 96, 117, 140, 165 and 192 divided by 256. This tests the
+reference set and anchored arithmetic. Atomic rollback and preservation of retired tracks still
+need the host codec.
 
 ## Temporal history
 

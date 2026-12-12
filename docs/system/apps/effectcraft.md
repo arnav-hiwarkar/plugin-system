@@ -199,6 +199,10 @@ Not offered, and why:
 Every row above matches the host column of kinds.md section 3.2. This plan refuses nothing kinds.md lists and
 offers nothing it does not.
 
+The `scene@1` and `geometry@1` rows are targets. Withhold each raster offer until the
+[missing author calls](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence)
+exist and §4 supplies the same sampled identities. An app-side renderer hook alone cannot satisfy an offer.
+
 ## 3. Document API
 
 Use the [document API](../document-api.md). The common model projects containment once.
@@ -359,13 +363,15 @@ states who answers each ranked group.
 | K10 to K15: two-sided interpolation, ease by dimension, auto and continuity flags, spatial tangents, roving | `Interpolation`, `SpatialTangents`, `Ease` and validated final-set edits under D127 | Supplied; the offer publishes the influence interval |
 | V15, V16, X02 to X08: expressions on new targets, authored and evaluated reads | §3.3 | Covered by D70 |
 | X09, X10: bake and restore | §3.3 Bake row; the bake fragment owns exactly the keys it wrote | Supplied |
-| S05, M09: free paths and pins | §3.2 path keys and pin rows; pin rotation only where the native pin has it | Part: pin fields follow `E/cmd/puppet.rs` |
+| S05, M09: free paths and pins | §3.2 path keys and existing pin rows under `E/cmd/puppet.rs` | Supported rotation only where the native pin has that field |
 | T02: replace source text and keep the styled document | text family range edits over `TextDoc` | Supplied |
 | G04 to G07: template instance overrides | D127 linked overrides and §8 restore or reviewed promotion | Proposed |
 | Q01, Q02, Q13, Q17: read rows, enqueue, start with confirmation, events | §3.4 | Covered by D72 |
 | Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | D128 versioned patches on inactive rows with checked output bindings | Proposed |
-| Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) in the row, pinned revision in the receipt | Supplied |
+| Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) plus D128 run stamp, output id and pinned version in the receipt | New host state required |
 | O04, O05: pick files and folders, read and write data files | `files` with host pickers, `FileRef::read(range)`, saved `Location` | Covered by D63, D64 |
+| F06: opaque effect data | Retain sealed bytes through load, copy and save | Partial. No replacement |
+| F01, O03: installed effects and numeric dispatch | Offer catalogue and declared commands only | Full inventory and raw menu dispatch excluded |
 | O08, O09, O10, O11, U07: system commands, sockets, running script files, scheduled script tasks, global key binding | refused (D67, D94) | Never offered |
 
 Three combined cases from the census are proofs in §9: an ease transfer that needs K10 to K15 together, a live limb
@@ -472,10 +478,11 @@ exact placement. Check authorization again before cache use, presentation, side 
    compose) must either apply the plan at their supported input or reject the placement.
    A flat image effect on a rendered precomposition is valid. Never treat an extrusion, glyph mesh or sky as a
    flat card by default.
-10. A nested entry (`Op::Entry`, D84) is a node of the outer plan. It is an entry of the same package or a host
-    built-in effect found through `F/lib.rs:950`. Resolve it in the same snapshot, at most `nest.depth` (4) deep,
-    and charge it to the outer placement. `Published` inner parameters live in the outer placement's data with
-    stable ids and appear as native properties of the outer group, so they key, link and save like its own.
+10. For [nested effects](../compute.md#nested-effects) bind each child id to a declared same-package
+    effect or an exact host offer. Look up the native evaluator through `F/lib.rs:950` only after checking
+    its pinned identity. Admit at most four child levels. Save the `Compound` mapping in the recipe and
+    the keyed lanes as outer native properties. A preset import remaps the recipe and controls together.
+    Validate the expanded graph against the same snapshot and charge it to the outer placement.
 
 ### Time, channels and state
 
@@ -520,7 +527,8 @@ A consumer cannot request a channel its plan omitted.
 
 For feedback, simulate from the declared origin on the layer clock.
 The existing `F/util.rs:662–760` SimCache illustrates seeking. The kit owns stream state and memory limits.
-State travels in `feedback@1` history, at most `feedback.history` (8) frames (D83).
+Keep the effect result before outer coverage. `feedback.history` limits the lag to eight steps (D130).
+A recursive stream may depend on every earlier input.
 Checkpoint only complete steps. Retain up to `replay.interactive` (32) or `replay.offline` (4,096)
 recent steps under admission. Save older snapshots in the rebuildable host partition of `store.index`
 when they fit. A user can clear them. Fold the prior checkpoint identity with each step's upstream pixels, parameters,
@@ -941,7 +949,7 @@ type is what carries it in this app. "Change" is the app item above.
 
 ## 8. Reference plugins
 
-Use the [100 workflows](../../redesign/apps/effectcraft.tsv), [paired refusals](../../redesign/pair/ec.tsv) and
+Use the [per-ID checks](../needs/checks/effectcraft-workflows.md), [100 workflows](../../redesign/apps/effectcraft.tsv), [paired refusals](../../redesign/pair/ec.tsv) and
 [earlier scorecard](../../AE-PLUGINS.md). These are independent implementations of the named workflows.
 The Keylight comparison shares EC035's row. Product names do not imply binary support or identical algorithms.
 
@@ -951,55 +959,56 @@ P = `document.propose`, T = `transfer`, OD = `common::OwnData`, OF = `common::Ow
 unless the operation crosses the graph. Access listed together is split across entries. Processors receive only
 host-resolved inputs. “Session” and “job” denote control work without a pixel pass.
 
-| ID and workflow | Kinds and extensions | Compute by part | Document | Access | Earliest complete level or limit |
+| ID and workflow | Kinds and extensions | Compute by part | Document | Access | Attachment target or limit |
 |---|---|---|---|---|---|
 | EC001 Sapphire finishing pack | raster.effect, raster.transition, asset.preset | graph glow, shader distortion, graph two-input blend | — | none | L1 |
-| EC002 Sapphire Effect builder | ui.page (workspace), raster.effect, nest@1 | session node editor, `Op::Entry` chain, published parameters | — | OD | L2 |
-| EC004 Sapphire LensFlare designer | ui.page (workspace), raster.effect, interact@1 | page bound to the placement with host preview, shader elements | — | OD | L2 |
+| EC002 Sapphire Effect builder | ui.page (workspace), raster.effect, nest@1 | workspace edits a branched `Op::Entry` graph with animated published lanes | — | OD | L2 |
+| EC003 Sapphire Transition builder | ui.page (workspace), raster.transition, nest@1 | one effect branch per endpoint, parent mixes by progress | — | OD | L2 |
+| EC004 Sapphire LensFlare designer | ui.page (workspace), raster.effect, interact@1, scene@1 | page bound to placement, follow a light by identity | — | OD R | L2 |
 | EC006 Sapphire Glow | raster.effect | graph threshold, convolution and composite | — | none | L1 |
-| EC008 Sapphire Feedback | raster.effect, feedback@1 | graph mix, host history | — | none | L1 |
+| EC008 Sapphire Feedback | raster.effect, feedback@1 or temporal@1 | unmasked recursive state or bounded source trail as [separate recipes](../needs/checks/motion-contract.md#temporal-history) | — | none | L1 |
 | EC014 Sapphire DissolveGlow | raster.transition | graph glow and progress blend | — | none | L1 |
 | EC024 Mocha subject masking | tool.pointer, job, command, inference@1 | qualified Job needs propagation across frames, editable spline fitting and keys. A still-image mask alone loses tracking | image | OF OD E | L2 |
-| EC025 Continuum repair and particles | raster.effect, raster.generator, raster.transition, gpu-compute@1 | graph key, sorted and binned simulation, shader sprites | — | none | L1 |
+| EC025 Continuum repair and particles | raster.effect, raster.generator, raster.transition, gpu-compute@1, layers@1 | graph key, sorted and binned simulation, shader sprites | — | M | L1 |
 | EC026 Mocha Pro | ui.page (workspace), tool.pointer, job, command, raster.effect | graph pyramid, kernel planar solve into a placement blob, session corner pins | motion, vector | OF OD E | L2 |
 | EC028 Silhouette | ui.page (workspace), tool.pointer, raster.effect, nest@1 | session node canvas, kernel strokes, graph key | image | OF OD E | L2 |
-| EC029 SynthEyes | job, command | kernel feature solve, session camera creation | scene | R M E | L2 |
+| EC029 SynthEyes | job, command | kernel feature solve, session camera creation | scene | R M E, F for file route | L2 |
 | EC030 CrumplePop | audio.effect | `craft::dsp` transform and suppression inside the instance | — | none | L1 |
-| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect, ui.page (workspace), feedback@1, gpu-compute@1, draw@1, scene@1, sound@1, asset.mesh | sorted and binned particle state, layer atlas sprites, sound window, instanced draws | — | M F | L1, designer at L2 |
+| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect, ui.page (workspace), feedback@1, gpu-compute@1, draw@1, scene@1, geometry@1, temporal@1, layers@1, sound@1, asset.mesh | sorted and binned particle state, layer atlas sprites, sound window, instanced draws | — | R M F OD | L1, designer at L2 |
 | EC032 Red Giant Universe | raster.effect, raster.generator, raster.transition | shader stylization, graph transition | — | none | L1 |
-| EC033 Magic Bullet Looks | ui.page (workspace), color.transform, nest@1 | page bound to the placement with host preview, graph grade | — | OD | L2 |
+| EC033 Magic Bullet Looks | ui.page (workspace), raster.effect, nest@1 | graph grade with display preview, no private scopes | — | OD | L2 |
 | EC034 Supercomp | raster.effect, layers@1 | graph layer light wrap and edge mix | — | M | L1 |
-| EC035 Primatte and Keylight-class keyers | raster.effect, outputs@1 | host color pick, graph screen difference, kernel spill and matte | — | none | L1 |
+| EC035 Primatte and Keylight-class keyers | raster.effect, outputs@1, tool.pointer, job | host color pick or classified samples, graph screen difference, kernel spill and matte | — | OF OD for samples | L1, classified strokes at L2 |
 | EC039 Redshift passes | io.importer, raster.effect, aux-channels@1 | kernel EXR unpack, graph composite | image | F E | Partial · no external renderer |
-| EC041 Element 3D | raster.generator, ui.page (workspace), asset.mesh, io.importer, scene@1, geometry@1, draw@1, view3d@1 | mesh from the asset or a placement blob, shader instanced depth and screen-space occlusion | — | OD F | L2 |
-| EC042 Optical Flares | ui.page (workspace), raster.effect, interact@1, layers@1 | page bound to the placement, shader occlusion and lens | — | OD M | L2 |
+| EC041 Element 3D | raster.generator, ui.page (workspace), asset.mesh, io.importer, scene@1, geometry@1, draw@1, outputs@1, view3d@1 | mesh from the asset or a placement blob, shader instanced depth and screen-space occlusion | — | OD R F | L2 |
+| EC042 Optical Flares | ui.page (workspace), raster.effect, interact@1, layers@1, scene@1 | page bound to the placement, shader occlusion and lens | — | OD R M | L2 |
 | EC043 Saber | raster.effect, geometry@1 | kernel path distances, graph glow | — | none | L1 |
 | EC044 FX Console | ui.panel, command | session search, host snapshot | app commands | R E M F | L2 |
 | EC047 Twixtor | raster.effect, temporal@1, interact@1 | declared time map, graph flow and warp, guide handles | — | none | L1, guides at L2 |
 | EC048 RSMB | raster.effect, temporal@1 | graph motion estimation and integration | — | none | L1 |
-| EC053 Plexus | raster.generator, ui.page (workspace), gpu-compute@1, draw@1, nest@1, asset.mesh | binned adjacency, shader facets, published object parameters | — | F | L1, object editor at L2 |
-| EC054 Stardust | ui.page (workspace), raster.generator, feedback@1, gpu-compute@1, draw@1 | session graph design, sorted state, shader draws | — | OD M | L2 |
+| EC053 Plexus | raster.generator, ui.page (workspace), gpu-compute@1, draw@1, geometry@1, scene@1, temporal@1, asset.mesh | binned adjacency, shader facets, editable object data | — | OD R F | L1, object editor at L2 |
+| EC054 Stardust | ui.page (workspace), raster.generator, feedback@1, gpu-compute@1, draw@1, scene@1, layers@1, asset.mesh | session graph design, sorted state, shader draws | — | OD R M F | L2 |
 | EC055 Deep Glow | raster.effect | graph multiscale blur and tone, shader dirt | — | none | L1 |
 | EC058 Lenscare | raster.effect, aux-channels@1 | graph depth sampling, shader aperture | — | none | L1 |
 | EC059 Neat Video | raster.effect, job, ui.page (dialog), temporal@1, gpu-compute@1 | job statistics over the bound clip into placement data, page with host preview, graph temporal denoise | — | OF OD | L2 |
 | EC063 ProEXR Cryptomatte | raster.effect, aux-channels@1, outputs@1 | `IdMatte` parameter with the host picker, kernel bit match, graph matte | — | none | L1 |
-| EC064 Lockdown | tool.pointer, job, raster.effect | kernel tracking mesh into a placement blob, shader pinned warp | motion, vector | OF OD E | L2 |
+| EC064 Lockdown | tool.pointer, job, raster.effect, layers@1 | kernel tracking mesh into a placement blob, shader pinned warp | motion, vector | OF OD M, E for pins | L2 |
 | EC065 Newton | job, command | kernel rigid-body solve, session key bake by list edits | motion | R E | L2 |
 | EC069 Duik | command, ui.panel, expr.function, motion.modifier, tool.pointer, preview@1 | session rig and controllers on draft targets, pure IK function, sampled bake | motion | R E | L2 |
 | EC070 Rubberhose | vector.generator, command, expr.function | kernel bend geometry, session controllers, path-key bake | motion, vector | R E | L2 |
 | EC071 Overlord | command, asset.source | session typed transfer and mapping | text, vector | T E | L3 |
 | EC075 Motion Studio | ui.panel, command | session align, anchor, nulls, keys and eases by list edits | motion | R E | L2 |
-| EC083 Bodymovin | io.exporter | session translate supported paths and keys, sample unsupported expressions | motion, vector | R F | L2 |
+| EC083 Bodymovin | io.exporter | session translate supported paths and keys, sample unsupported expressions | motion, vector | R, F for separate writer | L2 |
 | EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by run stamp and output | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
 | EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
 
 ### All 100 cases
 
-Count each inventory ID once at the first level at which its listed kinds attach, including any L0 data.
-These are design estimates assuming all listed attachments pass. The level is not a claim of full product parity:
-for the 56 product rows that the needs studies checked, the verdict in the next section governs.
-Partial means a useful subset. Blocked means the defining action remains unavailable. Numbers are EC suffixes.
+The table preserves the earlier attachment estimate. It counts each EC suffix once at the first
+proposed level, including any L0 data. Partial meant a useful subset and Blocked an unavailable defining
+action. Read the [current checks](../needs/checks/effectcraft-workflows.md) for missing operations
+and the product verdicts below for what remains of the 56 studied workflows.
 
 | Result | Count | Inventory numbers |
 |---|---:|---|
@@ -1009,11 +1018,10 @@ Partial means a useful subset. Blocked means the defining action remains unavail
 | Partial | 10 | 39–40, 62, 76–77, 88–90, 92, 98 |
 | Blocked | 1 | 97 |
 
-Cumulative complete totals are 39, 88 and 89. Revision 2 changes routes in the rows above and moves no inventory
-row between levels. Count EC031 once for the particle and grid comparison.
+The cumulative 39, 88 and 89 count proposed attachments only. Count EC031 once for the particle and grid comparison.
 The older scorecard supplies Form (#2) and Keylight (#37) without expanding the denominator.
 EC010 needs a session action to capture a hold level. EC036 needs a lens designer. Both count at L2.
-EC035 uses the host's own color parameter picker. Sampling transparent black leaves the key unchanged.
+EC035 at L1 covers the host picker. Sampling transparent black leaves the key unchanged. See P16 for L2.
 EC047 and EC063 keep their L2 count for the guide and picking workflow, though their pixel pass attaches at L1.
 
 - EC039, 040 and 062 can exchange scenes or passes and render a subset locally.
@@ -1035,30 +1043,50 @@ shows the shared decisions alone do not supply the projection.
 | Study | Rows | Buildable | Buildable with a stated loss | Blocked |
 |---|---:|---:|---:|---:|
 | Render, after the check | 28 | 13 | 13 | 2 |
-| Render, after revision 2 | 28 | 20 | 8 | 0 |
+| Render, after D130 review | 28 | 12 | 16 | 0 |
 | Session, after the check | 28 | 0 | 18 | 10 |
-| Session, after revision 2 | 28 | 7 | 16 | 5 |
+| Session, after D130 review | 28 | 6 | 17 | 5 |
 
-Render rows that moved or changed their loss. The other 13 stay Buildable; P10 and P12 now reach 8K when the entry
-declares memory under `memory.declared` (up to 4 GiB) and the host tiles global kernels (D62).
+Both tables start with the independent check. The After column supersedes the intervening grades.
+For the [twelve scene and geometry cases](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence),
+require a raster binding before crediting that part. P10 and P12 at 8K still depend on admission
+under `memory.declared` (up to 4 GiB) and a host that tiles global kernels (D62).
 
 | Row | Before | After | Decision and contract | Loss that remains |
 |---|---|---|---|---|
-| P01 Particular (EC031) | Loss | Loss | D82 `Op::LayerAtlas`; D83 `Op::Sort`, `Op::Bin`, store checkpoints | Sprite time sampling stops at `temporal.atlas` (32) frames. `device.instances` (1,048,576) per draw. Motion inside a frame is linear between simulation steps |
-| P02 Form | Loss | Buildable | D83 `asset.mesh` sequences; D82 atlas; D72 `sound@1` | — |
-| P03 Element 3D (EC041) | Loss | Loss | D78 `view3d@1`; D83 `asset.mesh`; D59 blobs | No ray-traced shadows or occlusion (`rays@1` reserved). `shader.bindings` (8 textures) forces atlased materials |
-| P06 Sapphire (EC001, EC002) | Loss | Buildable | D84 `Op::Entry`, `Published` | — |
-| P07 Continuum (EC025) | Loss | Loss | D83 | Same simulation limits as P01. Its learned tools need the package's own models |
-| P11 Twixtor (EC047) | Loss | Loss | D82 declared `time_map`, anchors | Embedded sound does not follow the plugin's retime. Its learned mode needs the package's own model |
-| P13 Neat Video (EC059) | Loss | Buildable | D60 own frames and data; D59; D62 | — |
-| P14 Mocha Pro (EC026) | Loss | Loss | D58 units; D59 blobs; D61 stamps; D78 workspace; D82 whole-clip Job | A live clean-plate reads at most `temporal.anchors` (4) frames outside the window; longer removals are a Job bake |
-| P17 Plexus (EC053) | Loss | Buildable | D83 `Op::Bin`; D84 published parameters | — |
-| P18 Stardust (EC054) | Loss | Loss | D83 store checkpoints | No volumes larger than `device.array` and no volume file import (D22 deferred) |
-| P20 Lockdown (EC064) | Loss | Buildable | D58; D59; D61 | — |
-| P21 Depth Scanner 2 | Blocked | Loss | D66 `inference@1`; D82 whole-clip Job; D59 | Only a model that fits `craft-nn-1` and `model.pack` (4 GiB). The vendor's weights are not carried over |
-| P22 Cryptomatte (EC063) | Loss | Buildable | D80 `IdMatte` | — |
-| P26 Neural Enhancement | Blocked | Loss | D66; D77 `cx.raster_writer`, `tx.add_asset` | Enlargement is a Job pre-render adopted as footage, never a live effect on the original grid. Own model only |
-| P27 AutoFill 2 | Loss | Buildable | D83; D62 | — |
+| P01 Particular (EC031) | Loss | Loss | D82 atlas, D83 sorted and binned simulation | 32 atlas times, 1,048,576 instances per draw and linear substeps. Missing sampled scene and emitter projection |
+| P02 Form (EC031) | Loss | Loss | D83 mesh sequences, D82 atlas, D72 sound | A supplied model and audio can drive the grid. No live camera or layer contour projection |
+| P03 Element 3D (EC041) | Loss | Loss | D78 viewer, D83 mesh, D59 blobs | No sampled scene projection or ray-traced shadows. Eight texture bindings require atlasing |
+| P04 Optical Flares (EC042) | Buildable | Loss | Bound occlusion layer and interactive centre | No complete identified light set at the shutter sample. Switching the first light must not rebind the flare |
+| P05 Saber (EC043) | Buildable | Loss | Endpoint handles, distance field and glow | No live shaped glyph or mask contours. An alpha edge cannot recover path order |
+| P06 Sapphire (EC001–003) | Loss | Loss | D129 [worked graph](../needs/checks/motion-contract.md#building-one-effect), animated lane and transition | Image children cannot independently request times, carry feedback state or return extra outputs. Parent history is separate |
+| P07 Continuum (EC025) | Loss | Loss | D83 | Same simulation limits as P01. Learned tools need the package's own models |
+| P08 Universe (EC032) | Buildable | Buildable | Separate shader effect, generator and paired transition with keyed mix | — |
+| P09 Looks (EC033) | Buildable | Loss | D129 image graph and workspace preview | No scopes over an unpublished grade. D119 excludes a guest tap of a private draft |
+| P10 Deep Glow 2 (EC055) | Buildable | Buildable | D62 tiled multiscale convolution, composite and dirt input | — |
+| P11 Twixtor (EC047) | Loss | Loss | D82 declared time map and anchors | Embedded sound does not follow the retime. Learned mode needs an admitted model |
+| P12 RSMB (EC048) | Buildable | Buildable | D62 tiled flow and bounded shutter integration with displacement halo | — |
+| P13 Neat Video (EC059) | Loss | Buildable | D60 own frames and data, D59 statistics, D62 temporal tiles | — |
+| P14 Mocha Pro (EC026) | Loss | Loss | D58 units, D59 blobs, D61 stamps, D78 workspace, D82 whole-clip Job | Four anchors beyond the live window. Bake longer removals in a Job |
+| P15 Keylight comparison (EC035) | Buildable | Buildable | Host screen picker, despill, fractional diagnostic matte via outputs | — |
+| P16 Primatte (EC035) | Buildable | Buildable | D60 bound input and placement data, classified strokes and histogram at L2 as below | — |
+| P17 Plexus (EC053) | Loss | Loss | D83 binning, D129 published parameters | Missing transformed mask, text and camera reads at each shutter sample |
+| P18 Stardust (EC054) | Loss | Loss | D83 store checkpoints | Missing scene reads, no volumes larger than `device.array` and no volume file import (D22) |
+| P19 Newton 4 (EC065) | Buildable | Buildable | Job solves rigid bodies, command bakes typed keys in one draft | — |
+| P20 Lockdown (EC064) | Loss | Buildable | D58 tracking units, D59 mesh pages, D61 stamps, bound artwork | — |
+| P21 Depth Scanner 2 | Blocked | Loss | D66 inference, D82 whole-clip Job, D59 | Only a model that fits `craft-nn-1` and `model.pack` (4 GiB). No vendor weights |
+| P22 Cryptomatte (EC063) | Loss | Buildable | D80 `IdMatte` and bit-exact matching on the selected channel | — |
+| P23 Lens Distortion Matcher (EC038) | Buildable | Buildable | D60 calibration Job, stamped fit and inverse warp | — |
+| P24 FilmConvert (EC060) | Buildable | Buildable | Camera and film tables, seeded grain and convolution for halation | — |
+| P25 Data Glitch (EC067) | Buildable | Buildable | Seeded block offsets and bounded temporal frame reads | — |
+| P26 Neural Enhancement | Blocked | Loss | D66, D77 raster writer and asset adoption | Enlarged output is a Job pre-render. No live grid change. Own model only |
+| P27 AutoFill 2 | Loss | Loss | D83 propagation, D62 admission | No live mask bridge paths. On disconnected letters a speed map alone cannot specify a hidden bridge |
+| P28 3D Stroke | Buildable | Loss | Draw and shade a supplied curve | No sampled ordered mask curves with the matching camera |
+
+For P16 capture the input identity, tick and revision with the pointer stroke. A bound Job reads that
+original input under OF and commits the ordered samples and correction class under OD in one step.
+Undo just the last foreground correction. Cancel or change the input before commit and retain the prior
+classifier. An automatic fit uses a distribution over the same input. Never train from the preview.
 
 Session rows. Numbers are the check's sheet numbers.
 
@@ -1068,14 +1096,14 @@ Session rows. Numbers are the check's sheet numbers.
 | 2 RubberHose (EC070) | Loss | Loss | D70; D71 path keys, pins | Unbake restores only rigs baked through the family |
 | 3 Joysticks 'n Sliders | Blocked | Loss | D70 authored inputs | Unbind restores the stored extremes only |
 | 4 Limber | Loss | Loss | D71 pins and contents | Pin fields follow the native pin group |
-| 5 Flow | Loss | Buildable | D71 `Key`, `motion.ease` | — |
-| 6 EaseCopy | Loss | Buildable | D71 | — |
+| 5 Flow | Loss | Buildable | D127 convert normalized handles to per-segment speeds and apply `ease_many` | — |
+| 6 EaseCopy (EC074) | Loss | Buildable | D127 [facing sides and full-record value edits](../needs/checks/motion-contract.md#editing-keys) | — |
 | 7 Rift | Loss | Buildable | D57 `tx.set_many`; D71 `tx.keys_shift`, markers | — |
 | 8 Motion (EC075) | Loss | Loss | D57; D71 | No download of tools (D67) |
 | 9 KBar (EC077) | Loss | Loss | D98 user button | No script buttons (D94) |
 | 10 Expressionist and iExpressions | Blocked | Loss | D70 | The native expression field is not replaceable. Plans written by a plugin use bound mode |
 | 11 Ray Dynamic Color | Blocked | Loss | D70; D71 controls entry | No palette sync between projects without a user action |
-| 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents | — |
+| 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents, move the complete operator group with `tx.move_to` and preserve its transform | — |
 | 13 True Comp Duplicator | Loss | Buildable | D71 `tx.duplicate_tree`, `IdMap` | — |
 | 14 Project cleaners | Loss | Loss | D57; D63; D64 | Name-only references inside native expressions are not traced |
 | 15 Animation Composer (EC099) | Loss | Loss | D71 `tx.apply_fragment`; D78 thumbnails | No online acquisition (D67) |
@@ -1084,12 +1112,12 @@ Session rows. Numbers are the check's sheet numbers.
 | 18 AEUX file route | Loss | Loss | D57; D71 | File route only; the companion exporter runs in another vendor's app |
 | 19 Bodymovin (EC083) | Loss | Loss | D70 sampling; D76 | No upload or hosted preview (D67) |
 | 20 AfterCodecs | Loss | Loss | D72 `Streams`, `MuxPlan`; D63 | No hardware encoder access from a plugin |
-| 21 GifGun | Loss | Buildable | D72 `tx.enqueue`, exporter entry | — |
+| 21 GifGun (EC068) | Loss | Loss | D72 enqueue and staged exporter | One-click unattended repeat needs a reviewed batch or fresh confirmation. File reveal stays with the host receipt |
 | 22 Templater and Bot (EC087) | Loss | Loss | D72; `batch@1` | No network data sources and no unattended daemon |
 | 23 Template authoring | Blocked | Loss | D71 `motion.expose`; D98 protected ranges | A consumer app needs compatible offers. No third-party template format |
 | 24 Automation Blocks | Blocked | Blocked | — | Needs user scripts; `scripts@1` is not offered (D94, O4) |
 | 25 Background render managers | Blocked | Blocked | — | Queue access grants no worker control (D72) |
-| 26 Subtitles | Loss | Buildable | D71 text keys, markers | — |
+| 26 Subtitles | Loss | Buildable | D71 held styled text keys including blank intervals, markers | — |
 | 27 Frame.io | Blocked | Blocked | — | Needs network (D67) |
 | 28 AI assistance | Blocked | Blocked | — | Needs a network service (D67) |
 
@@ -1136,8 +1164,8 @@ new files. Before the first save in package 2, enable the typed placement writer
    schema-2 reader refuses the file. A blob written in `blob.page` pages reads back by range. Split, trim, stretch
    and relink give the states of the table in §6 item 5.
 5. **Time and state (L1).** `temporal@1`, anchors, `Op::LayerAtlas`, declared time maps and `feedback@1` with
-   store checkpoints: change item 10. Plugin: Feedback trail, EC008. *Proof:* frame 15 agrees when sought cold,
-   after sequential play and during parallel export. Change a hold key at frame five. The prefix is reused and
+   store checkpoints: change item 10. Use [EC008](../needs/checks/motion-contract.md#temporal-history).
+   Compare cold seek, sequential play and parallel export at frames 15 and 16. Require the two recipes to diverge at 16. Change a hold key at frame five. The prefix is reused and
    the suffix rebuilt, also at negative stretch. A plan at frame 900 reads an anchor at frame 0. A 32-time atlas
    shares repeated reads without bypassing the sample budget.
 6. **Simulation, draws and sound (L1).** `gpu-compute@1` with `Op::Sort`, `Op::Bin` and `Op::Scan`, `draw@1`,
@@ -1157,7 +1185,8 @@ new files. Before the first save in package 2, enable the typed placement writer
    cases of the session check. One draft creates two controls and a bone and binds an IK expression to the new
    targets. The authored and evaluated reads differ at one tick, and bake then unbake restores the original keys. A
    two-effect fragment fits two layer spans with separate remaps. A user button runs a trusted command with saved
-   arguments. Also: an ease copy carries both sides, speed, influence, spatial tangents and roving together.
+   arguments. An ease-only copy preserves values, untouched sides and spatial tangents. Test a separate
+   full-record edit for interpolation, continuity, spatial tangents and roving after the native solve.
 10. **Jobs, own frames and blobs (L2).** Job units, `common::OwnFrames`, `common::OwnData` and commit by stamp:
     change item 18. Plugin: Planar pin, EC026. *Proof:* solve a known track from the bound clip with no
     `media.read` grant. Write the result as a blob and return cubic masks and corner keys through the apply

@@ -5,7 +5,10 @@
 
 The eleven product studies have independent reviews. The operation studies are tracked separately.
 [The original motion pass](ae-ops.md) was a self-check. [The independent motion recount](motion-recount.md)
-checks both document operations and public SDK routes. Every verdict describes a design. No app has passed it.
+checks both document operations and public SDK routes. The [motion review](motion-contract.md)
+retests the 53 disagreements and partial routes, then exercises key edits, retry stamps, a builder
+and history. The [EffectCraft checks](effectcraft-workflows.md) cover all 100 inventory IDs.
+Every verdict describes a design. No app has passed it.
 
 The [geometry review](geometry-contract.md) reconciles 68 product rows with D111–113 and D124–126.
 It links individual checks for 600 workflows and the limits of the arithmetic and topology tests.

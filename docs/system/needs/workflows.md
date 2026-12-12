@@ -69,7 +69,9 @@ do not establish product compatibility or a new offer.
 The [audio review](checks/audio-contract.md) traces 30 named workflows, expands the 300 IDs and records
 exceptions to earlier group claims. The [inference review](checks/model-contract.md#workflow-checks)
 checks model requirements for 69 IDs. The [geometry review](checks/geometry-contract.md) adds a distinct
-proposed check for each of the 600 VC, CC, SO, ST, MC and TC IDs. Model needs overlap both reviews.
+proposed check for each of the 600 VC, CC, SO, ST, MC and TC IDs. The [EffectCraft checks](checks/effectcraft-workflows.md)
+cover EC001–100. The [worked examples](checks/motion-contract.md) exercise a subset. Model needs
+overlap several reviews.
 Do not add the counts. Host proofs remain open. The other inventories need equivalent checks. Include CA in
 the workflow audit even though it lacks its own product study. Revisit missing API operations in pass 19,
 recount in pass 20 and carry unverified IDs into the final review.

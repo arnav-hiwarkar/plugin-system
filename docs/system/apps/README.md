@@ -107,8 +107,8 @@ no revision 2 verdict. IDs are local to each study.
 
 | Study and app | IDs | Rows assessed | Buildable | Loss | Blocked |
 |---|---|---:|---:|---:|---:|
-| [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 20 | 8 | 0 |
-| [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 7 | 16 | 5 |
+| [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 12 | 16 | 0 |
+| [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 6 | 17 | 5 |
 | [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 14 | 14 | 2 |
 | [PhotoCraft](../needs/checks/photo.md) | 3.1–3.28 | 28 | 14 | 12 | 2 |
 | [LightCraft](../needs/checks/light.md) | 1–28 | 28 | 12 | 11 | 5 |
@@ -129,11 +129,11 @@ no revision 2 verdict. IDs are local to each study.
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct revision 2 rows** | | **322** | **111** | **158** | **53** |
+| **Distinct revision 2 rows** | | **322** | **102** | **167** | **53** |
 
-**How to reproduce the count.** EffectCraft totals 27 buildable, 24 with loss and 5 blocked across its two studies.
-Its render table changes or clarifies 15 rows. Carry the 13 unchanged buildable rows from the render check. For
-FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
+**How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
+They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
+separate. For FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
