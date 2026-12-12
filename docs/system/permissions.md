@@ -1541,6 +1541,10 @@ For full replay, raw developer logs or debugger attachment use an explicitly sel
 isolated synthetic fixture session. Enforce this at source admission. The test host supplies
 the fixture and simulated replies, with no production documents, real grants, trusted input
 or live broker resources. A filename or guest assertion cannot classify data as synthetic.
+Bind the complete capture to host-held fixture provenance before accepting it in the
+[local replay tool](tooling.md#7-debugging). Require the same isolation at replay.
+Private migration phases never produce a capture. A trusted, user-reviewed offset
+report permits offline symbol lookup only. It supplies no trace or debugger authority.
 Use fixture-local identifiers throughout. Refuse mixed or unknown inputs before recording,
 including a later Job unit. No partial trace is a valid replay. Real-document failures
 get the redacted host report only. Never promise that arbitrary guest bytes can be scrubbed

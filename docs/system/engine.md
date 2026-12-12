@@ -513,8 +513,9 @@ a package lease still exists.
 `craft-ext dev` uses the same verifier, consent and activation rules in its separate
 [development session](tooling.md#connecting). Stage a changed digest beside the active one.
 
-1. Prepare only authorized variants. On failure leave the last eligible binding available.
-2. At an idle boundary recheck the decision. Route new uses to fresh sessions, streams and
+1. Bind the [current build ticket](tooling.md#what-a-reload-does) to the staged digest.
+   Prepare only authorized variants. On failure leave the last eligible binding available.
+2. At an idle boundary recheck the latest source revision, selection, offer and predecessor decisions. Route new uses to fresh sessions, streams and
    pools for the new module and authority. Never retarget an existing sender or pool.
 3. Retire superseded mounts and drop their pending events. Recreate them on demand with
    only trusted host layout preferences. No session snapshot, guest memo, selected text,
@@ -2125,7 +2126,7 @@ pub struct Receipt {
 | Capture | Only for an explicitly admitted [synthetic fixture](permissions.md#diagnostics-and-replay), write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
 | Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. Discard guest lines before queueing outside fixture mode. Write only redacted host fields to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), partitioned by profile, session and entry authority. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
 | Audio replay | Reconstruct the ordered authorized input prefix from reset, including splits and stream supply. A midstream receipt alone is diagnostic only. Report incomplete replay if any required input is unavailable. Never checkpoint instance memory or capture on the callback. |
-| Crash capture | Capture a redacted outcome, trap code, entry, phase, module digest, buffer layout classes and Wasm function offsets. Exclude request bytes, contents, credentials and guest-supplied panic text. Retain bounded records in memory. Save only a user-reviewed report. Never re-enter the guest for diagnostics. |
+| Crash capture | Capture a redacted outcome, trap code, entry, phase, package and final module digests, buffer layout classes and Wasm function offsets. Exclude request bytes, contents, credentials and guest-supplied panic text. Retain bounded records in memory. Save only a user-reviewed report. Never re-enter the guest for diagnostics. |
 | Counters | `K/crates/plugin-host/src/measure.rs::Counters`, kept and extended: calls, failures by code, instances created, reused and dropped, bytes copied in and out, bytes lent, compile time, cache hits and misses, queue wait by priority, park time, epoch ticks, memory in use and idle. `Engine::counters()` returns a snapshot. Tests assert on counters, never on timings |
 
 **Job capture and replay (D101, D106).** Write one numbered `.crec` per recorded unit under
@@ -2139,7 +2140,8 @@ reset clocks, counters and sequence and apply recorded outcomes. At each resume 
 fresh replay handles. `--from-unit <n>` starts as a resume at that unit, reading its starting cursor once.
 Use `None` only for the start of the run. Resolve recorded handles against the replay environment and
 serve recorded replies without publishing edits. On divergence report the unit and host request number.
-The separate `--rebuild` mode in tooling tests a source change explicitly.
+Use [tooling §7](tooling.md#7-debugging) for admission, ordered comparisons and debugging.
+The separate `--rebuild` mode tests a source change explicitly.
 
 ## 15. Public Rust API of `craft-plugin-engine`
 

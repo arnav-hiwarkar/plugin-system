@@ -26,13 +26,13 @@ From a machine with `rustup` to a plugin running in EffectCraft in under ten min
 SDK build. The ten minutes is a release gate for the kit; it has not been measured.
 
 ```text
-$ cargo install craft-ext --locked --git https://github.com/arnav-hiwarkar/plugins-craft-extensions --rev 1f3c9e0d
+$ cargo install craft-ext --locked --git https://github.com/arnav-hiwarkar/plugins-craft-extensions --rev <full-kit-commit>
   Installed package `craft-ext v4.0.0` (executable `craft-ext`)
 
 $ craft-ext new paper --template raster.effect
 created paper/  raster.effect@1.0, graph path
   Craft.toml           id com.example.paper
-  Cargo.toml           craft-plugin 4.0.0 at kit rev 1f3c9e0d, features ["raster"]
+  Cargo.toml           craft-plugin 4.0.0 at kit rev 1f3c9e0d (display prefix)
   rust-toolchain.toml  kit toolchain, target wasm32-unknown-unknown
   src/lib.rs           entry soft-light
   tests/soft_light.rs  golden test, tile test
@@ -46,7 +46,8 @@ ok  4 passed, 0 failed, 0 skipped
 
 $ craft-ext dev --app effectcraft
 app     EffectCraft 2.4.0  development profile  session 7
-staged  com.example.paper 0.1.0  content 3b9e1c4f  1 entry
+build   wasm  debug
+staged  com.example.paper 0.1.0  content 24934fd6  1 entry
 bind    soft-light  raster.effect@1.0  slots layer.effects, adjustment.effects  no permissions
 app     user turned entry on in Plugins (no permission sheet)
 watch   src/ shaders/ assets/ presets/ locales/ Craft.toml   ctrl-c to stop
@@ -57,22 +58,24 @@ The effect appears under Effects ▸ Light ▸ Soft Light with a "Development bu
 ```text
 change  src/lib.rs
 build   wasm  debug  4.6 s
-staged  content 77a0d218  same permissions, grant kept
-swap    at idle  new uses take 77a0d218  2 placements still pinned to 3b9e1c4f
+staged  content 77a0d218  eligibility rechecked, still no permissions
+swap    at idle  new uses take 77a0d218  2 placements still pinned to 24934fd6
 ```
 
 When it is ready:
 
 ```text
-$ craft-ext validate --level 5
-level 5  148 checks  148 passed  0 failed  0 skipped                               41.2 s
-$ craft-ext pack
+$ craft-ext pack --twice
 packed  paper-0.1.0.craftplugin  151 KiB
-content 3b9e1c4f8a0d5e6c...  transport 8d02aa71c94e3b10...
+content 55a9c4e18a0d5e6c...  transport 8d02aa71c94e3b10...
 reopen  installer parser ok, manifest matches build descriptor, 9 members indexed
+$ craft-ext validate paper-0.1.0.craftplugin --level 5
+content 55a9c4e1  level 5  148 passed  0 failed  0 skipped
 ```
 
-A user installs the file from the Plugins window of any app whose offer hosts `raster.effect@1`.
+Use the same full kit commit for tool and SDK. The example abbreviates display hashes.
+The last build uses the project's release profile. Only the final report covers that file.
+Install from the Plugins window and check the target's binding separately.
 
 ## 2. Project layout
 
@@ -80,7 +83,7 @@ A user installs the file from the Plugins window of any app whose offer hosts `r
 paper/
   Craft.toml               package identity, build settings, declared needs, no-code entries, permission reasons
   Cargo.toml               an ordinary crate, crate-type ["cdylib", "rlib"], depending on craft-plugin
-  Cargo.lock               committed; pack refuses a project without it
+  Cargo.lock               committed and required for Cargo projects
   rust-toolchain.toml      exact toolchain and the wasm32-unknown-unknown target
   src/                     Rust code; code entries are registered here with the Plugin builder
   shaders/                 *.wgsl for code entries and asset.shader entries
@@ -197,7 +200,7 @@ Use semver within `package.version` (128 bytes). Write sizes with a binary unit
 
 The keys in [sdk.md section 3.4](sdk.md#34-crafttoml-in-brief) describe each entry and its resource requests.
 `check` applies the ceilings in [limits.md](limits.md). The host checks the actual machine at admission. A raise
-above a default needs the user's consent. A refusal shows the bytes requested and free.
+above a default needs the user's consent. Only the trusted host shows requested and free bytes.
 
 - `entry.<id>.needs.memory_max` becomes `entries[].needs.memory_max` (C6101). Omission uses the shape's
   `call.memory`. Under `memory.declared`, Processors, Jobs and audio may request up to 4 GiB on desktop,
@@ -465,7 +468,7 @@ Source locations stay in `target/craft/descriptor.bin` for `check` and never rea
 ## 3. `craft-ext` command reference
 
 Thirteen commands (D5). New needs are flags or subcommands of these thirteen; there is no fourteenth. Each takes
-`-C <dir>` (project, default `.`), `--json` (one report on stdout with the same codes), `--quiet` and
+`-C <dir>` (project, default `.`), `--json` (one report on stdout with the same codes, one per event for `dev`), `--quiet` and
 `--color auto|always|never`.
 
 Exit codes: **0** success, warnings may have been printed; **1** problems found (a failed check, test, validation
@@ -481,7 +484,7 @@ needs; C7 validator checks, one code each; C8 build and toolchain; C9 dev link a
 ### `new`
 
 ```text
-craft-ext new <name> [--template <kind>|asset-pack|multi] [--path graph|shader|kernel] [--id <package id>]
+craft-ext new <name> [--template <kind>|asset-pack|multi] [--path graph|shader|kernel] [--id <package id>] [--allow-unpublished]
 craft-ext new --list
 ```
 
@@ -505,16 +508,16 @@ section 1.
 ### `check`
 
 ```text
-craft-ext check [--offer <app>|<file>]... [--all-offers] [--previous <old.craftplugin>] [--fix]
+craft-ext check [--offer <app>|<file>]... [--all-offers] [--previous <old.craftplugin>]... [--fix]
 ```
 
 For an author's project, build stale inputs first unless `--no-build` was requested by `pack`.
 Read the checked descriptor, merge `Craft.toml` and bind each entry with the adapter's binder
 ([adapter.md section 6](adapter.md#6-the-offer)). Binding reads only data. Use `dev.app` when set, otherwise
-`--all-offers`. A file selects one build target. An app id selects the installed build's offer or, if absent,
+`--all-offers`. A file selects one build target. `inspect` and `validate` resolve `--offer` the same way. An app id selects the installed build's offer or, if absent,
 the bundled offers for that app. Show each app and target separately.
-Report every matching slot, missing optional features and the reasons for a failed match. Fail a package that
-binds nowhere. Check the following items.
+Report every matching slot, missing optional features and the reasons for a failed match. A valid unmatched pair is a result. Fail `check` if the package binds nowhere across
+the chosen offers. A malformed declaration fails regardless of other successes. Check the following items.
 
 - From the registry, the mistakes of section 2 that the types cannot catch.
 - Per entry, app and target, report kind or version not hosted (C1002), required extension not offered
@@ -651,7 +654,7 @@ reference plugins goes. SIMD through `core::arch::wasm32` is always available.
 |---|---|---|---|
 | `speed` | `opt-level=3`, `lto=fat`, `codegen-units=1`, `panic=abort` | `-O3` | split to `target/craft/<name>.debug.wasm` |
 | `size` | `opt-level=s`, otherwise as `speed` | `-Oz` | split |
-| `debug` | `opt-level=1`, `debug=2`, `panic=abort` | none | kept in the module |
+| `debug` | `opt-level=1`, `debug=2`, `panic=abort` | none | split before description and staging |
 
 `wasm-opt` runs in process through the `wasm-opt` crate with features set to exactly the profile.
 
@@ -676,8 +679,11 @@ in its own target directory; a missing linker or SDK exits 3.
 craft-ext test [<filter>] [--native-only] [--wasm-only] [--app <app>]... [--bless] [--gpu require|allow|off] [-- <cargo args>]
 ```
 
-Runs `check` (building first), then runs `cargo test` natively and again with `CRAFT_TEST_RUNTIME=wasm`, where the same
-tests load the packed module in the real engine. `--app` adds a run inside the app, headless (section 5), including a
+For Rust projects run `check` and pack once. Run `cargo test` against the builder and again
+with `CRAFT_TEST_RUNTIME=wasm` against that package. `--native-only` here selects the local
+Rust test pass, never the native helper. `--wasm-only` selects the second. They are mutually
+exclusive. For projects without a Rust harness use `validate` and the applicable data or
+module fixtures. Report routes that cannot run. `--app` adds a run inside the app, headless (section 5), including a
 Job's pause and resume and a Processor's stale-data path. `--bless` rewrites the goldens that differ and lists them.
 `--gpu require` fails instead of skipping GPU cases when no adapter exists, closing the silent skip the EffectCraft
 audit found. Exits 0, 1, 3, 4. Output: section 1 and section 5.
@@ -692,7 +698,9 @@ craft-ext pack licence --key <secret key> --package <id> [--features <f,...>] [-
 craft-ext pack licence --new-key <dir>
 ```
 
-**A package.** Run `check`, building first if needed. `--no-build` refuses stale inputs or a descriptor for a
+**A package.** Run `check`, building first if needed. Write `<name>-<version>.craftplugin`
+in `--out` or the project root. Use the project slug generated by `new` or the package ID
+for a project with no slug. Return the exact output path in the local pack report. `--no-build` refuses stale inputs or a descriptor for a
 different module. Write `plugin.json` from the checked descriptor and `Craft.toml` without calling the export.
 Write a deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed
 attributes, deflate level 9, no directory records, symlinks or extra fields. A member larger than `package.member`
@@ -726,7 +734,7 @@ Exits 0, 1 (C0xxx, C4xxx), 3.
 ### `inspect`
 
 ```text
-craft-ext inspect [<file.craftplugin>|<file.craftmodel>|<dir>] [--offer <app>]... [--members] [--wasm] [--symbolize <report.json>]
+craft-ext inspect [<file.craftplugin>|<file.craftmodel>|<dir>] [--offer <app>|<file>]... [--members] [--wasm] [--symbolize <report.json>]
 craft-ext inspect <file.craftlicence> --package <file.craftplugin> [--install-code <code>] [--on <date>]
 
 $ craft-ext inspect paper-0.1.0.craftplugin --offer filmcraft
@@ -752,24 +760,35 @@ variant records with their resources. Checking a packed file against an app's of
 project it is `check --offer`. For a licence it runs the host's own verifier and prints the `Entitlement` an entry
 would read (`Licensed { features, until }`, `Trial { until }` or `None`), with the reason for `None`: bad signature,
 another package, another publisher key, term over on the `--on` date, or another installation code. `--symbolize`
-maps an app's trap report to file and line (section 7). Exits 0, 1 (the file fails verification or the licence does
+requires a verified `.craftplugin` file and matching local symbols (section 7). Exits 0, 1 (the file fails verification or the licence does
 not verify), 2.
 
 ### `validate`
 
 ```text
-craft-ext validate [<file.craftplugin>] [--level 1..10] [--offer <app>]... [--app <app>] [--previous <old>]...
+craft-ext validate [<file.craftplugin>] [--level 1..10] [--offer <app>|<file>]... [--app <app>] [--previous <old>]...
                    [--seed <u64>] [--only <C7xxx>,...] [--repeat <n>] [--duration <minutes>] [--self-test]
 
 $ craft-ext validate --level 7 --previous tests/states/paper-0.0.9.craftplugin
 fail  C7602 migrate state 1 -> 2 of soft-light: field "tint" missing after migration  src/lib.rs:61
-      capture target/craft/captures/validate-c7602-0.crec   seed 0x5f21c3a9
+      fixture tint-v1   seed 0x5f21c3a9   private conversion, capture unavailable
 level 7  212 checks  211 passed  1 failed  0 skipped                                  1 m 38 s
 ```
 
-Runs section 6 on the packed file (packing first when given a project). Default level 5. Each case gets a fresh
-instance. The validator report `target/craft/validate/<content>.json` records content identity, level, seed, kit rev,
-host build and every check with its result and time. Exits 0, 1, 3, 4.
+Without a file, pack the project first. With a file, verify and test those exact bytes.
+Never rebuild it or execute a project script in file mode. Read only matching build
+evidence and explicitly selected test inputs from the author project. Default level 5.
+Start each independent case fresh. Record content, selected scope, level, seed, kit rev,
+offer digest, target, engine, host build and each result in a separate report under
+`target/craft/validate/<content>/`. Keep failures and incomplete runs.
+
+Distinguish pass, fail, inapplicable and missing evidence. An asset has no ABI call.
+An unmatched target has a binding result and no measured execution. A requested app
+with no exercised route cannot pass. Use 1 for a failed assertion or missing promised
+fixture, 3 for missing required environment or build evidence and 4 for a refused or
+unreachable runner. Only a completed requested scope can return 0. `--only` selects
+a partial report. Always run verification and the selected cases' prerequisites.
+A partial run cannot certify the whole level.
 
 ### `dev`
 
@@ -777,8 +796,10 @@ host build and every check with its result and time. Exits 0, 1, 3, 4.
 craft-ext dev [--app <app>] [--entry <id>]... [--no-watch] [--debug-info] [--native-wait] [--capture-on-trap]
 ```
 
-Runs `check` (building first), stages and hot-reloads into a running app in developer mode (section 4; output in
-section 1). Exits 0 on ctrl-c, 3, 4 (`C9001 EffectCraft is not in developer mode: Plugins window ▸ Developer`).
+Default to the debug profile. Check against the connected target, pack and stage the
+verified file (§4). `--entry` restricts requested new defaults, never the packaged rows.
+A failed watch iteration reports its code and keeps watching. `--no-watch` runs once.
+Exits 0 on clean stop or successful single stage, 1 on a failed single build or check, 3, 4 (`C9001 EffectCraft is not in developer mode: Plugins window ▸ Developer`).
 
 ### `run`
 
@@ -922,31 +943,49 @@ user gesture, input access or debugging rights over other sessions.
 | Request | Reply |
 |---|---|
 | `hello { session, token, tool, kit_rev }` | `app { id, session, target, version, offer_digest, level }` |
-| `stage { package }` | `staged { content, entries, binding, permission_diff, needs_diff }` |
-| `swap { content }` | `swapped { pinned_placements, reset_views, state }` or `pending_consent` |
+| `begin { source, entries, revision }` | `build { ticket }` or `stale` |
+| `stage { ticket, package }` | `staged { content, entries, binding, permission_diff, needs_diff }` or `stale` |
+| `swap { ticket, content }` | Per entry `swapped`, `unchanged`, `pending_consent`, `ineligible` or `stale`, plus counts of retained pins and retired mounts |
 | `subscribe { logs, calls, traps, jobs }` | stream of `log`, `call`, `trap` and `job` events |
-| `capture { entry, next_calls }`, `offer`, `unstage { content }` | `captured { path }` for an admitted fixture or `unavailable`, the live offer, `unstaged` |
+| `capture { entry, next_calls }`, `offer`, `unstage { ticket, content }` | `captured { path }` for an admitted fixture or `unavailable`, the live offer, `unstaged` |
 | `job { run, action: pause \| resume \| capture }` | `job { run, state, unit }` for an authorized observer. Actions request host handling. Resume needs the user and capture needs an isolated fixture |
 
 The app runs a staged package through the same verifier and installer as a file from disk. The protocol has no
-message that skips a check, grants a permission or raises a need.
+message that skips a check, grants a permission or raises a need. Transport package bytes
+as a bounded file transfer verified against content, outside the JSON control frame. Scope
+`unstage` to the requesting session's unadopted ticket. Never remove a placement pin.
 
 ### What a reload does
 
-The watcher uses OS file events (the `notify` crate) instead of the one-second polling of `cli/dev.rs:15`. Identical content is a no-op.
-Each changed digest gets the full binding checks even if only a resource changed.
+The user selects the source slot in the development profile. Register each new revision
+**before** starting work. The authenticated watcher increments it in observation order,
+including changes that fail to build. The host issues a ticket for the session, source,
+selection, revision, offer and each selected entry's predecessor digest and decision
+generation (including absence). Supersede older tickets immediately. Reject a late
+`begin`, mismatched stage, reused swap or disconnected session. Stage immutable bytes
+once per ticket. Recheck all of those facts at the idle switch, including after review.
+If they changed, discard the stale comparison. Require a fresh one. A delayed build
+cannot overwrite a newer selection even if the newer build failed.
 
-| Change | Rebuild | Reload |
+File events trigger comparison. Reconcile after event loss. Build from one captured
+input set and recheck it before stage. Exclude generated outputs. Reuse a module only
+with matching input and artifact hashes, including lockfile, toolchain, target, features,
+profile, flags, local dependencies, generated inputs and embedded resources. Rebuild
+on uncertain dependencies. A standalone `pack --no-build` refuses uncertainty.
+Keep the last good outputs separate from an incomplete build.
+
+| Change | Author tool | App |
 |---|---|---|
-| `shaders/*.wgsl` only | No Cargo: validate, repack | Shader passes recompile; that entry's plans and caches invalidate. About 0.2 s |
-| `assets/`, `presets/`, `macros/`, `locales/` only | No Cargo: repack | Presets, macros and messages refresh |
-| Rust, `Cargo.toml` | `cargo build`, profile `debug`; the descriptor export once, with no host call served; `check` | Full swap. The app reads the new manifest; it never asks the module to describe itself |
-| `Craft.toml` only | Rebuild if module inputs changed, otherwise check the existing descriptor and repack | Full swap |
+| Code or any compilation input | Build affected artifacts and describe each new Wasm build once | Verify the entire new package |
+| Only a shader, asset, preset, macro, locale or configuration outside compilation | Recheck against the module descriptor and repack, including new member hashes | Rebind the new digest even if only a label changed |
+| Identical content | Keep existing bytes | Recheck live eligibility. No remount or approval from a repeated digest |
 
 **Switching builds.** Follow [engine §4.4](engine.md#44-hot-reload-in-developer-mode).
 The watcher can stage changes under the verified development source slot. It cannot select
 a new source, enable an entry, accept a grant or upgrade a placement. At the idle boundary
-switch only authorized new uses. A fresh mount has no old memo even when every key matches.
+switch only authorized new uses, per selected entry. Keep unrelated defaults unchanged.
+An editor reference always resolves in its owner's digest even if another digest is the new default.
+A fresh mount has no old memo even when every key matches.
 Use an explicit undoable upgrade to try the new build on an existing placement. To test a Job
 on the new build start a new run. Resume stays pinned to the original build.
 
@@ -958,7 +997,7 @@ keep the prior build only while its independent approval holds.
 
 **Licences while developing.** In the development profile the Plugins window accepts a test licence from
 `pack licence` like any other, and the developer tools offer an entitlement switch (`Licensed`, `Trial`, `None`)
-for staged packages only. The switch does not exist outside developer mode.
+only for staged packages in isolated synthetic fixtures. It changes no real licence or production decision.
 
 ### Errors while developing
 
@@ -996,7 +1035,7 @@ becomes `EffectRun`, `PanelTest` becomes `ViewDriver`, `Picture` becomes `Image`
 
 | Area | API |
 |---|---|
-| Load | `TestHost::new(plugin())`: natively it registers the builder; under Wasm it loads the packed module and checks that its manifest equals the builder's description. `.locale("de")`, `.offer("photocraft")` to bind as that app would, `.grants(Grants::none())`, `.doc(doc)` |
+| Load | `TestHost::new(plugin())`: natively it registers the builder; under Wasm compare the ordered builder declarations before configuration with the checked module descriptor. Verify the merged manifest separately under C7004. `.locale("de")`, `.offer("photocraft")` to bind as that app would, `.grants(Grants::none())`, `.doc(doc)` |
 | Documents | One builder per family over the common node model, with schemas from the wire registry: `Doc::motion()`, `timeline()`, `image()`, `vector()`, `text(..)`, `table()`, `audio()`, `graph()`, `scene()`, `page()`, `cad()`, `catalog()`; `Doc::load(path)`; `host.doc()` for queries; `host.undo_steps()`, `host.undo()`, `host.revision()`; `host.doc_edit(f)` for edits the user makes |
 | Clock | `host.clock().advance(d)`; timers, debounces, deadlines and licence terms use it; nothing reads wall time |
 | Processors | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function`, `audio`; then `.on(node)` for a placement, `.input`, `.params`, `.time`, `.region`, `.scale`, `.quality`, `.layout(Layout::Cmyka32f)`, `.render()`, `.render_tiled(&tiling)`, `.plan()`, `.process(blocks)`, `.data_state()` |
@@ -1236,20 +1275,20 @@ call becomes a dev-link request:
 
 `craft-ext validate` takes its shape from prior-art validators (strictness levels 1 to 10; state and preset round
 trips; [research/prior-art.md](research/prior-art.md) A25, B12, C12). It tests the packed file with a fresh instance
-per case and a recorded seed. Levels are cumulative. A failing check prints what was expected, what was seen and a
-capture for `run --capture`.
+per case and a recorded seed. Levels are cumulative. Report failures by case, invariant, host code and seed. Only an
+explicitly admitted synthetic session can add a capture (§7). Never capture migration.
 
 | Level | Checks | Time |
 |---|---|---|
-| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and all present ABI revisions known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 for a present Wasm module check features, permitted imports, §12 exports, no start and maximum covering all its Wasm entries. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 compare each native record's entry IDs to exactly those listing its triple. Verify build evidence independently. Missing runtime proof stays open. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
+| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields outside inert `x-` keys refused, `wire_min` and all present ABI revisions known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 for a present Wasm module check features, permitted imports, §12 exports, no start and maximum covering all its Wasm entries. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 compare each native record's entry IDs to exactly those listing its triple. Verify build evidence independently. Missing runtime proof stays open. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
 | 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; unmatched entries listed per app and target. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
 | 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
-| 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
+| 4 Determinism | C7301 repeat a pure call with identical inputs and authority. C7302 compare fresh and reused pool results. For stateful calls compare equivalent histories from reset. Use the path's declared agreement rule. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
 | 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation or host call in `process`, `reset` matches a fresh instance. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
 | 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
 | 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 classify every `tests/states/` fixture and `--previous` source against the declared rows. Accepted conversions must restore and work in the consumer. Require exact unchanged bytes for declared negative fixtures. A refused positive case fails. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
 | 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
-| 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
+| 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open. One click gives one action. Finish an older build last, change the lock only, disable a sibling and revoke during review. Check selected defaults and old pins separately. C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 visits), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); compare the first and last equal post-warmup windows. Require p99 time and peak memory drift below 10% and no leaked reservations after drain. Use §3 sample minima and report insufficient data. | 10+ min |
 
 **C7007.** Resolve [bank version 1](persistence.md#bank-index-version-1) without external reads.
@@ -1330,16 +1369,19 @@ The SDK can supply a [panic record](engine.md#76-errors-panics-and-traps) under
 An ordinary placement shows a host failure code. `build.panic-messages = false` strips
 the text at build time.
 
-**Traps mapped to source.** Release modules ship without DWARF (O5: debug symbols are a separate file). `build`
-writes it to `target/craft/<name>.debug.wasm` and copies it to the symbol store
-`~/.craft/symbols/<code-digest>.wasm`, where the code digest is the SHA-256 of the module's code section. A trap
-carries the code digest and Wasm backtrace offsets. In developer mode the app finds the symbol file and shows
-function, file and line (with `gimli` and `addr2line`). Elsewhere the trap report copied from the Plugins window holds
-offsets only, and the author runs `craft-ext inspect --symbolize report.json`. Dev builds keep DWARF in the module.
+**Mapping a trap to source.** Split DWARF after optimization and before description
+in every build profile. Keep a local symbol map for the **final member bytes**, including
+the offset translation after stripping. Record its hash, build inputs and the full Wasm
+member digest. A host report can contain the package and member digests and Wasm function
+indices and offsets. Exclude source paths, messages and guest panic locations. The user
+reviews a redacted report before saving it. Use
+`craft-ext inspect paper-0.1.0.craftplugin --symbolize report.json` offline. Verify both
+digests, the local map and instruction ranges. Refuse missing, stale or ambiguous maps.
+Two builds can produce the same stripped bytes from different source locations. Never
+follow a path in the report or fall back to the latest checkout.
 
-**Attaching a debugger to Wasm.** Wasmtime lets gdb and lldb see guest frames and source through the GDB JIT
-interface when a module is compiled with debug info. The recommended path replays the call in `craft-ext` itself,
-with debug info and Cranelift `opt-level=0`, so the app is not needed:
+**Source debugging.** In a dedicated synthetic session, compare a local rebuild with a
+recorded case. For example, on a qualified debug toolchain use a breakpoint like this.
 
 ```text
 $ lldb -- craft-ext run --capture target/craft/captures/soft-light-0042.crec --rebuild --debug
@@ -1354,11 +1396,23 @@ process holding real documents or another profile's memory.
 
 **Captures.** In that isolated fixture session, explicitly request a call or arm
 `--capture-on-trap` for the selected fixture and entry. A local `.crec` contains the
-receipt, package identity, offer, phase, request, input buffers, ordered fixture replies,
+expected outcome and output witnesses, receipt, package identity, offer, phase, request, input buffers, ordered fixture replies,
 budget, clock and seed. Check all dependencies before recording. Stop on a scope change,
 discard incomplete output and close the channel. There is no automatic upload.
-`run --capture` replays against the exact digest. `--rebuild` compares with the current
-source. A different request stops replay at the first differing operation.
+`run --capture` requires a complete fixture with verified local admission evidence covering
+the trace bytes and their dependencies. A renamed file or edited flag cannot authorize a trace.
+Verify the exact original package, module, entry, phase, wire revision, offer and initial
+conditions before replay in pinned wasmi with `REPLAY`. Recreate stateful history from
+reset or an admitted resume boundary. Reject a lone midstream call. Compare ordered requests
+before returning recorded replies. Stop at the first missing, changed or extra exchange.
+Compare the result and all output spans under the kind's agreement rule. Never publish.
+Report an unsupported native route, missing prefix or unobservable result as incomplete.
+
+`--rebuild` retains the verified baseline and runs a **comparison** against separately
+checked current bytes. Resolve by stable ID again. Refuse incompatible schemas or authority,
+require the same fixture contract and report both identities. `--debug` requests a
+diagnostic Wasmtime run with local symbols and guards. Neither mode is an exact replay
+or timing qualification. Run native fixtures separately under helper containment.
 
 **Job captures (D101, D106).** “Capture this run” or `job { run, action: capture }` writes a folder at
 `target/craft/captures/<entry>-<run>/`. Each recorded unit gets one numbered `.crec` with its receipt, budget,
@@ -1367,8 +1421,8 @@ execution continued, paused or was cancelled. A final return or failure records 
 call ids so replay can distinguish a checkpoint from a new entry into the guest.
 
 `craft-ext run --capture <folder>` replays recorded units in order. Uninterrupted units share one guest call.
-At `cx.checkpoint(&cursor)` compare the saved bytes and reset the unit budget. Pause and cancel return
-`Paused` or `Cancelled` after saving. At each recorded resume, use a fresh instance and handles.
+At `cx.checkpoint(&cursor)` compare the saved bytes and reset the unit budget. Apply the recorded winning outcome. A pause needs a saved checkpoint. Cancellation
+can win before publication and never yields a resumable cursor. At each recorded resume, use a fresh instance and handles.
 `--from-unit <n>` starts as a resume at the selected unit, reading its starting cursor once through
 `cx.cursor::<T>()` (`None` at the start of a new Job). Reject gaps or a mismatched digest before replay.
 A divergence names the unit and host call, for example `unit 12, host call 3, expected 418 cursor bytes, got 0`.
@@ -1437,8 +1491,8 @@ error[C4012]: shaders/grain.wgsl:17:22: no member `strenght` in struct `Params`
 ```
 
 The host adds its loop guard at load (kept from `wgpu/guard.rs`), so a runaway loop stops the pass, not the device.
-In `dev` a shader-only change skips Cargo and reloads in about 0.2 s; a failing shader leaves the last good one
-rendering.
+Use the [same dependency checks and swap](#what-a-reload-does) for shader changes.
+No partial override of an earlier digest. A failed build leaves only independently eligible versions usable.
 
 ### `asset.shader`: shaders with no Rust
 
@@ -1547,7 +1601,7 @@ Eight numbers move independently, as prior-art C6 recommends:
 | Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every item the package requires ([engine.md](engine.md) section 2.3). |
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
 | Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A released kind grows only by extensions, which raise its minor; a change every entry must follow is a new major (D4, D31). Manifests and offers write `@major.minor`. |
-| Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. An entry that uses none runs on every host of its kind. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
+| Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. Even with none, apply the full slot test. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
 | Entry state | integer per entry | `entries[].version` changes with the saved schema. Only explicit [source rows](#saved-schema-inputs) are accepted. Check the independent typed data version too. |
 
 **Proposed APIs.** New extensions, operations and kinds ship first as proposed: SDK feature `proposed` plus one per
@@ -1639,7 +1693,8 @@ prior-art decision C8: one execution tier until there is evidence.
 
 ## 13. Continuous integration for authors
 
-`craft-ext new` writes this workflow. It needs no secrets and no network after the toolchain install.
+For a Rust project such as Paper, `new` fills in the exact commit and output filename.
+Provision the pinned toolchain and dependencies before offline tests.
 
 ```yaml
 name: plugin
@@ -1652,15 +1707,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup show
-      - run: cargo install craft-ext --locked --git https://github.com/arnav-hiwarkar/plugins-craft-extensions --rev 1f3c9e0d
+      - run: cargo install craft-ext --locked --git https://github.com/arnav-hiwarkar/plugins-craft-extensions --rev <full-kit-commit>
       - run: craft-ext pin --check
       - run: craft-ext check --all-offers
       - run: craft-ext test --gpu allow
       - run: craft-ext pack --twice
-      - run: craft-ext validate --level 8 --previous tests/states/released.craftplugin
+      - run: craft-ext validate paper-0.1.0.craftplugin --level 8
 ```
 
-`pack --twice` proves reproducibility inside each job. A plugin with native variants builds each on its OS with
+Generate the filename from the current pack report on version changes. Include `--previous`
+for each checked prior release when available. `pack --twice` compares the two builds inside each job. A plugin with native variants builds each on its OS with
 `--native` and packs them together in a final job, as [native.md](native.md) describes. Model packs are built with
 `pack model` in the same job as the package. An audio package keeps its `bench --set audio` baseline in
 `tests/bench/` and compares on a quiet machine, not on shared CI runners (section 3).

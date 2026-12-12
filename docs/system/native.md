@@ -1019,7 +1019,9 @@ The Plugins window shows current use, high-water marks, the limiting resource an
 ## 10. Development and diagnostics
 
 `craft-ext dev` with a native variant uses a disposable profile, an immutable snapshot and the normal consent path.
-Reload is a digest change. Revoke old handles, drain the helper, recheck the new scope and prepare again.
+A changed digest needs fresh authorization and its own helper. Keep independently eligible
+old pins on their original bytes. Retire superseded authority only. If the helper limit is
+occupied, keep new demand pending or refuse it until confirmed disposal. Never steal a live slot.
 Do not point a running helper at mutable build output. Never load a package into the CLI process.
 
 Expose `craft-ext dev --native-wait` only in a developer build. Default off.
