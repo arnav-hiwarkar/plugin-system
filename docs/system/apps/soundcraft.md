@@ -463,7 +463,7 @@ separately. The kit owns common scheduling, admission, validation, diagnostics a
 | S16 | UI: Craft group in insert and instrument menus, plugin window hosting kit views, inline device view, Plugins window entry, `Panel::Plugin` | `mix_window/plugin_menu.rs:5,45`, `plugin_windows.rs:77`, `panels/plugins.rs`, `docking.rs:24`, `menus.rs` | L | L1 and L2 UI | Keyboard-only: insert, edit, bypass and remove a Craft effect; focus returns to the insert |
 | S17 | Command exposure flags and typed bindings; document API audio family | `crates/engine/src/cmd.rs:78`, adapter | M | L2 commands, tools, jobs | A piano-roll `command` quantises a selection in one undo step; an unexposed command is refused |
 | S18 | Clip attachments: rendition playback, attachment follows split, move and copy, clip editor lane | `crates/mix/src/stream.rs`, `crates/mix/src/clips.rs`, `edit_window/`, C1 | L | Melodyne-class editing | Split a tuned clip; both halves keep the edit; reopen without the plugin and hear the rendition |
-| S19 | Web worklet dispatch with metered modules | `apps/soundcraft-web`, `crates/playback` web path | M | Web L1 | Gain and EQ fixtures play in the browser with output within `audio.agreement` (−120 dBFS) of desktop |
+| S19 | Future metered worklet test | `apps/soundcraft-web`, `crates/playback` web path | M | Withheld under D160 | Require §4.7 proofs and Gain and EQ output within `audio.agreement` (−120 dBFS) of desktop |
 | S20 | Streaming integration with the source cache for instrument stream slots | `crates/mix/src/stream.rs`, K9 | M | Large sample libraries | Same as K9 inside SoundCraft with 100 tracks playing |
 
 ## 9. Reference plugins

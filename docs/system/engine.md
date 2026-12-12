@@ -790,11 +790,11 @@ reached EOF or completed its fade in this call succeeds locally without spending
 | Changed | On a changed file close new starts and reads from that source. Retire outstanding fills. Live voices may only drain already protected verified samples into a fade. Notify the session with `FileError::Changed` and require rebind. Abort offline. Revocation instead closes all delivery immediately, including onset copies, queued output and fades. Retire every dependent instance |
 | Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. Other direct decoders require [separate qualification](native.md#sample-pages) within the native placement. Otherwise refuse or explicitly rebind a preconverted source |
 | Native helper | Copy the same scheduled intervals and admitted random pages into the exclusive helper's prepared region. Apply [native §8](native.md#8-real-time-audio) for transport, scheduling and admission |
-| Web | The pool and the loader live on the app side. The frames of step 1 reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta, and are copied into the instance in the worklet |
+| Web | Keep the pool and loader on the app side. Transfer verified pages to the offline worker under §12.3. For a future worklet test ring and port delivery independently under load. Isolation alone cannot prove delivery by the required cycle. Withhold live streaming |
 
 ## 7. The ABI
 
-The spine fixes four run-time exports, one build-time export and one import. API 4 keeps API 3's alloc, free and
+The spine fixes four run-time functions, an optional Wasm descriptor export and at most one import. API 4 keeps API 3's alloc, free and
 call pattern with a new call descriptor. P§4.1 proposed five exports named `craft_reserve`, `craft_release` and
 `craft_dispatch` and no import. This chapter uses the spine's names and import, as [native.md](native.md) and
 [tooling.md](tooling.md) do, and takes from the research the lending rules and the fixed-struct hot path.
@@ -1920,6 +1920,12 @@ Keep the page responsive. Never change mechanisms mid-call.
 | 1 | Dedicated worker wait | Cross-origin isolation, successful shared control-buffer exchange and a permitted `Atomics.wait` on the worker. The host pump writes bounded reply bytes, publishes completion and notifies. The worker checks the state before waiting and after wake or timeout. No guest mapping of shared control storage |
 | 2 | Stack suspension | Exercise a suspending import and promising export together through the deployed bridge. Demonstrate return, cancellation and exception settlement. A property check alone is insufficient |
 | 3 | Neither | Return `HostCallsUnavailable` for any entry with a host-calling phase, including Jobs. Only independently eligible routes such as pure processors or data assets remain |
+
+Test a single module containing a pure processor and a designer requiring imports. With
+neither transport, bind the processor and omit the designer. Link the processor's unused
+import to the §7.4 trap. Force a call and verify zero broker requests and no output.
+Decide from the entry's phases, never from a module-wide import count or a successful
+run that happened to skip the call.
 
 **Delivery and loss.** Bind each transfer, batch member and parked slot to the owner, authority,
 worker generation, call and deadline. Serialize the first transfer or shared write with

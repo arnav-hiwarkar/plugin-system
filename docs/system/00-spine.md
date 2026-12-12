@@ -78,8 +78,8 @@ catalogue stay parked: nothing in L0 to L3 depends on them.
 
 ### Package
 
-A `.craftplugin` is a deterministic ZIP: `plugin.json`, `wasm/<name>.wasm`, optional `native/<target>/<lib>`,
-`shaders/*.wgsl`, `assets/`, `presets/`, `locales/`. Its identity is the SHA-256 of its content index. Nothing in it
+A `.craftplugin` is a deterministic ZIP with `plugin.json`. It may include `wasm/<name>.wasm`,
+`native/<target>/<lib>`, `shaders/*.wgsl`, `assets/`, `presets/` and `locales/`. Its identity is the SHA-256 of its content index. Nothing in it
 runs at install. The manifest is generated from the code and `Craft.toml`; authors do not write it by hand.
 For a Wasm descriptor export, `craft-ext build` runs it once on the author's machine with no host
 calls served. Static entry rows describe native-only code. `craft-ext pack` writes `plugin.json`. A host reads only `plugin.json`: it
@@ -170,7 +170,7 @@ production validation, scheduling, buffer transfers and cancellation enabled on 
 
 The portable variant is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
 `craft_call`, and may import only `craft.host_call`. Import-free modules are valid. API 4 keeps API 3's alloc, free and call
-pattern. One more export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
+pattern. An optional export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
 time, and a host never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
 conversions, multi-value, mutable globals and reference types (function tables only; no host reference crosses
