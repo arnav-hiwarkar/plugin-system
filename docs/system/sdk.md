@@ -30,7 +30,7 @@ Contents: 1 the SDK in one page · 2 design rules · 3 packages and entries · 4
 
 | Concept | Meaning for an author |
 |---|---|
-| Package | One `.craftplugin` file built from one Cargo project. Holds code, shaders, assets, presets and locales |
+| Package | One `.craftplugin` file. Rust authors use one Cargo project. Holds code, shaders, assets, presets and locales |
 | Entry | One thing the package adds: an effect, a command, a panel. It has an id that never changes |
 | Kind | The contract an entry follows, such as `raster.effect@1`. The kind decides which apps can host it |
 | Shape | One of nine families of kinds. A shape decides the Rust trait style and the execution context |
@@ -164,8 +164,9 @@ Three rules cover every method:
 
 1. The first argument is the entry id. The id is the saved identity of the entry, so it is written where the entry
    is registered and nowhere else.
-2. A stateless entry is passed by value (`Glow`). The host shares it between threads. Processors, commands,
-   codecs, file previews and elements are stateless.
+2. A stateless entry is passed by value (`Glow`). Each isolated instance constructs its
+   own value. Stateless registrations include ordinary raster processors, commands, codecs,
+   file previews and elements. The builder wraps plain functions (§5.8).
 3. A stateful entry is passed as a constructor (`GlowLooks::default`, any `Fn() -> T`). Each mount, run or
    placement gets a fresh value. Views, tools, jobs, hooks, the other providers and audio processors are stateful.
 
@@ -231,6 +232,7 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `cursor(c)`, `samples(s)`, `snap(s)`, `strokes(targets)` | tool | Pointer cursor, sample delivery, snapping, the `StrokeTarget`s it paints on |
 | `editor(page_id)` | elements, instruments, raster effects, generators and transitions | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
 | `renders(targets)` | elements | The `Target`s beside the screen the element renders for: print, plot (section 5.16) |
+| `preset_state(channel)` | entries with portable private state | Choose `PresetState::Opaque` or `PresetState::Data` when both channels exist. Reject a missing or nonportable channel |
 | `data::<T>()`, `blob(name)`, `source_keyed()` | processors | The placement data type, a named blob the plan may bind, and data keyed by source time (section 5.14) |
 | `starts_jobs(&ids)` | Command and View | Allowed same-package Job IDs for delegated starts (§5.14). A parameter button instead names its direct Job in the parameter schema |
 | `render_sources(&ids)` | Hook on `events::Render` | Named same-package submitters for this reader (§7.10). Grants no queue access |
@@ -256,7 +258,7 @@ scheduling it. A bad name in a branch can first fail when that branch runs.
 
 ### 3.2 Entry ids
 
-An entry id matches `[a-z][a-z0-9-]{0,62}` and is unique in the package. The full id is `<package id>/<entry id>`,
+An entry id matches `[a-z][a-z0-9-]{0,63}` (`id.name`, 1–64 bytes) and is unique in the package. The full id is `<package id>/<entry id>`,
 for example `com.example.glow/glow`. Documents, presets, macros and shortcuts store the full id. An id is never
 reused for a different entry. A renamed entry keeps its id; only `name` changes.
 
@@ -452,7 +454,7 @@ per field (`GlowParams::RADIUS: ParamId<f32>`) for code that binds a control or 
 | `id = "…"` | The saved id. Defaults to the field name. A renamed field keeps its old id here |
 | `name = t!(..)`, `help = t!(..)` | Display text. Defaults to the locale keys `param.<id>.name` and `param.<id>.help` |
 | `default = …` | The value of a new placement and of "reset" |
-| `range = a..=b`, `soft = a..=b` | The hard limits and the slider's limits. A typed value outside `range` is clamped |
+| `range = a..=b`, `soft = a..=b` | Hard domain and slider limits. Interactive controls constrain input. Never clamp a saved lane or migration silently |
 | `step = …`, `precision = …`, `scale = Scale::Log` | Stepper increment, decimals shown, slider response |
 | `unit = Unit::…` | The unit of the number (section 4.3) |
 | `group = "a/b"`, `order = n` | Nested groups by path; order inside a group. Field order is the default |
@@ -583,22 +585,36 @@ for independently versioned placement data. A first version defaults to 1 with t
 entry-local ID `data`. The kind major and package version have separate jobs.
 
 Declare each accepted source in [the build inputs](tooling.md#saved-schema-inputs).
-For the Glow example declare a host mapping from `size` to `radius` with scale 0.5
-and offset 0. The host converts the complete authored lane and validates links.
+For the old diameter release in the [Diffusion walkthrough](research/author-workflow.md)
+declare a host mapping from `size` to `radius` with scale 0.5 and offset 0. The host converts
+the complete authored lane and validates links.
 A parameter-only change needs no guest call. An omitted Merge lane stays absent.
 A new default applies on creation, addition or explicit reset. Never clamp on open.
 
-For private conversions add `migrate` to the target's `params` or `data` attribute
-and implement `Migrate` on that type. The first converts only opaque entry state,
-the second only the registered typed value. The derive generates separate dispatch
-for the two. For example, rename a private stored field on the sole accepted v1 route.
+A kind must provide a saved channel before an author can migrate it. For example,
+`Audio::State = ()` declares none. A non-unit saved `Audio::State` supplies the opaque
+schema and default through its checked codec. Bound the encoded state by `placement.state`.
+It shares the entry version. A registered `.data::<T>()` supplies the other schema
+and its own version. Reject a conversion on a transient buffer or live signal state.
+
+For example, an instrument renames a saved program number from `patch` to
+`program`. Mark the instrument parameters `#[params(version = 2, migrate)]`, set
+`Audio::State = Program` and declare `state = "convert"` for its v1 source.
+Implement the conversion on the target parameters. A typed value conversion instead
+uses `migrate` on the `data` attribute and implements `Migrate` on that data type.
 
 ```rust
-impl Migrate for BrushParams {
+#[derive(Data, Default)]
+struct Program {
+    program: u32,
+}
+
+impl Migrate for InstrumentParams {
     fn migrate(mut old: SavedState, from: u32) -> Result<SavedState> {
-        if from == 1 {
-            old.rename("tip", "tip_id")?;
+        if from != 1 {
+            return Err(Error::unsupported(t!("program.unknown-version")));
         }
+        old.rename("patch", "program")?;
         Ok(old)
     }
 }
@@ -2539,7 +2555,8 @@ a placement. This API has no role in collaborative `shared@1` widgets.
 For a placement editor, check `Bound::Placement(_)` before calling `cx.instance::<P>()`. It returns
 `None` for a missing or incompatible binding. The typed instance supplies `id() -> PlacementId`,
 `get() -> P`, `set(id, value) -> Result<()>` and `set_data<T: Data>(&T) -> Result<()>` for its declared value. On this page `set` stages a typed parameter under
-`common::OwnData`. Host controls use `ui.bound(Bind::param_of(&placement, id))` on the same pending
+`common::OwnData`. Use the same installation and digest on both entries. Never resolve a
+page in a newer default package for an older placement. Host controls use `ui.bound(Bind::param_of(&placement, id))` on the same pending
 values. Only the host can commit. See [example (k)](sdk-examples.md) and [UI §8](ui.md).
 
 **Bindings and view services (D119).** `Bind::Draft(id)` and `Bind::Placement(id)` are page arguments.
@@ -3162,6 +3179,8 @@ Every kernel is a method on `Graph` that takes images and plain values and retur
 | Particles and 3D | `splat`, `particles`, `sprites`, `raster3d` |
 | Services | `decode_image` |
 
+`g.blur(image, radius)` selects the [box kernel](compute.md#4-host-kernel-library) with equal
+render-grid radii. `g.mix(a, b, t)` interpolates all stored components from `a` to `b`.
 `add`, `add_scaled`, `multiply` and `mix` are shorthands for `arithmetic`. `exposure`, `saturation` and
 `lift_gamma_gain` are shorthands for `matrix` and `curves`. Blend modes: `Over`, `Add`, `Subtract`, `Multiply`,
 `Screen`, `Overlay`, `Darken`, `Lighten`, `Difference`, `ScreenHdr`. A kernel with several settings takes a struct
@@ -4532,7 +4551,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 |---|---|---|
 | Plan or process pixels | (a) Glow, (b) Ripple, (c) Film grain, (d) Retime | §§5.1, 6.2–6.4 |
 | Process live sound | (e) Compressor, (l) [Bells with streamed regions and a preset bank](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) | §§4.6, 5.9, 5.17, 7.8 |
-| Suggest a change or edit a selection | (f) Doubled words, (g) Distribute, (j) One package with three entries | §§5.8, 5.10–5.11, 7.2–7.3 |
+| Suggest a change or edit a selection | (f) Doubled words, (g) Distribute, (j) [One package with four entries](sdk-examples.md#j-one-package-four-entries) | §§5.8, 5.10–5.11, 7.2–7.3 |
 | Analyse a placement | (h) Stabilise | §§5.14, 7.8 |
 | Coordinate views | (i) Ruler and Measurements, (k) [Diffusion with a designer](sdk-examples.md#k-diffusion-filter-with-a-placement-bound-designer) | §§5.12–5.13 |
 
@@ -4543,7 +4562,7 @@ The Rust crate is one client of a small ABI (D3). Any language that compiles to 
 | The ABI promises | |
 |---|---|
 | Profile | `craft-wasm-1`: core Wasm with `simd128`, bulk memory, sign extension, saturating conversions, multi-value, mutable globals. No WASI, threads, memory64, exceptions or GC |
-| Exports | `memory`, `craft_abi() -> 4`, `craft_alloc(size) -> ptr` (16-byte aligned), `craft_free(ptr, size)`, `craft_call(ptr) -> status` |
+| Exports | `memory`, `craft_abi() -> 4`, `craft_alloc(size) -> ptr` (16-byte aligned), `craft_free(ptr, size)`, `craft_call(ptr) -> status`. Optional `_initialize` and build-only `craft_descriptor` follow [engine §7.1](engine.md#71-exports-and-the-import) |
 | Import | None or `craft.host_call` |
 | Messages | The kit's wire codec, with headers generated by `craft-ext doc --header c\|zig\|assemblyscript` |
 | Stability | API 4 compatibility lasts for the support window of O2. Each slot still needs a matching offer, execution profile and limits |

@@ -327,7 +327,7 @@ Each entry:
 | `starts_jobs[]`, `render_sources[]` | Optional sets of local entry IDs. Only Commands and Views may name Jobs. Only a Render hook may name queue submitters. Reject duplicates, unknown targets and incompatible kinds. Missing means no such route. Resolve the exact entry and schema in this digest. |
 | `children[]` | For `nest@1`, distinct same-package effect ids or host built-in ids with exact revision digests. Generate the `Compound` field locator from the placement data schema. Validate dynamic lanes separately from the static parameter block (D129). |
 | `feedback` | For image streams, origin, step, positive depth within `feedback.history` and checkpoint interval. The plan names the initial value and single next image (D130). |
-| `params[]` | `{ id, type, default, range, unit, animate, name, group, when }` with stable ids; `params_hash` is the layout hash of the packed block (section 8.2) |
+| `params[]` | `{ id, type, default, range, unit, animate, name, help, group, when }` with stable IDs. Omit `help` for the default `@param.<id>.help` lookup. `params_hash` is the layout hash of the packed block (section 8.2) |
 | `state` | Opaque channel schema and `max_bytes` under `placement.state`. Uses the entry version. Omit when absent |
 | `placement_data`, `preset_state` | Optional typed channel with stable ID, version and schema under `placement.value`. Name the portable preset channel, `opaque` or `data`, when both exist and a preset can carry state |
 | `migrations[]` | Direct [source rows](tooling.md#saved-schema-inputs) and host rules, including any private conversion phases. Empty or absent permits no other digest |
@@ -344,10 +344,14 @@ Each entry:
 | `fallback` | What a document shows without the plugin |
 | `proposed[]` | Proposed operations used. Non-empty means development only |
 
-The verifier never runs code to check the manifest. It checks the manifest against itself and the registry: every
-kind, extension, operation and layout it names is known to the verifying registry, every required item already defined at `wire_min`, each `params_hash` matches the hash
-computed from `params` (section 8.2), every member path it names exists, and `proposed[]` is empty outside developer
-mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext build` produces the
+Check any saved source projection against the [migration grammar](tooling.md#saved-schema-inputs).
+Historic labels in that projection are inert and require no keys in the current locale.
+The verifier checks the manifest against itself and the registry without execution.
+Check each required kind, extension, operation and layout against `wire_min` and verify
+the declared registry floor is supported. Require a known schema for optional declarations
+too. Availability in a particular slot is a separate check. Recompute each `params_hash`
+and verify every referenced package member. A package containing a proposed API requires
+developer mode (C1301). The author tool compares the manifest with the checked build
 descriptor. `craft-ext pack --twice` compares independent build results (C0430,
 [tooling.md](tooling.md) section 3). A hand-edited manifest gains nothing at run
 time, because the manifest is the contract the host enforces: the user consents to what it lists, the gate refuses
@@ -515,7 +519,8 @@ a package lease still exists.
 
 1. Bind the [current build ticket](tooling.md#what-a-reload-does) to the staged digest.
    Prepare only authorized variants. On failure leave the last eligible binding available.
-2. At an idle boundary recheck the latest source revision, selection, offer and predecessor decisions. Route new uses to fresh sessions, streams and
+2. At an idle boundary recheck the latest source revision, selection, offer and predecessor
+   decisions. Route new uses to fresh sessions, streams and
    pools for the new module and authority. Never retarget an existing sender or pool.
 3. Retire superseded mounts and drop their pending events. Recreate them on demand with
    only trusted host layout preferences. No session snapshot, guest memo, selected text,
@@ -864,9 +869,9 @@ Rust SDK for Wasm emits all five exports from `craft_plugin::export!(plugin)`, w
 
 | Rule | Detail |
 |---|---|
-| Who | `craft-ext build`, once per build: use that result for the Wasm entries in `plugin.json` (D1, D40, D164). `craft-ext pack --twice` checks two independent build descriptors byte for byte (C0430). Packing itself never calls the export. Native-only and data entries use checked static descriptions. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
+| Who | `craft-ext build`, once per build: use that result for the Wasm entries in `plugin.json` (D1, D40, D164). `craft-ext pack --twice` checks two independent build descriptors byte for byte (C0430). Packing itself never calls the export. Rows with no Wasm code use checked static descriptions. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
 | Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (§5.2). In a fresh instance under the same limits, check `craft_abi() == 4`, run optional `_initialize` once and then call `craft_descriptor` once. No `craft_call` or host-side guest allocation |
-| Host calls | `craft.host_call` is linked to a function that traps. A descriptor that logs, reads a file or asks the app anything fails with C0120 |
+| Host calls | `craft.host_call` is linked to a function that traps. Any attempt to call the import, including in `craft_abi` or `_initialize`, fails with C0120 |
 | Limits | `describe.elapsed` (1 s) and `describe.memory` (64 MiB of linear memory) ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
 | Traps | Another trap, including an abort, fails with C0123. This export has no reply envelope or panic channel |
 | Result | Check four readable bytes first (C0122), then the unsigned payload length against `wire.descriptor` (1 MiB, C0124), then the complete range and exact decode (C0122). Widen before adding. Copy once and discard the instance |
@@ -1284,8 +1289,17 @@ case adds no trap. A malformed guest buffer still traps. Never enqueue recovery 
 Parameters reach hot calls as bytes, not as a message: format 65. Its layout follows the entry's `params` in
 declared order (`f32`, `i32`, `bool` as `u32`, colour as four `f32`, and so on, each at its alignment). The SDK
 derive produces the matching `#[repr(C)]` struct and a 64-bit layout hash. The manifest records the hash as
-`params_hash`, and the host computes the same hash from `params`. A mismatch is refused at `verify`, so it can
-never be a wrong render (P§4.1).
+`params_hash` when the entry has a packed block. Recompute at verification and reject a
+mismatch. This checks agreement about layout. It cannot prove how a module interprets bytes.
+
+For format 65 hash the ASCII domain `craftparams/1` followed by one zero byte,
+block byte size and field count. For each stored field append its stable ID and
+registry layout name as length-prefixed UTF-8 strings, then byte offset, byte
+size and alignment. Use little-endian u32 for all numbers including byte lengths.
+The layout name identifies the complete physical representation, including any
+array shape. Use the first eight bytes of SHA-256 in digest order as sixteen lowercase
+hex digits. For a single float the layout name is `f32`, offset 0, size and alignment 4.
+Do not use this value for schema compatibility, content identity or authorization.
 
 ### 8.3 Lending
 

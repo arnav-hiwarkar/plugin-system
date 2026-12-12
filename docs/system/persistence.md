@@ -625,7 +625,8 @@ a version number, a parameter layout hash, or possession of a newer package.
 
 The migration harness in `craft-plugin-test` runs the packaged target with a clean fake
 host for each saved fixture. `craft-ext test` and `craft-ext validate` share it.
-Keep fixtures for every declared legacy state version and a broken control.
+Keep [indexed fixtures](tooling.md#6-the-validator) for every declared source digest and profile,
+including each private channel and a broken control.
 Run equal input twice, after an unrelated case, and under a denied host-call probe.
 Compare canonical result bytes, validation outcomes and actual consumer behavior.
 Where the manifest declines a past version, assert a typed refusal and unchanged original.

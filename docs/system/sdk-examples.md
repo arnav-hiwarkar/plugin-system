@@ -1102,6 +1102,9 @@ Nothing in the code names an app.
 
 ### (k) Diffusion filter with a placement-bound designer
 
+Follow the [package walkthrough](research/author-workflow.md) for the complete build inputs,
+manifest, binding and failure checks. This is entry version 2. Version 1 stored diameter.
+
 Open Edit on a Diffusion placement. The host mounts the page with `Bind::Placement(id)`.
 This is a placement editor, so it needs no command or `preview@1`. It uses one pending parameter
 and four named factory presets. Each preset changes just the radius. The main preview follows the
@@ -1109,6 +1112,7 @@ pending value. Each thumbnail overrides that value for its own render only.
 
 ```rust
 #[derive(Params)]
+#[params(version = 2)]
 struct DiffusionParams {
     #[param(default = 8.0, range = 0.0..=64.0, unit = Unit::Px)]
     radius: f32,

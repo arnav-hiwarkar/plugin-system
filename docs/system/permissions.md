@@ -486,7 +486,9 @@ A contract specific to one app starts as `app.<app>.<name>@1` and moves to the s
 it. See [kind extensions](kinds.md#14-core-and-extensions-in-author-code).
 
 The SDK derives the family and action from the entry's `type Access`. The descriptor carries the own-placement
-and app-state markers as operations without permission rows. It records `.derives(Derived::People)` separately.
+and app-state markers as operations without permission rows. Encode `common::OwnData` as
+`common.own_data@1` and `common::OwnFrames` as `common.own_frames@1`. These are scope
+requirements checked on the covered inputs and actions, never generic host-call endpoints. It records `.derives(Derived::People)` separately.
 A kind's declared inputs, replies and triggers also contribute operations even if there is no guest call.
 Generated methods require `E::Access: Has<Op, Index>` for the operation they use. A shared step that calls
 a host service requires the same bound on the calling entry. Host-owned handles retain the scope of the

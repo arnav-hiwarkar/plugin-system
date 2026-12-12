@@ -478,6 +478,7 @@ Values here describe the new revision. API 3 packages do not load.
 | `splat` | `kernel.splat` (65,536 ordered dabs, radius up to 256 px) with centre, colour, hardness and opacity → composited image | D, `kernel.pairs` (2²¹ dab/tile pairs) | CG | E/T |
 | `flow` | two frames, `kernel.flow` (1–8 levels, radius 1–8 px, 1–8 refinements) → forward XY and confidence | G, sum over levels of Nₗ I (2r+1)² | CG | E/T |
 
+The [two-argument SDK call](sdk.md#62-the-graph-and-the-host-kernel-library) selects Box with equal radii.
 Gaussian uses σ = radius/3. Box includes fractional edge weights `clamp(r+1−abs(i),0,1)`.
 Normalize each axis over ±ceil(r) before edge extension. Radius zero is identity.
 Use the existing tap builder with pinned exponential approximation. Any running sum resets on canonical

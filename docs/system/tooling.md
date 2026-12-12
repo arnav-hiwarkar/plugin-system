@@ -10,7 +10,8 @@ This chapter covers the `craft-ext` command, project layout, generated manifest,
 dev loop and in-app developer tools. All command output is illustrative. The starting points are the archived kit
 (`archive/pre-redesign-20261212` of `plugins-craft-extensions`, `crates/cli`, `crates/plugin-host/src/testing*`,
 `crates/plugin-ui/src/testing.rs`) and the 17 reference plugins in `plugins-effectcraft/plugins/` at that ref.
-Section 14 lists what is kept.
+Section 14 lists what is kept. The [Diffusion walkthrough](research/author-workflow.md)
+connects the complete manifest, binding, release and failure checks for two entries.
 
 Toolchain rules, on top of the spine's six: **one tool** (`craft-ext` is all an author installs besides Rust;
 Binaryen and naga are linked in); **the packed file is the truth** (`validate`, `inspect` and in-app tests run on the
@@ -179,7 +180,7 @@ params = [
 | `package.license` (required), `authors`, `homepage`, `source`, `help` | Shown in the Plugins window. `license` is an SPDX expression. |
 | `package.icon`, `categories`, `default-locale` | SVG or PNG under `assets/` within `package.icon` (256 KiB); up to `package.categories` (4) registry tags; default `en`. |
 | `build.profile`, `wasm-opt`, `features`, `panic-messages` | `speed` (default), `size` or `debug` (section 3); Binaryen after rustc, default true except `debug`; Cargo features for every build; panic text in release builds, default true. |
-| `build.native` | Target triples for native variants ([native.md](native.md)). Empty means Wasm only. |
+| `build.native` | Target triples for native variants ([native.md](native.md)). Empty excludes native members. |
 | `native.helper_memory`, `native.helper_threads` | Declared needs of the native helper (D86); see "Declared needs" below. |
 | `store.index_expected` | The expected size of the package's `index` store (D65); see below. |
 | `licence.key`, `licence.features` | The publisher's public key file and the feature names a licence may grant (D68); see below. |
@@ -326,13 +327,14 @@ names (C4031) against the descriptor at build. Validate each returned graph at r
 ### Saved schema inputs
 
 For each accepted prior digest declare one `[[migration]]` per source profile in `Craft.toml`.
-Here is the host-only mapping in [the upgrade example](persistence.md#one-upgrade-plan).
+Here is the host-only mapping in [the upgrade example](persistence.md#one-upgrade-plan)
+for [Diffusion](research/author-workflow.md).
 The local fixture path is a build input. Do not package the path or the old module.
 
 ```toml
 [[migration]]
-entry = "glow"
-source = "tests/states/glow-v1.craftplugin"
+entry = "diffusion"
+source = "tests/states/diffusion-1.0.0.craftplugin"
 profile = "default@1"
 state = "keep"
 data = "keep"
@@ -348,6 +350,18 @@ declared [Wasm phase](engine.md#pure-migration). With absent optional data keep 
 For changed types require a declared conversion. A `convert` row requires a verified
 package Wasm member, its revision and the target phase, even with native-only processing.
 Reject ambiguous source versions for that phase. A converter never adds a processing variant.
+
+Encode each row with `source`, `state`, `data` and `lanes`. Inside `source` use
+`digest`, `version` (package), `kind` (versioned name), `profile`, `entry_version`,
+`params` and the source `state` and `placement_data` schemas if present. Retain
+any referenced choice, reference or blob declarations needed to validate old values.
+Omission means absence, never a wildcard. IDs come from the enclosing package and
+entry. Exclude older migration tables. Sort by digest bytes then profile bytes. Refuse
+duplicates and check the final manifest size. Map `convert` to `migrate_state` or
+`migrate_data` by channel. Require phase support in the checked module declaration.
+Keep the row index local to this target entry. A version mismatch or missing private
+schema cannot be cured by guessing a codec. A direct row can keep identical opaque
+encoding when only the entry's public lanes changed.
 
 Infer unchanged lanes by stable ID, new defaults and retired IDs from both schemas.
 A mapped source is consumed once. Check one-to-one targets, domains, units, clock and
@@ -379,6 +393,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
     {
       "id": "soft-light", "kind": "raster.effect@1.0", "version": 1, "name": "@entry.soft-light.name",
       "category": "light", "variants": ["wasm"], "paths": ["graph"],
+      "params_hash": "b497c58e3afd5701",
       "params": [
         { "id": "strength", "type": "float", "default": 0.5, "range": [0.0, 1.0], "animate": true, "name": "@param.strength.name" },
         { "id": "radius", "type": "float", "unit": "px", "default": 18.0, "range": [0.0, 500.0], "animate": true, "name": "@param.radius.name" }
@@ -421,7 +436,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 
 | Field | Source | Notes |
 |---|---|---|
-| `format`, `api` | pack | Package grammar 1; ABI 4, equal to the module's `craft_abi()`. |
+| `format`, `api` | pack | Package grammar 1 and ABI 4. Compare `craft_abi()` only at authorized instantiation. |
 | `wire_min` | pack, after merging all sources | The oldest registry that defines every kind, extension, operation and layout the package requires ([engine.md](engine.md) section 2.3). |
 | `sdk` | descriptor | Include the SDK version only when known. |
 | `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; resolved package version | See the single version source above. |
@@ -438,7 +453,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].starts_jobs`, `entries[].render_sources` | descriptor | From the [SDK modifiers](sdk.md#31-the-plugin-builder), or equivalent static entry rows for descriptor-free modules. Validate local endpoints and kinds. Require a Job for each start and an enqueue declaration on every named submitter. Inspect each route and include changes in consent comparison. |
 | `entries[].children`, `entries[].feedback` | raster descriptor | Check declared child ids, exact built-in revisions and typed recipe field roles. Reject missing package children, recursive expansion, ambiguous remap fields, unsupported stream clocks, zero intervals and invalid lag depth. Recheck each placement against the effective offer. |
 | `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
-| `entries[].state`, `placement_data`, `preset_state`, `migrations[]` | descriptor and [saved schema inputs](#saved-schema-inputs) | Opaque schema and `max_bytes` use the entry version. Typed value ID, version and schema are independent. Check the selected portable channel and direct conversion rows. |
+| `entries[].state`, `placement_data`, `preset_state`, `migrations[]` | kind codec, `.data::<T>()`, `.preset_state(..)` and [saved schema inputs](#saved-schema-inputs) | Opaque schema and `max_bytes` use the entry version. Typed value ID, version and schema are independent. Check the selected portable channel and direct conversion rows. |
 | `entries[].operations`, `fallback` | descriptor | Required and optional operations, `name@major`, and the kind's preview fallback. Final output follows [persistence §4](persistence.md#4-fallbacks-by-kind). |
 | `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from `Access` and `Ext`; reasons and narrower scopes from `Craft.toml`. `common::OwnData` and `common::OwnFrames` add no permission row; they add the plain consent line of D60. |
 | `records[]` | descriptor | Each session record has a stable ID, schema version, typed schema, binding class, lifetime, writers and readers. Validate entry references, roles, writer membership in the reader set and size bounds. Show the routes in `inspect`. Records carry no grants (D117). |
@@ -580,10 +595,12 @@ label identifies the declared terms and cannot authorize an operation or unlock 
    model as a dependency blocking activation. Withhold just the affected feature on an optional miss. Report the first failing asset,
    source node, port and limit. Exclude input values, prompts, tensors and local paths from receipts.
 
-`--previous` compares permissions, scopes, derived data declarations, removed entries, parameter types,
+`--previous` is a static comparison. It never adds a route. Compare permissions, scopes, derived data declarations, removed entries, parameter types,
 state changes without a migration (C3201) and raised needs. Report withdrawn support explicitly.
-Reject a changed authored schema at an unchanged version or a missing promised conversion. `--fix` applies machine fixes only (locale keys,
-migration stub, reason placeholder). It never widens a permission or raises a need. Exits 0, 1, 3.
+Reject a changed authored schema at an unchanged version or a missing promised conversion.
+Report a deliberate withdrawal separately from a successful conversion. `--fix` can scaffold
+missing locale keys and reason text for review. It cannot invent a route, change a fixture,
+widen a permission or raise a need. After a fix, recheck the changed inputs. Exits 0, 1, 3.
 
 ```text
 $ craft-ext check --offer offers/effectcraft.desktop.json --offer offers/photocraft.desktop.json --offer offers/wordcraft.desktop.json
@@ -598,7 +615,7 @@ grain-match  raster.effect@1.0  requires temporal@1.0  needs memory_max 1 GiB, d
                    help: if the entry can run on one frame, change Req<Temporal> to Opt<Temporal> in its Ext type
 grain-panel  ui.panel@1.0
   effectcraft desktop 2.4  bound  dock
-  photocraft desktop 1.9   C2003 operation motion.keys.set@1 not offered
+  photocraft desktop 1.9   not hosted  C2003 operation motion.keys.set@1 not offered
                    src/lib.rs:65:10  .panel("grain-panel", GrainPanel::default)
                    help: move keyframing into its own entry, or keep this one out of photocraft with .apps(..)
 denoise  asset.model@1.0  craft-nn-1
@@ -608,7 +625,7 @@ denoise  asset.model@1.0  craft-nn-1
 upscale  asset.model@1.0  negative test with a replacement graph
   C4100 operator Loop is not in craft-nn-1  node 117 "refine/loop"
         help: export the loop body as a separate graph and run the loop in the plugin
-2 errors, 2 not hosted, 0 warnings
+excerpt: 1 error, 3 not hosted, 0 warnings
 ```
 
 The [Soften graph](sdk-examples.md#local-model-variant) has 27 f32 coefficients and two simultaneous
@@ -701,14 +718,16 @@ craft-ext pack licence --new-key <dir>
 **A package.** Run `check`, building first if needed. Write `<name>-<version>.craftplugin`
 in `--out` or the project root. Use the project slug generated by `new` or the package ID
 for a project with no slug. Return the exact output path in the local pack report. `--no-build` refuses stale inputs or a descriptor for a
-different module. Write `plugin.json` from the checked descriptor and `Craft.toml` without calling the export.
+different module. It never starts a build. Write `plugin.json` from the checked descriptor and `Craft.toml` without calling the export.
 Write a deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed
 attributes, deflate level 9, no directory records, symlinks or extra fields. A member larger than `package.member`
 (256 MiB) fails (C0440; for a model the help names `pack model`). Model packs under `models/` are never members; the
 manifest records each one's id and content identity. Reopen the file with the installer's parser from
 `craft-plugin-engine` and verify the content index, every member digest and the manifest against the descriptor.
 `--twice` compares two fresh builds in separate directories. Fail on different descriptors (C0430) or content
-identities (C0420). This requires builds and cannot be combined with `--no-build`.
+identities (C0420). Refuse `--no-build` or a code input the tool cannot independently
+rebuild twice. Copying an external `--module` or native library twice proves nothing
+about its producer. For code-free packages regenerate both packages from source.
 Print the content identity and the transport digest (SHA-256 of the file), as in section 1.
 
 Refuse precompiled Wasm artifacts and compiler caches at pack, inspection and install. The Wasm path accepts
@@ -770,7 +789,7 @@ craft-ext validate [<file.craftplugin>] [--level 1..10] [--offer <app>|<file>]..
                    [--seed <u64>] [--only <C7xxx>,...] [--repeat <n>] [--duration <minutes>] [--self-test]
 
 $ craft-ext validate --level 7 --previous tests/states/paper-0.0.9.craftplugin
-fail  C7602 migrate state 1 -> 2 of soft-light: field "tint" missing after migration  src/lib.rs:61
+fail  C7602 soft-light state 1 -> 2: target schema mismatch
       fixture tint-v1   seed 0x5f21c3a9   private conversion, capture unavailable
 level 7  212 checks  211 passed  1 failed  0 skipped                                  1 m 38 s
 ```
@@ -813,7 +832,7 @@ $ craft-ext run soft-light --pattern ramp --size 1920x1080 --set strength=0.8 --
 soft-light  plan 0.04 ms  cpu 7.1 ms  wrote out.exr 1920x1080 rgba32f
 ```
 
-One call on the fake host, outside any app. Explicit local input and output are confined to the
+One invocation on the fake host, outside any app. An invocation can include several calls. Explicit local input and output are confined to the
 chosen invocation. Supplying arbitrary files disables raw diagnostics and fixture replay capture. It replaces `render`: an effect renders to `--out` in its default or a
 declared `--layout`, a command runs on `--doc` and writes the result, a provider prints its answer, a Job runs unit
 by unit and prints each checkpoint's cursor size against `job.cursor` (1 MiB). `--window` is the playground
@@ -1017,10 +1036,11 @@ Saving a document that holds placements of a dev build records the dev digest, a
 
 ## 5. Testing
 
-One suite runs three ways. **Native**: `cargo test` links the plugin crate and the fake host calls entries directly;
-fast, with a native debugger. **Wasm**: `craft-ext test` sets `CRAFT_TEST_RUNTIME=wasm` and `TestHost::new` loads
-the packed module in `craft-plugin-engine`; this proves the shipped bytes, ABI and budgets. **App**: `test --app`
-drives the app's headless runner over the dev link; this proves the real adapter, documents and renderer.
+One Rust suite runs three ways. Local `cargo test` links the author's crate and calls
+entries directly. Under `CRAFT_TEST_RUNTIME=wasm`, load the verified packed module
+in the engine. Report the exercised ABI, budget and behavior checks for that digest.
+With `test --app`, drive the real headless adapter. Name every skipped or unavailable
+route. Restrict debugger use in every mode to [admitted fixtures](#7-debugging).
 
 The fake host is not a mock. It is `craft-plugin-host` (gate, grants, views, jobs, events, the licence verifier, the
 publication stager) and `craft-plugin-compute` (graph, CPU host kernels, a software wgpu device for shaders, the
@@ -1277,19 +1297,39 @@ call becomes a dev-link request:
 trips; [research/prior-art.md](research/prior-art.md) A25, B12, C12). It tests the packed file with a fresh instance
 per case and a recorded seed. Levels are cumulative. Report failures by case, invariant, host code and seed. Only an
 explicitly admitted synthetic session can add a capture (§7). Never capture migration.
+Validate every returned plan, including during later parameter sweeps and replays. A
+passing default case at level 3 cannot establish C7205 for another branch.
 
 | Level | Checks | Time |
 |---|---|---|
 | 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields outside inert `x-` keys refused, `wire_min` and all present ABI revisions known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 for a present Wasm module check features, permitted imports, §12 exports, no start and maximum covering all its Wasm entries. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 compare each native record's entry IDs to exactly those listing its triple. Verify build evidence independently. Missing runtime proof stays open. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
 | 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; unmatched entries listed per app and target. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
-| 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
+| 3 Smoke | C7201 exercise every applicable code entry once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
 | 4 Determinism | C7301 repeat a pure call with identical inputs and authority. C7302 compare fresh and reused pool results. For stateful calls compare equivalent histories from reset. Use the path's declared agreement rule. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
 | 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation or host call in `process`, `reset` matches a fresh instance. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
-| 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
+| 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 compare stable IDs against `--previous`. Require explicit mapping or accounted retirement on supported routes. Reject reuse for another meaning. | 1-3 min |
 | 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 classify every `tests/states/` fixture and `--previous` source against the declared rows. Accepted conversions must restore and work in the consumer. Require exact unchanged bytes for declared negative fixtures. A refused positive case fails. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
 | 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open. One click gives one action. Finish an older build last, change the lock only, disable a sibling and revoke during review. Check selected defaults and old pins separately. C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 visits), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); compare the first and last equal post-warmup windows. Require p99 time and peak memory drift below 10% and no leaked reservations after drain. Use §3 sample minima and report insufficient data. | 10+ min |
+
+**C7602 and C7604.** Keep a local `tests/states/cases.toml`. Each `[[case]]` declares a
+unique `id`, `entry`, verified earlier package `source`, `profile`, framed placement `input`
+with its asset closure, and either `expected` (a checked target fixture and consumer
+witness) or `refusal` (the expected failing check). Resolve paths relative to the case
+file. The expected fixture describes the authored result and pin, excluding fresh local
+write IDs. Check those separately. No case data goes into the release. Reject duplicate,
+ambiguous or unclassified cases. The list is test metadata and grants no input access.
+
+Join by verified identity, never filename. Run the shared [migration harness](persistence.md#one-upgrade-plan).
+Require a working positive for every promised row and each private phase with a present
+input. Add a broken control per row, a wrong digest with matching version and an absent
+optional value where supported. Check the precise refusal, unchanged bytes, pins, assets,
+history and zero calls before authorization. A failed second channel discards the first.
+For a withdrawn source passed with `--previous` require an explicit expected refusal for
+each formerly saved entry. A missing case in a supplied suite fails. Without the suite,
+report missing evidence for these checks on an artifact claiming migration. Do not infer
+eligibility or owner continuity from a matching test file. Never run the previous module.
 
 **C7007.** Resolve [bank version 1](persistence.md#bank-index-version-1) without external reads.
 Check the same source and packed program identities, pin resolution and preset schemas during install.
@@ -1321,7 +1361,8 @@ revoke with a filled queue and stop after the final span before publication. Rej
 keep charges until cleanup and verify an independent unit progresses.
 
 With `--app`, levels 2 to 7 also run in the app's headless runner, checking binding, determinism, tiling,
-layouts and Job resume on the real adapter.
+layouts and Job resume on the real adapter. Label other levels as local harness results.
+C7802 alone cannot certify the real developer channel.
 
 ### Broken plugins the validator must fail
 
@@ -1605,8 +1646,9 @@ Eight numbers move independently, as prior-art C6 recommends:
 | Entry state | integer per entry | `entries[].version` changes with the saved schema. Only explicit [source rows](#saved-schema-inputs) are accepted. Check the independent typed data version too. |
 
 **Proposed APIs.** New extensions, operations and kinds ship first as proposed: SDK feature `proposed` plus one per
-proposal (`proposed-ui-lane-drag`), versioned `@0`, listed in the descriptor. An app binds such an entry only in
-developer mode, else shows "Development only: uses proposed ui.lane.drag@0" (C1301). A proposal becomes `@1` when two
+proposal (`proposed-ui-lane-drag`), versioned at major zero and listed in the descriptor.
+Refuse the whole development package outside developer mode (C1301). Keep proposed
+experiments out of release builds and recheck their absence on the packed file. A proposal becomes `@1` when two
 adapters pass the same kind fixture, and may change or vanish in any SDK minor until then.
 
 **Deprecation.** A deprecated operation, extension or kind version names a replacement and has a fixture; the SDK marks
