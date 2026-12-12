@@ -116,6 +116,17 @@ work on a peer without the package. Keep private voting excluded. For static pat
 direction separately after both native readers preserve closure and both hosts can confirm one
 release. File exchange, a working clipboard and a receiver screenshot cannot qualify that route.
 
+### Photo host dependencies
+
+Use the [pass 11 checks](needs/checks/photo-contract.md#bounded-checks) before offering each route.
+At L1 compare a nonlinear masked stack against one cumulative mix in PhotoCraft. Compare cropped
+and full sensor samples on each host and withhold a point that cannot expose its calibration or
+balance state. Verify encoder and decoder drain independently. Qualify each model and device
+separately from the codec. At L2 detach one shared source, change the other during review and
+check that a rejected commit preserves both. In LightCraft interrupt delivery between verified
+publication and stack adoption. Retry against a reordered version list and require one file and
+one import. Keep an unattached file visible when the catalogue commit fails.
+
 ## Evidence required to advance
 
 For each feature, attach the exact app, library and kit revisions, resolved offer and target, package and

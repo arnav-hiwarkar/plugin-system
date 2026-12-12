@@ -490,53 +490,64 @@ data and simulation (D82, D83), nesting (D84), audio (D85, D86), widgets (D87), 
 ### 8.1 Reference plugins
 
 Compute: G graph, S shader, K kernel, I `inference@1` with a `craft-nn-1` model, N native. API: `catalog` family,
-`app.lightcraft.library@1` (lib), app commands (cmd). Level is where the whole workflow becomes buildable.
+`app.lightcraft.library@1` (lib), app commands (cmd). Level locates the proposed binding. Use the [workflow checks](../needs/checks/lightcraft-workflows.md)
+for required authority per action and unresolved gaps. An entry's grants never extend to its siblings.
+
+An L0 LUT (LC073) grants no command access. Applying it through a recipe command
+requires L2 catalogue read and edit. The stages for LC082, LC090, LC091 and LC095
+operate on bound input. A separate L2 Job reading the source and creating an edit
+requires `document.read`, `media.read` and `document.edit`. Returning a published file
+in the three Nik cases also requires `files` and the derivative checks in §3.
 
 | Ref | Reference | Kinds | Compute | API | Permissions | Level |
 |---|---|---|---|---|---|---|
 | LC073 | Apply LUT | `asset.lut` | host LUT | none | none | L0 |
 | LC046 | Keyboard Tamer | `asset.keymap` | none | none | none | L0 |
-| LC082 | Negative Lab Pro | `raster.effect` at the input or camera-linear point with `interact@1` film-base pick, `asset.preset` | G | none | none | L1 |
+| LC082 | Negative Lab Pro | `raster.effect` at ordinary input with `interact@1` film-base pick, `asset.preset` | G | none | none | L1 |
 | LC090 | Nik Analog Efex | `raster.effect` at display point | G + S | none | none | L1 |
 | LC095 | Nik Silver Efex | `raster.effect` at display point | G | none | none | L1 |
 | LC092 | Nik Dfine | `raster.effect` on a rendered rendition only, `asset.model` if needed. No sensor read | I | none | none | L1 |
 | LC094 | Nik Sharpener | export-point `raster.effect` | G | none | none | L1 |
-| LC028 | LR/Mogrify 2 | export-point `raster.effect` (border, caption) or a `chain@1` exporter | G + host text | `catalog` (metadata) | none | L2 |
+| LC028 | LR/Mogrify 2 | `extent@1` border and `chain@1` caption and encode | G + host text | `catalog` (metadata) | `document.read` for caption fields | L2 |
 | LC031 | Transparency Exporter | export-point `raster.effect` with alpha | G (key) | none | none | L1 |
 | LC008 | Crop for devices | export-point `raster.effect` with `extent@1` | G | none | none | L1 |
 | LC091 | Nik Color Efex | `raster.effect` stack with `interact@1` control points, `ui.page` designer bound to the placement | G + S | none | none | L2 |
 | LC096 | Nik Viveza | `raster.effect` with `interact@1` control points | G | none | none | L1 |
-| LC077 | The Fader | `ui.panel` | none | `catalog` (`RecipeChange::Preset` with amount 0 to 2) | `document.edit` | L2 |
-| LC047 | Relative Adjustments | `command` | none | `catalog` (`RecipeChange::Adjust`), lib `develop_patch` | `document.edit` | L2 |
-| LC062 | X-LR | `command`, `hook.event` after import | none | `catalog` | `document.edit` | L2 |
+| LC077 | The Fader | `command` with a bound `ui.page` | none | `catalog` (`RecipeChange::Preset` with amount 0 to 2) | `document.read`, `document.edit` | L2 |
+| LC047 | Relative Adjustments | `command` | none | `catalog` (`RecipeChange::Adjust`), lib `develop_patch` | `document.read`, `document.edit` | L2 |
+| LC062 | X-LR | `command`, `hook.event` after import | none | `catalog` | `document.read`, `document.edit` for the command, `background` for unattended events | L2 |
 | LC051 | Preset Viewer | `ui.panel` with `PreviewSource::Item` | none | `catalog` | `document.read` | L2 |
-| LC029 | LR/Enfuse | `job` | K (alignment and fusion) | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
-| LC088 | Photomatix HDR batch | `job` | K | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
-| LC093 | Nik HDR Efex | `job`, `ui.page` | K + G | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
-| LC087 | Helicon Focus | `job` | K | `catalog`, lib `add_derivative` | `media.read`, `document.edit` | L2 |
-| LC084 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1`, Job for return | I conditional on sensor packing and a qualified graph | `catalog` | `files` for the picked original, `document.edit` | L2 |
-| LC085 | Topaz Photo | `raster.effect` at the input point, `job`, `asset.model` | I | `catalog` | `media.read`, `document.edit` | L2 |
-| LC081 | Excire Search | `job` (scoped vector column with the model and transform pinned), `ui.panel`, `asset.model` | I | `catalog` | `media.read`, `document.edit` (keywords); derived data declared (D97) | L2 |
-| LC072 | Any Vision | `command`, `asset.model` | I for label proposals only. Descriptions require a separate decoder | `catalog` | `media.read`, `document.edit` | L2 |
-| LC001 | Collection Publisher | `job`, `io.exporter`, `ui.page` | host render and codecs | `catalog` | a saved location (D64) | L2 |
-| LC100 | Hard Drive Publish | `job`, receipts and the written-files ledger | host | `catalog` | a saved location | L2 |
-| LC058 | Zip Exporter | `io.exporter` | K (zip) | none | `files` | L2 |
-| LC003 | Metadata Wrangler | `io.exporter` with `chain@1` metadata policy | host | `catalog` | `files` | L2 |
-| LC089 | Smart Shooter ingest | `hook.event` files arrived in a saved location, `job` | none | `catalog` | a saved location, `background` | L2 |
-| LC032 | Keyword Master | `ui.panel`, `asset.dictionary` | none | `catalog`, lib `create_keyword` | `document.edit` | L2 |
-| LC036 | LR/Transporter | `command`, `ui.panel` review | none | `catalog` | `files`, `document.edit` | L2 |
-| LC038 | Search Replace Transfer | `ui.panel` with diff | none | `catalog` (`tx.items_patch`) | `document.edit` | L2 |
-| LC009 | Geoencoding | `command`, review `ui.panel` | none | `catalog` (location field named) | `files`, `document.edit` with the sensitive scope | L2 |
-| LC037 | Metadata Checker | `doc.checker` | none | `catalog` | `document.read`, `document.propose` | L2 |
-| LC043 | List View | `ui.panel` virtual table | none | `catalog` (projection pages) | `document.read` | L2 |
-| LC086 | Narrative | `job`, `ui.panel` | none | `catalog` | `files`, `document.edit` | L2 |
-| LC078 | Teekesselchen | `job`, collection proposal | none | `catalog` (projection pages, `membership`) | `document.edit` | L2 |
-| LC083 | LRTimelapse | `job`, `ui.panel` | `cx.stats` over pinned versions | `catalog` (`tx.items_patch`) | `media.read`, `files`, `document.edit` | L2 |
+| LC029 | LR/Enfuse | `job` | K (alignment and fusion) | `catalog`, lib `add_derivative` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC088 | Photomatix HDR batch | `job` | K | `catalog`, lib `add_derivative` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC093 | Nik HDR Efex | `job`, `ui.page` | K + G | `catalog`, lib `add_derivative` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC087 | Helicon Focus | `job` | K | `catalog`, lib `add_derivative` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC084 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1`, Job for return | I conditional on sensor packing and a qualified graph | `catalog` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC085 | Topaz Photo | `raster.effect` at the input point, `job`, `asset.model` | I | `catalog` | `document.read`, `media.read`, `files`, `document.edit` | L2 |
+| LC081 | Excire Search | `job` (scoped vector column with the model and transform pinned), `ui.panel`, `asset.model` | I | `catalog` | `document.read`, `media.read`, `document.edit` for keyword edits, declare derived data (D97) | L2 |
+| LC072 | Any Vision | `command`, `asset.model` | I for label proposals only. Descriptions require a separate decoder | `catalog` | `document.read`, `media.read`, `document.edit` | L2 |
+| LC001 | Collection Publisher | `job`, `io.exporter`, `ui.page` | host render and codecs | `catalog` | `document.read`, saved `files` mirror | L2 |
+| LC100 | Hard Drive Publish | `job`, receipts and the written-files ledger | host | `catalog` | `document.read`, saved `files` mirror | L2 |
+| LC058 | Zip Exporter | `io.exporter` with `chain@1` | K (zip) | none | Bound staged files and host destination | L2 |
+| LC003 | Metadata Wrangler | `io.exporter` with `chain@1` metadata policy | host | `catalog` | Bound input. Named reads only for extra fields | L2 |
+| LC089 | Smart Shooter ingest | `hook.event` files arrived in a saved location, `job` | none | `catalog` | `document.read`, `document.edit`, `files` on a started watch, `background` | L2 |
+| LC032 | Keyword Master | `ui.panel`, `asset.dictionary` | none | `catalog`, lib `create_keyword` | `document.read`, `document.edit` | L2 |
+| LC036 | LR/Transporter | `command`, `ui.panel` review | none | `catalog` | `document.read`, `document.edit`, `files` | L2 |
+| LC038 | Search Replace Transfer | `ui.panel` with diff | none | `catalog` (`tx.items_patch`) | `document.read`, `document.edit` | L2 |
+| LC009 | Geoencoding | `command`, review `ui.panel` | none | `catalog` (location field named) | `document.read`, `document.edit`, `files` with sensitive location scope | L2 |
+| LC037 | Metadata Checker | `doc.checker` | none | `catalog` | `document.read` for report, `document.propose` only for suggested edits | L2 |
+| LC043 | List View | `ui.panel` virtual table | none | `catalog` (projection pages) | `document.read`, `media.read` for thumbnails | L2 |
+| LC086 | Narrative | `job`, `ui.panel` | none | `catalog` | `document.read`, `document.edit`, `files` | L2 |
+| LC078 | Teekesselchen | `job`, collection proposal | none | `catalog` (projection pages, `membership`) | `document.read`, `document.edit` | L2 |
+| LC083 | LRTimelapse | `job`, `ui.panel` | `cx.stats` over pinned versions | `catalog` (`tx.items_patch`) | `document.read`, `media.read`, `files`, `document.edit` | L2 |
 | LC014 | PhotoSafe | `hook.check` before delete | none | `catalog` | `document.read` | L2 |
-| LC063 | Big Note | `element.field`, `ui.inspector` | none | `catalog` | `document.edit` | L3 |
+| LC063 | Big Note | `element.field`, `ui.inspector` | none | `catalog` | `document.read`, `document.edit` | L3 |
 | LC097 | Edit In (layered editor) | host "Edit in" with PhotoCraft as the chosen editor; `command` calls `cx.edit_in` | host render | `catalog` | none beyond the host action | L2 |
 
 ### 8.2 The checked rows
+
+Use the final arrow for the [pass 11 review](../needs/checks/photo-contract.md#product-decisions).
+These grades cover the studied task under the stated offer. The [100 inventory checks](../needs/checks/lightcraft-workflows.md)
+include other tasks. A buildable design still requires verification in the app.
 
 The counts below cover the 28 study groups of [needs/light.md](../needs/light.md) §3 as retested in
 [needs/checks/light.md](../needs/checks/light.md) §4. The earlier table that counted 94 of 100 inventory rows
@@ -547,37 +558,38 @@ one.
 |---|---:|---:|---:|
 | After the check | 1 | 18 | 9 |
 | After revision 2 | 12 | 11 | 5 |
+| Through D143 | 5 | 18 | 5 |
 
-| § | Product | Check → revision 2 | Decisions that moved it | Loss that remains |
+| § | Product | Check → revision 2 → D143 | Route on paper | Loss that remains |
 |---|---|---|---|---|
-| 1 | Negative Lab Pro | L → L | D80 `raw@1`, D59 frozen statistics in placement data | Scanner input profiles beyond LUTs have no profile pack; a bypassed stage shows the negative |
-| 2 | LR/Mogrify | L → B | D75 `chain@1`, D76 | |
-| 3 | MarkMyPics | L → B | D75 `chain@1` filter reading per-photo values, D59 | Product facts could not be verified (needs/GAPS.md §7) |
-| 4 | Metadata Wrangler | L → B | D75 `chain@1` metadata policy, D76 receipts | |
-| 5 | SmugMug | X → X | | Network refused in the core (D67) |
-| 6 | Collection Publisher | L → B | D64 saved locations and written-files ledger, D75 item receipts, D76 | |
-| 7 | Geoencoding | L → L | D97 sensitive write | No reverse lookup or maps (network); a packaged gazetteer covers less |
-| 8 | Topaz | X → L | D66, D80, D92 | Fit of the vendor's models to `craft-nn-1` is unproven; the vendor program itself is not run |
-| 9 | PureRAW | X → L | D80 `mosaic16`, D66, D63 | Model fit unproven; optics modules are bundled, not downloaded |
-| 10 | Nik | L → B | D42 `interact@1` offered here, D78 designer | |
-| 11 | Photomatix | L → B | D58 Job units, D79 pinned reads, D77, `app.lightcraft.library@1` `merge` and `add_derivative` | |
-| 12 | Helicon Focus | L → L | D58, D79, D77 | Retouch from sources is a re-render, not instant; large-stack speed unproven |
-| 13 | LR/Enfuse | L → B | D58, D79, `add_derivative` | |
-| 14 | LRTimelapse | L → B | D58 units with one undo group, D79 `cx.stats`, D57 `tx.items_patch` | |
-| 15 | Excire | X → L | D65 `Scope::Library` index, D66, D58, D97 | An index past `store.index` (256 MiB) needs the user's raise; the prompt-search model fit is unproven |
-| 16 | LrGeniusAI and AI Image Tagger | X → X | | The products are bridges to remote or local model services (D67); no packaged equivalent was identified |
-| 17 | Aftershoot | L → L | D58, D66, D65 | No training inside host inference, so learned personal profiles are lost; throughput unproven |
-| 18 | Imagen | X → X | | The product is an online service (D67) |
-| 19 | Teekesselchen and Duplicate Finder | L → B | D57 projection pages and `tx.items_patch` | |
-| 20 | Controlled Vocabulary and Keyword Master | L → L | D73 vocabulary profile | Keyword Master's web lookups need network |
-| 21 | Smart Shooter | L → L | D64 | The tether service and camera control are refused (D69); a watch runs only after the user starts it in the session |
-| 22 | Mastin Labs | B → B | | |
-| 23 | RNI | L → B | D73 packaged resources by digest | |
-| 24 | SmartAlbums | L → L | D62 declared memory, D77 | No online proofing (network) |
-| 25 | TPG LR Backup | X → L | D64, `app.lightcraft.library@1` `backup_library` | No backup at startup: opening runs nothing (D24); the user starts it |
-| 26 | MIDI2LR | X → X | | Devices deferred (D69) |
-| 27 | The Fader | L → B | D99 (X-074) preset payload, `preset.amount` 0 to 2 | |
-| 28 | darktable scripts and Capture One plugins | X → X | | User scripts wait for O4; plugins never launch programs (D92) |
+| 1 | Negative Lab Pro | L → L → L | D80 `raw@1`, D59 frozen statistics in placement data | Scanner input profiles beyond LUTs have no profile pack; a bypassed stage shows the negative |
+| 2 | LR/Mogrify | L → B → B | D143 admitted caption fields, `extent@1` border and bounded final JPEG trials feeding the next publisher | — |
+| 3 | MarkMyPics | L → B → L | D143 per-item captions | No export binding for persistent per-photo mark coordinates. Product facts unverified |
+| 4 | Metadata Wrangler | L → B → L | D143 host checks the admitted final encodings | No guarantee across arbitrary third-party metadata carriers or field injection into another publisher |
+| 5 | SmugMug | X → X → X | Excluded | Network refused in the core (D67) |
+| 6 | Collection Publisher | L → B → B | D143 complete collection scan, reviewed creation, replacement and removal under one saved location | — |
+| 7 | Geoencoding | L → L → L | D97 sensitive write | No reverse lookup or maps (network); a packaged gazetteer covers less |
+| 8 | Topaz | X → L → L | D66, D80, D92 | Fit of the vendor's models to `craft-nn-1` is unproven; the vendor program itself is not run |
+| 9 | PureRAW | X → L → L | D80 `mosaic16`, D66, D63 | Model fit unproven; optics modules are bundled, not downloaded |
+| 10 | Nik | L → B → L | Loupe handles and D78 stage designer | No reversible TIFF recipe import for the modules supporting that workflow |
+| 11 | Photomatix | L → B → L | D143 verified return of a rendered bracket | No typed alignment and ghost options on `merge` or complete multi-set HDR preset handoff |
+| 12 | Helicon Focus | L → L → L | D58, D79, D77 | Retouch from sources is a re-render, not instant; large-stack speed unproven |
+| 13 | LR/Enfuse | L → B → L | D143 re-import and stacking for an admitted fusion job | An uninterrupted large fusion cannot retain an unfinished raster writer across units. No external alignment executable |
+| 14 | LRTimelapse | L → B → L | D58 Job units and pinned reductions | No complete gradient patch and sidecar exchange. Statistics cannot read a still-private correction |
+| 15 | Excire | X → L → L | D65 `Scope::Library` index, D66, D58, D97 | An index past `store.index` (256 MiB) needs the user's raise; the prompt-search model fit is unproven |
+| 16 | LrGeniusAI and AI Image Tagger | X → X → X | Excluded | The products are bridges to remote or local model services (D67); no packaged equivalent was identified |
+| 17 | Aftershoot | L → L → L | D58, D66, D65 | No training inside host inference, so learned personal profiles are lost; throughput unproven |
+| 18 | Imagen | X → X → X | Excluded | The product is an online service (D67) |
+| 19 | Teekesselchen and Duplicate Finder | L → B → B | D143 project saved links, resolve groups, apply keywords in checked chunks and create a smart album by keyword | — |
+| 20 | Controlled Vocabulary and Keyword Master | L → L → L | D73 vocabulary profile | Keyword Master's web lookups need network |
+| 21 | Smart Shooter | L → L → L | D64 | The tether service and camera control are refused (D69); a watch runs only after the user starts it in the session |
+| 22 | Mastin Labs | B → B → B | Merge a pack's named partial changes without touching unrelated stages. Preserve copied values on removal | — |
+| 23 | RNI | L → B → L | D73 lookup by digest | No demonstrated adjustable native profile semantics. Product internals remain unverified |
+| 24 | SmartAlbums | L → L → L | D62 declared memory, D77 | No online proofing (network) |
+| 25 | TPG LR Backup | X → L → L | D143 user-started desktop snapshot action | No host configuration archive or automatic startup backup |
+| 26 | MIDI2LR | X → X → X | Excluded | Devices deferred (D69) |
+| 27 | The Fader | L → B → B | D119 restage `RecipeChange::Preset` against the captured base at each amount, including 1.5. Cancel or commit once | — |
+| 28 | darktable scripts and Capture One plugins | X → X → X | Excluded | User scripts wait for O4; plugins never launch programs (D92) |
 
 Every verdict is on paper. No model has been run against `craft-nn-1`, and no index size has been measured.
 
@@ -618,15 +630,18 @@ machinery, Job units and the conformance suite, and the `lumen-glow` package as 
 | 1 | C1, L1, L3: one craft-libs rev, adapter crate, atomic `Op::Batch` | Offer snapshots per target; an injected failure in op 3 of 5 leaves the catalogue unchanged |
 | 2 | L4, L6, L8 with `lumen-glow` at the scene point | Same bytes as in EffectCraft; 400 px and full-size agree after scaling; a package change regenerates thumbnails |
 | 3 | L14, L9: format 18, XMP namespace, export point, rendition or block | Journal, compaction and XMP round trip; an older LightCraft refuses format 18; a missing stage exports only with a matching rendition |
-| 4 | L10, L12: `catalog` family, panels, search and replace in captions (LC038) | One `tx.items_patch` over 10,000 photos is one undo step and durable before acknowledgement |
+| 4 | L10, L12: `catalog` family, panels, search and replace in captions (LC038) | For 10,000 small caption changes within the byte cap, resolve saved links under one revision. Commit one `tx.items_patch` durably before acknowledgment. Refuse an oversized atomic list |
 | 5 | L13, L2 store: a duplicate finder Job (LC078) | A 100,000-photo projection scan pauses, resumes at its cursor with fresh handles and keeps its index in `Scope::Library` |
 | 6 | L9 chains and L15: Collection Publisher (LC001) with a `chain@1` watermark | Per-photo receipts; a republish replaces only files in the ledger; cancel leaves a known state |
-| 7 | L4 `raw@1` and L5: negative inversion (LC082) at the camera-linear point | CPU and GPU agree; the film-base pick is an `interact@1` handle; XMP round trip into an older LightCraft |
+| 7 | L4 and L5 negative inversion (LC082) at the ordinary input | Match the film-base pick across proxy and full renders. Check the recipe after XMP round trip. A rendered scan needs no sensor offer |
+| 8 | L4 `raw@1` sensor and unbalanced camera paths | Compare odd crops across tile boundaries. Reject a proxy, absent calibration or a second white balance. Qualify fused and full paths separately |
+| 9 | L15 verified derivative (LC029) | Interrupt after publication. Reorder two versions, retry the same receipt and require one correct stack. Replace a source and require a visible unattached file |
 
 ## 10. Risks and open questions
 
 1. **Atomic batches.** Today a batch can stay partly applied. Measure the cost of validate-then-apply on a 100,000
-   photo catalogue with a 10,000-op batch; if over 1 s, split it into Job units, each one batch in one undo group.
+   photo catalogue with a 10,000-row list. If the command budget is exceeded, use one admitted
+   Job unit for an atomic request or refuse. Separate units require an explicit partial delivery policy.
 2. **GPU stage parity.** The GPU pipeline mirrors a process-versioned CPU pipeline. Measure the fraction of first-wave
    stage entries whose GPU and CPU outputs agree; disable GPU per entry where they do not.
 3. **Preview churn.** A package update regenerates every thumbnail that uses it. Measure regeneration time for 10,000

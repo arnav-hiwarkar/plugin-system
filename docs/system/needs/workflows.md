@@ -28,6 +28,11 @@ revisits the [100 VectorCraft checks](checks/vector-workflows.md) from pass 06 a
 distinct IDs. VectorCraft task labels paraphrase the inventory. FigCraft and DesignCraft retain
 its task text. None of the three counts supplies an implementation result.
 
+Pass 11 checks [100 PhotoCraft](checks/photocraft-workflows.md) and
+[100 LightCraft tasks](checks/lightcraft-workflows.md) by ID, name and workflow. The
+[photo review](checks/photo-contract.md) separately reconciles 361 Photoshop operations
+and 56 product rows. Its manual sample covers only selected claims.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct

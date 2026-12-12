@@ -1452,6 +1452,15 @@ by their actual ids or epoch. Require exact layout, region extent and native gri
 alpha and selection use `Layout::Coverage32f` on the destination grid. Reject grey, RGBA,
 out-of-range or nonfinite coverage. Cropped writes leave all other samples untouched.
 
+For a selection-limited look, seal the captured selection plane and make an alpha channel.
+`PlacementInit::bind_mask(name, channel)` accepts its earlier `Made<ChannelId>` or an existing
+alpha id in the same image. Resolve the declared `Coverage::Mask` port on the exact effect
+entry. Validate the grid and the entry's separate `media.read` grant before binding. Reject
+a spot channel, duplicate port or dependency cycle. On `insert_smart_filter`, persist the
+resolved channel reference and key by its identity and revision. Recheck access on demand.
+A broken reference stays unresolved. Never substitute the current selection or multiply
+the effect's own mask into the stack a second time.
+
 `AdjustmentSpec` has place, name and one typed payload. Curves carry a composite or component
 channel and normalized (input, output) pairs with strictly increasing inputs including zero and
 one. Use piecewise linear interpolation. Levels carry channel, ordered input and output endpoints
@@ -1460,8 +1469,11 @@ and lightness in [−1,1]. Gradient maps use ordered normalized stops and tagged
 takes an admitted LUT digest and strength in [0,1]. Refuse a missing channel, resource, unrepresentable
 native curve or mismatched space. Round-trip the typed values. No extra adjustment writes by wildcard.
 
-`contents(layer)` returns storage kind, generation, intrinsic grid, placement transform and
-availability. `uses(content)` pages occurrences with full reference scope. `ContentTarget` binds
+`contents(layer)` returns a `SmartContentId`, generation, intrinsic grid, placement transform
+and storage. For `Linked` return the captured opaque source stamp and a state of `Current`,
+`Stale`, `Missing` or `Unknown`. A cached rendition cannot establish freshness. Return
+`Unknown` when the host cannot verify the source. `Embedded` has no external link.
+`uses(content)` pages occurrences with full reference scope. `ContentTarget` binds
 the layer, content, generation and either `DetachHere` or `AllUses` with the complete captured
 use set. Check every affected parent, lock and dependency before adoption. Replacement consumes
 a source already fitted to the intrinsic grid. Reject a linked or layered source for this flat

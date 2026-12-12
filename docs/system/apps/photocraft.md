@@ -144,7 +144,7 @@ keys frame visibility on its timeline, not entry parameters, so no slot can offe
 the `vector` family reads in section 3; no Processor slot needs them. `draw@1`, `view3d@1`, `pick3d@1`, `rays@1`:
 no 3D view. `prompts@1`: PhotoCraft commands ask for a pick through the core questions and tools.
 
-**Added beyond kinds.md.** `raw@1` names PhotoCraft's Camera Raw sensor point; kinds.md already lists PC as a host.
+**RAW and models.** Offer the sensor and balanced camera points independently.
 Model-backed edits bind [each required asset and helper](../compute.md#inference-service) on the
 consumer. For PC097–099 refuse the requested local server. An independent offline fill would need
 a selection and layer snapshot, pinned text, denoising and image graphs, a seed, a cancellable Job
@@ -237,7 +237,10 @@ through `selection_strength` (`crates/doc/src/lib.rs:992`) once. Use a captured 
 plane for `write_mask` on the stack or on a just-made adjustment. Keep the host selection
 blend on the destructive filter only. A live placement limited to today's selection
 must first copy it to a native mask if the limit should survive later selection changes.
-A live selection input alone follows the current epoch. A panel preview uses mount-local
+A live selection input alone follows the current epoch. For PC003, copy its strength to
+`new_channel`, use [`bind_mask`](../document-api.md#image-targets-and-planes) on the intended
+effect and call `insert_smart_filter` in the same edit. Only that effect consumes the
+imported limit. A panel preview uses mount-local
 staging under D119. It grants neither draft pixels nor access to other entries' outputs.
 To produce both a retouched layer and its mask, the command computes both sealed sources
 from authorized input in its own context and attaches them in one edit.
@@ -332,7 +335,7 @@ cache and never `FillCache`.
   Multichannel document, the host refuses with the reason and offers the conversion the entry accepts; it never
   round-trips silently (X-029). Bitmap, Indexed and Duotone are presented as Gray or RGB, as the legacy loader did.
 - **Depth.** U8 and U16 use their full range with nearest-even rounding on return. F32 preserves signed extended colour. A nonfinite result fails the call. Discard the private result and block final output unless §6 admits an exact rendition.
-- **Coverage (D80, X-085).** For destructive edits apply selection and Lock Transparency once. For smart filters mix the original and the complete result once by stack coverage before the independent layer mask. An entry that needs the selection as data (inpaint, retouch, Nik's selection-limited looks)
+- **Coverage (D80, X-085).** For destructive edits apply selection and Lock Transparency once. For smart filters mix the original and the complete result once by stack coverage before the independent layer mask. An entry that needs the selection as data (inpaint, retouch)
   declares a `Coverage::Selection` input; the selection epoch joins the cache key and a new epoch re-plans. A
   `Coverage::Mask` input binds a layer mask or alpha channel by reference. `input::Source::PreEffect` gives a smart filter
   the smart object's pixels before its stack.
@@ -498,12 +501,12 @@ Sizes: S under 200 lines, M under 800, L under 2,500, XL more. Lines are handwri
 | P1 | Adapter crate `photocraft-plugin-adapter` at layer L5, registered in `xtask/src/layers.rs`; implements the host traits of [adapter.md](../adapter.md) and writes `offers/photocraft.desktop.json` and `offers/photocraft.web.json` | `crates/plugin-adapter` (new) | M | Everything | Kit conformance suite passes; offer snapshot test per target |
 | P2 | Plugins window and install from file; asset kinds routed to existing importers (brushes, patterns, LUTs, swatches, gradients, actions, document presets, workspaces, keymaps, themes, fonts); `.craftlicence` import and entitlement display (D68) | `crates/ui-egui/src/menus`, `crates/engine-core/src/brush_defs.rs`, `preset_store.rs`, `cmd/preset_import_cmds.rs`, `cmd/pattern_cmds.rs` | M | L0 | Code-free package with one asset of each kind appears in each picker and leaves on uninstall; documents keep embedded copies |
 | P3 | Destructive filter dispatch `plugin.effect.<entry>` through the kit; Filter menu rows from the catalogue | `cmd/plugin_cmds.rs` (rewritten), `filters.rs:207-229`, `menus/plugin_ui.rs` | M | `raster.effect` in the Filter menu | Ported invert matches legacy output on 24 MP RGBA, CMYK, Lab, 16-bit, locked transparency, alpha channel and Quick Mask |
-| P4 | Tile and colour boundary: tiles to kit buffers with reach, `Layout` negotiation and refusal (D93), depth clamp, non-finite substitution, selection blend once, `Coverage` and `Source::PreEffect` inputs (D80) | adapter `pixels.rs`; replaces `crates/plugins/src/apply.rs` | M | All L1 slots | Identity entry lossless for every mode and depth; 64 px reach blur across tile seams equals the whole-image result; an RGB-only entry in a CMYK document is refused with the reason; a new selection epoch re-plans |
+| P4 | Tile and colour boundary: tiles to kit buffers with reach, `Layout` negotiation and refusal (D93), integer depth clamp, refusal of nonfinite output, selection blend once, `Coverage` and `Source::PreEffect` inputs (D80) | adapter `pixels.rs`; replaces `crates/plugins/src/apply.rs` | M | All L1 slots | Identity entry lossless for every mode and depth; 64 px reach blur across tile seams equals the whole-image result; an RGB-only entry in a CMYK document is refused with the reason; a new selection epoch re-plans |
 | P5 | Smart filter placement, typed stage results, kit cache identity in `filter_key`, authorization before lookup | `crates/doc/src/lib.rs:693`, `cmd/smart_cmds/{rendering,stack_cache,filters}.rs` | L | Live filters | Digest change misses the cache; removed package keeps the row as missing and export uses the matching rendition with a warning or blocks; restoring the package gives identical pixels |
 | P6 | Plugin adjustment layer in CPU compose and GPU planner, with cache identity in prefix and suffix caches | `crates/doc/src/adjust.rs`, `crates/compose/src/adjust.rs`, `prefix.rs`, `crates/gpu/src/plan/{lower,planner}.rs`, `prefix.rs`, `suffix.rs` | XL | Live adjustment layers | Shader entry: GPU and CPU composites agree within `compute.agreement`; kernel entry: planner returns `Unsupported`, CPU result equal; hiding the layer reruns only the suffix |
 | P7 | `color.transform` and `asset.lut` in Color Lookup and as smart filter | `crates/doc/src/adjust.rs:233`, `cmd/adjust_cmds.rs` | S | Looks | A `.cube` asset and the equivalent transform give equal pixels |
 | P8 | Generated fill layer and Filter › Render generators | `crates/doc/src/lib.rs:344`, `crates/compose/src/fill_layout.rs`, `gradient_fill.rs` | M | `raster.generator` | Canvas resize re-renders; missing generator shows the saved rendition with a badge |
-| P9 | Brush stroke and dab stages in the compute context (D17), stroke targets, rest ticks, placement in `BrushSettings`, recorded samples and seed | `crates/paint/src/{lib.rs,brush.rs,dynamics.rs}`, `crates/engine-paint` | L | `paint.brush` | Stabilised stroke replays identically from an action; a resting pen keeps emitting at the tick rate; missing engine falls back to the built-in tip with a warning; dab rate measured against built-in |
+| P9 | Brush stroke and dab stages in the compute context (D17), stroke targets, elapsed time, placement in `BrushSettings`, recorded samples and seed | `crates/paint/src/{lib.rs,brush.rs,dynamics.rs}`, `crates/engine-paint` | L | `paint.brush` | Replay accepted samples identically. Vary wakeups without changing timed dabs at rest. Block replay on a missing engine. Measure dab rate against built-in |
 | P10 | Dynamic command descriptors merged into the registry, `exposure` field on every `CommandSpec`, action recording and Last Filter for plugin commands | `crates/engine-core/src/registry.rs:16-80`, `actions_record.rs:218`, `cmd/actions_cmds.rs:77,132`, `filters.rs:683-701` | L | `command` | A plugin command records and replays over a 20-file batch; Last Filter repeats a plugin effect on another target; a refused command fails the same way from UI, MCP and action |
 | P11 | Common model, `image` family and read-only `vector` reads over `Document`; transactions on `Session::edit_with`; revision, epoch and target checks at commit | adapter `doc/` | L | Panels, commands, tools | Failure in the second op leaves document, selection, history and journal unchanged; stale revision or selection epoch refused |
 | P12 | Panel catalogue, Properties sections, filter dialog driven by the kit parameter model, bound pages, overlays, handles, status, tools rail | `panels/registry.rs`, `panel_docking.rs`, `properties.rs`, `dialogs/filter_dialog.rs`, `smart_filter_dialog.rs`, `canvas/tile_overlay.rs`, `state/tool.rs`, `panels/toolbar.rs`, `panels/status_bar.rs` | L | All View and Tool kinds | Placeholder survives relaunch; Escape in a dialog leaves no history; tool lease cancels on document switch |
@@ -541,7 +544,7 @@ temporal data and simulation (D82, D83), audio (D85, D86), shared widgets (D87),
 | Bound pages and host preview (D78, D102) | L2 | placement editor seam: `panels/smart_ui.rs` double-click and `smart_filter_dialog.rs` open the entry's page with `Bind::Placement(id)`; `dialogs/filter_dialog.rs` hosts `Bind::Draft`; preview layer in `canvas/tile_overlay.rs` | Pair page and canvas state; render `Preview` sources through compose |
 | Evaluated pixels and statistics (D79) | L2 | `crates/compose/src/render.rs` `render_tiled`; `panels/histogram_panel.rs` worker for statistics | Resolve layer, group and region with isolation, scale and trim |
 | Raster inputs (D80) | L1 and L2 | `Document.selection`, `Layer.mask`, `Document.channels`; `crates/raw/src/develop.rs:284` | `Coverage::{Selection, Mask}`, `Source::PreEffect`, `IdMatte`, `raw@1` `mosaic16`; selection epoch from the selection journal |
-| Tools (D81) | L1 brush, L2 tools | `crates/paint`, `crates/engine-paint`, `state/tool.rs`; colour state in `panels/color.rs` and `color_hud.rs` | Hover, hit parts, stroke targets, rest ticks, `AppState::{Foreground, Background, Brush}` topics |
+| Tools (D81) | L1 brush, L2 tools | `crates/paint`, `crates/engine-paint`, `state/tool.rs`; colour state in `panels/color.rs` and `color_hud.rs` | Hover, hit parts, stroke targets, timed dabs, `AppState::{Foreground, Background, Brush}` topics |
 | Host services (D91) | L2 | `crates/text` font set | `cx.fonts()` handles and outlines; `asset.font` session registration. No recognition model is offered |
 | External edit (D92) | L2 | `cmd/smart_cmds/contents.rs` `edit_contents` and `export_contents` | "Edit in" on a layer or smart contents is the host action; an entry calls `cx.edit_in(file_type, EditMode)`. The host creates a new version as a separate embedded layer after explicit acceptance |
 | Layouts and ink (D93) | L1 | `ColorMode` (`crates/color/src/lib.rs:28`), `AlphaChannel` spot data | Describe each mode's layout truthfully; offer conversion on refusal |
@@ -552,56 +555,64 @@ temporal data and simulation (D82, D83), audio (D85, D86), shared widgets (D87),
 ### 8.1 Reference plugins
 
 Compute paths: G graph, S shader, K kernel, I `inference@1` with a `craft-nn-1` model, N native helper. API levels:
-none, common, `image` family, `vector` reads, app commands (cmd). Level is the lowest adapter level at which the
-whole workflow is buildable.
+none, common, `image` family, `vector` reads, app commands (cmd). Level locates the proposed binding. Use the [workflow checks](../needs/checks/photocraft-workflows.md)
+for required authority per action and unresolved gaps. An entry's grants never extend to its siblings.
+
+The L1 entries for PC028 and PC029 describe the live stage only. A changed grid in PC028
+needs a separate L2 Job with image and media reads and image edit. PC029 can instead use
+an L2 command with a supplied destination and image edit to add generated pixels.
 
 | Ref | Reference | Kinds | Compute | API | Permissions | Level |
 |---|---|---|---|---|---|---|
-| PC003 | Nik Collection | `raster.effect` ×7 with `interact@1` control points and `Coverage::Selection`, `ui.page` designer bound to the placement, `asset.preset` | G + S | none | none | L2 |
+| PC003 | Nik Collection | `raster.effect` ×7 with `interact@1` control points and `Coverage::Mask`, `ui.page` designer bound to the placement, `asset.preset`, `command` for mask import | G + S | image (`plane`, `new_channel`, `insert_smart_filter`) | `document.read`, `media.read`, `document.edit` | L2 |
 | PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `job` (new grid by private image adoption), `asset.model` or `.craftmodel` | I | image | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
-| PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (`resize`, `RasterSource`) | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
-| PC007 | Luminar Neo | `raster.effect`, `ui.page` designer, `command` (sky layer and mask), `asset.model`, `asset.pattern` (skies) | I + G | image | `document.edit` | L2 |
-| PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`new_layer`, `write_mask`) | `document.edit` | L2 |
+| PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (private blank, `new_layer`) | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
+| PC007 | Luminar Neo | `raster.effect`, `ui.page` designer, `job` (sky layer and mask), `asset.model`, `asset.pattern` (skies) | I + G | image | `document.read`, `media.read`, `document.edit` | L2 |
+| PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`new_layer`, `write_mask`) | `document.read`, `media.read`, `document.edit` | L2 |
 | PC012 | Exposure | `raster.effect` ×n, `ui.page` designer, `asset.preset` | G + S (grain, bokeh) | none | none | L2 |
 | PC004 | FilmPack | `raster.effect`, `asset.lut` | G + LUT node | none | none | L1 |
 | PC031 | Filter Forge | `raster.effect` with graph state, `ui.page` node editor in the `workspace` slot, `asset.preset` | G (graph built from the user's nodes) + S | none | none | L2 |
-| PC008 | ON1 Effects | `raster.effect` with an internal stack, `ui.page` designer, mask painting `tool.pointer` targeting a native mask | G + S, I for subject masks | none | none | L2 |
+| PC008 | ON1 Effects | `raster.effect` with an internal stack, `ui.page` designer, mask painting `tool.pointer` targeting a native mask | G + S, I for subject masks | none | `document.read`, `media.read`, `document.edit` | L2 |
 | PC010 | ON1 NoNoise | `raster.effect`, `asset.model`, split view through `Preview` in a `ui.param` | I | none | none | L2 |
-| PC020 | Boris Optics | `raster.generator` (flares) with `interact@1`, `raster.effect`, flare designer `ui.page`, `command` (new Screen layer) | S | image | `document.edit` | L2 |
-| PC021 | Retouch4me Heal | `command` producing a layer, `asset.model` | I | image (`new_layer`, `RasterSource`) | `document.read`, `media.read`, `document.edit` | L2 |
-| PC023 | Frequency separation | `command` (two layers and a group in one transaction) | G (blur, subtract) | image | `document.edit` | L2 |
-| PC059 | Beauty retouch panel | `ui.panel`, `command`s | G | image, cmd `layer.duplicate`, `layer.groupLayers`, `brush.presets.setCurrent` | `document.edit` | L2 |
-| PC052 | Lumenzia | `ui.panel` with a staged preview, `command`s | G (luminance, range, blur) | image (channel reads, `replace_selection`, `write_mask`) | `document.read`, `document.edit` | L2 |
-| PC053 | TK9 | `ui.panel` with a staged preview, `command`s, `asset.macro` | G | image, cmd `channel.new`, `image.calculations` | `document.edit` | L2 |
-| PC055 | Raya Pro | `ui.panel`, `job` (blend brackets) | G | image | `document.edit` | L2 |
-| PC056 | Infinite Color | `ui.panel`, `command` | none | image (`new_adjustment`), cmd `layer.newAdjustmentLayer.*`, seeded | `document.edit` | L2 |
+| PC020 | Boris Optics | `raster.generator` (flares) with `interact@1`, `raster.effect`, flare designer `ui.page`, `command` (new Screen layer) | S | image | `document.read`, `media.read`, `document.edit` | L2 |
+| PC021 | Retouch4me Heal | `job` producing a layer, `asset.model` | I | image (`new_layer`, `RasterSource`) | `document.read`, `media.read`, `document.edit` | L2 |
+| PC023 | Frequency separation | `command` (two layers and a group in one transaction) | G (blur, subtract) | image | `document.read`, `media.read`, `document.edit` | L2 |
+| PC059 | Beauty retouch panel | `ui.panel`, `command`s | G | image (`group`, `new_layer`, `write_mask`), host brush choice | `document.read`, `media.read`, `document.edit` | L2 |
+| PC052 | Lumenzia | `ui.panel` with a staged preview, `command`s | G (luminance, range, blur) | image (channel reads, `replace_selection`, `write_mask`) | `document.read`, `media.read`, `document.edit` | L2 |
+| PC053 | TK9 | `ui.panel` with a staged preview, `command`s, `asset.macro` | G | image (`plane`, `new_channel`, `write_mask`) | `document.read`, `media.read`, `document.edit` | L2 |
+| PC055 | Raya Pro | `ui.panel`, `job` (blend brackets) | G | image | `document.read`, `media.read`, `document.edit` | L2 |
+| PC056 | Infinite Color | `ui.panel`, `command` | none | image (`new_adjustment` subset), seeded | `document.read`, `document.edit` | L2 |
 | PC035 | AKVIS Retoucher | `raster.effect` with a `Coverage::Selection` input | K (patch synthesis) | none | none | L1 |
 | PC099 | OpenFill | `ui.panel`, `job`, `asset.model` for a possible offline subset | I, unqualified GPU Job | image | `document.read`, `media.read`, `document.edit` for selected input and new layer | Blocked as requested (D67). See [workflow checks](../needs/checks/model-contract.md#workflow-checks) |
 | PC068 | Lazy Nezumi Pro | `paint.brush` stroke stage, `tool.pointer` for guide handles, `ui.overlay` guide display | K | none | none | L2 |
 | PC070 | Kyle T. Webster brushes | `asset.brush` | none | none | none | L0 |
-| PC074 | ParticleShop | `paint.brush` dab stage with rest ticks, `asset.brush`, `ui.page` brush workspace | K + S tip | none | none | L2 |
+| PC074 | ParticleShop | `paint.brush` timed dab stage, `asset.brush`, `ui.page` (paint-only workspace output missing) | K + S tip | none | `document.read`, `media.read`, `document.edit` | L2 |
 | PC086 | Actions panel | host; plugin commands are recordable | none | cmd | per command | L2 |
-| PC087 | Batch and droplets | host; plugin effects run headless | as entry | cmd | `files` (source and output) or a saved location | L2 |
-| PC085 | Dr. Brown's scripts | `command`s, `ui.panel` | none | cmd, image | `document.edit`, `files` | L2 |
-| PC062 | Web Sharp Pro | `job`, `ui.panel`, `raster.effect` (sharpen) | G + host codecs | image (`cx.pixels`) | `media.read`, `files` | L2 |
+| PC087 | Batch and droplets | host with headless plugin effects | as entry | cmd | `files` for input and output, `document.read`, `media.read` and `document.edit` for private work | L2 |
+| PC085 | Dr. Brown's scripts | `command`s, `ui.panel` | none | cmd, image | `document.read`, `media.read`, `document.edit`, `files` | L2 |
+| PC062 | Web Sharp Pro | `job`, `ui.panel`, `raster.effect` (sharpen) | G + host codecs | image (`cx.pixels`) | `document.read`, `media.read`, `document.edit`, `files` for private copy and export | L2 |
 | PC083 | Layer Exporter Pro | `job`, `ui.panel` | `cx.pixels` per layer with `isolate` and `trim` | image | `document.read`, `media.read`, `files` | L2 |
-| PC084 | Cutterman | `job`, `ui.panel` | `cx.pixels` at scales | image | `media.read`, `files` | L2 |
-| PC077 | Exr-IO | `io.importer`, `io.exporter` | K (channel packing) + host EXR codec service | image (layers and channels from `RasterSource`) | `files` (picker) | L2 |
-| PC081 | NVIDIA Texture Tools Exporter | `io.exporter` | K (BCn), G (mips) | image (`cx.pixels`) | `media.read`, `files` | L2 |
-| PC006 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1` | I only after sensor packing and graph qualification | none | `files` | L2 |
-| PC005 | DxO ViewPoint | `raster.effect` (host `transform` kernel), `interact@1` handles, `ui.page` crop-and-correct designer | G (warp) | none | none | L2 |
-| PC028 | Flexify | `raster.effect` (whole footprint) | S | none | none | L1 |
+| PC084 | Cutterman | `job`, `ui.panel` | `cx.pixels` at scales | image | `document.read`, `media.read`, `files` | L2 |
+| PC077 | Exr-IO | `io.importer`, `io.exporter` | K (channel packing) + host EXR codec service | image (layers and channels from `RasterSource`) | Import stream, `document.read` and `media.read` for layer export | L2 |
+| PC081 | NVIDIA Texture Tools Exporter | `io.exporter` | K (BCn), G (mips) | bound export input | Host destination only | L2 |
+| PC006 | DxO PureRAW | `io.codec` for decode only, `raster.effect` with `raw@1` | I only after sensor packing and graph qualification | none | Codec stream only | L2 |
+| PC005 | DxO ViewPoint | `raster.effect` (host `transform` kernel), `interact@1` handles, `ui.page`, `command` for private crop | G (warp) | image | `document.read`, `media.read`, `document.edit` for crop | L2 |
+| PC028 | Flexify | `raster.effect` (whole footprint) | S | none | none for same grid | L1 |
 | PC050 | Lenscare-style depth blur | `raster.effect` with a `layers@1` parameter for the depth map | G | none | `media.read` | L1 |
-| PC029 | LunarCell (plate generator) | `raster.generator`, `asset.preset` | S | none | none | L1 |
+| PC029 | LunarCell (plate generator) | `raster.generator`, `asset.preset` | S | none | none for fill | L1 |
 | PC063 | MagicPicker | `ui.panel` on `AppState::Foreground` | none | cmd (foreground colour state) | none for colour state | L2 |
-| PC089 | Variables and data sets | host feature; `command` for templating | none | image, cmd | `files` (CSV) | L2 |
-| PC091 | Vanishing Point (mockup planes) | `element.object` (plane data), `tool.pointer` | K (plane-mapped dabs) | image | `document.edit` | L3 |
-| PC100 | RadLink live texture | `hook.event` after save, under a saved location (D64) | host flatten | image | `files` (one chosen file), `background` | L2 |
+| PC089 | Variables and data sets | host feature; `command` for templating | none | image, cmd | `document.read`, `media.read`, `document.edit`, `files` | L2 |
+| PC091 | Vanishing Point (mockup planes) | `element.object` (plane data), `tool.pointer` | K (plane-mapped dabs) | image | `document.read`, `media.read`, `document.edit` for sampled clone, pending source support | L3 |
+| PC100 | RadLink live texture | `hook.event` invalidation, user-started mirror Job | host flatten | image | `document.read`, `media.read`, saved `files` mirror, `background` | L2 |
 
 Mock-up batchers use `replace_contents` on the template's smart objects with a `RasterSource` decoded from each
 picked file, then export each result as one publication. PC091's planes are the host's perspective feature.
 
 ### 8.2 The checked rows
+
+Use the final arrow for the [pass 11 review](../needs/checks/photo-contract.md#product-decisions).
+These grades cover the studied task under the stated offer. The [100 inventory checks](../needs/checks/photocraft-workflows.md)
+include other tasks. A buildable design still requires verification in the app.
 
 The counts below cover the 28 products torn down in [needs/photo.md](../needs/photo.md) §3 and retested in
 [needs/checks/photo.md](../needs/checks/photo.md) §4. The earlier "90 of 100 buildable" table counted the inventory
@@ -613,37 +624,38 @@ and are not recounted here.
 |---|---:|---:|---:|
 | After the check | 1 | 21 | 6 |
 | After revision 2 | 14 | 12 | 2 |
+| Through D143 | 5 | 21 | 2 |
 
-| § | Product | Check → revision 2 | Decisions that moved it | Loss that remains |
+| § | Product | Check → revision 2 → D143 | Route on paper | Loss that remains |
 |---|---|---|---|---|
-| 3.1 | Nik Collection 8 | L → B | D78 bound designer, D80 `Coverage::Selection`, D77 new layer with mask | |
-| 3.2 | Topaz Photo | X → L | D66 inference, D77 `RasterSource`, D68 licence | Fit of the vendor's models to `craft-nn-1` is unproven; upscale is a command, not a live filter (D12) |
-| 3.3 | Luminar Neo | X → L | D66, D78, D59 | Sky and relight models unproven against `craft-nn-1`; AI quality is the vendor's to show |
-| 3.4 | Imagenomic Portraiture | L → B | D77, D11 coverage output, §7.3 `write_mask` | |
-| 3.5 | Retouch4me Heal and Dodge & Burn | X → L | D66, D77, D68 | Model fit and CPU latency unproven |
-| 3.6 | TK9 | L → B | D77 mask and channel writes, D78 panel staged preview, D80 | |
-| 3.7 | Lumenzia | L → B | D78 panel staged preview, D77, D80 | |
-| 3.8 | Exposure X7 | L → L | D78 designer | D59 requires native painted masks. No per-stage native target inside one placement |
-| 3.9 | ON1 Effects 2026 | L → L | D78, D66 | Subject and background masks depend on model fit; per-filter painted masks as in Exposure |
-| 3.10 | Infinite Color | L → B | §7.3 `new_adjustment` and the exposed `layer.newAdjustmentLayer.*` commands ([document-api.md §8](../document-api.md#8-app-commands)) | |
-| 3.11 | Beauty Retouch | L → L | D66 | The host median stops at its `kernel.*` radius, so a wide median is an author kernel; the AI-assisted skin step depends on a model |
-| 3.12 | Fontself Maker | L → B | D91 `asset.font` and `cx.fonts()`, `vector` reads in this plan | |
-| 3.13 | Lazy Nezumi Pro | L → L | D81 `StrokeTarget::Selection`, D17 | Guides are edited with a second tool, not while painting |
-| 3.14 | ParticleShop | L → B | D81 `PointerEvent::Tick`, D78 brush workspace, D77 | |
-| 3.15 | Coolorus and MagicPicker | L → L | D81 `AppState::Foreground` | A picker that opens at the pointer and takes picks there has no contract; it is a docked panel |
-| 3.16 | GuideGuide | B → B | | |
-| 3.17 | Mock-up batchers | X → B | D98 Replace Contents, D77, D63, D76 | |
-| 3.18 | Layer and web-asset exporters | L → B | D79 `cx.pixels` with `isolate` and `trim`, D76 | |
-| 3.19 | AVIF, JPEG XL and WebP codecs | L → L | D98 still metadata and auxiliary items, D93 | Gain maps pass through as auxiliary items without editing; animation imports as frame layers only |
-| 3.20 | Exr-IO | L → L | D77, D98 new document, D80 `IdMatte` | A numeric F32 channel loses adjacent large ids. Exact unsigned ID storage and round-trip are missing |
-| 3.21 | Higgsfield | X → X | | Network refused in the core (D67) |
-| 3.22 | Local diffusion server bridges | X → X | | Local services refused in the core (D67) |
-| 3.23 | Background removal | L → L | D66 | The cloud service has ended; a local cut-out depends on model fit |
-| 3.24 | Action bundles | L → B | D94 typed stops and conditions | |
-| 3.25 | Filter Forge | L → L | D78 workspace page | No in-app online library (no network); typed PBR map outputs beyond `outputs@1` are not offered |
-| 3.26 | Dehancer Photo | L → B | D78 | |
-| 3.27 | Photomatix, Helicon Focus, Raya Pro | L → B | D77 raster writer, D98 new document, D62 declared memory, D58 Job units | |
-| 3.28 | DxO ViewPoint | L → B | D78 designer, D98 still metadata for lens data | |
+| 3.1 | Nik Collection 8 | L → B → B | D140 command binds a saved alpha to the effect, D78 placement designer and ordered points. Use a separate scoped command for a masked new layer | — |
+| 3.2 | Topaz Photo | X → L → L | D66 inference, D77 `RasterSource`, D68 licence | Fit of the vendor's models to `craft-nn-1` is unproven; upscale is a command, not a live filter (D12) |
+| 3.3 | Luminar Neo | X → L → L | D66, D78, D59 | Sky and relight models unproven against `craft-nn-1`; AI quality is the vendor's to show |
+| 3.4 | Imagenomic Portraiture | L → B → B | D140 recompute colour and skin coverage from the same source, then `new_layer` and `write_mask` on its result | — |
+| 3.5 | Retouch4me Heal and Dodge & Burn | X → L → L | D66, D77, D68 | Model fit and CPU latency unproven |
+| 3.6 | TK9 | L → B → L | D140 selection, channel and masked adjustment in one draft | L35–36 have no editable split tonal gate |
+| 3.7 | Lumenzia | L → B → L | D119 mount preview and D140 stored planes | A panel cannot read its staged composite to stamp the next result |
+| 3.8 | Exposure X7 | L → L → L | D78 designer | D59 requires native painted masks. No per-stage native target inside one placement |
+| 3.9 | ON1 Effects 2026 | L → L → L | D78, D66 | Subject and background masks depend on model fit; per-filter painted masks as in Exposure |
+| 3.10 | Infinite Color | L → B → L | `new_adjustment` gives editable curves and lookup | No balance, selective or mixer payload or general adjustment revision (J10–13) |
+| 3.11 | Beauty Retouch | L → L → L | D66 | The host median stops at its `kernel.*` radius, so a wide median is an author kernel; the AI-assisted skin step depends on a model |
+| 3.12 | Fontself Maker | L → B → B | `segments`, isolated pixels, panel glyph layout and a guest font writer through a staged sink | — |
+| 3.13 | Lazy Nezumi Pro | L → L → L | D81 `StrokeTarget::Selection`, D17 | Guides are edited with a second tool, not while painting |
+| 3.14 | ParticleShop | L → B → L | D140 timed dabs and pickup | The workspace cannot collect multiple strokes and commit only their paint on Done |
+| 3.15 | Coolorus and MagicPicker | L → L → L | D81 `AppState::Foreground` | A picker that opens at the pointer and takes picks there has no contract; it is a docked panel |
+| 3.16 | GuideGuide | B → B → B | Create and delete `guide` rows by axis and document position with one `doc.edit`. Keep grid templates as presets | — |
+| 3.17 | Mock-up batchers | X → B → L | D141 detached template and native child replacement | Existing outer placement survives. No editable perspective construction or nested child chain |
+| 3.18 | Layer and web-asset exporters | L → B → L | D140 isolated subtree, mapped trim and D143 folder staging | A clipped export requiring an outside base cannot retain that dependency in isolation |
+| 3.19 | AVIF, JPEG XL and WebP codecs | L → L → L | D98 still metadata and auxiliary items, D93 | Gain maps pass through as auxiliary items without editing; animation imports as frame layers only |
+| 3.20 | Exr-IO | L → L → L | D77, D98 new document, D80 `IdMatte` | A numeric F32 channel loses adjacent large ids. Exact unsigned ID storage and round-trip are missing |
+| 3.21 | Higgsfield | X → X → X | Excluded | Network refused in the core (D67) |
+| 3.22 | Local diffusion server bridges | X → X → X | Excluded | Local services refused in the core (D67) |
+| 3.23 | Background removal | L → L → L | D66 | The cloud service has ended; a local cut-out depends on model fit |
+| 3.24 | Action bundles | L → B → L | Typed steps and parameter replay | No transient settings edit or named subaction branch with a return point |
+| 3.25 | Filter Forge | L → L → L | D78 workspace page | No in-app online library (no network); typed PBR map outputs beyond `outputs@1` are not offered |
+| 3.26 | Dehancer Photo | L → B → B | D78 placement page and live preview, LUT, blur and absolute-coordinate grain on an admitted GPU | — |
+| 3.27 | Photomatix, Helicon Focus, Raya Pro | L → B → L | D141 blank float destination and D140 layer assembly | A rendered composite does not preserve an editable depth plane with units and validity |
+| 3.28 | DxO ViewPoint | L → B → L | D78 warp handles and D141 derivative crop | No lens metadata binding or single re-editable correction and crop placement |
 
 Every verdict is on paper. No model has been run against `craft-nn-1`, and no row has been built.
 
@@ -654,7 +666,7 @@ here.
 
 | Row | Product | Why |
 |---|---|---|
-| PC101 | Fontself Maker | Colour fonts from layers; tests `vector` reads and `asset.font` |
+| PC101 | Fontself Maker | Test `vector` reads, glyph preview and font export. Installation stays separate |
 | PC102 | GuideGuide | Guide grids over the common model |
 | PC103 | Higgsfield | Cloud generation panel; stays Blocked until the network phase |
 | PC105 | Batch smart-object mock-ups | Tests Replace Contents and publication |
@@ -678,10 +690,12 @@ suite, the bound-page and `Preview` machinery, and the `lumen-glow` package as i
 | 2 | P3, P4, P19: destructive filter dispatch, pixel boundary, legacy removal | Ported invert equals legacy on every mode and depth, across tile seams, on Lock Transparency, alpha channel and Quick Mask; a CMYK refusal states the reason |
 | 3 | P5 with `lumen-glow` from EffectCraft | One package renders the same in both apps within `compute.agreement`; removal keeps the record; export uses a matching rendition with a warning or blocks |
 | 4 | P11, P12, P10: `image` family, panels, bound pages, commands | A luminosity-mask panel (PC052 shape) writes a channel and a mask from `RasterSource` in one undo step, with a staged panel preview, and replays from an action |
-| 5 | P9: brush stages | A stabiliser and a dab emitter replay identically; a resting pen keeps emitting; dab rate is recorded against the built-in brush |
+| 5 | P9 brush stages | Replay a stabiliser and timed dab emitter with different wakeups at rest. Compare pickup before each stamp. Record dab rate against the built-in brush |
 | 6 | P13, P14: publication, Jobs, hooks | An Image Processor run with `Publish::PerItem` gives one receipt per file; a cancelled all-or-none export leaves the folder unchanged; a paused Job resumes as one undo step |
 | 7 | P6, P8, P16: adjustment layers, generated fills, plugin smart objects | GPU and CPU composites agree; reopen without the plugin shows renditions |
-| 8 | Inference on desktop: P2 model install, `inference@1` on a filter and a command | Run [Soften](../sdk-examples.md#local-model-variant) across seams, then resize a derivative with a separately admitted graph. Compare CPU and GPU. Cancel before adoption and check unchanged history |
+| 8 | Inference on desktop: P2 model install, `inference@1` on a filter and a command | Run [Soften](../sdk-examples.md#local-model-variant) across seams, then resize a derivative with a separately admitted graph. Compare independently admitted devices. Cancel before adoption and check unchanged history |
+| 9 | P4 and P13 camera input and codec | Compare sensor phase through odd crops and verify the balanced stage never reapplies gain. Drain the last frame and last packet independently |
+| 10 | P11 and P13 private copies | Detach one of two shared instances. Compete with a child save and reject the stale parent. Flatten and convert a copy for export while preserving both original layers |
 
 ## 10. Risks and open questions
 

@@ -1098,7 +1098,7 @@ Plugin::new()
 | Declared | In `plan` | Meaning |
 |---|---|---|
 | `Coverage::Selection` | `cx.input("selection")` | The active selection as a coverage image. Its epoch is part of the cache key. `None` when nothing is selected |
-| `Coverage::Mask` | `cx.input(name)` | The mask the user attached to the placement |
+| `Coverage::Mask` | `cx.input(name)` | The mask attached to the placement, including a saved alpha binding under scoped `media.read` |
 | `input::Source::PreEffect` | `cx.input(name)` | The layer's source before any effect on it |
 | An `IdMatte` parameter | `g.id_matte(&p.matte)` | Coverage of the objects the user picked, from the layer's id planes |
 | `Req<Raw>` or `Opt<Raw>` | `raw.point()`, `raw.info()`, `raw.input(g)` | Register `.raw_points(&[RawPoint::SensorCodes])` or explicit camera points. Keep the point's grid and layout at `g.output`. See [RAW stages](compute.md#raw-stages) |
@@ -2057,7 +2057,7 @@ pub enum FlowState { Completed, Cancelled, Pending }
 | `preview.begin(label)` | Starts the command's one pending edit. The canvas shows it; nothing is committed | `Req<LivePreview>` | `Unsupported` |
 | `cx.open_page(page, Bind::Draft(id))` | Opens a `ui.page` of this package on that edit, as the command's last act: a command cannot wait on its page, because the session runs one call at a time (D102). The host holds the pending edit. The page gets it from `cx.bound()` and restates the whole change after each control change, as a tool does. OK commits once; Cancel restores | `preview@1` | `NeedsUser` in a headless run; `Busy` when the command makes another host call after it |
 | `cx.open_page(page, Bind::Placement(id))` | Opens a page on a placement of this package: page and canvas show the same staged parameter values until OK | none | `StaleHandle` |
-| `cx.edit_in(file_type, mode)` | PhotoCraft and LightCraft offer only `Rendered`. Asks the host to round-trip the command's target through an external editor (D92). The host exports, starts the program the user chose for that file type in app settings, watches that one file while the document is open and imports the result as a new version. `Rendered` sends a copy with adjustments applied, `Copy` a plain copy, `Original` the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
+| `cx.edit_in(file_type, mode)` | Request the [host round trip](permissions.md#edit-in) for the command target (D92). Success means accepted for launch. Import once after confirmed, verified return. PhotoCraft and LightCraft allow only `Rendered`, a copy with adjustments applied. Other hosts may offer `Copy` for a plain copy or `Original` for the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
 | `cx.host_flow(Flow::Sign)` | Starts the host's signing flow and reports its state. Keys stay in the host (D90) | none | `Unsupported`, `NeedsUser` |
 
 | Error | Meaning |
@@ -3751,7 +3751,10 @@ Read `layers(image)`, `masks(layer)`, `selection(image)`, `channels(image)`, `pl
 | `replace_selection(&coverage, mode)`, `clear_selection(image, epoch)` | One selection change |
 | `set_layer_props(layer, props)`, `set_frame(frame, layer_visibility)`, `resize(document, size, resample)`, `replace_contents(target, &source)` | One validated draft step |
 
-For example, after sealing the mask on the intended grid, use one edit.
+To limit a single effect to a saved alpha, use `let channel = image.new_channel(spec)?;`
+then `placement.bind_mask(name, channel)?;` and `image.insert_smart_filter(layer, placement)?;`
+in that edit. The command reads and stages coverage. The receiving entry needs its own grant.
+For a mask on a new adjustment, seal coverage on the intended grid and use one edit.
 
 ```rust
 doc.edit(t!("mask.undo"), |tx| {

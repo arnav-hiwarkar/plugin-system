@@ -81,7 +81,9 @@ does not fit this offline contract.
   The [Figma and FigJam census](needs/figma-ops.md) separates 311 user tasks from the
   [100 FigCraft workflow checks](needs/checks/figcraft-workflows.md). The [design review](needs/checks/design-contract.md)
   records the independent recount, 47 product verdicts and transfer checks. Check the SDK before assuming
-  that a native command can be invoked by a plugin.
+  that a native command can be invoked by a plugin. The [photo review](needs/checks/photo-contract.md)
+  separates 361 Photoshop operations, 56 product decisions and 200 proposed workflow tests
+  for PhotoCraft and LightCraft.
 - The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
   isolated components. Production requires guarded execution, actual editor workloads, output comparison,
   cancellation and resource accounting. One fast kernel cannot qualify an app.

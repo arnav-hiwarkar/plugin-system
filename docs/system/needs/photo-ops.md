@@ -2,7 +2,10 @@
 
 12 December 2026
 
-This is research for the design, not a plan of record. See [the spine](../00-spine.md).
+This is the recovered study. Keep its 361 tasks, grades and rankings as a baseline. The
+[pass 11 review](checks/photo-contract.md) supersedes its design ratings, checks a sample
+of public user manuals and records the remaining limitations. Earlier developer references
+are historical leads only. See [the spine](../00-spine.md).
 
 An exporter can ask for rendered tiles. A mock-up script also needs the size of the artwork before placement.
 A mask panel can compute coverage. Getting that coverage onto a curve made in the same click is less clear.

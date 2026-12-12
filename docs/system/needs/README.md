@@ -33,7 +33,8 @@ host changes needed to recreate it. Separate grouped evidence from individual pl
 
 [Independent reviews](checks/README.md) cover the original product studies. The operation tables have their
 own denominators. The 604 Office and Photoshop rows have been checked for unique IDs, grade totals and local
-reference keys. Their proposed coverage still needs independent review. Some rows cite developer reference
+reference keys. The [photo review](checks/photo-contract.md) traces all 361 Photoshop grades.
+The 243 Office grades still need independent review. Some rows cite developer reference
 material. Use those rows as research leads only. Derive our design from observed outcomes, public user guides
 and the Craft source, under [the clean-room rule](../../../RULES.md).
 

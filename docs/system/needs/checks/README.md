@@ -14,7 +14,9 @@ The [FigCraft checks](figcraft-workflows.md) trace 100 inventory tasks. The sepa
 [Figma and FigJam census](../figma-ops.md) has an [independent recount](design-contract.md).
 It covers the 311 editor operations and revisits 47 product grades. See the separate
 [VectorCraft](vector-workflows.md) and [DesignCraft](designcraft-workflows.md) checks.
-Every verdict describes a design. No app has passed it.
+The [photo review](photo-contract.md) traces 361 operation grades and 56 product rows.
+The [PhotoCraft](photocraft-workflows.md) and [LightCraft](lightcraft-workflows.md) inventories
+have 100 proposed checks each. Every verdict describes a design. No app has passed it.
 
 The [geometry review](geometry-contract.md) reconciles 68 product rows with D111–113 and D124–126.
 It links individual checks for 600 workflows and the limits of the arithmetic and topology tests.

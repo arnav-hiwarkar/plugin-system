@@ -110,8 +110,8 @@ no revision 2 verdict. IDs are local to each study.
 | [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 12 | 16 | 0 |
 | [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 6 | 17 | 5 |
 | [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 10 | 18 | 2 |
-| [PhotoCraft](../needs/checks/photo.md) | 3.1–3.28 | 28 | 14 | 12 | 2 |
-| [LightCraft](../needs/checks/light.md) | 1–28 | 28 | 12 | 11 | 5 |
+| [PhotoCraft](../needs/checks/photo-contract.md#product-decisions) | 3.1–3.28 | 28 | 5 | 21 | 2 |
+| [LightCraft](../needs/checks/photo-contract.md#product-decisions) | 1–28 | 28 | 5 | 18 | 5 |
 | [VectorCraft](../needs/checks/design-contract.md#vectorcraft-products) | T01–T18 | 18 | 5 | 10 | 3 |
 | [FigCraft](../needs/checks/design-contract.md) | T19–T35 | 17 | 1 | 10 | 6 |
 | [MaterialCraft](../needs/checks/material-texture-ani.md) | M1–M10 | 10 | 4 | 4 | 2 |
@@ -129,13 +129,17 @@ no revision 2 verdict. IDs are local to each study.
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct current rows** | | **332** | **97** | **182** | **53** |
+| **Distinct current rows** | | **332** | **81** | **198** | **53** |
 
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
 separate. For FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
 For VectorCraft and FigCraft use the last arrow on each row. [Pass 10](../needs/checks/design-contract.md)
 moves T08, T16, T24–26 and T30 from buildable to loss. DesignCraft keeps all twelve verdicts.
+
+For [PhotoCraft](photocraft.md#82-the-checked-rows) and [LightCraft](lightcraft.md#82-the-checked-rows),
+count the last arrow per row. Pass 11 moves nine and seven respectively from buildable to loss.
+Keep the 361 editor operations and 200 inventory tests separate from these 56 rows.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
