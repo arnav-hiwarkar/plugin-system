@@ -14,7 +14,7 @@ updates local HEAD observations for the selected files. Keep the original pins b
 ## Revision ledger
 
 The middle column gives the full commit behind each study pin. Where two snapshots appear, the source references
-below apply to both. The final column compares only the cited files against the local checkout's HEAD on this date.
+below apply to both. The final column records the local comparisons at the time of the earlier checks.
 It says nothing about other files, remote branches or dependency resolution.
 
 | Plan | Study commit | Comparison with local HEAD |
@@ -33,6 +33,28 @@ It says nothing about other files, remote branches or dependency resolution.
 | SolidCraft geometry | `0e0826f7b78c2dc3e3ce25debd6fba5a4c3e2eab` | Cited files unchanged at `ab288fc87f47` |
 | [StencilCraft](stencilcraft.md) | `de655a65dd660892592082ffdfcb5bb07fab2b07` | Same commit |
 
+## Pass 20 source comparison
+
+At pass 20 all twelve study commits for nine hosts still resolved offline. In the
+[source tables](#confirmed-source-locations), expand each abbreviated Rust path, remove duplicate
+paths within each host and compare blob IDs with local HEAD. Use both geometry commits for each
+of CADCraft and SolidCraft, and split MailCraft by UI and engine. This gives **44 distinct host and
+path pairs, 55 comparisons**. Verified local availability of each pinned blob with
+`git --no-lazy-fetch cat-file -s <blob>`. Six comparisons differ across five files. Line numbers
+in this table refer only to the indicated later commits.
+
+| Host | Later commit | Changed files and locations to recheck |
+|---|---|---|
+| MailCraft | `5f54c234fceb` | `E/session.rs:5257,5290` undo and run, `E/store.rs:1773,3251` open and save |
+| NoteCraft | `bb6dcaaf753e` | `U/app.rs:15594,20804–20805` organiser and proofing panels |
+| SolidCraft | `2679e73561b0` | `E/lib.rs:6377,6533,6963` compute and acceptance differ in file identity from both pins |
+| StencilCraft | `345972349afc` | `apps/stencilcraft/src/main.rs:1526,1560,1583,1601` retains the listed panel sites in a changed file |
+
+The other local heads compared were CADCraft `8273ef22d617`, Craft Anything `46ed8278a5bf`,
+DeckCraft `720c81d951b5`, GridCraft `b118cb30a6f1` and PdfCraft `11ba8d884c67`.
+An unchanged file cannot establish unchanged dependencies. A changed blob alone cannot establish
+a behavior change. Keep the original plan pins.
+
 ## Confirmed source locations
 
 Paths start at the app repository root. In these tables `U/` expands to `crates/ui-egui/src/`, `E/` to
@@ -47,7 +69,7 @@ Paths start at the app repository root. In these tables `U/` expands to `crates/
 | DeckCraft | `U/panels.rs:60,113,149` defines `Pane` and the `PaneContent` implementation's `body`. | `E/lib.rs:668` defines `Session::execute`. `crates/render/src/slide.rs:58` defines `render_slide`. |
 | GridCraft | `U/panes.rs:11,113,171` defines `show`, `watch` and `format_chart`. | `E/lib.rs:720` defines `Session::execute`. Formula dispatch is in `crates/calc/src/eval/call.rs:19` and `recalc_all` in `crates/calc/src/recalc.rs:331`. |
 | MailCraft | `U/mail_view.rs:113,136` shows the message list. `U/calendar_view.rs:1142` creates the left calendar panel and `U/tasks_view.rs:57` the right task details panel. | `E/session.rs:5277,5422` defines `Session::run` and guards the command invocation with `catch_unwind`. |
-| NoteCraft | `U/app.rs:15575` defines `organiser_panes`. Calls at 20768–20769 lead to `spelling_panel` and `thesaurus_panel` in `U/app/proofing.rs:308,503`. At the newer HEAD the same `app.rs` locations are 15588 and 20781–20782. | `E/session.rs:289` defines `Session::run_with_origin`, which takes an invocation origin. |
+| NoteCraft | `U/app.rs:15575` defines `organiser_panes`. Calls at 20768–20769 lead to `spelling_panel` and `thesaurus_panel` in `U/app/proofing.rs:308,503`. At `d7bd78ba14b5` the same `app.rs` locations are 15588 and 20781–20782. | `E/session.rs:289` defines `Session::run_with_origin`, which takes an invocation origin. |
 | PdfCraft | `U/panels/side_panels.rs:36,628,679` defines `PanelId` and `dock` with native windows disabled. `U/panels/right.rs:27` defines `panel_body`. | `E/session/editing.rs:49,141` defines `run_checked_edit` and `Session::apply`. |
 | SolidCraft | `U/panel_runtime/production.rs:24,568,711,1375` defines `Product`, `enable_production`, `drain_production_actions` and the panel `registry`. | `E/cmd/plugin.rs:271` has the existing `run` handler. In `E/lib.rs:6352,6508,6513`, `compute_commands` prepares work and `accept_commands` checks `is_current`. The separate `accept_computed` at 6938 takes a session. |
 | StencilCraft | `apps/stencilcraft/src/main.rs:1526,1560,1583,1601` implements `DockPanels` for `WorkspaceContent`. Its `body` routes `WorkspacePanel::Contour` to `contour_panel`. | `E/lib.rs:961` defines `Engine::run`. `E/document.rs:676` defines the document command handler `run`. |

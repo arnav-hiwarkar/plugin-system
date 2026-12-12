@@ -513,8 +513,9 @@ Count the [study](../needs/cad-fab.md#3-teardowns) rows after the
 The [shared decisions](../decisions.md) and the offer in §2 determine these design ratings. The older
 inventory samples cover narrower tasks and do not contribute to the totals.
 
-**10 checked rows · 3 buildable, 7 buildable with a stated loss, 0 blocked.** The check started at 1, 8 and 1.
-D81 moves A01 to buildable. D63 moves A08 to a local workflow with losses. D98 moves A09 to buildable.
+**10 checked rows · 2 buildable, 8 with a stated loss, 0 blocked.** The check started at 1, 8 and 1.
+D81 moves A01 to buildable. D63 moves A08 to a local workflow with losses. Pass 20 restores the
+lighting setup requirement for A09. D98 covers a prepared scene.
 
 | Row | Revision 2 | Contract or remaining loss |
 |---|---|---|
@@ -524,9 +525,9 @@ D81 moves A01 to buildable. D63 moves A08 to a local workflow with losses. D98 m
 | A04 2D Quantity Takeoff | Buildable | D57 and D74 cover grouped lengths and closed areas from exact curves, paged rows, scaled inserts and a local report. |
 | A05 CAD Standards and Batch Standards Checker | With loss | D30 and D57 support reviewed layer and style fixes. A picked baseline cannot establish native DWS association or every dependent substitution. |
 | A06 Carlson Survey | With loss | D63 and D81 cover field files and prompted points. No chained datum service or coordinated raw, point and code updates. Instrument communication waits under D69. |
-| A07 Architecture walls | With loss | D20 and D74 cover grips, openings and generation checks. Reciprocal trimming lacks a joint solver. Change wall style with an anchored door. Invalidate the section if joint or opening regeneration fails. A stale proxy cannot supply exact snaps. |
+| A07 Architecture walls | With loss | D20 and D74 cover grips, openings and generation checks. Reciprocal trimming lacks a joint solver. D181 withholds guest reactors. A later notification cannot repair an anchored door inside the wall edit. Invalidate failed sections and refuse stale snaps. |
 | A08 CloudWorx | With loss | D63 range reads and D74 anchors allow plugin-paged local slices and fitting. No host scan engine, assured vendor decoder or remote scan service (D67). |
-| A09 nXtRender, historical | Buildable | D21, D58 and D98 provide a coherent scene snapshot, checkpointed local rendering and image export. This rates a local image from a host-prepared scene. Withhold linked textures without separate authority. |
+| A09 nXtRender, historical | With loss | D21, D58 and D98 allow rendering a prepared scene and exporting the image. The scene read supplies lights, but the edit surface cannot create a lamp or persist an intensity change. Withhold linked textures without separate authority. |
 | A10 Design Master Electrical | With loss | D74 and native tables support a versioned circuit report. No complete discipline solver or automatic project-wide regeneration. |
 
 The [100 drafting checks](../needs/checks/fabrication-workflows.md#cadcraft) distinguish

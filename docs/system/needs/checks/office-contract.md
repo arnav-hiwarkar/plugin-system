@@ -236,8 +236,9 @@ counts only the following twenty studied cases in this pass.
   sheet after removing the entry. D89 currently supplies only the worksheet part.
 - **G3 and G5 keep losses.** Native scalar trials do not admit arbitrary distribution
   calls or persistent solver models. K80 moves to Loss. K09, K72 and K118 also
-  had limitations missing from the old summary. The [141 kinds](../../kinds.md#5-traceability-the-141-workflow-kinds)
-  now count 86 covered and 47 with loss, separate from product totals.
+  had limitations missing from the old summary. Pass 12 reported 86 covered and 47 with
+  loss among 141 requirements. The [API recount](../../research/api-scope.md#checks-run)
+  corrected the earlier arithmetic and reassessed the rows separately from product totals.
 - **W6 remains bounded.** An offline check can index definitions, compare computed
   references, present related evidence and propose repairs. Require whole-document
   authority for negative conclusions and test an excluded appendix. Navigation

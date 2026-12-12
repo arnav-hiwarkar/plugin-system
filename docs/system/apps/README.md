@@ -1,6 +1,6 @@
 # App plans
 
-12 December 2026 · Revision 2 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
+12 December 2026 · Review through D182 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
 
 **22 planned hosts. None has passed an in-app proof of this design.** Start with
 [EffectCraft](effectcraft.md) and take the same glow package to [FilmCraft](filmcraft.md). For each host, §1
@@ -33,10 +33,12 @@ shared library changes. The gate refuses network, local services and device acce
 
 ## Host dependencies and proofs still owed
 
-**Local** means the chapter's app revision matches a checkout here. **Study** marks plans first based on earlier
-source observations. [The source audit](provenance.md) checks selected symbols for nine of the ten study hosts.
-LoopCraft remains unverified. The [pass 13 audit](../needs/checks/publishing-contract.md#pinned-source-checks)
-rechecks six publishing and local tool hosts. Check pins, readers and writers again before implementation. WordCraft is read-only. Revisions identify the evidence for the plan, never a tested build.
+**Local** means the plan revision matches the current checkout here. All twelve matched.
+**Study** marks ten plans first based on earlier observations. The
+[pass 20 comparison](provenance.md#pass-20-source-comparison) verifies 12 study commits across
+nine of those hosts. LoopCraft remains unverified. The [publishing review](../needs/checks/publishing-contract.md#pinned-source-checks)
+checks six hosts in detail. Check pins, readers and writers again before implementation.
+WordCraft is read-only. Revisions identify source evidence only.
 
 Levels below refer to §2 of each chapter. The third column gives representative bindings. Each proof requires
 the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
@@ -98,25 +100,26 @@ Test a missed helper block, a trap and a stop separately. Measure stream misses 
 
 The [needs studies](../needs/README.md) examined 332 product rows. A row can describe one workflow, a product
 family or part of a product. The [independent checks](../needs/GAPS.md) assessed the earlier design and found
-46 buildable, 197 with a stated loss and 89 blocked. The app plans reassess those rows against revision 2.
-They now record **332 verdicts** including [AniCraft's ten studies](anicraft.md#product-workflows).
+46 buildable, 197 with a stated loss and 89 blocked. The [pass 20 audit](../needs/checks/coverage.md) matched
+**all 332 study IDs** to the plans. Seven earlier buildable claims lose part of the studied workflow.
+The following grades apply through D182. No host has demonstrated them in a running app.
 
 - **Buildable** means the plan names contracts for the studied workflow.
 - **Loss** means the chapter identifies a missing part of that workflow.
 - **Blocked** means the defining action remains unavailable.
 
 These counts say nothing about installed packages, measured performance or product compatibility. Use each plan's
-§8 for its reasons, or §9 for audio. Count the final verdict per study ID, expanding grouped IDs. A dash means
-no revision 2 verdict. IDs are local to each study.
+§8 for its reasons, or §9 for audio. Count the final verdict per study ID, expanding grouped IDs.
+Craft Anything has no graded study. Its inventory still has 100 proposed tests.
 
 | Study and app | IDs | Rows assessed | Buildable | Loss | Blocked |
 |---|---|---:|---:|---:|---:|
-| [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 12 | 16 | 0 |
-| [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 6 | 17 | 5 |
-| [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 10 | 18 | 2 |
-| [PhotoCraft](../needs/checks/photo-contract.md#product-decisions) | 3.1–3.28 | 28 | 5 | 21 | 2 |
+| [EffectCraft render](../needs/checks/ae-render.md) | P01–P28 | 28 | 11 | 17 | 0 |
+| [EffectCraft session](../needs/checks/ae-session.md) | 1–28 | 28 | 5 | 18 | 5 |
+| [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 8 | 20 | 2 |
+| [PhotoCraft](../needs/checks/photo-contract.md#product-decisions) | 3.1–3.28 | 28 | 4 | 22 | 2 |
 | [LightCraft](../needs/checks/photo-contract.md#product-decisions) | 1–28 | 28 | 5 | 18 | 5 |
-| [VectorCraft](../needs/checks/design-contract.md#vectorcraft-products) | T01–T18 | 18 | 5 | 10 | 3 |
+| [VectorCraft](../needs/checks/design-contract.md#vectorcraft-products) | T01–T18 | 18 | 4 | 11 | 3 |
 | [FigCraft](../needs/checks/design-contract.md) | T19–T35 | 17 | 1 | 10 | 6 |
 | [MaterialCraft](../needs/checks/material-texture-ani.md) | M1–M10 | 10 | 4 | 4 | 2 |
 | [TextureCraft](../needs/checks/material-texture-ani.md) | T1–T10 | 10 | 5 | 3 | 2 |
@@ -130,37 +133,39 @@ no revision 2 verdict. IDs are local to each study.
 | [MailCraft](../needs/checks/publishing-contract.md) | M1–M6 | 6 | 0 | 1 | 5 |
 | [NoteCraft](../needs/checks/publishing-contract.md) | N1–N10 | 10 | 2 | 8 | 0 |
 | [Craft Anything](../needs/checks/publishing-contract.md#project-tools) | No original study rows | 0 | — | — | — |
-| [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
+| [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 2 | 8 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct current rows** | | **332** | **79** | **200** | **53** |
+| **Distinct current rows** | | **332** | **72** | **207** | **53** |
 
-**How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
-They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
-separate. For FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
-For VectorCraft and FigCraft use the last arrow on each row. [Pass 10](../needs/checks/design-contract.md)
-moves T08, T16, T24–26 and T30 from buildable to loss. DesignCraft keeps all twelve verdicts.
-
-For [PhotoCraft](photocraft.md#82-the-checked-rows) and [LightCraft](lightcraft.md#82-the-checked-rows),
-count the last arrow per row. Pass 11 moves nine and seven respectively from buildable to loss.
-Keep the 361 editor operations and 200 inventory tests separate from these 56 rows.
-
-The [Office review](../needs/checks/office-contract.md) moves G4 to loss. Numeric output on a new
-sheet lacks the plot and rerun route. W6 retains the bounded local check. Count the 20 product
-rows separately from 243 operations and the two 100-task inventories.
-
-[Pass 13](../needs/checks/publishing-contract.md) moves K2 to loss for missing animation
-capture and library reuse. Count N5 and N8 using their specific D150 operations.
-CA001 and CA100 are comparisons outside the product denominator.
+[EffectCraft](effectcraft.md#checked-product-rows-after-revision-2) now has 16 buildable, 35 with
+loss and five blocked across its two studies. [FilmCraft](filmcraft.md#checked-product-rows-after-revision-2)
+lists all 30 rows in one table. Use the last arrow for PhotoCraft, LightCraft, VectorCraft and FigCraft.
+The [recount](../needs/checks/coverage.md#product-join) gives the original and revised totals,
+the changed IDs and the checks that would justify restoring credit.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
 Seven additional rows have neither tag (2, 3, 2). Count the overlap once and include those seven once.
 
-The [workflow inventories](../../redesign/apps/) are a separate sample of 2,300 IDs in 23 files of 100, including
-two files for SoundCraft. A workflow can attach at one level even when a product loses features. For example,
-FilmCraft assigns FC008 and FC009 to partial coverage because its clipboard and folder actions stay with the host.
-Do not extrapolate a suite success rate from those inventories.
+## Editor operations and inventory evidence
+
+An operation grade asks what an author can request through a public contract. The
+[operation audit](../needs/checks/coverage.md#operation-recount) checks the IDs, corrections and
+evidence for each series. A complete route remains a design claim. Keep the series separate.
+
+| Host and operation review | Tasks | Complete | Partial | Missing | Excluded |
+|---|---:|---:|---:|---:|---:|
+| [EffectCraft motion](../needs/checks/motion-contract.md) | 234 | 225 | 2 | 0 | 7 |
+| [FigCraft design and whiteboard](../needs/checks/design-contract.md) | 311 | 107 | 84 | 66 | 54 |
+| [PhotoCraft image editing](../needs/checks/photo-contract.md) | 361 | 196 | 88 | 61 | 16 |
+| [GridCraft spreadsheet](../needs/checks/office-contract.md) | 131 | 52 | 50 | 23 | 6 |
+| [WordCraft word processing](../needs/checks/office-contract.md) | 112 | 46 | 44 | 17 | 5 |
+
+The [earlier inventory](../needs/workflows.md) contains 2,300 IDs across 23 lists. The current review
+has 2,000 individual proposed tests, 34 direct audio tags and [266 grouped IDs](../needs/checks/coverage.md#inventory-join)
+still awaiting individual checks. FC079 can test subtitle burn-in while FilmCraft P27 still lacks a
+safe-area report. The [141 API requirements](../research/api-scope.md#checks-run) form another sample.
 
 ## Where the design still needs work
 

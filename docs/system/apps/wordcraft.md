@@ -739,7 +739,7 @@ The checked baseline is 0 / 5 / 5. See the [study](../needs/office-notes.md#3-te
 |---|---|---|
 | W6 Litera Contract Companion | Buildable for the local check | D88 and D145 let the checker compare admitted definitions, destinations, list labels and folios and propose anchored repairs. Use host navigation. Withhold document-wide conclusions on partial input. [Related documents and field repair](../needs/checks/office-contract.md#workflow-and-product-checks) exceed this single-document check. |
 | W2 LanguageTool | With loss | Local basic rules. Hosted premium checks and local servers wait for D67. The local peer must also authenticate. |
-| W3 Zotero | With loss | Picked sources and native fields. D88 adds reviewed foreign-field conversion. Live library lookup waits for D67 and an authenticated peer. |
+| W3 Zotero | With loss | Picked sources, native fields and reviewed D88 conversion. D182 lookup cannot edit occurrence locators and refresh the bibliography together. Live library access waits for D67 and an authenticated peer. |
 | W5 MathType and ChemType | With loss | D91 supplies declared fonts, metrics and outlines. The port still implements math layout, and vendor format and activation parity are outside the offer. |
 | W7 HotDocs | With loss | Typed inputs and local merge. General branching interviews and shared answer formats lack a contract. Hosted assembly waits for D67. |
 | W1 Grammarly, W4 Mendeley Cite, W8 DeepL, W9 Docusign, W10 Copilot in Word | Blocked | Branded cloud checks, library, translation, signing and file grounding wait for D67. O1 keeps continuous online proofing off. Local models, picked citations and prepared artifacts are separate workflows. |

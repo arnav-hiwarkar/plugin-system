@@ -12,15 +12,15 @@ one guide key resolves on every row, covering all 92 distinct article numbers. T
 index. The manual sample below checks behavior. Use the census meanings of Y (complete on paper),
 P (partial), G (gap) and X (excluded), including an explicit host duty for an author's own work.
 
-| Series | Original Y/P/G/X | Independent D133 Y/P/G/X | Through D139 Y/P/G/X |
-|---|---|---|---|
-| O01–62 | 3/9/17/33 | 3/9/17/33 | 4/9/16/33 |
-| W01–48 | 10/19/7/12 | 10/19/7/12 | 10/19/7/12 |
-| A01–68 | 31/32/5/0 | 28/35/5/0 | 44/20/4/0 |
-| S01–70 | 18/24/20/8 | 17/25/20/8 | 26/16/20/8 |
-| F01–35 | 0/13/22/0 | 0/13/22/0 | 15/7/13/0 |
-| H01–28 | 10/13/4/1 | 10/13/4/1 | 10/13/4/1 |
-| Total | 72/110/75/54 | 68/114/75/54 | **109/84/64/54** |
+| Series | Original Y/P/G/X | Independent D133 Y/P/G/X | Through D139 Y/P/G/X | Pass 20 Y/P/G/X |
+|---|---|---|---|---|
+| O01–62 | 3/9/17/33 | 3/9/17/33 | 4/9/16/33 | 4/9/16/33 |
+| W01–48 | 10/19/7/12 | 10/19/7/12 | 10/19/7/12 | 10/19/7/12 |
+| A01–68 | 31/32/5/0 | 28/35/5/0 | 44/20/4/0 | 42/20/6/0 |
+| S01–70 | 18/24/20/8 | 17/25/20/8 | 26/16/20/8 | 26/16/20/8 |
+| F01–35 | 0/13/22/0 | 0/13/22/0 | 15/7/13/0 | 15/7/13/0 |
+| H01–28 | 10/13/4/1 | 10/13/4/1 | 10/13/4/1 | 10/13/4/1 |
+| Total | 72/110/75/54 | 68/114/75/54 | 109/84/64/54 | **107/84/66/54** |
 
 Reproduce by retaining every original ID and grade except the exact changes below. Apply the
 independent column first. Source paths refer to FigCraft `3edf3755897f43165a997b715e1c8bc99f77027e`.
@@ -41,6 +41,13 @@ did not qualify.
 | D135 | F01 F02 F05 F06 F27 F32 | P → Y via keyed flow and edge changes, visibility binding and player-local mode. F27 previously allowed only preparing a Boolean. |
 | D135 | F03 F04 F07 F10 F13 F28 F29 F30 F35 | G → Y via description, inline preview, Back, drag and elapsed triggers, numeric update, Boolean branch, ordered replacement and reviewed page clear. |
 | D139 | A63 A64 | P → Y for picked stills via `image.place` with distinct append and replace modes. |
+| Pass 20 | A51 A52 | Y → G. No paragraph leading or justification edit in the public style patch |
+
+The [text guide](https://help.figma.com/hc/en-us/articles/360039956634-Explore-text-properties)
+distinguishes line height and justification from tracking. The [SDK](../../sdk.md#77-family-calls)
+supports A49 and A50 directly. A readable paragraph and a link to a compatible style cannot
+set one requested paragraph attribute independently. Test two differently formatted paragraphs.
+Changing only the first one's line height must preserve its face and leave the second untouched.
 
 ### Manual sample and boundary cases
 
@@ -150,8 +157,9 @@ Manual sampling does not verify every plugin.
 
 At `98524ed58d7efe947d5ab7db386cf0527c9cff7c`, rechecked [T01–18](../../apps/vectorcraft.md#82-the-checked-rows)
 against [the earlier study](../vector-fig.md) and [100 workflow checks](vector-workflows.md).
-Keep T02, T05, T06, T07 and T13 buildable on paper under their named constraints. Move T08 and
-T16 to loss for **5/10/3** after D137, previously 7/8/3.
+Pass 10 kept T02, T05, T06, T07 and T13 buildable on paper and moved T08 and T16 to loss
+for **5/10/3** after D137. Pass 20 corrects T06 to loss for **4/11/3**. D59 requires a native
+node even for one texture's painted mask. See the [two-texture test](vector-workflows.md).
 
 - T01 and T07. The [pen guide](https://docs.astutegraphics.com/inkscribe/inkscribe-overview)
   distinguishes continuing from one selected endpoint from joining two paths. Select an endpoint
@@ -173,7 +181,7 @@ T16 to loss for **5/10/3** after D137, previously 7/8/3.
   expose it. Test PNG at two scales and cancel a batch. Putting raster bytes in SVG or PDF cannot
   prove isolated vector output.
 - T03–04 retain their sampled subsets without live groups or plate proof. T05 tests the second
-  contact after release, T06 a mask on its original texture only, T13 a nonsingular projection.
+  contact after release and T13 a nonsingular projection.
   T10–12 lose durable point remapping, textured folds and rich motifs respectively. T17 retains
   local refresh only. Keep T09, T15 and T18 blocked for in-place save, live licensed books and
   foreign script execution.

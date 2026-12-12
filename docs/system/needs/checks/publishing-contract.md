@@ -4,8 +4,8 @@
 
 **One product verdict changes.** A reusable animation library needs a way to capture and
 reopen a sequence. DeckCraft can propose applying a supplied fragment, but the capture
-operations belong to EffectCraft. K2 moves to loss. Across 332 product cases the design
-now has **79 buildable on paper, 200 with loss and 53 blocked**. No host ran.
+operations belong to EffectCraft. K2 moves to loss. Pass 13 recorded 79 buildable on paper,
+200 with loss and 53 blocked. See the [later audit](coverage.md) for current grades. No host ran.
 
 ## Scope and independent checks
 

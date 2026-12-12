@@ -361,6 +361,7 @@ states who answers each ranked group.
 | X09, X10: bake and restore | §3.3 Bake row; the bake fragment owns exactly the keys it wrote | Supplied |
 | S05, M09: free paths and pins | §3.2 path keys and existing pin rows under `E/cmd/puppet.rs` | Supported rotation only where the native pin has that field |
 | T02: replace source text and keep the styled document | text family range edits over `TextDoc` | Supplied |
+| T03: edit mixed character runs | `text::StylePatch` preserves omitted attributes | Partial. No range patch for stroke or pair kerning |
 | G04 to G07: template instance overrides | D127 linked overrides and §8 restore or reviewed promotion | Proposed |
 | Q01, Q02, Q13, Q17: read rows, enqueue, start with confirmation, events | §3.4 | Covered by D72 |
 | Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | D128 versioned patches on inactive rows with checked output bindings | Proposed |
@@ -1011,7 +1012,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC070 Rubberhose | vector.generator, command, expr.function | kernel bend geometry, session controllers, path-key bake | motion, vector | R E | L2 |
 | EC071 Overlord | command, asset.source | session typed transfer and mapping | text, vector | T E | L3 |
 | EC075 Motion Studio | ui.panel, command | session align, anchor, nulls, keys and eases by list edits | motion | R E | L2 |
-| EC083 Bodymovin | io.exporter | session translate supported paths and keys, sample unsupported expressions | motion, vector | R, F for separate writer | L2 |
+| EC083 Bodymovin | command or Job with a picked writer | read supported shapes and keys, report unsupported expressions | motion, vector | R F | Partial · no timed vector stream for the exporter |
 | EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by run stamp and output | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
 | EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
@@ -1036,6 +1037,7 @@ The older scorecard supplies Form (#2) and Keylight (#37) without expanding the 
 EC010 needs a session action to capture a hold level. EC036 needs a lens designer. Both count at L2.
 EC035 at L1 covers the host picker. Sampling transparent black leaves the key unchanged. See P16 for L2.
 EC047 and EC063 keep their L2 count for the guide and picking workflow, though their pixel pass attaches at L1.
+EC083–084 are in that earlier L2 estimate. Their local session subset still lacks a timed vector exporter input.
 
 - EC039, 040 and 062 can exchange scenes or passes and render a subset locally.
   Proprietary production renderers, live external scene bridges and unrestricted GPU APIs remain unavailable.
@@ -1057,13 +1059,16 @@ shows the shared decisions alone do not supply the projection.
 |---|---:|---:|---:|---:|
 | Render, after the check | 28 | 13 | 13 | 2 |
 | Render, after D130 review | 28 | 12 | 16 | 0 |
+| Render, pass 20 | 28 | 11 | 17 | 0 |
 | Session, after the check | 28 | 0 | 18 | 10 |
 | Session, after D130 review | 28 | 6 | 17 | 5 |
+| Session, pass 20 | 28 | 5 | 18 | 5 |
 
 Both tables start with the independent check. The After column supersedes the intervening grades.
 For the [twelve scene and geometry cases](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence),
-require a raster binding before crediting that part. P10 and P12 at 8K still depend on admission
-under `memory.declared` (up to 4 GiB) and a host that tiles global kernels (D62).
+require a raster binding before crediting that part. P10 and P12 retain the check's 4K scope.
+For larger grids check cumulative [device work](../research/performance-review.md) independently of
+resident memory. Tiling does not reset `device.texels`. P13 explicitly tests a wider 8K window.
 
 | Row | Before | After | Decision and contract | Loss that remains |
 |---|---|---|---|---|
@@ -1079,7 +1084,7 @@ under `memory.declared` (up to 4 GiB) and a host that tiles global kernels (D62)
 | P10 Deep Glow 2 (EC055) | Buildable | Buildable | D62 tiled multiscale convolution, composite and dirt input | — |
 | P11 Twixtor (EC047) | Loss | Loss | D82 declared time map and anchors | Embedded sound does not follow the retime. Learned mode needs an admitted model |
 | P12 RSMB (EC048) | Buildable | Buildable | D62 tiled flow and bounded shutter integration with displacement halo | — |
-| P13 Neat Video (EC059) | Loss | Buildable | D60 own frames and data, D59 statistics, D62 temporal tiles | — |
+| P13 Neat Video (EC059) | Loss | Loss | D60 profile and bounded five-frame processing | Nine 8K frames already exceed one device step at one read per pixel. No complete wider-window plan |
 | P14 Mocha Pro (EC026) | Loss | Loss | D58 units, D59 blobs, D61 stamps, D78 workspace, D82 whole-clip Job | Four anchors beyond the live window. Bake longer removals in a Job |
 | P15 Keylight comparison (EC035) | Buildable | Buildable | Host screen picker, despill, fractional diagnostic matte via outputs | — |
 | P16 Primatte (EC035) | Buildable | Buildable | D60 bound input and placement data, classified strokes and histogram at L2 as below | — |
@@ -1117,13 +1122,13 @@ Session rows. Numbers are the check's sheet numbers.
 | 10 Expressionist and iExpressions | Blocked | Loss | D70 | The native expression field is not replaceable. Plans written by a plugin use bound mode |
 | 11 Ray Dynamic Color | Blocked | Loss | D70; D71 controls entry | No palette sync between projects without a user action |
 | 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents, move the complete operator group with `tx.move_to` and preserve its transform | — |
-| 13 True Comp Duplicator | Loss | Buildable | D71 `tx.duplicate_tree`, `IdMap` | — |
+| 13 True Comp Duplicator | Loss | Loss | D71 deep copy with shared children, depth limit and typed expression remap | §3.2 rejects name-only references. Two equal names cannot establish which controller the copy should use |
 | 14 Project cleaners | Loss | Loss | D57; D63; D64 | Name-only references inside native expressions are not traced |
 | 15 Animation Composer (EC099) | Loss | Loss | D71 `tx.apply_fragment`; D78 thumbnails | No online acquisition (D67) |
 | 16 Font tools | Loss | Loss | D91 `cx.fonts()`, `asset.font` | No system-wide font activation |
 | 17 Overlord (EC071) | Blocked | Blocked | — | Live push needs a local service, refused by D67 |
 | 18 AEUX file route | Loss | Loss | D57; D71 | File route only; the companion exporter runs in another vendor's app |
-| 19 Bodymovin (EC083) | Loss | Loss | D70 sampling; D76 | No upload or hosted preview (D67) |
+| 19 Bodymovin (EC083) | Loss | Loss | Read supported motion fields in a scoped session and stage a local file | No exporter input carrying ordered editable paths and keys over time. No upload or hosted preview (D67) |
 | 20 AfterCodecs | Loss | Loss | D72 `Streams`, `MuxPlan`; D63 | No hardware encoder access from a plugin |
 | 21 GifGun (EC068) | Loss | Loss | D72 enqueue and staged exporter | One-click unattended repeat needs a reviewed batch or fresh confirmation. File reveal stays with the host receipt |
 | 22 Templater and Bot (EC087) | Loss | Loss | D72; `batch@1` | No network data sources and no unattended daemon |

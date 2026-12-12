@@ -3,7 +3,9 @@
 12 December 2026 · Review of research, not a plan of record · Part of `docs/system/needs/`, under
 [the spine](../../00-spine.md)
 
-The eleven product studies have independent reviews. The operation studies are tracked separately.
+Use the [pass 20 audit](coverage.md) for the current counts, corrected claims and source limits.
+It joins all eleven product studies to their reviews and the 22 app plans. It reconstructs each
+operation census separately and lists the inventory IDs with only grouped evidence.
 [The original motion pass](ae-ops.md) was a self-check. [The independent motion recount](motion-recount.md)
 checks both document operations and public SDK routes. The [motion review](motion-contract.md)
 retests the 53 disagreements and partial routes, then exercises key edits, retry stamps, a builder

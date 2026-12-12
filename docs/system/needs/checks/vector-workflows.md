@@ -33,10 +33,10 @@ under `PerItem`. With `AllOrNone`, keep the original folder intact. Do not count
   cannot retain painted copies. In `crates/doc/src/appearance.rs:261`, `effects_at` indexes the current list.
   Reordering it must invalidate an old row binding even if two rows have the same paint.
 - **T06, VC012.** The [Texture Brush panel](https://docs.astutegraphics.com/texturino/texture-brush-overview)
-  distinguishes masks on two textures. Capture one compatible placement and use `common::OwnData`,
-  `tx.placement_blob` pages and a raster plan’s `g.blob` ranges. Reset one mask, cancel a second edit and
-  reopen without the package. Preserve both records and show unavailable output. A native image mask,
-  another package’s placement and an unreviewed multi-selection are outside this single-target test.
+  distinguishes local coverage from overall opacity. Put two textures on one path. D59 requires a
+  native mask for each painted target. The current offer lacks that binding. Reject a blob substitute.
+  To qualify a future route, invert one mask, cancel a stroke on the other and reopen without the
+  package. Preserve both native masks, show unavailable output and verify independent undo after rebind.
 
 ## Workflow checks
 
@@ -59,7 +59,7 @@ and its marked fallback on failure. A declared app command still needs a verifie
 | VC009 Stipplism | Shade with dots or symbols | D111 samples tone. Reject an unrepresentable clipped symbol group instead of substituting circles. |
 | VC010 Stylism | Drag effect controls | Bind handles to one placement. Reordering rows must never retarget an index to another effect. |
 | VC011 SubScribe | Construct tangent arc | Solve against picked spans, emit cubics within tolerance. Refuse degenerate picks and exact-arc claims. |
-| VC012 Texturino | Brush a texture | Stage the captured placement’s own mask pages. An unrelated native mask stays untouched. |
+| VC012 Texturino | Brush a texture | Withhold the brush without a native mask per texture. A whole-effect opacity change must leave both masks untouched. |
 | VC013 VectorFirstAid | Repair paths | Checker proposes, command edits reviewed targets. A changed final path cancels the whole repair. |
 | VC014 VectorScribe | Slide anchors and tune corners | Recheck part topology. Transfer a multi-anchor selection to another part-aware tool. Reject unsupported handle sets. |
 | VC015 WidthScribe | Brush variable width | Stage arc-length knots on one stroke. Reverse the spine and invalidate the old mapping. |
@@ -138,7 +138,7 @@ and its marked fallback on failure. A declared app command still needs a verifie
 | VC088 MAPublisher (Avenza) | Make attributed maps | Bind feature keys and coordinate reference. Unknown reference systems block placement. |
 | VC089 MAP Web Author (Avenza) | Publish map data | Allowlist fields before staged bundle export. Exclude unapproved columns and live service access. |
 | VC090 ArcGIS Maps for Adobe Creative Cloud (Esri) | Import geographic layers | Transform a chosen offline export. No account lookup or live synchronization. |
-| VC091 Datylon for Illustrator | Refresh charts | Keep series roles on local refresh. Reject a missing key and withhold online refresh. |
+| VC091 Datylon for Illustrator | Refresh charts | Keep native keyed overrides on a bound chart. Reject a missing key. No guest insertion, mark edit or online refresh. |
 | VC092 Overlord (Battle Axe) | Transfer editable motion shapes | Preserve hierarchy and paints in a local interchange. Require receiver proof before claiming editable delivery. |
 | VC093 LiveSurface Context | Preview a surface mockup | A local render needs a perspective or UV mapping. Transfer cannot guarantee the requested preview. |
 | VC094 Increment callouts (rj-graffix) | Renumber callouts | Change selected numeric ranges in one draft. Preserve styles and reject stale frame links. |

@@ -45,7 +45,7 @@ Treat all other product details as inventory requirements awaiting confirmation.
 | Inventory task | Entry and access | Required result and control |
 |---|---|---|
 | FC001 Excalibur · Run named editing commands and presets from a keyboard palette | command RE | Expand a preset into named edits on selected clips. Refuse an undeclared trim before applying the effect. |
-| FC002 Watchtower · Mirror dropped media files into project bins | timer job B FRE | Start explicitly each session. Reconcile a granted tree into one bin by file id and digest. Rescan after overflow. A partial write stays pending. |
+| FC002 Watchtower · Mirror dropped media files into project bins | timer B FRE, separate Job FRE | Start explicitly each session. Reconcile a granted tree into one bin by file id and digest. Leave a partial write pending. Force overflow. Show incomplete status until an independently authorized rescan finishes. Reject timer delegation. |
 | FC003 Grave Robber · Expand a nest or multicam clip into editable clips | command RE | Preview nest expansion with child track and source maps. Gap in flatten binding for holds or mixed rates. Retain the nest. |
 | FC004 Quiver · Insert frequently used assets at the playhead by shortcut | command RE | Bind a chosen asset to a targeted playhead insert. Disarming the destination cancels the shortcut. |
 | FC005 Chronicler · Log editing time by project or item | event B R | Attribute elapsed activity to an item only. Gap in monotonic focus and idle events. Never estimate from keystrokes. |
@@ -122,7 +122,7 @@ Treat all other product details as inventory requirements awaiting confirmation.
 | FC076 Universe (Maxon) · Use GPU transitions, titles and graphic treatments | preset raster | Pin both cut inputs, realized random choices and color samples. A monitor switch cannot change the chosen treatment. |
 | FC077 NewBlue Titler Pro · Design multilayer lower thirds with reusable styles | element RE | Keep styled title layers independently editable. Refuse overflowing text or unsupported depth before replacing the previous layout. |
 | FC078 Motype · Animate titles and apply text treatments | modifier | Animate native shaped units and preserve ligatures. Gap for direct glyph-outline reads. Reject a split inside a cluster. |
-| FC079 EZTitles Plug-in for Adobe Premiere · Burn a timed subtitle file into a sequence | importer FE | Convert selected subtitle cues to the target clock and burn once. Reversed times refuse import without losing prior output. |
+| FC079 EZTitles Plug-in for Adobe Premiere · Burn a timed subtitle file into a sequence | importer FE | Convert selected subtitle cues to the target clock and burn once. Reversed times refuse import without losing prior output. This test cannot establish P27 safe-area review. |
 | FC080 BRAW Studio · Edit camera raw media with source-level settings | codec F | Separate picked raw decode, master options and proxy refresh. No qualified named decoder. Never inspect neighboring sidecars implicitly. |
 | FC081 Influx · Open media in otherwise unsupported containers | codec F | Read stamped ranges, reorder packets and select stable streams. A truncated packet fails before emitting a valid frame. |
 | FC082 AfterCodecs · Export alternate encoding formats from an edit | exporter | Negotiate alpha and joined timestamps before encoding. Reject unsupported alpha and drain delayed packets before sealing. |

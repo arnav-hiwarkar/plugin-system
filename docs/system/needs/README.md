@@ -7,7 +7,8 @@ Each file in this folder tests the design against one source ecosystem: it tears
 there, writes a build sheet for each on our kinds, and ranks what is missing. Nothing in the design is built.
 
 Use the [workflow checklist](workflows.md) to check every inventory entry and identify the API and
-host changes needed to recreate it. Separate grouped evidence from individual plugin findings.
+host changes needed to recreate it. The [coverage audit](checks/coverage.md) separates product grades,
+editor operations and the earlier inventory. Use the app plans for current product verdicts.
 
 | File | Ecosystem | Craft apps |
 |---|---|---|

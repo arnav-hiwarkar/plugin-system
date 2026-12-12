@@ -579,7 +579,8 @@ queue (D72), `catalog` (D73), `cad` (D74), raster inputs (D80), temporal reads a
 Use the [311 operations](../needs/figma-ops.md) and [100 individual checks](../needs/checks/figcraft-workflows.md)
 to challenge the revision 2 estimates below. The levels describe intended delivery. In particular, FG019 and
 FG027 require exact overrides, FG049 has a local player subset, FG079 lacks a replay trace, FG090 lacks a group clock
-and FG092 still needs the merged fallback proof. Use the [pass 10 recount](../needs/checks/design-contract.md) for current grades.
+and FG092 still needs the merged fallback proof. Use the [operation recount](../needs/checks/design-contract.md)
+including the pass 20 limits on paragraph edits.
 
 ### 8.1 Reference plugins
 
@@ -655,14 +656,14 @@ proposed checks for all 100 inventory tasks.
 | T19 | Iconify | L → L | D95 local `asset.source`, D57 paging | No live catalogue or drag-time fetch (D67) |
 | T20 | Unsplash | X → X | | Live search and delivery need network (D67) |
 | T21 | Content Reel | L → L | | Private team collections need the account backend |
-| T22 | Autoflow | B → B | | |
+| T22 | Autoflow | B → B | §4 host anchors follow two endpoints after layout. Custom obstacle routing on every peer is outside this case | |
 | T23 | Tokens Studio | L → L | D57 list edits, D98 token links | A pull connector does not push a repository commit |
 | T24 | Stark | L → B → L | `media::Stats` for contrast, separate simulation | No complete focus order, landmark or alt annotation workflow |
 | T25 | Design Lint | L → B → L | D135 lists link compatible styles | No radius style role. Independent fixes can exceed the reviewed union budget |
 | T26 | Rename and replace | L → B → L | `tx.set_many` for names and D135 inline solids | No replace across all gradients, overrides and linked uses |
 | T27 | Visual Copilot | X → X | | The hosted mapping and conversion service (D67) |
 | T28 | LottieFiles | L → L | D76 | No mapping for interactive prototype state; no hosted upload |
-| T29 | Chart | L → L | D88 file links | Remote refresh needs network |
+| T29 | Chart | L → L | D88 local file refresh on a bound chart | D182 leaves insertion and keyed mark edits with the host. Remote refresh needs network |
 | T30 | Table Creator | L → B → L | D98 native child edits by slot | Missing table constructor, structural row and column edits and cell spans |
 | T31 | Remove BG | X → X | | The named service; a local model through D66 is a different product, and none is qualified |
 | T32 | Lokalise | X → X | | Account projects and contextual screenshots need network |

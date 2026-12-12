@@ -610,7 +610,7 @@ picked file, then export each result as one publication. PC091's planes are the 
 
 ### 8.2 The checked rows
 
-Use the final arrow for the [pass 11 review](../needs/checks/photo-contract.md#product-decisions).
+Use the final arrow, including the [pass 20 correction](../needs/checks/photo-contract.md#product-decisions).
 These grades cover the studied task under the stated offer. The [100 inventory checks](../needs/checks/photocraft-workflows.md)
 include other tasks. A buildable design still requires verification in the app.
 
@@ -625,13 +625,14 @@ and are not recounted here.
 | After the check | 1 | 21 | 6 |
 | After revision 2 | 14 | 12 | 2 |
 | Through D143 | 5 | 21 | 2 |
+| Pass 20 | 4 | 22 | 2 |
 
-| § | Product | Check → revision 2 → D143 | Route on paper | Loss that remains |
+| § | Product | Check → revision 2 → D143 → pass 20 where changed | Route on paper | Loss that remains |
 |---|---|---|---|---|
 | 3.1 | Nik Collection 8 | L → B → B | D140 command binds a saved alpha to the effect, D78 placement designer and ordered points. Use a separate scoped command for a masked new layer | — |
 | 3.2 | Topaz Photo | X → L → L | D66 inference, D77 `RasterSource`, D68 licence | Fit of the vendor's models to `craft-nn-1` is unproven; upscale is a command, not a live filter (D12) |
 | 3.3 | Luminar Neo | X → L → L | D66, D78, D59 | Sky and relight models unproven against `craft-nn-1`; AI quality is the vendor's to show |
-| 3.4 | Imagenomic Portraiture | L → B → B | D140 recompute colour and skin coverage from the same source, then `new_layer` and `write_mask` on its result | — |
+| 3.4 | Imagenomic Portraiture | L → B → B → L | D140 recompute colour and skin coverage from the same source, then `new_layer` and `write_mask` on its result | The host picker has no declared source binding to the page preview. A pick from the committed layer can differ |
 | 3.5 | Retouch4me Heal and Dodge & Burn | X → L → L | D66, D77, D68 | Model fit and CPU latency unproven |
 | 3.6 | TK9 | L → B → L | D140 selection, channel and masked adjustment in one draft | L35–36 have no editable split tonal gate |
 | 3.7 | Lumenzia | L → B → L | D119 mount preview and D140 stored planes | A panel cannot read its staged composite to stamp the next result |

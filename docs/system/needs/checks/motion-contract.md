@@ -5,7 +5,8 @@
 ## What changed since the recount
 
 Use the independent [234-operation ledger](motion-recount.md#full-disposition-by-census-id) at
-`436f928` as the starting set. Keep its 176 compatible routes and five exclusions. Below are all
+`436f928` as the starting set. Pass 07 carried its 176 compatible routes and five exclusions.
+Apply the pass 20 correction to T03 after the table. Below are all
 17 disagreements and 36 partial routes, each counted once. A route means the two API chapters
 describe a way to supply the inputs and identify the result under stated conditions. Every route
 still needs the negotiated offer, generated types and an adapter test. **Zero app proofs.**
@@ -35,12 +36,20 @@ still needs the negotiated offer, generated types and an adapter test. **Zero ap
 | P | F06 | Partial | Preserve sealed values on open, copy and save. The descriptor is read-only. No API 4 replacement, decoding or adoption even for equal codec versions. |
 | P | F01, O03 | Excluded | No full installation inventory or dispatch by numeric menu id. Show offered effects and declared typed commands only. A disabled installation must be indistinguishable from absence here. |
 
-The revised count is 176 + 17 + 33 = **226 routes**, one partial and seven exclusions. The five carried
+Pass 07 counted 176 + 17 + 33 = **226 routes**, one partial and seven exclusions. The five carried
 exclusions are O08–O11 and U07. This is a delta against the original review standard. It does not
 regrade 234 operations as working EffectCraft features. [Host §3](../../apps/effectcraft.md#3-document-api)
 adopts the [motion family](../../document-api.md#71-motion) and separately generated
 [host operations](../../document-api.md#motion-host-operations). In particular, queue editing and
 promotion need new host wrappers. An app missing one withholds that operation.
+
+**Pass 20 through D182 gives 225 routes, two partial and seven excluded.** Move T03 from route to
+partial alongside F06. [Fragments](../../document-api.md#75-text) describe stroke and pair kerning.
+The [SDK range patch](../../sdk.md#77-family-calls) changes face, size, fill and tracking only.
+Select two runs with different strokes. Editing fill can preserve both strokes, but cannot set either
+stroke or the kerning of one pair. Do not replace an entire keyed source to simulate an anchored patch.
+T04 can still set a whole static `motion.text.source` fragment with paragraph attributes. C13 covers
+typed expression links only. The broader product check also asks about name-only expressions.
 
 ## Editing keys
 

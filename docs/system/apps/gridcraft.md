@@ -501,7 +501,7 @@ The checked baseline is 0 / 9 / 1. See the [study](../needs/office-notes.md#3-te
 | G1 Kutools, G2 ASAP Utilities | With loss | D89 adds sheet and row operations. The broader toolbars still need desktop shell or window actions outside the typed offer. |
 | G3 Solver, G5 @RISK | With loss | D89 defines the private snapshot and writeback. D144 evaluates closed scalar models privately. Other packages’ functions, volatility, iterative models and dynamic dependencies remain outside it. |
 | G7 Power Query with SQL Server | With loss | D64 allows repeated local folder queries. SQL, source folding and remote write-back wait for D67 and a qualified service operation. |
-| G8 think-cell | With loss | D88 supplies native sibling-app links. Foreign app links and chart interchange still lose refresh or fidelity. |
+| G8 think-cell | With loss | D88 supplies native sibling-app links. D182 supports rendering an existing binding. No guest insertion or keyed mark edits. Foreign links and chart interchange still lose refresh or fidelity. |
 | G9 PerfectXL | With loss | D89 supplies workbook structure. A scoped audit still withholds unauthorized dependencies, including external ones. |
 | G10 PyXLL | With loss | Pure synchronous, declared volatile and one-shot async ports fit. Python, scripts and host side effects stay outside the core, and provider-fed functions wait for D67 and O1. |
 | G6 Bloomberg | Blocked | Account-backed current, historical and bulk pulls wait for D67. O1 keeps quote subscriptions off. A picked licensed snapshot is a separate input. |

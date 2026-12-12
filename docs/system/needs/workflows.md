@@ -115,7 +115,8 @@ cover EC001–100. The [worked examples](checks/motion-contract.md) exercise a s
 overlap several reviews.
 Do not sum overlapping reviews. The [pass 19 review](../research/api-scope.md) rejoined
 all IDs and traced representative failures across the twelve document families. Keep the
-266 group-only audio IDs open for individual checks. Host proofs remain open. Recount
-product rows and operation censuses separately in pass 20. Revisit chart insertion,
-watch-triggered Jobs, draft rules, editable stems and timed vector output. Carry grouped
-evidence, unchecked manual claims and other unverified IDs into the final review.
+266 group-only audio IDs open for individual checks. The [pass 20 join](checks/coverage.md#inventory-join)
+lists their exact ranges and distinguishes direct tags from individual test descriptions.
+Its [boundary checks](checks/coverage.md#boundaries-that-keep-their-grades) retain the gaps
+in chart insertion, watch-triggered Jobs, draft rules, editable stems and timed vector output.
+Carry grouped evidence, unchecked manual claims and missing host proofs into the final review.

@@ -160,7 +160,7 @@ original evidence limitations.
 
 ## Product decisions
 
-Use the final arrow on each of the [28 PhotoCraft rows](../../apps/photocraft.md#82-the-checked-rows)
+The table records pass 11. Use the final arrow on each of the [28 PhotoCraft rows](../../apps/photocraft.md#82-the-checked-rows)
 and [28 LightCraft groups](../../apps/lightcraft.md#82-the-checked-rows). Use the
 [photo](photocraft-workflows.md) and [catalogue](lightcraft-workflows.md) inventories for
 200 separate proposed tests. The product rows have their own boundaries and include
@@ -170,6 +170,13 @@ additional products. The counts do not measure installed plugins.
 |---|---:|---:|---:|---|
 | PhotoCraft | 5 | 21 | 2 | 3.6, 3.7, 3.10, 3.14, 3.17, 3.18, 3.24, 3.27 and 3.28 move to loss |
 | LightCraft | 5 | 18 | 5 | 3, 4, 10, 11, 13, 14 and 23 move to loss |
+
+Pass 20 moves PhotoCraft 3.4 to loss, giving **4/22/2**. The paired layer and mask in PC015
+still fit. The [earlier check](photo.md) also raised D12, a missing picker source. Show two
+different tones at the same coordinate before and after changing the draft. A generic colour
+picker cannot promise which image is sampled. Require a host-defined source and mapping,
+then reject an expired preview. Do not grant a guest readback of private pixels. The separate
+361-task census has no row requiring that picker on that preview.
 
 Two independent inventory reviews and a separate review of the census preceded the final
 grades. I kept the stricter reading on PhotoCraft 3.18 and 3.27. A valid isolated subtree

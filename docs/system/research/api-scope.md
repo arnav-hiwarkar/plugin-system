@@ -108,8 +108,9 @@ and collaboration transport. A new operation name cannot change those boundaries
   workflow check files, plus audio §3 heading tags and expanded §4 ranges. Each ID
   001–100 per inventory appears once. Of 2,300 IDs, 2,000 have individual proposed
   checks, 34 have direct audio tags and 266 still depend on groups. The separate
-  [product index](../apps/README.md) sums to 332 (79, 200, 53). Pass 20 must inspect
-  the underlying verdicts and operation censuses independently.
+  [product index](../apps/README.md) summed to 332 (79, 200, 53) at pass 19. The
+  [pass 20 audit](../needs/checks/coverage.md) revises seven underlying grades and
+  recounts the operation censuses independently.
 
 ### Reproducible counterexamples
 

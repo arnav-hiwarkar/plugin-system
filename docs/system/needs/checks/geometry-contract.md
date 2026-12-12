@@ -10,6 +10,8 @@ Use the current app tables for grades. Keep the [vector](vector-fig.md), [fabric
 and [material](material-texture-ani.md) checks as evidence of the earlier limits.
 The table below records pass 06. [Pass 10](design-contract.md#vectorcraft-products) revises
 T08 and T16 after checking the editable text and isolated vector output paths.
+[Pass 20](coverage.md) moves VectorCraft T06 and CADCraft A09 to loss. The same 68 rows
+now give 22 buildable, 35 with loss and 11 blocked. Keep the earlier counts below for comparison.
 
 | Host | Rows | Buildable | With loss | Blocked | Boundary that changes or preserves the grade |
 |---|---|---:|---:|---:|---|
@@ -34,8 +36,8 @@ draft. An open mesh cannot stand in for a native body.
 D112 concerns FG091 only. A peer-visible poll cannot deliver simultaneous private reveal. That row
 does not enter these six hosts. Separately, the [kind inventory](../../kinds.md) records losses for K36,
 K43–46 and K48. A drawing view cannot infer a fold hierarchy. A mesh operation cannot promise to
-preserve painted layers across UV changes. Across 141 kinds the split is 90 covered, 43 with loss,
-one after core, six uncovered and one outside the kind list.
+preserve painted layers across UV changes. Pass 06 reported 90 covered and 43 with loss among 141
+requirements. The [API recount](../../research/api-scope.md#checks-run) supersedes that summary.
 
 ## Workflow evidence
 

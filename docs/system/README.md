@@ -73,6 +73,10 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [coverage audit](needs/checks/coverage.md) matches 332 product cases to 22 plans.
+  Through D182, 72 are buildable on paper, 207 have a named loss and 53 are blocked.
+  It [recounts editor operations](needs/checks/coverage.md#operation-recount) separately
+  and lists the 266 audio inventory IDs still covered only in groups.
 - The [API review](research/api-scope.md) compares two example requests and reviews all
   nine entry shapes. It traces user tasks through all twelve document families.
   Its [recount](research/api-scope.md#checks-run) separates kind requirements, host

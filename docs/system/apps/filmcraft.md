@@ -350,7 +350,7 @@ vector.
    stable ids kept in the typed `Compound` and host-owned lanes (D129).
 5. `R/mask.rs:170–209` mixes each masked result with its original on all four channels.
    Apply opacity masks afterwards, then Motion placement and layer opacity.
-   Supply mask geometry separately only when requested. A guest never reapplies host coverage.
+   Withhold mask geometry from the Processor under D180. A guest never reapplies host coverage.
 6. For `raster.blend` intercept destination blending in `R/blend.rs:262–279` and the device blend path in
    `G/lib.rs:70`. Use the placed premultiplied layer and a read-only snapshot below it. Eliminate neither input as
    opaque.
@@ -919,7 +919,7 @@ can instead use OF with OD for its private placement result.
 | ID and workflow | Kinds and extensions | Compute by part | Document | Access | Earliest level or limit |
 |---|---|---|---|---|---|
 | FC001 Excalibur | ui.panel, command | session search and dispatch of exposed commands | app commands | R E | L2 |
-| FC002 Watchtower | hook.timer, job, io.importer | session diff of a saved location, host import | common model | B F R E | L2 |
+| FC002 Watchtower | hook.timer, separate job | bounded polling, user-started rescan of a saved location | assets | B F R E | Partial · no automatic Job after overflow |
 | FC003 Grave Robber | command | session flatten, host remap | timeline | R E | Partial · nest expansion binding |
 | FC010 Compass and export presets | asset.preset, ui.page (export), command | session settings, `tx.enqueue` to a saved location | motion (queue) | R E F | L2 |
 | FC013 Animation Composer packs | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` | timeline, motion | R E | L2 |
@@ -969,9 +969,9 @@ a qualified implementation. Grade the studied products separately below.
 | Result | Count | Inventory numbers |
 |---|---:|---|
 | L1 | 41 | 38–40, 42–45, 48–50, 52–55, 57–62, 64–70, 72, 76, 78, 86–95, 98 |
-| L2 | 43 | 1–2, 4, 6–7, 10–14, 16–22, 25–27, 31–35, 37, 46–47, 51, 56, 63, 73–75, 79–85, 96, 99 |
+| L2 | 42 | 1, 4, 6–7, 10–14, 16–22, 25–27, 31–35, 37, 46–47, 51, 56, 63, 73–75, 79–85, 96, 99 |
 | L3 | 2 | 71, 77 |
-| Partial | 14 | 3, 5, 8–9, 15, 23–24, 28–30, 36, 41, 97, 100 |
+| Partial | 15 | 2–3, 5, 8–9, 15, 23–24, 28–30, 36, 41, 97, 100 |
 | Blocked | 0 | — |
 
 FC003 needs checked nest expansion. FC005 lacks activity events. FC024 and FC036 need derived
@@ -999,14 +999,16 @@ run.
 | After the check | 30 | 4 | 20 | 6 |
 | Before pass 08 | 30 | 14 | 14 | 2 |
 | After pass 08 | 30 | 10 | 18 | 2 |
+| After pass 20 | 30 | 8 | 20 | 2 |
 
-P08 FilmConvert, P09 Dehancer, P11 Beauty Box and P27 EZTitles (SRT) stay Buildable.
 Before refers to the independent check. For P02, P04 and P05 use D129 stable lanes, pin both
 cut inputs where applicable, save realized random choices and show private overrides only on
 the draft surface. Reorder two identical entries and reopen to detect accidental index binding.
 For P12 preserve per-frame measurements on an eligible trim but recompute whole-span crop.
-For P23 require a user start each session and rescan only the approved root with background consent. Reconcile by stable identity
-and digest after overflow. Reject a changed file between discovery and import.
+For P23 restrict each timer to its own admitted work on the approved root and bin. After overflow mark
+the view incomplete. Require an independent user start for a long rescan. Reconcile by stable identity
+and digest. Reject a changed file between discovery and import. For P27 test two equally timed cues
+with different outlines. A committed text box cannot establish the final burn bounds.
 
 | Row | Before | After | Decision and contract | Loss or block that remains |
 |---|---|---|---|---|
@@ -1017,7 +1019,10 @@ and digest after overflow. Reject a changed file between discovery and import.
 | P05 Looks (FC056) | Loss | Buildable | D78 | — |
 | P06 Neat Video (FC037) | Loss | Buildable | D60; D59; D61; D62 | — |
 | P07 Twixtor (FC054) | Loss | Loss | D82 declared `time_map` | Clip duration stays a host edit. Embedded sound follows the host speed, not the plugin's map |
+| P08 FilmConvert (FC059) | Buildable | Buildable | Package camera tables and grain. Export only the pointwise transform as a LUT | — |
+| P09 Dehancer (FC061) | Buildable | Buildable | Bundle local profiles, render halation spatially and preview the diagnostic output separately | — |
 | P10 Mocha (FC073–075) | Loss | Loss | D58; D59; D61; D82 whole-clip Job | A live clean-plate reads at most `temporal.anchors` (4) frames outside the window; longer removals are a Job that writes a derived clip |
+| P11 Beauty Box | Buildable | Buildable | Probe a skin range, retain a picked sample and smooth locally. No face recognition assumed | — |
 | P12 Mercalli (FC047) | Loss | Buildable | D58 units; D61; D82 | — |
 | P13 Syncaila (FC100) | Loss | Loss | §3 approved stream windows and reviewed offsets | Constant offset only. Nonuniform drift correction and round-trip interchange remain unqualified |
 | P14 Captioneer (FC015) | Loss | Loss | D98 protected ranges and native titles | Missing conflict-aware refresh of overridden titles after transcript edits |
@@ -1029,10 +1034,11 @@ and digest after overflow. Reject a changed file between discovery and import.
 | P20 LUT Manager | Loss | Loss | D64 saved locations and D78 preview | Chosen roots do not authorize automatic discovery of other applications' libraries |
 | P21 AudioDenoise (FC088) | Loss | Loss | D120 and D123 | No host model service in a live block. The insert must qualify its own DSP under the device and CPU limits |
 | P22 Animation Composer (FC013) | Loss | Loss | D71 `tx.apply_fragment`; D98 | No online acquisition (D67) |
-| P23 Watchtower (FC002) | Loss | Buildable | D64; D63 `FolderRef::list(page)` | — |
+| P23 Watchtower (FC002) | Loss | Loss | D63–64 paged listing, bounded bin refresh and a separate rescan | D152 forbids timer delegation. No automatic long ingest or typed import-date edit |
 | P24 PlumePack (FC022) | Blocked | Loss | D63 range reads with no copy cap; D76; D98 new-document destination | Trimmed media is copied whole or re-encoded. No stream-copy trim of long-GOP sources |
 | P25 FieldsKit (FC052) | Loss | Loss | D98 woven rows | Same-rate deinterlace only. No frame-per-field output, which would change the clip rate |
 | P26 NewBlue Titler (FC077) | Loss | Loss | D98 protected ranges | No depth draws; `draw@1` is not offered |
+| P27 EZTitles (FC079) | Buildable | Loss | Import SRT cues on the sequence clock and burn once | No projected safe-area test against final styled cue bounds or global correction with refreshed findings |
 | P28 Influx (FC081) | Blocked | Loss | D72 stream identity; D63 | The codec entry demuxes and decodes in its own code at software speed. No hardware decode |
 | P29 AutoPod (FC023) | Loss | Loss | §3 scoped microphone windows and picture-only switches | One clip cannot cover simultaneous mics. A long show can exceed one atomic draft |
 | P30 Transcriber | Blocked | Loss | D123 offline Job | Qualify the exact graph and vocabulary, deduplicate overlap and stamp words against original audio. No live transcription |

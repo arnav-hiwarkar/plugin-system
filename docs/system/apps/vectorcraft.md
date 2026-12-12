@@ -382,7 +382,7 @@ lanes, replacing `plugin_workers.rs` and `plugin_runs.rs`.
 | Effect rows | `Effect { id: "plugin.<id>", params, visible }` | `Effect` gains `placement: Option<PluginPlacement>` (package id, entry, version, digest, schema revision, seed, state, fallback policy); `id` becomes `ext` for plugin rows |
 | Generated art | `GeneratedArt { plugin, name, params, art hash, state }` (`generated.rs:43,56`) | Same structure with a placement record; the stored children are the fallback |
 | Plugin objects and fields | none per node; document-level `pluginData` in `Document::unknown` (`plugin_data.rs:15`) | `element.object` record in `NodeExtras` beside `generated` (`node/extras.rs:11,114`); fields in `ObjectAttributes` |
-| Placement data and blobs | `pluginData` map, 64 KiB params, 16 MiB art caps (`plugin_data.rs:30,33`) | The shared record codec; placement data up to `placement.records` (16,384 per document) and blobs in the document's managed store up to `data.document` (1 GiB per package per document) (D59); a texture mask is a blob, not inline data |
+| Placement data and blobs | `pluginData` map, 64 KiB params, 16 MiB art caps (`plugin_data.rs:30,33`) | Use the shared record codec with `placement.records` and `data.document`. D59 reserves painted coverage for native mask nodes |
 | Source stamps | none | Placement data of an effect on a placed image carries the image's source stamp; relinking marks it stale (D61) |
 | Native format | Document version 3; container refuses newer | Document version 4; old app refuses with its existing error (`format/src/lib.rs:140`); saving down to 3 drops plugin placements after a warning |
 | Renditions | none | Materialised geometry and painted pixels per plugin effect, written at save; used only by the rule of section 4 |
@@ -451,7 +451,7 @@ D83), nesting (D84), audio (D85, D86), widgets and shows (D87), tables (D89) and
 | Scoped store (D65) | L2 | app profile for `Scope::User`; library folder for `Scope::Library` | Mount sizes, prompts and Clear in the Plugins window |
 | Licences (D68) | L0 | Plugins window of V2 | `.craftlicence` import and display |
 | Plans and publication (D75, D76) | L2 | `cmd/fileio/{export,screens}.rs`; `crates/cut` | `FamilyPlan::Placement(vector::Placement)` previewed and committed for cut layouts; receipts per file |
-| Large pixels (D77) | L2 | painted-effect surfaces; texture masks | Use tile writers for raster results. A private texture mask uses `tx.placement_blob` pages directly and `g.blob` on the raster plan |
+| Large pixels (D77) | L2 | painted-effect surfaces | Use tile writers for raster results. Withhold mask painting until the host binds a native target per texture, scoped edits and a coverage input |
 | Bound pages and host preview (D78, D102) | L2 | Appearance row Edit (`panels/appearance.rs:458`); canvas | Pair page and canvas state; render `PreviewSource::{Placement, Entry}` through the region renderer |
 | Evaluated pixels and statistics (D79) | L2 | `renderer.rs:560,602`; separation path in `inks.rs` | Isolated region renders at a scale; ink coverage and histograms as `cx.stats` |
 | Tools (D81) | L2 | `crates/tools/src/input.rs` (`PointerEvent::Move` becomes `Hover` when no button is down); `doc/src/hit.rs` gains part hits from `direct.rs` | One part hit-test for native and plugin tools; ticks from the frame clock |
@@ -494,7 +494,7 @@ also require scoped `document.read`. Checker fixes need `document.propose`.
 | VC011 | Tangent and arc construction | `tool.pointer`, `geometry.snap` | V | vector | `document.edit` | L2 |
 | VC014 | Anchor slide and live corners | `tool.pointer` with `Part::Anchor`, `ui.inspector` | V | vector | `document.edit` | L2 |
 | VC015 | Width brushing | `tool.pointer` | V | vector (stroke profile) | `document.edit` | L2 |
-| VC012 | Paint one texture mask | `tool.pointer`, `raster.effect` | G | typed placement mask and blob | `common::OwnData` on a bound placement, separate grant for external texture | L2 |
+| VC012 | Paint one texture mask | `tool.pointer`, `raster.effect` | G | missing native target per texture | require scoped document edits and separately authorize external texture reads | Partial · whole-texture opacity only |
 | VC013 | Path repair | `command`, `doc.checker` | V + H | vector, cmd | `document.edit` | L2 |
 | VC017 | Ink coverage check | `doc.checker` | `cx.stats` per plate | common, page | `document.read`, `media.read` | L2 |
 | VC018 | Find and replace art | `ui.panel` | none | common, cmd `symbol.replace` | `document.edit` | L2 |
@@ -511,7 +511,7 @@ also require scoped `document.read`. Checker fixes need `document.propose`.
 | VC087 | HP-GL plotter output | `io.exporter` | K | vector | `files` | L2 |
 | VC088 | GIS map making | `io.importer`, `element.field`, `ui.panel` | K | vector, common | `files`, `document.edit` | L3 |
 | VC039 | Associative dimensions | `element.object`, `tool.pointer` | V | vector, cad | `document.edit` | L3 |
-| VC091 | Data-driven charts | `element.chart`, `data.connector` | V | common | `files`, `document.edit` | L3 |
+| VC091 | Data-driven charts | `element.chart`, `data.connector` | V | common | `files` for local data, host-owned binding | L3 with loss for insertion and guest mark edits |
 | VC072 | Carton preview | `ui.panel` with a host preview | G | vector, page | `document.read` | L2 with loss: no fold in 3D |
 | VC093 | Surface mock-up handoff | reviewed transfer | none | page | `transfer`, `files` | L3 partial, receiver preview unproved |
 
@@ -529,15 +529,16 @@ the [inventory review](../needs/checks/vector-workflows.md) identifies tests and
 | After the check | 2 | 13 | 3 |
 | After revision 2 | 7 | 8 | 3 |
 | Pass 10 | 5 | 10 | 3 |
+| Pass 20 | 4 | 11 | 3 |
 
-| T | Product | Check → revision 2 → pass 10 where changed | Current route | Loss that remains |
+| T | Product | Check → revision 2 → latest review where changed | Current route | Loss that remains |
 |---|---|---|---|---|
 | T01 | VectorScribe | L → L | D137 explicit anchor and segment picks | No durable multi-handle selection between tools |
 | T02 | DynamicSketch | B → B | D137 fit and trim two captured paths with width profiles in one draft | |
 | T03 | Stipplism | L → L | D111 samples a placed photo and repeats a path | Grouped symbols and exact clipping to prior effects are outside this input |
 | T04 | Phantasm | L → L | D93 ink names and D111 sampled colour | Distinct paints consume separate sources. No composited plate proof or backdrop read |
-| T05 | ColliderScribe | L → B | D81 `PointerEvent::Hover` | |
-| T06 | Texturino | L → B | D59–60 private placement mask, paged writes and a declared blob range in the effect | |
+| T05 | ColliderScribe | L → B | Tool solves contact on the captured transformed contours, uses D81 hover between gestures and rechecks both contours on release | |
+| T06 | Texturino | L → B → L | Texture and overall opacity on a painted path | D59 requires native painted masks. No per-texture brush target or mask input. Own data cannot confer either |
 | T07 | InkScribe | L → B | D81 hover, D137 sole selected open endpoint | |
 | T08 | VectorFirstAid | L → B → L | Known glyph outlines and scoped path repairs | No enumeration with Unicode candidates or verified editable point-text reconstruction |
 | T09 | Autosaviour | X → X | | No in-place save for plugins; reminders only |
@@ -548,7 +549,7 @@ the [inventory review](../needs/checks/vector-workflows.md) identifies tests and
 | T14 | Fontself | L → L | D91 | A font drawn in the document is not usable by native type until the user installs the exported file |
 | T15 | Pantone Connect | X → X | | Licensed live books need network (D67) |
 | T16 | Batch exporter | L → B → L | D79 isolated raster and D76 receipts | No admitted isolated vector source for layered SVG or PDF output |
-| T17 | Datylon | L → L | D88 file links | Linked workbook refresh from an online source needs network |
+| T17 | Datylon | L → L | D88 file links and a bound chart rendition | No guest chart insertion or keyed mark editing under D182. Online refresh needs network |
 | T18 | creold scripts | X → X | | User scripts wait for O4 (D94) |
 
 Every verdict is on paper. No tool has been timed against the 8 ms update turn, and no instanced output has been
