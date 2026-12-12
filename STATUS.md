@@ -1,5 +1,13 @@
 # Status
 
+## 2026-12-12 · Design restart and local upstream snapshots
+
+- **Current starting point.** The owner asked for a fresh design, the existing plugin work preserved, WordCraft included and the app forks brought to Storytold main. See the [design index](docs/redesign/README.md) and [exact archive and main refs](docs/redesign/BASELINES.md). All 14 local plugin mirrors now have clean upstream project branches. WordCraft is a read-only upstream checkout. Remote refs, the signed catalog and app code were left alone.
+- **Revised scope.** The owner restored the in-app Plugins window and a download path to the design. Start with local files, then allow explicit host downloads through the same verifier. No marketplace, signing or distribution work. Use at most 15 simultaneous agents, allocated by dependencies and available review and proof capacity.
+- **Proposed direction.** [ADR 0002](docs/decisions/0002-portable-plugin-kit.md) and the [SDK contract](docs/redesign/SDK.md) propose a dedicated kit, Wasmtime for desktop, wasmi for browser workers and strict replay, and isolated native helpers only after platform qualification. One package can expose several independently approved entries. No new hosted repo or rollout.
+- **Evidence.** 23 inventories across 22 apps, 2,300 cases including the extra Pro Tools study. The [sample audit](docs/redesign/evidence.md) explains why these are workflow examples. The inventory checker, its tests and a small [two-engine experiment](docs/redesign/PROBE.md) passed. No in-app proof, performance comparison, browser parity or native containment claim.
+- **Next.** Follow the [delivery plan](docs/redesign/DELIVERY.md) and [factory plan](docs/redesign/factory.md). Prove a working driver, then local install and revocation, a glow in EffectCraft and FilmCraft, and an offline suggestion in WordCraft and DesignCraft. The entries below record the previous development line. Keep the old kit, its 17 examples and previous proposals as evidence.
+
 ## 2026-12-03: owner decision, scope narrowed to the local core
 
 - **Decision (owner).** No distribution or management work for now: no catalogue, store browsing, signing, manager

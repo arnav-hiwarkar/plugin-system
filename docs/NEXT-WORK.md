@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**12 December 2026.** Begin with the [new design](redesign/README.md), [captured baselines](redesign/BASELINES.md) and [proof sequence](redesign/DELIVERY.md). The November queue below documents the archived implementation and earlier trade-offs.
+
 Updated 2026-11-29. The four reviews this queue asked for are written, and their decisions are folded into
 [D-SUITE §2.11](reference/designs/D-SUITE.md#211-decisions-forced-by-the-2026-11-29-survey). Implementation is
 still paused. [STATUS](../STATUS.md) tracks branches.
