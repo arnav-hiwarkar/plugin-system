@@ -2055,6 +2055,23 @@ Each placement supplies clip, rotation, affine transform, bleed and reading orde
 coverage, repetitions, stock, finite transforms and printable bounds against resolved page display lists. Preserve
 spot inks. Use one display list with `Target::{Screen, Print, Plot}` for its intended output.
 
+A sheet is one physical leaf. A side is one output face. Assign a unique occurrence to
+each element of the approved input sequence before padding, even when the same source page
+appears twice. Check coverage against that sequence per copy. An empty source page consumes
+an occurrence. A padding slot consumes none. Side subsets select faces **after** pairing.
+Count emitted sides separately from sheets and copies. Hash the selection and ordered plan,
+including unprinted sides, explicit blanks, plate and protection policy, and the resolved
+appearance of every selected occurrence. Limit the plan to one exporter reply. Refuse
+oversize plans before allocating expanded copies or drawing the preview.
+
+For saddle stitch pad at the end to a multiple of four. For zero-based sheet `i` and padded
+length `m`, the one-based front slots are `(m − 2i, 1 + 2i)` and the back slots
+`(2 + 2i, m − 1 − 2i)`. Right binding exchanges left and right on both faces.
+The host checks the approved binding convention. Apply rotation, fit, fold alignment,
+creep and duplex orientation once in the resolved source-to-face map. Neither viewer nor
+writer repeats layout from preferences. An unresolvable box, singular transform, unsupported
+protection or missing printable appearance prevents delivery. See the [paired fixture](needs/checks/publishing-contract.md#booklet-and-scan).
+
 The same plan protocol covers `FamilyPlan::Toolpath(cad::Toolpath)` (§7.11) and
 `FamilyPlan::Placement(vector::Placement)` (§7.4). The host validates the typed result, previews it, then commits
 the reviewed plan only if inputs, grants and digest still match. No plan starts physical output. An exporter under

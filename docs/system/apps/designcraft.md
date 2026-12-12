@@ -291,6 +291,14 @@ sides. Creep is part of each placement's transform. The host checks page boxes, 
 marks. `ui.preview(..)` with `PreviewSource::Plan` draws the validated plan. The native PDF writer receives the
 same plan and rechecks the source revision, grants and digest. Physical print remains a host action.
 
+At this pin booklet PDF counts sides and uses the largest page for slot dimensions.
+It does not establish equivalence with the normal effect export or PdfCraft's fit to
+stock. Report both sides and physical sheets. Run the [paired booklet](../needs/checks/publishing-contract.md#booklet-and-scan)
+with the same stock and transform policy, including a selected range, an intentional empty page,
+a spot, an effect and a form. Resolve the latter's printable appearance or refuse. Require
+the normal effect driver before imposing and the same sealed broker stage on every batch
+path. Do not treat earlier successful native writes as rollback of a failed set.
+
 At raster boundaries negotiate `Layout::{Rgba32f, Cmyka32f, Lab32f, Gray32f, Spot(n)}` and the profile and alpha
 model. Convert for the requested proof or output intent, or refuse with an available conversion action.
 Elements use one display list with `Target::{Screen, Print, Plot}`. Print paint keeps named inks, tint and

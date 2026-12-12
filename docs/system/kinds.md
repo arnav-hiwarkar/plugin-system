@@ -1920,7 +1920,7 @@ the core; **Not covered** with the reason.
 | K93 | Discipline toolset | A package of `command`, `element.object`, `hook.event`, `doc.checker` and assets | Covered by composition |
 | K94 | Design automation, configurator | `job` + `batch@1` + `ui.page` | Covered |
 | K95 | Preflight rule and profile | `doc.checker` + `hook.check` + `asset.preset` | Covered |
-| K96 | Imposition | `io.exporter` returning `FamilyPlan::Imposition`, previewed as `PreviewSource::Plan`, or `job` making a new document | Covered |
+| K96 | Imposition | `io.exporter` returning `FamilyPlan::Imposition`, previewed as `PreviewSource::Plan` (D148) | Native sheet output only. No editable imposed document follows from the plan |
 | K97 | PDF page and document tool | `command` + `batch@1` | Covered |
 | K98 | Plot, print, RIP | `asset.preset` page setups and plot styles; element plot display lists; `command` starts the host print | Loss: devices are host-only |
 | K99 | Colour management, profiles | `command` + `color.transform` + `asset.palette` | Loss: measuring devices are host-only |

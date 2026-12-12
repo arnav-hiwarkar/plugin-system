@@ -3,8 +3,8 @@
 Revision 2 · 12 December 2026 · Applies D30, D57–D65, D67–D69, D75–D79, D81, D90–D95 and D98–D105.
 
 Design for Acrobat workflows. Nothing described in this chapter is built yet.
-All app facts and paths are **from study, not verified** here. Paths refer to the PdfCraft
-checkout named in the studies.
+[Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) verifies selected paths.
+Other paths below are from the study.
 [Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
 [permissions](../permissions.md) · [persistence](../persistence.md) · [UI](../ui.md) ·
 [Acrobat prior art](../research/prior-art.md#acrobat-plugins-and-javascript)
@@ -165,8 +165,8 @@ full rewrite from `crates/redact/src/lib.rs` and `crates/engine/src/session/save
 No incremental save can qualify a sanitized release. Use native verification in
 `crates/redact/src/verify/mod.rs` and independently re-open the exact staged output.
 Check surviving text, images, attachments, outlines, tags, forms, metadata, previous
-revisions and alternate data against required coverage. An unknown region or previous
-incremental revision can block release. Keep source and private redaction records out
+revisions and alternate data against required coverage. An unknown required region or retained
+incremental history blocks release. Keep source and private redaction records out
 of the derivative. Retire stale extraction, OCR and raster caches before showing the new
 document. No plugin can declare redaction verified or bypass the native release decision.
 
@@ -176,12 +176,36 @@ fix contract. The host applies accepted reparents, supported role edits, artifac
 native history. Check certification before staging a change. If it precludes editing, use a separate approved
 derivative or refuse the repair.
 
-An L2 Job calls `cx.recognise(raster) -> Vec<Word>` on pinned page regions admitted under `media.read`.
-The OCR worker binds the requested language and local model version.
-Map word boxes and confidence to page quads and stage an aligned, searchable text layer against the same page
-hash. Keep original scan images and review unresolved pages and low-confidence words. `cx.fonts()` resolves
+### Recognition and release
+
+For each admitted scan region the L2 Job supplies a source from the native page raster to
+`cx.recognise(&raster)?`. Capture document incarnation, revision, page identity, content and
+raster digests, clip, crop, rotation, scale, language and model. Keep original words, boxes and
+confidence host-side for this unit. Use [`ocr::align`](../sdk.md#75-app-commands) with this
+ordered result and proposed word corrections. Show the scan with uncertain words, corrections
+and omitted regions in native review. Require an explicit decision on uncertain words before
+adoption. Empty results remain unrecognized. Discard the stage on cancellation or expiry.
+A later unit must recognize again. Forbid arbitrary image inputs, mixed results, duplicate or
+missing ordinals, out-of-bounds quads, overlapping existing text and stale or locked pages.
+Apply the inverse raster map once, then one native searchable-layer edit per reviewed unit.
+An already applied region cannot gain a second layer on retry. Keep the scan and its appearance
+unchanged. Check search, extraction, reading order and undo after a rotated crop.
+Compare a same-count page swap and a changed protection policy immediately before commit.
+
+A marked region can still be present in OCR and cached text. Keep these under the source
+policy until release. A release with required decoded-image coverage cannot rely on raw
+stream searches. Neither a page-count check nor a native pass with an unchecked required
+representation suffices. Require a separate reopened-byte check for each required category,
+including short strings and image pixels. Refuse when it cannot run. Keep the details with
+the host, returning only authorized summary fields. A signed source that forbids rewriting
+stays intact. Only an explicitly authorized, independently verified new document may carry a
+sanitized result, with no inherited signature claim. Otherwise refuse.
+
+`cx.fonts()` resolves
 admitted font handles, metrics, outlines and matches for native text and stamp appearances. Independently
 validate any PDF/UA or PDF/A result on the exact staged artifact.
+
+### Printing and comparison
 
 **Preflight.** Project spot/process colors, overprint, transparency, fonts, box geometry,
 placed effective DPI, separations and output-intent identity. Include profile content hash,
@@ -190,11 +214,18 @@ findings and `hook.check` for adaptive delivery admission. The host fills drawin
 and profile facts. Use `cx.stats` on pinned page regions for contrast. An imposition `io.exporter` returns
 `FamilyPlan::Imposition(page::Imposition)`. The host renders it through `PreviewSource::Plan`, checks that the
 source revision and plan digest still match, then writes pinned source pages, boxes, clips, marks and ink in
-native PDF. The host owns printer submission. An exporter may read back its own staged bytes by range.
+native PDF. The host owns printer submission. The plan supplies no byte read-back.
+A separate byte exporter may check its own written ranges.
 Implement typed trapping, screening and object edits separately and offer only proven
 subsets. Mixed rotation and inherited boxes require native geometry resolution.
 Bates numbering compiles a reviewed, finite input order and placement plan into native
 stamps. Fail duplicate sequence or coordinate conflicts before writing any outputs.
+
+Use the [shared sheet fixture](../needs/checks/publishing-contract.md#booklet-and-scan) with
+DesignCraft. Consume resolved slots, including blanks. Never regenerate them from print settings
+or the compact preview page list. Refuse a missing inverse transform. Preserve layer visibility
+and revalidate effective protection. If the writer would remove required encryption, withhold
+file output even when the user can print.
 
 **Comparison.** Pick a second PDF. Freeze two identities and scope both under their
 copy and document policies. Start with per-page text and geometry differences. Use
@@ -278,7 +309,7 @@ content readable. Open never executes or enables them. The Opened event waits fo
 ## 7. Required changes to the app
 
 Grades estimate domain work. The adapter is bounded by `adapter.lines` (2,500 handwritten non-test lines).
-Keep PDF semantics native. Seam names below come from the study. The PdfCraft checkout is absent here.
+Keep PDF semantics native. Seam names below come from the study. The pinned checkout is available in the sibling workspace.
 
 | Shared obligation | Level | PdfCraft owner from study |
 |---|---|---|
@@ -327,7 +358,7 @@ Keep PDF semantics native. Seam names below come from the study. The PdfCraft ch
 
 The [study](../needs/design-deck-pdf.md) and [independent check](../needs/checks/design-deck-pdf.md#4-verdicts-retested)
 count each checked teardown group once. The [inventory](../../redesign/apps/pdfcraft.tsv) is a separate set of
-workflow samples. These verdicts judge the proposed desktop offer and use study-only app seams.
+workflow samples. The [individual checks](../needs/checks/pdfcraft-workflows.md) remain proposed tests.
 
 **0 buildable · 8 buildable with a stated loss · 0 blocked.**
 
@@ -336,7 +367,7 @@ workflow samples. These verdicts judge the proposed desktop offer and use study-
 | P1 PitStop Pro | With loss | D57 and D90 support paged print facts, reviewed Apply All and typed box or paint repairs. Arbitrary object editing and unattended Server operation remain outside the offer. |
 | P2 CommonLook PDF | With loss | D30 and D90 allow direct typed structure edits and reviewed fixes, with contrast from host statistics. Full table attribute editing and layout-table linearization remain outside the offer. |
 | P3 Redax | With loss | D90 gives coded native marks, a separate full rewrite and a verification report. The contract does not offer third-party control of annotation retention in the derivative or the standalone and server workflows. |
-| P4 Acrobat OCR / ABBYY | Blocked → With loss | D58, D90 and D91 support a local, batched searchable-layer workflow with word boxes and uncertainty review. Full editable reconstruction, arbitrary guest recognizers and ABBYY-specific layout analysis stay outside the offer. |
+| P4 Acrobat OCR / ABBYY | Blocked → With loss | D58, D90–91 and D148 propose a local, batched searchable-layer workflow with word boxes and uncertainty review. Full editable reconstruction, arbitrary guest recognizers and ABBYY-specific layout analysis stay outside the offer. |
 | P5 Acrobat Measure | With loss | D81 and D90 support pointer tools and calibrated page scale. Imported per-viewport calibration, exact intersection snaps on arbitrary PDF content and portable native measurement annotations still lack an offer. |
 | P6 AutoBatch | Blocked → With loss | D58, D63, D64 and D76 support repeated user-started local runs from saved locations with checkpoints and receipts. A scheduler cannot silently start a new run or pick a folder. |
 | P7 Acrobat certificates / Sign / pads | Blocked → With loss | D90 adds local host signing and public state. Cloud requests, remote providers and direct pad input remain closed under D67 and D69. |

@@ -131,6 +131,8 @@ binding or action. A call that combines rows must pass each applicable check.
 | `vector::SelectedParts`, `vector::ReadStroke`, `vector::SetStroke` | Read explicit selection and appearance under `document.read`. Write only the checked row under `document.edit`. Changing the pick set needs `common::SetSelection`. |
 | Table `fork` and its block reads | Job only, `document.read` on every range. |
 | `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |
+| PdfCraft `ocr::align` | Require current document read and edit on the page, `media.read` on the same raster, copy permission and a permitted change class. A recognition result conveys no edit authority. |
+| Native page plans | Require authorized output for every occurrence. A print grant cannot release a clear file. Recheck restrictions and protection before delivery. No native PDF bytes in a plan reply. |
 | Page `print_facts`, `common::Structure`, `marks`, `measure_scale`, `signing_state` | `document.read` on those fields. Reparent, reorder, role and alt-text changes need `document.edit`. Only the user can apply redactions or sign through host UI. |
 | `cx.host_flow(Flow::Sign)` | No family for a user-started Command to request host UI and report flow state. No key access or silent signing. |
 | Image plane and content reads | Paged descriptors need scoped `document.read`. Reading the source, selection or mask samples additionally needs that plane's `media.read`. A saved alpha bound as an extra mask requires its own `media.read` on the receiving entry. Whole-use enumeration requires full reference visibility. No hidden samples through crop, statistics, cache or export. |

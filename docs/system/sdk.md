@@ -2340,9 +2340,20 @@ pub enum Outcome { Published, Skipped, Failed(ErrorCode), Unknown }
 
 | Plan | Holds | Executed by |
 |---|---|---|
-| `page::Imposition` | Sheets, each with source pages placed by transform, and marks | The host's page writer |
+| `page::Imposition` | Ordered sheets with explicit front, optional back and a slot at every position, including padding | The host's page writer |
 | `cad::Toolpath` | Operations with tool, feeds and `Curves` moves, setup and stock | A post-processor exporter, or the host's CAM writer |
 | `vector::Placement` | Parts placed on stock, with the quantities left unplaced stated | The host's cut writer |
+
+For `Output::Plan`, submit `out.plan(FamilyPlan::Imposition(plan))`. Construct
+`page::Imposition { selection, sheets, binding, faces, copies, profile }` from a frozen
+selection and offered output settings. Declare `.takes::<Pages>()`. On the resolved
+source from `cx.source::<Pages>()`, `selection()?` gives the opaque selection and
+`occurrences(cursor)?` pages ordered `(OccurrenceId, PageRef, boxes)` values bound to this export. A `Sheet { stock, front, back }` has finite dimensions
+in points and one or two `Side { slots, marks }` values. Each `Slot::Page { occurrence,
+source_box, clip, transform, bleed, order }` maps an admitted occurrence to face points.
+`Slot::Blank` keeps its position. `faces` selects both, fronts or backs across the resolved
+sheets. The [page contract](document-api.md#export-plans) owns coverage and binding.
+Only the host sees its PDF bytes. `out.read_back` applies to the exporter's own byte stage.
 
 The host validates a plan, previews it (`PreviewSource::Plan`, section 5.12) and commits it; the entry never holds
 the destination. An export is one `Publication` (D76). Everything is staged on the destination volume and then
@@ -3313,7 +3324,14 @@ impl<E: Entry> SessionCx<'_, E> {
     pub fn fonts(&mut self) -> Fonts<'_>;
 }
 
-pub struct Word { pub text: String, pub bounds: Quad, pub confidence: f32, pub line: u32 }
+pub struct Word {
+    pub text: String,
+    pub bounds: Quad,
+    pub confidence: f32,
+    pub line: u32,
+    result: RecognitionId,
+    ordinal: u32,
+}
 ```
 
 | Call | Does | Needs | Errors |
@@ -3607,6 +3625,15 @@ scoped document reads, edits and `files::Open`. Use `image::place(tx, image::Pla
 where each `image::Placement` has `target`, `stack_revision`, `file`, `stamp` and `mode` as
 [specified by the host](apps/figcraft.md#checked-design-operations). Keep this app operation
 distinct from the shared image family's layer and mask edits.
+
+With `app-pdfcraft`, `craft::app::pdfcraft::ocr::align(tx, ocr::Align { page, words,
+corrections })?` stages a searchable layer under `ocr::AlignOp`. Pass the complete ordered
+`Vec<Word>` from `cx.recognise(&raster)?` on one admitted native page region. Each word
+retains a private result identity and ordinal for this Job unit. The host checks every returned
+field against its own copy before considering edits. Supply a sparse list of
+`Correction { ordinal, expected, replacement }` in UTF-8. The host resolves quads and
+returns the staged word count. [Recognition and release](apps/pdfcraft.md#recognition-and-release)
+specifies refusal and review. No editable page reconstruction is implied.
 
 ### 7.6 Typed access
 

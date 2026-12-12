@@ -1431,7 +1431,9 @@ old writer. It must refuse before modifying a byte.
 For a signed PDF, add a local recipe, save its sidecar, move the pair and reopen. Verify the signed bytes are
 identical and the record survives a portable round trip without a guest. Swap the PDF for another revision
 at the same name and confirm the sidecar stays detached. Interrupt a save between the two member writes.
-Recover one complete generation or report a conflict. Sanitized release must omit the sidecar and history,
+Recover one complete generation or report a conflict. Bind owners to verified mappings across
+renumbering. Refuse ambiguous recovery even when page counts agree. Exclude transient password-field
+values from the sidecar, thumbnails and restored guest projections. Sanitized release must omit the sidecar and history,
 including through a subsequent save. Reject an unknown envelope version before touching either input.
 
 The EffectCraft and FilmCraft placement variants are initial live-write gates. EffectCraft
