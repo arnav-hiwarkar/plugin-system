@@ -1,6 +1,8 @@
 # TextureCraft · painting across surfaces
 
-Design only. Nothing in this proposal is built yet.
+Revision 2 · 12 December 2026 · D22, D39, D56–D68, D76–D81, D83, D95–D96, D99, D102 and D105–D106, plus D108.
+Design only. No implementation or measurements yet.
+
 A brush should paint one continuous seam over several UV tiles.
 Undo should remove the entire stroke, and the exported material should survive removal of the brush.
 
@@ -30,63 +32,82 @@ Use the [engine](../engine.md) worker on web and reject features that cannot mee
 
 ## 2. Kinds hosted and slots
 
-This target offer extends the first adapter slice. Advertise each binding only after its host tests pass.
-Generate `offers/texturecraft.json` from the [adapter](../adapter.md).
+Generate `offers/texturecraft.desktop.json` and `offers/texturecraft.web.json` from the [adapter](../adapter.md).
+Both targets offer the rows below except where the table names a target. Levels are the first adoption step.
 Grades run from S for local wiring to XL for changes across pipelines.
 Native sites identify integration points. Levels follow the [spine](../00-spine.md) and [kind contracts](../kinds.md).
 
 | Kind | Slot | Native counterpart  | Level | Work and reason |
 |---|---|---|---|---|
-| `asset.brush` | Brush shelf and stencil presets | E/brush_preset_cmds.rs:17,37 | L0 | M · validate tips and channels |
-| `asset.preset` | Export templates, smart masks and materials | E/preset_cmds.rs:164,185, E/smart_masks.rs:113,192, E/project_cmds.rs:39 | L0 | M · check dependencies |
-| `asset.template` | New project choices | U/new_project_advanced.rs:75 | L0 | M · UV mode and schema |
-| `asset.pattern` | Fill and alpha shelf | V/tile_pattern.rs:186 | L0 | M · physical scale |
-| `asset.gradient` | Gradient control | C/layer.rs:1853 | L0 | S · check stops |
-| `asset.palette` | ID swatches | U/dock.rs:1708 | L0 | M · stable IDs |
-| `asset.lut` | Color filter lookup | E/filter_lib.rs:49 | L0 | M · declared domain |
-| `asset.shader` | Raster shelf and viewport material | E/filter_lib.rs:27, R/lib.rs:5–11 | L0 | L · device requirements |
-| `asset.model` | Project mesh selector | E/file_cmds.rs:249 | L0 | M · validate mesh |
-| `asset.snippet` | Layer subtree insert | C/layer.rs:172 | L0 | M · remap anchors |
-| `asset.macro` | Saved action sequence | E/commands.rs:110 | L0 | M · typed steps only |
-| `asset.theme` | Display theme | U/lib.rs:518 | L0 | S · semantic tokens |
-| `asset.workspace` | Per-mode layouts | U/docking.rs:94,154 | L0 | M · reconcile panels |
-| `asset.locale` | Translated shelf labels | U/i18n.rs:117,128 | L0 | S · scope names |
-| `asset.keymap` | Tool shortcuts | U/keymap.rs:118 | L0 | S · conflict check |
-| `paint.brush` | Paint tool engine | E/painting.rs:619,633 | L1 | XL · ordering and replay |
-| `material.node` | Procedural fill or mask | C/layer.rs:2185, V/eval.rs:4773 | L1 | XL · multi-plane dependencies |
-| `raster.effect` | Content and mask filters | E/filter_lib.rs:49, C/layer.rs:1402 | L1 | L · neighbor invalidation |
-| `raster.generator` | Layer generator | C/layer.rs:2185 | L1 | L · bake provenance |
-| `raster.blend` | Layer channel blend | V/eval.rs:4795 | L1 | L · coverage and precision |
-| `color.transform` | Color-only stack adjustment | C/channel.rs:117 | L1 | M · reject data |
-| `mesh.effect` | Mesh preparation preview | E/file_cmds.rs:917 | L1 | XL · reviewed reproject |
-| `doc.checker` | Set and map health | C/project.rs:953 | L2 | M · propose fixes |
-| `asset.source` | Assets collection | U/docking.rs:30 | L2 | M · lazy previews |
-| `io.importer` | Import resources | E/resource_cmds.rs:82,218 | L2 | M · roles and limits |
-| `io.exporter` | Export Textures target | E/file_cmds.rs:415 | L2 | L · staged group |
-| `io.codec` | Map encoders | F/export/mod.rs:376 | L2 | L · mip chain and alpha |
-| `io.preview` | Shelf thumbnail | E/thumbs.rs:133 | L2 | M · preview isolation |
-| `command` | Layer context and menu | U/menus.rs:303, U/dock.rs:1335 | L2 | M · current target |
-| `ui.panel` | Window views | U/docking.rs:28,655 | L2 | M · mode-aware mounts |
-| `ui.inspector` | Selected layer or tool details | U/dock.rs:1708,1970 | L2 | M · typed selection |
-| `ui.param` | Pressure curve editor | U/dock.rs:1755 | L2 | M · cancel drafts |
-| `ui.page` | Export and Settings pages | U/export_window.rs:1881, U/settings_window.rs:54 | L2 | M · keep footer |
-| `ui.decorations` | Layer and mask warnings | U/dock.rs:394 | L2 | M · reuse row identity |
-| `ui.status` | Bake and tile status | U/toolbar.rs:575 | L2 | S · progress only |
-| `ui.overlay` | Seam or cage guides | U/viewport.rs:804 | L2 | L · depth and split view |
-| `ui.lane` | Layer list row | U/dock.rs:394 | L2 | M · virtualized identity |
-| `tool.pointer` | Projection and mask tools | U/toolbar.rs:44,272, E/session.rs:234 | L2 | L · capture and cancel |
-| `job` | Baking or batch queue | U/bake_job.rs:6 | L2 | XL · stale map rejection |
-| `hook.event` | Commit and publish notifications | E/session.rs:903 | L2 | M · order after commit |
-| `hook.timer` | Asset refresh | E/resource_cmds.rs:138 | L2 | S · coalesce work |
-| `hook.check` | Before export or save | E/file_cmds.rs:856,982 | L2 | M · bounded checks |
-| `element.object` | Editable surface-attached guide | C/layer.rs:254, U/frame_gizmo.rs:83 | L3 | L · retain anchors |
+| `asset.brush@1.0` | Brush shelf and stencil presets | E/brush_preset_cmds.rs:17,37 | L0 | M · validate tips and channels |
+| `asset.preset@1.0` | Export templates, smart masks and materials | E/preset_cmds.rs:164,185, E/smart_masks.rs:113,192, E/project_cmds.rs:39 | L0 | M · check dependencies |
+| `asset.template@1.0` | New project choices | U/new_project_advanced.rs:75 | L0 | M · UV mode and schema |
+| `asset.pattern@1.0` | Fill and alpha shelf | V/tile_pattern.rs:186 | L0 | M · physical scale |
+| `asset.gradient@1.0` | Gradient control | C/layer.rs:1853 | L0 | S · check stops |
+| `asset.palette@1.0` | ID swatches | U/dock.rs:1708 | L0 | M · stable IDs |
+| `asset.lut@1.0` | Color filter lookup | E/filter_lib.rs:49 | L0 | M · declared domain |
+| `asset.shader@1.0` | Raster shelf and viewport material | E/filter_lib.rs:27, R/lib.rs:5–11 | L0 | L · device requirements |
+| `asset.model@1.0` | Local inference weights | Plugins window | L0 | M · validate profile and memory |
+| `asset.mesh@1.0` | Project mesh selector | E/file_cmds.rs:249 | L0 | M · validate mesh |
+| `asset.snippet@1.0` | Layer subtree insert | C/layer.rs:172 | L0 | M · remap anchors |
+| `asset.macro@1.0` | Saved action sequence | E/commands.rs:110 | L0 | M · typed steps only |
+| `asset.theme@1.0` | Display theme | U/lib.rs:518 | L0 | S · semantic tokens |
+| `asset.workspace@1.0` | Per-mode layouts | U/docking.rs:94,154 | L0 | M · reconcile panels |
+| `asset.locale@1.0` | Translated shelf labels | U/i18n.rs:117,128 | L0 | S · scope names |
+| `asset.keymap@1.0` | Tool shortcuts | U/keymap.rs:118 | L0 | S · conflict check |
+| `paint.brush@1.0` | Paint tool engine | E/painting.rs:619,633 | L1 | XL · ordering and replay |
+| `material.node@1.0` | Procedural fill or mask | C/layer.rs:2185, V/eval.rs:4773 | L1 | XL · multi-plane dependencies |
+| `raster.effect@1.0` | Content and mask filters | E/filter_lib.rs:49, C/layer.rs:1402 | L1 | L · neighbor invalidation |
+| `raster.generator@1.0` | Layer generator | C/layer.rs:2185 | L1 | L · bake provenance |
+| `raster.blend@1.0` | Layer channel blend | V/eval.rs:4795 | L1 | L · coverage and precision |
+| `color.transform@1.0` | Color-only stack adjustment | C/channel.rs:117 | L1 | M · reject data |
+| `mesh.effect@1.0` | Mesh preparation preview | E/file_cmds.rs:917 | L1 | XL · reviewed reproject |
+| `doc.checker@1.0` | Set and map health | C/project.rs:953 | L2 | M · propose fixes |
+| `asset.source@1.0` | Assets collection | U/docking.rs:30 | L2 | M · lazy previews |
+| `io.importer@1.0` | Import resources | E/resource_cmds.rs:82,218 | L2 | M · roles and limits |
+| `io.exporter@1.0` | Export Textures target | E/file_cmds.rs:415 | L2 | L · staged group |
+| `io.codec@1.0` | Map encoders | F/export/mod.rs:376 | L2 | L · mip chain and alpha |
+| `io.preview@1.0` | Shelf thumbnail | E/thumbs.rs:133 | L2 | M · preview isolation |
+| `command@1.0` | Layer context and menu | U/menus.rs:303, U/dock.rs:1335 | L2 | M · current target |
+| `ui.panel@1.0` | Window views | U/docking.rs:28,655 | L2 | M · mode-aware mounts |
+| `ui.inspector@1.0` | Selected layer or tool details | U/dock.rs:1708,1970 | L2 | M · typed selection |
+| `ui.param@1.0` | Pressure curve editor | U/dock.rs:1755 | L2 | M · cancel drafts |
+| `ui.page@1.0` | Export and Settings pages | U/export_window.rs:1881, U/settings_window.rs:54 | L2 | M · keep footer |
+| `ui.decorations@1.0` | Layer and mask warnings | U/dock.rs:394 | L2 | M · reuse row identity |
+| `ui.status@1.0` | Bake and tile status | U/toolbar.rs:575 | L2 | S · progress only |
+| `ui.overlay@1.0` | Seam or cage guides | U/viewport.rs:804 | L2 | L · depth and split view |
+| `ui.lane@1.0` | Layer list row | U/dock.rs:394 | L2 | M · virtualized identity |
+| `tool.pointer@1.0` | Projection and mask tools | U/toolbar.rs:44,272, E/session.rs:234 | L2 | L · capture and cancel |
+| `job@1.0` | Baking or batch queue | U/bake_job.rs:6 | L2 | XL · stale map rejection |
+| `hook.event@1.0` | Commit and publish notifications | E/session.rs:903 | L2 | M · order after commit |
+| `hook.timer@1.0` | Asset refresh | E/resource_cmds.rs:138 | L2 | S · coalesce work |
+| `hook.check@1.0` | Before export or save | E/file_cmds.rs:856,982 | L2 | M · bounded checks |
+| `element.object@1.0` | Editable surface-attached guide | C/layer.rs:254, U/frame_gizmo.rs:83 | L3 | L · retain anchors |
 
-Closed kinds are `cad.feature`, `raster.transition`, `vector.effect`, `vector.generator`, `motion.modifier`, `expr.function`, `table.function`, `audio.effect`, `audio.instrument`, `note.effect`, `text.checker`, `text.completion`, `geometry.snap`, `cite.source`, `data.connector`, `element.field`, `element.widget`, `element.chart`, `asset.dictionary`.
-There is no timeline, text editor, sound graph, generic constraint solver or tabular document in this offer.
-Use painted paths as host stroke inputs. Keep formula code inside bounded material plans.
-At L0 store and validate macros and shader data. Typed actions require L2 and shader execution requires L1.
-Keep exact solid features outside this surface editor.
-At L3 allow panel extension, chosen replacements and explicit material transfer.
+Install inert shader data at L0. Shading starts at L1. Replay typed macros at L2.
+At L3 add the panel extensions in section 5 and reviewed material transfer.
+
+### Extension offers
+
+| Extension | Kinds and slots | Level |
+|---|---|---|
+| `canvas-read@1.0` | `paint.brush` on private stroke tiles | L1 |
+| `pick3d@1.0` | `paint.brush` on paint targets | L1 |
+| `pick3d@1.0` | `tool.pointer` in the mesh viewport | L2 |
+| `mesh-maps@1.0` | `material.node`, `mesh.effect` and all three raster slots | L1 |
+| `gpu-compute@1.0` | `material.node`, `mesh.effect`, `raster.effect`, `raster.generator`, `raster.blend` on desktop | L1 |
+| `inference@1.0` | `job` in the bake queue | L2 |
+| `preview@1.0` | `command` with a staged edit | L2 |
+| `batch@1.0` | `io.importer`, `io.exporter`, `command`, `job` on reviewed items | L2 |
+| `view3d@1.0` | `tool.pointer`, passive `ui.overlay`, `ui.panel`, `ui.page` in the scene view | L2 |
+| `view3d@1.0` | `element.object` on a surface | L3 |
+
+The tables are exhaustive. The browser offer targets a cross-origin isolated build with a blocking session
+worker. It uses host kernels and fragment passes, with no compute shader extension or native helper.
+Desktop adds the compute extension and uses the kit gate for contained native variants. The host draws the
+scene in both builds. No slot accepts `draw@1`, `rays@1`, `nest@1` or executable scripts. The network,
+local-service and device brokers are refused (D67). A local `asset.source` can page bundled content or a
+picked collection and hand a typed drop to the native importer.
 
 ## 3. Document API
 
@@ -119,7 +140,8 @@ Query the complete affected set before a shared edit. Offer a local copy if the 
 - `image` reads ordered layers, masks, coverage and channel metadata. Insert, move, group, instance or remove.
 - Change visibility, blend, fill, mask sequence, projection and selected channel format in typed operations.
 - `graph` reads ordered material inputs, anchors and bake dependencies. Connect, disconnect or change an override.
-- `scene` reads mesh, UV, tangent, transform and camera data. Propose an explicit UV replacement with correspondence.
+- `scene` reads mesh, UV, tangent, transform and camera data. Keep UV replacement and reprojection in a reviewed host
+  action.
 - Use app commands for layer instancing policy, material links, bake settings, per-tile sizes and stroke adoption.
 - Validate provisional references and locks before publishing. An anchor must refer to an available earlier result.
 - An instance loop or incompatible final channel rejects the whole transaction.
@@ -127,9 +149,37 @@ Query the complete affected set before a shared edit. Offer a local copy if the 
 - Recheck project generation, set membership, permissions and history capacity before publication.
 - On success publish one native undo record, one change set and affected plane identities.
 
+### Revision 2 adapter boundaries
+
+Use the [adapter ports](../adapter.md) and [shared limits](../limits.md). These are proposed changes at the
+source sites in section 1. The kit owns the grants, workers and storage policy.
+
+| Level | Native owner | Obligation |
+|---|---|---|
+| Before L0 | `F/project_file` and `C/project.rs` | Gate the format before recovery. Copy unknown placement frames and referenced content unchanged. |
+| L0 | `U/windows.rs` | Mount kit installation, offline `.craftlicence` import and entitlement display. Separate `asset.mesh` from model weights. |
+| L1 | `C/layer.rs`, `V/field_cache_key.rs`, `F/project_file` | Attach typed data and blob digests to the owner. Stamp the resolved inputs, range and time map. Share immutable blobs on copy. Mark changed inputs stale and bind requested ranges via `plan.blob(name, range)`. |
+| L1 | `V/eval.rs`, `R/gpu_composite`, `U/viewport.rs` | Lend buffers and the compute context, validate dependencies per output and keep device reservations through completion. Route all section 4 outputs through `Guarded`. |
+| L2 | `C/project.rs`, `E/session.rs`, `E/layer_cmds.rs` | Pin revision for `query.project::<T>()` and `query.page()`. Release unpinned handles on page change. Check `tx.set_many` against the complete draft before one swap. |
+| L2 | `U/bake_job.rs::BakeJob`, `B/bake_request.rs`, `E/session.rs` | Bind each Job run to one undo group. Commit units with `cx.checkpoint(&cursor)`. Show pause, cancel and explicit Resume. Reacquire handles and compare input stamps on resume and commit. |
+| L2 | `E/session.rs`, `E/resource_cmds.rs` and `U/windows.rs` | Map project, library and user identities to `cx.store`. Separate evictable thumbnails from the durable index. Expose quota, inherited sensitivity and Clear. Gate `tx.set_placement_data` and `tx.placement_blob` by ownership or edit grant. |
+| L2 | `U/export_window.rs`, `E/file_cmds.rs` and `U/web_files.rs` | Page picked roots with `FolderRef::list(page)`. Stop on `FileError::Changed` from `FileRef::read(range)`. Resolve a saved `Location` by name on user start. Desktop uses the broker ledger. Web uses picked files and an archive download without a saved folder. |
+| L2 | `V/eval.rs`, `P/commit.rs`, `E/meshmap_cmds.rs` | Serve `cx.pixels` and `cx.stats` over pinned, isolated regions under `media.read`. Attach a tiled `RasterSource` from `cx.render(graph)` or a tile writer by reference to a layer, mask or channel. Reject stale or incomplete tiles. |
+| L2 | `U/bake_job.rs`, `R/gpu_bake` | Route map analysis Jobs to the kit's `craft-nn-1` service with validated `asset.model` weights or a user-installed `.craftmodel`. Admit tensors and overlap. Compare tiled GPU and CPU fallback results. |
+| L2 | `U/export_window.rs`, `U/dock.rs`, `U/viewport.rs` | Bind the page and canvas to one draft or placement and render `ui.preview` on the host. Route hover, hit parts, rest ticks and brush or colour changes to the active tool. |
+| L2 | `F/export/staged_export.rs::StagedExport`, `E/file_cmds.rs` | Freeze names and identities for one `Publication`. Return file receipts only through the broker. |
+
+A command ends its turn with `cx.open_page(page, Bind::Draft(draft))`. The host keeps the draft until OK,
+Cancel or a conflicting change (D102). A placement page uses `Bind::Placement(id)`. A `Preview` supplies a source,
+overrides, region and scale. Showing the result grants no pixel read. `ui.overlay` only draws guides.
+A cancelled Job can offer `JobEnd::Partial(result)` from completed units. Keep incomplete map groups private.
+A resumed run starts a new instance and reads `cx.cursor::<T>()` once. Opening never starts a Job or recipe.
+Use a render thread for scopes. The UI only submits requests and displays completed previews (D108).
+
 ### First 20 app commands
 
-Classify each argument variant as Query, Edit or Job. Mark host-only actions separately and declare brokered I/O effects.
+Classify each argument variant as Query, Edit or Job. Mark host-only actions separately and declare brokered I/O
+effects.
 Keep file paths, save, close, undo, synthetic input, manager actions and arbitrary dispatch behind the host.
 Generate schemas from checked declarations. `E/commands.rs:33,57` shortcut eligibility alone cannot authorize a call.
 Check the native enabled predicate with resolved parameters. Reject unknown nested macro steps before starting.
@@ -161,6 +211,23 @@ Preserve CLI, automation and control origin through `U/control.rs:72,150` and `c
 
 ## 4. Compute integration
 
+### Admission and viewport shading
+
+Declare `memory_max` under `memory.declared` (up to 4 GiB for a desktop Wasm Processor or Job).
+Admit live buffers against `memory.pool` (one quarter of RAM by default, clamped to 1–16 GiB) or
+`memory.pool.web` (1 GiB). Declare `device.step.alloc` (256 MiB by default, up to 2 GiB) and
+`device.array` (64 MiB by default, up to 1 GiB). Admit steps against half the adapter budget, including scratch
+and simultaneous branches. Prompt before a raise. Tile host kernels first. Refuse an indivisible step with the
+requested and free bytes before dispatch. The core shader path is fragment only. Only declared desktop slots
+can use compute passes, storage arrays, `Op::Sort`, `Op::Bin` and `Op::Scan`. Jobs submit graphs through `cx.render`.
+
+Use the [surface interface](../compute.md) on `material.node` and `paint.brush`.
+The host supplies world position and normal, a signed tangent basis, texture coordinates and view direction.
+The shader returns typed material channels.
+The viewport owns geometry, lighting, clipping, depth and picks. A missing shader, failed validation or
+degenerate basis gives a labelled flat material. Preserve the selection and maps. The flat preview cannot
+satisfy final output. Compare wrap seams with an unclipped repeated evaluation, one sample between edge centres.
+
 Use [compute](../compute.md) for plan validation, scheduling, worker pools, shader limits and scratch allocation.
 TextureCraft owns hit testing, permitted targets, compositing order, history, UV mapping and final delivery.
 
@@ -177,7 +244,7 @@ For mesh V increasing downward, column is floor(U) and row is minus floor(V).
 Accept columns 0–9 and rows 0–99. The number is 1001 + column + 10 × row.
 For example (1.5, −0.5) selects 1012. Check actual membership even when the number is valid.
 Classic UV has separate addressing. Never invent a missing surface or paint unused atlas space.
-Resolve actual dimensions per tile. The source range is 128 to 8192 per side.
+Resolve actual dimensions per tile. The source range is 128 to 8192 px per side.
 Apply explicit seam adjacency when a brush crosses islands. UV proximity alone is insufficient.
 
 | Data | Compute boundary | Storage and delivery |
@@ -195,13 +262,20 @@ Apply explicit seam adjacency when a brush crosses islands. UV proximity alone i
 An advertised output needs a matching channel kind even if both buffers have three components.
 Tag row stride, origin, allocated extent and writable interior. Refuse non-finite output or incomplete coverage.
 The kit converts raster color to scene-linear premultiplied RGBA f32. Use `ColourTag::Data` for all other maps.
-Use grey or RGBA f32 for `material.node`. Preserve vector arity in data planes. Keep exact labels in host storage and expose derived masks.
+At L1 expose every `material.node` socket in [kinds §2.3](../kinds.md). Colour and Grey use raster layouts.
+Vector2 and Vector3 preserve signed data and arity. Value keeps its declared type. Label carries nearest-sampled
+`r32uint` identities. Spline uses f64 `path segments` and Mesh uses `mesh` with typed attributes. Declare input
+and parameter dependencies per output. Resolve Repeat at graph edges separately from UV island adjacency.
+For layer filters lend `Source::PreEffect`, `Coverage::Mask` and `Coverage::Selection` at the corresponding
+stack point. Include selection epoch in the key. The L2 image draft stages mask writes and channel creation.
 Keep the existing u16 sparse paint encoding distinct from composite precision and the dense bake format.
 
 ### Brush engines and dabs
 
 The optional stroke stage maps samples to ordered samples. The optional dab stage maps samples to dabs.
-Supply native behavior for an omitted stage. The host checkpoints declared state at accepted sample boundaries. Discard it at stroke end.
+Both stages run in compute. Keep typed state in order from press to release. Discard it at stroke end.
+Use host behaviour for an omitted stage. Keep a deliberate gap distinct from omission in the replay fixture.
+The host names `StrokeTarget::{Layer, Mask, Channel, Selection}` and checks the selected surface and role.
 At `E/painting.rs:619,633` resolve a `paint.brush` binding before capture.
 The Processor receives its target inputs from the host. It has no document API or session calls.
 The separate `tool.pointer` entry can edit a path or a projection through a session transaction.
@@ -209,12 +283,16 @@ The separate `tool.pointer` entry can edit a path or a projection through a sess
 | Phase | Host responsibility | Entry input or output |
 |---|---|---|
 | Press | Capture project, save revision, set, layer or mask, channel subset, transforms, seed and grant generation | Resolved dynamics, declared sample source and scratch limit |
-| Sample | Pick using `P/stroke.rs:13–29`, interpolate accepted samples in order and record misses | Time offset, pressure, tilt, rotation, speed, UV, world position, normal, tangent frame, triangle and symmetry lineage |
+| Sample | Pick using `P/stroke.rs:13–29`, interpolate accepted samples in order and record misses | `Sample` carries time offset from press, position, pressure, optional tilt, rotation, speed and availability flags |
 | Plan | Reserve bounded passes and staging before preview | Dabs or tile work with footprint and source reads |
-| Preview | Draw local cursor immediately and reproject current private tiles | Ordered dab centers, radius, angle, opacity, channel values and tip |
+| Preview | Draw local cursor immediately and reproject current private tiles | Ordered dab centres, size, angle, flow, colour and tip |
 | Release | Drain accepted work, validate all output and publish once | Final sequence and materialized result |
 | Cancel | Retire capture, discard private planes and late replies | No document delta |
 
+For a 3D brush `pick3d@1` supplies position, normal, UV and part under each sample separately.
+Keep triangle, tangent frame, visibility and symmetry lineage in host projection state. No brush can request
+secondary rays. Use `tool.pointer` for editable path and stencil handles. Its `view3d@1` hits and `pick3d@1`
+surface query share the same viewport revision. A tool can read an authorized mesh and stage a paint edit.
 The existing public begin and continue signatures expose pressure. Add tilt and timing end to end.
 Use normalized pressure in [0,1], tilt as two signed angles in radians and monotonic offsets from press.
 Include availability flags. A mouse must not look like a pen reporting genuine zero pressure.
@@ -224,14 +302,15 @@ For a stitch of fixed pitch across two resolutions, recompute radius in each des
 Seed variation by stroke, dab ordinal and symmetry branch. The host duplicates and clips mirrored hits.
 Never permit a dab to select an arbitrary layer or set.
 
-Use a `graph` for tip, spacing, pressure curves, transform and host blend.
-Use a `kernel` for bristle dynamics or custom scatter. Use a `shader` to rasterize validated stamps.
+Use ordered stroke math for smoothing and dab math for dynamics. The host stamps, blends and composites.
 For particles integrate a fixed time step, emit stable IDs and cap active particles, age and emitted dabs.
 Keep the particle state in host-owned stroke scratch. Compare different input batching against the same sample stream.
-Require `canvas-read@1` for direct tile feedback. For clone, read a frozen source. For wet pickup or smudge, read the preceding private draft after a barrier.
+Require `canvas-read@1` for direct tile feedback. For clone, read a frozen source. For wet pickup or smudge, read the
+preceding private draft after a barrier.
 Treat composite, painted layer and display sample as separate sources. Require `media.read` for unrelated pixels.
 Limit read neighborhoods and carried pigment. Bound total radius, affected tiles and pending bytes.
-Reserve room for end and cancel. On overflow cancel visibly instead of silently dropping accepted samples.
+Reserve room for end and cancel. On overflow `End` commits the accepted part or `Cancel` discards everything. Never
+silently drop samples.
 A contained `native` kernel can run only on a qualified desktop with a separate grant.
 
 ### Commit, replay and failure
@@ -301,7 +380,7 @@ On mesh reimport compare topology and UV fingerprints. Require a reviewed remap 
 ### Bakers as jobs
 
 A `job` selects slots, plans passes, reports progress and returns a checked map group.
-Keep ray queries, acceleration data and device queues in the host.
+Only native bakers own rays, acceleration data and queues. Jobs invoke the classified bake command.
 Extend `B/bake_request.rs:7–18`, `B/lib.rs:8–25` and `R/lib.rs:29` with immutable input identities.
 Resolve low and high groups, optional cage, per-texel offsets, skew, excluded tiles, basis and dimensions.
 Show ambiguous or unmatched groups before scheduling. Respect each tile's actual size.
@@ -309,7 +388,7 @@ Bound sample count, distance, memory, iterations and outstanding work per job.
 
 | Bake | Computation | Check |
 |---|---|---|
-| Normal from high poly | Graph cage rays, shader hit evaluation and tangent conversion | A mirrored triangle flips the expected axis. Misses carry explicit coverage |
+| Normal from high poly | Host cage intersections and tangent conversion | A mirrored triangle flips the expected axis. Misses carry explicit coverage |
 | Ambient occlusion | Seeded hemisphere rays with fixed distance and occluder set | Compare a flat patch with a recessed corner |
 | Curvature | Kernel signed differential of geometry or a named normal source | Preserve sign across seams and mark boundary convention |
 | ID | Kernel exact mapping from material or group IDs | Palette remap leaves untouched groups unchanged |
@@ -346,7 +425,12 @@ Renormalize normal mips and keep holes absent. Validate wildcard expansion and a
 
 Extend `F/export/mod.rs:376,1114` and `F/export/staged_export.rs:12`.
 Resolve Unicode and case collisions, include sidecars and reject unauthorized destinations.
-Use atomic group promotion or report exact partial completion from a recoverable journal.
+All chosen sets, tiles, mips and sidecars form one `Publication` with `Publish::AllOrNone` (D76). Review count,
+bytes and exact overwrites. Check free space including backups. Stage on the destination volume. Move a new
+folder or archive atomically. In an existing folder, journal moves, remove files placed on failure and restore
+reviewed backups. Finish interrupted recovery before reuse. Issue a `Receipt` per file. Only a separate long
+batch declaring `Publish::PerItem` can keep finished items, each a complete set. Document edits commit first
+and remain undoable independently of file outcomes.
 Never claim success from the first emitted file. A changed plan needs a new review.
 An exporter supplies bytes. The trusted host owns filenames, file handles and publication.
 
@@ -362,13 +446,15 @@ Keep the viewport fixed at `U/docking.rs:8,28`. Preserve Assets and AssetsSecond
 - Add layer rows and context actions using `U/dock.rs:394,1335` and `U/layer_toolbar.rs:102`.
 - Mount the generated inspector at `U/dock.rs:1708,1755,1970`. Custom controls share the same parameter draft.
 - Put a node palette in a dedicated material panel. Limit wires to local fills, authorized anchors and bake sources.
-- Show port roles, unresolved links, thumbnail and bounded custom node controls. Do not expose arbitrary shader code editing.
+- Show port roles, unresolved links, thumbnail and bounded custom node controls. Do not expose arbitrary shader code
+  editing.
 - Use `U/viewport.rs:75–93` to distinguish 2D, 3D and split views. Each view has its own clip and transform revision.
 - Convert logical points to surface UV, UDIM-local texels and atlas positions on the host.
 - Resolve 3D camera rays to mesh hits. Project seams and tangent arrows with host depth clipping.
 - Expose stencil frame handles via `U/frame_gizmo.rs:83,420` with numeric keyboard equivalents.
 - Show immediate host cursor feedback. Coalesce hover events separately from ordered stroke samples.
-- At L3 extend Layers with health badges and Properties with brush settings. Allow user replacement of the Properties body in Painting.
+- At L3 extend Layers with health badges and Properties with brush settings. Allow user replacement of the Properties
+  body in Painting.
 - Keep native chrome, focus, activation, tool cancellation, Export, recovery, manager and consent controls.
 - On disable restore Properties and the previous built-in tool. Release capture in every floating projection.
 
@@ -383,12 +469,14 @@ at `F/project_file/decoded_entry.rs:126–145`. Unknown bake roles mark recovery
 3. Enforce v5 before decode. `F/project_file/mod.rs:526–533` rejects newer versions before recovery.
 4. For old projects assign unique set keys on load. Persist them when writing the new representation.
 5. Keep each placement under its owning effect, material link or surface element in `project.json`.
-6. Keep opaque frames inline in the owning JSON slots. Store referenced fallback media as ordinary archive assets. Leave TCTX unchanged.
+6. Keep opaque frames inline in the owning JSON slots. Store referenced fallback media as ordinary archive assets.
+   Leave TCTX unchanged.
 7. Pin public parameters, input roles, anchor keys, resource hashes and exact package digest.
 8. A paint stroke materialized into pixels needs no live brush. Keep optional provenance separate from a dependency.
 9. Record editable paths, replay mode and required source data. On resize disclose a pixel-only resample.
 10. A missing filter keeps its original slot and parameters. Show the last valid preview with an explicit status.
-11. Stop dependent export or flatten unless exact final coverage exists or the user explicitly bakes an available result.
+11. Stop dependent export or flatten unless exact final coverage exists or the user explicitly bakes an available
+    result.
 12. Cover `F/project_file/mod.rs:366,396,560`, including smart material loading and parallel decode.
 13. Route save tasks through `E/file_cmds/save_task.rs:24,42` and autosave through `U/lib.rs:1342`.
 14. Keep the same committed revision in project metadata, pixels, replay, maps and the placement collection.
@@ -396,7 +484,7 @@ at `F/project_file/decoded_entry.rs:126–145`. Unknown bake roles mark recovery
 
 ## 7. Required changes
 
-S under 200 production lines, M under 800, L under 2,500, XL above 2,500.
+Grades describe effort from local wiring to changes across pipelines.
 The [EffectCraft audit](../research/effectcraft-audit.md) shows how much UI and scheduling duplicated the kit.
 Count changes to composition and paint separately from the adapter.
 
@@ -413,18 +501,20 @@ Count changes to composition and paint separately from the adapter.
 5. **M · format and parameter support.** Supply persistent keys and typed parameter codecs.
    Copy a subtree with an unknown parameter and verify fresh owners and unchanged bytes.
 6. **M · atomic and web-host.** Share multi-file staging, normalized name checks and canceled download handling.
-   Fail the last file and verify the manifest remains incomplete.
+   Fail the last move and verify restoration of the reviewed originals.
 
 ### Changes in this app
 
 The kit supplies lifecycle, bindings, buffers, limits, grants, view drawing, job scheduling and processor drivers.
-Target under 2,500 handwritten lines in `crates/plugin-adapter`. The following items include native features beyond that crate.
+Use `adapter.lines` (2,500 handwritten non-test Rust lines) for the adapter. The following items include native
+features beyond that crate.
 
 1. **M · manifests, desktop, web, CLI and plugin-adapter.** Attach one offer per target.
    Compare generated entries and reject unavailable shader, native and viewport actions on headless targets.
 2. **S · U/menus.rs and windows.rs.** Replace the disabled Plugins action with the shared window.
    Install before opening a document. Keep the unavailable Python console out of the execution path.
-3. **M · E/brush_preset_cmds.rs, preset_cmds.rs and U/shelf_menu.rs.** Absorb package presets into existing data readers.
+3. **M · E/brush_preset_cmds.rs, preset_cmds.rs and U/shelf_menu.rs.** Absorb package presets into existing data
+   readers.
    Preserve user brushes and reject an oversized or conflicting contribution without changing the library.
 4. **L · C/project.rs, layer.rs and E/session.rs.** Persist set keys, effect owners and anchor resolution.
    Reorder two sets sharing 1001. Undo and prove no cross-set alias.
@@ -435,12 +525,13 @@ Target under 2,500 handwritten lines in `crates/plugin-adapter`. The following i
 7. **L · E/painting.rs, P/stroke.rs and U/viewport.rs.** Normalize hits, timing and tilt, with symmetry and pressure.
    Compare a physical-pitch stroke in both views across unequal adjacent tiles.
 8. **XL · P/commit.rs, E/painting.rs and R/gpu_brush.** Stage dab, smudge, stencil and particle work privately.
-   Inject a cross-set dab, excessive radius and queue overflow. Verify zero committed blocks.
+   Inject a cross-set dab, excessive radius and overflow with Cancel. Verify zero committed blocks.
 9. **L · E/painting/released_paint.rs, painting.rs and U/paint_release.rs.** Unify direct and prepared adoption checks.
    Revoke after the final sample with a deferred save. Both routes must cancel without a saved stroke.
 10. **L · E/stroke_replay and F/project_file.** Persist host dabs, materialized pixels and resize policy.
     Remove the brush and compare reopened exports. Flag unsupported exact resizing.
-11. **XL · V/eval.rs, below.rs, field_cache_key.rs and R/gpu_composite.** Integrate planned channel operations at all evaluators.
+11. **XL · V/eval.rs, below.rs, field_cache_key.rs and R/gpu_composite.** Integrate planned channel operations at all
+    evaluators.
     Compare isolated tile and full output through a seam after changing only one upstream anchor.
 12. **L · E/filter_lib.rs, C/layer.rs and F/mcmat.rs.** Bind dynamic filters, smart subtrees and procedural materials.
     Reuse a two-output MaterialCraft node and prove a changed second input preserves the first result.
@@ -449,7 +540,8 @@ Target under 2,500 handwritten lines in `crates/plugin-adapter`. The following i
 14. **XL · B/bake_request.rs, region_bake.rs, R/gpu_bake and U/bake_job.rs.** Support map jobs with provenance.
     Compare regional and full cage correction, cancel late and undo a successful bake with all sources restored.
 15. **L · U/docking.rs, dock.rs, toolbar.rs, frame_gizmo.rs and viewport.rs.** Add mode-aware UI, guides and tools.
-    Validate a `surface` shader against a rotated mesh normal. Keep depth, clipping and picks native. Check unchanged export bytes.
+    Validate a `surface` shader against a rotated mesh normal. Keep depth, clipping and picks native. Check unchanged
+    export bytes.
     Switch modes during projection and verify immediate loss of capture and no late edit.
 16. **L · E/file_cmds.rs, mask_export.rs, F/export and U/web_files.rs.** Enforce output dependencies and group staging.
     Decode an asymmetric packed map and fail a filename collision before publishing.
@@ -462,82 +554,38 @@ Target under 2,500 handwritten lines in `crates/plugin-adapter`. The following i
 
 ## 8. Reference plugins
 
-[Earlier study](../../redesign/apps/texturecraft.md) · [100 cases](../../redesign/apps/texturecraft.tsv) · [paint work packages](../../redesign/pair/studio.md)
+[Earlier study](../../redesign/apps/texturecraft.md) · [100 cases](../../redesign/apps/texturecraft.tsv) ·
+[paint work packages](../../redesign/pair/studio.md)
 
-Grades assume the changes in section 7. Each measures the inventoried workflow recreated in Rust.
-“Session” means ordinary session work. “Data” means inert content. Graph, shader, kernel and native identify compute paths.
-An em dash in the API column means the host supplies all inputs. “Common” uses the common model. Named families and app commands add domain access.
-R means `document.read`, E `document.edit`, P `document.propose`, M `media.read`, F `files`, B `background`, N `native` and T `transfer`.
-Limit each grant to the stated target. Grant letters describe the entries doing that work. Pure Processors have no document grant.
-A file destination belongs to the invoking export action. A Provider returns bytes or proposals and cannot publish by itself.
+The [product study](../needs/material-texture-ani.md) and its
+[independent check](../needs/checks/material-texture-ani.md)
+supply ten product rows here. These are design judgements for local rewrites. The older inventory IDs identify
+fixtures only. A supported algorithm still needs admission and proof on the requested grid.
 
-TC077 covers dynamic dabs. Particle integration is an additional stress test, with no separate inventory count.
-Asset presets rely on the user's native apply or export action for actual publication.
+**After revision 2, 5 buildable, 3 buildable with a stated loss, 2 blocked.** The checked split was 4, 4 and 2.
 
-| Case and workflow | Kinds | Work by part | Document API | Grants | Earliest result |
-|---|---|---|---|---|---|
-| TC002 VG ID map | `command`, `job` | Graph coverage, kernel labels | image | R E M | L2 |
-| TC003 ID Color Swap | `command` | Session palette remap | image | R E | L2 |
-| TC008 VG Collections | `command`, `asset.template` | Data subtree, session binding | image | R E | L2 |
-| TC009 Batch Apply | `job` | Session per project | app commands | F R E | L2 |
-| TC012 SurF textures | `ui.panel`, `job` | Session selectors, graph pack | app commands | R M F | L2 |
-| TC013 SurF mesh maps | `io.exporter` | Graph role conversion | image | R M F | L2 |
-| TC015 Null Importer | `io.importer`, `command` | Session match and insert | image | F R E | L2 |
-| TC017 AutoMap | `command` | Session match by set and role | app commands | R E F | L2 |
-| TC019 AutoBaker Pro | `job` | Graph rays, session staging | scene + app commands | F R E | L2 |
-| TC020 Folder Exporter | `job`, `io.exporter` | Graph isolated passes | image | R M F | L2 |
-| TC021 Photoshop Export | `io.exporter` | Graph layers, kernel encode | image | R M F | L2 |
-| TC022 DDS Exporter | `io.codec`, `asset.preset` | Data routing, kernel compression | — | F | L2 |
-| TC023 KHR Extensions | `io.exporter` | Session glTF, graph pack | scene | R M F | L2 |
-| TC029 ASK Turntable | `job` | Session camera, graph render | scene | R M F | L2 |
-| TC030 PikoBrush | `tool.pointer`, `paint.brush` | Session pick, graph dabs | image | R E M | L2 |
-| TC036 Renderer live link | `hook.event`, `job` | Session manifest, graph maps | app commands | R M F B | P external listener |
-| TC042 ABN Painterly Normals | `material.node` | Shader direction and normals | — | none | L1 |
-| TC043 Anisotropy conversion | `material.node` | Kernel vector conversion | — | none | L1 |
-| TC044 Crack Brush pack | `asset.brush` | Data tip and channels | — | none | L0 |
-| TC045 WoodDetail stencil | `asset.brush` | Data stencil and scale | — | none | L0 |
-| TC046 Dynamic Stitch | `paint.brush` | Kernel phase, graph dabs | — | none | L1 |
-| TC048 Paint Skew | `tool.pointer`, `paint.brush`, `job` | Session target, graph correction | scene + app commands | R E M | L2 |
-| TC050 Paint Buffer | `tool.pointer`, `ui.overlay` | Shader projection, session commit | image + scene | R E M | L2 |
-| TC051 Mari node graph | `material.node`, `ui.panel` | Graph evaluation, session editing | graph | R E | L2 |
-| TC057 Cross-tile UV brush | `paint.brush` | Graph clipped dabs | — | none | L1 |
-| TC061 Layer Instancing | `command` | Session shared link | app commands | R E | L2 |
-| TC063 Smart Materials | `asset.template` | Data subtree | — | none | L0 |
-| TC064 Smart Masks | `asset.preset` | Data with required bake roles | — | none | L0 |
-| TC066 Mask Builder | `raster.generator` | Graph bake fusion | — | none | L1 |
-| TC068 Tri-planar | `material.node` | Shader axis blend | — | none | L1 |
-| TC069 Warp Projection | `tool.pointer`, `ui.overlay` | Session grid, shader warp | image + scene | R E | L2 |
-| TC071 Paint Brush | `paint.brush` | Graph pressure and channel dabs | — | none | L1 |
-| TC073 Smudge | `paint.brush` | Kernel ordered feedback | — | none | L1 |
-| TC074 Projection Tool | `tool.pointer`, `paint.brush` | Session frame, shader stencil | image + scene | R E M | L2 |
-| TC077 Dynamic Strokes, including particle variation | `paint.brush` | Kernel dynamics, shader dabs | — | none | L1 |
-| TC079 Normal Baker | `job` | Graph rays, shader tangent conversion | scene | R E | L2 |
-| TC081 AO Baker | `job` | Graph visibility, kernel reduction | scene | R E | L2 |
-| TC082 Curvature Baker | `job` | Kernel signed gradient | scene | R E M | L2 |
-| TC088 Unreal packed | `asset.preset` | Data RGB routing | — | none | L0 |
-| TC089 Unity metallic | `asset.preset` | Data inversion and alpha | — | none | L0 |
+| Row | Result | Contract and remaining boundary |
+|---|---|---|
+| T1 · Stamp pack | Buildable | L0 tips and reusable patterns. The host commits native pixels. |
+| T2 · Dynamic stitch | With loss | D17 and D81 give ordered phase and first hits. The shared dab has colour and tip, without independent material channels per dab. Use host tip channels. |
+| T3 · Physical particles | With loss | Keep the check's tool route. Read mesh chunks and intersect in session code, then stage paint. D81 supplies pointer hits only. No secondary collisions in a shelf brush or native dab replay for the tool. |
+| T4 · Smart materials | Buildable | Copy a local preset or snippet and remap anchors. |
+| T5 · Stylised generators | Buildable | `material.node` reads baked position and normals via `mesh-maps@1`. |
+| T6 · Painterly Filter | Buildable | Process colour and normals on distinct typed ports in one material group. |
+| T7 · AutoBaker and projection | With loss | D58 and D76 cover current-project work. No disposable project per item or typed adoption of painted ray corrections. |
+| T8 · Lit world normals | Blocked | D96 supplies geometry and typed outputs. [Compute §5](../compute.md) gives no painted-channel samplers or light list to the shader. A geometric normal display cannot reproduce this result. |
+| T9 · Folder Exporter | Buildable, moved from loss | D63, D64 and D76. A user-started desktop run uses a saved destination, host-resolved grouping and one reviewed folder publication with file receipts. No plugin paths. |
+| T10 · Live sync | Blocked | D67 refuses continuous transport and receiver control. A snapshot is a separate workflow. |
 
-### Coverage of all 100 cases
+### Recommended inventory additions
 
-Each case appears once at the first level that covers its workflow. Numbers are the suffixes of the inventory IDs.
-The cumulative column includes earlier levels. P means a useful subset. B means the central operation is blocked.
-
-| Result | New cases | Cumulative full | Inventory numbers |
-|---|---:|---:|---|
-| L0 | 10 | 10 | 44–45, 63–64, 86, 88–91, 96 |
-| L1 | 12 | 22 | 42–43, 46, 57, 66–68, 71, 73, 77–78, 97 |
-| L2 | 66 | 88 | 1–27, 29–32, 34, 41, 47–53, 56, 58–62, 65, 69–70, 72, 74–76, 79–85, 87, 92–95, 99 |
-| L3 | 0 | 88 | — |
-| P | 11 | — | 28, 33, 35–40, 54–55, 100 |
-| B | 1 | — | 98 |
-
-Treat TC041 as approved commands through host automation and TC092 as a local exchange artifact.
-No sampled workflow requires replacement or a document-owned guide for full coverage.
-TC028 can request a backup after a completed save. Rotation and recovery policy stay with the app.
-TC033, 035–040, 054–055 and 100 can produce or consume local artifacts.
-Studio tracking, foreign application actions and live subscriptions require a separate consumer.
-TC097 runs a `surface` interface `asset.shader` on the world normal supplied by the viewport. It needs no document grant.
-TC098 would own autosave timing and recovery. Keep this function exclusively in trusted code.
+| Add | Distinguishing check |
+|---|---|
+| Physical particle presets and a stamp pack | Separate secondary surface collisions from ordinary tip stamping. |
+| Stylised material pack and Painterly Filter | Check baked inputs and colour plus normal results. |
+| Local preview connection and online Assets dock | Exercise both broker refusals separately from offline shelf content. |
+| Amend TC019, TC048 and TC049 | Automation of built-in bakers differs from the two outside-app correction examples. |
+| Amend TC097 and TC098 | Require painted normals for the lit shader. Keep autosave and recovery under host control. |
 
 ## 9. First five plugins to prove
 
@@ -545,21 +593,40 @@ TC098 would own autosave timing and recovery. Keep this function exclusively in 
 2. **Seam stitches, TC046.** Preserve pressure, tilt and pitch across mixed sizes. Revoke on both release routes.
 3. **Painterly normals, TC042.** Drive a live normal filter from albedo and test selective anchor invalidation.
 4. **Cage baker, TC019.** Bake normals, AO and curvature together. Cancel, retry, undo and verify source identity.
-5. **Packed folder exporter, TC020 and TC088.** Isolate groups without visible changes and verify staged bytes in desktop and browser output.
+5. **Packed folder exporter, TC020 and TC088.** Isolate groups without visible changes and verify staged bytes in
+   desktop and browser output.
 
 ## 10. Risks and open questions
 
 1. **Input delay.** Compare p50 and p95 sample-to-cursor and sample-to-pixel times against native strokes at 2K and 4K.
-2. **Coverage leakage.** Paint two sets sharing 1001, a hole at 1002 and a lower-resolution 1003. Compare every untouched block.
+2. **Coverage leakage.** Paint two sets sharing 1001, a hole at 1002 and a lower-resolution 1003. Compare every
+   untouched block.
 3. **Feedback ordering.** Repeat particle and wet strokes with different batch sizes. Compare dab IDs and final bytes.
-4. **Memory pressure.** Measure peak copy-on-write blocks, GPU scratch and retained history under simultaneous brush and bake.
+4. **Memory pressure.** Measure peak copy-on-write blocks, GPU scratch and retained history under simultaneous brush
+   and bake.
 5. **Tangent handling.** Compare angular error on mirrored islands in CPU, hardware and software-device paths.
-6. **Save races.** Inject disable between device completion and adoption. Check both release routes and all deferred requests.
-7. **Replay loss.** Remove the package, resize a pixel-only layer and verify disclosure and unchanged original pixels on cancel.
-8. **Output fidelity.** Decode every mip of a sparse material after a canceled attempt. Compare channel ordering, padding and filenames.
+6. **Save races.** Inject disable between device completion and adoption. Check both release routes and all deferred
+   requests.
+7. **Replay loss.** Remove the package, resize a pixel-only layer and verify disclosure and unchanged original pixels
+   on cancel.
+8. **Output fidelity.** Decode every mip of a sparse material after a canceled attempt. Compare channel ordering,
+   padding and filenames.
 
-## Spine change requests
+## 11. First work packages
 
-- Specify ordered stroke state, optional tilt and fixed-step feedback for `paint.brush`, including an end or cancel on overflow.
-- Define shared material roles and exact labels for MaterialCraft and TextureCraft.
-- Define the spaces and orientation of normal inputs for the `surface` shader interface.
+Reuse EffectCraft's offer and consent harness, record round trip, guarded sinks, tile comparisons and revocation
+fixture. Reuse the first MaterialCraft node without changing its package. Record input latency, peak live bytes,
+preview and final digests against native equivalents.
+
+1. **Format and shelf.** Gate v5 before L0. Preserve a future placement and its media after recovery. Require
+   old-reader refusal. Paint a static stamp over a hole and compare untouched tiles after removal.
+2. **Stroke and release.** At L1 replay the same stitch in batches of 1, 7 and 64 samples across unequal tiles.
+   Check an empty interval, spacing and a surface miss. Revoke before both release routes. Compare End with Cancel.
+   Require one undo on success and unchanged pixels on cancellation. A second-surface hit is a separate tool proof.
+3. **Material group.** Change roughness alone on a mirrored mesh. Verify untouched outputs stay cached. Inject
+   an invalid normal and require every affected sink to reject it. Remove the shader and compare committed maps.
+4. **Bake and tools.** At L2 pin the cage and mesh. Change a source mid-run and refuse adoption. Resume a valid
+   checkpoint and undo once. Exercise the particle tool against two islands and disclose its replay loss.
+5. **Delivery and recovery.** Export 21 sets of five maps each. Force failure on the last move and verify rollback.
+   Retry, decode every packed lane, compare the browser archive and inspect receipts. At L3 disable a replacement
+   during a drag and verify native focus and the saved guide fallback.

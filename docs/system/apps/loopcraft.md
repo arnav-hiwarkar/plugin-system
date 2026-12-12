@@ -1,24 +1,18 @@
 # LoopCraft
 
-12 December 2026 · Design, not yet built · App chapter under [the spine](../00-spine.md)
+Revision 2 · 12 December 2026 · D9–D10, D14, D51, D56–D69, D76, D78, D85–D86, D94–D95, D99, D102 and D105–D110.
+Design only. No app proof or performance measurement yet. See the [spine](../00-spine.md) and
+[decisions](../decisions.md).
 
-LoopCraft is the suite's pattern workstation. Its reference is FL Studio: a channel rack of instruments, notes in
-patterns, patterns placed on a playlist, and channels feeding mixer inserts with effect slots. This chapter says which
-kinds LoopCraft hosts, what it adds to the shared audio contract in [soundcraft.md](soundcraft.md) §3, and what the app
-must gain. Nothing here is built or measured yet. Numbers marked *target* are targets.
-
-**Every fact about LoopCraft's code in this chapter is from study, not verified.** There is no LoopCraft repository in
-this workspace. The facts come from the study of `storytold/loopcraft` at `ecb7062f08eaf81a3342d738ec7a806f8eb5dfba`
-([redesign/apps/loopcraft.md](../../redesign/apps/loopcraft.md), [adapters-audio.md](../../redesign/pair/adapters-audio.md)).
-Paths are relative to that revision. Each table row and paragraph that states such a fact says so. Before any change
-starts, a session must add `loopcraft` to the workspace and check every path and line below.
-
-Shared contracts: [adapter.md](../adapter.md), [document-api.md](../document-api.md), [ui.md](../ui.md),
-[persistence.md](../persistence.md), [compute.md](../compute.md), [engine.md](../engine.md), [kinds.md](../kinds.md).
+LoopCraft maps the shared driver to a channel rack, pattern notes, a playlist and mixer inserts.
+There is no LoopCraft checkout in this workspace. All source paths, symbols and behaviour below come from
+the [LoopCraft study](../../redesign/apps/loopcraft.md) and
+[audio adapter survey](../../redesign/pair/adapters-audio.md)
+at `ecb7062f08eaf81a3342d738ec7a806f8eb5dfba`. Verify them before implementation.
 
 ## 1. Snapshot
 
-All rows: from study, not verified.
+All rows are from the study and await source verification.
 
 | Area | Fact | Source |
 |---|---|---|
@@ -40,175 +34,190 @@ All rows: from study, not verified.
 | Format version | `sanitise` warns on a newer project version and resets it to 3 | `crates/project/src/sanitise.rs` |
 | Web | A web build exists; with no loader, hosted instruments play silence and hosted effects pass audio through | `crates/audio/src/hosted.rs` |
 
-Three facts drive the chapter. LoopCraft already has the right shape: a hosted-plugin seam, off-thread preparation, a
-delay planner and an allocation-free warm render. Its automation addresses plugin parameters by index. And it is
-not on craft-ui, so it cannot show kit views until it is.
-
 ## 2. Kinds hosted and slots
 
-Registration sites: from study, not verified.
+Generate `offers/loopcraft.desktop.json` and `offers/loopcraft.web.json` through the [adapter](../adapter.md).
+These are the complete target offers for both builds. Difficulty estimates run from local S to cross-pipeline XL.
+Plan the web target for cross-origin isolation with a blocking worker for session calls, a worklet for live audio,
+picked inputs and download output. Saved folders and contained native variants are desktop only.
 
 | Kind | Slot | Built-in site the adapter mirrors | Level | Difficulty |
 |---|---|---|---|---|
-| `audio.instrument` | Channel rack generator | `Channel::plugin`, `PluginKind::HostedInstrument` in `crates/project/src/plugins.rs`; `hosted::Plugin` | L1 | XL. Ticks to samples, voices, multi-out, streaming |
-| `audio.effect` | Mixer insert effect slot | `PluginKind::HostedEffect`; `crates/audio/src/hosted.rs` | L1 | L. Same seam as hosted effects, sidechain new |
-| `audio.effect` with feeds only | Analyser in an effect slot (Wave Candy class) | Built-in analysers in `crates/project/src/plugins.rs` | L1 | M. Feeds to host widgets |
-| `note.effect` | New `Channel::note_fx` chain before the built-in arp and echo | `ChannelSettings` arp and echo, `crates/project/src/settings.rs` | L1 | L. New slot and note IDs |
-| Control outputs on any processor | Link from a processor's control port to a `Target` | Peak Controller, `apply_automation` at `crates/project/src/lib.rs:516` | L1 | M. Next-block rule kept |
-| `asset.preset` | Generic editor preset menu | `crates/ui-egui/src/plugin.rs` | L0 | S |
-| `asset.theme`, `asset.keymap`, `asset.template` | Appearance, shortcut editor, new-project templates | Arrive with craft-ui (change A1) | L0 | S after A1 |
-| `command` | Piano roll Tools menu, channel rack context menu, step row | `crates/engine/src/pianoroll.rs`, `crates/engine/src/commands.rs` | L2 | M. Ghost-note preview |
-| `job` | Stem split, sample analysis, offline audio edits | `crates/engine/src/jobs.rs:70` | L2 | M. Web slices per frame |
-| `ui.inspector` | Custom view in the plugin window | `crates/ui-egui/src/plugin.rs` | L2 | M after A1 |
-| `ui.panel` | Dock panel (control surface, notebook) | Needs craft-ui docking (A1) | L2 | M after A1 |
-| `ui.param` | Custom cell in the generic editor | `crates/ui-egui/src/plugin.rs` | L2 | S |
-| `hook.event` | After save, after render | `Session::execute` journal | L2 | S |
-| `io.importer` | Project import (mobile project codec) | `sanitise` path | L2 | M. Output passes `sanitise` |
-| `element.object` (audio region profile) | Clip editor on a playlist audio clip | Playlist clips in `crates/project/src/lib.rs` | L3 | XL |
+| `audio.instrument@1.0` | Channel rack generator | `Channel::plugin`, `PluginKind::HostedInstrument` in `crates/project/src/plugins.rs`; `hosted::Plugin` | L1 | XL. Ticks to samples, voices, multi-out, streaming |
+| `audio.effect@1.0` | Mixer insert effect slot | `PluginKind::HostedEffect`; `crates/audio/src/hosted.rs` | L1 | L. Same seam as hosted effects, sidechain new |
+| `audio.effect@1.0` | Analyser in an effect slot (Wave Candy class) | Built-in analysers in `crates/project/src/plugins.rs` | L1 | M. Feeds to host widgets |
+| `note.effect@1.0` | New `Channel::note_fx` chain before the built-in arp and echo | `ChannelSettings` arp and echo, `crates/project/src/settings.rs` | L1 | L. New slot and note IDs |
+| `asset.bank@1.0` | Indexed instrument and effect presets | `ui-egui/src/plugin.rs` | L0 | S |
+| `asset.preset@1.0` | Generic editor preset menu | `crates/ui-egui/src/plugin.rs` | L0 | S |
+| `asset.theme@1.0`, `asset.keymap@1.0`, `asset.template@1.0` | Appearance, shortcut editor, new-project templates | New shared shell after A1 | L0 | S after A1 |
+| `asset.source@1.0` | Bundled and picked samples, typed import | `crates/project/src/plugins.rs` sample references | L2 | M |
+| `command@1.0` | Piano roll Tools menu, channel rack context menu, step row | `crates/engine/src/pianoroll.rs`, `crates/engine/src/commands.rs` | L2 | M. Ghost-note preview |
+| `job@1.0` | Offline separation analysis and clip jobs | `crates/engine/src/jobs.rs:70` | L2 | M. Worker progress via session queue |
+| `ui.inspector@1.0` | Custom view in the plugin window | `crates/ui-egui/src/plugin.rs` | L2 | M |
+| `ui.panel@1.0` | Dock panel (control surface, notebook) | Shared docking after A1 | L2 | M after A1 |
+| `ui.param@1.0` | Custom cell in the generic editor | `crates/ui-egui/src/plugin.rs` | L2 | S |
+| `hook.event@1.0` | After save, after render | `Session::execute` journal | L2 | S |
+| `io.importer@1.0` | Project import (mobile project codec) | `sanitise` path | L2 | M. Output passes `sanitise` |
+| `asset.model@1.0` | Local inference weights | New kit Plugins window | L0 | M |
+| `audio.effect@1.0` | Playlist clip effect for a bound editor | `crates/project/src/lib.rs`, `RenderJob` | L1 | L |
+| `ui.page@1.0` | Clip-editor and instrument-window pages | `crates/ui-egui/src/plugin.rs` and playlist | L2 | L |
 
-**Not hosted.** Raster, vector, mesh, material, paint, motion, expression and page kinds: no such document.
-`text.*`, `doc.checker`, `cite.source`: text is names only; a notebook is a `ui.panel` with state. `data.connector`,
-`asset.source`: need `network`. Device scripts for hardware controllers (LP030, LP091, LP092, LP095) need the
-`devices` permission, which ships after the core; LoopCraft keeps learn-and-link until then. A graph host
-(Patcher class, LP019) is a host feature that hosts Craft entries as nodes, not a plugin kind.
+### Extension offers
+
+| Extension | Kind and slot | Level |
+|---|---|---|
+| `anim@1.0` | `audio.effect`, `audio.instrument`, `note.effect` automatable parameters | L1 |
+| `telemetry@1.0` | `audio.effect` and `audio.instrument` meters and scopes | L1 |
+| `sidechain@1.0` | `audio.effect`, `audio.instrument` and `note.effect` analysis buses | L1 |
+| `multi-out@1.0` | `audio.effect` and `audio.instrument` mixer returns | L1 |
+| `note-expression@1.0` | `audio.instrument` and `note.effect` note chains | L1 |
+| `control-out@1.0` | `audio.effect`, `audio.instrument`, `note.effect` control links | L1 |
+| `modulation@1.0` | `audio.effect` and `audio.instrument` parameter and voice offsets | L1 |
+| `streaming@1.0` | `audio.instrument` sample slots | L1 |
+| `clip@1.0` | `audio.effect` on playlist clips | L1 |
+| `clip@1.0` | `job` for a placed clip effect | L2 |
+| `preview@1.0` | `command` on a private edit | L2 |
+| `batch@1.0` | `command`, `job`, `io.importer` on reviewed items | L2 |
+| `inference@1.0` | `job` for offline audio analysis and separation | L2 |
+
+The [kind definitions](../kinds.md) govern ports. A note effect has no sound output. Keep meter feeds,
+multi-bus outputs and voice modulation on the sound-producing kinds. A clip editor belongs to the effect.
+Its L2 page uses the host's `clip-editor` slot. LoopCraft has no lane, general-purpose page or exporter slot.
+No `scripts@1` in the core (D94). Network, local-service and device brokers are refused. Host controller
+learn can supply routed values. Guests cannot scan devices, load other plugins or execute a document script.
+No other kinds or extensions are offered.
 
 ## 3. The audio contract in LoopCraft
 
-LoopCraft hosts the contract of [soundcraft.md](soundcraft.md) §3 unchanged: same traits, same events, same
-parameter, state, latency, tail, bypass, feed and fault rules, same bytes. This section lists only how LoopCraft's
-model feeds it. Model facts are from study, not verified.
+Map the one [SDK](../sdk.md) `Audio` trait onto the [shared driver](../adapter.md). `layout` is resolved
+at build time. `prepare` builds a generation off the callback. `process` receives preallocated planar buses
+and generated events. `reset` clears signal state. `restate` consumes committed state at a block boundary.
+`voices` reports active voices. Each placement keeps a pinned instance. Never checkpoint signal state.
 
 ### 3.1 Time and transport
 
-- LoopCraft counts in ticks at 96 per quarter. The host converts once per block: `Transport::beats` is
-  `tick / 96.0`, `position` is the sample at block start, and tempo changes inside the block arrive as `Tempo` events.
-- Note starts are ticks. The host computes the sample offset of each note-on and note-off inside the block from the
-  tempo map, rounding to the nearest sample. The same rounding is used offline and live.
-- Pattern loops and playlist loops split blocks at the wrap, as SoundCraft does. `discontinuity` is set after a
-  wrap, a seek or a pattern switch in pattern mode.
+Convert the study's 96 ticks per quarter through the same tempo map for live and offline playback. Compute
+absolute sample positions before rounding to the nearest sample. Schedule each event once in a half-open block.
+Split at a pattern or playlist wrap and reset discontinuous playback on a seek or switch. Use `Transport` for
+tempo, signature and position changes. A split cannot shorten the device period.
 
 ### 3.2 Notes and expression
 
-```rust
-pub struct NoteId(pub u32);
-
-pub struct NoteExpr {
-    pub tuning: Vec<(u32, f32)>,
-    pub pressure: Vec<(u32, f32)>,
-    pub timbre: Vec<(u32, f32)>,
-}
-
-```
-
-- `Note` gains `id: NoteId` and `expr: Option<Box<NoteExpr>>`; its existing fields keep their types. `id` unique within its pattern, assigned by `Session::execute` and kept through edits. The renderer turns
-  it into the per-track `NoteId` of the audio contract for each sounding instance of the note.
-- `pan` and `fine` are sent as `Expression { kind: Pan }` and `Expression { kind: Tuning }` at the note-on offset,
-  so a Craft instrument honours per-note pan and fine tune without reading LoopCraft's model.
-- `slide` notes become a `Tuning` expression ramp on the note they glide from, which is how the built-in
-  synths treat them. *Open:* match the built-in glide curve exactly (risk 4).
-- `expr` lanes hold tick-stamped per-note expression for MPE input (LP098). They serialise only when present, so
-  old projects and their fingerprints are unchanged.
+Preserve a stable note ID inside the pattern. Give each sounding occurrence its own identity, including
+overlapping copies of one pattern. Use the kit's generated `Event` records and equal-offset order. Convert
+`pan` and `fine` to per-note expression. Map a slide to the D109 pitch expression ramp on its original note.
+Enforce `audio.events` (4,096 events per block per placement). Keep tuning changes separate from pitch slides. Carry
+pressure, note end, choke, raw MIDI and modulation through the same layout. Preserve the ramp phase across calls at
+`audio.quantum` (16 samples). Bind steps and ramps by parameter ID. Keep modulation out of automation.
 
 ### 3.3 Note effects in the channel
 
-`Channel::note_fx: Vec<NoteFxSlot>` runs in order before the channel's built-in arp and echo. Input is the
-pattern's notes due in the block, plus typing-keyboard and MIDI input, plus transport. Output goes to the built-in
-`ChannelSettings` stage and then the instrument. The host's note-ownership table (SoundCraft §3.9) releases every
-note an effect started on stop, seek, bypass, removal or fault.
+Run note effects before the built-in arp and echo, then deliver their validated output to the instrument.
+Track remapped note ownership. On overflow, stop, seek, bypass, fault or removal release owned notes without
+disturbing another source's equal pitch. Keep same-block chains on the guarded path. A note effect can analyse
+a key through `AudioLayout::side_input()`. Route note triggers to effects through `AudioLayout::note_input()`.
 
 ### 3.4 Control outputs
 
-A processor's `controls_out` port links to any `Target`. The host writes the value into the kept copy at the start
-of the **next** block, exactly like the Peak Controller, so track order never changes the result. These writes are
-not undo steps, like controller moves today. This should be the rule for control outputs in every app (spine change
-request 2 below).
+Route an offered control port to a checked `Target` at the start of the following block, matching the Peak
+Controller. Reverse the channel order to verify the delay stays unchanged. A live offset creates no undo step.
 
 ### 3.5 Sidechain and multiple outputs
 
-- A mixer insert may take a key input from another insert. The routing command checks for cycles and the delay
-  planner compensates the key path.
-- A multi-out instrument declares `Aux` ports. Inserting one offers "route outputs to new mixer inserts"; accepting
-  runs one command that creates and routes them, so one undo removes them.
+Check routes for cycles and pass key arrivals to `audio/src/pdc.rs`. Route all selected instrument returns
+in one reviewed command. Undo removes the new routes together. Use the same compensation for bypass and export.
 
 ### 3.6 Determinism
 
-- A project with no Craft placement must render the same fingerprints as today.
-- A project with Craft placements renders the same bytes on every offline run. Entries that declare
-  `RenderSupport::Identical` also match realtime, given the same block partition. *Open:* how LoopCraft keeps realtime
-  and offline partitions equal (risk 3).
-- Guests have no clock. Randomness comes from `Prepare::seed`, which the host stores in the placement.
+Keep the built-in-only project fingerprints. Save the seed, parameter IDs and prepare inputs. Require the
+same bytes on the same engine for identical requests. Across engines compare within `audio.agreement`
+(−120 dBFS), including decay. Report the host flush mode at `prepare`. Use `craft::dsp` software flushing on web.
 
 ## 4. Real-time design
 
-LoopCraft follows [soundcraft.md](soundcraft.md) §4 in full: one pinned Wasm instance per placement, called in the
-audio callback; pre-grown, pre-touched memory; armed limiter; epoch runaway stop; the fault and suspend table;
-budgets of 667, 1,333 and 2,667 µs for the graph at 64, 128 and 256 frames at 48 kHz; native code as an asynchronous
-node with one block of declared latency. This supersedes the study's worker-backed design.
+Use [engine §11.6](../engine.md#116-live-audio-timing) as the only timing rule, including D109.
+Supply the device period of the active path. Keep valid late output and mark the overload on the advisory
+peak and 99th-percentile meter. Lateness never bypasses. When output is absent, take the engine's aligned dry
+path, silence for an instrument or input notes for a note effect. Show stop and trap bypass through
+`Hosts::failure`. A failed offline block stops the render. Offline work has no live deadline.
 
-LoopCraft specifics (seams from study, not verified):
+| Stage | Proposed mapping from the study |
+|---|---|
+| Prepare | Bind `AudioHost` units at `Hosts::build` and `Renderer::basis`. Admit 32-bit Wasm `memory_max` under `memory.declared` (up to 4 GiB on desktop, subject to web engine and pool limits on web) and the target pool. Touch and reserve committed memory before arm. |
+| Install | Swap ready generations with `Renderer::install` at a block boundary. Retire old state off-thread. |
+| Live | Replace the hosted dispatch in `audio/src/hosted.rs` with guarded kit dispatch. No allocation, wait, lock, logging, I/O or host service in `process`. The renderer must not skip a placement because the editor holds a lock. |
+| Latency and tail | Plan delays per join and keep them on bypass. Preserve `Tail::Frames` in `RenderJob`. Require a finite end for `Tail::Infinite`. |
+| Web | Install-time metering produces the audio worklet module. Run live blocks there. Test the worklet stop independently of any clock. Worker Jobs and UI scheduling stay outside the callback. |
+| Desktop native | Require a grant and a [qualified helper](../native.md). Use `helper.count` (one 64-bit helper per package per document), `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores and at most 8 workers). Admit declared resources as placements arm. Require real-time scheduling and device workgroup membership where available, otherwise offline only. |
+| Helper timing | Use a fixed quantum. Present block N in block N + 1 without waiting. Add one block per serial node to the delay plan, including bounce. Discard a helper result after its presentation slot. |
 
-| Step | LoopCraft seam | Design |
-|---|---|---|
-| Prepare | `Hosts::build`, `Renderer::basis` | The kit's audio driver prepares the instance there, off the audio thread, with the warm-up calls |
-| Install | `Renderer::install` | Prepared generations are adopted with the kept copy; never created in the callback |
-| Process | `hosted::Plugin::process` | A `CraftPlugin` type implements the existing seam and forwards to the kit driver, so the renderer is unchanged for L1 |
-| Contention | Callback try-lock and fade | Unchanged. A Craft placement that sits out a block takes the same latency-matched fade as a hosted copy |
-| Latency | `crates/audio/src/pdc.rs` | Declared latency per generation enters the planner; bypass and faults keep it |
-| Failure | `Hosts::failure` | Fault and suspend states share its badge path, with the reason from the kit |
-| Multi-core | Renderer threads | The shared `craft-audio-rt` pool (soundcraft.md change C4); channels, then inserts in dependency order |
-| Monitor | Performance monitor allocation counters | Add per-placement µs, overruns and faults beside them |
+Use the [SDK](../sdk.md) `StreamSlot` under `streaming@1` for authorized content roots and sound packs.
+Resolve the `asset.bank` preset ID and sample digests first. Pin each region head before activation. Count pages
+against `stream.pool` (one quarter of RAM by default, outside instance memory). Web also charges
+`memory.pool.web` (1 GiB). Start at an offset and rate. The host reads ahead, decodes named lossless formats
+and copies only consumed frames under `stream.fill` (1 MiB per block per placement). Other decoders need a qualified
+helper. Stop or seek through the same bounded queue. Reject old-generation replies. Report `PageState::Pending` with at
+least one fade length left.
+Fade a live miss and show the disk meter. Offline waits, never fades. Reject unavailable final sources.
 
-**Web.** Jobs already slice per frame on the web. How the web build renders audio was not in the study. Craft
-processors run synchronously wherever the web render runs, with the kit's install-time metered modules
-(soundcraft.md §4.7). *Open:* measure (risk 5).
-
-**Native formats.** LoopCraft's CLAP and VST3 hosting stays as it is, in process and separate from Craft (from study,
-not verified: crash guard on Windows only). The add-plugin menus show **Built-in**, **Craft plugins** and
-**CLAP · VST3** as separate groups. Craft packages never take the in-process path. Moving native formats behind the
-kit helper is a separate owner decision.
+Remove the foreign scanner, loaders, main-thread pump, editor and installed-plugin commands in `crates/plugins`
+and `engine/src/hosting.rs`. No foreign binary runs via the kit or a separate menu. Preserve old references as
+inert unavailable data. Route built-ins directly and all Craft entries through the kit.
 
 ## 5. Document API
 
-LoopCraft offers the `audio` family of [document-api.md](../document-api.md) §7.7 and adds a `pattern` view, because
-its notes live in patterns rather than regions. `NotePatch` is the same type as SoundCraft's, so one piano-roll
-`command` entry runs in both apps.
+Use one `notes` view with a pattern `NoteTarget`. Map channel, pattern, playlist occurrence and selection to
+the pinned revision. A step is a note. The same `NotePatch` handles strum, quantise, riff insertion and slicing
+into a pattern. Show ghost notes, check every changed span and use one `Session::execute`. Editing a pattern
+affects all occurrences. Make the shared target clear before adoption. Use `automate` for lane intervals and
+`route` for checked bus changes. Keep channel links, scale settings and playlist conventions in classified app
+commands. Preserve `sanitise` invariants. Never give a processor command dispatch.
 
-```rust
-impl Read<'_> {
-    pub fn channels(&self) -> Result<Page<ChannelInfo>>;
-    pub fn patterns(&self) -> Result<Page<PatternInfo>>;
-    pub fn pattern_notes(&self, pattern: PatternId, channel: ChannelId, span: TickSpan) -> Result<Page<Note>>;
-    pub fn bars(&self, span: TickSpan) -> Result<BarsView>;
-    pub fn scale(&self) -> Result<ScaleContext>;
-    pub fn selection(&self) -> Result<NoteSelection>;
-}
+### Revision 2 adapter boundaries
 
-impl Edit<'_, '_> {
-    pub fn pattern_notes(&mut self, pattern: PatternId, channel: ChannelId, patch: NotePatch) -> Result<()>;
-    pub fn steps(&mut self, pattern: PatternId, channel: ChannelId, steps: &[StepEdit]) -> Result<()>;
-    pub fn link(&mut self, source: ControlSource, target: Target) -> Result<()>;
-    pub fn rename(&mut self, node: NodeId, name: &str) -> Result<()>;
-}
-```
+Follow [adapter §3.1](../adapter.md) and [document API §7.7](../document-api.md). Paths within crates refer
+to their `src` directories. All mappings are proposals based on the study in section 1.
 
-| Edit | References | Operation |
+| Level | App owner | Work |
 |---|---|---|
-| Riff and chord generators | Riff Machine, Scaler, Riffer, Captain Chords | `NotePatch` from a pure function of selection, bars, scale, seed and parameters, drawn as ghost notes, committed as one `Session::execute` |
-| Note transforms | Strum, flam, quantise, randomise, LFO tool | Same, on selected notes; seeds stored so reruns repeat |
-| Step generators | Advanced Fill, Playbeat | `steps` on one channel row; a step is a note |
-| Slice to pattern | Slicex | `job` reads a sample through a handle, then `pattern_notes` |
-| Batch rename | Channel and pattern renamers | `rename` over a selection |
-| Stem export | Delivery | App command over `RenderJob` |
+| Before L0 | `Project::sanitise` and the project reader | Apply the format gate in section 7 before typed decode or repair. Preserve unknown records without activation. |
+| L0 | `ui-egui/plugin.rs` and the shell after A1 | Mount the kit Plugins window, offline `.craftlicence` import, entitlement status, model validation and inert bank index. |
+| L1 | `Hosts::build`, `Renderer::basis` and `Renderer::install` | Prepare `AudioHost` units, prebind `StreamSlot` resources and automation, adopt at a block boundary and retire off-thread. Supply the kit headless runner. |
+| L1 | `Project`, playlist clips, `project/plugins.rs` and `RenderJob` | Attach typed data and blob references to placements. Supply source fingerprint, source range and time map. Bind only validated resources at preparation. |
+| L1 | `engine/jobs.rs::RenderJob` and the playlist render path | Give `Guarded` the full dependency scope for each output. Stage a bounce or stem set as one `Publication`. |
+| L2 | `Session::execute`, `Pattern::notes`, `engine/pianoroll.rs` and `routing.rs` | Pin the revision for `query.project::<T>()`. Expire unpinned `query.page()` leases on advance. Validate `NotePatch`, lane spans and route cycles on a private draft. |
+| L2 | `engine/jobs.rs`, `Session::poll_jobs` and `Session::execute` | Map checkpoint commits to one run undo group and route progress to the shell. Use the kit compute context for offline inference. Keep completed units separate from the open unit. |
+| L2 | `ui-egui/plugin.rs`, `project/plugins.rs` and `engine/jobs.rs` | Page local libraries and thumbnails, route drops to import and connect the broker picker. Resolve `cx.location(name)` after user start. Store only the name and content digests in the project. |
+| L2 | `Project`, `Session` and the rack browser | Supply project, library and user scope IDs to `cx.store`. Separate evictable analysis caches and durable sample indexes. Mount usage and Clear. Keep sensitive derived data in its inherited scope. |
+| L2 | `ui-egui/plugin.rs`, playlist and piano roll | Bind a draft or placement page to the same pending values as the editor. Render `ui.preview` on the host. Give no sample access through display. |
+| L2 | `RenderJob`, `engine/commands.rs` and `Session::execute` | Route reviewed output through the broker. Stage imports and report losses before adopting a native edit. |
 
-**App commands.** The study did not count command IDs. Exposure follows SoundCraft's rule: `Command` gains
-`expose: Exposure`, piano roll, channel, pattern, playlist and mixer commands are exposed first, and processors reach
-none. Each exposed command keeps its fuzz coverage, so plugin-driven edits keep `sanitise` invariants.
+A user starts each library scan. Page `FolderRef::list(page)` and use `FileRef::read(range)`. On
+`FileError::Changed` discard the range and require a fresh handle. Index immutable identities, never paths.
+The user can revoke a saved `Location` in Plugins. Use the broker's write ledger for repeat publication.
+
+Call `cx.checkpoint(&cursor)` inside the Job loop. Persist completed units and cursor together. A user Resume
+starts a new instance, reads `cx.cursor::<T>()` once and reacquires handles. Retry only after checking grants and
+source stamps. On cancel, `JobEnd::Partial(result)` may offer the last committed work. No opening action resumes it.
+An indivisible edit keeps intermediate results private and adopts only the complete result in the final unit.
+
+Run separation through the [compute service](../compute.md) using `craft-nn-1` weights from `asset.model` or a
+user-installed `.craftmodel`. Check the shape, memory, overlap and join rule. Keep the same model digest through
+all windows. Run a real signal fixture on the host GPU and CPU fallback before shipping the offer. There is no
+live inference call. The audio family can place an existing asset with `region`. It lacks a typed writer for
+new sample planes and a grouped track-and-clip creation operation. Keep that limitation visible in section 9.
+
+One output review covers count, estimated bytes and exact overwrites. Check free space throughout staging on
+the destination volume. Move one file or a new folder atomically. In an existing folder use `Publish::AllOrNone`,
+remove newly placed files on failure and restore reviewed backups. Recover interrupted moves before reuse.
+A `Receipt` records each file. Only independent items in a declared `Publish::PerItem` batch may stand separately.
+Keep document commit before publication and report the two outcomes separately. On web, offer one checked archive.
 
 ## 6. UI integration
 
 **Prerequisite (change A1).** LoopCraft uses egui 0.36.2 from crates.io and has no craft-ui, craft-behavior or shared
 theme (from study, not verified). Kit views, the generated parameter view and the Plugins window are craft-ui code.
-LoopCraft must move to the suite's egui fork and craft-ui before L1 UI. Without A1 only headless proofs (renders,
+LoopCraft must move to the suite's egui fork and craft-ui before L0. Without A1 only headless proofs (renders,
 saves, fingerprints) can run.
 
 | Surface | Where (from study, not verified) | Design |
@@ -216,44 +225,49 @@ saves, fingerprints) can run.
 | Plugin window | `crates/ui-egui/src/plugin.rs` generic editor | Kit generated view first, then `ui.inspector`, then feeds; the channel-settings strip stays LoopCraft's |
 | Channel rack | Rack rows | Craft instruments show like built-ins with a package badge; missing packages show a placeholder row |
 | Piano roll | Tools menu | `command` entries with a parameter form and ghost-note preview; commit is one undo step |
-| Mixer | Insert effect slots, meters | Craft effects with inline feeds; meters through triple buffers at 60 Hz |
+| Mixer | Insert effect slots, meters | Craft effects with inline feeds; latest valid records at display rate |
 | Custom views | `ui.inspector`, `ui.param` | Canvas curves, envelopes, XY pads and keyboards (LFO Tool and ShaperBox class); each control registers a `widgets::hit` automation ID so MCP agents can drive it |
 | Dock panels | After A1 | `ui.panel` with placeholders when the package is missing |
 | Never replaceable | — | Plugins window, consent sheets, routing, bypass, fault badges, save prompts |
 
+Use `Bind::Placement(id)` on `clip-editor` and `instrument-window` pages. A command that opens a draft page
+ends its turn with `cx.open_page(page, Bind::Draft(draft))`. The host keeps the pending transaction, shows
+the same preview in the editor, commits once on OK and discards it on Cancel or conflict. Use a private
+host question for ghost-note preview. Synthetic input cannot approve grants or a publication.
+
 ## 7. Persistence
 
-Model facts: from study, not verified.
+Gate the project format before `Project::sanitise`. Change the newer-version repair to refusal. A version bump
+alone cannot protect against a reader that resets the version. Give projects carrying kit records a new outer
+envelope the old reader rejects before reaching repair. Require previous-reader refusal before allowing saves.
+Keep writing the legacy representation for unchanged built-in-only projects. Preserve unknown frames through
+copy, save, recovery and undo. Never store grants or start a guest on open.
 
-- **Placement records.** `Plugin` gets `source: PluginSource` with `Builtin`, `Hosted(Box<Hosted>)` and
-  `Craft(StoredPlacement)`, so one instance cannot be two kinds at once. `StoredPlacement` is the framed record of
-  [persistence.md](../persistence.md) §2. `Channel::note_fx` holds note-effect records; playlist audio clips gain
-  `attachments` for clip editors.
-- **Automation.** `Target` gains `Placement { placement: PlacementId, param: ParamId }`. `routing::retarget` gains the
-  arm. Index-based `EffectParam` and `ChannelParam` stay for built-ins.
-- **Version.** `Project::VERSION` bumps once for these fields. The current rule that resets a newer version to 3 must
-  become a refusal with a clear error (change A11): resetting would drop Craft records on an older build.
-- **Missing packages.** `sanitise` keeps every record, link and lane whose package is missing, and writes it back
-  unchanged. It drops a dangling link only when the package is present and the parameter ID is gone, and reports it.
-  Playback follows [persistence.md](../persistence.md) §4: the frozen rendition if any, otherwise silence on the
-  affected outputs, with a one-click bypass for a dry route. This differs from today's pass-through for hosted
-  effects on the web, which stays for hosted formats only.
-- **Freeze and bounce.** A channel render through `RenderJob` writes the rendition with its inputs digest. It is the
-  fallback when the package is missing.
-- **Sample-accurate recall.** Parameters by ID, state bytes, seed and prepare inputs. *Target:* identical offline
-  bytes across runs and machines.
+Store the [framed placement](../persistence.md) on each rack generator, insert, note slot or playlist effect.
+Keep `Target::Placement` keyed by placement and parameter IDs. Index targets remain for built-ins. Preserve
+unknown lanes and show unresolved links. Copy a program by value and share immutable blobs by digest.
+A missing bank or moved library requires explicit repair. A filename cannot substitute for a content digest.
+
+The clip editor is an `audio.effect` with `clip@1`. A sibling analysis Job reads the bound source and time map
+off the callback under `common::OwnFrames`. Under `common::OwnData` write the model with `tx.set_placement_data`
+and large pages with `tx.placement_blob`. Check the same installation and package. Require `media.read` and
+`document.edit` for other sources and edits. Compare stamps at commit. Split and duplicate share source-keyed
+analysis but create independent owners. Trim, slip and move preserve it. A retime needs a source-keyed
+declaration. Mark a relink or upstream change stale. Use `cx.data_state()` and badge stale or missing results.
+
+Freeze through `RenderJob` with range, input digests and all affected outputs. Missing audio uses an exact
+freeze or silence. Keep source notes. A missing note effect uses a saved result or resets and passes input
+with notice. User bypass is explicit. Block delivery without valid coverage.
 
 ## 8. Required changes
 
-LoopCraft needs the kit changes K1–K9 and the shared craft-libs change C4 of [soundcraft.md](soundcraft.md) §8 and
-adds no kit change. Its project format is its own (A11). All file paths below are from study, not verified.
+Keep `adapter.lines` (2,500 handwritten non-test Rust lines) separate from the renderer, format and UI move.
+Reuse the kit changes in [SoundCraft §8](soundcraft.md). The following sites need local source verification.
 
 ### 8.1 craft-libs
 
-| # | Change | Where | Size | Unlocks | Proving test |
-|---|---|---|---|---|---|
-| C4 | `craft-audio-rt` worker pool, rings, triple buffers (shared with SoundCraft) | New crate | M | Multi-core RT | See soundcraft.md C4 |
-| C6 | Shared `NotePatch`, `NoteSelection` and scale context types for the note family, used by both apps' adapters | `craft-midi` | S | One piano-roll command entry in two apps | A quantise entry gives identical results on the same notes in both apps |
+Share real-time ring primitives and the kit's note mapping with SoundCraft. Keep the wire `NotePatch` in the
+shared document API. Run one quantise package against equivalent notes in a region and a pattern.
 
 ### 8.2 LoopCraft
 
@@ -261,111 +275,132 @@ adds no kit change. Its project format is its own (A11). All file paths below ar
 |---|---|---|---|---|---|
 | A1 | Move to the suite egui fork, craft-ui, craft-behavior and the shared theme | `crates/ui-egui`, `apps/loopcraft`, `Cargo.toml` | XL | Every kit view | Existing UI tests pass; screenshots match within the suite's tolerance |
 | A2 | `crates/plugin-adapter`: offer, slots, binding to the kit audio driver | New crate | M | All Craft kinds | Conformance suite passes; offer lists the slots of section 2 |
-| A3 | `PluginSource` and `CraftPlugin` behind `hosted::Plugin`; preparation in `Hosts::build`, adoption in `install` | `crates/project/src/plugins.rs`, `crates/audio/src/hosted.rs`, `realtime.rs` | M | L1 audio | Counting allocator: zero audio-thread allocations while adding 50 Craft inserts during playback |
+| A3 | Remove foreign dispatch and use kit units; preparation in `Hosts::build`, adoption in `install` | `crates/project/src/plugins.rs`, `crates/audio/src/hosted.rs`, `realtime.rs` | M | L1 audio | Counting allocator: zero audio-thread allocations while adding 50 Craft inserts during playback |
 | A4 | Owned per-session parameter descriptor snapshot beside the static tables | `crates/project/src/plugins.rs`, `crates/ui-egui/src/plugin.rs` | M | Generic editor, MCP, automation for Craft parameters | MCP sets a Craft parameter by ID; the editor and render agree |
 | A5 | `Target::Placement` with sample-accurate ramps from automation clips | `crates/project/src/lib.rs:331,516`, `crates/engine/src/routing.rs:355` | M | Automation that survives reordering | An upgrade that reorders parameters keeps every lane on its parameter |
 | A6 | Tick-to-sample event scheduler with note IDs, `pan`/`fine`/`slide` as expression | Renderer, `crates/project/src/lib.rs` | M | Instruments and note effects | A note at tick 48 at 120 bpm lands at sample 12,000 at 48 kHz in every block size |
 | A7 | `Note.id` and `Note.expr`; MPE input | `crates/project/src/lib.rs`, `crates/midi`, `midi_in.rs` | L | MPE instruments | Two overlapping equal keys keep separate bends; old projects keep their fingerprints |
-| A8 | `Channel::note_fx` chain with note ownership | `crates/project/src/lib.rs`, renderer, `settings.rs` | L | Arps, chord tools, scripters | No stuck note after stop, seek, overflow, bypass or a forced trap |
+| A8 | `Channel::note_fx` chain with note ownership | `crates/project/src/lib.rs`, renderer, `settings.rs` | L | Arps and chord tools | No stuck note after stop, seek, overflow, bypass or a forced trap |
 | A9 | Control outputs linked to targets, applied next block | `crates/engine/src/controllers.rs`, `apply_automation` | M | LFO and envelope tools | A 1 Hz control on a cutoff matches the reference shifted one block, in any track order |
 | A10 | Sidechain key routing and multi-out instrument routing command | `crates/engine/src/routing.rs`, `pdc.rs` | L | Keyed effects, multi-out drums | 8-output drum lands on 8 inserts aligned; key path compensated ±1 sample |
-| A11 | Project version bump; refuse newer versions instead of resetting; keep missing-package records | `crates/project/src/sanitise.rs:256`, project IO | M | Safe saves | A project from a newer build is refused; a missing package's record round-trips byte for byte |
+| A11 | Gate the envelope before repair and keep missing records | `crates/project/src/sanitise.rs:256`, project IO | M | Safe saves | A project from a newer build is refused; a missing package's record round-trips byte for byte |
 | A12 | Latency-matched bypass and fault states in the mixer and rack | Renderer, `Hosts::failure`, UI | M | Safe failure | Bypass on a 1,000-sample insert keeps a parallel click aligned |
 | A13 | Piano-roll and step `command` hosting with ghost-note preview; `Command.expose`; fuzz coverage for plugin commands | `crates/engine/src/pianoroll.rs`, `commands.rs`, `crates/engine/tests/fuzz` | M | L2 note tools | Commit then undo returns an equal project; fuzz with plugin commands keeps `sanitise` invariants |
-| A14 | Plugin jobs on the job queue, with web slicing | `crates/engine/src/jobs.rs:70-441` | M | Stem split, analysis | Cancel mid-job leaves the project unchanged |
+| A14 | Kit Job units on the job queue with a web worker | `crates/engine/src/jobs.rs:70-441` | M | Separation analysis | Cancel drops the open unit. One undo removes all completed edits. |
 | A15 | UI: Craft groups in rack and mixer menus, plugin window with kit views, placeholders, Plugins window entry | `crates/ui-egui` (after A1) | L | L1 and L2 UI | Keyboard-only insert, edit, bypass and remove of a Craft effect |
 | A16 | Fingerprint guard: CI renders `tests_exact.rs` and `tests_realtime.rs` with the adapter compiled in | Tests | S | Determinism stays provable | Fingerprints equal to the pre-change revision |
 
-Order: A16 first (it guards everything), then A3, A6, A12 and A11 headless, then A1 and A15 for UI, then A5, A8,
-A9, A10, A7, then A13 and A14.
-
 ## 9. Reference plugins
 
-Level means the adapter level at which the core function is buildable; Host means a host feature, not a plugin.
+Use the [audio study](../needs/audio.md) and its [independent check](../needs/checks/audio.md), section 4.
+There is one shared set of 30 products. Compare each local rewrite against this host, including the proposed
+additions. The checked baseline is 5 buildable, 13 with loss and 12 blocked. Performance, vendor file compatibility
+and activation are separate proofs. The [speed study](../needs/audio-proof.md) supplies workloads, not results.
 
-| Reference | Kinds | Code | Special needs | Level |
-|---|---|---|---|---|
-| Riff Machine (LP001) | `command` | Wasm | Seeded generator, scale and chord context, ghost preview | L2 |
-| Arpeggiator tool (LP003) | `command` | Wasm | Transform over selection with tick grid | L2 |
-| Randomize tool (LP007) | `command` | Wasm | Host seed stored with the result | L2 |
-| Quantizer (LP009) | `command` | Wasm | Groove template, bar map | L2 |
-| Piano roll scripts (LP010) | `command` | Wasm | User-authored transforms with a declared form | L2 |
-| Advanced Fill (LP011) | `command` | Wasm | Step generator on one row | L2 |
-| VFX Sequencer (LP012) | `note.effect` | Wasm | Transport, preset banks | L1 |
-| VFX Script (LP013) | `note.effect` | Wasm | Fixed event queues, state blob | L1 |
-| VFX Envelope (LP018) | `note.effect` + control output | Wasm | Per-voice control output | L1 |
-| Patcher (LP019) | — | — | Graph host of Craft nodes | Host |
-| Control Surface (LP021) | `ui.panel` | Wasm | Controls bound to targets, automation IDs | L2 |
-| Formula Controller (LP025) | `audio.effect` + control output | Wasm | Expression evaluator | L1 |
-| Peak Controller (LP026) | `audio.effect` + control output | Wasm | Next-block rule | L1 |
-| MIDI controller scripting (LP030) | — | — | Ports and feedback | Blocked: `devices` |
-| Stem Separation (LP039) | `job` + `asset.model` | Wasm or native | Model asset, progress, cancel | L2 |
-| Edison (LP040) | `job` + `ui.panel` | Wasm | Selection in, buffer out | L2 |
-| FPC (LP043) | `audio.instrument` | Wasm | Multi-out, pad map | L1 |
-| Sytrus (LP044) | `audio.instrument` | Wasm | Many parameters, pages, per-voice modulation | L1 |
-| Harmor (LP045) | `audio.instrument` | Wasm | Image and audio import through the files grant | L1 |
-| Gross Beat (LP049) | `audio.effect` | Wasm | Transport per block, time buffer reserve | L1 |
-| Vocodex (LP050) | `audio.effect` | Wasm | Key input and note input | L1 |
-| Wave Candy (LP053) | `audio.effect` feeds only | Wasm | Spectrum and scope feeds | L1 |
-| Scaler 3 (LP056) | `command` + `note.effect` | Wasm | Key context, drag notes into a pattern | L2 |
-| Cthulhu (LP057) | `note.effect` | Wasm | Chord memory, arp | L1 |
-| Playbeat 4 (LP060) | `audio.instrument` + `command` | Wasm | Step generator, multi-out, sample folder grant | L1 |
-| BlueARP (LP068) | `note.effect` | Wasm | Step program, transport | L1 |
-| LFOTool (LP070) | `audio.effect` + control output | Wasm | Curve editor view | L1 |
-| ShaperBox 3 (LP072) | `audio.effect` | Wasm | Key input, transport, curve view | L1 |
-| Serum 2 (LP073) | `audio.instrument` | Wasm | Wavetable import, per-note modulation | L1 |
-| Omnisphere (LP075) | `audio.instrument` | Wasm or native | Library streaming (soundcraft.md K9) | L1 |
-| Kontakt 8 (LP077) | `audio.instrument` | Native for large libraries | Streaming, multi-out, internal scripting | L1 with K9 |
-| Snap Heap (LP080) | `audio.effect` | Wasm | Internal module rack, macros | L1 |
-| Plug'n Script (LP082) | `audio.effect` + `note.effect` | Wasm | Script engine inside the module | L1 |
-| Reason Rack (LP083) | `audio.instrument` | Native | Large state, multi-out, note players | L1 |
-| Superior Drummer 3 (LP085) | `audio.instrument` | Native | 16+ outputs routed with approval | L1 |
-| AutoTune Pro 11 (LP086) | `audio.effect` | Wasm | Note input, key context, latency | L1 |
-| Melodyne (LP087) | `element.object` + `job` + `ui.lane` | Wasm | Clip model, rendition | L3 |
-| Pro-Q 4 (LP088) | `audio.effect` | Wasm | Cross-instance analysis needs a host bus | L1 |
-| MPE (LP098) | Note IDs and expression | — | `Note.expr`, MPE input | L1 with A7 |
-| CLAP (LP099) | — | — | Existing native hosting, kept separate | Host |
+**After revision 2, 11 buildable, 14 buildable with a stated loss, 5 blocked.**
+The 13 rows explicitly tagged LP in the study headings account for 5 buildable, 6 with loss and 2 blocked.
+The LP rows are 01, 09, 11, 12, 15–17 and 23–28.
+Shared rows count once within this plan. Do not add the two apps' totals. Row numbers refer to study section 3.
 
-**Counts for all 100 rows** (FL Studio inventory LP001–LP100):
+| Row | Result | Contract or remaining loss |
+|---|---|---|
+| 01 · Pro-Q 4 | With loss | Local EQ and key input. No bus taps. No linked instance editing or shared internal spectra. |
+| 02 · Pro-L 2 | With loss | Limiting and look-ahead work. No ownership of the final dither stage. |
+| 03 · Renaissance Compressor | Buildable | An insert with a local detector and meter. D68 supports offline licensing. |
+| 04 · Trackspacer | Buildable | Bind a compensated side input before playback. |
+| 05 · VintageVerb | Buildable | Delay network with declared tail. |
+| 06 · EchoBoy | Buildable, from loss | D85 provides saturation math and D86 indexes local style presets in `asset.bank`. No proprietary bank import claim. |
+| 07 · Plini X | With loss | Local matching-layout rig. No implicit mono-to-stereo expansion. A helper adds monitoring delay. |
+| 08 · UAD-2 1176 | Blocked | D69 excludes the hardware accelerator and clocked return. |
+| 09 · Serum 2 | Buildable, from loss | D63, D85, D86 and D110 cover per-voice offsets, indexed programs and local multisamples through declared slots. Qualify voice count and page traffic separately. |
+| 10 · Vital | With loss | Expression and banks fit. D67 excludes the online text tool. |
+| 11 · Kontakt 8 | With loss, from blocked | D63, D86 and D110 enable streamed multis, snapshots and routed returns. D94 excludes user instrument scripts. |
+| 12 · Omnisphere | With loss, from blocked | D86 and D110 support layered streamed parts. Random starts beyond read-ahead can fade. No cross-product activation service. |
+| 13 · Keyscape | Buildable, from blocked | D62, D63, D86 and D109–D110 cover local banks, raw pedal input, pinned attacks and streamed releases. Test a simultaneous pedal-up burst. |
+| 14 · BBC Symphony Orchestra Professional | With loss, from blocked | D86 and D110 stream selected signals. No grouped page readiness guarantee for all microphone layers after seek. |
+| 15 · Superior Drummer 3 | With loss, from blocked | D14, D86 and D110 combine streamed kits, aligned returns and editable detected notes. No guarantee of a complete room and bleed group on a miss. |
+| 16 · Melodyne | Buildable, from blocked | D59–D61 and D86 give `clip@1` source access, a stamped note model, editable page and split-aware effect playback. |
+| 17 · AutoTune Pro 11 | Buildable, from loss | D85 adds the effect note input. D86 supplies the same clip placement for graphical edits. |
+| 18 · RX and RX Connect | With loss | D66 enables offline analysis for local repair. D67 refuses the live external hand-off. |
+| 19 · Ozone 12 | With loss | D66 enables offline assistance. No live inference or final dither guarantee. |
+| 20 · Youlean | With loss | Live summaries and a new scan fit. Lossy telemetry cannot preserve complete closed-view history. |
+| 21 · SPAN | Buildable | Spread a private FFT over calls. Send reduced traces and correlation. |
+| 22 · Atmos Music Panner | Blocked | No spatial slot or external renderer. D67 refuses that connection. |
+| 23 · Scaler 3 | With loss | Shared `NotePatch` and note chain. No scanning or hosting third-party instruments. |
+| 24 · VFX Sequencer | Buildable | Same-block note routing before the instrument. |
+| 25 · ShaperBox 3 | Buildable, from loss | D85 adds `AudioLayout::note_input()` to the keyed effect. Apply the envelope inside that call. |
+| 26 · Stem separation | Blocked | D66 enables local inference. Section 5 explains why the editable multi-track result still lacks a shared write contract. |
+| 27 · XO | With loss, from blocked | D57–D58 and D63–D65 enable paged scans and a durable sample index. No private audition voice. |
+| 28 · FLkey 2 | Blocked | D69 and D94 exclude controller scripts and device feedback. |
+| 29 · Komplete Kontrol | Blocked | No foreign plugin manager or device control. Local banks cover browsing only. |
+| 30 · Space Designer | With loss | D85 adds partitioned convolution. Large simultaneous response swaps can require offline rendering. |
 
-| L0 | L1 | L2 | L3 | Blocked | Host |
-|---|---|---|---|---|---|
-| 1 (LP078) | 48 | 27 | 1 (LP087) | 12 | 11 (LP019, LP032–LP035, LP037, LP038, LP093, LP094, LP097, LP099) |
+### Recommended inventory additions
 
-Blocked: foreign plugin hosting (LP020, LP081); `devices` after the core (LP023, LP029–LP031, LP091, LP092, LP095);
-`network` (LP036, LP090, LP096).
+| Add or revise | Separate checks |
+|---|---|
+| Kickstart retrigger, ValhallaRoom, Renaissance Compressor and Trackspacer | Note triggers, tails, local dynamics and sidechain timing. |
+| ZENOLOGY PRO bank recall, KORG collection updates and Komplete Kontrol | Recall across updates, missing samples and refused device browsing. |
+| Lyric-to-note editor and layered separation | Editable clip model versus grouped track creation. Include the unified AutoTune workflow. |
+| UAD-2 1176 and Plini X | Separate hardware from SC071 and a local neural amp. |
+| Keyscape and BBC Professional | Stress pedal release and correlated microphones separately from SC082 Core. |
+| Scan failure, quarantine and rescan | Test kit verification and recovery without loading a foreign binary. |
+| SC054 and SC072 | Cover Omnisphere 3 and StudioVerse Audio Effects. Keep older versions as recall cases. |
+| LP039 and LP020 | Include six-stem extraction. Keep the retired host as historical evidence only. |
 
 ## 10. The first five plugins to prove
 
-1. **Gain**, the same package bytes as soundcraft.md §10 item 1, in a mixer insert. Proves the shared contract in a
-   second host and that projects without Craft placements keep their fingerprints (A16).
-2. **Strum and quantise** `command` entries, the same bytes in both apps. Proves `NotePatch`, ghost-note preview,
-   one-step undo and fuzz invariants with plugin commands.
-3. **Arpeggiator** `note.effect` in `note_fx` before a built-in synth. Proves tick-to-sample scheduling, note IDs,
-   note ownership and stuck-note safety.
-4. **LFO shaper** with a control output linked to a built-in filter cutoff. Proves control outputs, the next-block
-   rule and `Target::Placement` automation.
-5. **Multi-out drum instrument** with a step generator command. Proves aux outputs, the routing command, delay
-   compensation per output and two kinds in one package.
+Reuse the [SoundCraft fixtures](soundcraft.md) byte for byte. Verify their routes against the study first.
+
+1. **Keyed EQ.** Automate a gain step, delay the key upstream and compare aligned clicks after bypass and reorder.
+2. **Expressive synth.** Overlap equal pitches, release one and verify the other keeps its own bend. Swap a bank.
+3. **Chord sequencer.** Wrap at a tempo change, fault with notes held, then write and undo the same `NotePatch`
+   in a pattern. Reverse track order and check the control output arrives in the following block.
+4. **Streamed drum kit.** Use eight aligned outputs. Inject a stale page after a program change, revoke the root
+   and force a cold seek. Check fades, releases and refusal of incomplete final sound.
+5. **Pitch editor.** Split through an edited note, move one half and relink the other. Compare a valid rendition
+   with a full render. Undo, cancel a pending edit and reopen without the package.
 
 ## 11. Risks and open questions
 
-| # | Risk | Measurement that settles it |
-|---|---|---|
-| 1 | The study is stale: paths, lines or behaviour changed after `ecb7062f` | Add `loopcraft` to the workspace and check every path in this chapter; record the diff |
-| 2 | The craft-ui move (A1) is larger than XL and delays all UI | Count compile errors and changed lines in a spike branch moving `ui-egui` to the fork |
-| 3 | Realtime and offline block partitions differ, so `Identical` entries cannot match byte for byte | Render a ramp fixture realtime and offline and compare; read how the renderer picks block sizes |
-| 4 | `slide` as a tuning ramp does not match the built-in glide | Null test of a slide phrase between a built-in synth and a Craft port of it |
-| 5 | The web build's audio path cannot call Wasm synchronously within budget | Play the gain and EQ fixtures in the web build and count glitches over 10 minutes |
-| 6 | `Note.id` and `expr` grow project files and slow pattern edits | File size and edit latency on a 50,000-note project before and after |
-| 7 | Next-block control outputs feel late at large buffers | Latency from a control change to audible effect at 1,024 frames; compare with the built-in Peak Controller |
+The source study may be stale. In particular, verify the version gate, UI dependency, render partitioning and
+existing slide curve. Compare the curve sample by sample with the host glide. Measure file growth and edit latency
+on a 50,000-note pattern. Preserve existing fingerprints for projects using only built-ins.
+Measure consumed frame copies, misses, preload residency and callback scheduling. The
+[proof study](../needs/audio-proof.md) predates D109. Keep P17's workload and use the revised engine outcomes.
+A test must distinguish a completed late block from a missing helper reply and a trap.
 
-## Spine change requests
+## 12. First work packages
 
-1. Same as [soundcraft.md](soundcraft.md) requests 1–8; LoopCraft depends on all of them.
-2. Appendix A or [kinds.md](../kinds.md): control outputs take effect at the start of the next block in every host,
-   so render order never changes the result.
-3. Document API families: add a `notes` view shared by SoundCraft MIDI regions and LoopCraft patterns, with one
-   `NotePatch`, so note `command` entries run unchanged in both apps.
-4. Appendix A: reserve a `device.script` kind for hardware controller scripts, gated by `devices`, to ship after the
-   core. Four LoopCraft rows and the controller integrations depend on it.
+EffectCraft comes first. Reuse its inert open and revocation fixture, offer generator, headless runner, permission
+gate, placement and blob round trip, bound drafts and guarded publication. Reuse SoundCraft’s driver and captures.
+Use [audio-proof §5](../needs/audio-proof.md) for the P1–P21 fixtures, rate and block matrix, ragged calls,
+durations and proposed comparisons. Interleave guarded Wasm and full-vector native builds of the same source on
+two CPU families. Record the ratio, median, p99.9, maximum, faults, dropouts and actual output for each case.
+Use the study’s workload targets to assess feasibility. Only [engine §11.6](../engine.md#116-live-audio-timing)
+controls playback.
+
+1. **Protect the project first.** Verify study paths and A16 built-in fingerprints. Gate the project format
+   before repair and finish A1.
+   Install a local bank without execution, preserve an unknown placement through recovery, require old-reader
+   refusal and prove the driver detects a deliberately wrong sample.
+2. **First guarded insert.** Run P1–P3, P8, P11, P17 and P20 in the rack and mixer.
+   Check call floor, filter, decay, reverb, event positions and armed memory. Require no growth, waits or
+   allocations. Force a late return, a trap and preemption separately. Under D109, P17 must keep a valid late result.
+   Check the output, counters and badge.
+3. **DSP and notes.** P4–P7 and P9–P10 cover oversampling, neural amp, convolution, spectral work and both
+   voice engines. Compare the first three fixtures above live and offline. Identify each workload that cannot
+   run live. Check the same-engine null, tail, latency and every owned release.
+4. **Streaming.** P12–P14 cover resident mixing, cold disk and pool pressure. Measure copied bytes and delayed
+   requests at each voice count. Check a changed file and generation swap. Require clean offline audio or
+   explicit failure. Distinguish a preload that cannot fit from eviction of an ordinary cached page.
+5. **Helper and scale.** P15–P16 compare empty hops and shared-helper scaling. Verify impulse delay per node
+   under load and no callback wait. P18 stresses a full session. Require an uninterrupted reference run and
+   record all misses. Withhold a failing live path pending a design review.
+6. **Web and replay.** P19 and P21 repeat the selected fixtures in two browsers. Check the metered worklet,
+   including runaway stop and a decaying tail. Compare identical bytes on the same engine and `audio.agreement`
+   (−120 dBFS) between engines.
+7. **Editor and delivery.** Run the pitch fixture through pause, resume, stale commit and disable. Reject an
+   unadmitted model before inference. Compare two reconstructed offline signals with the source. Fail the last
+   file move, restore the originals and verify every receipt on retry. Keep row 26 blocked until fresh tracks
+   and regions can be adopted together.
