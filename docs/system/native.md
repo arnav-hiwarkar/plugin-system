@@ -221,14 +221,14 @@ Never try an API 3 symbol after a failed API 4 lookup.
 
 A helper is a 64-bit process. It serves one [authority context](engine.md#62-authority-contexts) for its
 entire life (D117). The authority includes the precise entry, document, audience and input scope. Before a slot can
-serve any other context, close admission, retire the old process and confirm reaping. Start a fresh generation
+serve any other context, close admission, retire the old process and confirm [disposal](#failure-and-retirement). Start a fresh generation
 with new channels, mappings and handles. A change of digest, policy or retained access also requires retirement.
 
 Within a context the host keys document work by installation and live document identity.
 `helper.count` (one helper per package per document) includes startup and retirement. Two windows on the same
 document share the capacity limit. Reopening creates a new identity. Pin the verified image and generation to the row.
 Pool pixel, geometry and value instances only for identical admitted scopes. An armed audio placement
-occupies the process exclusively until release and reap. Closing the document retires its helper.
+occupies the process exclusively through disposal. Closing the document retires its helper.
 
 Each helper has one launch, control channel and process reservation. Those costs are per helper. Each armed
 placement still needs its own signal state and transport latency.
@@ -363,7 +363,8 @@ regardless of its worker count. At `helper.failures` (2 failed processes per var
 digest and target across documents. A successful tile does not clear it. A user retry clears it after
 a fresh eligibility check. A containment failure disables the profile. Retry cannot override it.
 
-Allow `helper.retry` (1 automatic retry per idempotent preview) only after reaping, within the remaining budget
+Allow `helper.retry` (1 automatic retry per idempotent preview) only after confirmed exit,
+reaping and disposal, within the original remaining work and elapsed budgets
 and while the variant is eligible. Never restart a Job automatically. An intentional stop, cancelled queue item
 or unsupported platform incurs no failure. Live audio follows section 8 alone.
 Show every affected placement, last failure phase, “View log”, “Retry” where safe and “Use Wasm” where eligible.
@@ -858,8 +859,9 @@ explicitly, then release the conversion process before playback.
 The helper receives no source descriptors, paths or pool mappings. Copy scheduled intervals
 and random pages into prepared transport storage and then private instance memory. Charge both copies
 and enforce `stream.fill` on the payload. Never accept commands for an expired presentation.
-Retire and reap the helper on revocation. A live shortage uses the protected fade. The offline worker
-waits between blocks under the same cancellation and elapsed budget as its dispatch.
+Retire and reap the helper on revocation. A live shortage uses the protected fade. The offline stream
+waits between blocks while keeping its lease and original deadline. Return the host compute
+worker to the ready queue under [engine §11.7](engine.md#117-offline-audio-and-cancellation).
 
 ### Wakeups and priority
 
@@ -921,7 +923,8 @@ algorithmic delay. Never substitute the new input for a lost older result. At pr
 complete private validated batch once or close that slot and use its prepared substitute. Count a
 `MissedSlot` only when a result was due and no trap was known. A miss leaves the placement enabled.
 An expired batch cannot publish samples, note events, controls, feeds or stream requests. Continue CPU
-monitoring. Keep storage until both consumption and bridge drain finish or reaping confirms termination.
+monitoring. Keep storage until consumption and bridge drain both finish. On failure retain
+charges through confirmed disposal, including any surviving consumer's share.
 
 If every input was delivered in order, a pure audio effect may retain its continuously advanced signal
 state after a lost presentation. For a skipped input or any gap involving note ownership, feedback to

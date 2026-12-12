@@ -2259,7 +2259,7 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T47 | Exhaust the byte budget before the last free input slot and then release. Run again with an ordered stroke gap | Refuse Begin without a reserved terminal. An admitted gesture terminates exactly once or cancels out of band. No partial stroke |
 | T48 | Change the Ruler record in a second window before publication or reject a Diffusion preset. Rebuild without events, then retry successfully | The panel or page retains the failure notice through the rebuild. No second write. The next success clears the notice |
 | A1-A18 | Section 11 | As stated |
-| P1 | Same panel built natively and as a plugin, same document and device; local echo | Median frame-cost ratio ≤ 1.2; panel rendering ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz); echo next frame p95, correction within two frames p95 |
+| P1 | Same panel built natively and as a plugin, same document and device with local echo | Median frame-cost ratio ≤ 1.2. All visible plugin rendering ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz). Total service p95 ≤4 ms at 60 Hz and ≤2 ms at 120 Hz. Local echo next frame p95, correction within two frames p95. Apply [matched comparisons](compute.md#comparison-protocol) |
 
 First proofs, in order: generated glow inspector, dock panel and appended Effect Controls section in EffectCraft, then
 FilmCraft with the same digest; the Info replacement in both; the suggestions pane in WordCraft and DesignCraft; a

@@ -71,6 +71,15 @@ layer needs `2160 × pitch + 3841 × 16` = 133,324,816 bytes. Our full-row reser
 133,325,056. Neither number measures physical bus traffic. Observe the actual mapping and
 completion dependencies under the same standard's promise ordering rules (§3.2.2).
 
+At 60 fresh frames per second the pointwise round trip alone demands 14.83 GiB/s at
+4K or 59.33 GiB/s at 8K in useful payload. Compute has a separate constraint. Suppose
+eight workers start ready and each interior takes exactly 2 ms, the example in
+[engine test 11](../engine.md#17-test-plan). With no other work, 135 and 510 interiors take 17 and
+64 waves, or 34 and 128 ms. To finish each frame in one 60 Hz interval on that schedule,
+equal tile times must fall to at most 0.9804 and 0.2604 ms respectively, rounded.
+Measure partial tiles, pipelining, contention and presentation on the actual route.
+The example predicts neither throughput nor achievable refresh rate.
+
 - Two new 4K textures use 253.125 MiB before alignment. Only 2.875 MiB of the default
   `device.step.alloc` remains for new allocations. Even one new full 8K texture exceeds it.
   Tile with reused backing where legal. Reallocating every tile can reduce peak without reducing
@@ -121,6 +130,8 @@ devices for latency. The following arithmetic checks cover the proposed rules on
    and a background export. Repeat with a parked command in the same package and in a
    different one. Measure event to local echo, admission, response, atomic swap and correction,
    including missed refreshes. Count coalesced inputs, refused gestures and terminals.
+   Repeat until each scored p95 has at least 400 observations per side per batch. Count
+   one correction per completed gesture for a commit-only control. Report missing corrections.
    Exercise [WC001](../needs/checks/wordcraft-workflows.md) and
    [DC046](../needs/checks/designcraft-workflows.md) with a stale result before adoption.
 4. **Simultaneous replies.** Nine ready swaps at the UI study's estimated 0.5 ms each
@@ -146,3 +157,51 @@ devices for latency. The following arithmetic checks cover the proposed rules on
    refusal there. Test the full row on a separately qualified host with enough memory
    and reserved execution. Lose the connection while a band is in flight. Admit a new
    authority only after confirmed disposal. No helper or live web worklet is qualified.
+
+## Comparison fixtures
+
+Use [compute §14](../compute.md#comparison-protocol) with a versioned fixture manifest. This
+is a proposed test matrix. A missing backend, capacity refusal or uncompiled fixture leaves
+that comparison open. Run the small correctness controls first, then only applicable cells.
+
+**Frame inputs.** Start with the [coverage oracle](../compute.md#15-qualification-suite).
+Use a transparent black image with (10,0,0,1) impulses at (0,0), (255,255) and (W−1,H−1).
+Set the neighbour at (256,255) to black with alpha 0.25. Check alpha 0.625 there and
+placement over black and white. For a dense companion use the scalar study's generator
+with the same unsigned recurrence as the rounding control, starting from 1012 plus the zero-based
+pair index. Advance once per channel in row-major RGBA order. Use the high 12 bits
+divided by 1024 minus 0.5 for RGB and the high byte divided by 255 for alpha.
+Multiply RGB by alpha, rounding each operation to binary32.
+Keep threshold 1, radius one and gain 0.5. Include an independent untimed reference and
+a deliberate wrong-alpha control. Record the exact mask, conversion and sink. Keep the
+8-bit path separate. Cross-check [EC006](../needs/checks/effectcraft-workflows.md) and
+[FC040 and FC064](../needs/checks/filmcraft-workflows.md). This cannot prove expanded bounds.
+
+| Case | Matched runs | What the trace must distinguish |
+|---|---|---|
+| Coverage at 1920×1080, 3840×2160 and 3841×2161 | Compare a direct host implementation, the same host kernel sequence from a guest plan and a guarded custom kernel. Use the same package in EC and FC. Compare trusted shader with guarded shader separately. | Record the plan once on a miss. Compare complete output after placement and before and after conversion. Test 64² and 256² interiors, bands and full frame where admitted, 1 and 4 workers separately. Force a seam error and a skipped final tile. |
+| Residency at those sizes and 7680×4320 | From GPU input, halve R, then G, then B, preserving alpha. Compare all resident with the middle pass on guarded CPU and with all CPU including endpoint transfers. Demand GPU output, then repeat with CPU sink. Pin pass order, separate outputs and disable fusion for this comparison only. | Check values against the same oracle under the recorded profile. For the mixed path expect the two or three logical crossings above. For all CPU to CPU sink expect only the initial readback. Count pitch, validation, waits, actual commands and useful bytes. Repeat with normal fusion and inspect the resulting trace separately. |
+| Startup | Pin a minimal pointwise module with a no-op export and a separate 1 MiB compile input. Freeze both byte digests, toolchain, memory declaration and authenticated cache state before collecting either build. | Time compile on four cores per actual source byte, load through authentication and binding, then small instance creation through [engine §6.1](../engine.md#61-creation-and-memory). Batch guarded empty calls separately from time through the first validated tile. |
+| Fresh versus retained | Repeat one fixed 256² interior using the same authority with result reuse disabled in the harness. Compare distinct placement authorities and narrowly granted tiles at 4K and 8K. Alternate two documents. | Check new stores, first touch, elapsed and guest CPU, allocator calls, outstanding reservations and post-drain counts. One fresh instance per isolated tile means 135 or 510 creations per frame. At the historical 7.3 µs per instance this would take 0.9855 or 3.723 ms serially, excluding all real initialization and disposal. Measure wall time independently. |
+| Scale and cache | Round-robin 30 module identities across 200 pointwise placements. Compare a serial chain and 20 independent chains of ten at 1080p. Alternate R/G/B half-gain by index. Reset identical inputs and cache state between paired builds. Change placement 100 from half to unity, with indices starting at one. | Open inertly with prepared modules. Measure plugin work from the first inert metadata lookup through placeholder display, excluding document parsing. Require no guest calls. Measure first evaluation, repeat unchanged, then edit and reopen. Check suffix invalidation on edit independently from fresh authority on reopen. Allow extra misses from eviction and report them. Account for every output and all dependencies. No cache hit may cross authority without validation. |
+| Stop and recover | On eight workers render the dense 4K fixture. Signal cancellation at first dispatch, during a guest turn, while staging, after device submit and before publication, using explicit barriers. Retest with one unrelated eligible render queued. | Measure request to closed delivery, observed stop, last affected worker release, last fence and final refund separately. No worker replacement counts as reclamation. Match teardown to the [stop suite](interrupt-audit.md) and [platform checks](platform-review.md). |
+| Native and browser | Exercise [four native bands](../native.md#copy-accounting), snapshot and final assembly, cold helper and warm same-authority exchanges. Compare qualified browser workers on the same CPU, same image and actual bridge. | Include startup, handoff, independent disposal, transferable staging and lost-worker charges. Keep successful scheduled work separate from refusal and recovery. A software adapter is a separate result. |
+
+**Receipt.** Pin app and kit commits, toolchain, flags, package, entry, offer and selected
+variant, fixture revision and input digest. Record CPU, core assignment, OS, power mode,
+memory headroom, adapter, driver, browser policy, runtime guard configuration, display
+rate or audio device, all cache states and every changed factor. Use synthetic fixtures for
+detailed traces. Record pair, order, start and terminal event, eligibility, status, work units,
+output digest and error against the oracle. Report time from demand through usable presentation
+or completed destination separately from host CPU, guest CPU, device duration, queue waits
+and teardown. Keep asynchronous work inside its actual lifetime. Report unknown counters
+as unavailable. Never turn a dropped frame into a shorter sample. Disable diagnostic capture
+for scored runs and keep production counters identical on both sides.
+
+**Decision check.** For an illustrative noise floor of two time units and the default relative
+threshold, try (baseline,candidate) pairs (100,109), (100,110), (100,111) and (10,12).
+Only (100,111) clears both strict inequalities. Vary each of three batches independently,
+then vary correctness and comparable setup. An explicit classification by pair identity
+matched the threshold calculation in all 256 combinations. There were 128 correctness failures,
+64 incomplete comparisons, 36 split results, 27 without a flag and one confirmed regression.
+This checks the rule's boundaries only. It estimates no false alarm rate.

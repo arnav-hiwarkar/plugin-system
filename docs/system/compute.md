@@ -2,8 +2,8 @@
 
 12 December 2026 · API 4 design · [System spine](00-spine.md) §§4–5
 
-**Revision 2 · 12 December 2026.** Applies D37–D39, D51, D53–D54, D56, D58–D62, D65–D67, D72, D74,
-D77–D80, D82–D86, D91, D93, D96–D99, D106, D108–D110, D114 and D123. Qualification and measurements are still due.
+**Revision 2 · 12 December 2026.** Applies D38–D39, D51, D53–D54, D56, D58–D62, D65–D67, D72, D74,
+D77–D80, D82–D86, D91, D93, D96–D99, D106, D108–D110, D114–117, D120–123 and D165–167. Qualification and measurements are still due.
 [Limits](limits.md) owns numeric budgets. [The SDK](sdk.md) owns the author API.
 
 ## 1. Compute in one page
@@ -1595,48 +1595,102 @@ Budget and timeout faults are `OverBudget`. Lost devices are `DeviceLost`. Never
 ## 14. Performance contract
 
 Measure the following paths separately using [engine copy accounting](engine.md). Compare the same inputs,
-quality, implementation, device and pinned workers. Record initialization, latency distributions, physical
-device traffic, padding, waits and peak bytes. A resident edge can still be expensive. The
+quality, sink, device and worker allocation. Vary only the declared comparison. Record initialization,
+latency distributions, padding, waits, peak bytes and device traffic where measurable.
+A resident edge can still be expensive. The
 [study](research/engine-perf.md) suggests comparison cases. All release evidence remains to be collected.
 
 | Path | Qualification comparison |
 |---|---|
 | Graph | Match the built-in pass trace and work. Require no extra pixel copies on resident edges. Include plan creation and validation separately. |
 | Shader | Compare with the trusted equivalent, including guards and output validation. Separate first compile, creation and first draw. Keep compilation away from the UI and render threads. |
-| Kernel | Compare native, guarded, browser and replay on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. |
+| Kernel | Compare a trusted native reference, guarded desktop Wasm and qualified browser workers on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. Use replay for agreement only. |
 | Native | Compare the same body with and without helper exchange, wake and output validation. Include the [native bands](native.md) cases. |
 | Inference | Use §9's model bench. Record time per output tile or token, including overlap, packing and transfer. |
-| Scale | Separate cold compile, mapped module, first instance, warm checkout, open and first evaluation. Require zero guest execution on open. |
+| Scale | Separate cold compile, authenticated private snapshot, first instance, warm checkout, open and first evaluation. Require zero guest execution on open. |
 | Interruption | Measure cancellation during tile work and in-flight dispatch. Separate guarded, memory-touching and register-only runaways. |
-| Audio | Use `craft-ext bench --set audio` and the P1 to P21 cases of [the audio study](needs/audio-proof.md#5-the-proof-set). Compare with a native build using the machine's full vector set. Record peak and 99th percentile timing, overloads and stream misses. Require zero callback allocations. |
+| Audio | Use `craft-ext bench --set audio` and the P1 to P21 cases of [the audio study](needs/audio-proof.md#5-the-proof-set). Compare with a native build using the machine's full vector set. Record cycle peak and p99 for the meter, p99.9 and worst cycle for qualification, overloads and stream misses. Require zero callback allocations. |
 
-Retain the following proposed qualification thresholds from the [engine study](research/engine-perf.md).
-Use ratios of elapsed time to the matched trusted or native baseline. They govern qualification, never
-per-call admission. Use the copy definitions in [engine §8](engine.md#8-buffers).
+These are proposed targets. Apply the gates only to the named reference workloads on
+qualified runners. Diagnostic goals guide investigation. They do not withdraw an offer.
+Use paired median elapsed ratios for matched kernels unless the named workload specifies
+another statistic. A target never overrides call admission, output agreement or a lower host limit.
 
 | Proposed limit | Value |
 |---|---|
 | `bench.plan` | 1 ms warm interactive planning and validation for a full graph, excluding probe execution |
 | `bench.shader` | 1.10× with guards and output checks, no resident pixel readback |
 | `bench.simd` | Optimization goal with guards enabled. 1.15× median and 1.30× each for SIMD, 1.50× for comparable scalar SDK operations |
-| `bench.guarded` | 2× in-cache SIMD and 1.5× DSP for blocks of at least 64 frames |
+| `bench.guarded` | Kernel gates of 2× for each in-cache SIMD case and 1.5× for the reference stereo biquad at 64 frames and above, against full-vector native. Apply each P1–P21 line to its own workload, including P9's 1.7× voice test |
 | `bench.browser` | 1.5× native for SIMD on matching machines |
-| `bench.start` | 1 s/MB cold compile on four cores, 1 ms cached load plus digest check, 50 µs first instance, 100 ns bare call |
-| `bench.open` | 50 ms warm plugin work for 30 modules and 200 placements |
-| `bench.stop` | CPU p95 cancellation 10 ms. For ordinary Wasm target detection within three `epoch.tick` intervals after the stop decision. Report scheduling, bulk work and unwind separately. |
-| `bench.copies` | Desktop added payload copies per edge 0 for direct or same instance, 1 for keeper or different instance, 2 for isolated input and output together. Web per direction 2 to app memory, 1 to GPU staging, 0 for resident shaders. Native 0 direct frozen, 1 for output snapshot, 2 for private input and output together. |
+| `bench.start` | For the pinned startup fixture require ≤1 s per decimal MB cold compile on four cores, ≤1 ms authenticated cached load, ≤50 µs small instance ready and ≤100 ns bare call. Record first validated result separately |
+| `bench.open` | ≤50 ms warm plugin work for the 30 modules and 200 placements fixture |
+| `bench.stop` | For 4K CPU work on eight workers target p95 ≤10 ms from cancel request to release of affected workers. Separately observe the stop flag within three delivered ticks in ordinary Wasm loops. Report worst wall delay, bulk operations, unwind and final cleanup |
+| `bench.copies` | Require the exact [per-edge counters](engine.md#87-copy-counts) for the chosen route, plus the planned crossing volumes and coverage |
+| `bench.repetitions` | At least 31 interleaved pairs per short comparison batch. Use 32 for balanced order. Tail tests and timed soaks need their own sample counts below |
+| `bench.regression` | Default relative threshold 10% with an absolute noise floor per metric. Confirm across three independent paired batches |
 
-Use the same guarded Wasmtime configuration for all desktop calls, including production benchmarks.
-Measure end-to-end cancellation and complete resource reclamation on every target. A late result cannot
+Use the same guarded Wasmtime configuration for all ordinary desktop Wasm calls and benchmarks.
+Measure end-to-end cancellation and complete resource reclamation on every target. A cancelled result cannot
 publish even when an import or GPU operation is still completing. Keep all reservations until actual unwind
 or device retirement. GPU submission has no general hard interruption guarantee. See [D115](decisions.md)
 and [the stop tests](research/interrupt-audit.md).
 
+### Comparison protocol
+
+Use the [comparison fixtures](research/performance-review.md#comparison-fixtures) in release mode.
+Separate three questions.
+
+1. **Was the result usable?** Check independent outputs, scope, complete coverage, delivery
+   receipts, copy counters, budget, cancellation and reclamation first. An unexpected refusal,
+   stale frame, missed required callback or wrong output fails that case regardless of latency.
+   Keep all failures and drops in the denominator. An expected refusal proves only that boundary.
+2. **Does this target qualify?** Compare a named path with its matched trusted implementation
+   under identical quality, input residency and final sink. Include production guards and
+   validation. Apply explicit ceilings and tail requirements independently. Mark misses by
+   workload, target and path. A passing throughput ratio cannot excuse a missed deadline.
+3. **Did this change regress?** Use previous and candidate builds of the same path on the
+   same quiet runner. Predeclare the changed variable, primary metrics, cases and thresholds.
+   Rerun both builds. Historical receipts identify the baseline and show trends. They cannot
+   substitute for the paired run. Shared CI checks relations and exact counters.
+   Gate timing in CI on qualified, isolated runners using the paired protocol.
+
+For short warm tests use three batches, each with a fresh process pair. Alternate AB and BA, using
+identical inputs within pairs. Run eight unscored warm-up pairs before `bench.repetitions`
+in each. For cold tests use the same three batches and order, fresh processes and the
+specified empty caches per trial, with no warm-up.
+Keep first-use costs outside the warm distribution. Publish the raw ordered measurements,
+per-batch median of candidate/baseline ratios and median of candidate minus baseline differences.
+For an absolute median target use candidate values. For a ratio gate use the named reference as
+denominator. Require each qualifying batch to pass. Average the two middle values for even
+medians. For tails compare nearest-rank quantiles separately on each side within a batch,
+using their ratio and difference. Keep the number of paired trials and the raw event count separate.
+Require at least 20 expected observations beyond the percentile for a timing verdict (400 for p95,
+2,000 for p99, 20,000 for p99.9). Also report maxima and misses. Preserve longer specified
+soaks and schedules. For long timing comparisons use three independent matched batches,
+alternating which build goes first. Complete the required duration on each side of each batch.
+Small samples are descriptive. Never treat cycles within a single soak as independent process runs.
+
+On the same setup first run identical builds A/A using the same schedule. For each metric
+compute the same time difference as in the scored run. Use the larger of measured clock
+resolution and the largest absolute difference across A/A batches as its noise floor.
+Batch very short operations identically until measurable.
+If A/A itself crosses the relative threshold, a denominator is unresolved, a required case is
+missing or configurations differ outside the intended change, withhold the timing verdict.
+For web record the effective resolution under [High Resolution Time](https://www.w3.org/TR/hr-time-3/)
+and time round trips on one clock. Never infer thread CPU from a browser timestamp.
+
+For each lower-is-better primary metric, flag a batch only when **both** the relative increase
+and the absolute difference strictly exceed their thresholds. Three flags confirm regression.
+No flags means no confirmed regression at this sensitivity. A split is inconclusive. Keep all
+batches, including outliers. Requalify a changed baseline explicitly. Report resource peaks
+and failures individually, even if no timing metric moved.
+
 ## 15. Qualification suite
 
-Use `bench.repetitions` (at least 31 paired interleaved repetitions) in release mode on the same pinned core or adapter.
-Gate relative medians and exact counters in CI. Record absolute latency distributions and qualify absolute
-targets on named reference hardware. Cover Linux and Windows x86-64, macOS arm64 and both browsers.
+Apply §14 and compare each named target separately. Cover Linux and Windows x86-64, macOS
+arm64 and each offered browser build, including separate foreground mobile trials. Check
+the replay corpus on Chromium, Firefox and WebKit where available.
 Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightly. A skipped backend earns no claim.
 
 1. Use independent float references and frozen images per revision. Include HDR, negatives, zero alpha,

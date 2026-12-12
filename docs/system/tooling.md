@@ -760,10 +760,20 @@ craft-ext bench [<entry>]... [--size WxH]... [--block <frames>]... [--rounds <n>
 craft-ext bench --set audio [--save <file>] [--compare <file>]
 ```
 
-Kept from `cli/render.rs` and extended to every processor kind and to sessions. It prints the machine load first
-(kept), then, separately as prior-art C12 asks: cold compile, warm instantiate, plan, guest run, host kernels, GPU
-passes, bytes copied (counted as [engine.md](engine.md) defines a copy, D7), peak memory, p50 and p99 per call.
-`--compare` exits 1 when a p50 regresses beyond `--threshold` (default 10 %). Exits 0, 1, 3.
+Report cold compile, authenticated load, first instance and first validated output separately
+from warm plans, guest calls, host kernels, device completion and presentation. Use the
+[fixture receipt](research/performance-review.md#comparison-fixtures), including unexpected
+refusals, cancelled work and censored timings. Under `--save` retain the ordered local measurements
+and exact baseline identity. Never put executable paths or launch instructions in the receipt.
+
+For `--compare` resolve the matching baseline independently from authorized local fixtures.
+Use [compute §14](compute.md#comparison-protocol) for paired reruns. `--rounds` sets measured
+pairs per short batch. `--threshold` changes the relative screen (default `bench.regression`)
+for local investigation only. A custom threshold cannot qualify a release.
+Exit 1 for failed checks, a missed required target or confirmed regression. Exit 3 for an unavailable
+baseline, mismatched environment, insufficient data or inconclusive comparison. Preserve any known
+failure over incomplete evidence. Exit 0 for successful collection or a completed passing comparison.
+A collection alone establishes no qualification.
 
 **`craft-ext bench --set audio`** runs P1 to P21 of the [audio proof set](needs/audio-proof.md#5-the-proof-set).
 The case id selects the workload, rate and block schedule, run length and proposed pass line from that study.
@@ -776,10 +786,11 @@ and section 6.6 (D109–110, D120–121). P17 keeps valid late output only for a
 | P6 to P10 | P6 convolution, P7 spectral processing, P8 reverb, P9 analogue voice, P10 wavetable and dense events |
 | P11 to P14 | P11 event precision, P12 stream mixing and copies, P13 cold disk and offline playback, P14 preload pressure |
 | P15 to P18 | P15 helper round trip, P16 helper scaling, P17 overruns and preemption, P18 session soak |
-| P19 to P21 | P19 browser worklet, P20 memory at arm, P21 sample agreement |
+| P19 to P21 | P19 future worklet trial only, P20 memory at arm, P21 sample agreement |
 
 Compare the same source on guarded Wasm and native with the machine's full vector set. Interleave runs on one
-core per CPU family. Keep production interruption enabled. Record the CPU, browser or disk where relevant,
+core per CPU family for matched kernel runs only. Use the actual reserved topology for
+graphs, contention and devices. Keep production interruption enabled. Record the CPU, browser or disk where relevant,
 rate, block sizes, flush mode, ratio to native and median, 99.9th percentile and maximum share of the device
 period. Report missing cases and platforms explicitly. A partial run cannot qualify the set.
 
@@ -791,12 +802,11 @@ P17 separates elapsed time from the call's own thread time. Preemption alone
 must never trigger a bypass. P21 includes the decaying tail and checks `audio.agreement` (−120 dBFS across
 engines, identical bits on one engine). Save the results on a quiet machine for a speed claim.
 
+Example collection followed by a matched rerun after changing the candidate build
+
 ```text
-$ craft-ext bench soft-light --size 1920x1080 --size 3840x2160 --rounds 50
-load 0.21  cpu Apple M3 Pro (11)  gpu Apple M3 Pro
-                  compile  instantiate  plan     cpu run   gpu run  copied  peak mem
-soft-light 1080p  41 ms    0.18 ms      0.04 ms  6.9 ms    0.8 ms   0 B     36 MiB
-soft-light 2160p  -        0.18 ms      0.04 ms  27.6 ms   2.9 ms   0 B     130 MiB
+$ craft-ext bench soft-light --size 1920x1080 --size 3840x2160 --rounds 32 --save base.json
+$ craft-ext bench soft-light --size 1920x1080 --size 3840x2160 --rounds 32 --compare base.json
 ```
 
 ### `doc`
@@ -1194,7 +1204,7 @@ capture for `run --capture`.
 | 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
 | 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
-| 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 texels), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
+| 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 visits), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); compare the first and last equal post-warmup windows. Require p99 time and peak memory drift below 10% and no leaked reservations after drain. Use §3 sample minima and report insufficient data. | 10+ min |
 
 **C7007.** Resolve [bank version 1](persistence.md#bank-index-version-1) without external reads.
 Check the same source and packed program identities, pin resolution and preset schemas during install.
@@ -1328,13 +1338,14 @@ the plugin cannot see or change them. The table describes synthetic fixture sess
 | Plan | The processor's compute graph for the current frame: host kernels, shader passes, Wasm and native kernels, inference nodes; edges with sizes, formats and layouts; fused groups; cache hits; region of interest per node; time per pass; a CPU or GPU badge per pass with the reason for any CPU fallback or layout conversion. |
 | Views | The view tree inspector: keys, incarnations, interest flags, host state per node, turns per second, idle calls, reply sizes, the duplicate-occurrence warning of [ui.md](ui.md). Selecting a node highlights it in the app. |
 | Host calls | Every host call: operation, argument summary (paths and content redacted), gate decision, issued handle kind without identifier, time. |
-| Buffers | Bytes copied per call, by direction, buffer and layout, counted as [engine.md](engine.md) defines a copy (D7). The target for shared buffers is 0; each copy shows its reason (layout conversion, readback, oversize). |
+| Buffers | Count payload copies by route under [engine §8.7](engine.md#87-copy-counts). Separate device crossings, staging, conversion, validation reads and waits. Show only authorized counters |
 | Jobs | State, completed units, usage against `job.unit` (256 MiB, 30 s work, 60 s elapsed, 256 host calls), time including waits against `job.elapsed` (10 minutes between checkpoints), cursor against `job.cursor` (1 MiB), undo group. Pause, Resume, Capture this run. |
 | Data | Placement data and blobs by type, size and `DataState`. Compare `data.document` (1 GiB per package per document), `store.cache` (1 GiB per package within 5 % of free disk), `store.index` (256 MiB per library or project) and `store.index.user` (256 MiB per app profile). |
 | Frame budget | A viewer overlay shows milliseconds per entry against the frame period. For audio, `audio.meter` shows peak and 99th percentile share of `audio.deadline` (the path's device period). Mark late completions as overloads. Report traps and stops separately. A disk meter shows stream misses. |
 | Profile | Guest samples from Wasmtime's `GuestProfiler` plus host call markers over a chosen span, saved in the Firefox Profiler format `GuestProfiler` already writes. On Linux, a perf map for `perf record`. |
 
-`craft-ext bench` measures the same quantities outside the app, so a slowdown seen there becomes a gate.
+Compare a synthetic case outside the app only when its boundaries match. Prove app scheduling,
+placement, presentation and publication in the actual host.
 
 ## 9. Shader authoring
 

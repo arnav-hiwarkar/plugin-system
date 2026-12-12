@@ -84,7 +84,7 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 | `helper.threads` | 1 worker | Author declares up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) | O14 |
 | `helper.count` | one helper per package per document |  |  |
 | `helper.failures` | 2 failed helper processes outside live audio per variant per app session quarantine that variant | Fixed |  |
-| `helper.retry` | 1 automatic retry of an idempotent preview call, after the failed process is reaped | Fixed |  |
+| `helper.retry` | 1 automatic retry of an idempotent preview call, after confirmed exit and disposal inside the remaining budget | Fixed |  |
 
 ## 5. Device (GPU)
 

@@ -52,8 +52,9 @@ an explicit decision.
    leaked workers or leases, charges back to baseline and a successful unrelated call on the same pool.
 2. **Cancellation.** Delay the ticker and withhold an app reply. Verify host wait expiry independently.
    Measure request to worker release separately from expiry to trap. Keep the 4K eight-worker cancellation
-   target of p95 ≤10 ms. Engine §10.3 polls every ten ticks while [compute](../compute.md) allows three.
-   Poll at least every three ticks and require termination within three delivered ticks after the stop
+   target of p95 ≤10 ms. Under the revised [clock policy](../engine.md#103-the-clock-thread)
+   distinguish CPU sampling from checking a stop already signalled. Measure detection within
+   three delivered ticks of that signal in ordinary loops. Record actual unwind after the
    decision on the qualified workload. Record worst wall delay too. Apply cancellation grace separately.
 3. **Audio.** At 48 kHz test 64 and 1,024 frames, including split callbacks. Inject preemption and three
    completed late blocks within one second. Preserve their exact outputs, meter overload and keep processing.
@@ -63,6 +64,7 @@ an explicit decision.
 4. **Speed.** [Study §2](engine-perf.md) reports guarded gain at 1.85× native, falling to 1.35× with eight
    pixels per iteration. Full-frame glow measured 1.02×. The original ratios use the baseline target.
    Repeat 31 or more interleaved release pairs against fully vectorized native code per target. Check output
-   first, then enforce `bench.guarded` at ≤2× for in-cache SIMD and ≤1.5× for DSP at 64 frames and above.
+   first, then apply [`bench.guarded`](../compute.md#14-performance-contract) to in-cache SIMD and
+   the reference biquad. Check each whole workload against its own audio line.
    Include validation, copies, ticker contention and p99.9 callback latency in end-to-end results.
    Keep the faster target as an optimization goal. A cost overrun calls for a better kernel.

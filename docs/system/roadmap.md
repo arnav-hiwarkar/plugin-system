@@ -75,6 +75,11 @@ package on disk, change an upstream key, revoke between frames, fail one tile an
 only the second placement. Require an accurate diagnostic at the affected placement and no partial final
 output. See the [path checks](../redesign/pair/checks.md) and [format study](../redesign/pair/formats.md).
 
+Use the [comparison fixtures](research/performance-review.md#comparison-fixtures) at each
+available sink. Keep a matched direct reference, a validated plan and a custom kernel separate.
+Compare fresh authority, steady use and pressure. Require the [paired evidence](compute.md#comparison-protocol)
+before reporting a regression. Kernel studies alone confer no host qualification.
+
 ### How to decide whether the first design generalizes
 
 - **Second editor.** If the author needs an application branch for the glow math, inspect the typed input

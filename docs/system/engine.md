@@ -504,7 +504,7 @@ at once with a `Preparing` handle and does the work on two low-priority `craft-p
 |---|---|
 | When | When an entry becomes Active, and at app start for Active entries. Never at install, never on a render or UI thread, never on a first frame |
 | What | `Engine::precompile_module` on the verified Wasm member once per digest and compatible guarded configuration (D115) |
-| Cost | Measured: 675 ms for a 539 KB module on one thread (P§2.5). Target: 1 s per MB on four cores |
+| Cost | Measured: 675 ms for a 539 KB module on one thread (P§2.5). See `bench.start` for the separate four-core goal |
 | While compiling | A session call waits in the mailbox. A compute checkout returns `NotReady` and the kind driver shows its pending state. Nothing blocks |
 | After a Wasmtime upgrade | Every cache key changes. Active modules recompile in the background, most recently used first, and the Plugins window shows "Preparing plugins (3 of 12)" |
 
@@ -593,7 +593,7 @@ before compile. Four points matter here:
   The reservation is address space, not memory, and covers the largest memory a module may declare (4 GiB). Host
   slices remain scoped to one borrow. Revalidate every range after guest execution or memory growth.
 - `max_wasm_stack` is `module.stack` (256 KiB).
-- On-demand allocation with one `InstancePre` per module and configuration: 7.3 µs to a first call (P§2.5).
+- On-demand allocation with one `InstancePre` per module and configuration: 7.3 µs through an empty first call in the small probe (P§2.5).
 - Backtraces and the address map are enabled. Measure their artifact size and cost with the production flags.
 
 **Execution policy (D115).** Use guarded execution for every guest entry including descriptor extraction,
@@ -610,8 +610,9 @@ and worker scheduling independent from compilation. A trap never retries the sam
 ### 6.1 Creation and memory
 
 Creating an instance is `InstancePre::instantiate` into a new `Store`, a check that `craft_abi()` equals the
-manifest's `api`, `_initialize` if exported, and one `craft_alloc` for the control block. Measured 7.8 µs for a
-small module (P§2.5); a real module adds its own initialisers. Target: 50 µs to a first result.
+manifest's `api`, `_initialize` if exported, and one `craft_alloc` for the control block.
+P§2.5 timed a small no-op through the linker (7.8 µs) and `InstancePre` (7.3 µs).
+Neither includes this full sequence. Measure readiness and the first validated result separately.
 
 ```text
 linear memory: one, 32-bit, not shared, base address fixed, at most budget.memory bytes
@@ -1409,7 +1410,7 @@ A call has two clocks, work and elapsed (section 10.2). Every park has a deadlin
 | Cancel still pending at `call.cancel_grace` (500 ms) | Escalate an outstanding stop under section 10.5. Do not detach, release loans, remount, or reuse the instance until unwind or confirmed termination. Report the reason in the Plugins window. |
 | Operation already begun by the pump | Serialize publication and cancellation at the same commit guard. If cancellation wins, discard the candidate. If an edit or checkpoint already committed, retain it and its undo record. Discard stale replies in both cases |
 | App busy (a long frame, a blocking save) | The queue is not pumped. Parked calls wait up to `call.queue_wait`, then get `Busy`. Views show their last tree |
-| Modal loop the app runs | The adapter contract requires `Host::pump` in every event loop the app runs, so host calls keep being served |
+| Modal loop the app runs | The adapter contract requires `Plugins::pump` in every event loop the app runs, so host calls keep being served |
 | Modal loop the OS runs (some native file dialogs) | No pump. Calls other than the one that opened the dialog get `Busy` after `call.queue_wait`. The call that opened it is a user wait |
 | Plugin waiting on the user | It holds only its own actor. Latest messages coalesce; Ordered ones fill the mailbox until `Busy`. Other plugins and the app are unaffected |
 
@@ -1569,8 +1570,8 @@ counterexamples and the production benchmark criteria.
 | Running, guarded | Mark cancellation and wake broker requests | Trap on cancellation or expired budget at the next check | `bench.stop` measures detection and unwind. `call.cancel_grace` limits escalation waits, with no new work admitted to a stalled worker. |
 | Running in a browser worker | Cancel flag as above | `worker.terminate()` | No join. Retain uncertain charges (§12.3) |
 | Running live on the audio thread | Retire delivery immediately. Monitor the running call until it exits | Trap on the `audio.stop` CPU-time signal | Qualify detection and trap latency on each target |
-| Running in the audio worklet | — | Trap on exhausted metered work allowance (section 12.3) | CPU-time equivalence unproved |
-| Running in the helper | `Cancel` frame | Kill and reap ([native.md](native.md) section 4) | Per OS |
+| Future worklet trial only | Withhold the live route | Test independent stop and retirement | Work metering alone cannot prove the CPU-time rule |
+| Running in the helper | `Cancel` frame | Confirm exit, reap and disposal ([native.md](native.md) section 4) | Per OS |
 
 Cancel or expiry closes publication immediately. Escalation only governs teardown. The instance retires after confirmed unwind or termination (section 10.4). A
 stopped call shows where it was used: the placement's failure badge, the mount's "stopped" state with Reload, the
@@ -1760,7 +1761,7 @@ session rate, speed, guest frames or a browser quantum. Reject unsupported devic
 | Live | The path supplies a device as it runs. Bounce, freeze, export and analysis use the offline Processor budget and never substitute a live fallback |
 | Deadline | `audio.deadline` is the device period of the placement's path, the device block size divided by the sample rate. Splitting a block at a loop or seek preserves the full period for each call |
 | Late | Measure elapsed time from call entry through validated completion. Late means strictly greater than P. Keep a valid late result for its still-open destination. Count and show an overload, even if preemption caused it |
-| Stop | Reject a live call at or above `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. Check again on return. A stop counts as a trap |
+| Stop | Stop a live call at or above `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. Check again on return. A stop counts as a trap |
 | Trap | A guest trap, panic, stop, invalid output or lost helper leaves no valid result. Never expose a partial buffer |
 | Substitute | Prepare the effect input delayed by reported latency, silence for an instrument or the unchanged events for a note effect. The driver supplies this as `dry`. Validate shape and reserve storage before arm |
 
@@ -1916,7 +1917,7 @@ See the [desktop checks](research/platform-review.md#desktop-execution).
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | Return slices only over private staging. Charge transfers. Use [region ownership](native.md#region-ownership) for transport behind this boundary | Reservations in linear memory |
 | `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
 | Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Answered from the capture. A different host request at any `sequence` is a divergence |
-| Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Kill and reap before any reuse of the slot. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
+| Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Require confirmed exit and disposal before slot reuse. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
 | Result check | Section 8.6 | Section 8.6 | Outputs and reply are compared byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
 | Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | The version changes only by a deliberate kit commit that re-blesses the determinism corpus |
 
@@ -2023,7 +2024,7 @@ tiling, `nn.time` and the sixteen model classes are specified in [compute.md](co
 |---|---|
 | NaN | Wasm leaves NaN payload bits unspecified. No NaN leaves a call: float outputs must be finite (section 8.6), so payload bits never reach a comparison, a cache key or a file. Hot paths are not canonicalised |
 | Instance age | Pooled memory can retain earlier same-authority data. Compare fresh and aged runs, dirty inputs, globals, shuffled order, allocation patterns and tile boundaries. Refuse observed divergence. Finite outputs alone cannot prove determinism |
-| What a project records | Every receipt has a `PathId`: runtime name and version, configuration, module digest, variant, and for GPU the adapter name and driver version. The kind stores it in the placement's semantic profile and in export records ([persistence.md](persistence.md)). Reopening on a different path is allowed and shown as "rendered with a different path", never silently equal. The compute cache keys on the class (bit-exact or tolerance), not on the machine |
+| What a project records | Every receipt has a `PathId`: runtime name and version, configuration, module digest, variant, and for GPU the adapter name and driver version. The kind stores it in the placement's semantic profile and in export records ([persistence.md](persistence.md)). Preserve the recorded implementation and check compatible profiles under [compute §§10–12](compute.md#10-caching-and-invalidation). An agreement class alone cannot authorize a cache hit or a path switch |
 
 ## 14. Diagnostics
 
@@ -2202,7 +2203,7 @@ Each failure discards open work and yields a receipt and a redacted journal line
 | Timeout | Epoch deadline or work sample | Stop ladder (section 10.5); `Timeout`; counted as a budget overrun | Dropped | "Stopped: took longer than …" with the limit | Yes; third in a row suspends |
 | Out of memory, instance cap | Limiter refuses `memory.grow`; the guest returns an error or traps | `OutOfMemory` naming the cap; memo; counts as a budget overrun | Dropped | "Needs more than its 512 MiB limit" and the action to raise it, a prompt that states the size | After a raise |
 | Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory` with the bytes asked, the bytes free and the pool size. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
-| Late live call | Elapsed time beyond the device period | Keep valid output and count overload | Kept | Meter shows peak, p99 and overload | Continue |
+| Late live call | Elapsed time beyond the device period | Keep valid output for an open slot and count overload | Kept | Meter shows peak, p99 and overload | Continue |
 | Missed helper slot | No valid output at presentation | Substitute for this slot and reject stale delivery | Kept unless trapped | Miss counter | Continue |
 | Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Use the aligned §11.6 substitute for this kind, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |
 | Stream miss | Supply reaches the fade reserve | `pending` while the voice can still fade. A new random request returns `PageState::Pending` independently | Kept | Disk meter | Loader continues |
@@ -2211,8 +2212,8 @@ Each failure discards open work and yields a receipt and a redacted journal line
 | Bad message | Decoder on a reply or host request; descriptor checks | `BadMessage` with field path. A bad host request is an `Error` reply to the guest; a bad reply fails the call | Kept for a bad host request, dropped for a bad reply | Row in the Plugins window | Yes |
 | Missing module | `open` or `prepare`: member absent or digest mismatch | `Unavailable`; the entry binds as Not hosted; the package is marked damaged | None | "Plugin files are damaged. Reinstall" | After reinstall |
 | Cache corruption | MAC mismatch, compatibility hash mismatch, `deserialize` error | Delete the artifact, recompile from the verified module, count `cache_rebuilt` | None affected | Nothing; a short `NotReady` | Automatic |
-| Worker loss | A compute worker thread ends | Replace the worker; fail its task with `Internal`; re-queue the scope's untouched tasks | That worker's instance dropped | Nothing | Automatic |
-| Helper crash outside live audio | Process exit or broken channel | Invalidate outstanding work and reap. Apply `helper.failures` as in section 10.6 | Drop all instances in that generation | Show affected placements and last failure | `helper.retry` permits one automatic retry only of an idempotent preview after confirmed reaping, within budget and while eligible. Never repeat a Job or side effect |
+| Worker loss | A desktop compute thread ends | Fail its task once. Confirm exit and reclaim borrows before replacement. Requeue only eligible untouched work inside the original deadline | Keep uncertain charges. Browser loss follows §12.3 | Report failure | No automatic replay of effects |
+| Helper crash outside live audio | Process exit or broken channel | Invalidate outstanding work and reap. Apply `helper.failures` as in section 10.6 | Drop all instances in that generation | Show affected placements and last failure | `helper.retry` permits one automatic retry only of an idempotent preview after confirmed exit and disposal, within budget and while eligible. Never repeat a Job or side effect |
 
 ## 17. Test plan
 
@@ -2226,13 +2227,15 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on guarded Wasmtime and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |
 | Descriptor export at build time | Attempt host access, exceed either time or memory, return an invalid span or malformed bytes, trap or panic, and exceed `wire.descriptor` by one byte. Return differing bytes across the two builds under `pack --twice` | C0120 for host access, C0121 for either budget, C0122 for span or decoding, C0123 for trap or panic, C0124 for excess length, C0430 for a mismatch. Nothing written |
 | Hostile module, dynamic | Overwrites the descriptor, lies in `reply_len`, writes outside its spans, returns an unknown status, `craft_alloc` returns 0 or an unaligned or overlapping block, host call with wrong `instance`, `call` or `sequence`, host call from a compute instance, re-entry attempt, 65th batch item | Each fails with the code in section 7.6, the instance is dropped, and the next call on a new instance succeeds |
-| Limits | `limits_match_the_table`: the wire crate's constants against limits.md. One case at each limit and one past it for every framing limit, every row of section 10.1 and every `Budget` field per shape. A module that declares 4 GiB. 100 instances growing in turn; idle trim; the five admission steps | The table and the constants agree. At the limit passes; one past fails with the named code. Plugin memory never exceeds `memory_pool`, the steps run in order, and every memory refusal carries the bytes asked and the bytes free |
+| Limits | `limits_match_the_table`: the wire crate's constants against limits.md. One case at each limit and one past it for every framing limit, every row of section 10.1 and every `Budget` field per shape. A module that declares 4 GiB. 100 instances growing in turn; idle trim; the five admission steps | The table and the constants agree. Respect each inclusive or exclusive boundary, including equality at expiry. Plugin memory never exceeds `memory_pool`, the steps run in order, and only trusted host reports include free capacity |
 | Job units | A Job that checkpoints 10,000 times; pause asked in the middle of a unit; cancel in the middle of a unit and at a seam; a trap in the third unit; a unit one host call past `call.host_calls`; a cursor one byte past `job.cursor`; request Resume after each, refusing cancelled or ineligible runs; a second Job of the same package while a panel is open | Each unit has its own receipt and its counters start at zero. Pause ends the segment only at a checkpoint and the instance is gone afterwards. A resumed segment runs on a new instance, reads the last saved cursor and holds no handle of the earlier one. Committed units survive every failure. The panel's calls complete while the Job runs |
 | Job replay | Capture multiple uninterrupted units then pause, resume and fail. Cancel on each side of publication. Replay the folder and start independently at every unit. Corrupt the digest, remove a unit and alter a reply | One receipt and file per unit. Cursor and edit commit together. A saved pause or cancel grants no further service. Replays match cursors and results without duplicate edits. Reject digest or numbering errors before execution and identify divergence by unit and request |
 | Sample streaming | Exercise onset, offset, fractional rate, seek, stop, first random request, out-of-range page, request cap, cold loader, change and revoke. Test a short preload and admission of 129 independent stereo streams at rate 1 with 1,024 frames per block beyond the onset table | Check exact frame positions and copy counts. The first 128 streams fill 1 MiB. Refuse the excess reservation before sounding it. Preserve active voices. Pin heads and signal a disk miss with at least one fade remaining. No wait on callback. Offline matches resident playback or reports a source or admission failure |
-| Helper failure | Crash a process serving several workers twice across documents. Delay reaping. Crash a Job just after a commit. Repeat with a preview and an export | Count one failure per process. Disable the variant after two. Never restart the Job or export. Only an eligible idempotent preview may retry once after reaping. Resume preserves the prior committed unit |
+| Helper failure | Crash a process serving several workers twice across documents. Delay reaping, then delay disposal. Crash a Job just after a commit. Repeat with a preview and an export | Count one failure per process. Disable the variant after two. Never restart the Job or export. Only an eligible idempotent preview may retry once after confirmed disposal within remaining time. Resume preserves the prior committed unit |
 | Inference | Bind an embedded model and a missing then installed pack. Vary digest, schema bounds, licence and estimate independently. Exercise graph and session routes and retained state across grants, owners, resume and device loss | Unresolved until actual verification. Reject each mismatch. Charge live state once across calls and release on invalidation. No cross-owner reuse, model bytes in the guest or live audio inference. Run profile fixtures and record explicit gaps for missing class fixtures under compute §9 |
-| Blob ranges | A plan that binds two ranges of a 1 GiB blob; the same range on later calls; a blob rewritten between calls; a range past the end | One copy on first use and none after, from the counters. The rewritten blob is copied again because its identity changed. The range past the end is refused before any guest code runs |
+| Blob ranges | A plan that binds two ranges of a 1 GiB blob; the same range on later calls; a blob rewritten between calls; a range past the end | Refill every pooled use per §8.7 even when a previous call altered the reservation. Check bytes and new identity on rewrite. Refuse an invalid range before delivery |
+| Resource contention | [Pending pages and aged exports](research/performance-review.md#contention-and-deadlines), two deadlines on a shared result, loss of a worker and pressure with unresolved charges | A ready task progresses. Wake and cancel settle once. No expired output, renewed allowance or premature refund |
+| Output lifetime | Follow a validated `keep` with allocator re-entry or a new authority. Insert a nonfinite lane outside every canary position. Test the same case in-place | Reject the stale chain and both invalid outputs. Preserve the original in-place input before execution |
 | Decoder | Property tests: encode then decode is identity; every single-byte mutation and every truncation of a valid message is refused or decodes to a valid value; depth and length bombs | No panic, no allocation over the frame cap |
 | Stopping | Exercise compute with and without data traffic, bounded bulk work, host wait, helper termination and web worklet metering. Cancel repeatedly across different package digests. | Terminal failure is delivered once. No post-stop publication. Reconcile all charges. Prove recovery after release or safe refusal while disposal remains uncertain. Verify progress in a separately reserved lane. |
 | Preparation and cleanup | Cancel separately during initialization, reservation, execution and release. Race a queued commit with cancellation. | No stale commit, unguarded call, duplicated terminal result or reusable trapped instance. Confirm earlier committed units survive. |
@@ -2246,29 +2249,32 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Determinism | The same call across tile sizes 64 to 512, 1 to 16 workers, fresh and aged instances, shuffled order | Byte-equal outputs |
 | Cross-runtime parity | The determinism corpus, audio Processors left to the suite above, on guarded Wasmtime, wasmi, Chromium, Firefox and WebKit (headless), and the native build of the same reference plugins in the helper | Byte-equal for Wasm paths; within the kind's tolerance for native |
 
-Benchmarks guard the performance contract. They run on a quiet CI runner per OS against a stored baseline for
-that runner. A regression of more than 10% fails the build.
+Use [compute §14](compute.md#comparison-protocol) for reference qualification and paired regressions.
+The [probe audit](research/performance-review.md) distinguishes earlier observations from
+production work. Apply startup thresholds to the pinned fixture only. Keep all semantic,
+allocation and retirement checks even where a tuning goal is missed.
+Apply latency gates on their specified reference workloads only.
 
-| # | Benchmark | Limit | Measured on the research laptop |
+| # | Benchmark | Check or tuning goal | Earlier component evidence |
 |---:|---|---|---|
 | 1 | Production SIMD kernels against native Rust | `bench.simd` optimization target, with identical interruption and verification policy to release | Earlier unguarded results in P§2 qualify no release |
-| 2 | Kernel suite, guarded against native | ≤ 2.0× | 1.3 to 1.9× (P§2) |
-| 3 | Host to guest call, empty | ≤ 100 ns | 30 ns (P§2.3) |
-| 4 | Guest to host call, empty | ≤ 50 ns | 3.7 ns (P§2.3) |
+| 2 | Matched in-cache SIMD and biquad kernels | `bench.guarded` | P§2 uses baseline x86-64 and different guards |
+| 3 | Host to guest call, empty | `bench.start` | 30 ns (P§2.3) |
+| 4 | Empty guest import in an eligible host-calling phase | Goal ≤50 ns | 4.8 ns with epochs, 3.7 ns unguarded (P§2.3). No gate or pump work measured |
 | 5 | Authenticated load from a private snapshot | `bench.start` | Pending, P§2.5 timed a mapped file |
-| 6 | New instance | ≤ 50 µs | 7.8 µs (P§2.5) |
-| 7 | Copy counts for each row of section 8.7 | Exact, from counters | API 3: 2 copies and a clear, 38 ms a 4K frame |
+| 6 | New instance ready under §6.1 | `bench.start` | Full preparation pending |
+| 7 | Copy counts for each route in §8.7 | `bench.copies` | P§2.5 timed CPU copies only |
 | 8 | Stop suite under the actual app crash reporter | Stop repeated generation changes, with and without data accesses. Charge all resources through unwind, then show idle worker and memory counts recover. | Pending on every OS |
 | 9 | Guarded stop and live CPU-time stop | `bench.stop` outside audio. Measure live detection and trap overshoot separately, with no false stop on preemption | Pending |
-| 10 | Cancel of a 4K render on 8 workers | p95 ≤ 10 ms | Not measured |
-| 11 | Output validation on a 256 × 256 `rgba32f` tile | ≤ 5% of a 2 ms call | Not measured |
-| 12 | Host allocations per warm compute call | 0 | 0 in 100,000 calls (P§2.3) |
-| 13 | Session host call answered by the kit; by the app | ≤ 5 µs; ≤ 1 frame + 1 ms | Not measured |
-| 14 | Background compile of a 1 MiB module | ≤ 2 s on one thread | 675 ms for 539 KB (P§2.5) |
-| 15 | Tiled against full-frame, four-pass glow at 4K | ≥ 1.5× faster | 2.2× (P§8.2) |
+| 10 | Cancel of a 4K render on 8 workers | `bench.stop` | Not measured |
+| 11 | Full validation on a 256 × 256 `rgba32f` tile | Diagnostic goal 100 µs, originally 5% of 2 ms | [Earlier finite checks](research/performance-review.md#which-measurements-survive) exceeded it. Production path pending |
+| 12 | Host allocations per fixed-size warm compute call after preparation | 0 | 0 in 100,000 warm 64-frame biquad calls (P§2.3) |
+| 13 | Idle session request answered by kit or app | Goals of 5 µs locally and one display frame plus 1 ms via pump. Test contention separately under §9.4 | Not measured |
+| 14 | Background compile of a 1 MiB module | `bench.start`, plus single-thread control | 675 ms for 539 KB on one thread (P§2.5) |
+| 15 | Stitched 4K glow versus identical untiled result | Require agreement and report the ratio by path | P§8.2 reused one tile. No matched frame evidence |
 | 16 | Replay parity of the determinism corpus | Byte-equal on every Wasm runtime; audio within `audio.agreement` | Not measured |
-| 17 | Live audio call with timing: two clock reads and the late check around an empty `process` | ≤ 150 ns in all | Not measured |
-| 18 | Stage `stream.fill` of admitted sample data before one block | ≤ 5% of a 128-frame block at 48 kHz | Not measured |
+| 17 | Guarded empty audio call with timing and late check | Diagnostic goal 150 ns. Measure [P1](needs/audio-proof.md#5-the-proof-set) separately with events and a chain | Not measured |
+| 18 | Stage `stream.fill` of admitted sample data before one block | Diagnostic goal ≤5% of a 128-frame block at 48 kHz | Not measured |
 
 ## Open
 
