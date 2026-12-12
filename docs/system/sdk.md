@@ -1980,7 +1980,6 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 | `shared::<T>()`, `shared_mut::<T>()` | One value per type, private to the current instance. Only its own views can wake | 5.12 |
 | `app_state(topic)`, `set_app_state(topic, value)` | The app's foreground colour, background colour and active brush | 5.13 |
 | `watch(topic)` | `Watched`: `changed()` is true once after each committed change | 7.4 |
-| `start_job::<J>(id, &args)` | `Result<JobHandle>`: starts a job of this package | 5.14 |
 | `receipts(filter)` | `Result<Page<Receipt>>`: what this package published | 5.11 |
 | `report(report)` | Shows a message in the host's own place for messages | 8.1 |
 | `cancelled()` | `true` when the user or the host gave up on this call | 8.2 |
@@ -1988,9 +1987,9 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 
 | Context | Adds |
 |---|---|
-| `CommandCx` | `ask(question)`, `target()`, `invocation()`, `open_page(page, bind)`, `edit_in(file_type, mode)`, `host_flow(flow)` |
+| `CommandCx` | `start_job::<J>(id, &args)`, `ask(question)`, `target()`, `invocation()`, `open_page(page, bind)`, `edit_in(file_type, mode)`, `host_flow(flow)` |
 | `ProviderCx` | `fix(label, build)`, `deadline()`, `source::<S>()` |
-| `ViewCx` | `instance::<P>()`, `bound()`, `open_page(page, bind)`, `seek(time)`, `size_class()`, `first_turn()`, `close(result)`, plus panel staging, scheduling, projection, tap and image methods in §5.12 |
+| `ViewCx` | `start_job::<J>(id, &args)`, `instance::<P>()`, `bound()`, `open_page(page, bind)`, `seek(time)`, `size_class()`, `first_turn()`, `close(result)`, plus panel staging, scheduling, projection, tap and image methods in §5.12 |
 | `ToolCx` | `viewport()`, `instance::<P>()` |
 | `JobCx` | `progress(fraction, text)`, `target()`, `checkpoint(&cursor)`, `cursor::<T>()` |
 | `HookCx` | `deadline()`, `in_background()` |
@@ -2693,7 +2692,13 @@ impl<E: Job> JobCx<'_, E> {
 }
 ```
 
-A job is started by a command, a view (`cx.start_job`), or a `Button` parameter with `action = "job-id"`. A Job is
+A command or view calls `cx.start_job::<J>(id, &args) -> Result<JobHandle>` with the declared
+Job's parameters. The Job needs its own approval and stays within the caller's effective scope.
+A `FileRef` argument needs a [broker handoff](permissions.md#starting-a-job) naming the Job.
+A direct host action such as a verified `Button` with `action = "job-id"` can start an independently
+approved run. A request needing that action returns `NeedsUser`. The handle confers no extra access.
+
+A Job is
 a sequence of units (D58). A checkpoint closes a unit. Returning `Done` closes the final unit, including
 its transaction if any. For a [trial adoption](document-api.md#private-formula-trials),
 `Done` ends guest work and hands the final transaction to the host for review before
@@ -3315,7 +3320,7 @@ impl TensorResults {
   search, transcript, edit or network. A missing required helper withholds the feature at binding.
 - `Unavailable` covers missing dependencies, `InvalidArgument` bad bindings, `TooLarge` hard limits,
   `OutOfMemory` admission and `OverBudget` exhausted host calls. The engine reports elapsed expiry as `Timeout`.
-  Recheck authority before returning any result. On interruption drop provisional outputs. A panel can launch a Job. Only the Job’s grants apply to its calls.
+  Recheck authority before returning any result. On interruption drop provisional outputs. A panel can request a Job under §5.14.
 
 Two services have their own calls on every session context (D91):
 
@@ -4076,9 +4081,11 @@ resolves the actual source tick, available as `frame.source_time()` on the same 
 that grid's scale on the displacement. Reject an empty or unsupported measurement. Never treat a
 non-ready frame as a duplicate. See example (h).
 
-A picker opens only from a command, a view or a tool, where the user is present. A handle is valid while its
-grant stands: a picked file or folder for the session, a saved location again after the user starts a run in a later
-session. A stored `FileRef` whose grant has ended returns `Denied`, and the entry asks the user to pick again.
+A picker opens only from a command, a view or a tool, where the user is present. A handle lasts at most through
+the approved action or session. A saved location supplies a fresh handle only for its reviewed run.
+An unavailable operation can return `Denied` without inspecting a selector. For an admitted operation
+return `StaleHandle` uniformly for absent, expired, foreign or wrong-kind handles. Only a live authorized
+read can report `FileError::Changed`. Ask the user to pick again through the host.
 
 For output declare `files::Save`. In a user turn call `cx.files().pick_output_folder()?`
 for an optional create-new root. A saved output root also requires `files::Location` and

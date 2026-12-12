@@ -531,7 +531,7 @@ impl<'c, E: Entry> Tx<'c, E> {
 discards all steps, even when the entry catches the staging error. The host owns validation and commit. Helpers
 borrow the same transaction. Refuse a second root in one command or Job unit, recursive guest dispatch, transaction
 escape and direct history edits. An explicitly
-bound nested Command uses a fresh caller-bound instance with intersected declarations and the originating grants.
+bound nested Command uses a fresh caller-bound instance with [every intermediate ceiling](permissions.md#11-plugin-to-plugin-commands) and the originating grants.
 
 `NodeField` is sealed to direct node references and optional direct node references. `tx.link` resolves its
 `Target` in the draft and checks the field's reference kinds. Use `tx.set` with `None` to clear an optional link.

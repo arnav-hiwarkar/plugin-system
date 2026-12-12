@@ -111,6 +111,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select`, `adjust_selection` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName`, `common::SetVisible`, `common::SetSelection` and `common::Translate` each cover only their own edit. |
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
+| `cx.start_job::<J>(id, &args)` | Command or View only. Check the declared Job, its parameters, the entire effective caller scope and any broker handoff (§5). A host button can start a separate user action. |
 | `Instance`, `Shared`, `Record(id)`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's local state, an admitted session record, this package's admitted Job or the visible store partition (§6). |
 | `cx.app_state`, `Topic::AppState` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
 | Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. FigCraft `image.place` requires scoped document read and edit plus `files` for each input. It returns no pixel access. |
@@ -215,8 +216,7 @@ operations on already admitted sources retain their original scope. The host res
 nested command against the same operation and scope. An entry with only these markers can compute from its bound frames
 and commit its own declared placement data and parameters. The gate gives it no read or write route to unrelated nodes
 or media, another package's placements, files, the clipboard, an external service or any other privileged sink. Private data and
-any derived result still pass the storage and output checks in §§6 and 12. Sharing an instance within a package grants
-no call or publication authority from a sibling entry.
+any derived result still pass the storage and output checks in §§6 and 12. A shared mailbox gives no access to a sibling's instance.
 
 ### `document.read`
 
@@ -757,8 +757,7 @@ A `RasterSource` belongs to one caller and revision. Keep its source dependencie
 tile reads, recognition and draft use. Check every range and retire the source when a dependency expires.
 Only an admitted edit can attach the result to the document.
 
-The host issues narrower handles to admitted jobs using typed handoff operations.
-The copied nonce never makes a second grant. A nonce cannot be cast into a file, node,
+A copied nonce never makes a second grant. A nonce cannot be cast into a file, node,
 buffer or different kind. Two handles for the same resource can have different actions.
 The buffer owner checks offset, stride, layout and extent before access. A guest-writable result
 is staged privately. Retire the writer or validate a bounded private copy before publishing it.
@@ -781,10 +780,42 @@ kind-defined input after the host has validated it as document data. A saved ext
 whose local authorization is absent shows Relink. That action runs the picker. Stable identity
 lets a reference round-trip. Current policy and the host-bound input contract determine access.
 
+### Starting a Job
+
+The host resolves a declared Job in the same installation and digest. Bind its schema, exact
+arguments, target, input versions and output roles before queuing. There are two ways to start it.
+
+- **Delegated.** A Command or View calls `cx.start_job`. Require the Job's own current activation,
+  variant and grants. Intersect its requested data and effects with the caller's effective rights,
+  including all narrower bindings. Carry the originating action and dependencies for the run.
+  The call may return after admission. Finishing a call releases its temporary rights at their
+  original expiry. If the run needs them longer, refuse that start. No watch, macro, progress
+  event or record update can supply a user gesture.
+- **Direct.** A trusted host control starts the named Job on the displayed inputs under its own
+  approval. A guest can request this review. Without a verified action return `NeedsUser` to
+  a request requiring wider rights. Rebuild the request from host bindings, disclose the
+  changed scopes and destinations and apply §7. Do not silently convert delegated work into a
+  direct start. Private arguments still require an authorized route. Closing the panel alone
+  does not end an independent run or entitle the panel to its results.
+
+For a resource parameter such as `FileRef`, the broker resolves the sender's live row. Require
+the picker or saved-location run to cover that Job as recipient. Bind the exact object, direction,
+range, expiry and run. Issue a fresh Job-local row with those restrictions. Never pass the
+sender's handle bytes. Move a one-use destination under §8 in the same decision as admitting
+the run. Invalidate the sender's use and all aliases. A failed admission changes neither.
+Cancellation after transfer cannot restore the token. Require another review for a new use.
+
+Keep source generations through every derived row, snapshot, staged result and checkpoint.
+Check all dependencies on dequeue, use, delivery and commit. A lost dependency closes the
+affected work even after the sender returns. A `JobHandle` identifies only the authorized
+observation of that run. Check progress, visibility and control separately.
+
 ## 6. Files and private data
 
-The broker owns every OS object. No guest operation takes a path, relative pathname, URI, directory entry name or
-OS descriptor. Picker requests take file kinds, multiplicity and read or write mode. Handles may carry a bounded
+The broker owns every OS object. No guest operation locates an existing object by path, URI, directory entry name or
+OS descriptor. For new output only, accept validated component lists within an approved
+stage. Enforce depth, canonical spelling and folded-name uniqueness before creating children.
+Read-back selects only this stage's own written members. Replacement requires a broker identity. Picker requests take file kinds, multiplicity and read or write mode. Handles may carry a bounded
 base display label. Names proposed by a batch are display suggestions. The trusted sheet and OS picker determine
 actual target names. Package assets use manifest resource ids.
 
@@ -845,7 +876,9 @@ the root identity, approved actions, filters and recursion locally. The Plugins 
 its scope and lets the user remove it. Removing it closes admission and retires dependent handles and work under
 §8. A document may store the name alone. It never stores the location grant, handle or root identity.
 
-After the user starts a run in this session, `cx.location(name)` can resolve the name under
+At a verified Start bind the selected location's local identity, root and grant generation to the run.
+A name in a recipe is a hint for that review. Removing and recreating a name requires a new Start.
+During this run `cx.location(name)` resolves only the approved binding under
 the active entry's declared file operations, the current package and app profile, and the saved scope. It supplies
 a fresh session handle after verifying the held root's identity. An input recipe or watch can use that handle only
 while its authorization is live. Opening or reopening a document, loading a preset or receiving a folder event
@@ -1302,23 +1335,26 @@ contract. The caller also declares the exact command and its effect ceiling. A c
 the target's semantic contract needs a new declaration. Name the target with the host's
 bound descriptor. Accept no foreign handle as an argument or result.
 
-The originating entry is the authority principal for every nested operation. The called
-implementation runs in a fresh caller-bound Command instance, with the called entry's own
-operation declaration and exposed command contract as additional ceilings. Its separate
-activation must be valid. The callee's grants and session state are never available to it
-on this route. Any effect must fit both declarations and the caller's current grants.
-Audit events name origin and implementation. Attribute derived data and result handles
-to the current caller and scope. A callee cannot publish through its settings, active
-jobs, unrelated document or a higher-privilege command.
+The gate keeps the root principal and a host-owned list of every selected implementation,
+activation generation, versioned exposure and effective scope through final delivery and commit
+(D152). At each hop intersect the previous ceiling with this edge, the target's permitted
+declaration, current restrictions, offer and projected inputs. A refusal at any hop holds.
+The root supplies the grants. A target can further restrict execution but cannot lend a grant.
+Check native execution separately for each implementation. Audit the whole path.
 
-Start with bounded document reads and staged edits within the caller's transaction.
-Require no external publication or UI gesture inside that nested route. Deny cycles and
-an occupied target session before dispatch. Check `command.depth` (4 nested calls) and charge the caller's
-remaining call budget. Include revocation of either entry in rechecks. An exposed command
-cannot turn plugin-originated document events into privileged hooks or calls. Keep origin
-on all derived events and suppress triggers that would spend another entry's authority.
-The user can initiate their own separately reviewed action. Bundle code dependencies at
-build time. Host graphs can connect independently authorized typed inputs and outputs.
+Use fresh caller-bound instances. Accept only bounded reads and staged edits in the root
+transaction. Deny access to settings, external publication, Job starts and gestures on this
+route. Return validated typed values under the inherited restrictions. Never send a foreign
+handle back. Reject occupied actors, cycles and paths beyond `command.depth` (4 nested calls).
+Charge one cumulative caller budget. Recheck even a returned intermediate binding when
+committing the outer draft. If it has retired, discard the draft. Preserve origin on derived
+events and suppress privileged follow-up triggers.
+
+This rule also applies to generated command expansion. A guest-to-guest route without a
+versioned public binding remains unavailable. For [nested raster plans](compute.md#nested-effects)
+use the same cumulative restriction along each child path with `nest.depth`. A child receives
+only declared image ports. For sibling outputs preserve dependencies from every contributing
+path through joins, cache hits and display. A built-in adds no authority.
 
 ## 12. Privacy and activity
 

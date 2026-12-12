@@ -435,9 +435,10 @@ unclassified branch. `CommandHost::run` serves only Normal edits in the outer dr
 Jobs return a ticket and actions use the registered host handler outside a draft. This covers viewer seek, native
 signing, redaction and Edit in. Give user buttons a versioned id and checked arguments. Recheck on activation.
 
-The kit posts a nested plugin command to a fresh caller-bound instance. Keep the caller's authority and budget,
-intersect both declarations and deny occupied targets, cycles and calls beyond `command.depth` (4 nested calls).
-Only authorized reads and staged edits reach the ports. Return the result by event.
+For an explicitly bound nested command keep the [full path](permissions.md#11-plugin-to-plugin-commands)
+and one caller budget. Dispatch to a fresh caller-bound instance. Reject occupied targets, cycles and
+paths beyond `command.depth` (4 nested calls). Only authorized reads and staged edits reach the ports.
+Deliver the typed result to the original waiting operation. Validate all path generations again at commit.
 
 Every `command` host serves choice (including keywords), node pick, text and number through `CommandHost::ask`.
 For point, distance and angle the slot offers `prompts@1` through the viewport port in section 2.8. The kit sends
@@ -655,7 +656,8 @@ reports events and receipts with the run's `RenderStamp`. Pause and resume retai
 reconnect. The kit delivers [stamped notices](sdk.md#710-the-render-queue) with typed progress and terminal outcomes through
 `cx.watch(Topic::Render)` and `cx.render_events()`. An approved encoder handoff needs a receipt before re-import.
 
-At L2 the kit's Job lane admits one segment on a fresh instance. It enters `run` once for the whole segment.
+At L2 resolve a [Job start](permissions.md#starting-a-job) and its broker parameters before the
+kit admits one segment on a fresh instance. Recheck the exact chain on dequeue. It enters `run` once for the whole segment.
 Each unit gets a fresh draft, budget, clocks and receipt. Use `job.unit` (`call.memory` 256 MiB, `call.work` 30 s,
 `call.elapsed` 60 s, `call.output` 64 MiB per chunk and `call.host_calls` 256 calls by default).
 `job.elapsed` (10 minutes) bounds wall time between seams, waits included. A checkpointing run has no total

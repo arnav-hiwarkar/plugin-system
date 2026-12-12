@@ -354,8 +354,8 @@ packing the child's ordinary parameter block. Keep unassigned fields at their pi
 An unavailable active child cannot silently become a bypass. A preview of an intermediate node
 selects its result in this validated graph under the same authority and a private output key.
 
-The host binds and expands each child under its own declared rights, intersected with the caller's available
-inputs and grants. Check enabled state, slot, extensions, parameter types and port layouts. Reject a recursive
+Expand each child under its own enabled binding and the [intersection along the entire path](permissions.md#11-plugin-to-plugin-commands).
+Include all contributing paths in the result's dependencies. Recheck them at cache use, preview and publication. Check enabled state, slot, extensions, parameter types and port layouts. Reject a recursive
 target even at another time, duplicate IDs or conflicting writers. Include the active child path in the parent's dependency stamp. Children have no independent history.
 Charge expanded work, probes, transfers and live bytes to the same request. Include child pins, parameters,
 published mappings and the expanded graph in the key. Apply each child's declared failure policy as in §13. Propagate failure to final preflight.
