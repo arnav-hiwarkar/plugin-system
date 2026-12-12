@@ -125,7 +125,7 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `query.batch` | 64 reads in one batched call |
 | `watch.pending` / `watch.hops` | 256 undelivered changes per watch, then one "resync" notice; 4 hops of derived change |
 | `fix.alternatives` | 8 alternatives per finding |
-| `clipboard.text` | 1 MiB of plain text |
+| `clipboard.text` | 1 MiB of plain text per gesture |
 | `vector.segments` | 1,000,000 segments of output; an author declares up to 16,000,000. Instanced output does not count copies |
 
 ## 9. Plugin data
@@ -225,6 +225,9 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `shader.workgroup` | 256 invocations per compute workgroup |
 | `cancel.latency` | a cancelled call stops within 100 ms |
 | `adapter.lines` | 2,500 handwritten non-test lines in an app adapter, counted as the spine section 10 defines |
+| `consent.reason` | 240 Unicode scalar values for the reason an entry gives for a permission (the same as `text.reason`) |
+| `command.depth` | 4 nested command calls |
+| `activity.age` / `activity.records` | the activity log keeps 30 days and 1,000 records per entry |
 
 ## 16. Plans, probes and shaders
 

@@ -2,6 +2,9 @@
 
 API 4 specification. Nothing specified in this chapter is built yet.
 
+Revision 2 · 12 December 2026 · Applies D1, D15, D26, D31, D40, D45, D47, D48, D51, D56–D65, D67–D69, D72,
+D75–D80, D82, D85, D86, D88, D92, D97 and D99 where they govern permissions and admission.
+
 This chapter follows sections 3, 4, 6 and 8 of the [spine](00-spine.md).
 The inputs are the [isolation study](research/isolation-native.md), the [kit audit](research/kit-audit.md)
 and the [EffectCraft adapter audit](research/effectcraft-audit.md). Archived behavior refers to
@@ -19,6 +22,7 @@ An entry sees only data that the kind supplies as input or the gate admits for t
 |---|---|
 | Turn on an entry | Approved standing permissions in this app and profile, within the displayed scopes. |
 | Pick a file or folder | The selected objects, direction and duration shown in that picker. |
+| Save a location | A picked folder and the approved actions for this package and app profile. |
 | Send or receive a transfer | One reviewed typed value, between the named apps. |
 | Replace a panel | The exact replaceable panel the user chooses. |
 | Revoke access | Close that access and stop work that used it. Other entries retain their decisions. |
@@ -29,19 +33,20 @@ the exact digest, entry, app, profile and current decision generation. An instal
 name, another entry in the same digest, another app and another profile each start from their own
 decisions. The decision includes the maximum approved scope. The host offer, kind, phase, current
 document and resource lifetime narrow what can happen now. A grant for one family conveys only
-that family's operations.
+that family's operations. The later-phase broker grants in §9 have their own package scope.
 
 The families are `document.read`, `document.propose`, `document.edit`, `media.read`, `files`,
 `clipboard`, `network`, `local-service`, `devices`, `transfer`, `background`, `ui.replace`
 and `native`. **None** is an empty permission list. Scope details live beneath these rows in the
 window. A kind can offer narrower features, such as a provider that reads text and returns findings.
 
-With no permissions, an entry can compute on the input the host hands it, draw its own UI,
-read its verified package resources and keep quota-limited private settings. It receives the
+With no consent families, an entry can compute on the input the host hands it, draw its own UI,
+read its verified package resources and use its private settings and scoped store. It receives the
 parameters and the input events its slot defines. A Processor has no host calls. It receives
 bounded inputs during dispatch, including any eligible settings expressed as evaluated
-parameters. A zero-permission entry has no ambient access to the document, unrelated inputs,
-screen, files, clipboard, devices or services. The switch itself enables it without a consent sheet.
+parameters. An entry has no ambient access to the document, unrelated inputs, screen, files,
+clipboard, devices or services. The switch itself enables an entry with no consent families. The Plugins window
+shows any declared own-placement access in plain words (§2).
 
 - **Glow.** A `raster.effect@1` reads the layer tiles and halo in its bound input and returns pixels.
   The host can run its blur and composite plan in EffectCraft or FilmCraft from the same package.
@@ -52,7 +57,7 @@ screen, files, clipboard, devices or services. The switch itself enables it with
   The same package needs its own decision in DesignCraft. It works offline.
 - **Batch exporter.** A Job declares `document.read` for export metadata, `media.read` for the
   selected clips, and `files` for a write batch. The user picks the destination and reviews the batch.
-  The app shows every committed file if the job is stopped halfway. A sibling glow can use none
+  The app shows receipts for items already published in `Publish::PerItem` mode. A sibling glow can use none
   of these grants. A job the user starts can finish with its panel closed under that invocation's
   lifetime. `background` is for scheduling new calls without UI.
 
@@ -70,16 +75,16 @@ warning treatment. The gate uses the operation and scope.
 
 | Family | Scope | Sentence shown to the user | Risk | When asked |
 |---|---|---|---|---|
-| None | Bound input, own UI and private settings | “Uses only the input and controls you give it.” | Low | Never |
+| None | Bound input, own UI, private settings and scoped store | “Uses only the input and controls you give it.” For declared own-placement access, use the lines below. | Low | Never |
 | `document.read` | Selection or whole open document, allowed field set | “Read the selection in the open document.” or “Read the open document.” Show each named personal field class on its own consent line. | Medium / High | On enable |
 | `document.propose` | Open document, kinds of findings and fixes | “Suggest changes for you to review.” | Low | On enable |
-| `document.edit` | Open document, selection or whole document, allowed edit types | “Change the selection in the open document.” or “Change the open document.” | High | On enable |
+| `document.edit` | Open document, selection or whole document, allowed edit types and named sensitive fields | “Change the selection in the open document.” or “Change the open document.” Show each named sensitive write class on its own consent line. | High | On enable |
 | `media.read` | Selected or explicitly bound media, channels and range | “Read [pixels / frames / samples] from [scope].” | High | On enable |
-| `files` | Read a picked file, save to a picked destination, or list/read/create in a picked folder | “Read the files you choose.”, “Save to the destinations you choose.”, or “Allow [actions] in [folder] until you close this document.” | Medium for picked reads, High for writes and folders | Picker for the action or folder |
+| `files` | Read a picked file, publish to a picked destination or use a picked folder within its listed actions | “Read the files you choose.”, “Save to the destinations you choose.”, or “Allow [actions] in [folder] until you close this document.” A saved location shows which package and app profile may use it again. | Medium for picked reads, High for writes and folders | Picker for the action or folder. Separate user choice to save a location. |
 | `clipboard` | Read and/or write named formats | “Read [format] when you paste.” or “Write [format] when you copy.” | High for read, Medium for write | On enable |
-| `network` | Named HTTPS hosts, reviewed operations and data | “Send [data category] to [host] for [operation].” | High | On enable, with the host list |
-| `local-service` | Named service, exact loopback port, operation and data | “Send [data category] to [service] on this computer, port [number].” | High | On enable |
-| `devices` | Named class, direction and event types | “Receive [events] from a [class] you connect.” or “Send [events] to a [class] you connect.” | High | On enable |
+| `network` | Named HTTPS hosts, operations, data and grant class | “Send [data category] to [host] for [operation].” A stream names its separate scope and duration. | High | Later phase, per package and named hosts (§9) |
+| `local-service` | OS-authenticated local peer, endpoint, operation and data | “Send [data category] to [service] on this computer, port [number].” | High | Later phase only (§9) |
+| `devices` | Named class, direction and event types | “Receive [events] from a [class] you connect.” or “Send [events] to a [class] you connect.” | High | Later phase only (§9) |
 | `transfer` | One value, type, direction and exact source and recipient apps | “Send [value type] to [app] now.” or “Receive [value type] from [app] now.” | High | Each transfer |
 | `background` | Named events or timers and their lifetimes | “Run on [events or interval] while this document is open, even with the plugin panel closed.” | High | On enable |
 | `ui.replace` | One panel in this app that offers replacement | “Use [entry] in place of the built-in [panel] panel.” | Medium | When the user chooses it |
@@ -98,6 +103,32 @@ when an operation has an empty permission effect set. Parameters, view events an
 belong to their slots. An arbitrary host service call, extra input, read behind an opaque handle or
 edit to a document requires an operation defined for it. Shader dispatch and host kernels inherit
 only their validated plan's inputs and outputs. An Asset has no invocation.
+
+### Own placement access
+
+An entry declares `common::OwnData` or `common::OwnFrames` in `type Access` to use that access in a session. Both
+are checked operations with an empty consent family set. The gate resolves the target from the active call and
+host-issued handles. For either marker, the placement must be in the admitted document and its package and
+installation must match the call's principal. A matching package name or a copied handle cannot establish identity.
+
+- `common::OwnData` admits only a transaction edit of that placement's parameters or its declared placement data.
+  This includes `tx.set_placement_data` and `tx.placement_blob(placement, name)`. The gate checks the schema, version,
+  edit target and revision. It admits no structural edit, other fields or document readback.
+- `common::OwnFrames` admits only a frame read for an input bound to the call's own placement, as identified
+  by the host. The gate resolves the binding and checks the input identity, rendition, range and revision before it
+  supplies a frame. An analysis Job can page through the bound clip in source order. A guest-supplied selector
+  cannot add a binding. This route supplies frames, with no original file bytes, metadata or standalone samples.
+
+The consent line for `common::OwnFrames` is “Analyses the layers you apply it to”. For `common::OwnData`, show
+“Updates its own controls and analysis data where you apply it”. Show the applicable lines without grant toggles.
+
+These admissions cover only own-placement writes and own-input frames. Every other document edit needs `document.edit`
+and every other session pixel, frame or sample read needs `media.read`. The host resolves every item of a list or
+nested command against the same operation and scope. An entry with only these markers can compute from its bound frames
+and commit its own declared placement data and parameters. The gate gives it no read or write route to unrelated nodes
+or media, another package's placements, files, the clipboard, a service or any other privileged sink. Private data and
+any derived result still pass the storage and output checks in §§6 and 12. Sharing an instance within a package grants
+no call or publication authority from a sibling entry.
 
 ### `document.read`
 
@@ -141,18 +172,27 @@ success and opaque references within the write set. Old values, larger queries a
 need `document.read`. Adding a managed asset to one document is a typed edit. Reading the
 source file or decoding its samples needs a file or media input authorized for that use.
 The grant cannot save over the project file, run code through a command, contact a service or
-change global app preferences.
+change global app preferences. Writes to location, people or faces require the corresponding named sensitive scope on
+`document.edit`. The check covers direct writes, list edits and effects expanded from commands, even when the entry does
+not read the field. A base edit grant does not cover these writes.
 
-Only session entries of the placement's package may write its placement data, in a transaction with `document.edit`
-covering that placement and edit operation. The gate checks the typed schema, version and payload limit. The host
-supplies the committed value to the Processor as a declared input. The Processor needs no permission for that input
-and has no placement read or write call. See [placement records](persistence.md#2-the-placement-record).
+Private placement data uses the owner check above. For an analysis Job, compare the host's source stamp at commit with
+the stamp at start. A change elsewhere in the document does not invalidate the result. The target must still pass the
+owner and lifetime checks. The host supplies a committed value as a declared Processor input through `cx.data::<T>()`,
+or a blob range through `plan.blob(name, range)`. The Processor cannot call the host to edit placement data.
+See [placement records](persistence.md#2-the-placement-record).
+
+`tx.enqueue(RenderRequest)` edits the host's render queue. Check the declared operation, document edit scope,
+composition, range and granted destination. Starting the work needs user confirmation unless the action is part of
+an already reviewed `batch@1` run.
 
 ### `media.read`
 
-`media.pixels`, `media.frames`, `media.samples` and extra input requirements in a validated
-plan need this grant. The scope identifies user-selected or explicitly bound media in the open
-document, permitted channels, time and region bounds. The approved sheet names the media
+Reads beyond the call's kind-defined inputs and the `common::OwnFrames` route need this grant. This includes extra
+plan inputs and reads of evaluated media through `cx.pixels(target, RenderSpec { region, scale, isolate, trim })`
+or `cx.stats(target, StatSpec)`. A host-rendered preview shown in a plugin page supplies no pixels to the entry
+and needs no `media.read`. The scope identifies user-selected or explicitly bound media in the open document,
+permitted channels, time and region bounds. The approved sheet names the media
 coverage, such as “the clips you select” or “the layers you assign to this effect.”
 The host checks each dependency before it materializes pixels or samples. The call's own
 declared input, including its kind-defined halo and time window, stays within the bound input
@@ -164,10 +204,12 @@ of unrelated metadata. Metadata queries use `document.read`.
 
 `files.pick_input`, `files.pick_output` and `files.pick_folder` initiate host UI with an eligible
 gesture. `files.read`, `files.list`, `files.stage` and `files.publish` then need an appropriate
-live picker grant and typed handle. A picked input authorizes reads of its captured bytes.
-A picked destination allows the reviewed publication. A folder grant states list, read or
-create, the file filter, recursion and expiry. Read and write scopes stay independent.
-There is no arbitrary path, directory deletion, shell open or implicit access to adjacent files.
+live picker grant or saved location with the right scope, and a typed handle. A picked input authorizes range reads of
+the broker-held file (§6).
+A picked destination allows the reviewed publication. A folder grant states the allowed actions, file filter,
+recursion and expiry. Read, create and mirror scopes stay independent. Only the reviewed mirror action can delete
+files, within the ledger rule in §6. There is no arbitrary path, directory deletion, shell open or implicit access
+to adjacent files.
 
 ### `clipboard`
 
@@ -175,21 +217,18 @@ There is no arbitrary path, directory deletion, shell open or implicit access to
 host's fresh Paste or Copy gesture for that entry. The host offers each as a named UI action.
 The gesture authorizes one operation. Enable alone cannot cause polling, reading past entries,
 foreign rich-format expansion or clipboard writes on a timer. The broker projects and bounds
-the payload and handles OS access itself. Start with plain text up to 1 MiB per action.
+the payload and handles OS access itself. The core offers plain UTF-8 text within `clipboard.text`. Other formats need
+a separate host offer and format scope. “Show in folder” is the host's button on a file receipt (§6).
 
 ### `network`
 
-`service.request` names a reviewed operation for a declared HTTPS host. The broker constructs
-and sends the request. The grant states the allowed operation, data category and account if
-used. Host UI reviews the actual outgoing value as specified in §9. No raw network, wildcard
-host, implicit secondary endpoint or local peer is in this scope. Currently unavailable.
+The broker owns transport for named HTTPS hosts and operations. A package grant covers only its approved hosts,
+operations, data classes and account. Long-lived streams have a separate grant. The core gate refuses both (§9).
 
 ### `local-service`
 
-`local_service.request` reaches a reviewed local endpoint through a separate broker.
-The grant pins the protocol, numeric loopback address, port, operation and peer identity policy.
-The approved operation determines the request and response. No arbitrary URLs, port ranges,
-local process launch or general IPC are in this scope. Currently unavailable.
+The local broker binds a named operation to an exact endpoint and an OS-authenticated loopback peer.
+The core gate refuses all local-service operations (§9).
 
 ### `devices`
 
@@ -206,8 +245,9 @@ typed value it can already access. The user reviews the value and named recipien
 app validates and shows the exact incoming value and receiving entry before release. A single
 host-owned sheet can surface both sides when each app authenticates its part of the decision.
 For a send to succeed, both sides must still accept the same value digest, type and schema
-version at handoff. Cap each transfer at 64 MiB of decoded data. Consumption is once.
-No live handle, path, secret, executable dependency,
+version at handoff. [limits.md](limits.md#10-files) defines `transfer.value`. The recipient consumes the value once.
+For larger hand-offs the host exports and imports a file under separate reviewed actions. Refreshable links use their
+own host data source and scope. A transfer cannot refresh a link. No live handle, path, secret, executable dependency,
 callback or use of a remote app's commands travels with it. Destination edits need a separate
 authorized transaction or the user's explicit import action.
 
@@ -216,8 +256,9 @@ authorized transaction or the user's explicit import action.
 `events.subscribe`, `timers.set` and the hook driver admit only the named triggers and rates
 approved for this entry. Document triggers stop at close. Document projections still require
 `document.read`, and any event data outside that projection stays private. Timer invocations
-get no fresh gesture. A job started by the user has its own budget and expiry. An unattended
+get no fresh gesture. A Job started by the user has the lifetime and budgets in §13. An unattended
 trigger cannot schedule a privileged action on someone else's behalf or open a consent prompt.
+An Opened event waits for the first admitted demand of the session. Opening the document runs no entry.
 
 A hook event may return a bounded, typed list of actions from its event contract. The host applies the list in order
 after checking each action against the entry's declaration, grants and origin. A check consumed before an irreversible
@@ -241,9 +282,9 @@ if its isolation fails. Enable native code only if you trust this author.”
 The host uses the shipped helper, applies mandatory platform confinement before loading
 any package code and separately verifies the scoped channel. The helper has no ambient
 file, network, device, credential or sibling entry access. It uses the same operation
-registry, gate and private output staging as Wasm. One helper serves a plugin in one document
-under one entry authority at a time. Switching authority retires the old helper before starting
-the next. Other entries can run as Wasm if the user selected it. An unqualified platform shows
+registry, gate and private output staging as Wasm. A helper serves one authority context at a time. The host retires
+and reaps it before moving its work to another authority context. Every call still uses its originating entry's
+declaration and grants. Other entries can run as Wasm if the user selected it. An unqualified platform shows
 “Native unavailable on this system.” A qualified Wasm variant is a separate UI choice.
 See [native execution](native.md).
 
@@ -253,10 +294,11 @@ Keep `plugin.json`, its API version and `apps` ranges from `plugin-sdk/src/manif
 per entry. Authors register entries with the existing `Plugin` builder and `craft_plugin::export!(plugin)`. The builder
 type-checks each registration against its kind trait. `#[derive(Params)]` supplies the parameter schema.
 
-On the author's machine, `craft-ext build` runs the built module's descriptor export once in the engine with no host
-call served. The build runs `craft-ext check` and validates the descriptor, including the operation set, permission
-rows, extensions, parameter defaults and entry ids. `craft-ext pack` writes the validated descriptor into
-`plugin.json`. Hosts, installers and `craft-ext inspect` read the packed manifest without executing package code.
+On the author's machine, `craft-ext build` runs the built module's `craft_descriptor` export once in the engine
+with no host call served. A module without the export supplies `[[entry]]` rows in `Craft.toml`. The build runs
+`craft-ext check` and validates the descriptor, including the operation set, permission rows, extensions, parameter
+defaults and entry ids. `craft-ext pack` writes the validated descriptor into `plugin.json`. Hosts, installers and
+`craft-ext inspect` read the packed manifest without executing package code.
 There is no runtime description phase. The runtime gate enforces the manifest even when the module sends requests
 that contradict its descriptor.
 
@@ -264,7 +306,7 @@ that contradict its descriptor.
 its version, phases, argument and reply types, possible effects and scope schema. The generated
 SDK exposes typed access to it. Per-app command metadata comes from the app's published offer
 and carries the same fields plus an exact command id. Its version and policy fingerprint bind the
-command's argument semantics. Examples below omit unrelated package and kind fields.
+command's argument semantics. This manifest excerpt omits unrelated package and kind fields.
 
 ```json
 {
@@ -272,7 +314,7 @@ command's argument semantics. Examples below omit unrelated package and kind fie
   "entries": [
     {
       "id": "com.example.linecheck/grammar",
-      "kind": "text.checker@1",
+      "kind": "text.checker@1.0",
       "requires": [],
       "uses": [],
       "operations": ["text.selection@1", "findings.submit@1"],
@@ -297,7 +339,7 @@ command's argument semantics. Examples below omit unrelated package and kind fie
 ```
 
 Every row has one generated scope variant selected by its family. The human reason is plain
-localized text, capped at 240 Unicode scalar values. SDK defaults describe the known operation.
+localized text subject to `consent.reason`. SDK defaults describe the known operation.
 `Craft.toml` can supply a reason or narrower scope. An affordance can be marked optional only when the typed entry
 interface supports its absence. The host's sentence stays primary. Reasons cannot change authority, show buttons,
 or introduce links.
@@ -309,7 +351,8 @@ can contribute operations, which in turn contribute permission rows and scopes. 
 A contract specific to one app starts as `app.<app>.<name>@1` and moves to the shared registry when a second app needs
 it. See [kind extensions](kinds.md#14-core-and-extensions-in-author-code).
 
-The SDK derives the family and action from the entry's typed operation set. A kind's declared
+The SDK derives the family and action from the entry's `type Access`. The descriptor also carries
+`common::OwnData` and `common::OwnFrames` as operations, without adding permission rows for them. A kind's declared
 inputs, replies and triggers also contribute operations even if there is no guest call.
 Bind effectful calls through entry-scoped typed APIs. Their generated methods take witnesses
 for the operations they use. Entry registration infers the operation set from the interfaces
@@ -370,6 +413,7 @@ driver and `UndoGroup` contract. Replace broad query and mutation callbacks with
 
 Only the host constructs a `Principal`. It derives the principal from the scheduled instance
 or authenticated helper channel. A guest cannot supply or change it, even in a nested request.
+The core grant types below cover per-entry decisions. The later brokers use the grants and leases in §9.
 
 ```rust
 pub struct Principal {
@@ -398,9 +442,6 @@ pub enum Scope {
     MediaRead(MediaScope),
     Files(FileScope),
     Clipboard(ClipboardScope),
-    Network(ServiceScope),
-    LocalService(LocalServiceScope),
-    Devices(DeviceScope),
     Transfer(TransferScope),
     Background(TriggerScope),
     UiReplace(PanelScope),
@@ -444,6 +485,10 @@ The adapter can consume the proof to obtain the immutable resolved arguments and
 resource lease via the kit. There is no `Authorized<Value>` escape hatch. A proof for a read
 cannot construct the proof for a draft or commit.
 
+Session entries share one session instance per installed package and app profile. Each running Job has its own instance
+in that authority context. Progress events and scoped store operations let it communicate with panels. The host still
+derives a fresh entry principal for each call from the scheduler or authenticated helper channel.
+
 The app adapter keeps the raw app document methods inside the app-owned implementation of
 `DocumentPort`. The kit only receives typed ports, a static offer and opaque bindings. It passes
 authorized projections, approved draft edits and checked publication tokens. The plugin-facing
@@ -463,12 +508,13 @@ effect set against the immutable call context. Unknown operations or incomplete 
 
 1. **Declared.** The exact operation, argument form and every normalized required effect fit the
    entry and variant declaration. A dependency on a file value is an input description by itself.
-2. **Granted.** Find a live decision for every effect. Match the principal, installation,
-   execution variant and generation. Picker, transfer, gesture and replacement actions use the
-   forms of approval listed in §2. A request to open a picker checks entitlement to ask only.
-3. **In scope.** Intersect manifest, offer, document policy, grant and handle scope. Check each
-   target, field, channel, direction, time, region and operation bound. The scope of a batch is
-   the set of its individual effects. An empty scope contains no targets.
+2. **Granted.** Find a live decision for every effect that requires consent. Match the principal, installation,
+   execution variant and generation. Picker, transfer, gesture and replacement actions use the forms of approval
+   in §2. A request to open a picker checks entitlement to ask only. Own-placement markers need no consent decision.
+3. **In scope.** Intersect manifest, offer, document policy and handle scope with the live grant where required.
+   For an own-placement operation, the host derives the ownership and input binding bounds in §2. Check each target,
+   field, channel, direction, time, region and operation bound. Validate the individual effects of a batch under
+   their own scopes. An empty scope contains no targets.
 4. **In phase.** Check kind, invocation origin, phase and user gesture. A delayed or unattended
    origin cannot borrow UI authority. Processor guest phases have no host calls. Validate
    declarative plan inputs through the same gate before dispatch.
@@ -529,9 +575,10 @@ subtree and edit kinds. It cannot use the temporary id to refer to a live node o
 that draft. A later failure can discard all writes. Reads already delivered to the guest
 appear in the activity log. Separate external actions retain their own receipts.
 
-A command can ask for a point, a node, a distance or a choice through host UI. Each answer is invocation input and
-uses no separate permission family. Point and distance questions require the `prompts@1` kind extension. When an
-answer carries a document handle, the host checks the entry's declared operation, live grants and document scope
+A command can ask for a choice, node, text or number through host UI. Each answer is invocation input and uses no
+separate permission family. Point, distance and angle require `prompts@1` and record the coordinate frame and snap
+references. Questions under `prompts@1` may carry keyword options within `prompt.keywords` in [limits.md](limits.md).
+When an answer carries a document handle, the host checks the entry's declared operation, live grants and document scope
 before issuing it. A pick cannot widen those grants. Recorded answers used by macros and tests pass the same checks.
 They convey no gesture token for a privileged action.
 
@@ -558,25 +605,27 @@ They convey no gesture token for a privileged action.
 
 ## 5. Handles
 
-A wire handle is a 128-bit random nonce. The host generates nonces with a system CSPRNG,
+A wire handle is an opaque random nonce. The host generates nonces with a system CSPRNG,
 checks uniqueness and never recycles one in a live table. The channel selects a table.
 The wire type says which handle kind the operation expects. Deserializing bytes makes a
 selector, with zero authority until the gate matches it to a live row. A row carries
 principal, resource identity, revision, action set, scope, dependency generations and expiry.
-Cap each table at 4,096 live rows and 65,536 issues over its lifetime. Track issued nonces
-within that reservation. At exhaustion refuse new rows and retire the table at the next
-safe invocation boundary. Renewal cannot extend a grant or reset the enclosing budget.
+Charge live rows against `handles.live` in [limits.md](limits.md#8-document-reads-and-edits) before issuing them.
+Use a fresh table epoch on retirement. Renewal cannot extend a grant or reset the enclosing budget.
 
 | Handle | Host identity and scope | Lifetime |
 |---|---|---|
 | `Handle<Node>` | Document instance, stable node id, revision and permitted fields/actions | Invocation or filtered document subscription. Retire on close, deletion, relevant revision or selection change. |
 | `Handle<Asset>` | Managed asset identity, content digest and allowed representation | Bound document revision or invocation. Retire on replacement or authority change. |
-| `Handle<FileInput>` | One broker-owned immutable snapshot, fixed extent | Consuming invocation or an explicitly reviewed bound asset installation into the document. |
-| `Handle<Folder>` | Held root object, filter, direction, batch limits and recursion | Current document session only. Forget closes admission immediately. |
+| `Handle<FileInput>` | Broker-held file and source stamp, or an explicitly requested immutable snapshot | Live action or session. A reviewed managed asset can outlive the grant as document data. |
+| `Handle<Folder>` | Held root object, filter, direction and recursion | Live session. A saved location can issue a fresh handle after a user start in a later session. Remove closes admission immediately. |
 | `Handle<Destination>` | Approved parent and output slot, reviewed publication mode | One publication by the admitted invocation, including a checked job handoff. |
 | `Handle<Buffer>` | Host allocation id, layout, non-overlapping range, access and generation | Call, or a host-owned compute dependency transferred to an admitted call. |
 | `Handle<ActionToken>` | Gesture, picker answer, transfer or parked call with a matching sequence | Single use. Ends with cancellation, expiry or context change. |
 | `Handle<AccountToken>` | Broker account selection for this operation and entry | Until the call ends or account access is revoked. The secret stays in the broker. |
+
+Projection pages from `query.project::<T>()` return `Page<T>` of plain values. Leased pages from `query.page()`
+release their handles when the next page is fetched unless pinned. Pinned handles remain charged to `handles.live`.
 
 The host issues narrower handles to admitted jobs using typed handoff operations.
 The copied nonce never makes a second grant. A nonce cannot be cast into a file, node,
@@ -591,9 +640,9 @@ sequence. Never resume another call with a replayed token.
 
 Retain `plugin-adapter/src/saved.rs::SavedRefs` as the inert saved-reference model. Save stable
 node and asset identities, digest and expected type as data inside the placement, alongside the
-spine's exact package and entry pin. The format stores no handle, token, privilege or OS grant.
-Host relink hints are inert. Opening a project preserves data and displays fallbacks. It does
-not start a guest, walk paths, resume jobs or recreate handles.
+spine's exact package and entry pin. The format stores no handle, token, privilege or OS grant. A recipe may remember
+the name of a saved location. Host relink hints and location names are inert. Opening a project preserves data and
+displays fallbacks. It does not start a guest, walk paths, resume Jobs or recreate handles.
 
 When a placement is later used by the host, verify its exact entry and current approval,
 resolve identities inside the admitted document scope, check the immutable asset digest and
@@ -604,82 +653,141 @@ lets a reference round-trip. Current policy and the host-bound input contract de
 
 ## 6. Files and private data
 
-The broker owns every OS object. No guest operation takes a path, relative pathname, URI,
-directory entry name or OS descriptor. Picker requests take file kinds, multiplicity and
-read/write mode. A result can include a bounded base display label. Later operations address
-typed handles. Names proposed by a batch are display suggestions. The trusted sheet and
-OS picker determine actual target names. Package assets use manifest resource ids.
+The broker owns every OS object. No guest operation takes a path, relative pathname, URI, directory entry name or
+OS descriptor. Picker requests take file kinds, multiplicity and read or write mode. Handles may carry a bounded
+base display label. Names proposed by a batch are display suggestions. The trusted sheet and OS picker determine
+actual target names. Package assets use manifest resource ids.
 
 ### Inputs and folders
 
-1. The trusted picker records the principal, intended direction, choice, expiry and action.
-   Headless jobs can use a live decision admitted by a trusted host action in their current
-   work flow. They cannot open an unattended picker or turn a command-line string into a grant.
-2. A bounded broker worker obtains the chosen object. Validate local regular-file type, opened
-   identity, size and provider semantics before reading. Refuse FIFOs, devices, named pipes,
-   unsupported shares, aliased or special streams. On a folder grant, process entries relative
-   to the held root and refuse links, reparse points, mount escapes, multiply linked objects and
-   replacement races. Grant list, read and create independently. Enumeration yields only bounded
-   matching handles. Never reopen a string from a manifest, archive or document.
-   Keep app-owned policy, credential and executable install stores outside the broker's offer.
-3. Copy into a bounded private snapshot while hashing precisely the captured bytes. Verify identity
-   and detect changes during capture. A strong source-revision contract requires a snapshot-capable
-   source. Other imports are captured bytes with that digest. A refresh captures again.
-4. Return a read handle or create a validated managed asset. The render lane receives immutable
-   pixel or byte inputs from the host, keyed by exact content identity. The broker cannot run from
-   a render or audio callback. A hung worker loses the call and stays charged until reclaimed.
+1. The trusted picker records the principal, intended direction, selection, expiry and action. A headless Job may
+   use a live decision admitted by a trusted host action in its current workflow. It cannot turn a command-line
+   string into a grant or open an unattended picker.
+2. A bounded broker worker obtains the chosen object. Check the opened identity, local regular-file type, size and
+   provider semantics. Refuse FIFOs, devices, named pipes, unsupported shares, aliased or special streams. Resolve
+   folder children relative to the held root. Refuse links, reparse points, mount escapes, multiply linked objects and
+   replacement races. Grant listing, reading and creation independently. Keep app policy, credentials and executable
+   install stores out of the offer. Never reopen a pathname string from a guest, manifest, archive or document.
+3. Keep the opened object in the broker. Stamp the handle with file identity, size and modification time.
+   `FileRef::read(range)` reads only the requested range through that handle, within `file.read`. Revalidate the
+   stamp and admitted file identity before and after reading. If either changes, discard the range and return
+   `FileError::Changed`. Require a fresh host acquisition before using a changed source. Picking does not copy or
+   hash the whole file.
+4. `FileRef::snapshot()` explicitly requests a stable private copy within `file.snapshot`. Detect changes during
+   capture and hash the captured bytes. A consumer that needs stable contents uses a snapshot or an already
+   validated managed asset. The render lane receives immutable input buffers from the host, keyed by exact content
+   identity. The broker cannot run in a render or audio callback. A hung worker stays charged until reclaimed.
 
-Initial picked inputs have a 512 MiB cap per file and 1 GiB per action. The kind sets stricter
-decode and representation caps where needed. A folder grant begins with depth zero, at most
-1,000 matching entries per enumeration and a named extension and media type filter. An offered
-recursive scope has a fixed maximum depth of eight, the same total enumeration cap and explicit
-UI text. Each read remains bounded and independently checked. Folder create operates on
-reviewed outputs and defaults to create-new. The platform offer excludes any provider that
-cannot prove confined acquisition and publication under rename races. A picker grant to the
-app, OS portal permission or security bookmark alone is insufficient for an entry.
+A folder picked for input is a read-only content root. `FolderRef::list(page)` yields pages of matching child handles
+under `folder.page` and the file kind filter. The default scope covers direct children. Recursion must be shown in
+the grant and stays within `folder.depth`. Checks apply to every page and acquired child. Folder write access needs
+a separate explicit scope and defaults to create-new. The app's picker grant, OS portal permission or security
+bookmark alone gives no authority to an entry. Exclude providers that cannot prove confined acquisition and
+publication under rename races. See [limits.md](limits.md#10-files) for file and folder limits.
+
+### Saved locations
+
+A user can save a picked folder grant as a named `Location` for one package and app profile. The broker keeps
+the root identity, approved actions, filters and recursion locally. The Plugins window shows the location and
+its scope and lets the user remove it. Removing it closes admission and retires dependent handles and work under
+§8. A document may store the name alone. It never stores the location grant, handle or root identity.
+
+After the user starts the recipe or watch in the current session, `cx.location(name)` can resolve the name under
+the active entry's declared file operations, the current package and app profile, and the saved scope. It supplies
+a fresh session handle after verifying the held root's identity. An input recipe or watch can use that handle only
+while its authorization is live. Opening or reopening a document, loading a preset or receiving a folder event
+cannot start the recipe or watch. A file data link may refresh on the user's Refresh under a live file grant.
+An unattended refresh needs a saved location and a recipe or watch already started by the user in this session.
+
+The broker records successfully published files in a host-owned ledger, scoped to the package, app profile and
+root. Each entry records the target identity and published version. A mirror can replace or delete only an object
+it can match to that package's ledger and current saved scope. A name match, moved root or changed target is
+insufficient. The review names the mirror's actions. Revalidate each object before committing. Writes outside a
+mirror follow the exact overwrite approval below. Folder removal and access to unrelated files stay outside the
+mirror scope.
 
 ### Output
 
-The host stages write-only output, capped by the invocation and user-approved batch. Start
-with at most 100 files, 2 GiB per file and 10 GiB per batch. Stream through the job's smaller
-working budget. A batch may choose less. Stage privately in the backend that will publish it.
-Verify actual type, size and destination identity before final authorization. Create-new must
-use an atomic non-replacing publication. Overwrite requires a trusted preview of the exact
-target and a backend that enforces replacement of that target at commit. Offer create-new
-when that guarantee is absent. Do not publish to symlinks or swapped parents.
+The host gives the entry a staged, write-only writer. It streams output under `output.file` and charges its buffers
+to the active call. The trusted review names the destination and states the file count and estimated bytes under
+`output.review`. It shows the exact targets of overwrites or deletions. Re-review any change outside the approved
+targets or actions. The writer has no per-file size cap. Check free disk using `disk.reserve` before accepting the
+stage and throughout the write. Account for staging and backup space. See [limits.md](limits.md#10-files).
 
-A destination permits one publication. The final gate consumes it with its receipt under §8.
-The unit is one file. When a command also edits the document, it stages files through the broker and publishes them
-only after its document transaction commits. A failed transaction discards the stages. The document commit and each
-file publication have separate outcomes. Report each file as published, refused or failed, not attempted, or unknown.
-File failure leaves the committed document edit undoable. Document undo conveys no file authority.
-Stop discards any unpublished stage. Codec and importer jobs that only return private buffers
-need no destination. The consuming host action checks the picker grant before publication or
-a separate app edit before import.
+A filter with `chain@1` can receive only the stage the host binds from another exporter. This conveys no file or
+destination authority. The final output still goes through review and publication. Exported web files remain data.
+The host runs none of them.
 
-### Package resources, settings and cache
+Each export produces one `Publication`. Stage all files on the destination volume. Verify actual type, size and
+destination identity before final authorization. A single file or a new folder lands atomically. Create-new uses
+an atomic non-replacing move. Overwrite requires trusted review of the exact target and a backend that can replace
+that target under the same identity check at commit. Without that guarantee offer create-new. Never publish to a
+link, reparse point or swapped parent.
 
-Read package resources from the verified immutable content by resource id and index digest.
-Only declared resource members appear to the entry. These reads use bounded decoders for the
-resource kind. The local store's package itself is read-only.
+An exporter declares `const PUBLISH: Publish`. The default `Publish::AllOrNone` applies to the whole set. For a
+set going into an existing folder, keep a recovery record and backups of reviewed overwrites. If any move fails,
+remove only the files the publication placed and restore the backups. Finish recovery after interruption before
+allowing another publication that touches those targets. A backend that cannot guarantee rollback and recovery
+cannot offer this mode there. For a long batch, `Publish::PerItem` authorizes independent items within one publication.
+An item that emits several files uses the all-or-none rule for its own set. Items already published stand when a
+later item fails or the user stops the batch.
 
-Private settings and cache use logical keys and quotas with no separate permission.
-Keep typed preferences owned by the host and expose them through `settings.get` and
-`settings.set` in the registered phases. Scope persistent settings by the full grant key,
-installation and variant. Keys are capped at 128 bytes. Each entry gets 8 MiB, 1,024 settings
-keys and 1 MiB per value. The installation cap is 32 MiB per app profile. Reserve before
-writing and publish replacement values atomically. A failed write preserves the previous value.
-A pure Processor receives typed settings as parameters and cannot use the settings API.
+Consume the destination under §8 for that publication. Give a `Receipt` per file and report refused, failed,
+unattempted or unknown outcomes where appropriate. A published file's receipt records the item and version,
+digest, destination and time. The exporting package can read its receipts through the host. The trusted receipt
+offers “Show in folder” for its own file. The guest gets no directory handle, path or shell action from that button.
 
-A host-owned evictable cache is separate, capped at 64 MiB per entry and 256 MiB per
-installation in the app profile. Put the input identity and authority generation in each
-content-derived cache key. Store derived private bytes only in partitions with the same or
-narrower lifetime and authority as their inputs. Enforce that rule by labeling the invocation
-with all private inputs it receives and restricting which partitions it can write. Treat every
-byte it submits as derived from that input set. A session with document or clipboard content
-cannot persist arbitrary bytes in general settings. The user can update named preferences
-through trusted controls with the host's validated control values. Revocation invalidates
-affected partitions before clearing them. Entries get no shared cache or filesystem.
+When a command also edits a document, stage the files through the broker and publish only after the document
+transaction commits (D26). A failed transaction discards the stages. Record the document commit and publication
+separately. File failure leaves the committed edit undoable. Undo gives no file authority. Cancel discards any
+unpublished stage. A codec or importer that returns private buffers needs no destination. The consuming host
+action checks the picker grant before publication or a separate app edit before import.
+
+### Edit in
+
+`cx.edit_in(file_type, EditMode)` asks for the host's “Edit in” action. The user chooses the editor for the file
+type in app settings and starts the action. The host reviews the item and mode, exports the authorized content,
+and launches that editor. The plugin names only the file type and mode. It cannot supply an executable, path,
+arguments, environment or watcher target. The host watches just the exported file while the document is open.
+It verifies the returned file and imports it as a new version. The watch ends when the document closes or the
+user stops the action. General process launch and directory watches remain unavailable by this route.
+
+### Package resources, settings and store
+
+Read declared package resources by resource id and index digest from the verified immutable package.
+Use a bounded decoder for the resource kind. Package members and user-installed `.craftmodel` packs follow
+`package.member` and `model.pack` in [limits.md](limits.md). Only the host can install a model pack.
+
+Private settings use logical keys and typed preferences and need no separate permission family. Use
+`settings.get` and `settings.set` in the registered phases. Scope persistent settings by the full grant key,
+installation and variant. Charge keys and values under `wire.key`, `settings.value`, `settings.entry` and
+`settings.install` in [limits.md](limits.md). Reserve before writing. A failed replacement preserves the old
+value. A Processor receives eligible settings as parameters and cannot use the settings API.
+
+`cx.store(Scope::{User, Library, Project})` opens the package's store in the current app profile and selected
+scope. A library or project must be the host-bound one. A user scope belongs to that profile. Packages get
+logical keys, with no paths or access to another package or profile. Use `.cache()` for evictable data and
+`.index()` for kept data, marked rebuildable or not. Charge cache and index under `store.cache` and
+`store.index` in [limits.md](limits.md#9-plugin-data). The Plugins window shows use and quota by scope and part.
+Apply the same `store.index` default to the User scope. A prompt for a raise shows the requested size.
+Reserve quota before writing. Clear removes the chosen data and retires in-flight writes to it before confirming.
+Cache eviction cannot remove the index.
+
+Store data inherits the sensitivity of every private input that was available to the invocation. In a shared
+session instance that includes inputs still reachable in its state. The host records source scope and decision
+generations for derived data and admits writes only to partitions with the same or narrower authority and lifetime.
+Reads recheck the current entry's authority to those inputs. If the scope expires or is revoked, retire its
+derived data before any further delivery. Durable storage needs durable authority for private input. A broader
+store scope or different key cannot supply it. General settings are for typed preferences, with user changes through
+trusted controls. They cannot carry arbitrary bytes derived from private document or clipboard input.
+
+An entry declares when it produces data about people from pixels, such as face signatures or embeddings.
+The host labels outputs from that operation as sensitive and admits their retention only in its scoped store.
+This applies to cache and index. Retained derived data cannot be moved into settings, placement data or other
+storage by changing its field or key. Clear removes it with the chosen store data. It may leave the store's
+authority boundary only through an explicit host-reviewed action under the required destination grant. The review
+states that the output includes data derived about people. A grant to read pixels or edit a document cannot
+supply that review.
 
 ## 7. Consent and review
 
@@ -720,15 +828,17 @@ text. People with access to a shared destination can see it.”
 Show a separate consent line for each requested personal field class, for example “Read location data in the
 selection.” Use the same treatment for faces, contacts and rights data. Grouping identical requests across entries
 keeps these lines visible. An approved base read scope grants none of the unnamed or unapproved classes.
+Show separate edit lines, for example “Change location data in the selection.” Use equivalent lines for people and
+faces. If the entry declares data derived about people, show “Creates data about people from images and keeps it in
+this plugin's private store. You can clear it in Plugins.” Use the plain own-placement lines in §2.
 
 The host can offer an ungranted optional scope at first use from a clear user action. Use
 the same sentence, exact scope and “Allow” and “Don't allow” buttons. For an action involving
 several rows, show all missing standing optional approvals together. Refusal leaves the
 affordance unavailable and records the choice. A later prompt requires an explicit retry
-from the user or a change in Permissions. Standing approval never supplies a file handle,
-clipboard gesture, transfer acceptance, device choice or network send. Those decisions happen
-in trusted UI at use. Files use the picker itself, with a heading that identifies the entry
-and intended action. No duplicate generic file prompt.
+from the user or a change in Permissions. Standing approval supplies no file handle, clipboard gesture or transfer
+acceptance. Files use the picker or a saved location already approved for use under §6. Name the entry and intended
+action in the picker. Later broker approvals follow §9.
 
 Only a trusted event associated with the current rendered action can create a gesture token.
 The token binds the principal, current window and action id, exact reviewed arguments, target
@@ -760,9 +870,9 @@ or service sends. Present declared maximum, current decision and last actual use
 `Revoke` removes that scope. Revoking required standing access suspends the entry. Revoking
 optional access turns off the affected affordance after canceling old work. Choosing a narrower
 scope has the same retirement effect on work that used the earlier scope. Turning off
-withdraws all active access. Stored standing choices can be reviewed on re-enable. Clear
-private data deletes settings and cache independently. Uninstall retires work before deleting
-the installation's decisions, broker credentials and private data.
+withdraws all active access. Stored standing choices can be reviewed on re-enable. The Plugins window has separate
+Clear controls for settings and the store's cache and index, and Remove for saved locations. Uninstall retires work
+before deleting the installation's decisions, saved locations, broker credentials and private data.
 
 Updates list added, removed and broadened scopes beside the verified new digest. The scope
 comparison and same-source rule are in §10. Pins in existing placements stay explicit.
@@ -778,7 +888,7 @@ Project and preset data never grant permissions.
 One authority coordinator per app and profile serializes decision changes and final admission
 to externally visible sinks. GUI, automation and headless hosts use the same authoritative
 state. Close admission when that state is unreadable or disconnected. Replace API 3's
-one-second store polling. Each call records the principal's generation and relevant
+store polling. Each call records the principal's generation and relevant
 scope, context, source, resource and policy generations. Mark affected work retiring. New
 work narrowed to a surviving scope gets a fresh admission. Keep unrelated entries running.
 Write an unclean marker before admitting execution and clear it only after all pending
@@ -798,7 +908,7 @@ Suspended → Eligible after recovery or a new grant
    Recover an unclean authority session before admitting work again. Old allows cannot
    return after a crash during revocation.
 2. Invalidate dependent handles, callbacks, parked replies, author state, captures,
-   subscriptions, UI trees, accessibility data, derived caches and queued results.
+   subscriptions, UI trees, accessibility data, affected store partitions and queued results.
    Retire any instance that could retain bytes from the withdrawn scope. Clear projections
    before displaying new context. Signal cancellation without a call into the guest.
 3. Drop drafts, staged outputs and stale replies. Interrupt Wasm and stop or terminate the
@@ -815,12 +925,13 @@ results outside the publication section. At the boundary match the proof to its 
 current revision and relevant generations. Publish on the app-owned transaction or broker.
 If a sink cannot expose an ordered handoff with a reliable unit of outcome, it is unavailable.
 A committed edit remains undoable. Bytes read earlier or sent to another recipient are not
-erased by revocation. A file already published stays visible. An in-flight remote request
-can report possible delivery. The activity entry records which stage the host observed.
+erased by revocation. A file already published stays visible. The activity entry records which stage the host
+observed. For an export, order revocation against the whole all-or-none publication or against each admitted item
+in per-item mode. Finish the winning unit and record its outcome. Drop later units if revocation closes admission.
 
 Cancel a render or Job if a required grant is withdrawn. Drop any derived tile still in
 flight. Replace preview with the kind's visible fallback or bypass and show the reason.
-Invalidate dependent cache entries before another draw can use them. Audio uses an atomic
+Invalidate dependent store entries before another draw can use them. Audio uses an atomic
 generation check at handoff to its ready ring or device callback. Retire queued older blocks.
 Use latency-matched bypass or silence without allocation or waiting on a lock. Already played
 samples stand. An export checks every output at publication and reports completed files and
@@ -829,106 +940,86 @@ contract before publishing final output.
 
 ## 9. Network, local services and devices
 
-The owner's rule is “Plugins have no network access until the owner decides otherwise.”
-Core offers at adapter levels L0–L3 exclude `network`, `local-service` and `devices`. The gate returns
-`Unavailable` before any handshake, lookup, OS access or account work. This includes
-loopback and local IPC. Required future operations make the entry unavailable. Optional
-ones leave the rest usable. The same policy applies in development, on the web and in
-native helpers. Each family becomes available only in its post-core phase, when approved
-by the owner where required and qualified on that host. [Rules, item 16](../../RULES.md#code)
+The core offers no `network`, `local-service` or `devices` at any adapter level. The gate returns `Unavailable`
+before any lookup, account work, handshake, OS query, device enumeration or queueing. This applies in development,
+headless hosts, browsers and native helpers. A required operation from these families prevents binding.
+An optional one stays unavailable. The owner must open a later phase before a qualified host can offer it.
+[Rules, item 16](../../RULES.md#code)
 
-The host owns all transport. An entry cannot use sockets, fetch, arbitrary local channels,
-browser navigation or a generic HTTP request. A host-owned package installation action
-cannot be invoked as a connector or used to retrieve arbitrary bytes for a guest.
+The host owns the transport in every phase. An entry gets no sockets, fetch, arbitrary local channels, browser
+navigation, raw device handles or generic request path. A host package installation or licence action gives no
+transport authority. The later brokers below are specified now. The core gate refuses all of them.
 
 ### Network broker
 
-A connector descriptor is trusted host data. Its version pins an exact ASCII hostname,
-HTTPS port 443, HTTP method, fixed route, request and response schemas, body category,
-account audience and any relevant size ceilings. The manifest can reference only named
-connector versions and operations. No wildcard host, dynamic URL, raw header or arbitrary
-route. Changes to the descriptor, host, account, projection or operation require a new
-choice for the affected scope. The initial offer uses HTTPS connectors with typed reads
-and explicit single-action writes. Every request, including a lookup, needs a reviewed
-one-use action after the standing grant. There is no unattended send.
+The user grants named HTTPS hosts to one package in one installation and app profile. The grant names the
+operations, data classes and account if used. Every operation must also be declared by its originating entry.
+The user grants the scope once per package. The gate checks the current grant on each exchange. A changed host,
+operation, account or data class outside that scope needs approval. A per-request prompt is unnecessary within the
+scope. Reviews required for a particular data release, including data derived about people, still apply.
 
-For example, the trusted review shows “Send 84 selected words to proof.example for
-suggestions.” It names the account, destination and input category and shows the exact
-projection. The host builds the payload from an authorized snapshot. The connector entry
-gets no mutable shared state, arbitrary request bytes, hidden fields or unrelated sources.
-Encode only registered fields with size and value validation. A free-form search term must
-come from a reviewed user input or appear verbatim in the review. For any guest-derived
-payload, explicitly say “Plugin-generated data may include data this entry has read.”
-Show the actual outgoing fields. Only call the payload “selected words” when the host
-itself selects and serializes those words. Timing, sizes and method choices can disclose
-information even when bodies are typed.
+A host-owned descriptor pins the exact hostname, HTTPS origin, method, route, schemas, data category and
+account audience. The guest selects a declared operation. It cannot supply a wildcard host, URL, raw header,
+arbitrary route or secondary endpoint. The broker streams bodies through scoped handles that carry the operation
+and grant generation. The host validates fields and bounds encoded and decoded bytes. It rechecks the grant at each
+handoff, filters replies to the declared schema and drops active markup and unsafe references.
 
-1. Check the declared operation and effective grant. Validate the user's exact outbound
-   review and data authority. If offline or administratively disabled, fail before lookup.
-2. Use a broker client isolated from the browser and app session. It has no inherited
-   proxies, cookies, ambient client credentials or integrated login. Resolve and vet all
-   candidate addresses. Require public peers, including after normalization, and reject
-   mixed results, special-use ranges, local and ambiguous routes. Bind the actual connection to
-   a vetted address and check the peer and TLS identity for the declared hostname.
-3. Recheck grant, route, account and cancellation at the send handoff. Disable redirects,
-   alternate services, cross-origin connection reuse, tunnels and response-triggered fetches.
-   Connect only to the reviewed origin. No automatic retry. An injected token goes only
-   to its fixed TLS audience.
-4. Bound streaming and decompression. Validate the reply and project it onto descriptor
-   fields. Drop active markup and unsafe references. Before delivery recheck authorization.
-   Report Sent, Refused, Finished or Possible delivery, with a receipt in the activity log.
+For an upload, the host stages the artifact under the source authority, then binds the staged version and digest
+to the approved operation and destination. The broker streams that artifact and returns a receipt for the handoff
+and its outcome. It exposes no source file path or ambient file handle. When a release needs review, the host
+shows the actual data or staged artifact, destination, account and category. It identifies guest-derived data as
+such. The host records possible delivery when the remote outcome is uncertain. No automatic retry follows a
+refusal or an uncertain write.
 
-Default limits are 2 in flight and 10 per minute per entry, 20 per minute per installation and
-20 per minute per account. Count failures before transport. Cap the request at 256 KiB,
-the decoded reply at 2 MiB and the exchange at 15 seconds. Lower per-operation limits
-apply. Bound encoded input and decoded size separately. Reserve budget and audit receipt
-space before sending. Show the active recipient and bytes sent. Offline means immediate
-refusal, with no probe, queue, silent fallback, delayed retry or account switching. After an
-uncertain write, show the receipt and require reconciliation before a new attempt.
+Long-lived streams are a separate grant class with their own user approval for hosts, direction, data classes and
+duration. A request grant cannot open a stream. The host shows the active stream, recipient and byte counts and
+offers Stop. Revoke or expiry ends admission for both directions. The broker retires pending work and delivers
+no later replies under that grant.
+
+Use an isolated broker client with no inherited cookies, proxies or credentials. Resolve and vet addresses,
+require public peers and bind the connection to the vetted address and TLS name. Refuse mixed or ambiguous
+address results, redirects, tunnels, response-triggered requests and cross-origin reuse. A broker credential
+goes only to its fixed audience. Offline or disabled policy refuses before lookup. The broker reserves resources
+and receipt space before handoff. [limits.md](limits.md#13-later-phases) reserves the limits for the owner to set
+when the phase opens.
 
 ### Accounts and the web
 
-The host owns sign-in and token refresh. For an approved OAuth connector, use the external
-browser, authorization code and PKCE S256. Bind state, redirect, issuer and account to the
-host's one pending request. Any local callback endpoint belongs to the host sign-in flow
-alone. Store refresh credentials in the OS keychain broker under app, profile, installation,
-digest, entry, service and account. Use Keychain, user-scoped DPAPI-protected storage or
-Secret Service on qualified desktops. Missing or locked storage leaves the account disconnected.
-Tokens, signing material, headers and token-bearing errors never enter guest memory or logs.
-The host presents account selection and uses opaque scoped handles in the call protocol.
-Disconnect cancels work and removes credentials locally. Any provider revocation is a
-separate host action with its own outcome. New digests can keep an equal permission grant
-on update. They need an explicit account rebind through the broker.
+The host owns sign-in and refresh. For an approved OAuth connector, the host uses an external browser, authorization
+code and PKCE S256. It binds state, redirect, issuer and account to the pending flow. A callback belongs only to that
+host flow. Credentials stay in qualified OS credential storage, scoped to the app profile, installation, package,
+service and account. Missing or locked storage leaves the account disconnected. The guest sees only scoped opaque
+selections. Secrets never enter guest memory, errors or logs. Disconnect cancels work and removes local credentials.
+Provider revocation is a separate host action. A new digest needs explicit account rebind.
 
-Web builds run guest Wasm in a trusted worker with the same gate and bounded messages.
-The engine gets `craft.host_call` only. The worker boot code exposes no browser extension
-functions, fetch, DOM, local storage, authentication, arbitrary bridge or ambient browser
-credential path. Picker snapshots and reviewed downloads are offered only with the same
-authority and publication guarantees. Browser-native network, loopback, broker devices and
-native helper execution stay unavailable. A future first-party relay would need its own
-visible recipient, equivalently qualified broker and an owner decision. Browser CORS alone
-cannot enforce the desktop destination policy.
+A browser build uses the same gate and bounded worker messages. The guest worker exposes only `craft.host_call`.
+It has no fetch, DOM, storage or browser credential bridge. The app offers picker reads, snapshots or reviewed
+downloads only if it can enforce their respective authority and publication guarantees. Future broker support needs
+a qualified transport approved by the owner. A browser relay would have to be a visible recipient with the same
+checks. Browser policy alone does not verify the configured peer.
 
 ### Local services and devices
 
-A local-service descriptor pins protocol, numeric loopback address, exact port, methods,
-routes, allowed fields and a paired or OS-authenticated peer. Loopback does not authenticate
-the peer. Refuse an unpaired service. Show the service, port, operation and actual reviewed
-data. Recheck peer identity before each exchange and enforce the same default limits as
-the network broker. No arbitrary port, discovery, filesystem bridge or cloud credential
-forwarding. A local service may sync the data elsewhere. Show that warning on review.
-If the backend cannot prove peer and endpoint identity, the entry can use a picker or a
-typed transfer the user initiates.
+The local-service descriptor pins the protocol, numeric loopback address, exact port, route, operation and fields.
+The broker uses an OS-authenticated peer identity and verifies that identity before each exchange. A loopback
+address, matching port or claimed service name is insufficient. If the OS cannot authenticate the endpoint's peer,
+refuse it. The user sees the service, endpoint and approved data categories, with any required release review.
+The review explains that a local service can send data onward. No discovery, arbitrary IPC, filesystem bridge,
+process launch or cloud credential forwarding is available through this broker.
 
-Offer devices initially for MIDI and control surfaces, with versioned event schemas for
-each class. The host performs OS permission checks before connect. The user chooses the device,
-direction and scope before a finite session. Show its active status and a Stop button.
-Use typed event queues under the host's device driver. Bound rate to 1,000 events per second
-and queue length to 256 per direction. On overflow drop the affected session and report it.
-Disconnect, revoke, suspend or device identity change retires the handle and queued outputs.
-No device files, raw driver messages, arbitrary system control or direct access to a device
-callback. Existing bound input from a host recording or live tool gesture keeps the kind's
-input contract.
+A device offer names a class and versioned event schema. The host checks OS permission and lets the user choose a
+device instance, direction and finite session scope. Input and output have separate grants. Use bounded, typed
+event queues. Overflow retires the affected session and reports it. Disconnect, revoke, suspend or identity change
+closes the lease and drops pending output. The host shows the active device and Stop. Host recording or live tool
+gestures remain ordinary kind inputs. `device.script` stays reserved.
+
+### Core refusal proof
+
+CI uses both required and optional declarations for every later broker operation, including upload and stream
+open, local peer exchange and device enumeration. The required entries cannot bind in the core. The optional
+entries run without those operations. A direct wire request through each refused route gets `Unavailable` even
+with a synthetic matching grant. Fake transport, account, local peer, device and queue counters must all stay
+untouched. Run this through the core gate on every offered engine. See §14 for the negative relation.
 
 ## 10. Identity and trust without a marketplace
 
@@ -966,8 +1057,25 @@ The old digest remains usable for old placements under its own policy until expl
 withdrawn. Rebind saved placements only in an explicit, undoable operation. A user can
 open or roll back to a previously approved digest if it is still eligible. Settings can
 copy between proven same-source digests only through an explicit schema-validated preference
-copy. Caches, derived data and credentials stay separate. The catalogue and distribution
+copy. Scope saved locations and store data to the verified package installation. On update, recheck the scope and
+source authority before issuing a new handle or delivering stored data. Never carry private data or location authority
+to an unrelated installation. Broker credentials stay separate. The catalogue and distribution
 are irrelevant to a local decision.
+
+### Licence files
+
+A verified package may declare a publisher public key. The user adds a `.craftlicence` file in the Plugins window.
+The host checks its signature against that key and verifies the package identity, licence or trial term and any
+installation binding offline. A missing, expired, mismatched or invalid licence cannot enable a licensed feature.
+The Plugins window shows the entitlement and expiry or the reason the file was rejected.
+
+For installation binding, the host shows an opaque per-installation code. The user can copy the code to the vendor.
+The code is local to the installation. The guest gets neither the code nor machine identifiers.
+`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}` reports only the calling
+package's current entitlement. Return `Licensed` for a valid licence, `Trial` for a valid trial and `None` otherwise.
+The host supplies the resolved state as a read-only input to a Processor that uses it. In that phase,
+`cx.entitlement()` reads the input. The state is part of the plan cache key so expiry invalidates an earlier plan.
+The result grants no host authority or activation. There is no activation service, dongle or network request.
 
 ## 11. Plugin-to-plugin commands
 
@@ -989,7 +1097,7 @@ jobs, unrelated document or a higher-privilege command.
 
 Start with bounded document reads and staged edits within the caller's transaction.
 Require no external publication or UI gesture inside that nested route. Deny cycles and
-an occupied target session before dispatch. Cap chain depth at four and charge the caller's
+an occupied target session before dispatch. Check `command.depth` and charge the caller's
 remaining call budget. Include revocation of either entry in rechecks. An exposed command
 cannot turn plugin-originated document events into privileged hooks or calls. Keep origin
 on all derived events and suppress triggers that would spend another entry's authority.
@@ -1019,64 +1127,84 @@ names. Redact paths, user text, tokens, URLs with parameters, raw handles and ac
 
 Record denials, data delivery, mutation commits, send handoffs, completion and unknown
 outcomes. Aggregate repeated media accesses by scope and job without counting denied or
-unpublished bytes as delivered. Keep 30 days or 1,000 records per entry, whichever is less.
+unpublished bytes as delivered. Apply both `activity.age` and `activity.records` to the local log for each entry.
 Keep this log apart from diagnostic text and settings. It is clearable by the user.
 Pre-reserve a receipt for sensitive publication. If reservation fails, refuse the
 publication and show the reason. Expose dropped-event counts. No logging on the audio thread.
 
 ## 13. Resource limits
 
-A budget is a ceiling chosen by the host and shown under Limits. It carries no data access.
-Charge guest memory, CPU work, host calls, decoded output, storage, queues and staging before
-use. Use `plugin-host`'s `Limits`, the Wasmtime limiter and epoch supervision as the base.
-API 4 uses one budget across setup, nested requests, guest cleanup and result validation.
+[limits.md](limits.md) owns every budget value, its scope and who can raise it. A budget gives no data authority.
+The host reserves budget before starting work and releases it when the resource is reclaimed. Apply the same
+account to setup, nested calls, guest cleanup and result validation. Count refused calls and bound host dispatch
+work before resolving effects.
 
-| Shape | Working cap per instance | Guest work / elapsed cap per call | Delivered output / host calls |
-|---|---:|---|---|
-| Processor | 128 MiB | Preview 100 ms / 250 ms. Offline unit 5 s / 15 s. Live audio uses the prepared block deadline. | 64 MiB per span / 0 |
-| Command | 128 MiB | 1 s / 5 s | 8 MiB draft / 128 |
-| Provider | 128 MiB | 1 s / 5 s | 8 MiB / 64 |
-| View | 64 MiB | 100 ms / 500 ms | 2 MiB / 64 |
-| Tool | 64 MiB | 100 ms / 500 ms | 2 MiB / 64 |
-| Job | 256 MiB | 30 s / 60 s per unit | 64 MiB per chunk / 256 per unit |
-| Hook | 32 MiB | 50 ms / 250 ms | 256 KiB / 16 |
-| Element | Apply the Processor and View caps to the respective parts | Charge both to the placement | Apply each part's caps |
-| Asset | No guest memory | No calls | Bound by validated decode and package budgets |
+### Charging a call
 
-These are initial qualification defaults. `craft-plugin-wire` supplies control framing caps
-of 256 KiB, nesting depth 32 and a checked span count of 64 per message. A document draft
-has at most 1,000 steps and 8 MiB. An offline render or Job admits finite units under one
-job budget. Default to two jobs per installation, 10 minutes elapsed, 10 GiB cumulative
-output and 4,096 total host calls. Parked user action expires after five minutes and does
-not refill active work. Allocate from the smaller of 1 GiB or one eighth of available
-desktop RAM for outstanding work, with a smaller measured host profile on constrained
-devices. Charge idle instances, copies, native helper overhead and GPU work too.
-The platform's native process ceilings apply independently. Count refused calls.
-Charge settings, cache and large file staging to their caps in §6.
+The five call quantities are `call.memory`, `call.work`, `call.elapsed`, `call.output` and `call.host_calls`.
+Use the shape rows in [limits.md](limits.md#3-one-call-by-shape). Work is guest CPU time. Account separately for
+bounded host dispatch. Elapsed time runs from admission to the validated reply, excluding time in the queue and
+waiting for the user. Still charge reserved resources while parked. Expire parked actions under `job.parked`.
+A parked action cannot refill its budget. Meter CPU work or use qualified per-worker accounting. Time elapsed and
+interrupt independently of work metering. Replay uses deterministic work accounting.
 
-For CPU control, use engine work metering or qualified per-worker accounting and an
-independent elapsed deadline. Work charges cover guest instructions plus bounded host
-dispatch cost. CPU values are ceilings for accounting on the selected host or conservative
-instruction budgets calibrated for that host. Epoch or worker interruption enforces elapsed
-limits, with deterministic work budgets for replay. Limit asynchronous work outside the guest.
-Audio preallocates its admitted working set and has zero host calls. Count misses outside
-the callback. Keep reservations until resources are actually reclaimed. Faults discard
-unpublished output. Three consecutive budget overruns in one session pause the entry.
+- A Processor has no host calls. Live audio uses `audio.deadline` and follows the late and trap policy in
+  [engine.md](engine.md#11-scheduling), with values in [limits.md](limits.md#12-audio). An Element charges its
+  Processor and View parts to its placement. An Asset runs no guest code and uses its validation and decode budgets.
+- User-started imports and exports run in the Job lane. Import and export probes and thumbnails use the Provider
+  lane. A per-keystroke Provider uses its own shape row. A notify hook uses its notify row. Charge each pre-action
+  check under `hook.check.each` and all checks for that event under `hook.check.total`.
+- Check control framing under `wire.frame`, `wire.depth` and `wire.spans` before decoding. Charge guest spans under
+  `span.bytes`. Charge or reserve declared instance memory under `memory.declared` and the applicable `memory.pool`
+  or `memory.pool.web`. Include idle instances, copies and native helpers. Admit helper memory and workers under
+  `helper.memory` and `helper.threads`. Execution variant and platform limits still apply.
+- Charge allocations to the device budget under `device.step.alloc` and `device.array`. Charge tiled work and other
+  device limits to their named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6
+  for disk and durable data, with reservations for outstanding work.
+- Charge one host call per page read. The page uses `query.page.rows` or `query.page.handles` according to its type.
+  Charge one step per list edit, including `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`,
+  `tx.keys_remove`, `tx.rows_write`, `tx.items_patch` and `tx.move_rows`. Validate each item, and charge the bytes of
+  all inline values under `draft.bytes`. Apply `draft.steps` to the draft and `fix.edits` to each fix alternative.
+  Apply All is the host's reviewed union of alternatives. Large raster or blob content goes by reference and is
+  charged to document storage rather than inline draft bytes.
+- Faults discard unpublished output. Keep a reservation until the resource has actually retired. Pause an entry
+  when repeated budget faults reach `call.overruns`.
 
-The Permissions page shows the consumed limit, failed operation and recovery action.
-Show per-entry memory, recent elapsed work, active jobs and settings/cache usage. Offer
-Default and Larger offline for offered Jobs and offline Processors. Larger offline doubles
-the entry's work and elapsed limits, with the 256 MiB instance cap and unchanged aggregate
-caps. It requires an explicit choice by the user. No enlargement can extend device deadlines
-or skip platform ceilings. Users can clear data and lower resource limits. Limit changes
-retire affected work before admission under the new profile.
+### Job units, pause and resume
+
+A Job runs as a sequence of admitted units under `job.unit`. When a unit ends, `cx.checkpoint(&cursor)` commits its
+validated document transaction and records a plain cursor within `job.cursor`. Commit the cursor with the unit so
+a retry cannot repeat an edit from a completed checkpoint. The units in a run join its native undo group.
+File publications stay separate, with receipts under §6. Limits on live Jobs and parked actions are
+`job.concurrent` and `job.parked`. Apply `job.elapsed` to Jobs that never checkpoint. A Job that keeps
+checkpointing has no total time or call cap under `job.elapsed` and `job.calls`. The host shows progress and lets
+the user pause or cancel at each unit. On cancel it discards the open unit and offers the last checkpoint's
+result. The Job can return `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`.
+
+A paused or interrupted Job appears with Resume. Only the user's Resume starts another admission. It gets a
+fresh instance and reads the validated cursor through `cx.cursor::<T>() -> Option<T>`. The host can identify the
+package, entry, intended document, completed units and receipts and re-resolve recorded stable ids. Check the
+current document, source revisions and policy before using them. A cursor is data. It cannot resume guest memory,
+reuse a handle or token, replay a review or restore an invocation grant. Fresh calls still need current standing
+permissions. Only a saved `Location` may supply prior file authorization, with a newly resolved handle under §6.
+Other files, destinations and gestures need new user decisions. Document reopen starts no Job.
+
+### What the user sees
+
+Limits in the Plugins window shows each active limit, what is charged and the amount in use. On refusal show the
+failed operation, requested amount, amount available and applicable action. Show memory, work time, elapsed time,
+live Jobs, and use and quota for settings, cache and index. Show declared needs and machine admission separately.
+The app applies limits for its slots as specified in [limits.md](limits.md). The user's Larger offline choice
+changes only the offered offline Processor and Job unit work and elapsed limits. Past-default raises require a
+prompt that states the size. Users can lower limits and clear private data. A limit change retires affected work
+before admitting it under the new value.
 
 ## 14. Negative relations required in CI
 
 Run these through public entry points on Linux, macOS, Windows and every supported browser.
-Use the actual packaged helper for qualified native offers. Run future broker contracts
-against fake transports and assert zero calls on disabled offers. For each negative case,
-demonstrate a matched approved control. Observe the sink outside the guest. Drive races
+Use the actual packaged helper for qualified native offers. Run later broker controls on a fake host with the
+phase open. Run the refusal cases with the core gate under §9. For each negative case, demonstrate a matched
+approved control. Observe the sink outside the guest. Drive races
 with barriers, injected clocks and faults. A platform without an offer must refuse it before
 side effects. Such a refusal does not qualify that feature.
 
@@ -1100,7 +1228,8 @@ side effects. Such a refusal does not qualify that feature.
 18. Supply File parameter paths via edit, preset, default or saved record → no renderer filesystem open.
 19. Pick a FIFO, unsafe share, device or special stream → no admitted capture or render stall.
 20. Cross a folder link, mount, reparse point or swapped parent → no outside bytes or publication.
-21. Replace source with same size and timestamp → refresh identifies changed bytes by digest.
+21. Change a file's identity, size or modification time before or during `FileRef::read(range)` → return
+    `FileError::Changed` with no range delivered.
 22. Swap reviewed destination or issue a second publication on one token → no unauthorized replacement.
 23. Revoke during a read, job, picker reply or worker callback → no late result on retired authority.
 24. Inject invalid adapter receipt or out-of-scope diff → no document, selection, peer, queue or undo mutation.
@@ -1110,10 +1239,12 @@ side effects. Such a refusal does not qualify that feature.
 28. Trigger after close or ask for a prompt from background work → no resumed access or modal.
 29. Race storage reservations or use another entry's key → no partial writes, data leak or quota overrun.
 30. Transfer a handle, call a more privileged entry or emit a deferred privileged trigger → no authority gain.
-31. Request a service on core, offline or web → zero lookup, socket, relay or deferred send calls.
+31. Request any later network, local-service or device operation in the core, including upload or stream open,
+    with valid declarations and a synthetic matching grant → `Unavailable` before any lookup, account work,
+    transport, OS IPC, device enumeration or queueing. A required declaration prevents binding (§9).
 32. Change destination, use a redirect, ambiguous address or private peer → no contact with a forbidden peer.
 33. Change reviewed payload, exceed limits or replay account state → no excess data or secret exposure.
-34. Change local port, route or paired identity → no out-of-contract exchange.
+34. Change local port or route, or present an unauthenticated or different OS peer → no local exchange.
 35. Replace helper, fail mandatory startup restriction or revoke at launch → no unconfined guest startup.
 36. Attempt native access to outside files, secrets, descriptors or sibling state → no private bytes or mutation.
 37. Attempt native network, loopback, OS IPC, device or raw GPU access → no connection or device effect.
@@ -1131,10 +1262,57 @@ side effects. Such a refusal does not qualify that feature.
 48. Pick or replay a node outside the command's grants → no handle or broader authority.
 49. Try to publish a file before the document commits, or retry after an uncertain handoff → no unauthorized
     publication.
-50. Try to write placement data from another package, outside a transaction or without scoped edit → no saved change.
+50. Use `common::OwnData` against a foreign package or installation, on a non-placement edit, or outside a validated
+    transaction → no saved change. A scoped edit grant alone cannot write another package's private placement data.
 51. Return a commit or confirmation request from a pre-action check → no draft, prompt or entry-initiated host action.
 52. Bind, replace or render a public slot with presenter notes or device capture → no private input or public output.
 53. Forge a call missing from a packed entry descriptor → no adapter or broker action, even with a matching grant.
+54. Use `common::OwnFrames` with a foreign placement, an unbound input, an out-of-range frame or a request for file
+    bytes or samples → no data delivered by the marker.
+55. Pick a large regular file without requesting a snapshot, or request a snapshot past `file.snapshot` → the
+    pick performs no full-file copy and the over-budget snapshot creates no copy or stable handle. A failed capture
+    during a source change leaves no stable copy.
+56. Request an over-budget folder page, replay a page after removing its location or traverse outside the listed
+    root or filter → no extra handles, outside metadata or access.
+57. Add targets beyond the review, or exhaust `disk.reserve` during a stream → no unreviewed output reaches its
+    destination and no write consumes reserved free space.
+58. Copy a location name to another package or app profile, reopen a document, trigger a watch before a user start
+    or remove the location during a run → no grant, new run or late file access from that reference.
+59. Ask a mirror to replace or delete an unledgered file, change the recorded target or swap the saved root →
+    the target stays untouched.
+60. Read across store scopes or packages, exceed quota without approval, or complete an old write after Clear →
+    no cross-scope data, over-quota write or restored data. Evicting cache leaves the index intact.
+61. Write location, people or faces with a base `document.edit` grant or a differently named scope → no sensitive edit.
+62. Relabel a person-derived result as settings or placement data, read its store partition after revocation or
+    publish it without review → no retention outside the store, late read or unreviewed release.
+63. Use a valid later request grant to open a stream, use another package's host grant or substitute an unstaged
+    upload source → no stream, transport or upload receipt.
+64. Present an expired, wrong-package, wrong-installation or tampered `.craftlicence` → no licensed entitlement,
+    installation identifier disclosure or activation request.
+65. Ask “Edit in” to launch an unchosen executable, pass guest arguments or substitute a returned file outside
+    the watched export → no unapproved launch, extra watch or import.
+66. Fail a move midway through `Publish::AllOrNone` into an existing folder → remove newly placed files and restore
+    reviewed overwrites before reporting failure. In `Publish::PerItem`, the same fault leaves only earlier successful
+    items and reports the failed item separately.
+67. Replay a resumed Job's handle, cursor-encoded grant, stale destination review or interpreter state → no access or
+    repeated completed commit. Explicit Resume uses a fresh instance and rechecks any saved location before use.
+68. Advance a leased document page and try an unpinned old handle, or forge a node handle from a projection value →
+    no resource access.
+69. Put an out-of-scope row in a list edit, or exceed the charged draft bytes with a single list → no draft commit.
+70. Exceed declared instance memory, a native worker reservation or the device limit during admission → refuse before
+    allocating and show the request and available amount. A user-approved offline time raise does not enlarge memory.
+71. Request a format absent from the clipboard offer or invoke “Show in folder” through a guest request →
+    no clipboard data or shell action.
+72. Pass a consumed transfer value as a refresh source or substitute a file hand-off without review → no second
+    delivery or new file grant.
+73. Change the source stamp during an own-placement analysis Job → no stale result commits. An unrelated edit
+    preserves the matched-stamp control.
+74. Enqueue a render to an ungranted destination, or start it without confirmation or a reviewed batch →
+    no file work starts.
+75. Offer a chained exporter a different stage or use the input stage as a destination grant → no extra input
+    or publication.
+76. Spend the shared pre-action check budget or pass an interactive import through the Provider lane →
+    no extra check work or admission under the wrong shape.
 
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every
@@ -1147,8 +1325,3 @@ digest and host policy. A CI pass for the fake host is distinct from proof for a
 - Which platform file backends pass target-specific overwrite and snapshot qualification first?
 - Which real-time configurations and representative jobs meet their proposed default budgets?
 - Which connector contracts will the owner approve for the first post-core offer?
-
-## Spine change requests
-
-None open. Spine §§3, 4 and 12 already cover proposal replies (D30 for staged fixes), native helper authority and
-the permission count. D1 and D31 cover descriptor extraction and extension binding in §3 of this chapter.
