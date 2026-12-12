@@ -19,6 +19,7 @@ host changes needed to recreate it. Separate grouped evidence from individual pl
 | [photo-ops.md](photo-ops.md) | 361 Photoshop operations, including working copies and editable content | PhotoCraft |
 | [light.md](light.md) | Lightroom, raw developers, photo libraries | LightCraft |
 | [vector-fig.md](vector-fig.md) | Illustrator, Figma | VectorCraft, FigCraft |
+| [figma-ops.md](figma-ops.md) | 311 Figma and FigJam user operations from 92 help articles, with [concurrency and variant checks](figma-ops.md#what-to-challenge-first) | FigCraft |
 | [design-deck-pdf.md](design-deck-pdf.md) | InDesign, PowerPoint, Acrobat | DesignCraft, DeckCraft, PdfCraft |
 | [audio.md](audio.md) | Logic Pro, Pro Tools, FL Studio | SoundCraft, LoopCraft |
 | [EffectCraft workflows](checks/effectcraft-workflows.md) | 100 checks, sampled scene and geometry gaps, draft scopes and output authority | EffectCraft |
