@@ -1160,7 +1160,7 @@ sampling quality, never in layout.
 ### 5.2 `raster.generator`, `raster.transition`, `raster.blend`
 
 The same trait, with a different `Inputs` type. A generator has none. A transition has `from`, `to`, `progress`
-and `direction`. A blend mode has `src` and `dst`. The symmetric zoom below works in either direction.
+and `direction`. A blend mode has `src` and `dst`. The symmetric zoom below uses the same treatment in either direction.
 
 ```rust
 impl Raster for Zoom {
@@ -1182,7 +1182,8 @@ its bounds are the slot's frame. A blend mode must be a pure function of the two
 graph may hold only point nodes and one point shader or point kernel.
 
 Transition rules (D98). `progress` is (t − start) ÷ duration: 0 on the first frame and never 1 inside the span, so
-it lies in `0.0..1.0`. The end point is the frame after the span, where the host shows `to` alone. A side that is
+it lies in `0.0..1.0`. Determine span membership before rounding. Cap an interior value at the
+largest binary32 below one (D131). The end point is the frame after the span, where the host shows `to` alone. A side that is
 missing at a declared empty slot edge is valid only for an entry registered with `.empty_sides()`.
 That side arrives with empty bounds. The host never freezes a frame to fill a side. Ports stay in timeline
 order. `TransitionDirection::Reverse` tells the author to reverse the treatment once. For an asymmetric
@@ -2803,7 +2804,8 @@ has only the event projection and pinned parameters. See [player ordering](apps/
 
 | Hook | Budget | On a miss |
 |---|---|---|
-| `EventHook`, `TimerHook` | The Hook notify row of section 5.0: 50 ms of work, 250 ms elapsed, 16 host calls | The event is dropped for this entry and counted toward `call.overruns` (3) |
+| `EventHook<player::StepEntered>` | [Shared limits](limits.md) `player.reply` and `player.step` across the entire operation | Discard the private operation and pause that player |
+| Other `EventHook`, `TimerHook` | The Hook notify row of section 5.0: 50 ms of work, 250 ms elapsed, 16 host calls | The event is dropped for this entry and counted toward `call.overruns` (3) |
 | `CheckHook` | `hook.check.each` (250 ms) for one check; all checks of one event share `hook.check.total` (2 s) (D99, X-012) | The moment's policy decides: allow with a warning, or block |
 
 A hook with no view open needs the `background` permission, derived from registering `every` or an event marked

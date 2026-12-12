@@ -1686,7 +1686,8 @@ steps. Check a direct seek against playback. A planned indexed draw with depth w
 
 ### Optical-flow retime · service and Wasm
 
-Declare `.time_map(map)` and obtain source brackets with `temporal.around(input, time)`. Return the first image
+Declare `.time_map(map)`. For `Some(time)` from `input.source_time()` call
+`temporal.around(input, time)?`. Pass an untimed input through unchanged. Return the first image
 for an exact hit. Bind local frames with `temporal.at(g, input, time)` and distant brackets with
 `temporal.anchor(g, input, time)`. Compute flow in both directions. Register a tile kernel with
 `k.tile("warp", warp)`. Give each image 33 px reach for

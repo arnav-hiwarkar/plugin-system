@@ -58,7 +58,10 @@ supports automation immediately. Bind a designer page to the placement. While th
 renders a draft for preview. Autosave, export and other observers see the committed revision. Cancel produces
 no edit. OK revalidates the target and commits one undo item. A page that cannot bind leaves the built-in
 inspector in place. Check the same digest, expected changed pixels, source space, mask order, cache identity,
-reopen behavior and output failures independently in each app.
+reopen behavior and output failures independently in each app. The [paired checks](needs/checks/video-contract.md#first-effect)
+separate the measured emission benchmark from the proposed coverage graph. Use partial alpha to
+distinguish them. The [roadmap](roadmap.md#first-dependency-graph) requires the common inspector
+first. After EffectCraft, FilmCraft and the custom designer can proceed independently.
 
 **Offline writing assistance.** A `text.checker` receives admitted text and stable anchors. It returns findings
 and suggested changes. The host owns presentation, target verification, tracked edits and acceptance. Test a
