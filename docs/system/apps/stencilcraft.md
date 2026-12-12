@@ -1,10 +1,14 @@
 # StencilCraft
 
+**Revision 2 · 12 December 2026.**
+Applies [D21, D56–D69, D74–D81, D94–D95 and D99–D105](../decisions.md).
+
 ## 1. Snapshot
 
-This chapter describes proposed plugin support. **All current-app facts and named source seams are from study, not
-verified.** The earlier snapshot is `de655a65dd660892592082ffdfcb5bb07fab2b07`. The
-[study](../../redesign/apps/stencilcraft.md), [paired seam study](../../redesign/pair/adapters-geometry.md#stencilcraft--contour-and-sheet-preparation)
+This is a design only. No local checkout is present. The app facts and module names come from studies.
+The earlier snapshot is `de655a65dd660892592082ffdfcb5bb07fab2b07`. The
+[study](../../redesign/apps/stencilcraft.md),
+[paired seam study](../../redesign/pair/adapters-geometry.md#stencilcraft--contour-and-sheet-preparation)
 and [inventory](../../redesign/apps/stencilcraft.tsv) cover design, nesting and print-and-cut preparation.
 Many samples are adjacent tools or native features. Their sampled workflow is narrower than the product.
 
@@ -23,63 +27,79 @@ Reuse engine geometry and native sheet validation, and keep the kit in charge of
 
 ## 2. Kinds hosted and slots
 
-All names in the seam column are from study, not verified. Grades include required domain work. See
-[spine §13](../00-spine.md#13-adapter-levels).
+The tables define the desktop offer in `offers/stencilcraft.desktop.json`. The CLI uses the desktop adapter
+and the same permission checks. Headless calls need recorded answers. Only listed kinds and extensions bind.
+There is no web offer in this plan.
+The core refuses network, local-service and device brokers. The Plugins window verifies `.craftlicence`
+offline at L0. Running entries read `cx.entitlement()`. No document can activate an entry.
+The [kind contracts](../kinds.md) apply at the levels below. The module names come from the studies in §1.
+Work grades describe the size of the native changes, from local (S) to several subsystems (XL).
 
 | Kind | Slot | Built-in seam | Level | Grade and reason |
 |---|---|---|---|---|
-| `asset.preset` | Preparation options | `engine/src/production.rs::ProductionCommand` | L0 | M · geometric units and validation |
-| `asset.palette` | Artwork roles and swatches | `doc/src/lib.rs` | L0 | M · keep color independent of operation role |
-| `asset.gradient` | Print artwork fill | `layout/src/print.rs::print_sheets` | L0 | S · display and proof only |
-| `asset.pattern` | Technical proof fill | `layout/src/print.rs::print_sheets` | L0 | M · forbid promotion to contour |
-| `asset.template` | Reusable design sheets | `doc/src/lib.rs` | L0 | M · role and ID remap |
-| `asset.theme` | Editor appearance | `apps/stencilcraft/src/main.rs::WorkspaceContent` | L0 | S · theme tokens |
-| `asset.workspace` | Design and Make layout | `apps/stencilcraft/src/main.rs::WorkspaceSpecs` | L0 | M · stable panel keys |
-| `asset.keymap` | Editor shortcut sets | `apps/stencilcraft/src/main.rs::handle_menu_action` | L0 | M · restricted dispatch |
-| `asset.snippet` | Place editable art | `import/src/lib.rs::import_bytes` | L0 | M · unit and origin check |
-| `asset.macro` | Preparation recipes | `engine/src/lib.rs::Engine::run` | L0 | M · typed steps activate at L2 |
-| `asset.model` | Offline image tracing resources | `import/src/lib.rs::import_bytes` | L0 | M · input and model budgets |
-| `asset.locale` | Localized plugin views | `apps/stencilcraft/src/main.rs` | L0 | S · locale |
-| `vector.effect` | Contour variant preview or print appearance | `engine/src/cut_tools.rs::bridge_islands` | L1 | L · topology and role preservation |
-| `vector.generator` | Generated stencil or label geometry | `engine/src/document.rs::DocumentCommand` | L1 | L · unique path provenance |
-| `raster.effect` | Print proof artwork effects | `layout/src/print.rs::sheet_to_png` | L1 | L · separate from contour and marks |
-| `doc.checker` | Island, role and preflight findings | `engine/src/cut_tools.rs::island_count` | L2 | M · source anchors |
-| `geometry.snap` | Contour and guide editing | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | M · units and transforms |
-| `asset.source` | Artwork and template picker | `import/src/lib.rs::import_file` | L2 | M · scoped decode |
-| `data.connector` | Picked part counts and print labels | `layout/src/mats.rs::layout_mats` | L2 | M · keyed quantities |
-| `io.importer` | Place art and exchange contours | `import/src/lib.rs::{import_file,import_bytes}` | L2 | L · geometry fidelity |
-| `io.exporter` | Paired artwork and contour files | `layout/src/print.rs::{sheets_to_pdf,sheet_to_png}` | L2 | L · durable paired publication |
-| `io.codec` | Encode proof or neutral geometry | `layout/src/print.rs::sheets_to_pdf` | L2 | M · bounded representation |
-| `io.preview` | Virtual sheet and fold proof | `apps/stencilcraft/src/print_preview.rs::print_preview_dialog` | L2 | L · consistent evaluation frame |
-| `command` | Design and Make preparation menu | `apps/stencilcraft/src/main.rs::run_command_result` | L2 | L · guarded document and plan changes |
-| `ui.panel` | Sheet Review and Contour | `apps/stencilcraft/src/main.rs::WorkspaceContent::body` | L2 | M · persistent slot |
-| `ui.inspector` | Object roles and contour summary | `apps/stencilcraft/src/object_menu.rs::contour_panel` | L2 | M · stable subpath IDs |
-| `ui.param` | Units and preparation options | `engine/src/production.rs::ProductionCommand` | L2 | M · permitted ranges |
-| `ui.page` | Make and proof export sections | `apps/stencilcraft/src/print_preview.rs` | L2 | M · retain final host controls |
-| `ui.status` | Preparation issues and job progress | `apps/stencilcraft/src/main.rs::run_command_result` | L2 | S · host-owned status |
-| `ui.overlay` | Bounds, winding, marks and draft sheets | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | L · separate target spaces |
-| `tool.pointer` | Contour construction and seam picks | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | L · capture and revisioned drag |
-| `job` | Nest, trace and proof preparation | `layout/src/mats.rs::nest_on_page` | L2 | L · independent geometric validation |
-| `hook.event` | Committed design or sheet changes | `engine/src/lib.rs::Engine::run` | L2 | M · clean ordered invalidation |
-| `hook.check` | Output preflight | `layout/src/print.rs::print_sheets` | L2 | M · required native check stays in force |
+| `asset.preset@1.0` | Preparation options | `engine/src/production.rs::ProductionCommand` | L0 | M · geometric units and validation |
+| `asset.palette@1.0` | Artwork roles and swatches | `doc/src/lib.rs` | L0 | M · keep color independent of operation role |
+| `asset.gradient@1.0` | Print artwork fill | `layout/src/print.rs::print_sheets` | L0 | S · display and proof only |
+| `asset.pattern@1.0` | Technical proof fill | `layout/src/print.rs::print_sheets` | L0 | M · forbid promotion to contour |
+| `asset.template@1.0` | Reusable design sheets | `doc/src/lib.rs` | L0 | M · role and ID remap |
+| `asset.theme@1.0` | Editor appearance | `apps/stencilcraft/src/main.rs::WorkspaceContent` | L0 | S · theme tokens |
+| `asset.workspace@1.0` | Design and Make layout | `apps/stencilcraft/src/main.rs::WorkspaceSpecs` | L0 | M · stable panel keys |
+| `asset.keymap@1.0` | Editor shortcut sets | `apps/stencilcraft/src/main.rs::handle_menu_action` | L0 | M · restricted dispatch |
+| `asset.snippet@1.0` | Place editable art | `import/src/lib.rs::import_bytes` | L0 | M · unit and origin check |
+| `asset.macro@1.0` | Preparation recipes | `engine/src/lib.rs::Engine::run` | L0 | M · typed steps activate at L2 |
+| `asset.model@1.0` | Offline image tracing resources | `import/src/lib.rs::import_bytes` | L0 | M · input and model budgets |
+| `asset.locale@1.0` | Localized plugin views | `apps/stencilcraft/src/main.rs` | L0 | S · locale |
+| `vector.effect@1.0` | Contour variant preview or print appearance | `engine/src/cut_tools.rs::bridge_islands` | L1 | L · topology and role preservation |
+| `vector.generator@1.0` | Generated stencil or label geometry | `engine/src/document.rs::DocumentCommand` | L1 | L · unique path provenance |
+| `raster.effect@1.0` | Print proof artwork effects | `layout/src/print.rs::sheet_to_png` | L1 | L · separate from contour and marks |
+| `doc.checker@1.0` | Island, role and preflight findings | `engine/src/cut_tools.rs::island_count` | L2 | M · source anchors |
+| `geometry.snap@1.0` | Contour and guide editing | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | M · units and transforms |
+| `asset.source@1.0` | Artwork and template picker | `import/src/lib.rs::import_file` | L2 | M · scoped decode |
+| `data.connector@1.0` | Picked part counts and print labels | `layout/src/mats.rs::layout_mats` | L2 | M · keyed quantities |
+| `io.importer@1.0` | Place art and exchange contours | `import/src/lib.rs::{import_file,import_bytes}` | L2 | L · geometry fidelity |
+| `io.exporter@1.0` | Placement plans, paired proofs and file posts | `layout/src/print.rs::{sheets_to_pdf,sheet_to_png}` | L2 | L · durable paired publication |
+| `io.codec@1.0` | Proof image streams | `layout/src/print.rs::sheets_to_pdf` | L2 | M · bounded representation |
+| `io.preview@1.0` | Artwork file thumbnail | `import/src/lib.rs::import_bytes` | L2 | M · bounded decoding |
+| `command@1.0` | Design and Make preparation menu | `apps/stencilcraft/src/main.rs::run_command_result` | L2 | L · guarded document and plan changes |
+| `ui.panel@1.0` | Sheet Review and Contour | `apps/stencilcraft/src/main.rs::WorkspaceContent::body` | L2 | M · persistent slot |
+| `ui.inspector@1.0` | Object roles and contour summary | `apps/stencilcraft/src/object_menu.rs::contour_panel` | L2 | M · stable subpath IDs |
+| `ui.param@1.0` | Units and preparation options | `engine/src/production.rs::ProductionCommand` | L2 | M · permitted ranges |
+| `ui.page@1.0` | `dialog`, `workspace`, import, export, preferences and welcome | `apps/stencilcraft/src/print_preview.rs` | L2 | M · retain final host controls |
+| `ui.status@1.0` | Preparation issues and job progress | `apps/stencilcraft/src/main.rs::run_command_result` | L2 | S · host-owned status |
+| `ui.overlay@1.0` | Bounds, winding, marks and draft sheets | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | L · separate target spaces |
+| `tool.pointer@1.0` | Contour construction and seam picks | `apps/stencilcraft/src/main.rs::canvas_body` | L2 | L · capture and revisioned drag |
+| `job@1.0` | Nest, trace and proof preparation | `layout/src/mats.rs::nest_on_page` | L2 | L · independent geometric validation |
+| `hook.event@1.0` | Committed design or sheet changes | `engine/src/lib.rs::Engine::run` | L2 | M · clean ordered invalidation |
+| `hook.check@1.0` | Output preflight | `layout/src/print.rs::print_sheets` | L2 | M · required native check stays in force |
 
-L3 offers a Contour body replacement and authorized CADCraft/SolidCraft transfer of planar preparation data.
-Native contours and typed placement records cover this profile. Omit `element.object`,
-`element.field`, `element.widget`, `element.chart` and `ui.lane`. Use baked native geometry and a virtual
-sheet. Omit `hook.timer` because preparation starts with an explicit action. Omit text checking,
-completion and citation kinds (including dictionary assets). Text outline conversion stays a native input.
-Omit mesh/material/brush, develop, motion, expression, table calculation, audio/note, raster generation/blend/
-transition, separate color-transform, LUT and shader assets. A fold preview can draw a bounded derived display
-list and print proof can use native color without a separate 3D or multilayer authoring entry.
+### Extension offers
+
+| Extension | Kind | Level | Scope |
+|---|---|---|---|
+| `preview@1.0` | `command@1.0` | L2 | Pending questions and bound pages |
+| `prompts@1.0` | `command@1.0` | L2 | Point, distance and angle with keywords and recorded snap references |
+| `batch@1.0` | `command@1.0`, `job@1.0`, `io.importer@1.0`, `io.exporter@1.0` | L2 | Reviewed item list, recorded answers and per-item receipts |
+| `inference@1.0` | `job@1.0` | L2 | Local `craft-nn-1` trace segmentation |
+
+L3 adds a user-selected Contour body and a Vector transfer endpoint, with no Element kinds or `entity@1`.
+Editable paths, roles and placements belong to the native document. It needs no guest object to regenerate
+them. `io.preview` uses `FilePreview` for thumbnails only. Live sheet review belongs to a bound page (§5).
+L0 accepts typed macros. Playback requires the grants and level of each step. Scripts stay unavailable.
 
 ## 3. Document API
 
-Offer **common model** plus `vector`, `image` and scoped `page` for sheet proofs. Use typed `table` snapshots
+At L2 use the common model, `vector`, `image`, planar `cad` and scoped `page` for sheet proofs. Use typed
+`table` snapshots
 for quantities and label records. Use **app commands** for production-role semantics, tolerated gaps and sheet
 constraints. See [document API](../document-api.md). Publish design, layer, shape, path and contour refs,
 with affine transforms, real unit, fill winding, lock, role, source identity, visibility and bounds. Keep
 print artwork, linked contour groups, folds, stock and sheets as distinct roles. A contour handle binds
-shape identity and a path fingerprint. The host resolves its actual ordinal at commit.
+shape identity, generation and a path fingerprint. The host resolves its actual ordinal at commit.
+Use [CAD §7.11](../document-api.md#711-cad) for planar `entities`, `geometry`, `resolve`, `intersections`,
+`closest`, `offset`, `project` and `measure`. Preserve f64 lines, signed arcs, conics and rational splines in
+`curves64`, with source intervals, frame, orientation, physical units and tolerance. Keep exact paths until
+explicit conversion. A preview polygon cannot replace a measured boundary. Omit face, solid, setup and
+assembly reads. Use the vector family and native preparation commands for edits.
 
 Typed transactions create, transform and replace editable shapes, update role and grouping, toggle valid
 contour inclusion, annotate folds and add approved placements. Preserve holes and open paths. Restore
@@ -95,28 +115,41 @@ until reviewed. The 20 exposure priorities below are operation labels. Registry 
 
 Enumerate current `DocumentCommand` and `ProductionCommand` variants before publication. Classify their
 descriptors as Query, Edit or Job, with only Normal descriptors entering the offer. Allow only typed
-operations with resolved handles. Keep the hardware dispatcher, queue, profiles and
-device-specific generation closed through UI, jobs, CLI and MCP. A grant to view or edit geometry carries
-no device authority.
+operations with resolved handles. A reviewed file post consumes a pinned profile description. Keep active
+device profiles, discovery, calibration, dispatch and queue control closed through UI, Jobs, CLI and MCP.
+The proposed file slot has no route to `HardwareCommand`, `send_jobs` or a dry run.
 
 ## 4. Evaluation integration
 
-1. Freeze document revision, selection, input role, mm transforms, tolerance and path identities. Give a
-   Processor typed path segments for shape generation/effects, or bounded premultiplied linear image crops
-   with profile and scale for proof-only raster effects. Keep raw contours independent of decorated artwork.
-2. For tracing, a cancellable job returns vector boundaries proposed from the exact picked crop. The host checks
-   extents, finite controls and segment complexity. Trace results stay in the editable design until reviewed.
-   Treat bridge geometry as a document edit. Derived excluded intervals keep path provenance.
-3. For nesting, run the job over immutable parts, stock, allowable rotations, quantities and exclusions.
-   Return transforms plus explicit unplaced counts. Validate with broad-phase bounds then precise contour checks.
-   Shared edges retain both source identities. Hole nesting and mirroring require explicit eligibility.
-   A changed part, tolerance, stock or allowance invalidates the whole proposal.
-4. For marks and print, derive one immutable mm sheet result before the studied `build_job`.
-   The host generates marks from that result and feeds the same transforms into the digital contour projection,
-   preview and printing. Plugin output remains a device-neutral preparation plan.
-5. Providers consume scoped geometry, picked art bytes or keyed table records and return findings, thumbnails,
-   imported shapes or output bytes. Keep unresolved geometry and role conflicts visible.
-   There is no Element evaluation lane in this offer. Static proof markup and generated contours are host content.
+1. Freeze source revision, selection, contour roles, millimetre transforms, tolerance and path identities.
+   A `vector.generator` starts empty, as for box panels. For rhinestones on an existing outline use
+   `vector.effect` or a command. Both vector slots use cubic `Paths`. Bound conversion error and retain
+   the original contour. Apply `raster.effect` only to print art, before registration marks.
+2. Trace a picked crop in a Job. Show a reduced preview and recheck the full input stamp, transform, winding,
+   extent and finite controls before inserting editable paths. Reject a moved source or a lost hole.
+   A compensation setting derives a new path from a closed contour. Resolve inner and outer winding, report
+   collapsed slots, then map tabs onto the derived intervals. Leave the original design geometry intact.
+3. Nest immutable parts and stock in a separate Job instance. Save the best feasible candidate in the
+   project index. Commit the version reference and unit together with `cx.checkpoint(&cursor)` within
+   `job.cursor` (1 MiB). Retain the previous candidate on failure. Recheck the source stamp before reuse.
+   Keep one undo group per run. Show progress and allow pause or cancel. Resume only by user action,
+   with fresh authority, handles and `cx.cursor::<T>()`. A checkpointing run has no cumulative time or call cap.
+   On cancel discard the open unit. `JobEnd::Partial(result)` offers the last checkpoint for review or
+   discard. Keeping it never publishes a file or silently changes the sheet.
+4. The nesting exporter returns [`FamilyPlan::Placement`](../document-api.md#74-vector) from the selected
+   candidate. Pin stock and part revisions, sheet units, tolerance, ordered copies, sheet ids and transforms.
+   Include explicit unplaced quantities. Validate quantities, grain, edge margins, rotations, mirroring,
+   hole eligibility and exact clearance. Retain both owners of every shared edge. A changed allowance,
+   part or sheet invalidates the proposal. Commit the previewed transforms only after review.
+5. Derive one immutable sheet in millimetres before `build_job`. The host computes registration marks once.
+   Feed the same mark identities, scale, mirror, placement and clipping to the page list and contour projection.
+   A paired exporter streams both files under one sheet digest. Reject a changed scale or mismatched marks.
+6. For file-only machine text the host maps the reviewed derived contours and order to a
+   [`cad::Toolpath`](../document-api.md#711-cad). Pin setup, stock, fixtures, source revisions, units, frame,
+   tolerance and target profile. Validate ordered operations, tool references, exact segments, rates and
+   diagnostics. Show the plan before approval. A post `io.exporter` takes the approved toolpath and streams
+   the selected dialect to a staged file. Refuse unknown operations, stale input or a changed profile.
+   Re-read the post's own staged output by range for checks. No device session starts.
 
 Cache plans by geometry fingerprint, relevant transforms, roles, material constraints, plugin digest, params,
 tolerance and grant scope. Cache proof tiles also by profile, scale, sheet side and mark identity. A changed
@@ -130,12 +163,28 @@ See [compute](../compute.md).
 | PDF and PNG | Run `sheets_to_pdf` and `sheet_to_png` on the pinned proof sheet. Compare aspect, scale, profile and mark geometry. |
 | CLI print-cut and headless preparation | Return neutral geometry or checked output receipts using the same mm snapshot and scope. |
 | Foreign exchange and paired export | Stage printable art and contour artifact under one sheet identity. Report unsupported geometry. Withhold paired success if either fails. |
-| Host send and driver path | Preserve native approval and verification. A package's bindings publish proof and preparation only. Treat vendor transport integration as a separate host decision. |
+| File post | Reparse the file against the reviewed profile, units and path order. Reject a mismatch before publication. |
+| Host send and driver path | Refuse guest device requests before enumeration. Expect zero driver, queue and dry-run calls. |
 
-Recount actual native and indirect sinks on a local snapshot. Keep physical calibration and device mapping in
-the trusted native path. Plugins operate on virtual sheets.
+Each export is one `Publication`. Stage on the destination volume. Commit any separate design edit first.
+Keep paired files under `Publish::AllOrNone`. A single file or new folder lands atomically. In an existing
+folder a failed move removes the new members and restores reviewed overwrites. Only independent batches may
+declare `Publish::PerItem`. Keep a `Receipt` per file. Publication failure leaves the design edit in history.
 
 ## 5. UI integration
+
+For live proof the command ends by calling `cx.open_page(page, Bind::Draft(draft))` and returns.
+The host keeps the page and canvas on one pending draft. A placement editor uses `Bind::Placement(id)`.
+Show `ui.preview(Preview { source, overrides, region, scale })` with `PreviewSource::Plan` for placement
+or toolpath review. The host draws the plan and reports unplaced parts. A fold diagram can draw derived
+seam intervals beside it. There is no folded-face simulation. Display pixels never enter the plugin.
+OK commits once. Cancel, closure, revocation or a changed base discards pending work. A panel preview
+lasts until commit, cancel or document change.
+
+Use core choice, node, text and number questions before editing. Point, distance and angle questions
+under `prompts@1` may carry keywords. Record frame, shape, path generation and snap references.
+Fail stale replay with `StaleAnswer`. Cache `geometry.snap` by region and revision. Rank locally on motion.
+`tool.pointer` owns editable handles. `ui.overlay` supplies passive marks and tooltips.
 
 Offer a Sheet Review pane in Design and Make with toggleable print art, marks, contours and unplaced parts.
 Extend native Properties with a role/selection summary. At L3 allow a user-selected Contour body with a
@@ -149,15 +198,58 @@ grant loss. Test same action via mouse, keyboard and assistive UI. See [UI](../u
 Add bounded records to the shared native document payload, with stable target IDs, versioned options,
 source revision/digests, opaque plugin-owned settings and a native materialized plan or geometry fallback.
 Keep the accepted topology and operation-role changes in the same native history entry. Any invalidated plan
-opens stale until reviewed again. Save selection, preview and active grants through their existing host scopes
-or keep them ephemeral. The study does not establish preservation of arbitrary unknown fields. Version-gate
+opens stale until reviewed again. Opening runs nothing. Discard pending previews on recovery.
+Never store authority in the design. The study does not establish preservation of arbitrary unknown fields. Version-gate
 before any old writer can lose records. Check recovery and older readers independently. Copies remap owners
 and strip pending tasks. Collaboration support is unverified. A receiving host receives only approved
-materialization until a shared merge protocol exists. See [persistence](../persistence.md).
+materialization. The L3 Vector transfer is approved at both ends and consumed once. Send units, paths,
+winding, transforms, tolerance and a loss report. Use host file handoff for larger payloads. See
+[persistence](../persistence.md).
 
 ## 7. Required changes to the app
 
-Sizes S <200, M <800, L <2,500 and XL ≥2,500 handwritten lines. Existing module names are from study, not verified.
+Apply [the adapter budget](../limits.md) `adapter.lines` (2,500 handwritten non-test lines) to `crates/plugin-adapter`.
+
+### Adapter responsibilities by level
+
+Map [the shared ports](../adapter.md#31-helpers) in `crates/plugin-adapter`. Keep domain work in StencilCraft.
+
+| Level | App module or type | Work behind the port |
+|---|---|---|
+| L0 | `WorkspaceContent`, `WorkspaceSpecs` and startup | Mount Plugins, offline licence and model pack import. Bind inert assets and typed recipes. |
+| L1 | `DocumentCommand`, `cut_tools.rs`, `layout/src/print.rs`, CLI | Supply the headless runner. Use the same drivers for Design, Make, thumbnails, proof, print and export. Guard each sink. Supply path data and print artwork pixels before marks. |
+| L1 | `crates/doc`, `Recovery::snapshot` | Attach placement records, stamps and blob references to stable shape owners. Include path fingerprint, role, crop and calibration in the input identity. |
+| L2 | Proposed `engine/src/preparation.rs`, `Engine::run`, `HistoryEntry` | Page parts by shape and path. Map §3 exact reads and list edits. Join accepted Job units under one run key with the native vector mappings. |
+| L2 | `import_file`, `WorkspaceContent`, `StencilApp::run_command_result` | Mount location controls, artwork browser, project store usage and Clear. Route progress and invalidate derived sheets on edit. |
+| L2 | `import_bytes`, `sheet_to_png`, app startup | Serve `cx.pixels` and `cx.stats` for scoped crops as tiled `RasterSource` inputs and statistics. Lend the compute context for Job inference with CPU fallback. |
+| L2 | `canvas_body`, `print_preview_dialog`, `object_menu.rs` | Supply hover, hit parts, host questions, bound review pages and shared sheet previews. |
+| L2 | `layout/src/{mats,job,print}.rs` | Map `FamilyWriter<vector::Placement>`, approved post input and brokered publication. Keep `registration_marks` tied to the same sheet as the contour writer. |
+| L3 | `object_menu.rs::contour_panel`, `preparation.rs` | Restore the native body and remap transferred paths before insertion. |
+
+For quantities and stock use `query.project::<T>()` in stable sheet and part order at a pinned revision.
+Use `query.page()` for the handles of editable paths. Advancing releases unpinned handles. Validate every
+role in `tx.set_many` before staging the list as one step. A stale page requires a fresh read.
+
+Before L0 the native reader and writer must preserve unknown frames. For formats without a lossless
+carrier, use the [portable bundle](../persistence.md) with a sidecar bound to source digest and owners.
+At L1 `PlacementHost` maps saved inputs. At L2 use `tx.set_placement_data` for typed values and
+`tx.placement_blob(placement, name)` with `write_page` and `finish` for larger results. Restrict
+`common::OwnData` to this package and installation. Editing other content needs `document.edit`.
+Preserve trace input digests and blob references through save, undo and recovery. Recheck source stamps
+at commit. Consult `cx.data_state()` before reuse. A missing crop cannot certify a registration proof.
+
+The artwork browser uses `FolderRef::list(page)` on a picked root. A recipe may store a `Location` name.
+Resolve it with `cx.location(name)` after explicit start. Read additional art under `files` with
+`FileRef::read(range)`. Stop on `FileError::Changed`. Use `cx.store(Scope::Project)` with `.index()` for
+nest checkpoints and `.cache()` for disposable proof tiles. Keep user-started imports and exports in the
+Job lane and file thumbnails in the Provider lane. Review count and estimated bytes, check available
+space and recheck permission before moving the pair.
+
+Checkers use `document.read` for scoped roles and paths and `document.propose` to stage a repair.
+The host rechecks each affected path before committing the reviewed union in one edit.
+Use `inference@1` only for local segmentation from validated `craft-nn-1` weights. The Job needs
+`media.read` for the source crop. The insertion command needs `document.edit` for paths. Segmentation conveys no role or
+output approval.
 
 ### Changes to make once in craft-libs
 
@@ -186,74 +278,48 @@ Sizes S <200, M <800, L <2,500 and XL ≥2,500 handwritten lines. Existing modul
 6. **L · `apps/stencilcraft/src/{main,object_menu,print_preview}.rs`.** Add Review/Contour UI, keyboard tools,
    bounded overlay and chosen body replacement. Test same contour count with order changed, cancellation mid-drag,
    focus restore and highlight parity after mirror.
-7. **M · `crates/import`, headless and output routes.** Bind picked bytes and atomic output through the kit.
+7. **M · `crates/import`, headless and output routes.** Bind picked files and paired publication through the kit.
    Test SVG unit calibration versus geometry, truncated artifacts, out-of-scope crop and revocation after preview.
 
 ## 8. Reference plugins
 
-Reference workflow evidence is from study, not verified here. R is `document.read`, P is `document.propose`,
-E is `document.edit`, M is `media.read` and F is `files`. Scope to selected geometry, image crop and picked
-output. A dash is no compute pass. All proposed preparation paths operate offline. A named connected service
-needs `network`. A native driver also needs separate host authorization and a supported device path.
+Count the [study](../needs/cad-fab.md#3-teardowns) rows after the
+[independent check](../needs/checks/cad-fab.md#4-verdicts-retested).
+The [shared decisions](../decisions.md) and the offer in §2 determine these design ratings. The older
+inventory samples cover narrower tasks and do not contribute to the totals.
 
-| Sample | Kinds | Compute by part | Document API | Rights and offline behavior | Result |
-|---|---|---|---|---|---|
-| ST001 Cutting Master 5 (Graphtec) | `ui.panel`, `doc.checker` | kernel contour inspection | family vector + app | R + P | L2 · Digital outlines and weed geometry |
-| ST003 FineCut/Coat9 (Mimaki) | `command`, `io.exporter`, `doc.checker` | graph native proof · kernel checks | family vector/page + app | R + P + E + F | L2 · Paired artifacts with checked marks |
-| ST004 GoSign Plug-in (Summa) | `command`, `ui.overlay` | graph marks | family page + app | R + E | L2 · Roll-layout mark preview |
-| ST006 Zünd Design Center | `io.preview`, `doc.checker` | kernel fold projection · graph draw | family vector + app | R + P | L2 · Derived seam proof |
-| ST007 CoCut (EUROSYSTEMS) | `io.exporter` | kernel exchange encode | family vector | R + F · neutral files offline | Partial · Vendor handoff bridge absent |
-| ST008 eCut (CorelDRAW) | `command`, `tool.pointer` | graph contour offset | family vector | R + E | L2 · Editable offset and role assignment |
-| ST010 DeskPack PowerLayout (Esko) | `command`, `job` | kernel imposition · graph proof | family vector/page | R + E | L2 · Sheet repeats keyed to source |
-| ST011 DeskPack Packaging Preflight (Esko) | `doc.checker`, `ui.overlay` | kernel rules | common + family vector | R + P | L2 · Block required geometric omissions |
-| ST013 DeskPack Dynamic VDP (Esko) | `data.connector`, `command`, `job` | graph label generation | family table/page | F + R + E | L2 · Local row-to-sheet merge |
-| ST014 DeskPack PowerTrapper (Esko) | `command`, `doc.checker` | kernel trapping geometry | family vector | R + P + E | L2 · Print-only overlap with role check |
-| ST016 Origami (Boxshot) | `io.preview`, `doc.checker` | kernel fold · graph draw | family vector | R + P | L2 · Face and seam orientation checks |
-| ST019 CADpatterns (Hot Door) | `asset.pattern` | — | family vector | none beyond install | L0 · Print-only pattern pack |
-| ST021 CAD-COMPO (Baby Universe) | `io.importer`, `io.exporter` | kernel parse/encode | family vector + app | F + R + E | L2 · Report lossy exchange and units |
-| ST023 InkscapeLasertcutBox | `vector.generator`, `command` | kernel tabbed faces | family vector | E | L2 · Flat proof geometry |
-| ST028 VectorFirstAid (Astute Graphics) | `command`, `doc.checker` | kernel topology · graph booleans | family vector | R + P + E | L2 · Repair without removing intentional counters |
-| ST029 VectorScribe (Astute Graphics) | `tool.pointer`, `geometry.snap` | kernel corner math | family vector | R + E | L2 · Local editing with preview |
-| ST036 Stipplism (Astute Graphics) | `vector.generator` | kernel point placement | — | none for pure inputs | L1 · Bounded proof motif |
-| ST038 Phantasm (Astute Graphics) | `raster.effect` | graph halftone | — | none for supplied pixels | L1 · Print proof separate from contour |
-| ST041 AG Offset (Astute Graphics Stylism) | `vector.effect` | graph offset | family vector | none for supplied geometry | L1 · Preview parallel contour variants |
-| ST044 Deepnest | `job`, `command`, `ui.overlay` | kernel search · graph validation | family vector/page + app | R + E | L2 · Verified irregular placement and shared edges |
-| ST045 SVGnest | `job`, `ui.panel` | kernel search | family vector/page | F + R | L2 · Compare local placements |
-| ST046 Nest&Cut (Alma) | `job`, `ui.panel` | kernel local search | family vector/page | R · network for hosted nest · local nest offline | Partial · Service-specific search |
-| ST047 PrimeCenter (Caldera) | `job`, `doc.checker`, `io.exporter` | kernel verification · graph draw | family vector/page + app | R + P + F | L2 · Staged batch with contours and marks |
-| ST048 Zünd PreCut Center | `data.connector`, `job`, `io.exporter` | kernel local nest | family table/vector | F + R · neutral proof offline | Partial · Vendor job container and ingest |
-| ST053 CutStudio (Roland DG) | `job`, `command` | kernel trace | family vector/image | R + M + E | L2 · Approve bounded editable trace |
-| ST055 CalderaRIP | `io.exporter`, `job` | graph raster/contour encode | family page/vector + app | R + F · paired neutral files offline | Partial · RIP-specific profile workflow |
-| ST056 i-cut Layout (Esko) | `io.exporter`, `job` | graph paired proof | family page/vector + app | R + F | L2 · Same mark set in both outputs |
-| ST058 Fiery Prep-it | `job`, `command` | kernel search · graph validation | family vector/page | R + E | L2 · Editable repeat placements |
-| ST065 SigmaNEST | `job`, `data.connector`, `command` | kernel nesting | family table/vector | R + F + E | L2 · Quantities validated per picked order |
-| ST070 LightBurn | `ui.panel`, `io.preview` | graph proof display | family vector/page + app | R | L2 · Digital order and role review |
-| ST074 CanvasWorkspace (Brother) | `io.importer`, `io.exporter` | kernel transform/codec | family vector | R + F · neutral art offline | Partial · Target-specific handoff fidelity |
-| ST087 Add Tabs (LightBurn) | `tool.pointer`, `ui.overlay`, `command` | kernel interval mapping | family vector + app | R + E | L2 · Checked interval draft |
-| ST089 Trace Image (LightBurn) | `job`, `command`, `ui.overlay` | kernel trace · graph comparison | family image/vector | R + M + E | L2 · Compare picked crop and resulting path |
-| ST091 Optimization Settings (LightBurn) | `io.preview`, `job` | kernel abstract order | family vector/page + app | R | L2 · Compare offline plans |
-| ST095 Contour (Cricut Design Space) | `command`, `ui.inspector` | — | family vector + app | R + E | L2 · Hide a contour without losing identity |
-| ST097 Print Then Cut (Cricut Design Space) | `io.preview`, `io.exporter` | graph paired proof | family vector/page + app | R + F | L2 · Virtual print-and-cut registration |
-| ST098 Recipes in PrimeCenter (Caldera) | `asset.macro`, `job`, `io.exporter` | graph preparation | family vector/page + app | F + R | L2 · Reviewed repeatable recipes |
+**9 checked rows · 6 buildable, 0 buildable with a stated loss, 3 blocked.** The check started at 3, 2 and 4.
+D58 and D75 move T01 to buildable. D74 and D75 move T05 to buildable. D75 moves T06 to buildable for
+a reviewed file in a supported dialect. The device workflows stay blocked.
 
-All 100 rows, grouped by first full level or by remaining gap. The ranges are inclusive.
+| Row | Revision 2 | Contract or remaining loss |
+|---|---|---|
+| T01 True Nest | Buildable | D58 and D75 allow stop and review of the last checkpoint, explicit leftovers and exact validation of the accepted placement. |
+| T02 Boxes.py | Buildable | D74 supports exact planar geometry. A Rust generator makes the local joint pattern from dimensions. Running a foreign script stays excluded (D94). |
+| T03 Trace Image | Buildable | D77–D79 support a pinned full crop, preview overlay and editable path insertion after review. |
+| T04 Rhinestone | Buildable | A command or vector effect takes a selected outline and makes editable circles. Current edition availability is unverified. |
+| T05 Kerf Offset | Buildable | D74–D75 keep the original contour and bind compensation, tab intervals, preview and ordered file output to the same derived path. |
+| T06 Save GCode | Buildable | D75 admits a file post on a reviewed toolpath. D103 allows a staged range check. No connection or dispatch is part of this row. |
+| T07 Devices and Vendor Bundles | Blocked | D69 excludes pairing, status and send. A picked bundle permits inspection and inert material presets only. |
+| T08 Print Then Cut | Blocked | D76 covers paired digital proofs. Calibration, mark sensing and a registered cut require the deferred device broker (D69). |
+| T09 Silhouette Connect | Blocked | D67 and D69 refuse companion control and direct send. A neutral file leaves manual import to the user. |
 
-| Result | Count | Inventory IDs (ST) |
-|---|---:|---|
-| L0 | 1 | 19 |
-| L1 | 7 | 32 36-38 41 88 96 |
-| L2 | 83 | 1-6 8 10-18 20-21 23-31 33-35 39-40 42-45 47 49-50 52-54 56-73 75-81 83-87 89-95 97-100 |
-| L3 | 0 | — |
-| Partial | 9 | 7 9 22 46 48 51 55 74 82 |
-| Blocked | 0 | — |
+### Recommended inventory additions
 
-Counts apply to the inventory's digital workflows. Vendor handoff, specific job containers, linked
-services and unverified interchange/effect fidelity account for partial rows. For ST051 run a staged local
-recipe with neutral outputs. For ST082 retain checked paths and report unsupported appearances. Direct
-vendor device drivers are an additional blocked capability outside the 100 sampled rows. They require
-host-owned hardware integration, device access, authorization and independent device tests. A package can
-offer a neutral file and preview using `io.exporter` and `io.preview` at L2 with R + F. The user can hand off
-that file under the target application's own policies.
+| Add or correct | Scope |
+|---|---|
+| Boxes.py | Material dimensions, asymmetric joints and fit correction |
+| Silhouette Studio Rhinestone | Edge and fill spacing on outlined text |
+| LightBurn Kerf Offset | Separate compensation at output from editable offsets |
+| LightBurn Save GCode | File-only post, review and reparse |
+| LightBurn Vendor Bundles | Profile inspection and material library import apart from commissioning |
+| ST086 and ST089 | Update sources to the [nesting and tracing manuals](../needs/checks/cad-fab.md#7-sources) W23 and W25 |
+| ST009 | Four-point marks on Cameo 5α and Cameo Pro MK-II require a separate Studio handoff |
+
+In the [inventory](../../redesign/apps/stencilcraft.tsv), ST006 and ST016 use derived seam diagrams.
+ST070, ST091 and ST097 use the bound plan page. ST046 loses its hosted search. Digital proofs confer
+no device authority. The physical routes in ST001–005, ST007, ST022, ST048–052, ST054–055, ST060–062
+and ST070–081 also wait under D69 wherever those products provide a direct hardware path.
 
 ## 9. First five proofs
 
@@ -270,13 +336,28 @@ that file under the target application's own policies.
 ## 10. Risks and open questions
 
 - **Source gaps.** Verify live count, native format/version and output routes at an authorized checkout.
-- **Geometry correctness.** Test holes, overlap, open paths and winding at tolerance boundaries and mirrored orientations.
+- **Geometry correctness.** Test holes, overlap, open paths and winding at tolerance boundaries and
+  mirrored orientations.
 - **Nested job scale.** Measure search and independent validation time, copied path bytes and peak memory by part count.
 - **Print registration.** Compare sheet coordinates, scale and mark identity across all renderers and recovery.
 - **Authority.** Prove injected UI, CLI and job requests cannot progress from typed preparation into driver dispatch.
 - **Opaque records.** Exercise fallback and older readers before enabling a placement-bearing save.
 
-## Spine change requests
+## 11. First adapter work packages
 
-- Confirm `job` plus `io.exporter` can carry a typed, validated planar placement result with explicit unplaced
-  quantities. A native output plan can consume it after approval. This does not require a guest driver kind.
+EffectCraft goes first in the suite. Reuse its kit registration, permission gate, headless runner,
+guarded output checks, placement recovery fixtures and host UI binding tests.
+Prove physical units and the hardware boundary here.
+
+1. **Format and L0.** Inventory native and recovery writers. Preserve unknown bytes and verify old-reader
+   refusal before writing placements. Install ST019 and verify its fill cannot become a contour.
+2. **Driver and L1.** Reuse the VectorCraft offset fixture. Compare winding and units through Design,
+   Make, PDF, PNG and the headless runner. Reopen the baked result without the package.
+3. **Edits and L2.** Trace a moved crop and reject stale output. Reorder two holes without changing their
+   count and reject the old ST095 target. Apply a reviewed island repair in one undo step.
+4. **Nesting and publication at L2.** Share a millimetre placement fixture with SolidCraft. Stop ST086,
+   review a legal hole nest and an oversized leftover, then change grain and reject acceptance. Compare
+   mirrored ST097 marks across outputs. Fail the second move and restore the prior pair. Reparse a file
+   post and assert zero driver and queue calls through UI, CLI, MCP, Job, importer and exporter routes.
+5. **Contour body and transfer at L3.** Revoke mid-drag. Restore native focus and discard late input.
+   Accept one Vector transfer with remapped owners. Refuse a repeated transfer and a mismatched sheet.
