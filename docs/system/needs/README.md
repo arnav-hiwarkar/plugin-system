@@ -39,7 +39,7 @@ YOUR OUTPUT FILE: /home/ash/Projects/artCraft/work/plugin-system/plugins-home/do
 READ FIRST (local, under /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/):
 - system/decisions.md (lead decisions; wins over every chapter), system/00-spine.md (complete; Appendix A fixes kind names), system/kinds.md (complete: every kind's contract and the extension list in section 3.2; other agents are editing it now, so re-read the sections you cite just before you finish).
 - system/compute.md, system/ui.md, system/document-api.md, system/permissions.md sections 1–4, system/persistence.md (skim; read in full the parts your plugins touch). system/sdk.md and system/engine.md are being written; use them if they exist when you need them, and do not wait for them.
-- Your app plan(s): {{APPPLANS}} and the existing inventories: {{INVENTORIES}} (TSV columns: id, name, kind, family, workflow, needs, access, source; the "needs" column uses an older vocabulary, treat it as hints). Also system/research/requirements.md Part 5 (the 40 hardest plugins).
+- Your app plan(s): {{APPPLANS}} and the existing inventories: {{INVENTORIES}} (TSV columns: id, name, kind, family, workflow, needs, access, source; the "needs" column uses an older vocabulary, treat it as hints). Also system/research/requirements.md Part 4 (the 40 hardest plugins).
 
 METHOD.
 1. Check the inventory against the market. Use web search to find which plugins, extensions, scripts and add-ins are most used and most sold in your ecosystem today (vendor sites, marketplaces, "best of" lists, community surveys, forums). List important products or whole classes the inventory misses, and rows that are obsolete. Give sources.
