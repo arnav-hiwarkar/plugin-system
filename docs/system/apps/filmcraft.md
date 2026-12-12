@@ -1,15 +1,8 @@
 # FilmCraft
 
-> **Revision 2 (12 December 2026).** Applies D56 to D99 and the lead decisions D100 to D105. The ones that change
-> this plan are D57 and D58 (paged reads, list edits, Job units), D59 to D61 (placement data, blobs, own data and
-> own frames, analysis validity after edits), D62 to D66 (memory, range reads for camera originals, saved
-> locations, the store, inference), D71 and D72 (keys, markers, fragments, the queue, joined picture-and-sound
-> output, stream identity, `sound@1`), D76 to D86 (publication, bound pages and host preview, render on request,
-> temporal reads, nesting, live audio, `clip@1`), D91, D95, D98 (transition progress, missing side, woven rows,
-> protected ranges), D99 (X-027, X-028, X-052, X-071, X-077, X-102, X-103, X-105), D102 and D105. Section 2 now holds
-> the whole offer in two tables. Section 6 states what happens to stored analysis after each edit. Section 7 says
-> where each new obligation lands. Section 8 recounts the checked product rows. Section 9 is now the ordered work
-> packages. The old "Spine change requests" section is gone: D14, D21 and D98 answered it.
+> **12 December 2026.** Apply [the latest decisions](../decisions.md), especially D120–123
+> on audio and models, D127–130 on motion and D131–132 on cut sampling and edits.
+> [Source checks and paired calculations](../needs/checks/video-contract.md) give the proof inputs.
 
 Design against `plugins-filmcraft` at `05825bc05f5a`. Nothing in this proposal is built yet.
 FilmCraft is the second proof of the same Rust SDK and the same float glow package as
@@ -909,29 +902,31 @@ rows.
 R = `document.read`, E = `document.edit`, P = `document.propose`, M = `media.read`, F = `files`,
 B = `background`, N = `native`, OD = `common::OwnData`, OF = `common::OwnFrames`. Use selection scope unless the
 operation needs a sequence or dependency graph. Split access by entry. A dash means no document API. Session is
-control work.
+control work. F covers an additional file or location. Supplied streams and staged export sinks
+need no separate F. For FC017 use M for a selected clip. A bound analysis of the effect's own input
+can instead use OF with OD for its private placement result.
 
 | ID and workflow | Kinds and extensions | Compute by part | Document | Access | Earliest level or limit |
 |---|---|---|---|---|---|
 | FC001 Excalibur | ui.panel, command | session search and dispatch of exposed commands | app commands | R E | L2 |
 | FC002 Watchtower | hook.timer, job, io.importer | session diff of a saved location, host import | common model | B F R E | L2 |
-| FC003 Grave Robber | command | session flatten, host remap | timeline | R E | L2 |
+| FC003 Grave Robber | command | session flatten, host remap | timeline | R E | Partial · nest expansion binding |
 | FC010 Compass and export presets | asset.preset, ui.page (export), command | session settings, `tx.enqueue` to a saved location | motion (queue) | R E F | L2 |
 | FC013 Animation Composer packs | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` | timeline, motion | R E | L2 |
 | FC014 BeatEdit | job, command | job transform and beats over clip audio, session markers | timeline, audio | R M E | L2 |
-| FC015 Captioneer | command, asset.template | session word mapping, host shaping, protected ranges | text, timeline | R E | L2 |
+| FC015 Captioneer | command, asset.template | session word mapping, host shaping, protected ranges | text, timeline | R E | Partial · title refresh |
 | FC016 Drag Zoom | tool.pointer | session rectangle to Motion keys | motion | R E | L2 |
-| FC017 Motion Tracker | job, command, raster.effect, interact@1 | job flow and fit into placement data, session keys | motion, vector | OF OD E | L2 |
+| FC017 Motion Tracker | job, command, raster.effect, interact@1 | job flow and fit into placement data, session keys | motion, vector | R M E | L2 |
 | FC021 Easify | ui.panel, command | session interpolation edits by key lists | motion | R E | L2 |
 | FC022 PlumePack | job, io.exporter, batch@1 | session dependencies, range copies or re-encode, relinked project copy | timeline | R M F | L2 · no stream-copy trim |
-| FC023 AutoPod Multi-Camera | job, command | scoped microphone comparison, reviewed angle cuts | app commands | R M E | L2 |
+| FC023 AutoPod Multi-Camera | job, command | scoped microphone comparison, reviewed angle cuts | app commands | R M E | Partial · long assemblies |
 | FC025 AutoPod Jump Cut | job, command | job silence, session reviewed ripple | timeline, audio | R M E | L2 |
 | FC026 FireCut | job, command, inference@1 | job inference with the package's model, session reviewed cuts | timeline, text | R M E | L2 |
 | FC028 Frame.io review | data.connector, command | session deduplicated markers | timeline | R E F | Partial · local snapshot only |
 | FC032 prEdit and pancake assembly | ui.panel, command | session selects excerpts and inserts | timeline, text | R E | L2 |
-| FC033 Transcriptize | io.exporter | session speaker and time translation | text, timeline | R F | L2 |
+| FC033 Transcriptize | io.exporter | session speaker and time translation | text, timeline | R | L2 |
 | FC035 Text-Based Editing | ui.panel, doc.checker | session propose timed extractions | text, timeline | R P | L2 |
-| FC036 Auto Reframe | job, command, inference@1 | job inference, kernel smoothing, session keys | motion | OF OD E | L2 |
+| FC036 Auto Reframe | job, command, inference@1 | job inference, kernel smoothing, session keys | motion | R M E | Partial · derived sequence |
 | FC037 Neat Video | raster.effect, job, ui.page (dialog), temporal@1, gpu-compute@1 | job statistics over the clip into placement data, page with host preview, graph filtering | — | OF OD | L2 |
 | FC042 Lenscare | raster.effect, layers@1 | graph depth from a referenced clip, shader aperture | — | M | L1 |
 | FC045 FxFactory transition packs | asset.preset, raster.effect, raster.generator, raster.transition | graph filters, shader generation and wipes | — | none | L1 |
@@ -944,33 +939,34 @@ control work.
 | FC062 Boris FX Continuum Lens Flare Dissolve | raster.transition | shader flare, graph progress blend | — | none | L1 |
 | FC063 Boris FX Sapphire Builder | ui.page (workspace), raster.effect, raster.transition, nest@1 | session stack design, `Op::Entry` chain, published parameters | — | OD | L2 |
 | FC071 Continuum Title Studio | element.object, ui.panel, motion.modifier | session scene, host shaping, kernel motion | text, motion | R E | L3 · no depth draws |
-| FC073 Mocha Pro | ui.page (workspace), tool.pointer, job, raster.effect, outputs@1 | job planar fit into a blob, shader screen insert | vector, motion | OF OD E | L2 |
+| FC073 Mocha Pro | ui.page (workspace), tool.pointer, job, raster.effect, outputs@1 | job planar fit into a blob, shader screen insert | vector, motion | OF OD M E | L2 |
 | FC076 Red Giant Universe | raster.transition, raster.generator, asset.template | shader transitions and title treatment | — | none | L1 |
 | FC077 NewBlue Titler and template titles | asset.template, element.object, ui.inspector | session editable graph, host layout, shader styling | text, motion | R E | L3 · no depth draws |
 | FC080 BRAW Studio class | io.importer, io.codec, ui.inspector | range-read raw decode, source options on the media master, graph color | image | F R E N | L2 · qualified desktop decoder, open formats only |
-| FC082 AfterCodecs | io.exporter, io.codec, asset.preset | session settings, encoder on `Streams` | motion (queue) | R F N | L2 · no hardware encoder |
+| FC082 AfterCodecs | io.exporter, io.codec, asset.preset | session settings, encoder on `Streams` | motion (queue) | R N | L2 · no hardware encoder |
 | FC084 ProEXR | io.importer, io.codec, io.exporter | kernel channel pack and unpack, one named layer per clip | image | F E | L2 · no raw ID planes to effects |
 | FC088 AudioDenoise | audio.effect | `craft::dsp` transform and suppression inside the instance | — | none | L1 |
 | FC098 Film Impact | asset.preset, raster.effect, raster.transition | graph treatment, shader transitions | — | none | L1 |
-| FC100 Syncaila | job, command | scoped stream comparison, reviewed offsets with residuals | timeline, audio | R M E | L2 |
+| FC100 Syncaila | job, command | scoped stream comparison, reviewed offsets with residuals | timeline, audio | R M E | Partial · drift and exchange |
 
 ### All 100 cases
 
-Assign each ID once by the first level at which its listed kinds attach for the stated local workflow.
-Count packaged data at its first usable level in that workflow. A qualified native implementation counts on
-desktop only. The level is not a claim of full product parity: for the 30 product rows that the needs study
-checked, the verdict in the next section governs.
-Numbers below are FC suffixes. Partial means a useful subset and blocked means no defining action.
+Use the [100 individual checks](../needs/checks/filmcraft-workflows.md) alongside the earlier
+paired requirements. FC suffixes identify the earliest integration target or a known loss.
+A target still requires its named bindings and resource proofs. Desktop-only codec routes require
+a qualified implementation. Grade the studied products separately below.
 
 | Result | Count | Inventory numbers |
 |---|---:|---|
 | L1 | 41 | 38–40, 42–45, 48–50, 52–55, 57–62, 64–70, 72, 76, 78, 86–95, 98 |
-| L2 | 52 | 1–7, 10–27, 31–37, 41, 46–47, 51, 56, 63, 73–75, 79–85, 96–97, 99–100 |
+| L2 | 43 | 1–2, 4, 6–7, 10–14, 16–22, 25–27, 31–35, 37, 46–47, 51, 56, 63, 73–75, 79–85, 96, 99 |
 | L3 | 2 | 71, 77 |
-| Partial | 5 | 8–9, 28–30 |
+| Partial | 14 | 3, 5, 8–9, 15, 23–24, 28–30, 36, 41, 97, 100 |
 | Blocked | 0 | — |
 
-Cumulative complete totals are 41, 93 and 95. Revision 2 moves two rows from L2 to Partial (D99, X-077).
+FC003 needs checked nest expansion. FC005 lacks activity events. FC024 and FC036 need derived
+sequences. FC041 lacks a private draft scope display. FC097 needs audio-edge edits in the same
+transaction as picture transitions. For FC015, FC023 and FC100 see P14, P29 and P13 below.
 
 - FC008 copies a monitor frame and pastes an image. A plugin has plain-text clipboard access only, so both steps
   stay the app's own commands. The plugin part is the import and placement that follows the user's paste.
@@ -991,9 +987,16 @@ run.
 | | Rows | Buildable | Buildable with a stated loss | Blocked |
 |---|---:|---:|---:|---:|
 | After the check | 30 | 4 | 20 | 6 |
-| After revision 2 | 30 | 14 | 14 | 2 |
+| Before pass 08 | 30 | 14 | 14 | 2 |
+| After pass 08 | 30 | 10 | 18 | 2 |
 
 P08 FilmConvert, P09 Dehancer, P11 Beauty Box and P27 EZTitles (SRT) stay Buildable.
+Before refers to the independent check. For P02, P04 and P05 use D129 stable lanes, pin both
+cut inputs where applicable, save realized random choices and show private overrides only on
+the draft surface. Reorder two identical entries and reopen to detect accidental index binding.
+For P12 preserve per-frame measurements on an eligible trim but recompute whole-span crop.
+For P23 rescan only the approved root with background consent. Reconcile by stable identity
+and digest after overflow. Reject a changed file between discovery and import.
 
 | Row | Before | After | Decision and contract | Loss or block that remains |
 |---|---|---|---|---|
@@ -1006,14 +1009,14 @@ P08 FilmConvert, P09 Dehancer, P11 Beauty Box and P27 EZTitles (SRT) stay Builda
 | P07 Twixtor (FC054) | Loss | Loss | D82 declared `time_map` | Clip duration stays a host edit. Embedded sound follows the host speed, not the plugin's map |
 | P10 Mocha (FC073–075) | Loss | Loss | D58; D59; D61; D82 whole-clip Job | A live clean-plate reads at most `temporal.anchors` (4) frames outside the window; longer removals are a Job that writes a derived clip |
 | P12 Mercalli (FC047) | Loss | Buildable | D58 units; D61; D82 | — |
-| P13 Syncaila (FC100) | Loss | Buildable | D57 list edits; D58; `clip@1` | — |
-| P14 Captioneer (FC015) | Loss | Buildable | D98 protected ranges | — |
+| P13 Syncaila (FC100) | Loss | Loss | §3 approved stream windows and reviewed offsets | Constant offset only. Nonuniform drift correction and round-trip interchange remain unqualified |
+| P14 Captioneer (FC015) | Loss | Loss | D98 protected ranges and native titles | Missing conflict-aware refresh of overridden titles after transcript edits |
 | P15 AutoCut (FC027) | Loss | Loss | D57; D58 | Its cloud features are unavailable (D67) |
 | P16 Excalibur (FC001) | Loss | Loss | D98 user button | Only exposed commands. No enumeration of every host command, by design |
 | P17 Frame.io (FC028) | Blocked | Blocked | — | Needs network (D67) |
-| P18 BRAW Studio (FC080) | Blocked | Blocked | D63 and source options back the route for open raw formats | The format is closed and the vendor decoder needs a GPU and more than `helper.threads` allows |
+| P18 BRAW Studio (FC080) | Blocked | Blocked | D63 and source options back the route for open raw formats | No qualified decoder for the named format |
 | P19 AfterCodecs (FC082) | Blocked | Loss | D72 `Streams`, `MuxPlan`; D63 no output cap | No hardware encoder access; the encoder is plugin code |
-| P20 LUT Manager | Loss | Buildable | D64 saved locations; D63 paged folders; D78 | — |
+| P20 LUT Manager | Loss | Loss | D64 saved locations and D78 preview | Chosen roots do not authorize automatic discovery of other applications' libraries |
 | P21 AudioDenoise (FC088) | Loss | Loss | D120 and D123 | No host model service in a live block. The insert must qualify its own DSP under the device and CPU limits |
 | P22 Animation Composer (FC013) | Loss | Loss | D71 `tx.apply_fragment`; D98 | No online acquisition (D67) |
 | P23 Watchtower (FC002) | Loss | Buildable | D64; D63 `FolderRef::list(page)` | — |
@@ -1021,8 +1024,8 @@ P08 FilmConvert, P09 Dehancer, P11 Beauty Box and P27 EZTitles (SRT) stay Builda
 | P25 FieldsKit (FC052) | Loss | Loss | D98 woven rows | Same-rate deinterlace only. No frame-per-field output, which would change the clip rate |
 | P26 NewBlue Titler (FC077) | Loss | Loss | D98 protected ranges | No depth draws; `draw@1` is not offered |
 | P28 Influx (FC081) | Blocked | Loss | D72 stream identity; D63 | The codec entry demuxes and decodes in its own code at software speed. No hardware decode |
-| P29 AutoPod (FC023) | Loss | Buildable | D57; D58; `clip@1` | — |
-| P30 Transcriber | Blocked | Loss | D66 `inference@1` on a Job | Only a speech model that fits `craft-nn-1` and `model.pack` (4 GiB). It runs as a Job, not live |
+| P29 AutoPod (FC023) | Loss | Loss | §3 scoped microphone windows and picture-only switches | One clip cannot cover simultaneous mics. A long show can exceed one atomic draft |
+| P30 Transcriber | Blocked | Loss | D123 offline Job | Qualify the exact graph and vocabulary, deduplicate overlap and stamp words against original audio. No live transcription |
 
 ### Recommended inventory additions
 
