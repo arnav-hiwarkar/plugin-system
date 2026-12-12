@@ -167,9 +167,12 @@ become promises only when the CI benchmarks pass on all three desktop systems.
 ### ABI
 
 A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
-`craft_call`, and imports exactly one function, `craft.host_call`. This is the existing API 3 shape. A module must
+`craft_call`, and imports exactly one function, `craft.host_call`. This is the existing API 3 shape. One more
+export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build time, and a host
+never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
-conversions, multi-value and mutable globals are in; relaxed SIMD, threads, shared memory, memory64, exceptions and
+conversions, multi-value, mutable globals and reference types (function tables only; no host reference crosses
+the boundary) are in; relaxed SIMD, threads, shared memory, memory64, exceptions and
 garbage collection are out, because they break bit-exact output or the one-memory model. The control
 message encoding is a compact binary form generated from `craft-plugin-wire` (JSON stays available for tools and
 debugging). Bulk data never goes in a message: it travels in **buffers**.
@@ -220,7 +223,7 @@ An author picks per pass. One effect can mix all four.
 | Path | The plugin supplies | The host runs | Cost against built-in code |
 |---|---|---|---|
 | **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
-| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms. Draws of geometry are the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback between GPU passes |
+| **Shader** | WGSL fragment functions with a declared interface; parameters arrive as uniforms. Compute passes are the `gpu-compute@1` extension, draws of geometry the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback between GPU passes |
 | **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Measured 0.96 to 1.14 times native with SIMD operations; ceiling 1.3 |
 | **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
 
@@ -233,9 +236,10 @@ Rules that keep it fast and honest:
   placement takes one as an input by reference, so mattes and id planes travel without a detour through colour.
 - In a slot the document saves and re-evaluates, a processor keeps the pixel grid the host asked for; its bounds
   may grow by a declared reach. Changing resolution belongs to commands, exporters and export-only slots.
-- The core shader profile is full-screen fragment and compute work with no vertex stage and no depth buffer. The
-  `draw@1` extension adds draws of host-owned vertex, index and instance buffers with a depth attachment, for
-  particles and scene-style effects. The plugin never holds the device.
+- The core shader profile is full-screen fragment passes, which every host and the web build can run. The
+  `gpu-compute@1` extension adds compute passes and storage buffers. The `draw@1` extension adds draws of host-owned
+  vertex, index and instance buffers with a depth attachment, for particles and scene-style effects. The plugin
+  never holds the device.
 - Results are cached by content: package digest, entry, parameters, input identities, time, region, quality.
 - Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
   offsets, declared latency and tail.
@@ -434,8 +438,8 @@ Notes on the less obvious ones:
   shape animators are built from.
 - `ui.lane` is a row in a timeline, track list or layer list.
 - `ui.decorations` supplies badges and marks on items (layers, clips, cells, rows) as data the host draws.
-- A Processor entry may also carry one session-side function, `overlay`, that draws its on-canvas controls. It is
-  the only part of a Processor that runs in the session.
+- A Processor entry may also carry one session-side part, the `interact@1` extension, that draws and handles its
+  on-canvas controls. It is the only part of a Processor that runs in the session.
 - A placement can carry **placement data**: a typed, versioned blob of bounded size saved with it. Session entries
   of the same package write it in a transaction; the Processor reads it as an input. This is how a denoise
   profile, track data or a synth program reaches a pure Processor.

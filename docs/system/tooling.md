@@ -11,8 +11,9 @@ the 17 reference plugins in `plugins-effectcraft/plugins/` at that ref. Section 
 
 Toolchain rules, on top of the spine's six: **one tool** (`craft-ext` is all an author installs besides Rust;
 Binaryen and naga are linked in); **the packed file is the truth** (`validate`, `inspect` and in-app tests run on the
-`.craftplugin`, and the fake host shares the real gate, view runtime and compute graph); **static first** (nothing
-runs guest code to describe a package); **same rules in development** (a dev build passes the same verifier, gate,
+`.craftplugin`, and the fake host shares the real gate, view runtime and compute graph); **describe once, at build**
+(the author's own `build` runs the descriptor export once with no host call served; no host, installer or `inspect`
+ever runs package code to describe it); **same rules in development** (a dev build passes the same verifier, gate,
 budgets and consent; development adds visibility, never authority); **every diagnostic has a code, a place and a
 fix**.
 
@@ -65,7 +66,7 @@ level 5  148 checks  148 passed  0 failed  0 skipped                            
 $ craft-ext pack
 packed  paper-0.1.0.craftplugin  151 KiB
 content 3b9e1c4f8a0d5e6c...  transport 8d02aa71c94e3b10...
-reopen  installer parser ok, descriptor matches manifest, 9 members indexed
+reopen  installer parser ok, descriptor same on 2 runs and matches manifest, 9 members indexed
 ```
 
 A user installs the file from the Plugins window of any app whose offer hosts `raster.effect@1`.
@@ -78,7 +79,7 @@ paper/
   Cargo.toml               an ordinary crate, crate-type ["cdylib", "rlib"], depending on craft-plugin
   Cargo.lock               committed; pack refuses a project without it
   rust-toolchain.toml      exact toolchain and the wasm32-unknown-unknown target
-  src/                     Rust code; code entries are declared here
+  src/                     Rust code; code entries are registered here with the Plugin builder
   shaders/                 *.wgsl for code entries and asset.shader entries
   assets/                  data the package carries: images, LUTs, models
   presets/                 <entry-id>/<preset-id>.toml, typed against the entry's parameters
@@ -88,8 +89,9 @@ paper/
     states/                saved states and packages of earlier versions, for migration tests
 ```
 
-`target/craft/` holds tool output: the module, its split DWARF, native variants, staged packages, receipts, validator
-reports and generated docs. It is never packed.
+`target/craft/` holds tool output: the module, its descriptor (`descriptor.bin`, with `descriptor.json` beside it for
+reading), its split DWARF, native variants, staged packages, receipts, validator reports and generated docs. It is
+never packed.
 
 ### `Craft.toml`
 
@@ -142,26 +144,25 @@ params = [
 | `entry.<id>.permissions.<family>` | `reason` (at most 240 scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
 | `[[asset]]` | A no-code entry: `id`, an `asset.*` `kind`, `file`, `name`, optional `category`. |
 | `[[shader]]` | An `asset.shader` entry (section 9). |
-| `[[entry]]` | A code entry described in TOML, only for modules without a descriptor section (section 12). |
+| `[[entry]]` | A code entry described in TOML, only for modules without a descriptor export (section 12). |
 | `test.tolerance`, `test.apps.<app>.tolerance`, `dev.app` | Default golden tolerances, overall and per app; default app for `craft-ext dev`. |
 
 The version is `package.version` in `Cargo.toml`, the only place it is written.
 
-### The descriptor section
+### Registering entries and the descriptor export
 
-Code entries are described in Rust, next to the code. `#[derive(Params)]` and `#[entry(...)]` build each entry's
-descriptor as an associated `const` with `const fn` builders from `craft-plugin-wire`. `export!` emits one `#[used]`
-static per entry into a custom section named `craft.desc` (an ELF, Mach-O or PE section of that name in native
-builds); the linker concatenates them. Each record is `CRD1`, a u32 length and an `EntryDescriptor` in the wire's
-binary encoding, with the entry's source location. The operation records come from the entry's typed contexts, as
+Code entries are registered in Rust, next to the code, with the `Plugin` builder the 17 existing plugins already use
+(spine decision D2). The author writes one function that returns the builder and names it in `export!`. There is one
+builder method per shape family (`effect`, `generator`, `transition`, `panel`, `page`, `tool`, `command`, `job`, and
+so on), and each is type-checked against its kind trait: `.effect` accepts only a `Raster` with `Inputs = Source`
+([kinds.md](kinds.md) section 2.1). Identity (local id, name, category) comes from the entry's `spec`, a method of the
+kind trait. Parameters come from `#[derive(Params)]`, extensions from the trait's `Ext` type
+([kinds.md](kinds.md) section 1.4), and operation records from the entry's typed contexts, as
 [permissions.md](permissions.md) section 3 specifies.
-
-Because the descriptor is a `const`, a default that is not a constant expression, a duplicate parameter id or an
-unknown kind is a compile error, not a load error. This fixes archived defect SDK-12 (`sdk/plugin.rs:91-100`).
 
 ```rust
 use craft_plugin::prelude::*;
-use craft_plugin::raster::{Graph, Plan, PlanContext, RasterEffect};
+use craft_plugin::raster::{host, Plan, PlanCx, Raster, Reach, Source};
 
 #[derive(Params)]
 pub struct Settings {
@@ -171,27 +172,61 @@ pub struct Settings {
     pub radius: Length,
 }
 
-#[entry(id = "soft-light", kind = raster.effect, name = t!("soft-light"), category = "light")]
 pub struct SoftLight;
 
-impl RasterEffect for SoftLight {
+impl Raster for SoftLight {
     type Params = Settings;
+    type Inputs = Source;
+    type Ext = ();
 
-    fn plan(&self, cx: &PlanContext<'_, Settings>) -> Result<Plan> {
+    fn spec(&self) -> EntrySpec {
+        EntrySpec::new("soft-light", t!("soft-light")).category("light")
+    }
+
+    fn plan(&self, cx: &PlanCx<'_, Self>, plan: &mut Plan<'_>) -> Result<()> {
         let settings = cx.params();
-        let mut graph = Graph::new();
-        let source = graph.input();
-        let highlights = graph.highlights(source, 0.7);
-        let light = graph.blur(highlights, settings.radius);
-        let output = graph.add_scaled(source, light, settings.strength);
-        Ok(graph.finish(output))
+        let radius = cx.px(settings.radius);
+        let source = plan.input(cx.inputs().source, Reach::uniform(radius * 3.0));
+        let highlights = plan.node(host::highlights(source, 0.7));
+        let light = plan.node(host::blur(highlights, radius));
+        let output = plan.node(host::add_scaled(source, light, settings.strength));
+        plan.output(output)
     }
 }
 
-craft_plugin::export![SoftLight];
+pub fn plugin() -> Plugin {
+    Plugin::new().effect(SoftLight)
+}
+
+craft_plugin::export!(plugin);
 ```
 
-`export!` also generates `pub fn plugin() -> craft_plugin::Exported`, which tests load (section 5).
+`export!` emits the ABI exports of section 12, including the descriptor export `craft_descriptor`. That export runs
+`plugin()`, turns the builder into the package descriptor (every entry with its kind and version, `spec`, parameter
+schema, `requires` and `uses` extensions, operations, state version and fallback) and returns it in the wire's binary
+encoding. Each record carries the source location of the builder call that made it (the builder methods are
+`#[track_caller]`), so `check` can point at a line. Tests load the same `plugin` function (section 5).
+
+**Who runs it.** `craft-ext build`, on the author's machine, once per build (spine decision D1); `pack` and `validate`
+run it again only to prove it is deterministic. Nothing else does. `build` loads the freshly built module in
+`craft-plugin-engine` with no host call served: `craft.host_call` is linked to a function that traps, so a descriptor
+that logs, reads a file or asks the app anything fails with C0120. The call gets 1 s of wall time and 64 MiB of memory.
+`build` decodes the result, validates it against the wire registry and writes it under `target/craft/`; `pack` writes
+`plugin.json` from it. A host, the installer and `craft-ext inspect` on a packed file read only `plugin.json` and never
+run package code. There is no `describe` phase at run time.
+
+**Determinism.** The descriptor export must return the same bytes on every run. It has no clock, no randomness and no
+host to ask; order comes from builder order, never from a hash map. `pack` runs the export twice, each time in a
+fresh instance, and fails with C0430 unless both results are byte-for-byte equal to each other and to the descriptor
+`build` wrote.
+
+**Mistakes the types cannot catch.** The builder is ordinary Rust, so a duplicate entry id (C0105), a duplicate
+parameter id (C3001), an unknown kind or kind version (C1004), a default outside its range (C3002), a soft range
+outside the hard range (C3003) or an extension the kind does not take (C1031) compiles. Each fails `craft-ext check`
+with the builder call's file and line. `check` runs first in `build`, `test`, `dev` and `pack`: `build` checks the
+descriptor it has just produced before writing it, and the others run the whole of `check` before doing anything
+else. A mistake therefore never reaches a package. This fixes archived defect SDK-12 (`sdk/plugin.rs:91-100`), where
+the same mistakes surfaced only when an app loaded the plugin.
 
 ### The manifest, `plugin.json`
 
@@ -212,6 +247,7 @@ craft_plugin::export![SoftLight];
         { "id": "strength", "type": "float", "default": 0.5, "range": [0.0, 1.0], "animate": true, "name": "@strength" },
         { "id": "radius", "type": "length", "unit": "px", "default": 18.0, "range": [0.0, 500.0], "animate": true, "name": "@radius" }
       ],
+      "requires": [], "uses": [],
       "state": { "version": 1 },
       "operations": { "required": ["raster.plan@1", "raster.kernel.blur@1", "raster.kernel.highlights@1"], "optional": [] },
       "permissions": { "required": [], "optional": [] },
@@ -226,20 +262,21 @@ craft_plugin::export![SoftLight];
 | Field | Source | Notes |
 |---|---|---|
 | `format`, `api` | pack | Package grammar 1; ABI 4, equal to the module's `craft_abi()`. |
-| `sdk` | section | `craft-plugin` version that built the module. |
+| `sdk` | descriptor | `craft-plugin` version that built the module. |
 | `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; `Cargo.toml` | The version is semver. |
 | `locales` | pack | From `locales/*.toml`. A missing key fails `check` (C0311). |
-| `code.wasm` | pack, section | Path is `wasm/<crate>.wasm`; `profile` is the verified feature profile; `memory_max` from the module, at most the engine ceiling. |
+| `code.wasm` | pack, descriptor | Path is `wasm/<crate>.wasm`; `profile` is the verified feature profile; `memory_max` from the module, at most the engine ceiling. |
 | `code.native[]` | pack | Variant records of [native.md](native.md) "One package". |
-| `entries[].id`, `kind`, `name`, `category`, `params` | section; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version. Params: stable ids, types, defaults, ranges, units, animation. |
-| `entries[].state`, `operations`, `fallback` | section | State version for migration; required and optional operations; the kind's fallback (spine section 9). |
-| `entries[].permissions` | section, narrowed by `Craft.toml` | Derived from operations; reasons and narrower scopes from `Craft.toml`. |
+| `entries[].id`, `kind`, `name`, `category`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version. Params: stable ids, types, defaults, ranges, units, animation. |
+| `entries[].requires`, `uses` | descriptor | Extensions the entry cannot run without and extensions it uses when offered, from its `Ext` type ([kinds.md](kinds.md) section 1.5). Binding compares them with each slot's offer. |
+| `entries[].state`, `operations`, `fallback` | descriptor | State version for migration; required and optional document operations; the kind's fallback (spine section 9). |
+| `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from operations; reasons and narrower scopes from `Craft.toml`. |
 | `entries[].variants`, `presets` | pack | Code variants holding the entry; files under `presets/<entry>/`, each validated against `params`. |
-| `entries[].proposed` | section | Proposed operations used (section 11). Non-empty means development only. |
+| `entries[].proposed` | descriptor | Proposed extensions, operations or kinds used (section 11). Non-empty means development only. |
 | `members[]` | pack | Every member but `plugin.json`: canonical path, size, SHA-256. |
 
 The package identity is the SHA-256 of the content index (spine section 3); the manifest holds no self-digest.
-Source locations stay in the section for `check` and never reach `plugin.json`.
+Source locations stay in `target/craft/descriptor.bin` for `check` and never reach `plugin.json`.
 
 ## 3. `craft-ext` command reference
 
@@ -251,9 +288,9 @@ or comparison); **2** usage error; **3** toolchain or environment problem (missi
 when one was required); **4** the app could not be reached or refused the session; **5** internal error in
 `craft-ext`, with a report path.
 
-Diagnostic codes by thousand: C0 package, manifest, archive, descriptor, locales; C1 kinds, offers, slots, versions;
-C2 permissions and operations; C3 parameters, presets, state, migration; C4 plans, kernels, shaders, buffers; C5
-views, tools, accessibility; C6 traps, panics, budgets, determinism; C7 validator checks, one code each; C8 build and
+Diagnostic codes by thousand: C0 package, manifest, archive, descriptor, locales; C1 kinds, extensions, offers, slots,
+versions; C2 permissions and operations; C3 parameters, presets, state, migration; C4 plans, kernels, shaders, buffers;
+C5 views, tools, accessibility; C6 traps, panics, budgets, determinism; C7 validator checks, one code each; C8 build and
 toolchain; C9 dev link and apps.
 
 ### `new`
@@ -286,9 +323,14 @@ section 1.
 craft-ext check [--offer <app>|<file>]... [--all-offers] [--previous <old.craftplugin>] [--fix]
 ```
 
-Static: builds the module if stale, reads the descriptor section, merges `Craft.toml`, and binds every entry
-against each offer (default `dev.app`, else `--all-offers`). It reports, per entry and app: kind or version not hosted
-(C1002), slot missing (C1010), family missing (C1020), operation not offered (C2003, with the optional alternative),
+Builds the module if stale (which runs the descriptor export once, see `build`), reads `target/craft/descriptor.bin`,
+validates it against the wire registry, merges `Craft.toml`, and binds every entry against each offer (default
+`dev.app`, else `--all-offers`) by the binding steps of [kinds.md](kinds.md) section 1.5. It never runs guest code
+itself. From the registry it reports the mistakes of section 2 that the types cannot catch: duplicate entry id
+(C0105), duplicate parameter id (C3001), unknown kind or version (C1004), default out of range (C3002), soft range
+outside the hard range (C3003), extension the kind does not take (C1031). Per entry and app it reports: kind or
+version not hosted (C1002), required extension not offered (C1030, naming the extension), slot missing (C1010),
+family missing (C1020), document operation not offered (C2003, with the optional alternative),
 permission needed by an operation but narrowed away in `Craft.toml` (C2011), parameter type the kind refuses
 (C3004), preset off schema (C3101), missing locale key (C0311), literal label in an entry with locales (C5104, from
 [ui.md](ui.md) 1.4), shader errors (C4xxx). `--previous` adds the capability diff: new permissions, broader scopes,
@@ -301,12 +343,17 @@ soft-light  raster.effect@1
   effectcraft 2.4  bound  layer.effects, adjustment.effects
   photocraft 1.9   bound  layer.smart-filters
   wordcraft 3.1    not hosted  C1002 no slot hosts raster.effect@1
+grain-match  raster.effect@1  requires temporal@1
+  effectcraft 2.4  bound  layer.effects
+  photocraft 1.9   not hosted  C1030 layer.smart-filters does not offer temporal@1
+                   src/lib.rs:64:10  .effect(GrainMatch)
+                   help: if the entry can run on one frame, change Req<Temporal> to Opt<Temporal> in its Ext type
 grain-panel  ui.panel@1
   effectcraft 2.4  bound  dock
   photocraft 1.9   C2003 operation motion.keys.set@1 not offered
-                   src/panel.rs:88:21  cx.motion().set_keys(...)
+                   src/lib.rs:65:10  .panel(GrainPanel::default())
                    help: PhotoCraft offers image.layers@1; make keyframing optional with cx.optional::<MotionKeys>()
-1 error, 0 warnings
+1 error, 1 not hosted, 0 warnings
 ```
 
 ### `build`
@@ -315,15 +362,18 @@ grain-panel  ui.panel@1
 craft-ext build [--profile speed|size|debug] [--native [--target <triple>]...] [--features <f,...>] [--no-wasm-opt]
 
 $ craft-ext build --native --target aarch64-apple-darwin
-wasm    speed  craft-wasm-1  612 KiB -> 148 KiB  descriptor 1 entry                  31.0 s
+wasm    speed  craft-wasm-1  612 KiB -> 148 KiB                                       31.0 s
+describe  craft_descriptor  1 entry  no host call  checked  target/craft/descriptor.bin   0.02 s
 shader  shaders/grain.wgsl  ok  2 entry points
 native  aarch64-apple-darwin  dylib 402 KiB  load closure: libSystem.B.dylib           44.8 s
 ```
 
-Exits 0, 1 (compile, shader or profile error), 3 (missing target, linker or SDK).
+Exits 0, 1 (compile, shader, profile, descriptor or check error), 3 (missing target, linker or SDK).
 
-Runs `cargo build --lib` for `wasm32-unknown-unknown`, then post-processes. Artifact discovery from Cargo's JSON
-messages and the single-cdylib rule are kept from `cli/build.rs`.
+Runs `cargo build --lib` for `wasm32-unknown-unknown`, then post-processes: `wasm-opt`, the profile check, the
+descriptor, `check`'s registry rules, shaders and native variants, in that order. Artifact discovery from Cargo's JSON
+messages and the single-cdylib rule are kept from `cli/build.rs`. `build --module <file.wasm>` skips Cargo and runs
+the same post-processing on a module built by another toolchain (section 12).
 
 **Target.** `wasm32-unknown-unknown`, because it keeps `std` and imports nothing by itself; `wasm32v1-none` is
 `no_std` only. Since Rust 1.82 the `wasm32` targets enable `multivalue` and `reference-types` by default (LLVM 19).
@@ -345,12 +395,19 @@ reference plugins goes. SIMD through `core::arch::wasm32` is always available.
 | `size` | `opt-level=s`, otherwise as `speed` | `-Oz` | split |
 | `debug` | `opt-level=1`, `debug=2`, `panic=abort` | none | kept in the module |
 
-`wasm-opt` runs in process through the `wasm-opt` crate with features set to exactly the profile. `build` then
-re-reads `craft.desc` and compares it byte for byte (C8021 if Binaryen changed it). Reproducibility:
-`--remap-path-prefix` for the project, Cargo home and rustup home; `CARGO_INCREMENTAL=0`; toolchain from
-`rust-toolchain.toml`; lock file required. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
-(section 9). Native variants follow [native.md](native.md): `--native` builds the host triple, `--target` others,
-each in its own target directory; a missing linker or SDK exits 3.
+`wasm-opt` runs in process through the `wasm-opt` crate with features set to exactly the profile.
+
+**Descriptor.** `build` then instantiates the optimised module, the bytes that will ship, in `craft-plugin-engine`
+with no host call served and calls `craft_descriptor` once (section 2). It decodes the reply, validates it against
+the wire registry, runs `check`'s registry rules on it and writes `target/craft/descriptor.bin` and
+`descriptor.json`. A trap, a host call (C0120), an over-budget call (C0121), bytes the wire cannot decode (C0122) or
+a registry error fails the build and writes nothing. Native variants are built from the same crate and features;
+they carry no descriptor of their own, and `validate` checks that each holds the same entries (C7009).
+
+**Reproducibility.** `--remap-path-prefix` for the project, Cargo home and rustup home; `CARGO_INCREMENTAL=0`; toolchain
+from `rust-toolchain.toml`; lock file required. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
+(section 9). Native variants follow [native.md](native.md): `--native` builds the host triple, `--target` others, each
+in its own target directory; a missing linker or SDK exits 3.
 
 ### `test`
 
@@ -358,10 +415,10 @@ each in its own target directory; a missing linker or SDK exits 3.
 craft-ext test [<filter>] [--native-only] [--wasm-only] [--app <app>]... [--bless] [--gpu require|allow|off] [-- <cargo args>]
 ```
 
-Builds, then runs `cargo test` natively and again with `CRAFT_TEST_RUNTIME=wasm`, where the same tests load the
-packed module in the real engine. `--app` adds a run inside the app, headless (section 5). `--bless` rewrites the
-goldens that differ and lists them. `--gpu require` fails instead of skipping GPU cases when no adapter exists,
-closing the silent skip the EffectCraft audit found. Exits 0, 1, 3, 4. Output: section 1 and section 5.
+Runs `check` (building first), then runs `cargo test` natively and again with `CRAFT_TEST_RUNTIME=wasm`, where the same
+tests load the packed module in the real engine. `--app` adds a run inside the app, headless (section 5). `--bless`
+rewrites the goldens that differ and lists them. `--gpu require` fails instead of skipping GPU cases when no adapter
+exists, closing the silent skip the EffectCraft audit found. Exits 0, 1, 3, 4. Output: section 1 and section 5.
 
 ### `pack`
 
@@ -369,10 +426,13 @@ closing the silent skip the EffectCraft audit found. Exits 0, 1, 3, 4. Output: s
 craft-ext pack [--out <dir>] [--twice] [--no-build]
 ```
 
-Writes `plugin.json` and the deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed
-attributes, deflate level 9, no directory records, symlinks or extra fields. Reopens the file with the installer's
-parser from `craft-plugin-engine` and verifies the content index, every member digest and the descriptor against the
-manifest. `--twice` packs again from a fresh copy in another directory and fails (C0420) unless the content
+Runs `check` (building first unless `--no-build`, which refuses a stale module), then runs the descriptor export
+twice, each time in a fresh instance with no host call served, and fails with C0430 unless both results equal
+`target/craft/descriptor.bin` byte for byte. It writes `plugin.json` from that descriptor and `Craft.toml`, then the
+deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed attributes, deflate level 9, no
+directory records, symlinks or extra fields. Reopens the file with the installer's parser from
+`craft-plugin-engine` and verifies the content index, every member digest and the manifest against the
+descriptor. `--twice` packs again from a fresh copy in another directory and fails (C0420) unless the content
 identities match. Prints the content identity and the transport digest (SHA-256 of the file), as in section 1.
 Exits 0, 1 (C0xxx), 3.
 
@@ -388,7 +448,8 @@ com.example.paper 0.1.0  api 4  sdk 4.0.0  content 3b9e1c4f  151 KiB
   wasm/paper.wasm  148 KiB  craft-wasm-1  imports craft.host_call  memory max 256 MiB
 ```
 
-Static view of any package, enabled or not, never running guest code: identity, entries, kinds, parameters,
+Static view of any package, enabled or not, never running guest code: it reads `plugin.json` of a packed file, or
+`target/craft/descriptor.bin` of a project. It shows identity, entries, kinds, extensions, parameters,
 permissions with reasons, binding per offer, members and sizes, Wasm imports, exports, features and memory limits,
 native variant records. `--symbolize` maps an app's trap report to file and line (section 7). Exits 0, 1 (the file
 fails verification), 2.
@@ -415,7 +476,8 @@ build and every check with its result and time. Exits 0, 1, 3, 4.
 craft-ext dev [--app <app>] [--entry <id>]... [--no-watch] [--debug-info] [--native-wait] [--capture-on-trap]
 ```
 
-Builds, stages and hot-reloads into a running app in developer mode (section 4; output in section 1). Exits 0 on
+Runs `check` (building first), stages and hot-reloads into a running app in developer mode (section 4; output in
+section 1). Exits 0 on
 ctrl-c, 3, 4 (`C9001 EffectCraft is not in developer mode: Plugins window ▸ Developer`).
 
 ### `run`
@@ -521,7 +583,8 @@ reload is a new digest; nothing is patched in place.
 |---|---|---|
 | `shaders/*.wgsl` only | No Cargo: validate, repack | Shader passes recompile; that entry's plans and caches invalidate. About 0.2 s |
 | `assets/`, `presets/`, `locales/` only | No Cargo: repack | Presets and messages refresh |
-| Rust, `Cargo.toml`, `Craft.toml` | `cargo build`, profile `debug` | Full swap |
+| Rust, `Cargo.toml` | `cargo build`, profile `debug`; the descriptor export once, with no host call served; `check` | Full swap. The app reads the new manifest; it never asks the module to describe itself |
+| `Craft.toml` only | No Cargo: `check` on the existing descriptor, repack | Full swap |
 
 The host swaps at an idle boundary per context:
 
@@ -548,6 +611,7 @@ The last good build stays active, marked stale.
 | Failure | In the app | In the terminal |
 |---|---|---|
 | Rust compile error | Overlay on the entry's placements and views: "Build failed, showing last good build" and the first error with file:line | Cargo diagnostics |
+| Descriptor or `check` error | The same overlay with the diagnostic code and the builder call's file:line | The `check` report |
 | Shader error | Overlay with the naga message on the author's line; the last good shader keeps rendering | Same, with a caret |
 | Trap or panic | The placement's failure state (spine "Nothing silent") with the message and source frames | Same, and the receipt path with `--capture-on-trap` |
 | Budget exceeded | The budget that was hit and the measured value | Same |
@@ -574,11 +638,12 @@ becomes `EffectRun`, `PanelTest` becomes `ViewDriver`, `Picture` becomes `Image`
 
 | Area | API |
 |---|---|
-| Load | `TestHost::new(plugin)`, `.locale("de")`, `.offer("photocraft")` to bind as that app would, `.grants(Grants::none())` |
+| Load | `TestHost::new(plugin)` with the author's `plugin` function (natively it registers the builder directly; under Wasm it loads the packed module and reads its manifest), `.locale("de")`, `.offer("photocraft")` to bind as that app would, `.grants(Grants::none())` |
 | Documents | One builder per family over the common node model, with schemas from the wire registry: `Doc::motion()`, `timeline()`, `image()`, `vector()`, `text(..)`, `table()`, `audio()`, `graph()`, `scene()`, `page()`, `cad()`; `Doc::load(path)`; `host.doc()` for queries, `undo_steps()`, `revision()` |
 | Clock | `host.clock().advance(d)`; timers, debounces and deadlines use it; nothing reads wall time |
 | Processors | `host.effect(id)`, `generator`, `transition`, `audio`, `function`; then `.input`, `.params`, `.time`, `.region`, `.scale`, `.quality`, `.render()`, `.render_tiled(&tiling)`, `.plan()`, `.process(blocks)` |
 | Media | `Image::pattern`, `Image::load`, `assert_golden(path, Tolerance)`, `Audio::sine`, `Audio::impulse`, `assert_golden_audio(path, residual_db)` |
+| Questions | `host.command(id).answers([Answer::point(..), Answer::distance(..), Answer::choice("both")])` scripts the answers to a command's typed questions in order (spine decision D18); `run.asked()` lists the questions asked; `run.recorded()` returns the answers as recorded for replay, to assert or to feed a later run; an unanswered or mistyped question fails the test and names the question |
 | Sessions | `host.command(id).run(args)`, `host.view(id).mount()`, `host.tool(id).stroke(..)`, `host.job(id).start(args)`, `host.hook(id).fire(event)`, `host.checker(id).check_all()`, `host.accept(&fix)` |
 | UI driver | `click(label)`, `type_into(label, text)`, `choose(label, option)`, `toggle(label)`, `drag(label, value)`, `press("Ctrl+Z")`, `expect_text(text)`, `tree()` semantic snapshot, `turns()`, `idle(d)` |
 | Failure | `host.denials(entry).each(f)`, `host.revoke(entry, family)`, `host.on_next_host_call(op, f)`, `job.cancel_after(Steps(n))`, `host.budget(entry, budget)`, `host.fail_next(op, error)` |
@@ -675,6 +740,32 @@ fn add_rig_refuses_a_deleted_composition() -> TestResult {
 `assert_clean` checks that no case trapped or panicked, that the document is unchanged where an edit was denied,
 that the error is `Denied` naming the family, and that no host call followed a denied required call.
 
+### Example: a command that asks questions
+
+```rust
+use craft_plugin_test::prelude::*;
+
+#[test]
+fn offset_records_its_answers_and_replays_them() -> TestResult {
+    let host = TestHost::new(drafting::plugin);
+    host.set_doc(Doc::cad().line("a", (0.0, 0.0), (10.0, 0.0)).build());
+    let run = host
+        .command("offset")
+        .answers([Answer::node("a"), Answer::distance(2.5), Answer::choice("both")])
+        .run(())?;
+    assert_eq!(run.asked().len(), 3);
+    assert_eq!(host.doc().count(NodeKind::Line), 3);
+    assert_eq!(host.doc().undo_steps(), 1);
+    host.set_doc(Doc::cad().line("a", (0.0, 0.0), (10.0, 0.0)).build());
+    host.command("offset").answers(run.recorded()).run(())?;
+    assert_eq!(host.doc().count(NodeKind::Line), 3);
+    Ok(())
+}
+```
+
+A recorded answer is the typed value the host resolved (the node id, the snapped point), not the raw pointer input,
+so a replay does not depend on zoom or screen layout.
+
 ### Example: a text checker
 
 ```rust
@@ -700,13 +791,18 @@ fn repeated_word_is_found_fixed_and_revalidated() -> TestResult {
 
 ### Running the same tests inside an app
 
-`craft-ext test --app photocraft` starts `photocraft --headless --plugin-test`, the app's headless runner, which the
-adapter provides from level L1. It uses the development profile; only this test host can provision synthetic
-consent ([permissions.md](permissions.md) section 7). Each `TestHost` call becomes a dev-link request:
+`craft-ext test --app photocraft` starts `photocraft --headless --plugin-test`, the app's headless runner. The adapter
+supplies it at the first level where the app runs plugin code (spine decision D29): L1 for an app with Processor slots,
+L2 for one whose first plugin code is a session kind, such as WordCraft with `text.checker`. It uses the development
+profile; only this test host can provision synthetic consent ([permissions.md](permissions.md) section 7). Each
+`TestHost` call becomes a dev-link request:
 
 - `Doc::<family>()` recipes are built by the adapter through its own creation commands. A test that needs a family
   the app does not offer is reported `not hosted`, never passed.
-- Processor runs use the app's real render or audio pipeline; goldens compare with `test.apps.<app>` tolerances.
+- Processor runs use the app's real render or audio pipeline; goldens compare with `test.apps.<app>` tolerances. In
+  an app with no Processor slot they are reported `not hosted`.
+- Scripted answers to a command's questions are fed to the app's real prompt path, and the recorded answers come
+  back for the same assertions as on the fake host.
 - The UI driver drives the real Craft UI mount by accessible name through the app's automation path. That input is
   marked injected, so it can never answer a consent sheet.
 
@@ -718,14 +814,14 @@ check prints what was expected, what was seen and a receipt for `run --receipt`.
 
 | Level | Checks | Time |
 |---|---|---|
-| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused. C7004 descriptor section equals manifest. C7005 Wasm profile: features, the single import, the five exports, no start function, declared maximum memory. C7006 locales complete. C7007 presets valid. C7008 assets parse with their kind's parser. C7009 native variant records. | < 1 s |
-| 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer; not hosted listed per app. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
+| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused. C7004 the descriptor export, run in a fresh instance with no host call served, returns the same bytes twice and equals the manifest. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory. C7006 locales complete. C7007 presets valid. C7008 assets parse with their kind's parser. C7009 native variant records; each variant holds the manifest's entries. | < 1 s |
+| 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; not hosted listed per app. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
 | 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. | 2-10 s |
-| 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. | 5-20 s |
+| 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within two probe rounds and gives the same plan for the same probe results (spine decision D8). | 5-20 s |
 | 5 Spatial and temporal (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation and no host call in `process`. | 20-60 s |
 | 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
 | 7 State and migration | C7601 save and restore placement and session state; output unchanged. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. | 1-2 min |
-| 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication, job ends Cancelled within 100 ms of fake time. C7704 revoke during a call. C7705 memory and time budgets lowered to the declared values hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. | 2-5 min |
+| 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication, job ends Cancelled within 100 ms of fake time. C7704 revoke during a call. C7705 memory and time budgets lowered to the declared values hold at the largest test size. C7706 `fail_next` on each optional document operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, images at the size limit, NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
 
@@ -741,6 +837,7 @@ broken plugin is itself broken (prior-art C12). Kit CI runs the self-test on eve
 | Broken plugin | Fault | Must fail |
 |---|---|---|
 | `tampered-manifest` | `plugin.json` widens a range the descriptor declares | C7004 |
+| `chatty-descriptor` | Packed by hand; its descriptor export logs a line, which is a host call (`build` refuses it with C0120) | C7004 |
 | `wasi-import` | Imports `wasi_snapshot_preview1.fd_write` | C7005 |
 | `no-labels` | A view with an unlabeled icon button | C7204 |
 | `counter` | An effect that mixes a call counter into its output | C7302 |
@@ -812,17 +909,34 @@ the plugin cannot see or change them.
 
 ## 9. Shader authoring
 
+### Profile and interfaces
+
+The core shader profile is full-screen fragment and compute passes: no vertex stage and no depth buffer (spine
+decision D34). Every host that runs shaders serves the core. Draws of host-owned vertex, index and instance buffers
+with a depth attachment are the `draw@1` extension: an entry lists it in `requires` or `uses`, and binds only where a
+slot offers it (EffectCraft does). The validator refuses a vertex entry point, a draw pass or a depth binding in an
+entry without `draw@1` (C4020). The plugin never holds the device.
+
+Each shader names one interface (spine decision D23): `image` for effect, generator and transition passes, `canvas`
+for a view's shader canvas ([ui.md](ui.md) section 4.5), `surface` for material shading in a lit viewport. The
+interface fixes the prelude, the entry point signature and what the host binds. One validator and one runner serve all
+three; `canvas` shaders also need the non-shader fallback drawing ui.md requires.
+
+A plan may name typed outputs beside the main one (coverage, object ids, depth, motion vectors; spine decision D11).
+A pass writes one with `store_to(name, p, value)`; another placement takes it as an input by reference.
+
 ### The prelude
 
 Plugin WGSL is compiled after the kit prelude (kept from `wgpu/shaders/common.wgsl` and `plugin.wgsl`, extended).
-Shaders never declare bindings; the host owns the layout. The prelude gives a compute pass these names:
+Shaders never declare bindings; the host owns the layout. The `image` prelude gives every core pass, fragment or
+compute, these names:
 
 | Name | Meaning |
 |---|---|
 | `frame` | Uniform: `size`, `origin`, `time`, `scale`, `seed`, `pixel_aspect` |
 | `params` | Uniform `Params`, generated from the entry's parameters |
 | `src_load(p)`, `src_sample(uv)`, `aux_load(slot, p)` | Read the input and the plan's extra inputs |
-| `store(p, colour)` | Write the output texel |
+| `store(p, colour)`, `store_to(name, p, value)` | Write the main output texel (compute) or a named extra output the plan declares; a fragment pass returns the main output |
 | `frame_uv(p)`, `hash(p, seed)`, `luma`, `premultiply`, `unpremultiply` | Helpers |
 
 Plan passes that declare mips, feedback, gradients or curves get their bindings and accessors by the declared name.
@@ -846,8 +960,9 @@ evaluated at the frame's time, with WGSL uniform layout (16-byte alignment for `
 
 ### Validation and live reload
 
-`build`, `check` and `dev` validate every shader with naga: parse, validate, expected entry points and signatures,
-workgroup size at most 256 invocations, no author bindings, `Params` matching the descriptor. Errors name the
+`build`, `check` and `dev` validate every shader with naga: parse, validate, the declared interface, expected entry
+points and signatures, no vertex stage or depth without `draw@1`, workgroup size at most 256 invocations, no author
+bindings, `Params` matching the descriptor. Errors name the
 author's file and line, not the prelude's (renumbering kept from `wgpu/prelude.rs:18-53`):
 
 ```text
@@ -884,8 +999,10 @@ fn effect(p: vec2<i32>) -> vec4<f32> {
 Parameter fields: `id` (stable, required), `type` (`float`, `int`, `bool`, `choice`, `angle`, `percent`, `length`,
 `point`, `colour`, `gradient`, `curve`), `default`, `range`, `soft-range`, `step`, `unit`, `animate` (default true for
 numbers, points and colours), `options` for choices (`{ id, name, value }`), `space` for points (`frame` or
-`layer`), `name`, `group`, `visible-if` (the rule syntax of [ui.md](ui.md)). Entry fields: `reach` (neighbourhood in
-pixels, default 0), `time-dependent` (default false), `category`. The host wraps the function in its compute pass.
+`layer`), `name`, `group`, `visible-if` (the rule syntax of [ui.md](ui.md)). Entry fields: `interface` (`image`,
+the default, or `surface` for material shading), `reach` (neighbourhood in pixels, default 0), `time-dependent`
+(default false: the output changes with `frame.time`), `category`. The host wraps the function in a core full-screen
+pass; an `asset.shader` cannot use `draw@1`.
 
 **Playground.** `craft-ext run --window shaders/ripple.wgsl` (or an entry id) shows input, output, the generated
 inspector, a time slider, GPU time per pass and errors, reloading on save, on the apps' own compute crate.
@@ -895,29 +1012,31 @@ inspector, a time slider, GPU time per pass and errors, reloading on save, on th
 | Doc | Generated from | Where |
 |---|---|---|
 | Kinds: contract, phases, inputs, outputs, fallback, versions | `craft-plugin-wire` registry | `doc --sdk`, kit site |
+| Extensions: the kinds each applies to, what it adds, which apps offer it | same, and the bundled offers | same |
 | Operations: permission family, scope, legal phases | same | same |
 | Types and buffer layouts | same | same |
 | SDK API | rustdoc of `craft-plugin` and `craft-plugin-test` | same |
 | Manifest, offer and receipt schemas | wire JSON Schemas | `doc --schema` |
 | Error codes, one page each: meaning, cause, example, fix | the `ErrorCode` table in the wire crate | `doc --explain`, searchable on the kit site |
-| Per-app guide: slots, kinds, families, exposed commands, services, adapter level, limits | the app's offer | `doc --app` |
-| The author's package | the descriptor and `Craft.toml` | `doc` |
+| Per-app guide: slots, kinds, extensions per slot, families, exposed commands, services, adapter level, limits | the app's offer | `doc --app` |
+| The author's package | `target/craft/descriptor.bin` and `Craft.toml` | `doc` |
 
-The site search indexes kinds, operations, types and error codes by name and message text, so a pasted error line
-finds its page. Every page links the cookbook examples that use it.
+The site search indexes kinds, extensions, operations, types and error codes by name and message text, so a pasted error
+line finds its page. Every page links the cookbook examples that use it.
 
 ### Cookbook: 30 examples
 
 The cookbook lives in the kit repo under `examples/`, one standalone crate each with tests, run by kit CI at
 validator level 8 against the fake host and every bundled offer. The first 17 are ports of the reference plugins
-([migration.md](migration.md)). All nine shapes are covered.
+([migration.md](migration.md)). All nine shapes are covered. Every example registers its entries with the `Plugin`
+builder and `craft_plugin::export!(plugin)` exactly as section 2 shows.
 
 | # | Example | Shape | Kinds | From |
 |---|---|---|---|---|
 | 1 | cookbook | several | `raster.effect`, `ui.panel`, `command`, `job`, `tool.pointer` | cookbook |
 | 2 | curves | Processor, View | `color.transform`, `ui.param` | curves |
 | 3 | ember | Processor, stateful | `raster.generator` | ember |
-| 4 | forge-3d | Processor | `raster.effect` with draw passes | forge-3d |
+| 4 | forge-3d | Processor | `raster.effect` requiring `draw@1` | forge-3d |
 | 5 | generate | Processor | `raster.generator` | generate |
 | 6 | glide | View, Command | `ui.panel`, `command` | glide |
 | 7 | halo | Processor, View | `raster.effect`, `ui.overlay` | halo |
@@ -929,7 +1048,7 @@ validator level 8 against the fake host and every bundled offer. The first 17 ar
 | 13 | pulse | Job, View | `job`, `ui.panel` | pulse |
 | 14 | retro | Processor | `raster.effect` with shaders | retro |
 | 15 | stroke | Processor | `vector.effect` | stroke |
-| 16 | timewarp | Processor | `raster.effect`, temporal | timewarp |
+| 16 | timewarp | Processor | `raster.effect` requiring `temporal@1` | timewarp |
 | 17 | tracker | Job, Processor, View | `job`, `raster.effect`, `ui.panel` | tracker |
 | 18 | ripple | Asset | `asset.shader` | new |
 | 19 | print-looks | Asset | `asset.lut`, `asset.palette`, `asset.gradient`, `asset.preset` | new |
@@ -947,28 +1066,30 @@ validator level 8 against the fake host and every bundled offer. The first 17 ar
 
 ## 11. Versioning and compatibility for authors
 
-Five numbers move independently, as prior-art C6 recommends:
+Six numbers move independently, as prior-art C6 recommends:
 
 | Thing | Version | Rule |
 |---|---|---|
 | Package format | `format` | Changes only with a new installer; old formats stay readable. |
 | ABI | `api`, 4 | A new ABI is a new SDK major. Apps load every ABI listed in their offer. |
-| SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, operations, helpers. Patch: fixes. |
-| Kind | `raster.effect@1` | A new major is a new contract; apps may host both. Additive changes inside a version are optional operations listed per app in the offer, never required. |
+| SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
+| Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A released kind grows only by extensions; a change every entry must follow is a new major (spine decisions D4, D31). |
+| Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. An entry that uses none runs on every host of its kind. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
 | Entry state | integer per entry | Bumped by the author; `migrate` accepts every older version in `tests/states/`. |
 
-**Proposed APIs.** New operations and kinds ship first as proposed, as VS Code does: SDK feature `proposed` plus
-one per proposal (`proposed-ui-lane-drag`), versioned `@0`, listed in the descriptor. An app binds such an entry only
-in developer mode, else shows "Development only: uses proposed ui.lane.drag@0" (C1301). A proposal becomes `@1` when
-two adapters pass the same kind fixture, and may change or vanish in any SDK minor until then.
+**Proposed APIs.** New extensions, operations and kinds ship first as proposed, as VS Code does: SDK feature `proposed`
+plus one per proposal (`proposed-ui-lane-drag`), versioned `@0`, listed in the descriptor. An app binds such an entry
+only in developer mode, else shows "Development only: uses proposed ui.lane.drag@0" (C1301). A proposal becomes `@1`
+when two adapters pass the same kind fixture, and may change or vanish in any SDK minor until then.
 
-**Deprecation.** A deprecated operation or kind version names a replacement and has a fixture; the SDK marks it
-`#[deprecated]` and `check` reports C1300. It works for at least two SDK minors and 12 months and goes only in a
+**Deprecation.** A deprecated operation, extension or kind version names a replacement and has a fixture; the SDK marks
+it `#[deprecated]` and `check` reports C1300. It works for at least two SDK minors and 12 months and goes only in a
 major. Apps host a kind version for 24 months after its successor ships; documents using a removed version still open
 and keep their placements (spine section 9).
 
 | Situation | Code | `check` says |
 |---|---|---|
+| Offer lacks an extension the entry requires | C1030 | `photocraft 1.9 layer.smart-filters does not offer temporal@1; use Opt<Temporal> or require an app that offers it` |
 | Offer older than the SDK; entry needs a missing operation | C2003 | `photocraft 1.9 does not offer raster.kernel.flow@1 (SDK 4.2); make it optional or require photocraft >= 2.0` |
 | Offer newer; dropped `@1` | C1003 | `effectcraft 4.0 no longer hosts raster.effect@1; port to @2: craft-ext doc --explain C1003` |
 | SDK older than every ABI the app loads | C1001 | `effectcraft 5.0 loads api 5 only; upgrade craft-plugin to 5.x` |
@@ -986,16 +1107,19 @@ A plugin is a core Wasm module in profile `craft-wasm-1`. It must:
 - import exactly `craft.host_call(call: i32) -> i32`;
 - decode requests and encode replies in the binary control encoding of `craft-plugin-wire`;
 - read and write buffers through the request's span table, and keep no pointer into them after `craft_call`;
-- carry a `craft.desc` section, or have its entries described by `[[entry]]` tables in `Craft.toml`, from which
-  `pack` writes the manifest. A module with both is refused (C0110). An `[[entry]]` table has the fields of a
-  manifest entry plus `module`, the path of the built module.
+- either export the same descriptor call a Rust module has, `craft_descriptor() -> i32`, returning a pointer to a
+  u32 length followed by the package descriptor in the binary encoding, computed without any host call and the same
+  on every run (section 2); or supply its entries as `[[entry]]` tables in `Craft.toml`. An `[[entry]]` table has
+  the fields of a manifest entry plus `module`, the path of the built module. A module with both is refused (C0110).
+  Either way `build` validates the result against the registry and `pack` writes the manifest from it.
 
 `craft-ext doc --header c` generates `craft_abi.h` (descriptor structs, span layouts, operation and error ids) and
 `craft_wire.h` with `craft_wire.c`, a single-file encoder and decoder for every message. `--header zig` wraps the same
 C files; `--header assemblyscript` generates a module with its own codec. All are generated from the registry, and
-kit CI round-trips every message through each against the Rust codec. A C, Zig or AssemblyScript author then uses
-`check`, `run`, `validate`, `inspect`, `pack` and `dev` like a Rust author; only `build` and the Rust test crate are
-Rust-specific.
+kit CI round-trips every message through each against the Rust codec. A C, Zig or AssemblyScript author then runs
+`build --module <file.wasm>` (section 3), which skips Cargo but runs the profile check, the descriptor and `check`,
+and uses `check`, `run`, `validate`, `inspect`, `pack` and `dev` like a Rust author; only the Cargo step and the Rust
+test crate are Rust-specific.
 
 ### The script tier
 
@@ -1049,7 +1173,8 @@ jobs:
 | Kept as is | `cli/kit.rs` rev checks, `cli/pin.rs`, `cli/args.rs` argument handling, `ui/testing.rs` for the view runtime's own tests | They work; the SDK is still a git dependency |
 | `new`, 6 templates (`cli/new.rs`, `templates/*`) | About 25 templates named by kind, plus no-code ones; writes `Craft.toml`, tests and CI | One vocabulary; every shape has a start |
 | `build` (`cli/build.rs`) | Same flags as a named profile `craft-wasm-1`; three build profiles, in-process wasm-opt, split DWARF, native targets | An explicit feature contract |
-| `check` loads the module to call `Describe` (`cli/check.rs`) | Static: descriptor section, binding against offers, source locations | Install and inspect never run guest code |
+| `check` loads the module to call `Describe` (`cli/check.rs`) | `build` runs the descriptor export once with no host call served; `check` validates it against the registry and binds it against offers, with source locations | Install and inspect never run guest code; misuse the types cannot catch fails `check` |
+| `Plugin` builder and `export!` (`sdk/plugin.rs`) | Kept: `fn plugin() -> Plugin` and `craft_plugin::export!(plugin)`, one builder method per shape family, type-checked against the kind trait; `export!` adds the descriptor export | What the 17 plugins use (spine decision D2) |
 | `check --bless`, fixtures (`cli/fixture.rs`); `render` (`cli/render.rs`) | `test --bless` with Rust goldens; `run` for one call, receipts and the playground | One test system; one command per call |
 | `bench`, `pack` | Kept; bench gains cold and warm, copies, memory, sessions, `--compare`; pack gains the generated manifest, reopen and `--twice` | |
 | `dev`: polling, TCP 9877 (`cli/dev.rs`) | File events, owner-only socket and token, staged digests through normal consent, migration on swap | Development adds visibility, not authority |
@@ -1060,28 +1185,36 @@ jobs:
 
 ## Spine change requests
 
-1. **Drop the `describe` phase.** Spine section 4 lists describe, plan and run, with describe "cached per digest".
-   The descriptor is a static `craft.desc` section read without running code, so no entry has a describe call.
-2. **The `Plugin` builder becomes `#[entry]` plus `export!`.** A runtime builder cannot produce a static descriptor;
-   the attribute and the `export![...]` list can, and they turn builder misuse into compile errors.
-   [migration.md](migration.md) section 4 (`Entry::raster_effect(...)` with `fn describe()`) changes to match.
-3. **Name the Wasm feature profile in L0.** Spine section 5 says "SIMD allowed". Record `craft-wasm-1`: `simd128`
-   yes; `relaxed-simd`, threads and shared memory no.
-4. **Additive kind changes.** State that additive changes inside `raster.effect@1` are optional operations named in
-   offers, and that a required change is a new version.
-5. **Commands and L1.** The `craft-ext` list in spine section 2 becomes the thirteen of section 3 here, and the L1
-   row of spine section 13 adds the app's headless test runner that `test --app` and `validate --app` need.
+Decided:
+
+1. **Drop the `describe` phase.** Decided in D1: no run-time `describe`; `craft-ext build` runs the descriptor export
+   once with no host call served and `pack` writes `plugin.json` from it; hosts, installers and `inspect` never run
+   package code.
+2. **Entry registration.** Decided in D2: the `Plugin` builder and `craft_plugin::export!(plugin)` stay, with no
+   `#[entry]` attribute in version 1; misuse the types cannot catch fails `craft-ext check`.
+3. **Name the Wasm feature profile.** Decided in D3: profile `craft-wasm-1`, recorded in spine section 4.
+4. **Additive kind changes.** Decided in D4 and named in D31: a released kind grows by extensions (`temporal@1`)
+   that slots offer and entries require or use; a change every entry must follow is a new kind version.
+5. **Commands and L1.** Decided in D5 and refined by D29: the thirteen commands of section 3; the headless runner
+   behind `test --app` and `validate --app` comes at the first level where the app runs plugin code, L1 or L2.
+
+Open:
+
+6. **Add `craft_descriptor` to the ABI.** Spine section 4 lists four exports (`craft_abi`, `craft_alloc`,
+   `craft_free`, `craft_call`). The descriptor export of D1 is a fifth, called only by `craft-ext build`, `pack` and
+   `validate`, never by a host. The spine's list should name it.
 
 ## Open
 
-1. Script tier language: Rhai (chosen) or Luau or JavaScript, which more users know but need a C build without WASI.
-2. A `relaxed-simd` variant for entries that declare themselves non-deterministic and give up caching and goldens.
-3. Whether packages may carry DWARF (bigger, exposes source paths) so user trap reports map without the symbol store.
-4. Guest-only stepping through Wasmtime's gdbstub inside `craft-ext run`, once its embedding API is stable.
-5. Publishing `craft-plugin` and `craft-plugin-test` to crates.io: removes `pin`, but is distribution the owner scoped out.
-6. A dev loop for web builds (browser worker runtime), with DWARF in browser developer tools.
-7. The support windows (two SDK minors and 12 months; 24 months for kind versions) need the owner's word.
-8. The cost of the headless runner in each adapter against the 2,500-line adapter target.
+1. A `relaxed-simd` variant for entries that declare themselves non-deterministic and give up caching and goldens.
+2. Guest-only stepping through Wasmtime's gdbstub inside `craft-ext run`, once its embedding API is stable.
+3. A dev loop for web builds (browser worker runtime), with DWARF in browser developer tools.
+4. The cost of the headless runner in each adapter against the 2,500-line adapter target.
+
+Left for the owner, with the design's default ([decisions.md](decisions.md) "Left for the owner"): the script tier
+language (O4, Rhai after the core), the support windows (O2, two SDK minors and 12 months; 24 months for a kind
+version), publishing `craft-plugin` and `craft-plugin-test` to crates.io (O3, no; authors pin a kit revision) and
+packages carrying debug symbols (O5, no; a separate symbol file).
 
 ## Sources
 

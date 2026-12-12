@@ -2,11 +2,12 @@
 
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
-Everything a plugin can put on screen in a Craft app, and how the host runs it. It uses the spine's words and builds
-on the archived kit (`archive/pre-redesign-20261212` of `plugins-craft-extensions`: `crates/plugin-sdk/src/{ui,
-viewer,wire}.rs`, `crates/plugin-host/src/panel.rs`, `crates/plugin-ui/`) and on [research/ui-audit.md](research/ui-audit.md).
-Nothing here is built and no number was measured: numbers are design limits the host enforces, or estimates
-("est.") from the audit's cost model, one small turn ≈ 0.25 ms codec + 0.75 ms guest + 0.5 ms apply ≈ 1.5 ms.
+Everything a plugin can put on screen in a Craft app, and how the host runs it. It uses the spine's words and builds on
+the archived kit (`archive/pre-redesign-20261212` of `plugins-craft-extensions`: `crates/plugin-sdk/src/{ui,
+viewer,wire}.rs`, `crates/plugin-host/src/panel.rs`, `crates/plugin-ui/`) and on
+[research/ui-audit.md](research/ui-audit.md). Nothing here is built and no number was measured: numbers are design
+limits the host enforces, or estimates ("est.") from the audit's cost model, one small turn ≈ 0.25 ms codec + 0.75 ms
+guest + 0.5 ms apply ≈ 1.5 ms.
 
 Words this chapter adds (all inside the spine's View and Tool shapes):
 
@@ -38,8 +39,8 @@ The plugin describes; the host draws with Craft UI. Guest code never runs on the
 **What the plugin writes.** A struct that implements `View`. Its `ui` method calls builders on `Ui`; each call adds
 a node and returns a response that reads this turn's events. This is the archived `Panel::ui` style
 (`crates/plugin-sdk/src/ui.rs:10-12`), kept because it needs no callbacks across the boundary. `View` replaces
-`Panel`; one trait serves every view kind (panel, inspector section, parameter editor, dialog, page, status item,
-lane, overlay).
+`Panel`; one trait serves every view kind (panel, inspector section, parameter editor, page in any host frame,
+dialogs included, status item, lane, overlay).
 
 ```rust
 pub trait View: Send + 'static {
@@ -296,8 +297,10 @@ On a trap, overrun or missing entry the cell shows the generated editor; the row
 1. **Declared handles** (`handle = …`): drawn by the host over the viewer while the instance is selected, mapped
    through the app's space transform, snapped, edited as a draft, one undo step. Zero plugin calls.
 2. **Overlay function.** A processor entry may implement `overlay(&self, p: &Self::Params, ov: &mut Overlay)`. It runs
-   in the session (not the compute pool) when the instance is selected and after each commit. Geometry may reference
-   parameters symbolically so the host redraws it during a drag without a call:
+   in the session (not the compute pool) when the instance is selected and after each commit. It is the `interact@1`
+   extension ([kinds.md](kinds.md) section 3.2): the entry lists it in `uses`, and a slot that does not offer it shows
+   the declared handles only. Geometry may reference parameters symbolically so the host redraws it during a drag
+   without a call:
 
 ```rust
 fn overlay(&self, _p: &BeamParams, ov: &mut Overlay) {
@@ -467,6 +470,15 @@ the app's data and the plugin gets no page turns. The `rows` closure runs only f
 | Histogram | `ui.histogram(data)` | channels, log scale, clip markers | probe | image with summary |
 | Scope | `ui.scope(kind, feed)` | waveform, parade, vectorscope (host implementation `imaging/src/ui/scopes/*`) | probe | image with summary |
 | Plot | `ui.plot(|p| …)` | keyed series, axes, legend, ranges | probe, Edit(range), toggle series | figure with table alternative |
+| Preview | `ui.preview(source)` | the host's render of a placement, an entry output or the stack at a chosen time, region and scale, on the GPU; before/after split | none while playing; a turn on parameter change | image with summary |
+| FrameViewer | `ui.frame_viewer(clip)` | frames of a clip with a host transport, zoom and pan; tools scoped to it | gestures only | image + transport |
+| Viewer3d | `ui.viewer3d(scene)` | meshes, paths and points in 3D with host orbit, lights and picking | picks only | image with summary |
+| Spectrogram | `ui.spectrogram(feed)` | time-frequency view of audio; selection by brush, lasso and box | selection commits | image + selection as list |
+| PianoRoll | `ui.piano_roll(notes)` | notes with per-note lanes, selection and drag, in clip time | commits only | grid; notes as list items |
+
+The last five are the host widgets of [kinds.md](kinds.md) section 3.2. They show the host's own render and media,
+so a workspace preview never drifts from export; they appear mainly in `workspace`, `clip-editor` and
+`instrument-window` pages.
 
 A feed is a host projection (viewer output, audio bus, playhead) or a plugin buffer updated in a turn; the host
 uploads and draws it at display rate. Audio feeds are written by the audio engine into lock-free buffers and never
@@ -583,16 +595,18 @@ bound).
 
 ### 4.5 Shader canvas
 
-`ui.shader(size, &shader, |u| …)` fills a rectangle with a WGSL fragment shader from the package, validated by the
-compute validator ([compute.md](compute.md): naga, loop cap, no storage writes) and run on the app's wgpu device in
-its own pass. Bindings: group 0 the host's `Canvas` uniform (size, scale, time), group 1 the entry's `Params`
-(declared in the shader manifest; the SDK generates a typed writer), group 2 up to four textures (`ImageHandle`s or
-host feeds) and a sampler. Uniforms (≤ 64 slots) are set in a turn, bound to a host clock, or bound to a widget's
-draft (`u.bind("gain", slider_node)`) so a slider drives the shader with zero calls. Output is premultiplied RGBA
-composited in place and clipped. The host downsamples or pauses a shader over its GPU slice. Hits and semantics
-come from a display list on top (`.overlay(…)`); a shader adds no hits. A fallback (static image or display list plus
-a text description) is mandatory and used without wgpu, on device loss and in the accessibility tree. Section 14.3
-uses one (`shaders/vectorscope.wgsl`: log of density times gain, mapped to colour).
+`ui.shader(size, &shader, |u| …)` fills a rectangle with a WGSL fragment shader from the package. Plugin WGSL in
+canvases is allowed through the same validator and runner as effect shaders, with interface `canvas`, and requires a
+non-shader fallback drawing (spine decisions D6 and D23; [compute.md](compute.md): naga, loop cap, no storage writes).
+It runs on the app's wgpu device in its own full-screen fragment pass of the core shader profile, clipped to the
+rectangle. The shader declares no bindings: the `canvas` prelude gives it the host's `Canvas` uniform (size, scale,
+time), the entry's `Params` (the SDK generates a typed writer) and up to four textures (`ImageHandle`s or host
+feeds) with a sampler. Uniforms (≤ 64 slots) are set in a turn, bound to a host clock, or bound to a widget's draft
+(`u.bind("gain", slider_node)`) so a slider drives the shader with zero calls. Output is premultiplied RGBA composited
+in place. The host downsamples or pauses a shader over its GPU slice. Hits and semantics come from a display list on
+top (`.overlay(…)`); a shader adds no hits. The fallback is a static image or a display list plus a text description;
+the host shows it without wgpu, on device loss and in the accessibility tree, and `craft-ext check` refuses a shader
+canvas without one. Section 14.3 uses one (`shaders/vectorscope.wgsl`: log of density times gain, mapped to colour).
 
 ### 4.6 Images, textures and frame taps
 
@@ -600,8 +614,10 @@ uses one (`shaders/vectorscope.wgsl`: log of density times gain, mapped to colou
   of the turn, not in the message. `r32f` and `rgba16f` exist for shader data. `ImageHandle::asset(path)` names a
   package asset the host decodes once.
 - `ui.tap(Tap::viewer().size(256).format(TapFormat::Rgba8).max_hz(30))` subscribes to the app's viewer output,
-  reduced on the GPU and delivered drop-oldest as a turn input buffer. Needs `media.read`. Never delays playback;
-  hidden mounts get nothing. `Tap::audio_bus()` delivers sample blocks the same way.
+  reduced on the GPU and delivered drop-oldest as a turn input buffer. Taps are the `taps@1` extension of `ui.panel`,
+  `ui.page`, `ui.status` and `ui.lane` ([kinds.md](kinds.md) section 3.2): the entry lists it in `requires` or
+  `uses`, the slot must offer it, and it needs `media.read`. Never delays playback; hidden mounts get nothing.
+  `Tap::audio_bus()` delivers sample blocks the same way.
 - `Feed::playhead()`, `Feed::meter(bus)` give host-drawn data with zero calls.
 
 ### 4.7 Input
@@ -634,8 +650,8 @@ data colours need a non-colour cue in semantics.
 
 ## 5. Viewport integration
 
-The viewport is the app's document view. Plugins draw over it and edit through it with the Tool shape, passive
-`ui.overlay@1` views, and the overlays of selected processor instances (section 2.9).
+The viewport is the app's document view. Plugins draw over it and edit through it with the Tool shape
+(`tool.pointer@1`), passive `ui.overlay@1` views, and the overlays of selected processor instances (section 2.9).
 
 ### 5.1 Coordinate spaces
 
@@ -653,7 +669,7 @@ for input. `ViewCx` carries the view token (document incarnation, viewport, targ
 | `Cell` | GC | row, column; merged and hidden cells explicit |
 | `Graph` | MC | graph units |
 | `Uv(tile)` | TC | seams and mirrored UVs visible |
-| `Scene3d` | MC, TC, SO, CC, 3D views | input gives a host ray; picks return a depth-tested hit |
+| `Scene3d` | MC, TC, SO, CC, 3D views | input gives a host ray; picks return a depth-tested hit; needs the `view3d@1` extension of `tool.pointer`, `ui.overlay`, `geometry.snap` and `element.object` |
 | `Screen` | all | lp relative to the viewport; HUDs and handle offsets only |
 
 A space the app does not offer makes the tool or overlay unavailable there, with the reason in the Plugins window.
@@ -672,7 +688,11 @@ a document property (`Bind::prop`, needs `document.edit`) or `free(id)` (drags g
 `ov.snap_targets(|s| …)` to add snap candidates. Bound handles are moved by the host with zero calls. A passive
 `ui.overlay@1` has no hits, no capture and no keys.
 
-### 5.4 Tools (`tool.viewport@1`, `tool.brush@1`, `tool.selection@1`, `tool.gizmo@1`)
+### 5.4 Tools (`tool.pointer@1`)
+
+Every viewport tool is one kind, `tool.pointer@1`: drawing tools, pens and brushes, selection tools, gizmos and
+timeline tools differ only in what they declare, not in contract. 3D picks and handles are the `view3d@1` extension;
+a CAD command that asks for a point can drive a tool through `prompts@1` ([kinds.md](kinds.md) section 2.9).
 
 ```rust
 pub trait Tool: Send + 'static {
@@ -726,8 +746,11 @@ host drops staged edits either way.
 
 ## 6. Slots
 
-The adapter registers its slots; `offers/<app>.json` lists them with version, projection, limits and obligations.
-Commands fill menus, toolbars and palettes; views fill panels and sections; tools fill the tool palette.
+The adapter registers its slots; `offers/<app>.json` lists them with version, projection, audience (section 6.3),
+the extensions each offers, limits and obligations. Commands fill menus, toolbars and palettes; views fill panels and
+sections; tools fill the tool palette. Two view kinds cover every framed and docked surface (spine decision D36):
+`ui.panel@1` is a view the user docks, and `ui.page@1` is any view in a frame the host owns (import, export,
+preferences, welcome, dialog, workspace). There is no separate dialog kind.
 
 ### 6.1 Slot types
 
@@ -737,13 +760,15 @@ Commands fill menus, toolbars and palettes; views fill panels and sections; tool
 | Inspector section | I | `ui.inspector@1`, generated params, `ui.param@1` | A section for a selected target kind, or params | Many, user order | Section header with provider name, collapse, order |
 | Element properties | I | `ui.inspector@1` bound to an Element kind | The Element's editor | One per Element kind | As inspector |
 | Toolbar | T | Command | Icon, name, enabled predicate | Named groups | Overflow, order, customisation |
-| Tool palette | R | Tool | Tool | Many | Grouping, selection, shortcut |
+| Tool palette | R | `tool.pointer@1` | Tool | Many | Grouping, selection, shortcut |
 | Tool options bar | R | `Tool::options` | A view | One per tool | Bar chrome |
 | Main menu | M | Command | Item in a named group (`file.export`, `layer.new`, `effect.category`) | Many | Top-level menus, ordering, mnemonics |
 | Context menu by target | C | Command with `target = Layer|Clip|Track|Path|Node|Text|Cell|Page|Asset|Keyframe|Canvas` | Item, visible when the target matches | Many, in a plugin section | Section, order, root |
 | Status bar / footer | S | `ui.status@1` | A compact view (≤ 320 lp) | Many | Position, overflow, priority |
 | Timeline / track row | L | `ui.lane@1` | A lane view in `Timeline` space | Many | Row header, height, collapse, solo/mute |
-| Item badge | B | `ui.decorations@1` (Provider) | Icon, tone, tooltip, count per item id | Many, ≤ 2 shown per item | Placement, overflow |
+| Clip editor (`clip-editor`) | Ce | `ui.lane@1` with `clip@1`, or `ui.page@1`, for a clip that holds an `audio.effect` placement with `clip@1` | A lane or page under one clip, in clip time | One open per clip | The clip's span and tempo map, transport, zoom and scroll, the placement that follows splits, moves and copies |
+| Instrument window (`instrument-window`) | Iw | `ui.page@1` for an `audio.instrument` placement | The instrument's editor | One per placement | Window chrome, preset bar, host keyboard and MIDI input, the instrument's generated parameters beside it |
+| Item badge | B | `ui.decorations@1`, a Provider (spine decision D33) | Icon, tone, tooltip, count per item id, answered as data, never a view | Many, ≤ 2 shown per item | Placement, overflow, drawing |
 | Export page | X | `ui.page@1` (+ `io.exporter`) | A page with its own params | One per exporter | Dialog, destination picker, Export button |
 | Import page | Im | `ui.page@1` (+ `io.importer`) | A page | One per importer | Dialog, file picker, Import button |
 | Preferences page | P | `ui.page@1` | A page of the entry's settings | One per package | Window, search, Restore defaults |
@@ -752,7 +777,8 @@ Commands fill menus, toolbars and palettes; views fill panels and sections; tool
 | Quick actions | Qa | Command | Item near the selection | ≤ 3 shown | Mini toolbar |
 | Node editor palette | N | `material.node` and other node processors | Node entries | Many | Palette, search, categories |
 | Viewport overlay | V | `ui.overlay@1`, processor overlays, tools | Overlay | Many | Bands, section 5.2 |
-| Dialog | — | `ui.dialog@1` | A view | One modal per window | Frame, attribution, modality |
+| Dialog (`dialog`) | Dg | `ui.page@1` | A page | One plugin modal per window | Frame, title with attribution, modality, button row, Escape (section 8) |
+| Workspace (`workspace`) | Wk | `ui.page@1` | A full-window page holding a self-contained editor; may use the host widgets `Preview`, `FrameViewer`, `Viewer3d`, `Spectrogram` and `PianoRoll` and tools scoped to them | One per window | Window chrome, transport, Done and Cancel, the host's own render in `Preview` |
 
 ### 6.2 Which app has which slot
 
@@ -779,16 +805,40 @@ DeckCraft, PdfCraft, CADCraft, SolidCraft, StencilCraft, MailCraft, NoteCraft, C
 Q, P and V at adoption, plus L in LoopCraft; their plans in [apps/](apps/README.md) own the final row. Im and Qa need
 one shared Craft UI seam each (section 13.1 items 12, 13) before any app offers them.
 
+The four host-framed slots added by spine decisions D35 and D36 are not columns above. Every app that offers views
+offers `dialog` (the existing modal frame, section 8). `workspace` is offered by every app that offers views, once
+the shared full-window frame exists (section 13.1 item 16). `clip-editor` is offered by SoundCraft, LoopCraft and
+FilmCraft, and `instrument-window` by SoundCraft and LoopCraft; SoundCraft's plugin windows
+(`plugin_windows.rs:77,217`) are the seam for both.
+
+### 6.3 Audience
+
+A slot states its audience (spine decision D28). **Private** slots are seen by the user or presenter at their own
+screen: every editing slot, the presenter view, notes, cue lists. **Public** slots are seen by an audience: a
+projected show, a shared or recorded screen. The offer marks each slot; a slot that marks neither is private.
+
+- Notes and device capture (camera, microphone, screen) stay private. A view whose projection holds speaker notes,
+  or that taps a device, mounts only in a private slot, and the host never routes a private mount's pixels or data
+  into a public surface.
+- A public slot gets only a public projection: the content as the audience sees it, nothing from the presenter's
+  side. A plugin that shows in both (a poll with a presenter tally and an audience view) has two mounts in two slots,
+  one per audience, with separate projections; they share data only through the document.
+- On a public surface the host draws no plugin toast, HUD, developer overlay or Busy marker.
+
+DeckCraft shows are the first case ([apps/deckcraft.md](apps/deckcraft.md)): presenter and audience overlays bind as
+different slots, and its conformance cases send a private note canary through every public path.
+
 ## 7. Extending and replacing built-in panels
 
 ### 7.1 Extension points
 
-A built-in panel may publish named extension points `<app>.<panel>.<point>@<major>` (`ec.effect_controls.after_effect@1`,
-`fc.export.after_format@1`, `pc.layers.row_badge@1`, `wc.review.after_comments@1`). Each declares its shape
-(section, row accessory, footer, column, menu group), cardinality, maximum height, projection and accepted actions.
-The host composes its own content, then plugin sections in user order (then package id, entry id), each with a
-provider strip. A plugin cannot traverse surrounding widgets or suppress host actions. Wrapping is host-composed
-before and after sections around an untouched host body; there is no interception.
+A built-in panel may publish named extension points `<app>.<panel>.<point>@<major>`
+(`ec.effect_controls.after_effect@1`, `fc.export.after_format@1`, `pc.layers.row_badge@1`,
+`wc.review.after_comments@1`). Each declares its shape (section, row accessory, footer, column, menu group),
+cardinality, maximum height, projection and accepted actions. An extension point is a place in one built-in panel, not
+an extension of a kind. The host composes its own content, then plugin sections in user order (then package id, entry
+id), each with a provider strip. A plugin cannot traverse surrounding widgets or suppress host actions. Wrapping is
+host-composed before and after sections around an untouched host body; there is no interception.
 
 ### 7.2 Replacement
 
@@ -835,14 +885,20 @@ account and signing UI, OS dialogs. No toolbar or overlay item can cover them.
 
 ## 8. Windows and dialogs
 
-- **Attribution.** Every plugin dialog, tab, section, status item, toast and HUD carries a host-drawn entry name and
-  provider badge; dialog titles read "<Dialog title> — <Entry name>"; hovering a badge shows package id, version and
+- **Attribution.** Every plugin dialog, page, tab, section, status item, toast and HUD carries a host-drawn entry name
+  and provider badge; dialog titles read "<Dialog title> — <Entry name>"; hovering a badge shows package id, version and
   Show in Plugins.
-- **Dialogs (`ui.dialog@1`).** `cx.dialog(entry, init)` opens a view in a host frame, modal to its app window only,
-  at most one plugin modal per window. It needs a user activation in the same plugin within 2 s (a click on its UI,
-  its command, its tool); otherwise it appears as a notification "Example wants to show a dialog" with Open. Escape
-  and close always deliver `Cancel`. The host owns the button row (`ui.dialog_buttons(&[Btn::primary("apply"),
-  Btn::cancel()])`).
+- **Dialogs.** A dialog is a `ui.page@1` in the `dialog` slot (spine decision D36); there is no dialog kind.
+  `cx.dialog(page, init)` opens one of the package's pages in a host frame, modal to its app window only, at most
+  one plugin modal per window. It needs a user activation in the same plugin within 2 s (a click on its UI, its
+  command, its tool); otherwise it appears as a notification "Example wants to show a dialog" with Open. Escape and
+  close always deliver `Cancel`. The host owns the button row (`ui.dialog_buttons(&[Btn::primary("apply"),
+  Btn::cancel()])`). A command that previews its result live while its dialog is open uses the `preview@1` extension
+  of `command`: the host shows the staged result, Cancel restores, OK commits once.
+- **Workspaces.** A `ui.page@1` in the `workspace` slot fills a host window and follows the dialog rules above (user
+  activation, attribution, Escape delivers `Cancel`). The host owns the window chrome, the transport and the Done and
+  Cancel buttons; Cancel restores the preview state, and closing mid-gesture cancels the gesture with zero history.
+  Its previews are the host widgets of section 3.5, never a plugin-drawn copy of the render.
 - **Forms.** `cx.form::<T: Params>(t!("title")).on_submit(|cx, value: T| …)` shows a dialog generated from a params
   struct with zero UI calls; the continuation runs in a later turn. It holds no transaction and no blocked thread.
   This replaces the archived 64-field `Form` (`crates/plugin-sdk/src/wire.rs:1823-1889`); the limit becomes 256.
@@ -875,7 +931,7 @@ are plain untrusted text; nothing in it is guest-drawn.
 │                               │ This app ▾ EffectCraft                         [Turn all off]   │
 │                               │ [●] Soft light        raster.effect   Active      [Add to layer] │
 │                               │ [●] Light controls    ui.panel        Active      [Open panel]   │
-│                               │ [●] Light tool        tool.viewport   Active                     │
+│                               │ [●] Light tool        tool.pointer    Active                     │
 │                               │ [ ] Better Info       ui.panel        Off · replaces Info [Use…] │
 │                               │ [–] Light lanes       ui.lane         Not available here  [Why?] │
 │                               │ Other apps: FilmCraft 3 on (12 Dec) · PhotoCraft not installed   │
@@ -887,7 +943,8 @@ are plain untrusted text; nothing in it is guest-drawn.
 Suspended (reason), Failed (stage, reason), Missing (referenced by an open document, not installed). Desired and
 effective state show separately during a change ("Turning on…", Cancel). **Why not available here** is one line from
 the binding step, generated from the offer and manifest, never author text, with the fix when there is one: "does
-not host `ui.lane`", "needs `raster.effect@2`, this app has `@1`", "needs `ui@1.3`, this app has `ui@1.1`", "needs
+not host `ui.lane`", "needs `raster.effect@2`, this app has `@1`", "needs `taps@1`, which this panel slot does not
+offer", "needs `ui@1.3`, this app has `ui@1.1`", "needs
 the `scene` family", "native code is not allowed on this platform", "required access `network` was denied".
 
 | Part | Content |
@@ -1063,7 +1120,9 @@ Paths under `plugins-craft-libs/crates/`. Generic changes only; no plugin types 
     the kit fills; no shader validation in craft-libs.
 15. **One stack per app**: the 12 apps resolve 11 craft-ui pins and 7 egui sources (ui-audit). One kit renderer
     source compiles against each pin with feature probes; each app bumps craft-libs to a revision with items 1-14
-    before it offers views.
+    and 16 before it offers views.
+16. **Full-window page frame** for the `workspace` slot: a host window with chrome, transport, Done and Cancel and a
+    modal relation to its document window, built on the dialog frame of item 7 (`ui-panels/src/dialog/`).
 
 ### 13.2 App shells
 
@@ -1090,7 +1149,9 @@ and replaces any local plugin manager (MaterialCraft `plugin_manager.rs:11-29`, 
 
 ## 14. Worked examples
 
-The `plan` side of effects is in [compute.md](compute.md); registration and `Craft.toml` in [kinds.md](kinds.md).
+The `plan` side of effects is in [compute.md](compute.md); registration and `Craft.toml` in [kinds.md](kinds.md) and
+[tooling.md](tooling.md) section 2. Every example that registers entries does it the one way: a `plugin` function
+returning the `Plugin` builder, named in `craft_plugin::export!(plugin)` (spine decision D2).
 `ui.report(result)` shows an error as an inline notice at the top of the mount and logs it.
 
 ### 14.1 Effect with a generated inspector and one custom curve editor
@@ -1125,7 +1186,11 @@ impl ParamEditor for FalloffEditor {
     }
 }
 
-craft_plugin::export!(|| Plugin::new().effect("glow", Glow).param_editor("falloff-editor", || FalloffEditor));
+pub fn plugin() -> Plugin {
+    Plugin::new().effect("glow", Glow).param_editor("falloff-editor", FalloffEditor)
+}
+
+craft_plugin::export!(plugin);
 ```
 
 ### 14.2 Dock panel with a searchable virtual list that edits the selection
@@ -1246,8 +1311,17 @@ impl Tool for SpotTool {
     }
 }
 
-craft_plugin::export!(|| Plugin::new().effect("spotlight", Spotlight).tool("spot-tool", SpotTool::default)
-    .icon("icons/spot.svg").cursor(Cursor::Crosshair).samples(Samples::Latest).snap(Snap::points().guides()));
+pub fn plugin() -> Plugin {
+    Plugin::new()
+        .effect("spotlight", Spotlight)
+        .tool("spot-tool", SpotTool::default())
+        .icon("icons/spot.svg")
+        .cursor(Cursor::Crosshair)
+        .samples(Samples::Latest)
+        .snap(Snap::points().guides())
+}
+
+craft_plugin::export!(plugin);
 ```
 
 ### 14.5 A replacement for the built-in Info panel
@@ -1277,7 +1351,11 @@ impl View for BetterInfo {
     }
 }
 
-craft_plugin::export!(|| Plugin::new().panel("better-info", t!("info.title"), BetterInfo::default).replaces(slots::INFO_BODY));
+pub fn plugin() -> Plugin {
+    Plugin::new().panel("better-info", BetterInfo).name(t!("info.title")).replaces(slots::INFO_BODY)
+}
+
+craft_plugin::export!(plugin);
 ```
 
 ### 14.6 A suggestions side panel with inline cards
@@ -1324,6 +1402,12 @@ impl View for Suggestions {
         }
     }
 }
+
+pub fn plugin() -> Plugin {
+    Plugin::new().checker("plain", Plain).panel("suggestions", Suggestions::default())
+}
+
+craft_plugin::export!(plugin);
 ```
 
 ## 15. Conformance
@@ -1377,24 +1461,33 @@ FilmCraft with the same digest; the Info replacement in both; the suggestions pa
 
 ## Spine change requests
 
-1. **Add "mount" to the words.** Placement is document-bound; a live view in a slot and window needs its own word
-   and generation. This chapter uses "mount".
-2. **Add view and provider kinds** to the shapes table and kinds.md: `ui.page@1` (export, import, preferences,
-   welcome pages), `ui.lane@1` (timeline rows), `ui.overlay@1` (passive overlays) and the Provider
-   `ui.decorations@1` (badges for thousands of items must be answered data, not views). Add the slots of section 6.1
-   (import page, welcome, palette, quick actions, node palette, element properties) to spine section 7.
-3. **A processor's `overlay` runs in the session.** Spine section 4 says processors make no host calls and run in
-   the compute pool; section 2.9 needs one session-context function per processor entry for on-canvas controls.
-   The spine should say a processor entry may carry this view-side function.
+Decided:
+
+1. **Add "mount" to the words.** Done in spine section 11, without a lead decision: a mount is one live view in one
+   slot in one window, with its own generation.
+2. **View and provider kinds and their slots.** `ui.page`, `ui.lane`, `ui.overlay` and the Provider
+   `ui.decorations` are in spine Appendix A; D33 keeps `ui.decorations` as the one name for item badges; D36 folds
+   dialogs into `ui.page` in the `dialog` slot; D35 adds the `workspace`, `clip-editor` and `instrument-window`
+   slots; D28 makes every slot state its audience. Spine section 7 lists the slots of section 6.1 except quick
+   actions (request 4).
+3. **A processor's `overlay` runs in the session.** Done in spine Appendix A, without a lead decision: a Processor
+   entry may carry one session-side `overlay` function. [kinds.md](kinds.md) names it the `interact@1` extension,
+   which section 2.9 follows.
+
+Open:
+
+4. **Quick actions slot.** Section 6.1 has a quick actions slot (Qa) that spine section 7's slot list lacks. Add it,
+   or fold it into the context menu slot.
+5. **`anim@1`.** Section 2.6 shows keyframe affordances only where the slot "offers `anim@1`", but the extension
+   registry ([kinds.md](kinds.md) section 3.2) has no such entry. Register it, or make keyframe support a plain slot
+   property in the offer.
 
 ## Open
 
 1. **Turn cost.** The 1.5 ms per small turn is an estimate. Measure Wasmtime and browser-worker turns with real
    trees before fixing the 50 ms budget and the 4 ms frame share.
-2. **Plugin WGSL in canvases from the first release?** This chapter says yes, with the compute validator. The audit
-   proposed host-defined shader ids first. Owner call.
-3. **Replaceable panels beyond Info.** Which panels the owner wants opened next, in which apps.
-4. **Craft UI pin convergence.** Items 1-14 of section 13.1 need one craft-libs revision per app, and the web
+2. **Replaceable panels beyond Info.** Which panels the owner wants opened next, in which apps.
+3. **Craft UI pin convergence.** Items 1-14 and 16 of section 13.1 need one craft-libs revision per app, and the web
    accessibility bridge (`attach_accessibility_canvas`) exists only on newer pins; the owner decides whether apps
    bump to a common revision before any app, desktop or web, offers views.
-5. **Shortcut ownership.** May plugins suggest default chords, or only appear in the palette until a user assigns one?
+4. **Shortcut ownership.** May plugins suggest default chords, or only appear in the palette until a user assigns one?
