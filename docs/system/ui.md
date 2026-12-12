@@ -215,7 +215,7 @@ are sdk.md section 4; this section covers what the host builds from them.
 
 ```rust
 #[derive(Params)]
-#[params(version = 2, migrate)]
+#[params(version = 2)]
 pub struct GlowParams {
     #[param(range = 0.0..=4.0, default = 1.0)]
     pub strength: f32,
@@ -237,8 +237,8 @@ pub struct GlowParams {
 ```
 
 The derive generates a schema (`ParamSchema`, written into the manifest so the host builds the inspector before any
-code runs), typed ids (`GlowParams::RADIUS: ParamId<f32>`), the decoder the host uses for `plan` and `run`, and with
-`migrate` a call to the struct's `Migrate` impl (sdk.md section 4.5).
+code runs), typed ids (`GlowParams::RADIUS: ParamId<f32>`), and the decoder the host uses for `plan` and `run`.
+Only a declared private conversion needs `migrate` and [the corresponding implementation](sdk.md#45-state-versions-and-migration).
 
 | Attribute | What the host builds |
 |---|---|
@@ -254,7 +254,8 @@ code runs), typed ids (`GlowParams::RADIUS: ParamId<f32>`), the decoder the host
 | `handle = point(space)`, `radius(centre)`, `angle(centre)`, `rect(space)`, `gradient(space)` | Host-drawn on-canvas handle (2.9) |
 
 `#[derive(ParamEnum)]` on a fieldless enum gives a choice keyed by variant name (or `#[choice(id = "…")]`). Adding a
-variant is compatible; removing one needs a migration.
+variant preserves existing tokens. Bump the saved schema version for either addition or removal.
+Map removed tokens explicitly or block upgrade.
 
 ### 2.2 Parameter types
 
@@ -335,13 +336,14 @@ The host owns the row. A plugin is never called for any of these.
 Unsupported affordances are absent, not disabled.
 
 **Presets.** The host owns the Presets menu: factory presets, user presets, Save, Rename, Delete, Reset all. A preset
-is one payload: parameter values, and optionally the entry's opaque state and stages ([persistence.md](persistence.md)
+is one payload with parameter values, optional portable state and optional stages ([persistence.md](persistence.md)
 section 9). The author writes `presets/<entry-id>/<preset-id>.toml`; `craft-ext pack` checks it against the schema
 and writes `.craftpreset`; user presets use the same form (D54). Applying one is one validated edit in one of two
-modes. `PresetMode::Merge` sets the preset's parameters and keeps everything else. `PresetMode::Replace` resets
-parameters the preset does not name to their defaults and replaces state and stages whole. The menu applies Merge;
+modes. `PresetMode::Merge` sets named lanes, merges stages by stable ID and leaves state alone. `PresetMode::Replace` resets
+unnamed parameters to their defaults and replaces the selected state and stages whole. The menu applies Merge;
 it offers "Apply, replacing" when the preset carries state or stages. A preset never carries grants, code, action
-ids or handles; an older one runs the entry's `Migrate`; unknown fields are listed first. A browser that shows each
+ids or handles. List unknown fields. [Convert another digest](persistence.md#one-upgrade-plan)
+in a separate reviewed host action. Browse and apply perform no migration. A browser that shows each
 preset on the user's own frame uses `Preview` with overrides (section 3.9).
 
 ### 2.7 Edit path

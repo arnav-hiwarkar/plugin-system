@@ -2076,12 +2076,12 @@ prompt and runs no code.
 
 - An entry declares the kind at `@major.minor`; a slot offers `@major.minor`. Binding needs equal majors and slot
   minor ≥ entry minor. The same rule holds for each extension.
-- A host offers the current major of each kind it hosts and the previous major for at least 12 months after a new
-  major ships. A placement saved against an older major keeps its record; the host runs it through the older driver.
+- Under the [proposed O2 window](tooling.md), retain a kind major for 24 months after its successor
+  ships. Keep older placements inert when their exact driver or eligible binding is unavailable.
 - Moving a feature from an extension into the core is a major of the kind. Until then the extension stays.
 - Extension names are never reused for a different meaning. A retired extension keeps its registry row marked
   retired; a reserved one (`rays@1`) keeps its row marked reserved and binds nothing.
-- Parameter and state migration is the entry's pure `migrate` function; kind majors do not migrate entry state.
+- A kind major never converts saved state implicitly. Use [host lane maps and optional pure private conversion](persistence.md#one-upgrade-plan).
 
 ### 8.2 Conformance suite
 

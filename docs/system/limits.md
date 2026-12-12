@@ -244,7 +244,7 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `bag.artifact.bytes` / `bag.artifact.keys` | 32 MiB / 65,536 entries per document |
 | `store.index.user` | 256 MiB per package per app profile; raised like `store.index` |
 | `preset.amount` | a factor from 0 to 2 |
-| `migration.memory` / `migration.fuel` / `migration.elapsed` | 64 MiB / 10 million units / 1 s for one saved-state migration |
+| `migration.memory` / `migration.fuel` / `migration.elapsed` | 64 MiB / 10 million units / 1 s per [private conversion](engine.md#pure-migration), at most one call per changed channel per placement |
 
 ## 15. Packages, tools and text
 

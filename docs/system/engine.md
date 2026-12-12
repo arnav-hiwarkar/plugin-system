@@ -314,7 +314,7 @@ Each entry:
 |---|---|
 | `id` | Stable within the package. The full id is `<package id>/<id>` |
 | `kind` | `family.role@major.minor` |
-| `version` | Integer entry version. A document placement pins it |
+| `version` | Nonzero u32 entry state version, saved as `entry_state_version` even for a parameter-only placement |
 | `name`, `category`, `icon`, `help` | Display |
 | `variants` | Exactly the shipped implementations for this entry. Require a nonempty set of `"wasm"` or exact native triples for code, empty for Assets. Each triple's reverse entry list must agree. No duplicate or unresolved member |
 | `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
@@ -324,7 +324,9 @@ Each entry:
 | `children[]` | For `nest@1`, distinct same-package effect ids or host built-in ids with exact revision digests. Generate the `Compound` field locator from the placement data schema. Validate dynamic lanes separately from the static parameter block (D129). |
 | `feedback` | For image streams, origin, step, positive depth within `feedback.history` and checkpoint interval. The plan names the initial value and single next image (D130). |
 | `params[]` | `{ id, type, default, range, unit, animate, name, group, when }` with stable ids; `params_hash` is the layout hash of the packed block (section 8.2) |
-| `state` | `{ version, max_bytes }` for a stateful entry |
+| `state` | Opaque channel schema and `max_bytes` under `placement.state`. Uses the entry version. Omit when absent |
+| `placement_data`, `preset_state` | Optional typed channel with stable ID, version and schema under `placement.value`. Name the portable preset channel, `opaque` or `data`, when both exist and a preset can carry state |
+| `migrations[]` | Direct [source rows](tooling.md#saved-schema-inputs) and host rules, including any private conversion phases. Empty or absent permits no other digest |
 | `needs` | Optional. Declared needs above a default, in bytes or counts, each up to its ceiling in [limits.md](limits.md): `memory_max` (the most linear memory the entry needs, up to the `memory.declared` ceiling of its shape, D62), `span_bytes`, `device_step_alloc`, `device_array`, `vector_segments`. Absent means the defaults; for memory, the shape's `call.memory`. A value above a default is shown at consent with its size and applies once the user grants it. The table is in [tooling.md](tooling.md) section 2 |
 | `layouts` | The colour layouts the entry accepts, in order of preference: `rgba32f`, `cmyka32f`, `lab32f`, `gray32f`, `spot:<n>` (D93). Absent means `["rgba32f"]`. The host converts the document's layout to one the entry accepts, or refuses with the reason and an offer to convert; each layout has a format code (section 8.1) |
 | `derives` | Optional. The kinds of data derived from pixels about people that a session entry declares (D97). Shown at consent |
@@ -718,7 +720,7 @@ pool's because the audio thread cannot wait, allocate or call out:
 | Rule | Detail |
 |---|---|
 | Signal state | Lives in the instance's own memory: filter histories, delay lines, voices. The host never copies it on the audio thread and preserves it across contiguous blocks. Reset at a discontinuity |
-| Saved state | None in the instance. What must survive a save is placement data, declared and host-owned, written by the package's session entries and read by the stream as an input at block boundaries ([kinds.md](kinds.md) sections 1.6 and 2.5). The instance is never checkpointed and never serialises itself on the audio thread |
+| Saved state | None in the instance. The host supplies `Audio::State` from `opaque_state` and typed placement data separately at preparation or approved block boundaries ([kinds.md](kinds.md) sections 1.6 and 2.5). The instance is never checkpointed and never serialises itself on the audio thread |
 | Arming | Off the audio thread, reserve the declared memory, touch the committed pages and preload heads and keep them resident under `audio.resident`. Check scheduling and stop support, warm up and restore the initial signal state before enabling playback. Refuse live arm with a reason if qualification or reservation fails. Disallow `memory.grow` until disarm |
 | Timing | Live: the deadline, the stop and the trap rule of section 11.6. Keep valid late output for an open destination. Offline uses §11.7. `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
 | Sample streams | Under `streaming@1` the instance holds an onset table and a staging area; the sample frames come from a host pool outside it (section 6.6) |
@@ -915,6 +917,27 @@ There is no `describe` phase. A host learns what a module holds from `plugin.jso
 of section 7.1 is not a phase and is never reached through `craft_call`. A Processor's `plan` and `prepare` run in
 the compute context. Its `run` uses a kit-owned worker (section 5.4). Session kinds define their
 own phases in [kinds.md](kinds.md).
+
+#### Pure migration
+
+For each declared Wasm converter generate a kind phase `migrate_state` or `migrate_data`
+with host calls disabled. The host dispatches it only from the [reviewed upgrade](persistence.md#one-upgrade-plan).
+It is unavailable to ordinary invocations, replay requests from guests and the open path.
+Use fresh pinned wasmi per channel, `COMPUTE` alone, the trapping host import and no capture,
+session, clock, random source, native fallback or previous instance. A helper entry without a
+declared compatible Wasm converter can use only host rules. Never infer a Wasm implementation
+of the ordinary kind from a conversion phase.
+
+Bind the target entry, row index and channel versions in the generated request. Use format
+64 (raw bytes) spans for a copied input and disjoint output capacity. Write the
+entire output span, zeroing unused capacity. Return the used length in the reply. Bound each control frame by `wire.frame` (256 KiB). Verify the length, declared
+schema, zero tail and complete decoding of the used prefix before staging. Reject a log tail. No placement
+frame, blob pages or handle enters the instance. Apply `migration.memory` (64 MiB including
+both capacities, heap and scratch), `migration.fuel` (10 million units) and
+`migration.elapsed` (1 s) for each conversion, including allocation and cleanup. Meter the
+entire instance lifetime without resetting fuel. Charge host validation, copies, retained
+results and simultaneous stages separately. Retire cancelled calls and reject late replies.
+Replay capture rules do not authorize migration inputs.
 
 ### 7.4 Host calls
 
@@ -1915,10 +1938,10 @@ See the [desktop checks](research/platform-review.md#desktop-execution).
 | Used for | Desktop Wasm execution outside the pinned replay profile | Native variants | Bounded pure migration under `migration.fuel` and `migration.elapsed` ([persistence](persistence.md)), `craft-ext run --capture`, benchmark 16 and the developer tools' “verify this capture”. This independent engine checks determinism outside the user's render and session paths (P§2.5 measured 9 to 30 times native cost) |
 | `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` prepares only verified immutable image metadata and leases. `instantiate` requires an admitted `Execution` for an exclusive process generation. Follow the [supervisor](native.md#supervisor) before any guest code | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | Return slices only over private staging. Charge transfers. Use [region ownership](native.md#region-ownership) for transport behind this boundary | Reservations in linear memory |
-| `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
-| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Answered from the capture. A different host request at any `sequence` is a divergence |
+| `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Migration follows [§7.3](#pure-migration). Replay runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
+| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Migration traps. Replay answers from the capture. A different host request at any `sequence` is a divergence |
 | Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Require confirmed exit and disposal before slot reuse. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
-| Result check | Section 8.6 | Section 8.6 | Outputs and reply are compared byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
+| Result check | Section 8.6 | Section 8.6 | Migration validates against the target schema. Replay compares outputs and reply byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
 | Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | The version changes only by a deliberate kit commit that re-blesses the determinism corpus |
 
 ### 12.3 Browser

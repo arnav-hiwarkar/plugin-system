@@ -417,7 +417,7 @@ struct serves effect parameters, command arguments, tool options, job arguments 
 
 ```rust
 #[derive(Params)]
-#[params(version = 2, migrate)]
+#[params(version = 2)]
 struct GlowParams {
     #[param(range = 0.0..=500.0, soft = 0.0..=100.0, default = 24.0, unit = Unit::Px, step = 0.5)]
     radius: f32,
@@ -573,29 +573,47 @@ Session code that reads or edits the keys themselves uses the `motion` family (s
 
 ### 4.5 State versions and migration
 
-Add a parameter, remove one, widen a range or change a default without a version bump: the host fills a new
-parameter with its default, keeps an unknown one, clamps and reports. Renaming a field keeps the saved id through
-`id = "…"`. A change of type or meaning needs a version and a migration.
+Use `#[params(version = 2)]` to set the entry's saved schema version. The default
+is 1. Preserve a field's ID when renaming Rust fields. Bump the version for authored
+schema changes under [D170](persistence.md#one-upgrade-plan). Use
+`#[data(id = "track", version = 2)]` on the `Data` type registered by `.data::<T>()`
+for independently versioned placement data. A first version defaults to 1 with the
+entry-local ID `data`. The kind major and package version have separate jobs.
+
+Declare each accepted source in [the build inputs](tooling.md#saved-schema-inputs).
+For the Glow example declare a host mapping from `size` to `radius` with scale 0.5
+and offset 0. The host converts the complete authored lane and validates links.
+A parameter-only change needs no guest call. An omitted Merge lane stays absent.
+A new default applies on creation, addition or explicit reset. Never clamp on open.
+
+For private conversions add `migrate` to the target's `params` or `data` attribute
+and implement `Migrate` on that type. The first converts only opaque entry state,
+the second only the registered typed value. The derive generates separate dispatch
+for the two. For example, rename a private stored field on the sole accepted v1 route.
 
 ```rust
-impl Migrate for GlowParams {
-    fn migrate(old: SavedState, from: u32) -> Result<SavedState> {
-        let mut state = old;
-        if from < 2 {
-            let size: f64 = state.take("size")?.unwrap_or(48.0);
-            state.set("radius", size / 2.0)?;
+impl Migrate for BrushParams {
+    fn migrate(mut old: SavedState, from: u32) -> Result<SavedState> {
+        if from == 1 {
+            old.rename("tip", "tip_id")?;
         }
-        Ok(state)
+        Ok(old)
     }
 }
 ```
 
-`#[params(version = 2, migrate)]` records the version and tells the derive to call `Migrate::migrate`. The host
-runs it in a fresh instance with no host calls, under `migration.memory` (64 MiB) and
-`migration.elapsed` (1 s). `SavedState` is a typed map: `get`, `take`, `set`, `remove`, `rename`. A migration that
-fails leaves the saved state untouched and the placement shows its fallback ([persistence.md](persistence.md)). Old
-versions stay migratable for as long as the package declares them; `craft-ext check` runs every migration against
-saved fixtures in `tests/states/`.
+`SavedState` is a checked map for that one channel. `get` and `take` return optional typed
+values. `set`, `remove` and `rename` are checked writes. Renaming a missing field or
+overwriting an existing target fails. The generated codec validates the source and
+target schemas and passes the source channel version as `from`. It must reject an
+undeclared route before dispatch. For a given target and channel, one source version
+must have one meaning across all accepted digests. Otherwise decline the ambiguous
+source. A host-only header such as compound lane allocation stays outside the map.
+
+The host runs each [pure conversion](engine.md#pure-migration) on a fresh instance after
+review. It stages the results and mappings together. A failure leaves the original
+binding and bytes intact. Undo, redo, restore and open never invoke `Migrate`.
+Provide positive and refusal fixtures under `tests/states/`.
 
 ### 4.6 Presets
 
@@ -606,7 +624,7 @@ the same form. A preset is one payload with three parts (D99, X-074):
 | Part | Holds | Required |
 |---|---|---|
 | `values` | Parameter values by id | yes |
-| `state` | The whole opaque value or, when declared, typed placement data such as a compound effect | no |
+| `state` | The selected portable channel tagged `opaque` or `data`, replaced whole (§4.5 and [preset rules](persistence.md#9-presets)) | no |
 | `stages` | An ordered list of further entries with their own values, for a stack of effects or develop stages | no |
 
 ```toml
@@ -618,6 +636,7 @@ mode = "screen"
 threshold = 0.6
 
 [[stages]]
+id = "finish"
 entry = "com.example.glow/grain"
 values = { amount = 0.2 }
 ```
@@ -631,11 +650,15 @@ impl<E: Entry> Tx<'_, E> {
 }
 ```
 
+Stage `id` identifies an occurrence within the stack. Two uses of the same entry need
+different IDs. Resolve each stage against its verified schema at pack time.
+
 `PresetMode::Merge` sets the named values and merges supplied stages by stable stage id, leaving state alone.
-`PresetMode::Replace` resets every other parameter to its default and replaces state and stages. Either is one undo
+`PresetMode::Replace` resets every other parameter to its default and replaces the selected state and stages.
+Convert a different digest separately in trusted UI before application. Either mode is one undo
 step. The user applies presets through the host with no plugin call; `tx.apply_preset` is for session entries, on
 placements of their own package under `common::OwnData`. Errors: `WrongType` for a preset of another entry,
-`TooLarge` for state over `placement.value` (16 MiB).
+`TooLarge` for exceeding `placement.state` (1 MiB) or `placement.value` (16 MiB) respectively.
 
 ### 4.7 Plain data: `#[derive(Data)]`
 
@@ -1929,7 +1952,9 @@ placement runs in. A host that splits a block at a loop point does not shorten i
 | An offline render | [Engine §11.7](engine.md#117-offline-audio-and-cancellation) applies the offline Processor row of §5.0. Fail on missing output or cancellation |
 
 A live instance's memory and its preload pages are touched before arm and kept resident (`audio.resident`). An
-audio instance is never checkpointed: what must survive a save is `State` or placement data. Engines agree within
+audio instance is never checkpointed. The host stores `Audio::State` as one `opaque_state` value
+under `placement.state` (1 MiB), independent of typed placement data. Prepare and restate consume
+validated host snapshots. Live voices and delay lines are transient. Engines agree within
 −120 dBFS on content that includes a decaying feedback tail, and only the same engine is bit-identical
 (`audio.agreement`). `craft-ext test` runs every audio entry under an allocator that fails the test on any
 allocation inside `process`.
@@ -2808,8 +2833,8 @@ source stamp the host writes: the rendition fingerprint, the source range and th
 | Relink, or a change upstream of the placement | `Stale(Relinked)` or `Stale(UpstreamChanged)` |
 
 `plan` reads the state and decides: use the data, pass the input through, or draw a notice. The host badges a
-stale placement. A Job's result commits when the stamp at commit equals the stamp at start, whatever else was
-edited; otherwise the commit returns `Conflict` and the run keeps its last checkpoint.
+stale placement. A changed source stamp gives `Conflict` and leaves the last checkpoint intact.
+An unchanged stamp still requires a current target, authority and admitted resources.
 
 **Own data and own frames** (D60). Two operations cover what an entry does to the placement the user put it on.
 Neither is a consent family: an entry that declares only these shows one plain line at install ("Analyses the
@@ -2817,8 +2842,8 @@ layers you apply it to") and needs neither `document.edit` nor `media.read`.
 
 | Operation in `type Access` | Allows | The gate checks |
 |---|---|---|
-| `common::OwnData` | Writing placement data, blobs, published parameters and parameter values on placements of this package | The placement belongs to the same package and installation |
-| `common::OwnFrames` | Reading the frames of the inputs bound to its own placement, in order: picture frames with `cx.media().frames(&input, range)`, audio sample frames with `cx.media().samples(&input, range)` | The input is bound to a placement of this package. A page is at most `span.bytes` (64 MiB) |
+| `common::OwnData` | Writing placement data, blobs, published parameters and parameter values on placements of this package | The target generation, package digest and installation still match the binding |
+| `common::OwnFrames` | Reading the frames of the inputs bound to its own placement, in order: picture frames with `cx.media().frames(&input, range)`, audio sample frames with `cx.media().samples(&input, range)` | The same checks as `OwnData` plus the input binding at delivery. A page is at most `span.bytes` (64 MiB) |
 
 A `Placement` also gives `node()`, `span()`, `frame_count()`, `frame_duration()`, `params::<P>()` and `input()`,
 the media the placement processes. Anything else in the document needs the operations of section 7.6. The
@@ -4138,8 +4163,8 @@ The receiving command declares `transfer::Receive` and the vector path creation 
 `IncomingPaths` for this invocation. In `doc.edit` call `tx.vector()?.insert_transfer(incoming)?`.
 This consumes the staged reference at the reviewed place and returns ordered draft path handles.
 No raw bytes, caller-chosen replacement destination or persistent channel. A receipt reports
-release separately from destination adoption. On `OutcomeUnknown` consult host activity before
-offering again.
+release separately from destination adoption. On `OutcomeUnknown` consult host activity for that
+offer ID. Repeating a receipt lookup never returns paths. Undo cannot reset consumption.
 
 ### 7.9 Pixels in session code
 

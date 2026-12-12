@@ -311,6 +311,40 @@ with the builder call's file and line. The same checks run during `build`, befor
 names (C4031) against the descriptor at build. The same checks apply to each graph a plan produces at run time.
 `test` and `validate` level 3 exercise those paths and report the plan's file and line.
 
+### Saved schema inputs
+
+For each accepted prior digest declare one `[[migration]]` per source profile in `Craft.toml`.
+Here is the host-only mapping in [the upgrade example](persistence.md#one-upgrade-plan).
+The local fixture path is a build input. Do not package the path or the old module.
+
+```toml
+[[migration]]
+entry = "glow"
+source = "tests/states/glow-v1.craftplugin"
+profile = "default@1"
+state = "keep"
+data = "keep"
+lanes = [{ from = "size", to = "radius", scale = 0.5, offset = 0.0 }]
+```
+
+Read the verified earlier manifest without executing it. Resolve the source entry,
+require matching IDs and a declared profile, and emit its exact digest, package version,
+kind major, profile, entry version, relevant source schemas and defaults in the target
+entry's `migrations[]`. Check against the generated target descriptor. Each channel rule
+is `keep` for identical schemas (including two absent channels) or `convert` for a
+declared [Wasm phase](engine.md#pure-migration). With absent optional data keep absence.
+For changed types require a declared conversion. A `convert` row requires a verified
+package Wasm member, its revision and the target phase, even with native-only processing.
+Reject ambiguous source versions for that phase. A converter never adds a processing variant.
+
+Infer unchanged lanes by stable ID, new defaults and retired IDs from both schemas.
+A mapped source is consumed once. Check one-to-one targets, domains, units, clock and
+linear scale plus offset on base and keys. Apply only scale to speeds and tangent
+offsets. Accept only transformations whose effects on the curve and links the host can
+prove. Reject an unknown rule, duplicate match or incompatible `keep`. The editor
+may refuse a particular project even when the rule is valid. Missing source rows
+mean no upgrade from that digest. Test that refusal explicitly.
+
 ### The manifest, `plugin.json`
 
 `craft-ext pack` writes it; nobody edits it. Its JSON Schema comes from `craft-plugin-wire`
@@ -391,7 +425,8 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].starts_jobs`, `entries[].render_sources` | descriptor | From the [SDK modifiers](sdk.md#31-the-plugin-builder), or equivalent static entry rows for descriptor-free modules. Validate local endpoints and kinds. Require a Job for each start and an enqueue declaration on every named submitter. Inspect each route and include changes in consent comparison. |
 | `entries[].children`, `entries[].feedback` | raster descriptor | Check declared child ids, exact built-in revisions and typed recipe field roles. Reject missing package children, recursive expansion, ambiguous remap fields, unsupported stream clocks, zero intervals and invalid lag depth. Recheck each placement against the effective offer. |
 | `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
-| `entries[].state`, `operations`, `fallback` | descriptor | State version and `max_bytes` for a stateful entry, required and optional operations, `name@major`; the kind's fallback (spine section 9). |
+| `entries[].state`, `placement_data`, `preset_state`, `migrations[]` | descriptor and [saved schema inputs](#saved-schema-inputs) | Opaque schema and `max_bytes` use the entry version. Typed value ID, version and schema are independent. Check the selected portable channel and direct conversion rows. |
+| `entries[].operations`, `fallback` | descriptor | Required and optional operations, `name@major`, and the kind's fallback (spine section 9). |
 | `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from `Access` and `Ext`; reasons and narrower scopes from `Craft.toml`. `common::OwnData` and `common::OwnFrames` add no permission row; they add the plain consent line of D60. |
 | `records[]` | descriptor | Each session record has a stable ID, schema version, typed schema, binding class, lifetime, writers and readers. Validate entry references, roles, writer membership in the reader set and size bounds. Show the routes in `inspect`. Records carry no grants (D117). |
 | `entries[].models[]` | entry configuration checked against descriptor | Require `inference@1` on a supported kind. Each `edges` row names this asset's `output`, target `asset` and `input`. Validate types, axes, bounds and both identities. Check each `helpers` row by local id, operation, version, port schemas and parameters. Treat helper IDs as edge endpoints in the same consumer namespace. |
@@ -533,7 +568,8 @@ label identifies the declared terms and cannot authorize an operation or unlock 
    source node, port and limit. Exclude input values, prompts, tensors and local paths from receipts.
 
 `--previous` compares permissions, scopes, derived data declarations, removed entries, parameter types,
-state changes without a migration (C3201) and raised needs. `--fix` applies machine fixes only (locale keys,
+state changes without a migration (C3201) and raised needs. Report withdrawn support explicitly.
+Reject a changed authored schema at an unchanged version or a missing promised conversion. `--fix` applies machine fixes only (locale keys,
 migration stub, reason placeholder). It never widens a permission or raises a need. Exits 0, 1, 3.
 
 ```text
@@ -1201,7 +1237,7 @@ capture for `run --capture`.
 | 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
 | 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation or host call in `process`, `reset` matches a fresh instance. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
 | 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
-| 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
+| 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 classify every `tests/states/` fixture and `--previous` source against the declared rows. Accepted conversions must restore and work in the consumer. Require exact unchanged bytes for declared negative fixtures. A refused positive case fails. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
 | 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 visits), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); compare the first and last equal post-warmup windows. Require p99 time and peak memory drift below 10% and no leaked reservations after drain. Use §3 sample minima and report insufficient data. | 10+ min |
@@ -1502,7 +1538,7 @@ Eight numbers move independently, as prior-art C6 recommends:
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
 | Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A released kind grows only by extensions, which raise its minor; a change every entry must follow is a new major (D4, D31). Manifests and offers write `@major.minor`. |
 | Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. An entry that uses none runs on every host of its kind. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
-| Entry state | integer per entry | Bumped by the author; `migrate` accepts every older version in `tests/states/`. |
+| Entry state | integer per entry | `entries[].version` changes with the saved schema. Only explicit [source rows](#saved-schema-inputs) are accepted. Check the independent typed data version too. |
 
 **Proposed APIs.** New extensions, operations and kinds ship first as proposed: SDK feature `proposed` plus one per
 proposal (`proposed-ui-lane-drag`), versioned `@0`, listed in the descriptor. An app binds such an entry only in
