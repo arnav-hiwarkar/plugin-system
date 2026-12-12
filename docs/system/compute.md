@@ -18,10 +18,11 @@ Choose a path **per pass**. First ask where the input already lives and who need
 | Native | A required library cannot target Wasm or a measured kernel misses its budget. | The same kernel contract in a qualified desktop helper with shared memory and a separate grant. |
 
 For a lens repair effect, run a graph reduction over a small tracking mask. Fit the centres in a Wasm kernel.
-A licensed calibration library in a native pass turns those centres into a table of lens coefficients.
-A shader reads the table and warps the original texture. A graph composite restores the untouched area.
-Only the reduction and coefficients need cross the device boundary. The native node declares its fallback with
-`g.native(name).input(image, reach).run_or(fallback)`. A render profile pins the path under §12.
+A licensed calibration library in a native image pass uses the fit to correct the original
+texture on CPU. Budget readback and upload around that pass. A graph composite restores the
+untouched area. The image node declares a marked preview substitute with
+`g.native(name).input(image, reach).run_or(fallback)`. Follow [native selection](native.md#selection-and-saved-work)
+and the profile in §12. A failed calibration cannot populate a successful output cache.
 
 Measure the complete path, including staging, cold starts and interruption (§14). Use the
 [engine study](research/engine-perf.md) to choose comparison cases. It supplies no qualification for this design.

@@ -165,7 +165,7 @@ the app, in this order:
 | 2 | Every `requires` extension offered at the same major with minor ≥, and not reserved | `ExtensionMissing(name)` |
 | 3 | Every required operation in the slot offer, including document, command and declared service calls | `OperationMissing(op)` |
 | 4 | Every required permission family available in this app and build. `network`, `local-service` and `devices` are refused in the core (D67, D69) | `PermissionUnavailable(family)` |
-| 5 | Every compute path the entry needs is available: shader needs a wgpu device or the software device; native needs a qualified helper and the `native` grant | `ComputePath(path)` |
+| 5 | Check required paths per candidate. A shader needs a qualified device. Native needs a qualified helper. Check the actual `native` grant separately before use | `ComputePath(path)` |
 | 6 | Declared needs (`memory_max`, `span.bytes`, device memory, `vector.segments`) fit the slot's limits and the ceilings of [limits.md](limits.md) | `Limit(name)` |
 
 The result for the app is a list: `Bound { slot, unavailable_optional: Vec<ExtId> }` for each matching slot, or

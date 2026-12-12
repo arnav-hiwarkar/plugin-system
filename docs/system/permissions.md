@@ -409,8 +409,8 @@ if its isolation fails. Enable native code only if you trust this author.”
 The host uses the shipped helper, applies mandatory platform confinement before loading
 any package code and separately verifies the scoped channel. The helper has no ambient
 file, network, device, credential or sibling entry access. It uses the same operation
-registry, gate and private output staging as Wasm. A helper serves one authority context at a time. The host retires
-and reaps it before moving its work to another authority context. Every call still uses its originating entry's
+registry, gate and private output staging as Wasm. A helper process has one authority context for life.
+Reap it before reusing the capacity for a new process. Every call still uses its originating entry's
 declaration and grants. Other entries can run as Wasm if the user selected it. An unqualified platform shows
 “Native unavailable on this system.” A qualified Wasm variant is a separate UI choice.
 See [native execution](native.md).

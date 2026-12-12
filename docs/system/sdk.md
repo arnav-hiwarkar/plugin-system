@@ -3260,21 +3260,23 @@ audio), and the host admits it against `memory.pool` or refuses the placement wi
 
 ### 6.5 Native variants
 
-A native variant is the same kernel compiled for a real target, for a library that cannot be built to Wasm. It is
-declared in `Craft.toml` (`[build] native = ["x86_64-linux", "aarch64-macos"]`) and registered beside the Wasm
-one: `k.native_tile("denoise", denoise_tile, Agreement::Tolerance)`. In the plan,
-`g.native("denoise").input(src, reach).run_or(fallback)` names the image to use where the variant is missing,
-refused or failed. The fallback is required, so a document always renders.
+Declare exact target triples in `Craft.toml` under `build.native`, for example
+`["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]`. A [native variant](native.md#one-package)
+uses the same entry contract and runs only in a qualified desktop helper after separate
+`native` approval. A native-only entry stays visible but unavailable elsewhere.
 
-A native variant runs in the helper process and needs the `native` permission, which the user grants with a
-warning. `craft-ext check` refuses a native variant without a fallback.
+For an image accelerator register `k.native_tile("denoise", denoise_tile, Agreement::Tolerance)`.
+Declare `g.native("denoise").input(src, reach).run_or(fallback)`. Require the independent
+preview image for that node. The checked plan rejects an absent or incompatible fallback.
+Mark the substitution. It cannot turn a failed render into successful delivery or authorize
+a runtime switch. See [failure rules](compute.md#13-failure).
 
 | Limit | Value | Raised by |
 |---|---|---|
 | `helper.memory` | 512 MiB per helper, a 64-bit process | `native.helper_memory` in `Craft.toml`, admitted against `memory.pool` |
 | `helper.threads` | 1 worker | `native.helper_threads`, up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) |
 | `helper.count` | One helper per package per document | Fixed |
-| `helper.failures` | 2 failed helper processes per variant per app session turn the variant off | Fixed |
+| `helper.failures` | 2 failed helper processes per variant per app session outside live audio quarantine that variant | Fixed |
 
 A plugin gets no network, local service or device through a helper: those brokers are specified and refused
 (D67). Foreign plugin formats do not load in process (D86).

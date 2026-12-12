@@ -168,9 +168,13 @@ Rules:
    missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
    `unavailable_optional`.
 3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
-4. For an Asset, bind data only with no executable variant. For code, at least one variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `needs.memory_max` is
-   within the `memory.declared` ceiling of its shape, or a native triple matches and is qualified
-   ([native.md](native.md) section 2). Wasm wins when both are. Else `NoVariant`. Reject a requirement beyond the target ceiling. A temporary
+4. For an Asset, bind data only with no executable variant. For code, check paths and
+   variant-specific permission availability independently per candidate.
+   A native member alone adds no requirement to a portable binding.
+   For Wasm the profile is `craft-wasm-1` and the entry's `needs.memory_max` is
+   within the `memory.declared` ceiling of its shape. For native require a matching qualified triple
+   ([native.md](native.md) section 2). For new uses prefer eligible Wasm. Respect saved semantic pins.
+   If neither variant qualifies return `NoVariant`. Reject a requirement beyond the target ceiling. A temporary
    shortage instead fails admission (§11.4).
 5. On the web, an entry whose phases make host calls needs a tested wait or suspension route (section 12.3). Where the page
    has none, the web runtime's offer says so and the entry binds as `HostCallsUnavailable`, with the reason shown.
@@ -417,10 +421,10 @@ lease is live.
 |---|---|---|---|
 | Installed → Not hosted | `bind` returns `NotHosted` at install, app start or offer change | Host lifecycle | Nothing. The reason is stored for the Plugins window |
 | Installed → Eligible | `bind` returns a `Binding` | Host lifecycle | Nothing. No code is read |
-| Eligible or Off → Active | Dependencies ready. User turns the entry on and approves what it requires. An entry with no permissions needs no sheet | Host lifecycle | Assets become available as verified data only. For code, `prepare`: compile the entry's variant for the configurations its phases use, in the background, or load them from the cache. No instance is created |
+| Eligible or Off → Active | Dependencies ready. User turns the entry on and approves what it requires. An entry with no permissions needs no sheet | Host lifecycle | Assets become available as verified data only. Prepare Wasm by background compilation or authenticated cache. Native preparation here holds metadata and leases only. No instance or process is created |
 | Active, first call | A kind driver sends a call | Kind driver | Wait for the module if it is still compiling. Create the instance. Run the call |
 | Active → Suspended | A required model dependency is withdrawn or the engine reports a quarantine (section 10.6), a required module that cannot load, or loss of the last eligible variant under section 10.6. The host may also withdraw a required grant | Engine reports, host records | `retire` the entry's authority context: close admission, cancel queued calls, stop running calls, drop instances |
-| Active → Active, native process lost outside audio | First failed helper generation | Supervisor | Invalidate all leases on that process. Count it once, wait for reaping and apply the preview-only retry rule of section 10.6. Never switch variants implicitly. |
+| Active → Active, native process lost outside live audio | First failed helper generation | Supervisor | Invalidate all leases on that process. Count it once, wait for reaping and apply the preview-only retry rule of section 10.6. Never switch variants implicitly. |
 | Suspended → Eligible → Active | Retry clears the applicable failure only. Rebind and verify current enablement and all required decisions. Stay inactive on refusal | Host lifecycle | A new generation. Fresh instances |
 | Active → Off | User turns the entry off | Host lifecycle | `retire`. The module is dropped when no other entry uses it. The cache entry stays |
 | Active → Off, every entry of this installation in the current app profile | The engine reports the package's third live-audio trap in one app session (section 11.6) | Engine reports, host records | `retire` the package's authority contexts. The user may turn the entries on again |
@@ -756,7 +760,7 @@ reached EOF or completed its fade in this call succeeds locally without spending
 | Random access | Validate the page number against real length. Reserve its entire payload and a command before accepting. First request returns `Pending` through this graph block even if cached. Stage for the next block, or keep pending live until ready. Repeated requests for an outstanding page share the reservation. A `Ready` borrow ends at the next mutable block operation. Release staged page credits after the delivery block. Cancel outstanding pages on reset or retirement. |
 | Offline | Under [§11.7](#117-offline-audio-and-cancellation) wait between blocks for every due interval and page. The first random request still returns `Pending`, with delivery due next block. A start outside onset may be scheduled for that next block. An early read, refused command or stale cursor fails the render even if guest code ignores the error. No silent shift, retry of advanced DSP, capacity loss, pending sequential read or disk fade. Choose a smaller graph block **before** preparing if necessary and record its control schedule. Splitting an admitted block cannot refill credits |
 | Changed | On a changed file close new starts and reads from that source. Retire outstanding fills. Live voices may only drain already protected verified samples into a fade. Notify the session with `FileError::Changed` and require rebind. Abort offline. Revocation instead closes all delivery immediately, including onset copies, queued output and fades. Retire every dependent instance |
-| Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. A region in another format plays only through an entry's native variant, whose helper decodes it ([native.md](native.md) section 8) |
+| Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. Other direct decoders require [separate qualification](native.md#sample-pages) within the native placement. Otherwise refuse or explicitly rebind a preconverted source |
 | Native helper | Copy the same scheduled intervals and admitted random pages into the exclusive helper's prepared region. Apply [native §8](native.md#8-real-time-audio) for transport, scheduling and admission |
 | Web | The pool and the loader live on the app side. The frames of step 1 reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta, and are copied into the instance in the worklet |
 
@@ -1553,7 +1557,7 @@ entry to Suspended. A success resets a run of consecutive failures, not the sess
 | Budget overrun (`Timeout` from a limit, `OverBudget`, instance-cap `OutOfMemory`) | `call.overruns`: 3 in a row in one session |
 | Trap, panic, bad output, protocol fault | `call.traps`: 3 within 60 s, or 8 in one session |
 | Live audio | Apply `audio.traps` separately under section 11.6. Neither overloads nor missed helper slots nor disk misses count toward quarantine |
-| Non-audio helper failure | Under `helper.failures`, 2 failed processes for one variant in the app session disable that variant. Count once per process across documents by installation, digest and target. Success never clears the count. Retry requires fresh eligibility ([native.md](native.md) section 4) |
+| Helper failure outside live audio | Under `helper.failures`, 2 failed processes for one variant in the app session disable that variant. Count once per process across documents by installation, digest and target. Success never clears the count. Retry requires fresh eligibility ([native.md](native.md) section 4) |
 
 ## 11. Scheduling
 
@@ -2128,7 +2132,7 @@ Each failure discards open work and yields a receipt and a redacted journal line
 | Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory` with the bytes asked, the bytes free and the pool size. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
 | Late live call | Elapsed time beyond the device period | Keep valid output and count overload | Kept | Meter shows peak, p99 and overload | Continue |
 | Missed helper slot | No valid output at presentation | Substitute for this slot and reject stale delivery | Kept unless trapped | Miss counter | Continue |
-| Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Write the dry signal, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |
+| Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Use the aligned §11.6 substitute for this kind, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |
 | Stream miss | Supply reaches the fade reserve | `pending` while the voice can still fade. A new random request returns `PageState::Pending` independently | Kept | Disk meter | Loader continues |
 | Job unit over budget or trapped | As for any guarded call | Stop; drop the open unit's transaction; keep committed units and the last cursor | Dropped | The run listed as interrupted, with Resume | The user resumes from the last checkpoint |
 | Bad output | Validation (section 8.6): size, structure, canary, non-finite value | `BadOutput` naming span and offset; memo | Dropped | Failure badge; the kind's fallback is drawn | Same inputs: no |
@@ -2136,7 +2140,7 @@ Each failure discards open work and yields a receipt and a redacted journal line
 | Missing module | `open` or `prepare`: member absent or digest mismatch | `Unavailable`; the entry binds as Not hosted; the package is marked damaged | None | "Plugin files are damaged. Reinstall" | After reinstall |
 | Cache corruption | MAC mismatch, compatibility hash mismatch, `deserialize` error | Delete the artifact, recompile from the verified module, count `cache_rebuilt` | None affected | Nothing; a short `NotReady` | Automatic |
 | Worker loss | A compute worker thread ends | Replace the worker; fail its task with `Internal`; re-queue the scope's untouched tasks | That worker's instance dropped | Nothing | Automatic |
-| Non-audio helper crash | Process exit or broken channel | Invalidate outstanding work and reap. Apply `helper.failures` as in section 10.6 | Drop all instances in that generation | Show affected placements and last failure | `helper.retry` permits one automatic retry only of an idempotent preview after confirmed reaping, within budget and while eligible. Never repeat a Job or side effect |
+| Helper crash outside live audio | Process exit or broken channel | Invalidate outstanding work and reap. Apply `helper.failures` as in section 10.6 | Drop all instances in that generation | Show affected placements and last failure | `helper.retry` permits one automatic retry only of an idempotent preview after confirmed reaping, within budget and while eligible. Never repeat a Job or side effect |
 
 ## 17. Test plan
 

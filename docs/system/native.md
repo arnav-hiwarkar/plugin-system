@@ -3,7 +3,8 @@
 12 December 2026 · API 4 · [System spine](00-spine.md)
 
 **Revision 2 · 12 December 2026.** Applies D1, D7, D9, D39, D40, D47, D49, D51, D56, D58, D62, D66–D69,
-D85–D86, D99, D106 and D108–D110 from [decisions](decisions.md). Platform proofs and measurements are outstanding.
+D85–D86, D99, D106 and D108–D110 as amended through D162 in [decisions](decisions.md).
+All desktop native offers are withheld. See the [target evidence](research/platform-review.md#native-retirement).
 [Limits](limits.md) owns all budgets.
 
 **Wasm is the default. Native runs only in a contained helper on a qualified desktop system.**
@@ -150,8 +151,13 @@ Keep the chosen runtime, target and helper identity local. Include the variant i
 On another device select among equivalent variants as for new use. Never infer permission from the profile.
 Changing variants invalidates plans, rendered results and stream state. Re-plan preview and export together.
 Do not silently substitute even a numerically close implementation. Conversion may change the artwork.
-In a graph, `g.native("denoise").input(src, reach).run_or(fallback)` supplies the required fallback image for that
-node. The engine selects it if the native node is missing, refused or fails. The failed invocation ends once.
+In a graph, `g.native("denoise").input(src, reach).run_or(fallback)` requires a fallback image.
+Validate its layout, grid, dependencies and authority independently. It must be
+available without the helper. On absence, refusal or failure it may supply a **marked preview**
+under a still-valid binding. Cancellation or revocation discards dependent work. Keep substitutions
+out of exact caches, feedback, checkpoints, derived media and final delivery. Only the slot's
+[output policy](compute.md#13-failure) can allow a warned final substitution. An entirely native
+entry may have no portable variant. Its missing-placement display is host-owned.
 Opening a document shows saved or cached results and runs nothing. Only entries already on can run at the next
 evaluation. A document cannot enable them. Headless export cannot answer a consent sheet.
 Follow [permissions](permissions.md) for continuity across updates. Compare the scope of `native`, including
@@ -341,11 +347,15 @@ Advance the generation and invalidate all pending work, handles, drafts, stream 
 Order invalidation with the last publication check. Already committed edits remain undoable.
 Send no shutdown callback on abort. Stop through the owned OS process reference and drain the reaper.
 Never wait for destruction on the UI, render or device callback. A normal close can use bounded clean shutdown.
-Keep the reservation, mappings and lease until exit and all outstanding OS work are accounted for.
+Enter Reaped only after an external witness observes the exact process exit, no remaining
+members of the containment group, drained I/O and bridge readers, and disposal of generation-local
+resources. Keep reservations and leases through that fence. Transfer retained backing to the
+consumer's charge before release. Neither an empty channel nor a timeout proves disposal.
+Test supervisor loss with a pending launch. Require the same fence before reusing affected slots.
 If a child cannot be reaped, show “Access stopped · closing worker”. Block new native starts on that system.
 An uncertain external action gets an unknown receipt. Never replay an edit, file write or other side effect.
 
-Restore placements from validated host state with fresh handles. Count a non-audio process failure once
+Restore placements from validated host state with fresh handles. Count a process failure outside live audio once
 regardless of its worker count. At `helper.failures` (2 failed processes per variant per app session),
 [quarantine the variant](engine.md#106-failure-memo-and-quarantine). Key the count by installation,
 digest and target across documents. A successful tile does not clear it. A user retry clears it after
@@ -581,7 +591,9 @@ Prevent premature reaping while acquiring it. Never signal an unchecked numeric 
    Set and read back `memory.max`, `memory.swap.max`, `pids.max` and `cpu.max` before releasing the barrier.
    Live DSP workers also need the separate kernel runtime reservation in section 8.
    Derive the memory ceiling from the admitted charge, including any backing charged to this group.
-   Bound CPU bandwidth by the total admitted share. Set the task count to the dispatcher, admitted workers
+   Reserve a proven bound for transient memory overshoot within the admitted total or refuse.
+   Bound ordinary CPU bandwidth by the share remaining after deadline reservations.
+   Set the task count to the dispatcher, admitted workers
    and any required bootstrap threads. Verify membership and controllers. Give the child no delegation handle.
    Set hard [rlimits](https://man7.org/linux/man-pages/man2/getrlimit.2.html) for address space, open fds,
    file size and core size. Size the virtual address range for the admitted heap, stacks, loader and shared
@@ -599,8 +611,9 @@ Prevent premature reaping while acquiring it. Never signal an unchecked numeric 
 4. Drop effective, permitted, inheritable, ambient and bounding capabilities in an order that retains
    permission to finish the drop. Check final sets. Set [no_new_privs][privs].
    Arm [PR_SET_PDEATHSIG](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html) with SIGKILL
-   after credential changes. Recheck the original parent and channel immediately. A prior death aborts load.
-   The creating thread matters. Do not allow guest changes to the signal or credentials.
+   after credential changes. Require a fresh generation-bound round trip from the original creating
+   thread after arming. Abort if that thread is gone even if another thread still owns the channel.
+   Do not allow guest changes to the signal or credentials.
 5. Require [Landlock](https://docs.kernel.org/userspace-api/landlock.html) ABI 6 or a reviewed newer ABI.
    Handle the profile's full filesystem rights, allow only required reads in the private tree, and deny TCP
    bind and connect. Scope abstract Unix sockets and signals. Require full enforcement.
@@ -656,7 +669,8 @@ Check compatibility with LPAC creation. A restricted desktop token alone fails t
    path with `LOAD_LIBRARY_SEARCH_SYSTEM32` for dependencies. Check eager and delay-load resolution.
    Prepare workers under the same token, job and mitigations. Verify containment before TLS callbacks
    and `DllMain`. Never give a worker a privileged token or a supervisor handle.
-7. Terminate the job on revoke. Observe the process handle signalled and the job empty.
+7. Terminate the job on revoke while holding its controlling handle. Observe the process handle
+   signalled and query the empty job. Do not depend on a completion notification.
    Drain I/O, close all section and job handles, remove the profile and verify disposal.
 
 LPAC still has OS-defined access. Test profile files, registry, named objects, credential stores, COM,
@@ -677,8 +691,8 @@ Remove the archived `sandbox-exec` invocation. Do not use private sandbox interf
    server, app groups, user-selected files, device access, automation, keychain sharing and temporary exceptions.
    Pass no bookmark, document URL, sandbox extension or user directory. Verify the effective launch environment.
 2. Give each concurrent process slot a distinct embedded service identity. Reserve it before connecting.
-   XPC normally gives an app one service process per client per service. A second connection to the same
-   service cannot stand for a new document. Limit concurrency to the independently qualified slot count.
+   A second connection proves no process separation. Require a fresh service process per slot.
+   Limit concurrency to the independently qualified slot count.
 3. Enforce [peer code requirements][peer]
    on both ends before accepting traffic. Verify signed identity, fresh process identity and launch generation.
    Bind one private socket pair and the prepared regions to that launch. Reject a second client.
@@ -833,8 +847,13 @@ table into the instance at arm so a start within its prepared frames can sound i
 
 Use [engine §6.6](engine.md#66-stream-pages-streaming1) for stream calls, admission, offset, phase,
 read-ahead, page delivery and cancellation. The bridge revalidates the approved region, cursor and
-generation at each boundary. Decode other formats only on an admitted non-audio worker from brokered
-bytes. The helper receives no source descriptors, paths or pool mappings. Copy scheduled intervals
+generation at each boundary. A decoder for another format would need brokered bytes and an
+additional non-DSP worker under the **same** placement authority. A distinct Job, extra source
+scope or second process cannot share this slot. Require independent bounds for decode work,
+verified sample identity and exclusive DSP time attribution. Without that evidence refuse direct
+streaming. Instead the user may convert locally before arm, validate and bind the new source
+explicitly, then release the conversion process before playback.
+The helper receives no source descriptors, paths or pool mappings. Copy scheduled intervals
 and random pages into prepared transport storage and then private instance memory. Charge both copies
 and enforce `stream.fill` on the payload. Never accept commands for an expired presentation.
 Retire and reap the helper on revocation. A live shortage uses the protected fade. The offline worker
@@ -857,7 +876,9 @@ workers. Validate the effective policy and the CPU bound on the shipped profile 
 - **Linux.** Workers start at `SCHED_OTHER`. With the confined helper held at the barrier, a trusted host-side
   supervisor with OS-granted `CAP_SYS_NICE` sets `SCHED_DEADLINE` with `sched_setattr` on the verified DSP worker
   threads only. Use the admitted runtime and device period. Require kernel admission and throttling for the DSP
-  reservation. `cpu.max` still bounds the ordinary workers. Keep the capability in the supervisor. The helper has
+  reservation. Budget the sum of each runtime divided by its period plus the ordinary
+  `cpu.max` quota divided by its period. Include the host bridge in overall admission.
+  Keep the capability in the supervisor. The helper has
   no scheduler handles and its syscall filter denies scheduling changes. The supervisor accepts no guest scheduling
   requests. Idle wakeup uses a bounded wait on the dedicated shared futex.
   [Linux scheduling privilege][linux-sched] · [Kernel deadline scheduling][linux-deadline]
@@ -911,7 +932,10 @@ for a wall-clock wait. A disk miss remains separate.
 
 Apply `audio.stop` (the longer of 2 device periods and 20 ms of the call's own thread time). Measure worker CPU time
 outside the helper for the active call. Preemption can delay presentation without advancing that clock. Require a
-trusted per-thread measurement and an independent stop before offering live native audio. If a call reaches the
+trusted per-thread measurement and an independent stop before offering live native audio.
+A new Linux deadline period can replenish a reservation. It cannot reset the call's cumulative clock.
+Never reset it on a missed presentation or an untrusted progress frame. Withhold live use
+without independent call attribution and bounded work outside the DSP interval. If a call reaches the
 stop, retire and reap the helper as a trap. `audio.traps` (1 trap bypasses the placement, 3 traps in one session turn
 the plugin off) governs bypass and notification. Both late returns and missed slots alone leave the plugin on.
 
@@ -1029,7 +1053,7 @@ Port the useful implementation pieces. Do not retain an API 3 loader or compatib
 
 | Existing piece | Keep | Change |
 |---|---|---|
-| `plugin-host/src/runtime/helper.rs` · `Helper::new`, `Lease` | Digest lease and checked development snapshot | Move ownership to the engine's process table. Key by plugin and document. |
+| `plugin-host/src/runtime/helper.rs` · `Helper::new`, `Lease` | Digest lease and checked development snapshot | Move ownership to the engine's process table. Key capacity by package and document. Bind the process to one exact authority for life. |
 | `Helper::acquire`, `State::owner` | Single active call per instance | Remove the serial process-wide lease and condition variable. Multiplex prepared compute instances and order the session actor. |
 | `Process::exchange`, `answer_host` | HostCall and HostReply through the gate | Remove the four bulk socket copies. Validate shared references and private output before publication. |
 | `Timed::attempt`, `Process::ready` | One monotonic deadline | Start at admission, replace cancellation polls with notifications and bound every handshake. |
@@ -1065,7 +1089,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Same plugin in two documents → distinct processes, channels, settings leases and staging buffers.
 - A panel attempts to reuse a command lease → refuse the operation and verify separate process generations.
 - Switch authority context → retirement and confirmed reaping before a new generation can use the slot.
-- Solve while a panel receives clicks → independent Job instance, live panel and progress events.
+- Solve while a separately bound Wasm panel receives clicks → independent Job, live panel and authorized progress. Refuse a same-package native panel competing for the pinned document slot.
 - Interrupt on either side of checkpoint commit → cursor and edits advance together or neither advances.
 - Pause at checkpoint → saved unit. Cancel before publication → neither cursor nor edit advances.
   Cancel just after commit → retain the receipt and unit, end the run without Resume. On an uninterrupted run, the next unit uses fresh counters in the same call.
@@ -1117,7 +1141,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Inspect root and descriptor table at first guest instruction → only the approved tree and channel set.
 - Attempt process creation, policy change or unauthorized socket use from each worker → no external effect.
 - Retain a writable memfd mapping or attempt a resize → freeze refused or size preserved without host fault.
-- Exit the spawning thread while DSP loops → pidfd reports death and the cgroup becomes empty.
+- Exit the spawning thread before arming → no load even if its process survives. Exit during DSP → observe exact child exit, reap and verify the empty cgroup.
 - Refuse `SCHED_DEADLINE` admission → offline only. On success only admitted DSP threads get reserved CPU time.
 
 ### Windows
@@ -1126,7 +1150,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Plant an inheritable sentinel handle outside the allowlist → child cannot use it.
 - Try a writable DLL search location, loopback exemption or shared registry write → no unapproved effect.
 - Request write access through the input section or extend a mapping → no change to protected host bytes.
-- Close the last supervisor job handle under load → job empties and the next profile sees no residue.
+- Test explicit termination with a missing notification. Separately lose the last job handle under load → an observer holding no duplicate job handle confirms child exit and clean reuse.
 - Refuse MMCSS registration inside LPAC → offline only. On success the job still bounds CPU use and the token
   stays restricted.
 

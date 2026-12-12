@@ -106,3 +106,41 @@ combination or ordering. These are checks on the proposed rules, with no timing 
 | Web memory | Independently choose module maximum and entry cap from 64, 128, 256, 512 MiB. Retain 0, 256, 512 or 768 MiB. Add 16, 64 or 128 MiB staging per lane for 1–4 lanes. Compare total to lanes fitting by integer division of remaining 1,024 MiB, checking the cap separately. | 768 cases, 299 fit. Ignoring retained charges adds 113 unsafe admits. Ignoring just the entry cap adds 85. |
 | Late reply | Permute first exposure before commit attempt, retirement before slot reuse before an old reply, and an independent deadline. Close at the earlier of retirement and deadline. Compare a closed flag with event positions. | 60 orders. 20 exposed inputs, four commits. The other 16 exposures cannot be retracted. Slot number alone accepts 20 stale replies for exposed calls. |
 | Restore | Vary matching base, owner, complete stage, transaction success, valid new closure, valid previous closure, bucket loss and independent copy. Compare head switching to ordered selection of surviving verified candidates. | 256 cases. Four current, 62 previous, 95 requiring re-import and 95 without a copy. |
+
+## Native retirement
+
+The [native chapter](../native.md#7-containment-and-qualification) describes candidate
+controls. The following evidence narrows what they can prove. All three native routes
+stay off, including offline helpers, until the shipped profile passes independently.
+
+| Platform evidence | Counterexample to test | Required outcome |
+|---|---|---|
+| Linux [parent death](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html) concerns the creating thread. Arming can miss earlier death. | End that thread while the parent process still owns a channel. Repeat before and after arming. | The post-arm exchange fails or the armed signal retires the child. No stale launch registers. Observe exit and reap independently. |
+| Linux [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) permits temporary memory overshoot. Its population flag describes live processes in the subtree. | Set a reservation equal to the configured maximum. Hold a transferred buffer after the last process exits. | Refuse without a bound covering transient use. Transfer the buffer charge to its remaining consumer. Empty membership alone cannot refund it. |
+| The Linux ordinary CPU quota excludes [deadline scheduling](https://docs.kernel.org/scheduler/sched-deadline.html), whose runtime can replenish every period. | Admit 0.6 of a core for ordinary work, 0.4 for deadline work and 0.1 for the bridge against one available core. | Refuse 1.1 before arm. At 128 frames and 48 kHz, consuming 1 ms of thread time each period takes 20 such allocations to reach the 20 ms CPU stop. Presentation expires earlier. |
+| Windows [AppContainer isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation) describes resource grants. [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) distinguishes last-handle closure from ordinary completion messages, which may be lost. | Suppress an ordinary notification during revoke. Separately close the supervisor without leaving the observer a duplicate job handle. | Confirm process exit, empty membership on controlled shutdown and disposal of the private profile. Neither identity nor one-process admission proves bounds on threads, handles and storage. Require these separately. |
+| [Apple Platform Security](https://support.apple.com/en-lamr/guide/security-pdf/sec5599b66df/1/web/1) describes Gatekeeper checks on downloaded plug-ins. | Use a signed inert fixture. Interrupt its connection with a request outstanding. Reconnect to the same service identity. | Require independent exit, fresh process identity and absence of old data or rights. Signature and connection state cannot establish those properties, forced exit or resource limits. |
+
+For each target first run a permitted synthetic input and observe the output externally.
+Repeat with retirement before load release, after load but before handing over a populated
+region, and after mapping an empty ring but before its first input write. In the last case
+inspect the bytes before any ready flag. Require zero new exposure after retirement. If
+delivery won, close future publication and stop the old generation. Test losing the launch
+caller, late registration, occupied slots and a pending consumer. Recheck all three boundary
+identities separately, including a grant change with the same digest.
+
+For a missed presentation keep the aligned substitute for the expired block. Reject the
+late events as well as samples. A valid late call whose slot is open still plays. Keep
+monitoring the original call. A separate offline request may start only with its own fresh
+admission after the conflicting lease ends. Test unsupported direct decoding with a one-worker
+sample instrument. Do not skip the attack, lend the device thread or start a second authority.
+See [sample delivery](../native.md#sample-pages) and [offline cancellation](../engine.md#117-offline-audio-and-cancellation).
+
+### Native calculations
+
+| Case | Enumeration and independent check | Result |
+|---|---|---|
+| Selection | Vary portable eligibility, exact native target, qualified helper, native grant and equivalence. Start unpinned or with a native or portable origin on another machine. Hold all common requirements true. Filter eligible candidates by profile and compare to portable-first selection. Without equivalence a saved origin is exclusive. | 96 combinations, 40 portable, six native, 50 unavailable. No retry after failure is part of selection. |
+| Replacement | Permute a load request before its exposure attempt, retirement before three independent confirmations (exit, group empty, I/O drained), and one attempt to start a replacement. Assume the other disposal conditions hold. Compare accumulated confirmations to the last confirmation's position. | 630 orders. 210 load releases, 42 exposures, 126 permitted replacements. A request arriving after retirement cannot revive the original generation. |
+| CPU shares | Independently assign 0–10 tenths to ordinary work, two deadline workers and the bridge. Compare their sum with subtracting reservations from one available core. | 14,641 combinations. 1,001 fit. Separate checks for ordinary plus bridge and deadline work falsely accept 3,355 more. |
+| Cumulative stop | Use rates 44,100, 48,000 and 96,000 Hz, quanta 64 through 1,024 by doubling and one to four quarters of a period of CPU each cycle for a still-running call. For cycles 1–128 compare repeated integer subtraction with a cumulative threshold of the larger of two periods and 20 ms. | 7,680 observations. 6,759 reach the stop. Resetting each period misses all of them. An elapsed-only stop fires early in 505 cases. |
