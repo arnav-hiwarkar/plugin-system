@@ -170,7 +170,7 @@ Undo restores source strokes and their attachments. Ink replay requires explicit
 an old stroke with no capture time gets a clear unsupported state. Recording audio
 requires its own `media.read` where outside the bound input and a valid time mapping.
 Speech marks and links follow the original recording clock.
-The `ink` operations below never infer time from point order. Split and join allocate
+The [ink operations](../sdk.md#75-app-commands) never infer time from point order. Split and join allocate
 new stroke identities. The selection stamp includes grouping, stacking, transform,
 pressure and recording generation. Reject a stale connector endpoint or an unsettled
 pen group. A native seek does not deliver samples or start playback.
@@ -322,9 +322,9 @@ are the core target. Cloud clipping and invitations use the post-core permission
 | NC030 OneMore Snippets | `asset.snippet`, `command` | Family | `document.edit` for inserting captured snippet | L2 · Native editable content. |
 | NC031 OneNote Web Clipper | `io.importer`, `command` | Family | Bound importer bytes or `clipboard` for an approved paste. No page lookup | Partial · Offline clip with source provenance. |
 | NC032 OneNote Class Notebook | `asset.template`, `job`, `command` | App command | `files` for picked outputs and `document.edit` for local assembly; `network` for named roster lookup | Partial · Offline classroom templates, no bulk cloud dispatch. |
-| NC033 Rocketbook OneNote destination | `io.importer`, `job` | Family | `files` for picked scan; `network` for named cloud ingest if qualified | Partial · Offline scan and metadata. |
+| NC033 Rocketbook OneNote destination | `io.importer`, `job` | Family | Bound scan bytes and separate access for Job inputs. No cloud ingest | Partial · Offline scan and metadata. |
 | NC034 Obsidian Importer | `io.importer`, `job` | Family | Bound importer construction, separate grants for extra Job inputs and edits | L2 · Remap links and preserve unresolved references. |
-| NC035 Ink Replay (Microsoft OneNote) | `job`, `ui.panel` | Family | `document.read` for chosen timed strokes | L2 · Playback for newly recorded timing. |
+| NC035 Ink Replay (Microsoft OneNote) | `job`, `ui.overlay` | Family | `document.read` for chosen timed strokes | L2 · Playback for newly recorded timing. |
 | NC036 Transcription and Ink (Microsoft OneNote) | `command` | Family | `document.read` for selected anchors and `media.read` for the approved recording | Partial · Seek by recorded ink timestamps. Missing alignment disables seek. No transcription required. |
 | NC037 Math Assistant (Microsoft OneNote) | `job`, `element.field`, `ui.panel`, `command` | Family | `document.read` for selected strokes and `document.edit` for insertion | Partial · Correct a math candidate before field creation. Raster OCR cannot establish equation recognition. |
 | NC038 MyScript Notes handwriting conversion | `job`, `command`, `ui.overlay` | Family | `document.read` on completed strokes and `document.edit` for reviewed replacement | Partial · Requires a qualified stroke model. Offline handwriting candidates. |
@@ -342,7 +342,7 @@ are the core target. Cloud clipping and invitations use the post-core permission
 | NC091 Function | `command`, `data.connector` | Family | `document.read`/`document.edit` on picked cells | Partial · One-shot formula result; no live calc. |
 | NC094 Tag Summary for Specific Tag | `doc.checker`, `command` | Common | `document.read` for selected tag scope and `document.edit` if creating summary | L2 · No withheld counts. |
 | NC098 Template Notebook Structure | `asset.template` | Common | None for asset listing; host user chooses insertion | L0 · Portable notebook structure. |
-| NC100 TOC in Current Page | `doc.checker`, `command` | Family | `document.read` for selected page structure; `document.edit` for insert | L2 · Native heading links and resolved targets. |
+| NC100 TOC in Current Page | `command` | Family | `document.read` for selected page structure; `document.edit` for insert | L2 · Native heading links and resolved targets. |
 
 ### Checked product coverage
 

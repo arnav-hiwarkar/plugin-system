@@ -82,8 +82,10 @@ for every target. File renames and deletes stay in native project tools.
 
 Stage every file on the destination volume, review the patch and commit any associated document transaction.
 Then recheck authority and publish the file set as one `Publication` (D26 and D76). Use `Publish::AllOrNone`
-for a coherent patch or generated project. Each file has a `Receipt`. On failure the broker restores reviewed overwrites only while the exact installed versions
-still match. Preserve third versions, fence unresolved targets and report incomplete rollback. Any committed document changes remain in history, with the file outcome visible alongside them.
+for a coherent patch or generated project. Each file has a `Receipt`. Restore reviewed overwrites
+only while the exact installed versions still match. Preserve third versions, fence unresolved
+targets and report incomplete rollback. Keep any committed document change in history with
+the file outcome visible alongside it.
 Document Undo affects document state. A separate reviewed file restoration may use retained versions and
 requires fresh target checks and publication. Retry reconciles the original receipts first.
 
@@ -262,7 +264,9 @@ shared output policy and widgets. CA owns project selection, provenance and chec
 [100-case inventory](../../redesign/apps/craft-anything.tsv).
 All checker findings require scoped read and propose. Require `files::Save` with reviewed
 targets for every patch below. A document edit covers only native project state. Mentions
-of networks and services name excluded dependencies.
+of networks and services name excluded dependencies. Importers receive the picked input
+and a confirmed construction draft. Later projections, related files and proposed repairs
+need their own authority.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
@@ -270,8 +274,8 @@ of networks and services name excluded dependencies.
 | CA002 Prettier - Code formatter | `text.checker`, `command` | Family | Picked input and separate replacement approval | L2 · Pure bundled formatter with full diff. |
 | CA003 ESLint - Microsoft | `doc.checker`, `command`, `ui.panel` | Family | `files` for owned source and `document.read`/`document.propose` for scoped diagnostics | L2 · Bundled static rules; no shell or config evaluation. |
 | CA004 Stylelint | `doc.checker`, `text.checker` | Family | `files` for input and `document.propose` for findings | L2 · Local CSS linting. |
-| CA005 Biome | `doc.checker`, `text.checker`, `command` | Family | `files` for picked input and `document.read`/`document.propose` for analysis; Reviewed file patch | L2 · Local formatting and proposed repair. |
-| CA007 Ruff - Astral | `doc.checker`, `text.checker`, `command` | Family | `files` for chosen files; `document.read`/`document.propose` for findings; Reviewed file patch | L2 · Local analysis on original Rust port or implementation. |
+| CA005 Biome | `doc.checker`, `text.checker`, `command` | Family | Picked input, scoped analysis and reviewed file patch | L2 · Local formatting and proposed repair. |
+| CA007 Ruff - Astral | `doc.checker`, `text.checker`, `command` | Family | Chosen files, scoped findings and reviewed file patch | L2 · Local analysis on original Rust port or implementation. |
 | CA009 Pylance | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for chosen source; local-service only if a separate broker supports a named LS protocol | Partial · Offline static subset without full live LSP. |
 | CA010 rust-analyzer | `doc.checker`, `command`, `ui.panel` | Family | Scoped workspace, approved file set for rename | Partial · Require closed symbol references for a rename. No build daemon or live editor. |
 | CA012 clangd | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for scoped source and compile database | Partial · Read imported diagnostics or use packaged parser; native tool launch closed. |
@@ -283,25 +287,25 @@ of networks and services name excluded dependencies.
 | CA027 Markdown Preview Enhanced | `doc.checker`, `ui.panel` | Family | `files` for selected document and assets; `network` only for explicitly reviewed remote fetch if supported | Partial · Local read-only rendering subset with no active page. |
 | CA028 Markdown PDF - yzane | `io.exporter`, `job` | Family | `files` for chosen input/output and `document.read` for selected text | Partial · A byte exporter needs its own layout and verification. No native handout plan. |
 | CA033 Markdown Preview Mermaid Support | `ui.panel`, `doc.checker` | Common | `files` for chosen Markdown and `document.read` for authorized text | L2 · Bounded offline diagram and findings. |
-| CA035 Draw.io Integration - Henning Dieterichs | `io.importer`, `ui.panel` | Common | `files` for picked native artifact | Partial · Static parse and display. The foreign editor is outside the offer. |
+| CA035 Draw.io Integration - Henning Dieterichs | `io.importer`, `ui.panel` | Common | Bound importer bytes and scoped diagram read | Partial · Static parse and display. The foreign editor is outside the offer. |
 | CA036 Graphviz Interactive Preview | `ui.panel`, `job` | Common | `files` for chosen graph description and `document.read` for admitted data | L2 · Bounded local graph. |
 | CA038 Todo Tree - Gruntfuggly | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for scoped files | L2 · Grouped tasks from committed revisions. |
-| CA049 Auto Rename Tag - Jun Han | `command`, `text.checker` | Family | `files` for scoped files and `document.edit` for paired rename | L2 · Stage matching tag names in one journal. |
-| CA055 ES7+ React/Redux/React-Native snippets | `asset.snippet`, `command` | Family | `files` for chosen destination and `document.edit` for insertion | L2 · Native snippet materialization. |
+| CA049 Auto Rename Tag - Jun Han | `command`, `text.checker` | Family | Scoped workspace read and reviewed file patch | L2 · Stage matching tag names in one journal. |
+| CA055 ES7+ React/Redux/React-Native snippets | `asset.snippet`, `command` | Family | Reviewed file patch at a checked insertion point | L2 · Native snippet materialization. |
 | CA058 Rainbow CSV - mechatroner | `doc.checker`, `ui.panel` | Family | `files` for local data and `document.read` for scoped projection | L2 · Colored columns and summaries without formulas. |
 | CA060 JSON Crack - Aykut Sarac | `ui.panel` | Common | `files` for picked JSON and `document.read` for evidence; ui.replace for the chosen inspector | L3 · Controlled graph body keeps ledger native. |
-| CA062 SQLite Viewer - Florian Klampfer | `io.importer`, `ui.panel` | Common | `files` for selected database | L2 · Bounded read-only view with external references disabled. |
-| CA064 Coverage Gutters - Ryan Luker | `io.importer`, `ui.overlay`, `ui.panel` | Family | `files` for selected coverage and source; `document.read` for anchors | L2 · Exact source digests and gutter overlays. |
-| CA065 SARIF Viewer - Microsoft | `io.importer`, `doc.checker`, `ui.panel` | Common | `files` for selected SARIF and `document.read`/`document.propose` for matched facts | L2 · Imported provenance and current source matching. |
+| CA062 SQLite Viewer - Florian Klampfer | `io.importer`, `ui.panel` | Common | Bound database input and scoped read of selected cells | L2 · Bounded read-only view with external references disabled. |
+| CA064 Coverage Gutters - Ryan Luker | `io.importer`, `ui.overlay`, `ui.panel` | Family | Bound coverage input, separate source grant and `document.read` for anchors | L2 · Exact source digests and gutter overlays. |
+| CA065 SARIF Viewer - Microsoft | `io.importer`, `doc.checker`, `ui.panel` | Common | Bound report and scoped read and propose for matched facts | L2 · Imported provenance and current source matching. |
 | CA066 Accessibility Insights for Web | `doc.checker`, `ui.panel` | Common | `files` for imported trees and `document.read` for scoped observations | L2 · Check focus, names and landmarks from selected fixtures. |
 | CA070 Accessibility Insights for Windows | `doc.checker`, `ui.panel` | Common | `files` for captured UI tree and `document.read` for authorized evidence | L2 · Local accessibility findings without OS automation. |
-| CA073 NVDA Speech Viewer | `io.importer`, `ui.panel` | Common | `files` for chosen speech evidence; devices only if a separate qualified integration offered it | Partial · Imported transcript without live assistive capture. |
-| CA076 Chrome DevTools Recorder | `io.importer`, `ui.panel` | Common | `files` for a chosen trace | Partial · Show attributed steps. Recording/replay stays with the host tool. |
+| CA073 NVDA Speech Viewer | `io.importer`, `ui.panel` | Common | Bound transcript and scoped evidence read | Partial · Imported transcript without live assistive capture. |
+| CA076 Chrome DevTools Recorder | `io.importer`, `ui.panel` | Common | Bound trace and scoped evidence read | Partial · Show attributed steps. Recording/replay stays with the host tool. |
 | CA078 Storybook Accessibility addon | `doc.checker`, `ui.panel` | Common | `files` for captured components; `document.read` for selected tree fields | Partial · Offline fixture evidence, incomplete coverage flagged. |
-| CA082 Playwright Test for VSCode | `io.importer`, `doc.checker`, `ui.panel` | Common | `files` for selected reports; no process launch grant | Partial · Review local evidence. Playwright execution is separate host work. |
-| CA083 Playwright Trace Viewer | `io.importer`, `ui.panel` | Common | `files` for chosen trace and screenshots | Partial · Read-only trace viewer without replay. |
+| CA082 Playwright Test for VSCode | `io.importer`, `doc.checker`, `ui.panel` | Common | Bound reports and scoped readings, no launch grant | Partial · Review local evidence. Playwright execution is separate host work. |
+| CA083 Playwright Trace Viewer | `io.importer`, `ui.panel` | Common | Bound trace, separate grants for additional files and `media.read` on screenshots | Partial · Read-only trace viewer without replay. |
 | CA089 Cookiecutter | `asset.template`, `job`, `command` | Family | `files` for picked template/destination and `document.edit` for generated project changes | L2 · Deterministic staged artifact group. |
-| CA091 Penpot Design Tokens | `data.connector`, `job` | Common | `files` for chosen tokens; `document.edit` for approved materialized files; `transfer` when another Craft app offers the schema | L2 · Local token export and alias checks. |
+| CA091 Penpot Design Tokens | `data.connector`, `doc.checker`, `job` | Common | Chosen tokens and reviewed file output. No transfer slot | L2 · Local token export and alias checks. |
 | CA094 GraphQL Code Generator | `data.connector`, `command`, `job` | Family | Approved schema and output root, reviewed file patch | L2 · Offline generated types and reviewed diffs. |
 | CA100 Apple Shortcuts | `asset.macro`, `command` | App command | Inert assets need none. Recheck every active step. | Partial · Ordered local commands exist. Typed intermediate previews are missing. OS automation stays closed. |
 
