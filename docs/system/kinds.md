@@ -771,7 +771,7 @@ readiness under the same budgets. A failed binding cannot replace a playing prog
 - **Contract.** Main input and output audio bus with matching layout (mono to 7.1.4 in core). Events in. It may add a
   note input and, with `control-out@1`, control outputs. One pinned instance per placement. Offline renders call the
   same `process` after `cx.mode()` reported `RenderMode::Offline` at prepare. **A clip editor is an effect with `clip@1`** (D86): it is placed on a clip,
-  reads the whole clip by random access, keeps its edits in placement data that follows splits, moves and copies, and
+  uses [indexed analysis](sdk.md#bound-audio-clip) for random lookup, keeps edits across splits, moves and copies, and
   its UI is a `ui.lane` or `ui.page` in the `clip-editor` slot.
 - **Author.** `.audio_effect("eq", ParamEq::default)`, [sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect).
 - **Extensions.** `sidechain@1` · `multi-out@1` · `spatial@1` · `clip@1` · `telemetry@1` · `control-out@1` ·
@@ -1616,7 +1616,7 @@ Each need the requirements study left without a contract gets the smallest fitti
 
 | Need (requirements ref) | Decision | Form | Reason |
 |---|---|---|---|
-| Clip-level audio analysis and editing, Melodyne-class (K54, H28) | `audio.effect` + `clip@1`, with a `job` for analysis and a `ui.lane` or `ui.page` in the clip-editor slot. A clip editor is an effect, not an element (D86) | Extension | The render is an ordinary audio processor; only its input (the whole clip by random access) and its placement (on a clip, following splits) differ |
+| Clip-level audio analysis and editing, Melodyne-class (K54, H28) | `audio.effect` + `clip@1`, with a `job` for analysis and a `ui.lane` or `ui.page` in the clip-editor slot. A clip editor is an effect, not an element (D86) | Extension | The render is an ordinary audio processor; only its input (prepared clip data) and its placement (on a clip, following splits) differ |
 | CAD custom entities (K86, H39) | `element.object` + `entity@1`; grips and named snap points are core parts of every element (D20); `geometry.snap` for app-wide snaps | Extension | An entity is an owned object with more representations, not a new execution pattern |
 | Exact parametric features (K88; SO) | `cad.feature`: named topology in, a plan of exact host modelling operations out | Kind (D16) | No other kind takes named topology or plans exact solids |
 | Self-contained editor surfaces with a real preview (U08, U15; H02, H04, H08, H16, H27) | `ui.page` in the `workspace` slot, host widgets `Preview`, `FrameViewer`, `Viewer3d`, `Spectrogram`, `PianoRoll`, and pages bound to a draft or placement (D78) | Host widget and slot | The preview must be the host's own render; a plugin-drawn copy would drift from export |
@@ -1678,7 +1678,7 @@ never conditional (D95).
 | `multi-out@1` | Audio kinds | Extra output buses | SC, LP | Drum machines, multi-out samplers |
 | `note-expression@1` | `audio.instrument`, `note.effect` | Per-note `NoteExpression` including pitch, separate `Pressure` and voice info | SC, LP | MPE synths |
 | `spatial@1` | `audio.effect` | Layouts to 9.1.6, ambisonic orders, object beds, object position as an automation stream | SC, FC | Atmos panners, upmixers |
-| `clip@1` | `audio.effect`, `ui.lane`, `job` | Random access to the whole clip's source audio, clip-to-timeline and tempo maps, per-clip placement data that follows splits, moves and copies (D86) | SC, LP, FC | Melodyne, VocAlign |
+| `clip@1` | `audio.effect`, `ui.lane`, `job` | Bound source scan in a Job, local time and beat maps, indexed results and split-aware placement data (D86, D122) | SC, LP, FC | Melodyne, VocAlign |
 | `control-out@1` | Audio kinds | Routing of control output ports (D10), read from the next block | SC, LP | LFO tools, envelope followers |
 | `modulation@1` | Audio kinds | `Event::Modulation` offsets per parameter and per voice, separate from the base value | SC, LP | Any modulatable synth |
 | `streaming@1` | `audio.instrument` | Bound `StreamSlot` regions, checked starts, seeks, stops and random pages. Live starvation fades. Offline waits or fails (D121) | SC, LP | Large sampled instruments |

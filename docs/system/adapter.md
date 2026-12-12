@@ -1338,7 +1338,10 @@ The app maps sample offsets and sounding occurrence IDs to `Timed { offset, even
 for the single event order, directions, limits and overflow recovery. Consume `NoteEnd` at the host.
 Route notes in the same graph block where required and controls at the next graph block start.
 Wire declared note, key, side and auxiliary ports. Route lock-free feeds, voice counts and sleep status
-to the mixer. For `clip@1` supply the pinned clip and native time map at prepare.
+to the mixer. For `clip@1` project the [bound clip map](sdk.md#bound-audio-clip) at prepare and through
+`MediaHost::info` for the bound analysis Job. Derive allowed ranges from the pinned rendition, including
+cuts and channel restrictions. Revalidate each sample page. Rebuild and retire the old projection on edit.
+Refuse an inexact mapping. Keep all source I/O off the callback.
 
 **Streaming (D110, D121).** Bind every declared set under §2.5. Resolve the
 [program manifest](persistence.md#bank-index-version-1) and [verified sources](permissions.md#audio-source-verification).

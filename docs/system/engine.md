@@ -700,7 +700,7 @@ alone grants nothing. The loader sees gated `SampleSource` objects. The guest se
 | Pool | Charge distinct pinned pages plus reserved read-ahead, random pages and protected fades to `stream.pool`. Default one quarter of RAM, raised by prompt within the combined three-quarter limit. On web charge inside `memory.pool.web`. Refuse an insufficient pool before arm with requested and free bytes |
 | Onset table | Copy the first `min(preload, 2 × M, length)` frames per region into private instance memory once, where M is the prepared maximum call size. At M = 1,024, 1,024 stereo regions require at most 16 MiB. This enables an immediate start without touching the loader |
 | Staging | Reserve up to `stream.fill` (1 MiB) per graph block per placement for scheduled source intervals plus whole random pages. Charge both onset and staging to `needs.memory_max`. Count transport copies separately. Reusing the onset table costs no new copy |
-| Commands | `stream.requests` (64 per graph block) shared by starts, seeks, stops and new random requests across all spans. Mirror remaining credits in the SDK. Refusal returns a typed error without changing the cursor. Report capacity separately from disk misses. A refused stop leaves the token live for retry |
+| Commands | `stream.requests` (64 per graph block) shared by starts, seeks, stops and new random requests across all spans. Mirror remaining credits in the SDK. Refusal returns a typed error without changing the cursor. Latch a capacity flag separately from the list on refusal or an author-reported preflight loss. Report it live and fail the block offline. A refused stop leaves the token live for retry |
 
 **Positions and admission.** Use checked arithmetic throughout. Convert a finite positive rate in source
 frames per output frame once to unsigned Q32.32, nearest with ties to even. Refuse overflow or rounding
@@ -708,7 +708,8 @@ to zero. Keep a u64 whole position plus fractional phase, using widened products
 of n output frames covers source indices `[ceil(p), ceil(p + n × rate))`, clipped at EOF. Advance by
 the exact fixed-point product. At half speed the first two one-frame reads supply sample zero then no
 new sample. Both advance. Keep causal interpolation history in the guest and include any filter delay
-in reported latency. At EOF report only the output frames up to the end, then retire the cursor.
+in reported latency. At EOF report only the output frames up to the end, then retire the cursor. Stopping a cursor that
+reached EOF or completed its fade in this call succeeds locally without spending a command.
 
 1. Before each call, stage each accepted interval and any due random page once. Give the guest a table
    of tokens, positions, availability, source spans and remaining credits. Bound cumulative reads of each

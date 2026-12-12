@@ -733,7 +733,7 @@ passes, bytes copied (counted as [engine.md](engine.md) defines a copy, D7), pea
 **`craft-ext bench --set audio`** runs P1 to P21 of the [audio proof set](needs/audio-proof.md#5-the-proof-set).
 The case id selects the workload, rate and block schedule, run length and proposed pass line from that study.
 Use the corrected timing and streaming rules in [engine.md section 11.6](engine.md#116-live-audio-timing)
-and section 6.6 (D109, D110). In particular, P17 must keep completed late output.
+and section 6.6 (D109–110, D120–121). P17 keeps valid late output only for an authorized open destination.
 
 | Cases | Workloads |
 |---|---|
@@ -749,9 +749,10 @@ rate, block sizes, flush mode, ratio to native and median, 99.9th percentile and
 period. Report missing cases and platforms explicitly. A partial run cannot qualify the set.
 
 For P3 and P19, check `cx.flushes_denormals()` in `prepare` and the software flush in `craft::dsp` on the web.
-P11 checks event frames across splits and ramp updates at `audio.quantum` (16 samples). Exercise note ids,
+P11 checks exact frames, per-sample interpolation and ramp phase across splits. Exercise note ids,
 `NoteEnd`, `Choke`, `Midi` and per-note expression and modulation ramps within `audio.events` (4,096 events
-per block per placement). P17 separates elapsed time from the call's own thread time. Preemption alone
+per direction per graph block per placement). Record P12–14 admission failures apart from timing results.
+P17 separates elapsed time from the call's own thread time. Preemption alone
 must never trigger a bypass. P21 includes the decaying tail and checks `audio.agreement` (−120 dBFS across
 engines, identical bits on one engine). Save the results on a quiet machine for a speed claim.
 
@@ -1168,9 +1169,10 @@ wrong targets and incompatible presets. Swapped well-formed digests require a **
 against the original file order. A missing folder leaves the index browsable.
 
 **C7711.** Compare an on-time render with forced late completions, including split blocks and repeated
-preemption. `audio.deadline` is the path's device period even for a short call. Keep all completed late output,
-mark the overload and keep processing. Verify the peak and 99th percentile on `audio.meter`. Exercise
-`audio.stop` separately by exceeding the longer of 2 device periods and 20 ms of the call's own thread time.
+preemption. `audio.deadline` is the path's device period even for a short call. Keep authorized valid late output
+until slot close, mark the overload and keep processing. Retire after close and before handoff in a separate
+run. Reject stale output at handoff. Verify the peak and 99th percentile on `audio.meter`. Exercise
+`audio.stop` separately by reaching the longer of 2 device periods and 20 ms of the call's own thread time.
 A stop counts as a trap. Under `audio.traps`, one trap bypasses the placement and three in a session turn the
 plugin off. Test matched substitutes separately from revoked delivery and event overflow.
 A missed helper block alone leaves the placement active. Offline renders have no live deadline.
@@ -1183,7 +1185,8 @@ Use `block.start(slot, offset, rate)`, `block.seek`, `block.read` and `block.sto
 disk meter counts the miss and no trap occurs. Offline, the host waits and the result matches a resident run
 without a fade. Exercise random page reads separately. A newly requested page returns `PageState::Pending`
 in the requesting block. Refuse a 33rd full stereo page. Check a half-rate read that advances
-with no new source samples. Force a stop refusal and retry. Cancel while waiting for a due page,
+with no new source samples. Force a stop refusal and retry live. Compare a reported preflight loss against a refused
+start. Both must fail offline. Cancel while waiting for a due page,
 revoke with a filled queue and stop after the final span before publication. Reject late fills,
 keep charges until cleanup and verify an independent unit progresses.
 

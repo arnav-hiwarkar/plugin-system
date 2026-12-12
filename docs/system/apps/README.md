@@ -64,8 +64,9 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 | [LoopCraft](loopcraft.md) · Study `ecb7062f08ea` | L0–L2 | Channel `audio.instrument`, mixer `audio.effect`, `note.effect` | Protect built-in render fingerprints, verify the project gate and qualify the shared UI stack. Reuse SoundCraft's driver, captures and package bytes on rack, pattern and mixer paths. |
 
 Neither audio offer lists L3. SoundCraft keeps Clips body replacement outside the L2 offer.
-Adapter size estimates for L3 do not establish bindings. For every live audio host, D109 and D110
-govern the [timing and streaming proofs](../needs/audio-proof.md). Keep completed late output.
+Adapter size estimates for L3 do not establish bindings. For every live audio host, D109–110 and D120–122
+govern the [timing and streaming proofs](../needs/audio-proof.md#5-the-proof-set). Keep authorized valid
+late output for an open destination.
 Test a missed helper block, a trap and a stop separately. Measure stream misses and verify offline renders wait.
 
 ### Publishing, documents and local tools
@@ -116,7 +117,7 @@ no revision 2 verdict. IDs are local to each study.
 | [MaterialCraft](../needs/checks/material-texture-ani.md) | M1–M10 | 10 | 4 | 4 | 2 |
 | [TextureCraft](../needs/checks/material-texture-ani.md) | T1–T10 | 10 | 5 | 3 | 2 |
 | [AniCraft](../needs/checks/material-texture-ani.md) | A1–A10 pending | 0 | — | — | — |
-| [SoundCraft and LoopCraft](../needs/checks/audio.md) | 01–30 shared | 30 | 11 | 14 | 5 |
+| [SoundCraft and LoopCraft](../needs/checks/audio-contract.md) | 01–30 shared | 30 | 8 | 17 | 5 |
 | [DesignCraft](../needs/checks/design-deck-pdf.md) | D1–D12 | 12 | 0 | 11 | 1 |
 | [DeckCraft](../needs/checks/design-deck-pdf.md) | K1–K9 | 9 | 1 | 3 | 5 |
 | [PdfCraft](../needs/checks/design-deck-pdf.md) | P1–P8 | 8 | 0 | 8 | 0 |
@@ -128,15 +129,15 @@ no revision 2 verdict. IDs are local to each study.
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/cad-fab.md) | S01–S11 | 11 | 1 | 7 | 3 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct revision 2 rows** | | **322** | **114** | **153** | **55** |
+| **Distinct revision 2 rows** | | **322** | **111** | **156** | **55** |
 
 **How to reproduce the count.** EffectCraft totals 27 buildable, 24 with loss and 5 blocked across its two studies.
 Its render table changes or clarifies 15 rows. Carry the 13 unchanged buildable rows from the render check. For
 FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
-(6 buildable, 12 with loss, 1 blocked) and 13 for LoopCraft (5, 6, 2). Nine have both tags (3, 6, 0).
-Seven additional rows have neither tag (3, 2, 2). Count the overlap once and include those seven once.
+(4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
+Seven additional rows have neither tag (2, 3, 2). Count the overlap once and include those seven once.
 
 The [workflow inventories](../../redesign/apps/) are a separate sample of 2,300 IDs in 23 files of 100, including
 two files for SoundCraft. A workflow can attach at one level even when a product loses features. For example,

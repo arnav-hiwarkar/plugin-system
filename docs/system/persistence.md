@@ -321,7 +321,9 @@ page cannot stand in for a page of zeroes.
 
 ### Source stamps for analysis
 
-Analysis keys address source time. An analysis Job may read the whole clip in order through `common::OwnFrames`.
+Analysis keys address source time. An analysis Job may read the whole bound clip in source order through
+`common::OwnFrames`. For [audio](sdk.md#bound-audio-clip) stamp the exact union of covered ranges.
+Never turn a gap into coverage by storing only the outer endpoints. Stamp beat mapping when used.
 For analysis values and blobs the host saves the source stamp from the inputs used to produce the data. It records
 the source rendition fingerprint, analyzed source range and time map used to resolve placement time to source time.
 With several inputs the stamp covers every analyzed input. Data with no source dependency has an absent stamp.

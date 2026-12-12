@@ -213,8 +213,8 @@ reduced-rate signal, never another placement's internal detector or lossless his
 
 ### 3.13 Clip editing and offline processing
 
-An `audio.effect` with `clip@1` owns the clip placement. Resolve source spans and tempo mapping away from the
-callback. Its sibling Job declares `common::OwnFrames` for bound inputs and `common::OwnData` for same-package,
+An `audio.effect` with `clip@1` owns the clip placement. Supply the [bound map](../sdk.md#bound-audio-clip)
+at prepare and to the analysis Job. Test reverse, repeated ranges and a denied request across a trimmed gap. Its sibling Job declares `common::OwnFrames` for bound inputs and `common::OwnData` for same-package,
 same-installation edits. Use `media.read` and `document.edit` for other samples and edits. Stage a typed model
 with `tx.set_placement_data` and large analysis pages with `tx.placement_blob`. A page or lane edits that model.
 Keep source-time keys on split, trim, slip and move. Give a copy fresh ownership and share immutable blobs.
@@ -456,8 +456,8 @@ There is one shared set of 30 products. Compare each local rewrite against this 
 additions. The checked baseline is 5 buildable, 13 with loss and 12 blocked. Performance, vendor file compatibility
 and activation are separate proofs. The [speed study](../needs/audio-proof.md) supplies workloads, not results.
 
-**After revision 2, 11 buildable, 14 buildable with a stated loss, 5 blocked.**
-The 19 rows explicitly tagged SC or PT in the study headings account for 6 buildable, 12 with loss and 1 blocked.
+**After the [audio review](../needs/checks/audio-contract.md), 8 buildable, 17 with loss, 5 blocked.**
+The 19 rows explicitly tagged SC or PT in the study headings account for 4 buildable, 14 with loss and 1 blocked.
 The SC or PT rows are 01, 02, 05, 06, 09–12, 15–23, 27 and 30.
 Shared rows count once within this plan. Do not add the two apps' totals. Row numbers refer to study section 3.
 
@@ -475,11 +475,11 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 10 · Vital | With loss | Expression and banks fit. D67 excludes the online text tool. |
 | 11 · Kontakt 8 | With loss, from blocked | D63, D86 and D110 enable streamed multis, snapshots and routed returns. D94 excludes user instrument scripts. |
 | 12 · Omnisphere | With loss, from blocked | D86 and D110 support layered streamed parts. Random starts beyond read-ahead can fade. No cross-product activation service. |
-| 13 · Keyscape | Buildable, from blocked | D62, D63, D86 and D109–D110 cover local banks, raw pedal input, pinned attacks and streamed releases. Test a simultaneous pedal-up burst. |
+| 13 · Keyscape | With loss | D121 covers pinned attacks and releases within admitted limits. A pedal lift needing 65 new cursors in one block loses a release. An 88-key map with 32 separate regions per key also exceeds the bound. |
 | 14 · BBC Symphony Orchestra Professional | With loss, from blocked | D86 and D110 stream selected signals. No grouped page readiness guarantee for all microphone layers after seek. |
 | 15 · Superior Drummer 3 | With loss, from blocked | D14, D86 and D110 combine streamed kits, aligned returns and editable detected notes. No guarantee of a complete room and bleed group on a miss. |
-| 16 · Melodyne | Buildable, from blocked | D59–D61 and D86 give `clip@1` source access, a stamped note model, editable page and split-aware effect playback. |
-| 17 · AutoTune Pro 11 | Buildable, from loss | D85 adds the effect note input. D86 supplies the same clip placement for graphical edits. |
+| 16 · Melodyne | With loss | D122 supports a single mapped clip and split-aware edits. Joint multi-track selection, correction and removal with a choice of rendered or original audio still lack one host operation. |
+| 17 · AutoTune Pro 11 | With loss | Live targets use a note port. Graph edits can index a bound scan. Arbitrary source reanalysis outside that index needs another scan, and online activation stays excluded. |
 | 18 · RX and RX Connect | With loss | D66 enables offline analysis for local repair. D67 refuses the live external hand-off. |
 | 19 · Ozone 12 | With loss | D66 enables offline assistance. No live inference or final dither guarantee. |
 | 20 · Youlean | With loss | Live summaries and a new scan fit. Lossy telemetry cannot preserve complete closed-view history. |
@@ -488,7 +488,7 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 23 · Scaler 3 | With loss | Shared `NotePatch` and note chain. No scanning or hosting third-party instruments. |
 | 24 · VFX Sequencer | Buildable | Same-block note routing before the instrument. |
 | 25 · ShaperBox 3 | Buildable, from loss | D85 adds `AudioLayout::note_input()` to the keyed effect. Apply the envelope inside that call. |
-| 26 · Stem separation | Blocked | D66 enables local inference. Section 5 explains why the editable multi-track result still lacks a shared write contract. |
+| 26 · Stem separation | Blocked | Require a qualified D114 model and [editable track creation](../needs/checks/audio-contract.md#missing-operations). An atomic export cannot create the tracks. |
 | 27 · XO | With loss, from blocked | D57–D58 and D63–D65 enable paged scans and a durable sample index. No private audition voice. |
 | 28 · FLkey 2 | Blocked | D69 and D94 exclude controller scripts and device feedback. |
 | 29 · Komplete Kontrol | Blocked | No foreign plugin manager or device control. Local banks cover browsing only. |

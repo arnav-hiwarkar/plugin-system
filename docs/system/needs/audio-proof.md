@@ -7,6 +7,9 @@ Nothing in the design is built. This file tests D9, D85 and D86 in [decisions.md
 12 of [limits.md](../limits.md) against public evidence. It follows the rules in [README.md](README.md): every fact has
 a source beside it, and anything I could not open or confirm is marked unverified and listed again in section 8.
 
+Section 5 now follows D109–110 and D115–122. Other sections record the earlier investigation and proposals.
+Use the [workflow review](checks/audio-contract.md) for current limits and evidence.
+
 ## 1 Summary
 
 1. The in-process Wasm path is realistic for filters, dynamics, delays, algorithmic reverb and moderate synths. Public
@@ -382,9 +385,11 @@ ratio to native and, as a share of the block period, the median, the 99.9th perc
 Rates and block sizes for every row unless it says otherwise: 48 kHz at 32, 64, 128 and 512 frames; 96 kHz at 64
 frames; 44.1 kHz at 128 frames; and one ragged run at 48 kHz whose calls vary from 1 to 512 frames.
 
-Pass lines are my proposals. They take the design's own figures as anchors: the 25% meter line in `audio.meter`, the
-1.5× gate in [engine-perf.md §12](../research/engine-perf.md), and the 50% graph budget in the app plan
-([checks/audio.md §3.5](checks/audio.md)). "The line" below means the 99.9th percentile at 64 frames and 48 kHz.
+These are proposed qualification tests. Compare [engine timing](../engine.md#116-live-audio-timing)
+and [stream admission](../engine.md#66-stream-pages-streaming1) separately from speed. “The line” is p99.9
+at 64 frames and 48 kHz. Report cycle shares and the worst call. The 25% targets below are fixture budgets.
+The overload marker is above 100%. P1 has two independent gates. Even 100 calls at exactly 100 ns would
+take 10 µs, over the 6⅔ µs chain budget. Include the production guard and validation costs.
 
 | # | What is measured | Pass line | Confirms or breaks |
 |---|---|---|---|
@@ -398,24 +403,31 @@ Pass lines are my proposals. They take the design's own figures as anchors: the 
 | P8 | Reverb: an eight-line feedback network with eight all-pass filters and modulation | Under 3% on the line | The algorithmic reverb class |
 | P9 | Analogue voice: two oscillators into a four-pole feedback filter solved per sample with a capped iteration count, 2× oversampled; 1, 8, 16 and 32 voices | 16 voices under 25% on the line; ratio 1.7×. Record the voice count that fits at each block size | Wasm or helper for analogue models |
 | P10 | Wavetable: 16 notes of 3 oscillators and 8 unison voices, one filter a note, four modulation routes at the 16-sample quantum; then the same with 1,000 events in the block | Under 25% on the line, under 50% at 32 frames; the event run within 10% of the plain run | The wavetable class; D85 event layout; `audio.quantum` |
-| P11 | Event precision: a parameter step at an odd offset, a ramp, a per-note pitch change and a tempo change, rendered at every block size and in the ragged run, against a per-sample reference | Steps land on the exact frame. All block sizes give bit-identical output on one engine. The ramp error stays under a stated bound | `audio.quantum` independent of call size; `audio.agreement` |
-| P12 | Stream mixing with no disk: 256, 512 and 1,024 stereo streams from the pool, with interpolation at ratios 0.5 to 4, including the host's copy into the instance | 512 streams under 20% on the line; bytes copied per block equal the frames consumed, never whole pages | D86 "copied between blocks" |
-| P13 | Streaming from disk, cold cache: a synthetic library of 50 GB or more on a SATA SSD, an NVMe SSD and a hard disk; a sustained piano passage at 256 streams and an orchestral passage at 700; preloads of 2,048, 4,096, 8,192 and 16,384 frames | No `Pending` in ten minutes on either SSD at 8,192 frames and 256 streams. On the hard disk every miss fades without a click. Offline render of the same passage has no miss and no fade | D86 as a whole; app plan K9 |
-| P14 | Pool pressure: ten instruments whose preload sums past `stream.pool`; load, play, close | Admission refuses with numbers before sound starts; no preload page is evicted while armed; resident memory stays within the pool | `stream.pool`; `memory.pool` |
-| P15 | Helper round trip: an empty helper behind the shared-memory ring; 1, 4 and 16 helpers; idle machine and a machine compiling on every other core | Ready within 75% of the period at the 99.9th percentile; no miss in one hour at 64 frames; an impulse shows exactly one block of added delay | D9 native path; `helper.count` |
-| P16 | Helper scale: ten armed placements of the P9 instrument in one helper, against ten Wasm instances | The helper is no slower than the Wasm set; no miss in ten minutes | D86 "threads scale with armed placements"; `helper.threads` |
-| P17 | Overrun policy: a test plugin that burns 0.5, 1, 2 and 10 periods on command; then an honest plugin while another process preempts the audio core | Counts match the definition; bypass after three in a second; a runaway traps; the honest plugin is never bypassed; the bypass edge has no click | D85 late rule; `audio.late`; `audio.traps` |
+| P11 | All 12 events. Step at 17, ramp ending at 190, pitch slide, channel pressure, tempo, retrigger and host-only end. Split at each offset including empty spans. Inject bad order, tags, unused bits and 4,097 events in either direction with a held note | Match exact frames, absolute 16-frame knot phase and endpoint. Compare bits for equivalent schedules. Accept 4,096 per direction across spans. Reject malformed batches. On overflow release owned notes and recover without a partial list | D120 and format 17 |
+| P12 | Warm sequential stereo f32 voices at 256, 512 and 1,024, rates ½, 1, 2 and 4. Start up to 64 per block before measuring. Add a separate random-page run | 512 voices at unity under 20% on the line. Record scheduled and actual bytes including unused stop suffixes. Refuse over-cap cases and request 65 without moving the cursor | D121 and `stream.fill` |
+| P13 | Cold synthetic 50 GB library, SATA SSD, NVMe SSD and hard disk. Test 256 and 700 stereo streams at unity with 2,048, 4,096, 8,192 and 16,384 preload frames | For admitted runs, no pending reads over ten minutes at 256 voices with 8,192 on SSD. Force a miss and check fade and disk count. Offline waits without fading. Cancel on the last page and revoke during decode. Publish nothing and drain charges once | K9 and offline publication |
+| P14 | Ten distinct instruments × 1,024 disjoint stereo regions × 65,536 frames. Try one byte below total reservation. Repeat with a shared source, different authority, changed file and cancelled replacement | 5 GiB of heads alone in the distinct case. Round 2,048 frames up to one 32 KiB stereo page. Refuse before switch with byte counts. Keep prior program and all protected pages | `stream.pool` and `memory.pool` |
+| P15 | Empty native ring with 1, 4 and 16 distinct package leases, idle and under CPU contention. Force completion either side of close and retire before handoff | Ready within 75% of the period at p99.9 and no miss in one hour at 64 frames without injection. Impulse arrives one fixed block later. One substitute per forced miss, no late replay | Native §8 |
+| P16 | Ten P9 placements in ten independently admitted package helpers against ten Wasm instances. Attempt a second live lease for the same package and document | Compare full graph elapsed cost and require no miss in ten minutes. Refuse the conflicting lease without sharing mutable state | D117 and `helper.count` |
+| P17 | Vary wall and thread CPU independently. Exercise ½, 1, 2, 10 periods, both sides of the stop, equality, preemption, split work, stale delivery and repeated spin with rearm | Only elapsed above P is late. Keep authorized valid output for an open slot. Two 0.7 P calls overload the cycle. At CPU ≥ max(20 ms, 2P) stop even on return. Bypass on one trap and disable package on third in session. Preemption alone never bypasses | D120 and `audio.traps` |
 | P18 | Soak: 40 tracks with three Wasm effects each, four instruments, two convolution sends, one hour | No device underrun; the graph stays under 50% of the period at the 99.9th percentile; within 1.5× of the same graph in host code | D9 at session scale |
 | P19 | Web: P2, P3, P8 and P10 in a worklet in two browsers at the 128-frame quantum | Within 1.5× of desktop Wasm; no glitch in ten minutes; metering costs under 15% | D9 "web audio runs in the worklet from a metered module" |
 | P20 | Memory at arm: an instance that declares 1 GiB; ten minutes of `process` | No page fault and no growth after arm; time to arm is recorded | "fixed at arm" in [limits.md §3](../limits.md) |
 | P21 | Agreement: the outputs of P2, P3, P8 and P10 from the desktop engine on two CPU families and from two browsers, compared sample by sample | Any two engines agree within `audio.agreement`; the same engine gives identical bits on both CPU families | `audio.agreement`; D3's ban on relaxed SIMD |
 
-P17 runs at 32 and 64 frames only. P18 and P19 run at 64 and 128 frames. P13 runs at 64 and 512 frames, and at 48 kHz
-only. P21 reuses the renders of the rows it names.
+At 48 kHz run P17 at 32, 64 and 512. Ten periods at 64 are below 20 ms. At 512 the stop is 21⅓ ms.
+Run P18 at 64 and 128. P19 uses the actual context quantum, testing 64 only if supported. Record
+device callbacks independently. A calibrated work allowance cannot establish the CPU stop. Withhold live
+qualification when the clocks, interrupt or residency cannot be proved. P21 reuses the named renders.
 
-What the set decides. If P2, P8 and P18 fail, D9's in-process path is wrong and audio moves behind a ring. If P4, P5,
-P6 or P9 fail, that class is helper-only and the manifests must say so. If P15 fails, the helper is offline-only and
-the classes that depend on it are blocked live. If P12 or P13 fail, D86 needs a different data path.
+For P12 at 48 kHz the four fixed sizes give 48 cases. Thirteen exceed 1 MiB by construction.
+At 512 voices × 64 frames × 4 × 8 bytes the budget is exactly full. For P13 at 48 kHz, 700 voices
+fit at 64 but consume 2,867,200 bytes at 512. Test refusal, then separately prepare a graph with
+maximum block size ≤187 for that workload. Never shrink a block after admission or count a reduced
+voice set as a pass. Report deadline misses even on a successful render.
+
+A failed gate withholds the tested offer. Record the limiting budget or missing mechanism, then
+qualify a changed path independently. A benchmark cannot authorize an additional helper or new grant.
 
 ## 6 Changes to the contract
 

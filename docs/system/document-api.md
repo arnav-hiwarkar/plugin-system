@@ -1580,7 +1580,9 @@ with no notes. Hosts offer the target forms they support.
 A region has separate source offset and project clock. Validate tempo, channel map, note ends, ordered points, target
 placement and feedback rules. Replace only the requested lane interval. Render automation as sample offsets. Prepare the
 new playback graph away from the callback. Swap at a safe block boundary. Undo restores musical content independently of
-transport.
+transport. [Single-clip analysis](sdk.md#bound-audio-clip) projects only the placement's own ranges.
+`region` requires an existing asset and track. A grouped export cannot supply the [editable stem
+operation](needs/checks/audio-contract.md#missing-operations).
 
 ### 7.8 Graph
 

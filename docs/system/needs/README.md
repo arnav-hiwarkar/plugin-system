@@ -18,6 +18,7 @@ there, writes a build sheet for each on our kinds, and ranks what is missing. No
 | [vector-fig.md](vector-fig.md) | Illustrator, Figma | VectorCraft, FigCraft |
 | [design-deck-pdf.md](design-deck-pdf.md) | InDesign, PowerPoint, Acrobat | DesignCraft, DeckCraft, PdfCraft |
 | [audio.md](audio.md) | Logic Pro, Pro Tools, FL Studio | SoundCraft, LoopCraft |
+| [Current audio check](checks/audio-contract.md) | 30 product workflows, 300 inventory IDs, required author and host operations and bounded checks | SoundCraft, LoopCraft |
 | [audio-proof.md](audio-proof.md) | Real-time audio hosts and samplers: what the audio contract must prove | SoundCraft, LoopCraft |
 | [models.md](models.md) | Published trained models of sixteen classes: operators, sizes and limits | every app that offers inference |
 | [material-texture-ani.md](material-texture-ani.md) | Substance 3D Designer and Painter, Animate | MaterialCraft, TextureCraft, AniCraft |

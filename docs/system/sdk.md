@@ -1564,7 +1564,7 @@ Ports are named by `Port::MAIN`, `Port::KEY`, `Port::SIDE`, `Port::NOTES` and `P
 a note port are port types, not separate kinds (D10). A value written to a control output applies from the start of
 the next block, so render order cannot change the result. The channel enum is `Channels`, because `Layout` is the
 colour layout of section 5.1.7. A clip editor is an `audio.effect` with `clip@1` (D86): the same processor, with
-random access to the whole clip through its placement.
+the [bound clip map](#bound-audio-clip) and prepared data. No callback seeks or decodes source audio.
 
 #### 5.9.2 Contexts and events
 
@@ -1691,6 +1691,7 @@ impl<E: Audio> Block<'_, E> {
     pub fn read(&mut self, stream: Stream, frames: u32) -> StreamFrames<'_>;
     pub fn request(&mut self, slot: StreamSlot, page: u32) -> Result<PageState<'_>, StreamError>;
     pub fn stream_requests_left(&self) -> u32;
+    pub fn report_stream_capacity(&mut self);
 }
 
 pub enum StreamError { Invalid, Retired, Capacity }
@@ -1716,7 +1717,10 @@ impl StreamSlot {
 `StreamSlot`, `Stream` and `NoteId` are copyable tokens within their binding. Copies of a stream share
 one cursor. Reset retires cursors. `Invalid` covers bad ranges or rates, `Retired` an obsolete token and
 `Capacity` a reservation or queue refusal. Check `stream_requests_left()` across spans. Reserve stops
-before starts. A refused command makes no change. Keep a refused stop for retry. Release borrowed samples
+before starts. If a preflight check forces a dropped attack, call `block.report_stream_capacity()`.
+It latches the same capacity report as a refused command, even with no credits left. Live playback
+can continue with surviving voices. Offline the driver fails the block. A refused command makes no
+change. Keep a refused stop for retry. Release borrowed samples
 before the next mutable block operation. A stale read produces no data or progress and reports the stale
 token to the driver. A forged token in a returned command is invalid output.
 
@@ -1743,11 +1747,11 @@ placement runs in. A host that splits a block at a loop point does not shorten i
 
 | Event | What the host does |
 |---|---|
-| A call finishes late | Its output is kept. The meter marks an overload. Lateness never bypasses a plugin |
+| A call finishes late | Keep valid output for an authorized open destination. The meter marks an overload. Lateness never bypasses a plugin |
 | There is no output: a trap, a stop, or a helper block that missed its slot | The host substitutes for that block: the dry signal for an effect or a note effect, silence for an instrument |
-| `audio.stop`: a live call still running after the longer of 2 device periods and 20 ms of its own thread time | The call is ended. That is a trap |
+| `audio.stop`: a live call reaching the longer of 2 device periods and 20 ms of its own thread time | The call is ended. That is a trap |
 | `audio.traps`: 1 trap | The placement is bypassed and the user is told. 3 traps in a session turn the plugin off |
-| `audio.meter` | Shows the peak and the 99th percentile of each processor's share of the period. Advisory: nothing is stopped |
+| `audio.meter` | Shows peak and p99 of each placement's elapsed sum per device cycle divided by its period. Advisory only |
 | A stale generation or event overflow | Discard the batch and clear affected notes. No live trap for retirement or capacity alone |
 | An offline render | [Engine §11.7](engine.md#117-offline-audio-and-cancellation) applies the offline Processor row of §5.0. Fail on missing output or cancellation |
 
@@ -2563,6 +2567,27 @@ A `Placement` also gives `node()`, `span()`, `frame_count()`, `frame_duration()`
 the media the placement processes. Anything else in the document needs the operations of section 7.6. The
 complete example is (h).
 
+#### Bound audio clip
+
+For `clip@1` (D122), `JobCx::clip_map(&placement) -> Result<ClipMap>` requires `common::OwnFrames`
+and the active target. `PrepareCx::clip_map() -> Option<&ClipMap>` borrows the same immutable projection
+for a placed clip effect. Other effect placements receive `None`. A required map the host cannot reproduce
+prevents prepare. A Job without the binding gets `Denied`. No map grants a media handle.
+
+- `ClipMap` carries the bound input's sample rate, ordered disjoint half-open source frame ranges,
+  destination span, [TimeMap](document-api.md#72-timeline) and local beat mapping for that span, if
+  available. Map destination to source in rational time before rounding for sample access. Preserve
+  discontinuities, repeats, freezes and reverse segments. Refuse an unsupported curve or required missing
+  beat clock. Check the entire projection against `span.bytes` and account for it before arm.
+- Scan `cx.media().samples(&placement.input(), span)` in increasing **source** order within those ranges.
+  Read a repeated interval once. Reject a page spanning an excluded gap. A new analysis starts a new scan.
+  For random lookup build a source-keyed index in private placement data or blobs under `common::OwnData`.
+  In prepare, bind only the resident subset required for playback. Use a prepared rendition or refuse live
+  playback when it cannot fit. Recheck the map and source stamp at commit even for source-keyed results.
+- Split a reverse clip across an excluded gap. An old scan cannot commit to either new owner. Each owner
+  can reference the covered analysis, never read the other's unbound input. A second track needs explicit
+  scope. See the [audio workflow review](needs/checks/audio-contract.md) for remaining edit gaps.
+
 ### 5.15 Hooks
 
 A hook reacts to something that happened, to time passing, or to a moment that needs a verdict.
@@ -3288,6 +3313,11 @@ Each family is a module with a reader on `Doc` and edits on `Tx`. This section l
 [document-api.md](document-api.md) has every field. A family read needs `document.read`, an edit `document.edit`,
 through the family's operation types.
 
+**Audio** (`doc.audio()?`, `tx.audio()?`). Read regions, notes, points and authorized samples. Apply
+`NotePatch` to a pattern or MIDI region, automate an interval, route to a bus or place an existing asset
+on a track under [document API §7.7](document-api.md#77-audio). Use the [bound clip](#bound-audio-clip)
+for a single placement's analysis. Creating several tracks from new sample buffers is still unavailable.
+
 **Motion** (`doc.motion()?`, `tx.motion()?`).
 
 ```rust
@@ -3736,7 +3766,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `paint` | `Brush`, `Sample`, `Tilt`, `Dab`, `Step`, `SampleSink`, `DabSink`, `StrokeTarget` | new |
 | `modifier` | `Modifier`, `Units`, `Deltas`, `Delta` | new |
 | `function` | `Function`, `Value`, `table::Range` | new |
-| `audio` | `Audio`, `AudioLayout`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `MeterKind`, `NoteId`, `VoiceInfo`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `StreamError`, `PageState`, `Full`, `Expression`, `TransportChange` | new |
+| `audio` | `Audio`, `AudioLayout`, `ClipMap`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `MeterKind`, `NoteId`, `VoiceInfo`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `StreamError`, `PageState`, `Full`, `Expression`, `TransportChange` | new |
 | `simd`, `dsp` | Sections 6.4 and 5.9 | new |
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |

@@ -183,7 +183,9 @@ installation must match the call's principal. A matching package name or a copie
   ([persistence §10](persistence.md#10-plugin-owned-data-on-nodes-and-documents)).
 - `common::OwnFrames` covers picture frames and audio sample frames of the host-bound input (X-068).
   Check the port, identity, rendition, channels, range and revision at each delivery. An analysis Job can read
-  the whole bound clip in source order. A selector cannot add a binding. An extra layer, an unbound mix,
+  the whole bound clip in source order. For [audio clips](sdk.md#bound-audio-clip) project only the local
+  timing and ranges needed for that mapping. Exclude hidden handles, intervening gaps and unrelated tempo
+  points. Recheck on resume. A selector cannot add a binding. An extra layer, an unbound mix,
   statistics, original file bytes and metadata are outside this marker.
 
 Show the applicable lines without grant toggles. For `common::OwnFrames` show “Analyses [picture / sound / picture
@@ -1288,7 +1290,7 @@ interrupt independently of work metering. Replay uses deterministic work account
 - A Processor has no host calls. An Element charges its Processor and View parts to its placement.
   An Asset runs no guest code and uses its validation and decode budgets.
 - [Live audio timing](engine.md#116-live-audio-timing) uses `audio.deadline` (the device period of the path).
-  Keep late output and mark the overload. Only a trap or `audio.stop` (the longer of 2 device periods and 20 ms
+  Keep authorized late output for an open destination and mark the overload. Only a trap or `audio.stop` (the longer of 2 device periods and 20 ms
   of the call's own thread time) triggers bypass. Substitute dry signal or silence for missing output on a trap,
   stop or missed helper block. Revoke separately retires all affected audio under §8.
 - For `streaming@1`, validate the root or installed pack before arm. Check its generation at every delivery.
@@ -1407,7 +1409,7 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 38. Attempt native process creation, host memory access or resource overrun → no side effect outside its budget.
 39. Resize a span, keep a writer or reuse stale sync → no host fault or guest-mutable published output.
 40. Crash or hang a helper or terminate the app → no published partial result and eventual confirmed exit.
-41. Finish after the device period without a trap or stop → keep output, mark overload, never bypass for lateness.
+41. Finish after the device period without a trap or stop → keep authorized output in an open slot, mark overload, never bypass for lateness.
     Reject malformed and pre-seek blocks. A trap, stop or missed helper block supplies dry signal or silence.
 42. Reopen a project with crafted handles, grants or external references → preserved inert data and zero new authority.
 43. Exhaust reserved audit capacity → no sensitive publication can start.

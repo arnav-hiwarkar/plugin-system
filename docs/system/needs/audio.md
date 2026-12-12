@@ -2,6 +2,9 @@
 
 12 December 2026 · Research for the design, not a plan of record · Part of `docs/system/needs/`, under [the spine](../00-spine.md)
 
+The [current workflow review](checks/audio-contract.md) reassesses the 30 rows and the grouped inventory
+under D120–122. Keep the original verdicts and proposed gaps below as the research baseline.
+
 ## 1 Summary
 
 - Nothing in the design is built. These verdicts cover proposed workflows, without binary or sound compatibility.

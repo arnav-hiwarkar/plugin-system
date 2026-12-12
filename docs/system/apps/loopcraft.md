@@ -137,7 +137,7 @@ same bytes on the same engine for identical requests. Across engines compare wit
 ## 4. Real-time design
 
 Use [engine §11.6](../engine.md#116-live-audio-timing) as the only timing rule, including D109.
-Pass the same `DeviceCycle` across a pattern wrap and aggregate elapsed spans before metering. A wrap cannot advance a control output early. Keep valid late output and mark the overload on the advisory
+Pass the same `DeviceCycle` across a pattern wrap and aggregate elapsed spans before metering. A wrap cannot advance a control output early. Keep valid late output for an open destination and mark the overload on the advisory
 peak and 99th-percentile meter. Lateness never bypasses. When output is absent, take the engine's aligned dry
 path, silence for an instrument or input notes for a note effect. Show stop and trap bypass through
 `Hosts::failure`. A failed offline block stops the render. Use [offline render](../engine.md#117-offline-audio-and-cancellation)
@@ -249,8 +249,9 @@ Keep `Target::Placement` keyed by placement and parameter IDs. Index targets rem
 unknown lanes and show unresolved links. Copy a program by value and share immutable blobs by digest.
 A missing bank alone leaves applied values intact. Repair unresolved content through fresh authorization. A filename cannot substitute for a content digest.
 
-The clip editor is an `audio.effect` with `clip@1`. A sibling analysis Job reads the bound source and time map
-off the callback under `common::OwnFrames`. Under `common::OwnData` write the model with `tx.set_placement_data`
+The clip editor is an `audio.effect` with `clip@1`. A sibling Job reads the [bound map](../sdk.md#bound-audio-clip)
+and scans source ranges in order under `common::OwnFrames`. Check two pattern repeats share one scan and
+a clip move invalidates any in-flight commit. Under `common::OwnData` write the model with `tx.set_placement_data`
 and large pages with `tx.placement_blob`. Check the same installation and package. Require `media.read` and
 `document.edit` for other sources and edits. Compare stamps at commit. Split and duplicate share source-keyed
 analysis but create independent owners. Trim, slip and move preserve it. A retime needs a source-keyed
@@ -298,8 +299,8 @@ There is one shared set of 30 products. Compare each local rewrite against this 
 additions. The checked baseline is 5 buildable, 13 with loss and 12 blocked. Performance, vendor file compatibility
 and activation are separate proofs. The [speed study](../needs/audio-proof.md) supplies workloads, not results.
 
-**After revision 2, 11 buildable, 14 buildable with a stated loss, 5 blocked.**
-The 13 rows explicitly tagged LP in the study headings account for 5 buildable, 6 with loss and 2 blocked.
+**After the [audio review](../needs/checks/audio-contract.md), 8 buildable, 17 with loss, 5 blocked.**
+The 13 rows explicitly tagged LP in the study headings account for 3 buildable, 8 with loss and 2 blocked.
 The LP rows are 01, 09, 11, 12, 15–17 and 23–28.
 Shared rows count once within this plan. Do not add the two apps' totals. Row numbers refer to study section 3.
 
@@ -317,11 +318,11 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 10 · Vital | With loss | Expression and banks fit. D67 excludes the online text tool. |
 | 11 · Kontakt 8 | With loss, from blocked | D63, D86 and D110 enable streamed multis, snapshots and routed returns. D94 excludes user instrument scripts. |
 | 12 · Omnisphere | With loss, from blocked | D86 and D110 support layered streamed parts. Random starts beyond read-ahead can fade. No cross-product activation service. |
-| 13 · Keyscape | Buildable, from blocked | D62, D63, D86 and D109–D110 cover local banks, raw pedal input, pinned attacks and streamed releases. Test a simultaneous pedal-up burst. |
+| 13 · Keyscape | With loss | D121 covers pinned attacks and releases within admitted limits. A pedal lift needing 65 new cursors in one block loses a release. An 88-key map with 32 separate regions per key also exceeds the bound. |
 | 14 · BBC Symphony Orchestra Professional | With loss, from blocked | D86 and D110 stream selected signals. No grouped page readiness guarantee for all microphone layers after seek. |
 | 15 · Superior Drummer 3 | With loss, from blocked | D14, D86 and D110 combine streamed kits, aligned returns and editable detected notes. No guarantee of a complete room and bleed group on a miss. |
-| 16 · Melodyne | Buildable, from blocked | D59–D61 and D86 give `clip@1` source access, a stamped note model, editable page and split-aware effect playback. |
-| 17 · AutoTune Pro 11 | Buildable, from loss | D85 adds the effect note input. D86 supplies the same clip placement for graphical edits. |
+| 16 · Melodyne | With loss | D122 supports a single mapped clip and split-aware edits. Joint multi-track selection, correction and removal with a choice of rendered or original audio still lack one host operation. |
+| 17 · AutoTune Pro 11 | With loss | Live targets use a note port. Graph edits can index a bound scan. Arbitrary source reanalysis outside that index needs another scan, and online activation stays excluded. |
 | 18 · RX and RX Connect | With loss | D66 enables offline analysis for local repair. D67 refuses the live external hand-off. |
 | 19 · Ozone 12 | With loss | D66 enables offline assistance. No live inference or final dither guarantee. |
 | 20 · Youlean | With loss | Live summaries and a new scan fit. Lossy telemetry cannot preserve complete closed-view history. |
@@ -330,7 +331,7 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 23 · Scaler 3 | With loss | Shared `NotePatch` and note chain. No scanning or hosting third-party instruments. |
 | 24 · VFX Sequencer | Buildable | Same-block note routing before the instrument. |
 | 25 · ShaperBox 3 | Buildable, from loss | D85 adds `AudioLayout::note_input()` to the keyed effect. Apply the envelope inside that call. |
-| 26 · Stem separation | Blocked | D66 enables local inference. Section 5 explains why the editable multi-track result still lacks a shared write contract. |
+| 26 · Stem separation | Blocked | Require a qualified D114 model and [editable track creation](../needs/checks/audio-contract.md#missing-operations). An atomic export cannot create the tracks. |
 | 27 · XO | With loss, from blocked | D57–D58 and D63–D65 enable paged scans and a durable sample index. No private audition voice. |
 | 28 · FLkey 2 | Blocked | D69 and D94 exclude controller scripts and device feedback. |
 | 29 · Komplete Kontrol | Blocked | No foreign plugin manager or device control. Local banks cover browsing only. |
@@ -387,7 +388,7 @@ controls playback.
    refusal and prove the driver detects a deliberately wrong sample.
 2. **First guarded insert.** Run P1–P3, P8, P11, P17 and P20 in the rack and mixer.
    Check call floor, filter, decay, reverb, event positions and armed memory. Require no growth, waits or
-   allocations. Force a late return, a trap and preemption separately. Under D109, P17 must keep a valid late result.
+   allocations. Force a late return, a trap and preemption separately. Under D120, P17 keeps a valid late result only for its authorized open slot.
    Check the output, counters and badge.
 3. **DSP and notes.** P4–P7 and P9–P10 cover oversampling, neural amp, convolution, spectral work and both
    voice engines. Compare the first three fixtures above live and offline. Identify each workload that cannot

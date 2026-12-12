@@ -373,7 +373,7 @@ Use the DSP conversions on targets where `cx.flushes_denormals()` is false too.
 
 Test a silent key against a loud main input, disconnect it and repeat. Split a ramp across callbacks,
 insert an empty block and compare with one uninterrupted render. Reset must clear gain reduction.
-Keep valid late output and show the overload against `audio.deadline` (the path's device period).
+Keep valid late output for an open destination and show the overload against `audio.deadline` (the path's device period).
 Substitute dry sound when output is absent. Only a trap or CPU-time stop bypasses the placement.
 
 ### (f) Doubled words, a `text.checker` with a fix
@@ -1298,6 +1298,7 @@ impl Audio for Bells {
                 Event::NoteOn { note, velocity, .. } => {
                     let (note, gain) = (*note, *velocity);
                     if block.stream_requests_left() < 2 + u32::from(self.voice.is_some()) {
+                        block.report_stream_capacity();
                         self.overflow = block.emit(at, Event::NoteEnd { note }).is_err();
                         continue;
                     }
@@ -1364,8 +1365,8 @@ Failure to admit the selected resources prevents arm. No page mapping, allocatio
 - Retrigger the same key under a new ID. The old release cannot stop the new note. Reserve a stop for the
   current voice plus a start and its future stop. With a carried voice, 31 pairs plus one stop cost
   63 of `stream.requests` (64 per graph block). From idle, 32 pairs fit exactly. Check remaining
-  credits across splits. An excess strike ends silently
-  with its own `NoteEnd` and leaves the existing voice alone. On output overflow the driver must report
+  credits across splits. An excess strike reports capacity and ends
+  with its own `NoteEnd` live, leaving the existing voice alone. Offline this report aborts the bounce. On output overflow the driver must report
   and reset affected notes before reuse.
   Reset retires host streams as well as clearing the local voice. Never send a block-end offset.
 - Delay the loader. On `pending`, fade the protected tail once across calls, even if the split is 20 + 44
