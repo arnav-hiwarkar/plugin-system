@@ -2,8 +2,9 @@
 
 12 December 2026 · API 4 · [System spine](00-spine.md)
 
-This is a specification. The proposed tier has not been built or measured. All limits and performance
-figures are qualification targets unless they describe the archive or follow from arithmetic.
+**Revision 2 · 12 December 2026.** Applies D7, D9, D39, D47, D49, D51, D56, D58, D62, D66–D69, D85–D86 and D99
+from [decisions](decisions.md). This is a design. The platform proofs and measurements are outstanding.
+[Limits](limits.md) owns all budgets.
 
 **Wasm is the default. Native runs only in a contained helper on a qualified desktop system.**
 The editor never maps package code as executable, even to inspect it, run a test or read a version.
@@ -18,20 +19,16 @@ A model supported by the inference service needs only a model asset and a plan.
 | Need | Path | Reason to choose it |
 |---|---|---|
 | Existing operations, including FFT, colour, resampling and inference | Graph | The host can fuse, cache, tile and schedule the plan. |
-| A new per-pixel operation or parallel reduction | Shader | The host validates WGSL and keeps textures on its device. |
+| A new per-pixel operation or parallel reduction | Shader | The host validates WGSL. Compute reductions need `gpu-compute@1`. |
 | New CPU math, shaping a typed buffer, portable DSP | Wasm kernel | SIMD, one build and no native grant. |
 | A required library cannot target Wasm, or a measured kernel misses its budget | Native | The same call can use the target CPU and linked machine code. |
 | A tool, panel, command or file picker | Wasm session and host services | Native grants no extra document, UI or file access. |
 
-Four workloads justify the extra build and qualification work.
-
-- ML inference with a custom CPU runtime or operator that the host cannot run. Supply weights as buffers.
-- A codec or vendor library with a memory API. Supply input bytes and a bounded destination.
-- Large existing C or C++ DSP, including tuned vector routines. Qualify offline and live use separately.
-- A hardware SDK's CPU library that can consume brokered data. Direct driver access remains unavailable.
-
-A dependency that opens a device, calls a licence server, starts a daemon, creates a thread pool or needs
-a JIT fails the first profile. A future `devices` grant still routes through the host.
+Use native for a codec with a memory API, a solver with a CPU library or an existing DSP kernel.
+Pass buffers with checked lengths. A solver can divide a long run into Job units (section 4).
+Qualify live and offline DSP separately. Sample libraries can stream on either runtime (section 8).
+A dependency must work within the admitted workers and memory. It cannot open a device, start a daemon,
+contact a licence server or require a JIT. The host refuses network, local-service and device brokers in the core.
 Measure the entire pass, including startup, copies, scheduling and any GPU transfer.
 Use identical inputs, quality, precision, output checks and warm state for each candidate.
 Report cold time, steady throughput, tail latency, peak memory and missed deadlines separately.
@@ -48,23 +45,8 @@ Register entries with the `Plugin` builder and `craft_plugin::export!(plugin)`. 
 its limits. Both variants see the same negotiated set.
 An optional Cargo feature selects linked code. A portable implementation can also build unchanged for native.
 
-```toml
-[lib]
-crate-type = ["cdylib"]
-
-[features]
-default = []
-native = ["dep:room-sys"]
-
-[dependencies]
-craft-plugin = { version = "4", features = ["audio"] }
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
-room-sys = { path = "room-sys", optional = true }
-
-[profile.release]
-panic = "abort"
-```
+For example, build a `cdylib` with a `native` feature that selects the optional desktop dependency
+`room-sys`. Set the release panic strategy to abort.
 
 ```rust
 #[cfg(all(feature = "native", not(target_family = "wasm")))]
@@ -88,16 +70,8 @@ Use caller-owned buffers, explicit sizes and status codes. Free any library allo
 Disable runtime downloads, CPU auto-tuning that writes files and implicit worker threads.
 Keep build scripts, compiler plugins and vendor tools on the author's machine. Installation runs none.
 
-```text
-craft-ext build
-craft-ext build --native
-craft-ext build --native --target aarch64-apple-darwin
-craft-ext test
-craft-ext pack
-craft-ext inspect room.craftplugin
-```
-
-The first build targets core Wasm without WASI. The second targets the local Rust host triple.
+Run `craft-ext build` for core Wasm without WASI and `craft-ext build --native` for the local Rust host triple.
+For another desktop use, for example, `craft-ext build --native --target aarch64-apple-darwin`.
 `--target` requires the matching linker, system SDK and dependency artifacts. Fail on a missing toolchain.
 `--native` enables the crate's `native` feature when declared. It never activates the result.
 Build in separate target directories with a locked dependency graph. Record the target and feature set.
@@ -107,15 +81,9 @@ does not satisfy that check. Test decoded state, outputs, latency declarations a
 
 ### One package
 
-```text
-room.craftplugin
-  plugin.json
-  wasm/room.wasm
-  native/x86_64-unknown-linux-gnu/libroom.so
-  native/aarch64-apple-darwin/libroom.dylib
-  native/x86_64-pc-windows-msvc/room.dll
-  assets/hall.bin
-```
+A package such as `room.craftplugin` can contain `plugin.json`, `wasm/room.wasm`, `assets/hall.bin` and
+`native/aarch64-apple-darwin/libroom.dylib`. Other targets have their own directories.
+Each file must fit `package.member` (256 MiB per file).
 
 Every native variant uses the same build-time entry descriptor as its portable counterpart.
 Only `craft-ext build` calls the module's `craft_descriptor` export, once on the author's machine in the engine
@@ -136,8 +104,8 @@ The following fields are the native part of the generated variant record in `cra
 | CPU features | Sorted minimum ISA extensions above the triple baseline, including OS register-state support. |
 | Minimum system | OS version or kernel floor, runtime family and minimum runtime or symbol versions. |
 | Library | Canonical regular member under `native/<triple>/`, byte length and SHA-256. |
-| Load closure | Every transitive import edge, resolved to a pinned member or a named system library in the qualified profile. |
-| Members | Canonical path, size, target, image type and SHA-256 for every packaged dependency. |
+| Load closure | Every transitive import edge resolved to a named system library in the qualified profile. |
+| Resources | Author declarations for `helper.memory` (512 MiB by default) and `helper.threads` (1 worker by default). Section 9 covers admission. |
 | Compatibility | Entry version, state version and output contract shared with the entry, including audio delay and tail. |
 
 Declare the code generation baseline for every linked archive. Reject a machine-local CPU target at pack time.
@@ -148,8 +116,11 @@ unindexed executable members, symlinks, unexpected search directories and unreso
 Parse ELF dynamic entries, Mach-O load commands and PE imports including delayed imports without loading code.
 Include weak dependencies or reject the variant. Reject loader redirection outside the closure.
 Use exact identities for approved system images in the OS qualification record. Recheck after OS updates.
-Prefer one package library per target. Admit sibling libraries only in a profile with locked private resolution.
-The first profile requires all non-system dependencies linked into that one library.
+Only the confined helper loads the selected Craft library for its exact target. Link all non-system dependencies
+into that image. A linked codec, solver or DSP library is part of the verified image and shares its restrictions.
+Only approved system images may load beside it. No sibling dynamic libraries, downloaded code or executable assets.
+Neither the app nor the helper may host a foreign plugin format, scan for installed plugins or load one through
+a wrapper. A file grant supplies data only. Reject a package that requires a foreign loader (RULES 1, X-099).
 A loader inspection cannot discover every dynamic action of arbitrary code. Confinement applies to all of it.
 Verify actual executable mappings against the permitted image set from outside during qualification.
 Never treat a guest's list of loaded names as evidence.
@@ -182,82 +153,34 @@ evaluation. A document cannot enable them. Headless export cannot answer a conse
 Follow [permissions](permissions.md) for continuity across updates. Compare the scope of `native`, including
 target, library digest and policy. Approval for old executable bytes cannot cover different executable bytes.
 A changed permission or execution scope retires the old helper before dispatch to the new one.
-Use the [native warning](permissions.md#native) verbatim. Explain that all placements of this entry
-in the document stop together if its helper fails. “Keep using Wasm” leaves native execution off.
+Use the [native warning](permissions.md#native) verbatim. Explain that all placements and Jobs sharing a helper
+stop together if it fails. “Keep using Wasm” leaves native execution off.
+
+### Offline licences
+
+The user adds a `.craftlicence` file in the Plugins window. The host verifies its signature against the
+package's publisher key and checks the package identity and term offline. For machine binding the user can
+copy an opaque installation code to the vendor. The helper receives only the result through the SDK
+(`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}`).
+Keep the licence file and installation identity in the host. An entitlement grants no additional permissions.
+The helper cannot use a licence server, activation daemon, network connection or dongle.
 
 ## 3. ABI inside the helper
 
-Use the four runtime exports and one host call from the spine. Generate both shims from `craft-plugin-wire`.
-The fifth export, `craft_descriptor`, is for the build tool alone. The helper never calls it.
-The local call descriptor below describes one invocation and carries no entry registration data.
-Wasm uses linear-memory offsets and imports `craft.host_call`. Native uses local pointers and receives
-the helper's one trampoline in its call descriptor. No editor function address crosses IPC.
-The call message, buffer layouts, entry, phase, errors and gate behavior are identical.
-Only the local representation of addresses and the binding of the host call differ.
+[Engine section 7.2](engine.md#72-the-call-descriptor) defines the single `CraftCall` descriptor (D49).
+Generate the native and Wasm shims from that definition in `craft-plugin-wire`. Entry calls and host calls
+each take one pointer to it. Keep the four runtime exports. Only the build tool may call `craft_descriptor`.
 
-```c
-#include <stdint.h>
+Use the target C ABI with unmangled exports and default alignment. In the 64-bit native form, local pointers
+replace linear-memory offsets. The helper supplies the local host-call trampoline only where the phase permits.
+The trampoline is null for a host call and for a Processor. No editor function address crosses IPC.
+Check the ABI and descriptor revision before dispatch. Verify generated sizes, alignment and field offsets on
+each triple. Native revision 1 accepts immutable input and private output spans only. Reject in-place access.
 
-typedef struct {
-    uint8_t *ptr;
-    uint64_t len;
-    uint32_t slot;
-    uint32_t access;
-} CraftSpan;
+For a host call the shim builds a separate descriptor for the active invocation and its `CraftHostRequest`.
+Use only prepared regions. The shim checks spans against the typed layout before lending slices.
+The host independently checks ids, phase, sequence, permissions and framing (section 5) against private state.
 
-typedef struct CraftCall CraftCall;
-typedef uint32_t (*CraftHostCall)(CraftCall *call);
-
-struct CraftCall {
-    uint32_t size;
-    uint16_t revision;
-    uint16_t flags;
-    uint64_t instance;
-    uint64_t call;
-    const uint8_t *request;
-    uint32_t request_len;
-    uint32_t span_count;
-    const CraftSpan *spans;
-    uint8_t *reply;
-    uint32_t reply_cap;
-    uint32_t reply_len;
-    CraftHostCall host_call;
-    uint64_t reserved;
-};
-
-uint32_t craft_abi(void);
-uint8_t *craft_alloc(uint32_t len);
-void craft_free(uint8_t *data, uint32_t len);
-uint32_t craft_call(CraftCall *call);
-```
-
-Use the target's C ABI, unmangled exports and default alignment. No packed structures.
-`craft_abi()` returns 4. The descriptor revision starts at 1. Require an exact supported tuple at load.
-Check size, alignment and offsets in generated C assertions and Rust `#[repr(C)]` layout tests on every triple.
-
-| Offset | Width in bytes | Meaning |
-|---|---:|---|
-| 0 | 4 | Descriptor size 80. |
-| 4, 6 | 2 each | Revision 1. Flag bits 0, 1 and 2 are `COMPUTE`, `REALTIME` and `REPLAY`. Other bits are zero. |
-| 8, 16 | 8 each | Nonzero local instance and call selectors assigned by the engine. |
-| 24 | 8 | Borrowed, 16-byte-aligned request. Entry and phase for an entry call, operation and sequence for a host call. |
-| 32, 36 | 4 each | Request byte length and span count. |
-| 40 | 8 | Borrowed array of 24-byte spans, alignment 8. |
-| 48 | 8 | Borrowed, 16-byte-aligned writable reply area. |
-| 56, 60 | 4 each | Reply capacity and returned length, initially zero. |
-| 64 | 8 | Trampoline for an entry call. Null for a host call or when host calls are forbidden. |
-| 72 | 8 | Reserved zero. |
-
-Both directions take one pointer to `CraftCall` ([engine section 7](engine.md#72-the-call-descriptor), D49).
-The native form widens offsets to pointers and adds the local trampoline. An entry call has up to 64 spans.
-For a host call the shim fills a separate descriptor with the active instance and call ids, a `CraftHostRequest`,
-up to eight spans in prepared regions and 256 KiB of reply scratch. A `COMPUTE` call cannot call out.
-Check the phase, ids, sequence, permissions and limits against private engine state on every call.
-
-Slots are unique and ascending. A span stores `ptr` at 0, `len` at 8, `slot` at 16 and `access` at 20.
-Access 1 means immutable input and 2 means private output. No in-place alias in this revision.
-Use null exactly for an empty range. The typed layout and plane description live in the common message.
-The shim checks the span table against that description before handing out slices.
 The SDK uses an instance table local to this library. Allocate, restore and drop state through lifecycle
 messages on `craft_call`. No extra exported factory, destructor or process-wide initialization hook.
 One instance executes one call at a time. A second instance must have separate mutable state.
@@ -271,11 +194,8 @@ A guest writes only output spans, reply bytes and `reply_len`. It retains no poi
 The trampoline borrows the opposite caller's scratch for its dynamic extent. It cannot retain a pointer either.
 A host call requesting bulk data names declared slots. No pointer, descriptor or callback travels to the app.
 
-Return 0 for a complete encoded reply, including a typed application error. Return 1 for an invalid descriptor,
-2 for insufficient space and 3 for a forbidden host call. Any other status is a protocol fault.
-On a nonzero status require zero reply length and discard output. Never rerun to discover the required size.
-Read only `reply_len` back from the descriptor. Validate it against the original private capacity.
-Discard the instance on a protocol fault. Never trust a returned pointer or changed span length.
+Apply the engine's status and length checks in both directions. On a protocol fault discard the output
+and retire the helper. Never trust a returned pointer or changed span length. Never retry to discover a size.
 Use `extern "C"`, abort on Rust panic and translate C++ exceptions before crossing the wrapper.
 No unwinding, long jump, allocator transfer, Rust reference, trait object, `Vec` or C++ object crosses the ABI.
 See the [Rust FFI rules](https://doc.rust-lang.org/nomicon/ffi.html).
@@ -287,33 +207,54 @@ Never try an API 3 symbol after a failed API 4 lookup.
 
 ### Authority and placement
 
-The host owns a process table per app and profile. Key it by installation and live document identity.
-A reopened document gets a fresh identity. Two windows on the same live document share the row.
-A documentless command uses an app-session row with no document access. It cannot acquire a document
-by sending an id. Route a document-bound invocation to its own row before delivering any input.
+A helper is a 64-bit process. It serves one [authority context](engine.md#62-authority-contexts) for its
+entire life (D47, D58). That context is a package in an app session under a user profile. Before a slot can
+serve any other context, close admission, retire the old process and confirm reaping. Start a fresh generation
+with new channels, mappings and handles. A change of digest, policy or retained access also requires retirement.
 
-There is at most one live helper in a row, including startup and retirement.
-Pin the package digest, module, entry grant context, policy revision and generation for its lifetime.
-Create one logical instance per placement. Pool interchangeable pixel, geometry and value instances as scheduled.
-Pin exactly one audio instance to each audio placement. Its signal state stays in its own memory.
-Twenty placements of the same effect in one document use one process. Closing one placement drops its
-instance. Closing the document retires the process. A crash affects all twenty.
+Within a context the host keys document work by installation and live document identity.
+`helper.count` (one helper per package per document) includes startup and retirement. Two windows on the same
+document share the row. Reopening creates a new identity. Pin the verified image and generation to the row.
+Pool interchangeable pixel, geometry and value instances. Pin a separate audio instance and signal state to
+each armed placement. Closing the document retires its helper. A crash affects every instance in that process.
 
-**There is no authority boundary between placements in this process.**
-All share the same grants. Never combine different entries' grants into one process grant.
-A local instance selector, a thread and a message tag cannot isolate mutually hostile code.
-A helper serves one entry's authority at a time. This also separates private settings,
-even when two entries list the same permission names. Other entries can run in Wasm if selected.
-To switch native entries, drain, checkpoint, retire, reap and start a new generation in the same row.
-If the current entry must remain live, return Busy for the other entry. Never start a second helper.
-Offer offline sequencing where the graph can stage intermediate results. Show incompatible live combinations.
-A change that narrows the data this process may retain also requires retirement.
-The package's session entries under one profile share one session instance. Its actor orders calls across
-documents. The gate checks each call against the invoking entry. A native helper never inherits the other
-entries' authority. The process table does not add actors.
-Compute uses separate prepared instances. The gate resolves every invocation from a host-owned outstanding call.
-The process can forge messages for any current call. It cannot create a call for an unissued permission or scope.
-Keep only one outstanding session call per actor. Never overlap different authority contexts in one helper.
+The package's session entries share one session instance. Its actor orders calls across documents.
+If the session runs natively, keep that instance in the app-session row. Document rows never replicate it.
+The host binds the document, if any, to each session invocation. A documentless call cannot acquire a document
+by supplying an id. The host looks up each outstanding call privately and checks the invoking entry, phase,
+grants, handles and scope again on every host request and before publication. There is no union of entry grants.
+
+A thread, instance id or message tag cannot isolate hostile code inside one process. Assume it can see all
+memory and impersonate any outstanding call there. Never place another authority context in that process.
+Invalidate pending calls and retire all affected generations when the context is revoked.
+
+### Solver Jobs
+
+Each running Job has its own instance in the same authority context. It can use a dedicated admitted helper
+worker in the document row. This consumes a worker and its stack within the reservation in section 9.
+Keep the session actor available for panels. Send progress events and share durable results through the scoped
+store. Queue work without a free worker or beyond `job.concurrent` (2 running Jobs per installation).
+
+A solver can work on a batch of iterations, stage a result and save the next iteration.
+
+1. Admit a unit under [`job.unit`](limits.md#7-jobs) (the Job row per unit). The defaults are `call.memory`
+   (256 MiB), `call.work` (30 s), `call.elapsed` (60 s), `call.output` (64 MiB a chunk) and `call.host_calls`
+   (256 calls). Parallel work shares the unit budget. A larger process gives no extra calls or time.
+2. Call `cx.checkpoint(&cursor)`. The cursor fits `job.cursor` (1 MiB). It can name versioned solver state in
+   `cx.store(Scope::Project).index()` and record the input stamp and next iteration.
+   Never save process pointers or live handles.
+   Send large cursor bytes in a prepared span. The host validates the result and input stamp and commits the
+   unit's transaction and cursor together into the run's undo group. A failed commit advances neither.
+   Retain the previous solver state until the new checkpoint commits. Discard unreferenced staged state.
+3. Report progress and allow pause or cancel at each boundary. A checkpoint starts a fresh budget for the
+   next unit. `job.calls` (no total call cap) and `job.elapsed` (no total time cap with checkpoints, 10 minutes
+   without one) never waive a unit budget. Finish with `JobEnd::{Done, DoneWith(report), Partial(result)}`.
+   On cancel discard unfinished work and offer to keep the last checkpoint's result as partial.
+4. After pause or interruption list the Job with **Resume**. Drop uncommitted work even if the helper died
+   before acknowledging a commit. The host's last committed cursor decides where to continue. Only the user
+   can resume. Reopening a document runs nothing. Recheck the binding, grants, input stamp and referenced
+   state, then admit a fresh instance with fresh handles. Read `cx.cursor::<T>() -> Option<T>`. A new run
+   gets `None`. If saved inputs or state no longer match, report the conflict instead of replaying old edits.
 
 ### Supervisor
 
@@ -345,8 +286,8 @@ before submitting a launch. A lost caller cannot lose ownership of a late child.
 Compare both row and generation on every transition. A delayed stop cannot kill a replacement process.
 Before the OS parent-death mechanism is armed, the trusted bootstrap aborts on loss of the start channel.
 Keep the process reference and reaper in the supervisor. A dropped waiter only cancels admission.
-Use a monotonic absolute deadline from submission through queueing, launch, load and reply validation.
-A prepared helper has its own bounded launch budget. A cold call pays launch time from its remaining budget.
+Start the shape's elapsed clock at admission. Exclude queue and user waits. Charge cold launch, load and
+reply validation to that clock. Explicit preparation has its own admitted call and deadline.
 
 1. Recheck the offer, decision, immutable package lease, helper allowlist and qualification record.
 2. Resolve the installed helper from the app's protected distribution. Check its digest, architecture,
@@ -365,7 +306,7 @@ A prepared helper has its own bounded launch budget. A cold call pays launch tim
 
 Start lazily on authorized work or explicit preparation for playback. Never prewarm on install or document open.
 Keep idle ready helpers warm only for the same row and generation. No pool of reusable foreign processes.
-Target eight total slots per app, four per document and two idle warm helpers per app.
+Reserve capacity against section 9 before launching. Keep warm helpers charged.
 Count starting and retiring processes. Evict idle helpers least recently used before refusing new work.
 Only evict restorable state. A live stream stays pinned through playback. Never evict to meet a callback.
 Queue bounded offline work in document round-robin order. Return Busy when no slot can meet the deadline.
@@ -373,10 +314,10 @@ Show “Waiting for a native helper” with Cancel. Do not present queue pressur
 
 ### Failure and retirement
 
-The Wasmtime fast and guarded engines do not apply to native code. At a hard deadline the supervisor kills
-and reaps the whole helper, even for a stuck call that never touches memory. The document keeps its records
+The Wasmtime fast and guarded engines do not apply to native code. On a hard stop the supervisor kills
+and reaps the whole helper, including every worker. A late audio block follows section 8. The document keeps its records
 and last validated checkpoints. Mark every affected placement failed in Health, show the kind's fallback in
-preview, stop final and derived output and discard unpublished results. Audio follows section 8.
+preview, stop final and derived output and discard unpublished results.
 
 A hard deadline, malformed frame, abnormal exit, broken channel, revocation or failed resource check closes admission.
 Advance the generation and invalidate all pending work, handles, drafts, stream slots and derived results.
@@ -387,13 +328,15 @@ Keep the reservation, mappings and lease until exit and all outstanding OS work 
 If a child cannot be reaped, show “Access stopped · closing worker”. Block new native starts on that system.
 An uncertain external action gets an unknown receipt. Never replay an edit, file write or other side effect.
 
-Recover from the last validated host checkpoint. Recreate placement instances with fresh handles.
-Allow one automatic retry of an idempotent preview with remaining budget after reaping.
-Count traps, hangs, protocol faults and resource terminations once per failed process, across documents.
-Two failures for the same installation, digest, entry and target in this app session quarantine that variant.
-An intentional stop, cancelled queue item or unsupported platform does not consume a strike.
-Do not clear the count on a successful tile. A user retry clears it after rechecking eligibility.
-A containment failure disables the profile independently of the strike counter. Retry cannot override it.
+Restore placements from validated host state with fresh handles. Count a non-audio process failure once
+regardless of its worker count. At `helper.failures` (2 failed processes per variant per app session),
+[quarantine the variant](engine.md#106-failure-memo-and-quarantine). Key the count by installation,
+digest and target across documents. A successful tile does not clear it. A user retry clears it after
+a fresh eligibility check. A containment failure disables the profile. Retry cannot override it.
+
+Allow `helper.retry` (1 automatic retry per idempotent preview) only after reaping, within the remaining budget
+and while the variant is eligible. Never restart a Job automatically. An intentional stop, cancelled queue item
+or unsupported platform incurs no failure. Live audio follows section 8 alone.
 Show every affected placement, last failure phase, “View log”, “Retry” where safe and “Use Wasm” where eligible.
 Use the kind's visible fallback. A final export cannot silently embed a degraded preview.
 
@@ -452,8 +395,9 @@ Require exact consumption. Never cast a shared header into a trusted Rust struct
 Reject invalid tags, duplicate replies, gaps, wrap, unsolicited handles, truncation and out-of-state messages.
 Retire on framing failure. Stop before allocating the claimed body of an oversized frame.
 
-Target 256 KiB per frame body, 64 references and 32 nesting levels. Apply the shape's host-call limit.
-Bound queued control to 1 MiB and 32 calls per helper. Reserve capacity for replies and cancellation.
+Apply `wire.frame` (256 KiB per control frame), `wire.spans` (64 spans per message) and `wire.depth`
+(32 levels of nesting) before decoding payloads. Count references in the control bytes. Apply the calling
+shape's host-call budget. Preallocate bounded queue space from the reservation, including replies and cancellation.
 Reject queue overflow before assigning a buffer. Coalesce superseded previews. Never drop an accepted edit.
 An expired queued call releases its reservation. Cancel an executing call by invalidating its output first.
 Cancel is advisory. Require acknowledgement by terminal Reply within the remaining budget or kill the helper.
@@ -461,13 +405,13 @@ Revoke, protocol failure and a hard deadline kill immediately. A peer that stops
 
 ### Region ownership
 
-Allocate region extents in the host with checked page rounding. Align plane starts to at least 64 bytes.
+Allocate region extents in the host with checked page rounding. Use the engine's plane alignment.
 Zero padding, unused channels and new output storage. Charge mapped capacity, including alignment.
 Use separate objects for input and output. Never share an editor heap page or unrelated suballocation.
 A frame, tile, audio block, model or byte buffer uses the same region table.
 Declare format, dimensions, row stride, plane offsets, valid rectangle or sample range in the typed layout.
-Use 64 MiB as the initial per-region target. Split larger compatible work on declared tile boundaries.
-If a kernel requires one contiguous larger region, refuse it until a larger profile qualifies.
+Use `span.bytes` (64 MiB per span, author-declared whole frames up to 1 GiB) against the app pool.
+Split larger compatible work along declared tile boundaries. Refuse a required contiguous span that cannot fit.
 A generation owns its arenas through reaping. Dropping a local handle cannot retract a remote mapping.
 
 ```text
@@ -500,7 +444,7 @@ A retained writer can make the operation fail. Never wait for it to cooperate.
 [`F_SEAL_FUTURE_WRITE`](https://man7.org/linux/man-pages/man2/F_ADD_SEALS.2const.html) leaves old writers.
 A frozen output can transfer to a host consumer as an immutable mapping. It cannot return to a writable pool.
 Retaining a descriptor still consumes kernel resources. Charge a one-shot region until final release is
-externally established. If release cannot be verified, drain and recycle the process at the region cap.
+externally established. If release cannot be verified, retire the process before another region exceeds the reservation.
 For reusable input rings, retain the host writer, block future writers and send a read-only fd.
 For reusable output rings seal extent and further seals. Always snapshot. Never promote those pages.
 Pass [SCM_RIGHTS](https://man7.org/linux/man-pages/man7/unix.7.html) only from host to helper.
@@ -526,6 +470,7 @@ Closing the source handle leaves the other mapping alive. Take a private output 
 
 ### Copy accounting
 
+Count by [engine section 8.7](engine.md#87-copy-counts) (D7).
 One 3,840 × 2,160 RGBA32F frame has 8,294,400 pixels × 16 bytes = 132,710,400 bytes.
 Count one input and one equal output, tight rows, no halo, CPU resident. Exclude computation and page zeroing.
 Four horizontal bands of 540 rows use 33,177,600 bytes each. Sum the copies over all bands.
@@ -545,7 +490,9 @@ Zero-copy describes transport only. CPU work, validation reads, GPU readback and
 
 ### Default path
 
-A native entry returns the same plan as Wasm. It names validated host kernels, package WGSL and typed inputs.
+Native and Wasm entries request GPU work through the same plans and host services.
+A Processor builds a `Graph` in `plan`. It names host kernels, package WGSL and typed inputs.
+It cannot call out while running. Session code uses the same gated `cx.services()` calls as Wasm.
 `craft-plugin-compute` checks interfaces, texture sizes, binding ranges, dispatches and pass dependencies.
 The host owns the device, queue, command buffers, barriers and transient pool.
 The helper receives no adapter handle, surface, driver endpoint, shader compiler service or queue.
@@ -555,30 +502,16 @@ No readback occurs between GPU passes. Budget one explicit transfer per CPU/GPU 
 A CPU run between GPU passes requires explicit readback and upload in the plan's cost.
 Charge both transfers and temporary allocations. Never schedule a hidden readback on a device callback.
 
-### Optional shared textures
+The host admits work against its device budget. The helper cannot map GPU objects, submit commands or open
+a driver. If an offer is missing, use the declared fallback or report why the entry cannot bind.
 
-Keep this offer **off** in the initial profiles. Direct GPU code in a helper needs a different qualification.
-A shared texture alone cannot submit work. The helper would need its own compatible device and driver access.
-That adds kernel and driver interfaces, device-wide denial of service and cross-process synchronization risks.
-A normal `native` grant cannot opt into a broader device policy.
+### Inference
 
-| Platform | Export and import for a separate experiment | Additional authority and blocking test |
-|---|---|---|
-| Linux | Host exports a dedicated [dma-buf](https://docs.kernel.org/driver-api/dma-buf.html) per image, with plane fds, offsets, strides, format and modifier. Use an explicit fence for each transfer. | Import and submit need a compatible render node and driver operations blocked by the CPU profile. Prove isolation of other buffers and reset behavior. |
-| macOS | Send an [IOSurface Mach right](https://developer.apple.com/documentation/iosurface/iosurfacecreatemachport%28_%3A%29) and construct a [Metal texture per plane](https://developer.apple.com/documentation/metal/mtldevice/maketexture%28descriptor%3Aiosurface%3Aplane%3A%29). Synchronize with a [shared event](https://developer.apple.com/documentation/metal/mtlsharedevent). | Prove the signed service can use only the intended surface and cannot reach unrelated display or capture services. |
-| Windows | Create a dedicated shareable D3D11 texture with NT sharing and a [keyed mutex](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgikeyedmutex-acquiresync). Pass a reduced [DXGI shared handle](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiresource1-createsharedhandle) to the same adapter. | Prove device creation under the selected LPAC and mitigation set, bounded mutex acquisition and cleanup after device removal. |
-
-The host allocates all objects and synchronization primitives. Never import helper-created memory.
-Bind adapter identity, format, dimensions, plane extents, usages, byte charge, generation and expected signal
-to a private job record. Reject unsupported format conversions, implicit layout guesses and stale signals.
-Use dedicated zeroed allocations. No pooled editor texture, window surface or adjacent resource is exposed.
-Allow one producer at a time. Wait off critical threads until the absolute job deadline.
-A signal orders submitted work. It cannot prevent a malicious producer from writing again.
-Require externally proved retirement of producer access and in-flight writes before publication or reuse.
-Copy to a private texture and validate there when the consumer cannot take exclusive ownership.
-On timeout, revoke, late write, missing signal or device loss discard and keep resources charged until safe.
-If device access, driver faults, memory ceilings or retirement cannot be isolated, keep the experiment closed.
-Prefer adding a missing host service or shader operation. It preserves the existing containment profile.
+With `inference@1`, a Processor adds `plan.infer(model, inputs)` (`Op::Infer`) to its plan. A session entry
+uses the inference service. The host runs the validated `craft-nn-1` model on its GPU with a CPU fallback.
+It schedules tiles and overlap for large inputs. Weights come from `asset.model` or a user-installed
+`.craftmodel` pack. The plugin cannot download a model or load a driver for it. See [compute](compute.md).
+Live audio uses `craft::dsp`. Run inference outside `process` and supply prepared results as data.
 
 ## 7. Containment and qualification
 
@@ -588,7 +521,7 @@ Qualify Linux first, Windows second and macOS third. Linux has the most explicit
 process tree, file view and syscall surface. Windows needs LPAC and job proofs together.
 macOS also needs proof of independent service lifetime and third-party loading under the shipped signature.
 Each target passes independently. A pass on one architecture or packaging channel enables no other.
-Qualify CPU first, then live audio. A CPU pass never enables shared textures.
+Qualify CPU first, then live audio. Neither qualification grants direct GPU access.
 
 Bind a qualification record to OS build, architecture, runtime and loader, distribution channel,
 helper digest, entitlement or token policy, filter digest, resource profile and transport revision.
@@ -606,6 +539,12 @@ A cooperative self-test, a returning error code or a disconnected channel cannot
 For every denied operation run a matched permitted control against the same synthetic fixture.
 Inspect constructor, normal call, nested callback, cancellation and crash paths in the actual distributed app.
 
+Qualify the admitted memory and worker range, including parallel calls with several GiB committed.
+Set limits from the reservation before any package code runs. Apply the same sandbox to the dispatcher,
+every worker and all library callbacks. The host accounts for every thread's stack and CPU use.
+Allow no guest-created pool or child process. A change beyond the installed controls needs a new admission
+and a freshly confined generation. If enforcement cannot be shown for that configuration, refuse it.
+
 ### Linux
 
 Use Rust `rustix` or `libc` bindings, `landlock` with hard requirements and `seccompiler` for per-architecture BPF.
@@ -615,9 +554,12 @@ Prevent premature reaping while acquiring it. Never signal an unchecked numeric 
 
 1. Create a dedicated delegated [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) leaf.
    Set and read back `memory.max`, `memory.swap.max`, `pids.max` and `cpu.max` before releasing the barrier.
-   Verify membership and effective controllers. The child gets no delegation handle or cgroup filesystem.
+   Derive the memory ceiling from the admitted charge, including any backing charged to this group.
+   Bound CPU bandwidth by the total admitted share. Set the task count to the dispatcher, admitted workers
+   and any required bootstrap threads. Verify membership and controllers. Give the child no delegation handle.
    Set hard [rlimits](https://man7.org/linux/man-pages/man2/getrlimit.2.html) for address space, open fds,
-   file size and core size. These complement the memory controller. Refuse missing delegation.
+   file size and core size. Size the virtual address range for the admitted heap, stacks, loader and shared
+   mappings with checked 64-bit arithmetic. Refuse missing delegation or any unsupported reservation.
 2. Create a [user namespace](https://man7.org/linux/man-pages/man7/user_namespaces.7.html) with one mapped
    unprivileged identity, deny `setgroups` before the group map and verify the maps.
    Create private [mount](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html) and
@@ -637,9 +579,10 @@ Prevent premature reaping while acquiring it. Never signal an unchecked numeric 
    Handle the profile's full filesystem rights, allow only required reads in the private tree, and deny TCP
    bind and connect. Scope abstract Unix sockets and signals. Require full enforcement.
    Landlock alone cannot retract inherited fds or mediate every socket family and metadata operation.
-6. Precreate the dispatcher and fixed workers under those restrictions. Install the final
+6. Precreate the dispatcher and all admitted workers under those restrictions. Install the final
    [seccomp-BPF](https://docs.kernel.org/userspace-api/seccomp_filter.html) policy on every thread with
-   synchronized installation. Check the architecture and syscall ABI. Kill the process by default.
+   synchronized installation. Abort on a failed thread sync. Check architecture and syscall ABI.
+   Kill the process by default.
    Permit only the qualified loader's read-only opens in the minimal root, memory and synchronization
    operations, clock reads, bounded transport operations on designated fds and exit.
    Limit scalar flags, protection modes and descriptor numbers. BPF cannot validate a pointed-to path.
@@ -668,7 +611,8 @@ Check compatibility with LPAC creation. A restricted desktop token alone fails t
    Keep its sole controlling handle in the supervisor. Set
    [kill-on-close and active process limit one][kill].
    Disable breakaway. Apply [job and process memory limits][mem]
-   and a [CPU hard cap][cpu].
+   and a [CPU hard cap][cpu]. Set the commit limits from the admitted memory, including worker stacks.
+   Convert the total worker CPU share to the job's fraction of machine capacity. Verify both before load.
 3. Build `STARTUPINFOEXW` using [process attributes][attrs].
    Supply `SECURITY_CAPABILITIES` with the fresh SID and zero capabilities. Require
    [All Application Packages opt-out][lpac]
@@ -684,13 +628,15 @@ Check compatibility with LPAC creation. A restricted desktop token alone fails t
 6. In trusted bootstrap constrain DLL lookup to approved system images and use an absolute verified
    [LoadLibraryExW](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw)
    path with `LOAD_LIBRARY_SEARCH_SYSTEM32` for dependencies. Check eager and delay-load resolution.
-   The policy must hold before TLS callbacks and `DllMain`.
+   Prepare workers under the same token, job and mitigations. Verify containment before TLS callbacks
+   and `DllMain`. Never give a worker a privileged token or a supervisor handle.
 7. Terminate the job on revoke. Observe the process handle signalled and the job empty.
    Drain I/O, close all section and job handles, remove the profile and verify disposal.
 
 LPAC still has OS-defined access. Test profile files, registry, named objects, credential stores, COM,
 device APIs, graphics access, network and loopback exemptions. A job process limit does not cap threads,
-kernel handles or disk consumption. Require separate evidence that these remain bounded under hostile load.
+kernel handles or disk consumption. Require an independent enforceable bound on each. The declared worker
+count and a precreated pool alone cannot constrain hostile code. Refuse the profile without that proof.
 A distinct SID alone cannot prove absence of communication through shared writable resources.
 
 ### macOS
@@ -719,6 +665,8 @@ Remove the archived `sandbox-exec` invocation. Do not use private sandbox interf
    Preserve quarantine. Reject an unsupported image. Never direct users to weaken system policy.
 5. Test loading from a locked read-only location allowed by the signed profile. If it requires a writable
    shared container or an unbounded filesystem exception, refuse the variant.
+   Prepare all workers inside the signed service with the same sandbox. Require an external limit on
+   aggregate committed memory, task count and CPU share for the reservation before loading.
    Establish the actual loaded image and dependency identities. Check constructor effects externally.
 6. Register [EVFILT_PROC with NOTE_EXIT][exit]
    against the verified service before loading. Recheck peer identity after registration.
@@ -726,8 +674,7 @@ Remove the archived `sandbox-exec` invocation. Do not use private sandbox interf
    before reusing a slot. Verify no old process, files, preferences, keychain state or Mach rights remain
    reachable by the next generation. A failed cleanup blocks the slot and disables the profile.
 
-The service lifecycle
-belongs to the system. Connection invalidation alone does not prove that a hung service was killed.
+The system owns the service lifecycle. Closing a connection cannot prove that a hung service was killed.
 The service's own persistent container can outlive the process. An in-helper watcher cannot constrain it.
 App Sandbox alone supplies no demonstrated hard cap for this workload or guarantee of zero GPU access.
 Require external proof of parent-death cleanup, forced retirement, bounded resources and storage separation.
@@ -769,7 +716,8 @@ https://developer.apple.com/library/archive/documentation/System/Conceptual/ManP
 ### Prepare before playback
 
 A native audio processor is a node with exactly one block of added latency. The audio callback never waits
-for the helper. Run DSP on a dedicated prepared helper worker.
+for the helper. Schedule armed placements across the prepared DSP workers (section 9). Each uses its own
+pinned instance, scratch and rings. Process blocks in order within a placement. Never overlap its calls.
 Keep the same processor run message and buffer slots. Decode the invariant part once at preparation.
 A ring slot carries the varying block fields. The shim invokes `craft_call` on a pre-grown instance.
 A block makes no control-channel round trip. A processor has no host calls. Link FFT, resampling and
@@ -778,7 +726,8 @@ oversampling from `craft::dsp` when needed.
 Admit a fixed sample rate, quantum, channel layout, event budget, declared algorithmic delay and tail.
 Prepare DSP state, scratch, rings, dry delay and recovery ramps. Touch every page and run a warm block.
 Restore the initial state after warming. Configure the qualified floating-point mode on the worker.
-Bound denormal handling consistently with offline output. Check the mode across library calls.
+Set flush-to-zero where supported and check the mode across library calls. Follow the engine's
+`audio.agreement` (within −120 dBFS across engines, bit-identical on the same engine).
 A format change tears down and prepares again outside the callback.
 Submit input block N for presentation in block N + 1. Count one block per node even for two placements in
 the same helper. Sum delays along each path. Preserve the same compensation in an offline bounce.
@@ -793,11 +742,11 @@ device callback ← host ready queue ← host bridge ← shared output ring ← 
 
 Use one producer and one consumer per arrow. The host bridge is a scheduled engine worker.
 The device callback sees only host memory and immutable prepared configuration.
-Each shared direction has four fixed slots initially. Capacity absorbs scheduling variation.
+Size and reserve each ring at preparation. Keep its capacity fixed during playback.
 Capacity does not authorize playing a block later than its declared presentation time.
 Use a private monotonic block number and a fresh stream generation. Start sequence numbers at one.
 Derive the slot from the host's expected sequence modulo capacity. Retire before wrap.
-Separate producer and consumer counters on 128-byte boundaries. Never use a guest counter as an array index.
+Keep producer and consumer counters on separate cache lines. Never use a guest counter as an array index.
 Put acknowledgements in reverse-direction control pages. The bridge owns the list of outstanding sequences.
 Accept a consumption acknowledgement only for the oldest outstanding slot in that generation.
 Use a release store on consumption and an acquire load before reuse. Never overwrite an outstanding slot.
@@ -812,7 +761,9 @@ An early guest acknowledgement can spoil its own input. It cannot release a host
 | 32–63 | Reserved zero. |
 | 64 onward | Fixed event area followed by aligned planar f32 samples. |
 
-The host sets the generation, sample position and maximum counts. Events include sample offsets within the block.
+The host sets the generation, sample position and maximum counts. Use the engine's generated event layout
+and sample offsets for notes, pressure, per-note expression, parameter sets and ramps, modulation, transport
+and tuning. Reserve separate areas for sample requests and page references when streaming is offered.
 Publish input by filling the slot then release-storing its sequence. The helper acquire-loads before processing.
 Publish output in the same order. The bridge accepts only its exact expected tuple.
 Read a bounded private snapshot, recheck sequence and validate counts, events, sample offsets and all samples.
@@ -826,8 +777,30 @@ payload as `&[f32]`. A malicious or torn snapshot must be safe for any bit patte
 Prove cross-process ordering, alignment and mapping stability on each architecture or omit live audio.
 Reject NaN and infinity. Apply the host's output safety policy before pushing to the private ready queue.
 A full queue refuses the block without waiting. A stale sequence cannot free an unrelated slot.
-Discard late output with a bounded drain. A stalled consumer triggers the supervisor's stream deadline.
+Discard late output with a bounded drain. Report stalls to the supervisor outside the callback.
 The callback consumes the exact presentation block once. It performs bounded copies, mixing and atomics only.
+
+### Sample pages
+
+With `streaming@1` an entry declares each `StreamSlot` over a file in a granted content root or a sound
+pack. The host resolves the file and stamp at preparation. It reserves request space and a read-only page
+window per stream. The helper gets no source path, source file descriptor or full library mapping. An indexed
+`asset.bank` names presets. It conveys no access to files.
+
+1. In `process`, `block.request(slot, page)` looks in the prepared window. `PageState::Ready` gives the
+   voice a page for the block. On a miss, post a request in the preallocated block area and return
+   `PageState::Pending`. A full request area also returns pending. Fade the voice and try again on a later
+   block. Never wait, allocate or send a synchronous host call.
+2. The bridge snapshots the request list like other output. Check the count, generation, placement,
+   issued slot, page range and grant against host state. Reject forged requests before any read.
+   A host loader reads off the audio path into `stream.pool` (one quarter of RAM, at most 8 GiB, outside
+   instance memory). Coalesce repeated requests. A missing page leaves the voice pending.
+3. The loader pins the page and fills an isolated window using the protected input transport of section 5.
+   Copy only authorized bytes and clear padding. Charge a separate staging copy to the app pool.
+   Publish the slot, page, generation and window epoch with a later block. Never expose the pool itself.
+   Release the pool pin after copying. Keep the window stable through consumption. Drop stale completions
+   on seek, changed file or revoke.
+   Invalidate the binding on a changed stamp. Retire the helper on revocation before reusing its backing.
 
 ### Wakeups and priority
 
@@ -851,29 +824,32 @@ Measure the actual scheduler configuration. A profile missing its deadline stays
 
 ### Miss and recovery
 
-At the presentation boundary, consume the expected validated block or emit latency-matched dry bypass
-for an effect and silence for an instrument. Apply a short precomputed ramp to reduce discontinuities.
-A plugin with state that depends on a skipped input needs reset and preparation before rejoining.
-Never insert a late block into a later quantum. Record the miss through a bounded host counter.
+[Engine section 11.3](engine.md#113-audio-threads-and-job-lanes) owns live audio policy (D85).
+The bridge must deliver the validated result by `audio.deadline` (one block period per `process` call).
+At presentation consume that block once or discard it and use the aligned dry signal for an effect,
+silence for an instrument. Record a miss without waiting. Never insert late output into a later block.
+A pending sample page alone is no deadline miss.
+
+Apply `audio.late` (3 late blocks within 1 s bypass the placement) and `audio.traps` (1 trap bypasses the
+placement, 3 traps in a session turn the plugin off). Notify the user. Do not add a transport threshold.
+A late block alone does not kill the helper. A stuck worker on bypass must stop before its state can be
+reused. If it cannot stop, retire and reap the generation. Keep the aligned fallback while preparing again.
+
 On seek, rate change, stop or revocation invalidate the stream generation and flush both host queues.
-Recheck generation at device handoff. Already played audio cannot be recalled.
-Separate the presentation deadline from the hard stream deadline, set two quanta from dispatch.
-Apply the slot's overrun and suspension policy as well as the transport limit. After two consecutive misses
-or a hard timeout suspend the stream, retire the helper and show a live processing failure.
-Only a runaway call is interrupted for time. A single late block alone does not trigger a kill.
-Offer a larger block or offline processing. Resume only after preparation and crossfade from the aligned bypass.
-Offline export stops on a failed block. It never writes the live emergency substitute as approved output.
+Recheck generation at device handoff. Reset state that depends on skipped input before rejoining.
+Offline render has no block deadline. It keeps the same signal alignment and uses the offline call budget.
+Stop on a failed block. Never publish a live emergency substitute in the final output.
 
 ### Ship measurement
 
 For block size B and sample rate R the one-block transport budget is B/R seconds.
 At 48 kHz, 64, 128 and 256 frames add 1.333, 2.667 and 5.333 ms per serial node.
 Two 128-frame nodes add 256 samples before device and algorithmic delay.
-Target p99.9 from callback enqueue to validated ready block below 75% of B/R.
-Reserve the remaining quarter for scheduling variation. Require maximum below B/R and zero missed blocks.
+Report `audio.meter` (mark the 99th percentile above 25 % of a block). It is advisory.
+Compare the validated arrival time with the presentation boundary for every block.
 Measure dispatch, wake latency, DSP, snapshot, validation, CPU cost and end-to-end loopback separately.
 Compare loopback with the same graph bypassed and check the measured shift against reported samples.
-Test one hour per offered configuration under idle and concurrent render load, then repeat after suspend.
+Exercise each offered configuration under idle and concurrent render load, then repeat after suspend.
 Cover 44.1, 48 and 96 kHz, 64, 128 and 256 frames, multiple placements and serial helpers.
 Record device, driver, CPU, OS, policy, build, graph, duration, priorities, queue depths and every miss.
 Measure deliberate fault recovery separately. Require bounded bypass, zero callback allocations and no waits.
@@ -882,42 +858,57 @@ Enable live processing only for configurations that pass. Leave other qualified 
 
 ## 9. Accounting
 
-Use the tighter of the [shape budget](permissions.md), the native profile and available app capacity.
-Meter memory, work time, elapsed time, output size and call count separately.
-These initial process targets bound a small CPU plugin. Larger ML models need a separately qualified profile.
-Charge the sum of reservations before dispatch. Sharing one process never multiplies its allowance.
+### Admission
 
-| Resource | Initial target per helper | Meter and enforcement |
-|---|---|---|
-| Committed memory | 512 MiB | External process or group meter and hard OS limit. Include code, stacks, allocator and private state. |
-| Virtual space | 2 GiB on Linux | `RLIMIT_AS` with headroom for loader and mappings. Separate from committed memory. |
-| Shared regions | 256 MiB live, 64 MiB each | Reserve rounded extent, staging and snapshots with the engine. Include host-created backing. |
-| CPU | One logical CPU equivalent averaged over a 100 ms interval | Linux `cpu.max` of 100000/100000. Convert to the job's share of machine capacity on Windows. |
-| Tasks | One process, one dispatcher and two precreated workers | Linux `pids.max=3` and no guest creation. Reserve one worker for live audio when admitted. |
-| Descriptors | 64 open fds or the qualified equivalent handle budget | Linux `RLIMIT_NOFILE`, private handle ledger and external observations. |
-| Writable persistent storage | Zero direct bytes | No writable package tree. Settings use the host's per-entry quota. |
-| GPU memory | Zero directly owned by helper | Reserve host textures and temporary surfaces against the plan before submission. |
-| Cold preparation | 2 s elapsed maximum | Supervisor deadline including launch, containment, load and Ready. A shorter call deadline wins. |
+Use [limits sections 3 and 4](limits.md#4-memory) for each call and process. Check the manifest before
+launch and recalculate demand before arming or disarming placements. Show the user the requested sizes and
+worker count. A raise above a default needs explicit approval. The `native` grant alone cannot raise a limit.
 
-Use the app-wide outstanding-work ceiling from permissions. Charge physical shared backing once to that ledger,
-and charge every private copy separately. Respect OS limits even when they also account for shared pages.
-Account for mapped pages that belong to the host's cgroup. A helper's RSS alone misses those costs.
-Sample CPU outside the helper and charge bounded host work to the initiating invocation.
-If concurrent calls cannot be attributed reliably, charge the full overlapping process delta to each call.
-Never use guest counters to release capacity. Keep queued, cancelled, retiring and GPU work charged until freed.
-A hard limit ends the call. Count audio presentation misses separately under section 8.
-Apply the entry budget policy and count a killed helper under section 4.
+| Reservation | Rule |
+|---|---|
+| `helper.memory` (512 MiB per helper by default) | The author can declare more, including several GiB. Reserve the full process commitment, including code, allocator, all stacks, scratch and instance state. A 64-bit helper does not change the Wasm profile. |
+| `memory.pool` (one quarter of RAM, at least 1 GiB and at most 16 GiB per app) | Charge all helpers, other plugin instances, shared backing, queues, staging and snapshots. Retire idle instances before refusing. A user may lower the pool. |
+| `helper.threads` (1 worker by default, author may declare up to half the cores, at most 8 workers) | Admit workers against the available CPU share and their stacks against memory. Count every DSP, compute and Job worker together. Reserve dispatcher resources separately within the same process limits. |
+
+For playback reserve workers up to the smaller of the armed placement count and the author's declaration.
+Account for workers already in use. Assign independent placements to these workers. A worker can serve several
+placements in sequence only if the schedule fits every block. With no placements armed, release the DSP
+share when the workers are retired. A solver can use the available workers offline. Reserve live capacity
+before admitting background work. Count reservations across helpers so concurrent documents cannot each
+claim the same CPU time. A worker declaration never gives each placement a new pool.
+
+Prepare any changed worker set off the audio thread. If the current generation cannot enforce the new
+allocation, drain at a safe boundary, retire and reap, then prepare a new generation. Never relax a live
+sandbox. Until then keep the old reservation charged. If the change cannot be made safely, leave current
+playback intact and refuse the new arm. Report the resource, requested and free bytes or worker counts,
+and a remedy such as disarming another placement or using offline render.
+
+### Enforcement
+
+Meter memory, CPU work, elapsed time, output size and host calls separately. Enforce each shape's budget
+inside the process reservation. Native private allocations may be indistinguishable across calls. Require a
+safe external bound or refuse the schedule. Sum CPU use across threads. Where calls overlap and work cannot
+be separated, charge the full overlapping process delta to each call. Treat helper counters as untrusted.
+
+Charge physical shared backing once and every private copy separately. Include host-created pages even
+when the helper's resident size omits them. Enforce OS limits wherever they also count shared pages.
+Charge retained descriptors, kernel objects and outstanding GPU work until external release is certain.
+Size the handle and mapping limits from the admitted transport and verified image set. No direct writable
+storage or GPU allocation is available to the helper. Use the scoped host store and host device budget.
+
+A hard limit ends the call. Outside live audio apply `call.overruns` (3 consecutive budget overruns
+pause the entry). Keep cancelled and retiring work charged until release.
 A monitor that notices exhaustion after the fact cannot establish a hard cap. Require a bounded worst case
 for handles, threads, disk and kernel objects on each OS before enabling the profile.
 The Plugins window shows current use, high-water marks, the limiting resource and affected placements.
 
 ## 10. Development and diagnostics
 
-`craft-ext dev --native` uses a disposable profile, an immutable snapshot and the normal consent path.
+`craft-ext dev` with a native variant uses a disposable profile, an immutable snapshot and the normal consent path.
 Reload is a digest change. Revoke old handles, drain the helper, recheck the new scope and prepare again.
 Do not point a running helper at mutable build output. Never load a package into the CLI process.
 
-Expose `craft-ext dev --native --debug-helper` only in a developer build. Default off.
+Expose `craft-ext dev --native-wait` only in a developer build. Default off.
 Show **“Developer mode · debugger attached to native helper · test data only”** while attached.
 Before attachment say “Waiting for native helper debugger”. Show the PID, target, digest and launch generation.
 Pause the trusted bootstrap at the confined pre-load barrier under a finite developer deadline.
@@ -956,15 +947,15 @@ Port the useful implementation pieces. Do not retain an API 3 loader or compatib
 | `plugin-host/src/runtime/helper.rs` · `Helper::new`, `Lease` | Digest lease and checked development snapshot | Move ownership to the engine's process table. Key by plugin and document. |
 | `Helper::acquire`, `State::owner` | Single active call per instance | Remove the serial process-wide lease and condition variable. Multiplex prepared compute instances and order the session actor. |
 | `Process::exchange`, `answer_host` | HostCall and HostReply through the gate | Remove the four bulk socket copies. Validate shared references and private output before publication. |
-| `Timed::attempt`, `Process::ready` | One monotonic deadline | Include spawner wait, replace 50 ms cancellation polls with notifications and bound every handshake. |
+| `Timed::attempt`, `Process::ready` | One monotonic deadline | Start at admission, replace cancellation polls with notifications and bound every handshake. |
 | `plugin-helper/src/launch.rs` · `Launched` | Dedicated spawning thread and owned kill/reap responsibility | Remove global child state and unbounded receive. Keep responsibility after caller cancellation. |
-| `plugin-helper/src/native.rs` · `Guest::load` | Confinement before loading and ABI check | Replace `craft_plugin_init` and old symbols with the shared shim. Remove the 250 ms parent poll used on macOS. |
+| `plugin-helper/src/native.rs` · `Guest::load` | Confinement before loading and ABI check | Replace `craft_plugin_init` and old symbols with the shared shim. Replace the macOS parent poll with external exit checks. |
 | `plugin-helper/src/abi.rs` · `invoke` | Local trampoline | Replace unbounded returned allocations and pixel-only pointers with checked spans and caller capacity. |
 | `plugin-helper/src/wire.rs` · `Kind` | Six message purposes | Replace nine-byte JSON/bulk header with bounded binary framing and buffer references. |
 | `sandbox/linux.rs` | Namespaces, Landlock, seccomp and parent-death signal | Require namespaces, isolate the root, use a syscall allowlist and install resource controls. |
 | `sandbox/macos.rs`, `sandboxed_command` | Early policy application | Replace fd cleanup plus custom profile with a signed service and external lifecycle proof. |
 | `plugin-helper/src/lib.rs`, `Engine::open` | Refusal when unsupported | Add the missing Windows implementation behind LPAC and job qualification. |
-| `Lease::drop`, `CRASH_LIMIT` | Count failures and show quarantine | Replace four crashes with the two-failure policy, scoped by variant and session. |
+| `Lease::drop`, `CRASH_LIMIT` | Count failures and show quarantine | Use the engine failure policy. Count one failure per process exit and apply the live audio rules separately. |
 | `plugin-sdk/src/manifest.rs` · `Unsandboxed` | Explicit choice of execution class | Remove the misleading name. Display “Native · restricted helper” only after qualification. |
 
 ## 13. Proof tests
@@ -982,18 +973,28 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Deny a mandatory bootstrap step → no library load and a visible unavailable reason.
 - Constructor reads a sentinel file or inherited credential → no sentinel delivery and no credential use.
 - Constructor contacts a listener, device, sibling or OS broker → no unauthorized observable effect.
-- Twenty placements in one document → one process and distinct placement state.
+- A foreign plugin wrapped as a dependency or hidden in assets → refuse executable loading.
+- Valid, expired and wrong-package licences → only the verified entitlement result reaches the helper.
+- Request inference from native and Wasm → same host plan and service checks, no device handle.
+- Multiple audio placements in one document → one process, distinct pinned instances and signal state.
 - Same plugin in two documents → distinct processes, channels, settings leases and staging buffers.
-- Different entry authority in a live row → Busy or retirement and confirmed reaping before new admission.
+- Panel and command share the session instance → a command-only operation from the panel is refused.
+- Switch authority context → retirement and confirmed reaping before a new generation can use the slot.
+- Solve while a panel receives clicks → independent Job instance, live panel and progress events.
+- Interrupt on either side of checkpoint commit → cursor and edits advance together or neither advances.
+- Reopen after interruption → no work until Resume, then fresh handles and no repeated edits.
+- Change solver input before Resume → conflict. Cancel mid-unit → only committed results offered, one undo group.
 - Revoke while the spawn reply is blocked → late child reaped and zero registered instances.
 - Drop a caller after submitting launch → supervisor retains responsibility through final exit.
 - Kill the app during load, execution or an infinite loop → no surviving helper or descendant.
 - Crash after writing half a tile → no partial publication and every affected placement marked.
 - Hang across host calls or cleanup → kill at the hard deadline and confirm reaping before reuse.
   Mark every affected placement.
-- Two failing processes with many pending calls → exactly two strikes and one quarantined variant.
+- Fail a process with many pending calls → one process failure, with the engine's quarantine policy.
 - Crash during an edit or file handoff → no automatic replay and a definite or unknown receipt.
-- Exhaust process slots with pinned streams → bounded refusal without displacing live audio.
+- Arm and disarm placements → worker demand scales within the declaration and charges all stacks.
+- Admit several GiB and several workers → every worker confined, aggregate CPU and memory bounded.
+- Request more than the pool can give → precise refusal without displacing live audio.
 - Exceed a resource limit → bounded termination, independent app progress and eventual ledger release.
 
 ### Transport and audio
@@ -1012,8 +1013,10 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Return invalid counts, NaN, infinity or stale events → aligned bypass or silence for that quantum.
 - Delay one block beyond presentation → no device wait, no late replay and one recorded miss.
 - Seek or revoke with queued audio → no old generation reaches the next device handoff.
-- Miss twice in sequence → stream detached and recovery requires fresh preparation.
-- Signal a GPU fence late or write again after signalling → no unsafe publication or resource reuse.
+- Cross the late and trap thresholds in section 8 → same bypass, notification and shutdown as the engine.
+- Delay sample loading → pending voice fades without blocking. A later prepared window supplies the correct page.
+- Forge a slot or page index → no file read. Revoke during a read → no page delivered to the next generation.
+- Render offline slower than the block period within budget → complete aligned output without live bypass.
 
 ### Linux
 
@@ -1044,10 +1047,4 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 
 - Which signed macOS distribution can enforce forced service exit and disposable storage for each process slot?
 - Which Windows configurations can bound thread, handle and profile storage growth under LPAC and job limits?
-- Which measured CPU and device profiles meet the live audio threshold at one block of delay?
-
-## Spine change requests
-
-Settled in [spine section 4](00-spine.md#4-the-engine). One helper per plugin per document serves one entry's
-authority at a time. Retire and reap it before switching entries. There is no in-process native tier.
-No requests remain.
+- Which CPU and device profiles can deliver the validated block by the next presentation boundary?

@@ -71,6 +71,8 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `helper.memory` | 512 MiB per native helper | Author declares more; admitted against `memory.pool`. The helper is a 64-bit process | O14 |
 | `helper.threads` | 1 worker | Author declares up to half the cores, at most 8; scales with armed placements | O14 |
 | `helper.count` | one helper per package per document |  |  |
+| `helper.failures` | 2 failed helper processes per variant per app session turn the native variant off | Fixed |  |
+| `helper.retry` | 1 automatic retry of an idempotent preview call, after the failed process is reaped | Fixed |  |
 
 ## 5. Device (GPU)
 
