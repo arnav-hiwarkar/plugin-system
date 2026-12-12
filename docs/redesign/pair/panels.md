@@ -54,6 +54,12 @@ For Info, offer a read-only summary of the focused effect, empty state, freshnes
 
 The [dock experiment](experiments.md) showed that hiding an unregistered tab retains a hidden position. Merely registering it again did not reshow it. Keep a visible, inert, host-rendered placeholder for a previously visible missing panel. A deliberately closed panel stays closed. Restore it through the checked workspace visibility operation on request. A replaced body always keeps its built-in dock key.
 
+### Narrowing a projection is a revocation
+
+When selection moves from A to B and the grant follows selection, the permitted object set changes even if the user changed no settings. Fence the old scope, drop the worker store, parked continuations, model, resources, derived data and queued messages, then create a fresh mount generation and projection for B. Never pass the old model to a guest for scrubbing. Preserve only bounded host-owned presentation preferences such as a collapsed group. Partition scratch storage by scope and forbid persisting arbitrary projection-derived content into broader preferences, logs or shared options. A separate continuing grant must explicitly authorize any longer-lived result.
+
+Test with a reducer that remembers an A-only sentinel in memory and returns it on its next view. Switch to B during a deferred reply and assert the old store cannot resume, the next mount starts clean and neither the visual nor accessibility tree, retained surface, clipboard nor local diagnostic contains that sentinel.
+
 ### Switching and failure behavior
 
 | Situation | Required transition |
@@ -89,6 +95,6 @@ The [dock experiment](experiments.md) showed that hiding an unregistered tab ret
 
 ## Implementation and falsification
 
-Use [B0–B9](author-challenge.md) with these decisions. B0 means one source and a resolved pin matrix. B1 precedes all approvals. B2 preserves a visible placeholder. B3 tests patch replay, B4 tests local bindings and B5 is the [staged draft](interaction.md) **before any editable gesture**. No write-through marks. B6 stresses 30,000 rows. B7 uses the Info body first, chosen per local workspace. B8 proves a passive plot before interactive scenes. B9 adds movement, transfer and ordered tools. Generalize only after proving a second consumer. Run the [drawing tests](drawing.md) and [framework fixtures](framework.md) in each claimed app.
+Use [B0–B9](author-challenge.md) with these decisions. B0 means one source and a resolved pin matrix. B1 precedes all approvals. B2 preserves a visible placeholder. B3 tests patch replay, B4 tests local bindings and B5-core proves the [staged draft](interaction.md) **before any editable gesture**, independently of the optional B2 dock. Repeat B5 with a dock once B2 passes. No write-through marks. B6 stresses 30,000 rows. B7 uses the Info body first, chosen per local workspace. B8 proves a passive plot before interactive scenes. B9 adds movement, transfer and ordered tools. Generalize only after proving a second consumer. Run the [drawing tests](drawing.md) and [framework fixtures](framework.md) in each claimed app.
 
 Disconnect the worker mid-drag, replay a discarded frame, move a float across scale factors, trigger a stale action by a recycled row, invoke an injected approval and remove the active provider with the keyboard. Require zero unauthorized effects, intact committed history, usable focus and live built-in restoration. Report input-to-echo separately from time to validated preview. Measure idle guest calls, row builds, repaint time, memory after 100 reloads and the worst competing panel. Passing the model experiment is only a prerequisite.

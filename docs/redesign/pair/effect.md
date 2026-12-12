@@ -86,16 +86,16 @@ The [format plan](formats.md) rules out storing the schema in a hidden property.
    - Cost: 89 non-test call sites in 9 crates, mostly field reads that compile unchanged through `Deref`. Sites that store `&'static EffectSpec`, such as the `pipeline.rs:906` stack, hold `EffectRef`.
    - Rejected: interning leaked descriptors per digest. A `craft-ext dev` rebuild loop would grow it without bound, and it keeps the global-slot model.
 2. **One resolver seam.**
-   - Shape: the effects crate defines `trait PackageEffects: Sync`, with `describe(id) -> Option<Arc<EffectSpec>>`, `identity(id) -> Binding` and `render(lease, ctx, buf) -> Result<Buf, Unavailable>`. The host installs it once, replacing the slot table.
-   - `Binding`: either `Bound { content_digest, entry, state_schema, generation }` or `Unavailable(Missing | Disabled | Incompatible | Revoked)`.
+   - Resolve once per immutable session render snapshot with `resolve(saved_pin, instance) -> Result<Bound, ResolveError>`. The pin includes package, entry, exact digest, state schema and semantic variant. Select only the matching approved installation in this app. `Bound` owns the descriptor, immutable content identity, current generation and lease. Use the same bound value for parameter decoding, cache lookup and dispatch.
+   - Resolution errors include missing, ambiguous installation, wrong digest, denied, disabled, incompatible and revoked. `render(bound, ctx, buf) -> Result<StagedPixels, RunError>` separately models trap, timeout, over-budget, stale, cancelled, invalid output and device loss.
    - Implementation: the kit host behind EffectCraft's `crates/plugin-adapter` ([ADR ownership table](../../decisions/0002-portable-plugin-kit.md)). The adapter owns only translation: `Params` to typed values, `Buf` to the image plane, `EffectEnv` to the render context.
 3. **Render result and export refusal.**
-   - `apply` returns `Applied { buf, unavailable: Option<(Uid, Unavailable)> }`.
-   - `pipeline.rs:912` no longer drops unknown ids. It passes the input through and records the instance in frame diagnostics.
+   - `apply` returns a checked result or a typed failure tagged by instance and stage. A preview may consume that failure to show a diagnostic image. Every final writer must propagate it.
+   - `pipeline.rs:912` no longer drops unknown ids. Only a diagnostic preview may pass the input through with the failure recorded.
    - Preflight the effective stack in `start_render_with` before creating outputs. Missing active effects block even when footage `allowMissing` is set. Carry typed failures through every writer.
    - Revocation bumps `generation`. A frame finished under an older generation is discarded at publish, and a running export job fails visibly.
 4. **Keys.**
-   - `dependencies::hash` (`cache.rs:892`) and `comp_content_key_for_renderer` (`disk_cache.rs:2095`) fold `identity(id)` for every package effect they reach. Key content by exact binding, schema and dependencies or by diagnostic state in a separate preview cache. Check current authority and binding generation on lookup and publication. A match alone never authorizes reuse.
+   - `dependencies::hash` (`cache.rs:892`) and `comp_content_key_for_renderer` (`disk_cache.rs:2095`) fold the precise resolved identity for every package effect they reach. Key content by exact binding, schema and dependencies or by diagnostic state in a separate preview cache. Check current authority and binding generation on lookup and publication. A match alone never authorizes reuse.
    - `reads_other_frames` (`EC:crates/project/src/layer.rs:202`) and `cache.rs:791` `reads_other_times` ask the descriptor's declared reads instead of "every non-`ec.` id".
 5. **Instance identity.**
    - `EffectCtx` gains `instance: Uid` (the group uid is project-unique through `Project::next_id`).
@@ -149,13 +149,13 @@ Constraint: `EC:crates/helper-host/src/lib.rs:137` also calls `register_plugin`.
    - Compare the full-scale CPU effect stage with its independent float reference. Compare decoded export after the declared output transform and precision with predetermined tolerances. Compare the display separately.
 2. **Scale.**
    - At half resolution re-evaluate the threshold and blur on the actual lower-resolution input with the same scale policy. Downsampling an already nonlinear result gives a different reference.
-   - Negative: a radius ignoring scale fails.
+   - Require r = 1 delivered sample for this fixture even at half scale. A document-unit variant must instead fail if its radius ignores scale.
 3. **Extent.**
    - Fixed output and expanded read halo. A request requiring output growth must fail negotiation.
    - Later test a signed expanded origin and nonzero pixels outside a lit edge on hosts advertising growth. Reject over-budget bounds before allocation.
 4. **Depth.**
    - 32 bpc: some output channel exceeds 1.0 for a 4.0 input highlight.
-   - 8 bpc: the output equals `quantize(clamp(float output))` within 1 LSB.
+   - For 8 bpc compare to the independently transformed and quantized control at each barrier within 1 LSB. A clipped source with no excess cannot establish positive glow dispatch.
 5. **Save and reopen with the package present.**
    - Relation: the effect group's JSON subtree is identical and the frame is bit-equal.
 6. **Reopen without the package.**
@@ -171,7 +171,7 @@ Constraint: `EC:crates/helper-host/src/lib.rs:137` also calls `register_plugin`.
    - Setup: a project saved with v1 (two params), opened while missing, then v2 (three params) installed in-session.
    - Installing v2 leaves the instance missing. After explicit approval, preview migration and commit the rebind. The third parameter now has its declared default. Undo restores the missing v1 pin. No stale pass-through may be served for the new binding.
 9. **Errors are per instance (L3).**
-   - Setup: two instances, one forced to trap.
+   - Setup: two instances with matching package, entry and version strings but distinct approved digests, one forced to trap. Refuse substitution and cache sharing across those pins.
    - Relation: only that instance shows ⚠. The good one's renders never clear it.
 10. **Disable and revoke.**
     - Disable: the instance becomes `Unavailable(Disabled)`, export is refused, and re-enabling gives bit-equal frames.

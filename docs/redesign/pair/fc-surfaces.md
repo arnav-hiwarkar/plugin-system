@@ -1,6 +1,6 @@
 # FilmCraft attachment evidence
 
-**ISSUES.** Start the paired glow on a decoded media clip in a plain SDR sequence. Keep the output within the input rectangle. Compare linear premultiplied pixels before display conversion. Require explicit support for each additional attachment in the ledger.
+**ISSUES.** Start the paired glow on a decoded media clip in a plain sequence with SDR reference white and a verified superwhite float input. A clipped white mark cannot prove positive coverage. Keep the output within the input rectangle. Compare linear premultiplied pixels before display conversion. Require explicit support for each additional attachment in the ledger.
 
 I followed the CPU picture path from `seq_canvas` through `item_layer_ex`, `base_layer`, `adjustment_layer` and the transition mixer, then checked the planner, mask code, internal reads and preview keys. I used Git objects from [FilmCraft 05825bc05f5a007b2925fc7d830aa86eacabacdc](https://github.com/storytold/filmcraft/tree/05825bc05f5a007b2925fc7d830aa86eacabacdc) for all line references. The prior [FilmCraft design](../apps/filmcraft.md) and [SDK](../SDK.md) were read at plugins-home `c3437947312d5ae13837ce10f7590c4c69a64649`. Short paths below start in `crates/render/src/`. This is source evidence only. No build, app, decoder, GPU or export run. Internal reads describe existing built-ins and imply no guest permission.
 
