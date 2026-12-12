@@ -105,8 +105,8 @@ at other times, `outputs@1` for extra outputs). A slot lists the extensions it o
 requires and the ones it can use, and binding compares the two without running code. Even a core entry
 must match its layouts, operations, limits, execution path and required sinks on the
 [qualified target](adapter.md#61-what-an-app-publishes). A change every entry must follow is a new kind version
-(`raster.effect@2`), and an app may host both. A contract only one app needs starts as `app.<app>.<name>@1` in that
-app's adapter and is promoted to the shared registry when a second app needs it.
+(`raster.effect@2`), and an app may host both. Start a [new contract](kinds.md#18-adding-a-kind-or-an-extension) in its adapter under
+`app.<app>.*`. Qualify the shared part in both apps before promotion.
 
 ### The nine shapes
 
@@ -283,12 +283,10 @@ Plugins that read or change a document use three levels. All three go through th
    (tracks, clips), `image` (layers, masks, selection, channels), `vector` (paths), `text` (stories, ranges,
    anchors), `table` (cells, ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and
    patterns), `graph` (nodes, ports), `scene` (cameras, lights, meshes), `page` (spreads, frames), `cad` (entities,
-   constraints), `catalog` (library items, versions, collections, keywords, ratings). A plugin written against a
-   family runs in every app that offers it. A read that may not have data yet answers ready, empty, missing or
+   constraints), `catalog` (library items, versions, collections, keywords, ratings). Match each required operation, projection, version and scope in the target slot. A read that may not have data yet answers ready, empty, missing or
    pending, never a silent blank.
-3. **App commands.** Every app command the app chooses to expose is callable by its id with typed arguments. Bindings
-   are generated from the app's command registry. This gives plugins the app's full power without the kit modelling
-   it, at the price of being app specific.
+3. **App commands.** Use generated bindings for the exact actions the app exposes to guests. Check the
+   declared operation, phase and all resolved effects before dispatch.
 
 Propose-only kinds (checkers, preflight, snaps) need no edit grant: they return findings and fixes; the app applies a
 fix when the user accepts it.
@@ -502,8 +500,8 @@ Notes on the less obvious ones:
 - `asset.model` pins an inference graph and its weights, embedded or separately installed; `asset.mesh` is 3D geometry, with timed sequences.
 - `ui.page` is a view in a frame the host owns: import, export and preferences pages, welcome cards, modal dialogs
   and full-window workspaces. `ui.panel` is a view the user docks. There is no separate dialog kind.
-- The extensions of each kind are listed in [kinds.md](kinds.md) section 3.2. A kind or extension missing from this
-  appendix or that list cannot be offered.
+- The extensions of each kind are listed in [kinds.md](kinds.md) section 3.2. Only listed shared names are eligible.
+  [App-specific contracts](kinds.md#18-adding-a-kind-or-an-extension) use their adapter's registered namespace.
 - A stateful Processor (simulation, feedback) declares its state; the host owns, checkpoints and restores it.
 - `cad.feature` is a parametric modelling step: named topology in, a plan of exact host modelling operations out.
 - Control outputs (modulation sources) and note ports are port types on processor kinds, not kinds. A control

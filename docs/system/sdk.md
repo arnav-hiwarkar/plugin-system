@@ -411,6 +411,37 @@ Other chapters write a plan node as `plan.anchor(input, time)`. In Rust the plan
 method of that extension's handle and takes the graph first, so that using it without declaring the extension does
 not compile: `temporal.anchor(g, input, time)`.
 
+#### Requesting a capability
+
+Start with the target build's [offer](tooling.md#offers). In the proposed tools, compare
+`craft-ext offers show soundcraft` with `craft-ext check --offer offers/soundcraft.desktop.json`.
+Keep the per-entry result. A successful package check can hide an unrelated slot refusal.
+A known optional operation absent here returns `Unavailable`. Denial on a supported route
+is a permission result. An unknown schema fails verification even when marked optional.
+
+Give the host adapter and kit maintainers a small reproducible request. Include the following.
+
+1. Name the user's task, host, target, slot, entry kind, SDK and offer revisions. Attach
+   a synthetic input, expected visible result and one failure that must leave it unchanged.
+2. Show the closest typed sequence and first missing value or guarantee. Include the
+   diagnostic when one exists. A successful call with the wrong result needs a regression
+   example. Do not invent an operation ID or widen a grant to get past a refusal.
+3. Describe the minimum inputs, timing, units, scope, review, result, undo and saved
+   behavior. Give the largest representative workload and what can be dropped or paged.
+   State whether absence disables the entry or an independent feature.
+4. Identify a second use if known. Explain which observable behavior must be identical.
+   Ask for a disposition with the [smallest change](kinds.md#18-adding-a-kind-or-an-extension),
+   its owner, fixture, compatibility impact and any remaining refusal.
+
+For example, **SC027** needs separate editable regions. An offline Job can process admitted
+audio. `tx.audio()?.region(track, src, span)` requires an existing track and asset. It cannot
+adopt several new buffers with their routing. Ask the audio adapter and kit maintainers to
+test [one atomic adoption](needs/checks/audio-contract.md#missing-operations) against LP039.
+Change the source after the second channel is ready. No new track or mute may survive.
+This leaves model qualification separate and requests no new processor kind. The operation
+is still missing. [Proposal and release checks](tooling.md#11-versioning-and-compatibility-for-authors)
+apply before a stable author binding exists.
+
 ## 4. Parameters
 
 Parameters are the values a user sets. An author describes them once, as a struct. The host owns everything else:
@@ -3570,7 +3601,6 @@ impl<'c, E: Entry> Tx<'c, E> {
     pub fn delete(&mut self, node: impl Into<Target>) -> Result<()>;
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
     pub fn set_many<T: Field>(&mut self, prop: Prop<T>, values: &[(NodeId, T)]) -> Result<()>;
-    pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
     pub fn link<T: NodeField>(&mut self, node: impl Into<Target>, prop: Prop<T>, to: Target) -> Result<()>;
     pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
     pub fn adjust_selection(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
@@ -3646,7 +3676,7 @@ if cx.watch(Topic::Selection).changed() {
 | `Pending` | The panel's private candidate changed or was discarded while the mount stayed admitted |
 | `Shared` | An instance-local `shared_mut` value changed |
 | `Record(id)` | An authorized named session record changed (D117) |
-| `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
+| `AppState(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | An observed run reported progress, paused or ended. Recheck the [observation right](permissions.md#who-can-observe-a-result) on notification and on `cx.job(handle)`. Control requires separate approval |
 | `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
 | `Store(scope)` | The current authorized store partition changed (§8.5) |
@@ -3788,16 +3818,15 @@ error[E0277]: `Tidy` does not declare the operation `common::Translate`
 ```
 
 `type Ext` works the same way for extensions (section 3.6). The descriptor export writes both sets to the
-manifest, and the permissions follow from them. The author never lists a permission and cannot ask for one the
-code does not use. At run time the host's gate checks every call against the same sets, so a hand-built module
+manifest. Permissions follow from the declarations. An unused declaration can still request access.
+Review the result against the [operation rules](document-api.md#one-operation-per-effect). At run time the host's gate checks every call against the same sets, so a hand-built module
 gains nothing.
 
 | In `Access` or `Ext` | Permission |
 |---|---|
 | Nothing; settings; the store; `cx.entitlement()`; `ui.preview(..)`; `common::AppState`, `common::SetAppState` | none |
 | `common::OwnData`, `common::OwnFrames` | none: not a consent family. One plain line at install (D60, section 5.14) |
-| A read named `Selected…` | `document.read`, selection scope |
-| Any other document read | `document.read`, whole document |
+| Document read | `document.read` for the operation's declared projection, such as the selection for `common::SelectedNames`. Never infer scope from a method name |
 | A read of location, faces, contacts or rights | `document.read` with its own consent line (D15) |
 | `Propose<Op>` | `document.propose` |
 | `cad::ImportBody` | Host-confirmed import draft only (§5.11). No existing-body edit |
@@ -3818,10 +3847,18 @@ Each family has a reader on `Doc` and edits on `Tx`. [Document API](document-api
 fields. Declare `document.read` for reads and `document.edit` for edits through operation types.
 A host-supplied import draft confines its declared construction operations to the reviewed import.
 
-**Audio** (`doc.audio()?`, `tx.audio()?`). Read regions, notes, points and authorized samples. Apply
+**Audio** (`doc.audio()?`, `tx.audio()?`). Read regions, notes and points. For samples use only
+`cx.media().samples(&region.media, span)` under `media::Samples` (§7.8). Reserve `common::OwnFrames`
+for a verified placement input. Declare `audio::ReadNotes` for `doc.audio()?.notes(target, span)`
+and `audio::PatchNotes` for `tx.audio()?.notes(target, patch)`. Apply
 `NotePatch` to a pattern or MIDI region, automate an interval, route to a bus or place an existing asset
 on a track under [document API §7.7](document-api.md#77-audio). Use the [bound clip](#bound-audio-clip)
 for a single placement's analysis. Creating several tracks from new sample buffers is still unavailable.
+
+**Timeline** (`doc.timeline()?`, `tx.timeline()?`). Use the [typed methods](document-api.md#72-timeline)
+for track and clip pages, map and source queries, insert, split, trim, retime, extraction and
+transitions. An editor trim checks the complete ripple. Changing a processor sample map
+cannot shorten a clip or edit sound.
 
 **Motion** (`doc.motion()?`, `tx.motion()?`).
 
@@ -4003,7 +4040,8 @@ the sealed result to the host. Only approval and revalidation complete that unit
 A checkpoint cannot publish this draft. A read-only optimizer can omit adoption
 entirely. No trial handles survive a checkpoint.
 
-**Page** (`doc.page()?`) (D90).
+**Page** (`doc.page()?`, `tx.page()?`) (D90). Use the [page methods](document-api.md#710-page)
+for page, frame and visible text reads and for placement, threading and alignment.
 
 | Read | Gives |
 |---|---|

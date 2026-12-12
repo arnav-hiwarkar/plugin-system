@@ -72,7 +72,6 @@ pub struct KindDef {
     pub context: Context,
     pub phases: &'static [Phase],
     pub ports: &'static [PortType],
-    pub extensions: &'static [ExtId],
     pub instances: Instances,
     pub state: StateClass,
     pub saved: SavedAs,
@@ -101,6 +100,11 @@ pub enum StateClass { None, Stream, Cached, Session }
 pub enum SavedAs { Nothing, Baked, Live, Owned, Data }
 pub enum PerfClass { Interactive, Keystroke, Frame, Offline, RealTime, Event }
 ```
+
+Declare applicability once on `ExtDef.kinds`. Generate the inverse kind index, SDK bounds,
+driver checks and offer validation from that relation. A particular phase, layout, profile
+or target can still be unavailable. Section 3.2 records the proposed shared relation.
+The examples beside individual kinds cannot extend it.
 
 ### 1.4 Core and extensions in author code
 
@@ -228,17 +232,31 @@ Outside live audio, three overruns in a row pause the entry (`call.overruns`). A
 
 ### 1.8 Adding a kind or an extension
 
-1. **Start app-specific.** An app that needs a contract no kind covers ships it as `app.<app>.<role>@1` (or an
-   extension `app.<app>.<name>@1`) in its own adapter. It uses an existing shape driver from the kit, so the engine,
-   gate, persistence and UI need no change. Its schema is part of the app's offer.
-2. **Promote at the second host.** When a second app needs the same contract, the kit adds it to the registry as a
-   kind or an extension. Prefer an extension of an existing kind; a new kind needs a reference plugin no extension
-   can express, two hosts, conformance cases and a fallback row in persistence.md.
-3. **Alias for one major.** The app id stays an accepted alias of the promoted id for one major. `craft-ext check`
-   warns on the alias. Saved placements record the promoted id on their next save.
-4. **Record it.** The spine's Appendix A lists kinds. §3.2 of this chapter lists extensions. A kind or extension
-   missing from those lists cannot be offered. A **reserved** extension (`rays@1`) has a name and a row but no
-   contract; no slot may offer it.
+Start with the [author's failing example](sdk.md#requesting-a-capability). Identify the first
+result the host cannot supply.
+
+| First gap | Smallest change to consider |
+|---|---|
+| The same inputs, validation, effects and errors already exist | Document the composition or add a typed SDK helper. Keep the [underlying operations](document-api.md#one-operation-per-effect) and charge their full work. |
+| An adapter lacks a place to run existing code | Add a slot, projection or qualified implementation. A second inspector location needs no new View kind (D103). |
+| An editor must perform a new indivisible action | Add a generated typed app operation for local semantics, or a family operation when hosts share the invariant. Bind it through `Access`. A multi-track extraction has to validate links together. |
+| A kind needs another input, phase or result in some slots | Extend that kind under `Ext`. Reuse a compatible extension across kinds. A new data profile within an existing port goes in the port's offered schema. |
+| The lifecycle, scheduling or fallback cannot fit any existing kind | Show a reference entry that breaks the closest contract and specify the new kind on an existing shape. A change to the engine, consent, limits or saved format needs its own review. |
+
+**Promotion.** Follow [the proposal stages](tooling.md#11-versioning-and-compatibility-for-authors).
+An adapter owns a single-host contract under `app.<app>.*`. Its reviewed schema enters the same
+wire registry for validation even in apps that cannot offer it. The app plan lists these names.
+Appendix A and §3.2 gate **shared** names. When two hosts demonstrate equivalent semantics,
+extract just the common part. Keep local extras separate. A shared name requires both adapters
+to pass the same public cases, including denial, loss and recovery. D100 records the initial
+`cad.feature` exception. Reserved names cannot bind.
+
+Keep an already released local ID in its original host under the normal deprecation rules.
+An identical implementation may serve both IDs through their own checked bindings. Never
+translate an old request into a grant for another host, accept two equivalent IDs in one entry,
+or rewrite a placement on save. Publish a new descriptor for the shared contract. Existing
+placements need an [explicit upgrade](persistence.md#one-upgrade-plan) with a supported
+identity mapping. Without one, keep the old pin and preserve it inert if necessary.
 
 ### 1.9 What this keeps and changes from the archived kit
 
@@ -1674,7 +1692,7 @@ Each need the requirements study left without a contract gets the smallest fitti
 | CAD custom entities (K86, H39) | `element.object` + `entity@1`; grips and named snap points are core parts of every element (D20); `geometry.snap` for app-wide snaps | Extension | An entity is an owned object with more representations, not a new execution pattern |
 | Exact parametric features (K88; SO) | `cad.feature`: named topology in, a plan of exact host modelling operations out | Kind (D16) | No other kind takes named topology or plans exact solids |
 | Self-contained editor surfaces with a real preview (U08, U15; H02, H04, H08, H16, H27) | `ui.page` in the `workspace` slot, host widgets `Preview`, `FrameViewer`, `Viewer3d`, `Spectrogram`, `PianoRoll`, and pages bound to a draft or placement (D78) | Host widget and slot | The preview must be the host's own render; a plugin-drawn copy would drift from export |
-| Expression and formula functions (K19, K77) | `expr.function` and `table.function`; one `.function` registration covers both; `async@1` for pending results; expressions reach plugins as `ExpressionPlan` (D70) | Kinds plus extension | The two evaluators differ in value types, not in contract |
+| Expression and formula functions (K19, K77) | `expr.function` and `table.function`; separate `.expr_function` and `.table_function` IDs may share the Rust function; `async@1` for pending results; expressions reach plugins as `ExpressionPlan` (D70) | Kinds plus extension | The two evaluators differ in value types, not in contract |
 | Scripting (K101, H30, H38) | `scripts@1` on `command`, `note.effect` and `hook.event`: the entry is an interpreter, the user script is an `asset.snippet` or document text with a language tag. Macros are typed steps apart from scripts (D94) | Extension | A language runtime is an ordinary sandboxed entry; the user's script can do only what the entry was granted |
 | Compound effects that nest other effects (K14, H02) | `nest@1`: `Op::Entry` places an entry of the same package or a host built-in effect as a plan node, with `Published` inner parameters; raster kinds only (D84). Audio racks are host chains (K60) | Extension | The host stays the composer; no plugin calls another plugin |
 | Batch and per-item receipts (K73, K94, K102, H14, H37) | `batch@1` on `io.importer`, `io.exporter`, `command` and `job` (D99, X-005); `Receipt` per item (D76) | Extension and document API | Batching is a way of running existing kinds |
@@ -1702,8 +1720,8 @@ engine is a `paint.brush`, a MIDI effect is a `note.effect`, a preflight rule is
 profiles, a symbol is an `asset.template`, an expression function is an `expr.function` and a clip editor is an
 `audio.effect` with `clip@1`.
 
-**Extensions, version 1.** This table is the single complete list: 45 extensions, one of them reserved. Appendix A
-points here, and an extension missing from it cannot be offered. The hosts column is the registry's proposal for
+**Shared extensions, version 1.** This table lists 45 names, including one reserved name. Appendix A
+points here. A shared extension missing from this table cannot be offered. The hosts column is the registry's proposal for
 each app; it lists only apps that host the kinds the extension applies to, and drops offers an app plan refuses.
 An app publishes only offers it can honor (D95). Withhold raster scene and geometry projections
 pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
@@ -2071,7 +2089,7 @@ prompt and runs no code.
 | Change | Kind version | Extension version |
 |---|---|---|
 | New optional field in a request, with a default | Minor | Minor |
-| New optional phase, reply field or error code that old entries never receive | Minor | Minor |
+| Additional phase or capability | Separate extension with its own minimum | Minor for compatible additions invisible to old consumers, otherwise major |
 | New capability that changes meaning, or anything an old entry must handle | New extension, or major | Major |
 | Removed or renamed field, changed unit, changed buffer layout, changed default | Major | Major |
 | New host-kernel node in the graph library | Library minor; entries using it declare the minimum | — |

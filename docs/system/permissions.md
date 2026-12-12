@@ -107,7 +107,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `query`, `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit`, `project::<T>()`, `page`, `batch` | `document.read` at execution for each predicate, sort key, projected field and nested read. |
 | Page `iter`, `len`, `more`, `pin`, `collect_all` | Inherit the producing operation. Walking delivered values is local. Every fetch or pin checks the original scope and lease (§5). |
 | `edit`, `require`, `Made`, `made.property`, `DraftRef` | Bound to the pending transaction and its authorized steps. Check `require` against its captured revision. No independent read or edit right. |
-| `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select`, `adjust_selection` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName`, `common::SetVisible`, `common::SetSelection` and `common::Translate` each cover only their own edit. |
+| `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `link`, `select`, `adjust_selection` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName`, `common::SetVisible`, `common::SetSelection` and `common::Translate` each cover only their own edit. |
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
 | `cx.start_job::<J>(id, &args)` | Command or View only. Check the declared Job, its parameters, the entire effective caller scope and any broker handoff (§5). A host button can start a separate user action. |
@@ -478,12 +478,11 @@ localized text subject to `consent.reason` (240 Unicode scalar values). SDK defa
 interface supports its absence. The host's sentence stays primary. Reasons cannot change authority, show buttons,
 or introduce links.
 An omitted permission list means empty. Duplicate or conflicting rows, unknown families or
-scope discriminants, unbounded dynamic ranges and unknown mandatory operations fail validation.
+scope discriminants, unbounded dynamic ranges and unknown operation schemas fail validation.
 An optional operation missing from this host's offer shows Unavailable here. An extension is a named, versioned
 addition to a kind. Slots offer extensions. The entry declares them with `type Ext = (Req<A>, Opt<B>)`. An extension
 can contribute operations, which in turn contribute permission rows and scopes. An extension offer grants no access.
-A contract specific to one app starts as `app.<app>.<name>@1` and moves to the shared registry when a second app needs
-it. See [kind extensions](kinds.md#14-core-and-extensions-in-author-code).
+[Promotion of an app contract](kinds.md#18-adding-a-kind-or-an-extension) confers no authority on a new ID.
 
 The SDK derives the family and action from the entry's `type Access`. The descriptor carries the own-placement
 and app-state markers as operations without permission rows. Encode `common::OwnData` as

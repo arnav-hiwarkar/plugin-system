@@ -240,7 +240,7 @@ section 7). The native column names what carries each one.
 | `doc.motion()?.layers(comp)`, layer and property pages | E/cmd/query.rs:216–224 (`comp.info`, `layer.tree`) over P/comp.rs:80, P/layer.rs:598 | Page in stack order. A layer names its kind. Follow a source by typed handle |
 | `tx.set_many` on name, comment, label, start, in, out, static values | E/cmd/prop.rs:1584, E/cmd/layer_time.rs | One step per list. Start, in and out move independently, so a stagger never trims the source |
 | `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | K/lib.rs:748 `set_key`, E/cmd/prop.rs:1593, E/cmd/key_transform.rs:156 | Convert composition to layer ticks once. Recompute auto and roving neighbors in the draft (K/lib.rs:471) |
-| `motion.ease(key, side, ease)`, `motion.ease_many(&patches)` | K/lib.rs:44,431 `Ease`, `side_ease` | One side only. The offer publishes the admissible influence interval and precision of `Ease` |
+| `motion.ease_many(&patches)` including one side | K/lib.rs:44,431 `Ease`, `side_ease` | One side only. The offer publishes the admissible influence interval and precision of `Ease` |
 | `motion.layer`, `motion.parent(.., compensate)` | E/cmd/layer.rs:48–67,145 | Return the made handle. Reject a descendant parent or a singular inverse |
 | Ordered contents: create, duplicate, move, delete at any depth | E/cmd/layer.rs:216, E/cmd/prop_groups.rs:366, R/shapes.rs:182 | Page children in render order. Refuse a split that changes an operator's input set |
 | Path, shape and text keys | K/value.rs:8,303 `ShapePath`, `Value`; K/text_doc.rs:418 `TextDoc` | Hold across incompatible topology, discrete styles and text |
@@ -932,7 +932,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
 | Licences (D68) | `cx.entitlement()`, `.craftlicence` | Plugins window | `AppHost` | L0 | 2 |
 | Expressions (D70) | `ExpressionPlan`, `expr.authored()`, `expr.evaluated(time)`, `expr.sample(times)`, `DraftRef`, `expr.function` | crates/expr/src/lib.rs:84,127,233,246; crates/expr/src/rewrite.rs; E/cmd/prop.rs:1605; U/expression_diagnostics.rs | value driver and `ParamBridge` at L1, `DocumentPort` at L2 | L1, L2 | 13, 15 |
-| Keys (D71) | `Key { .. }`, `motion.ease` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; new KeyId from `StableIds` | `DocumentPort` | L2 | 16 |
+| Keys (D71) | `Key { .. }`, `motion.ease_many` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; new KeyId from `StableIds` | `DocumentPort` | L2 | 16 |
 | Contents, path and text keys (D71) | ordered `contents`, contour and text values | P/props.rs:171 `GroupKind`; E/cmd/layer.rs:216; K/value.rs:8; K/text_doc.rs:418 | `DocumentPort` | L2 | 16 |
 | Markers (D71, D98) | marker id, protected range | P/settings.rs:275 `Marker`; E/cmd/markers.rs:357 | `DocumentPort` | L2 | 16 |
 | Pins (D71) | pin group with pins as children | E/cmd/puppet.rs:152–856 | `DocumentPort` | L2 | 16 |

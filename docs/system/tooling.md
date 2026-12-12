@@ -437,7 +437,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | Field | Source | Notes |
 |---|---|---|
 | `format`, `api` | pack | Package grammar 1 and ABI 4. Compare `craft_abi()` only at authorized instantiation. |
-| `wire_min` | pack, after merging all sources | The oldest registry that defines every kind, extension, operation and layout the package requires ([engine.md](engine.md) section 2.3). |
+| `wire_min` | pack, after merging all sources | The oldest registry that defines every kind, extension, operation and layout the package declares, including optional references ([engine.md](engine.md) section 2.3). |
 | `sdk` | descriptor | Include the SDK version only when known. |
 | `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; resolved package version | See the single version source above. |
 | `locales` | pack | From `locales/*.toml`. A missing key fails `check` (C0311). |
@@ -1639,17 +1639,28 @@ Eight numbers move independently, as prior-art C6 recommends:
 | Package format | `format` | Changes only with a new installer; old formats stay readable. |
 | ABI | `api`, 4 | A new ABI is a new SDK major. Apps load every ABI listed in their offer. |
 | Call descriptor | Wasm revision or native ABI revision, 1 | A revision may only append fields to `CraftCall`; the host must support the manifest's `(api, revision)` pair ([engine.md](engine.md) section 7.7). |
-| Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every item the package requires ([engine.md](engine.md) section 2.3). |
+| Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every declared item, including optional references ([engine.md](engine.md) section 2.3). |
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
-| Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A released kind grows only by extensions, which raise its minor; a change every entry must follow is a new major (D4, D31). Manifests and offers write `@major.minor`. |
+| Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A compatible defaulted field can raise the minor. A new capability uses its own extension version. Offering it alone leaves the core minimum unchanged. A change every entry must follow needs a new major (D31). Manifests and offers write `@major.minor`. |
 | Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. Even with none, apply the full slot test. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
 | Entry state | integer per entry | `entries[].version` changes with the saved schema. Only explicit [source rows](#saved-schema-inputs) are accepted. Check the independent typed data version too. |
 
-**Proposed APIs.** New extensions, operations and kinds ship first as proposed: SDK feature `proposed` plus one per
-proposal (`proposed-ui-lane-drag`), versioned at major zero and listed in the descriptor.
-Refuse the whole development package outside developer mode (C1301). Keep proposed
-experiments out of release builds and recheck their absence on the packed file. A proposal becomes `@1` when two
-adapters pass the same kind fixture, and may change or vanish in any SDK minor until then.
+**Proposed APIs.** Resolve [author requests](sdk.md#requesting-a-capability) against
+[kinds §1.8](kinds.md#18-adding-a-kind-or-an-extension). Give each accepted experiment an
+owner, a fixture and a major-zero identity. Require SDK feature `proposed` plus the
+proposal feature, for example `proposed-ui-lane-drag`. Derive each entry's `proposed`
+list from every referenced experimental kind, extension and operation, including optional
+and transitive uses. Compare that list with the actual declarations at build and install.
+An omitted tag cannot hide an experiment. Reject the whole package outside developer
+mode (C1301). Exclude experiments from release builds and verify the final archive.
+
+Before assigning major one, require the registry diff, SDK positive and compile-fail
+examples, an adapter and target offer diff, and the [host and entry cases](kinds.md#82-conformance-suite).
+One adapter can qualify a namespaced contract. Shared promotion requires both hosts
+unless a decision records an exception. Freeze stable rows in `registry.lock`, regenerate
+bindings, examples, diagnostics and docs, and recheck old packages on the new offer and
+new packages on the old reader. Major zero may disappear in a minor release. Never
+silently reinterpret a development package or its saved data as a stable one.
 
 **Deprecation.** A deprecated operation, extension or kind version names a replacement and has a fixture; the SDK marks
 it `#[deprecated]` and `check` reports C1300. It works for at least two SDK minors and 12 months and goes only in a
@@ -1663,7 +1674,7 @@ open and keep their placements (spine section 9).
 | Offer newer; dropped `@1` | C1003 | `effectcraft 4.0 no longer hosts raster.effect@1.0; port to @2: craft-ext doc --explain C1003` |
 | SDK older than every ABI the app loads | C1001 | `effectcraft 5.0 loads api 5 only; upgrade craft-plugin to 5.x` |
 | Engine lacks the package's descriptor revision or registry | C1005 | `photocraft 1.9 serves api 4 revision 1 and wire 4.2; the package needs wire_min 4.3` |
-| Deprecated operation used | C1300 | `motion.keys.set@1 is deprecated since 4.3; use motion.keys.write@1` |
+| Deprecated operation used | C1300 | `<old operation> is deprecated since 4.3, use <replacement>` |
 
 ## 12. Other languages, macros and the script tier
 

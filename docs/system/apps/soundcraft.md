@@ -312,7 +312,8 @@ The test-only factory skips third-party creation. See the [source checks](../res
 
 ### 5.1 The audio family
 
-Use `regions`, `notes`, `points` and `samples` on a pinned revision. Notes target a MIDI region. Preserve
+Use `regions`, `notes` and `points` on a pinned revision. Read region samples through
+`cx.media().samples(&region.media, span)` with `media::Samples`. Notes target a MIDI region. Preserve
 sample and beat clocks, clip source offset and half-open spans. Empty and unavailable reads have different
 outcomes. Expose tracks, inserts and buses through the common model, without inventing a parallel audio API.
 

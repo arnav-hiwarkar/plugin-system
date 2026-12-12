@@ -250,7 +250,7 @@ Optional arrays default empty. The registry defines each operation separately.
       "unit": "plain", "bounds": {}, "access": ["read", "set"]
     }],
     "children": [],
-    "ops": ["node.get@1.0", "tx.set@1.0"]
+    "ops": ["node.get@1", "tx.set@1"]
   }],
   "clocks": [], "spaces": [], "families": [], "reserved_data": []
 }
@@ -278,8 +278,8 @@ The derive checks signatures and emits `KindSpec`, read/write dispatch and fixtu
 computed getter has no setter. Use generated parameter metadata for effect properties. No reflection over arbitrary
 saved JSON.
 
-An app's `xtask export-contract` initializes its actual registry per target, joins the document schema, slots and family
-descriptors and writes `offers/<app>.json`. Sort sets by id. Preserve declared order in ordered arrays. Reject duplicate
+The adapter initializes its actual registry per target and joins the document schema, slots and family
+descriptors. [Offer generation](tooling.md#offers) writes `offers/<app>.<target>.json`. Sort sets by id. Preserve declared order in ordered arrays. Reject duplicate
 keys, unresolved edge types, impossible child bounds and operations without handlers. CI regenerates and diffs the
 artifact. The kit consumes reviewed inventories and generates constants, validators, bindings, docs and compatibility
 tests. A minor adds optional fields with explicit defaults. Changed units, topology guarantees, authority, identity or
@@ -519,7 +519,6 @@ impl<'c, E: Entry> Tx<'c, E> {
     pub fn delete(&mut self, node: impl Into<Target>) -> Result<()>;
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
     pub fn link<T: NodeField>(&mut self, node: impl Into<Target>, prop: Prop<T>, to: Target) -> Result<()>;
-    pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
     pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
     pub fn adjust_selection(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
     pub fn set_data(&mut self, owner: Option<Target>, key: DataKey, value: Option<Bytes>) -> Result<()>;
@@ -926,12 +925,12 @@ zero duration, incompatible dimensions and unsupported roving. Only interior spa
 
 Resolve sources before moving any key. Convert to each local clock once, with exact rounding unless a conversion
 was explicitly requested. Check the final set for collisions, including unmoved keys. Recompute auto and roving
-neighbours in the private draft. Reject changes beyond scope. An `ease` edit changes just the specified side.
+neighbours in the private draft. Reject changes beyond scope. Each ease patch changes just the specified side.
 Use a list of full keys for distinct offsets or many different ease changes. A key list is one step under §5.
 `keys_set` returns draft targets in input order including matches. Resolve them only inside the same
 draft. For later use save a link from the committed selection or an admitted read. Use
-`tx.motion()?.ease_many(&patches)` for one list of `(KeyId, Side, Ease)` under the same edit operation
-as `ease`. Reject duplicate sides. These uniform patches require a single independent ease channel,
+`tx.motion()?.ease_many(&patches)` for one list of `(KeyId, Side, Ease)` including a singleton
+for a single side. Reject duplicate sides. These uniform patches require a single independent ease channel,
 manual cubic mode and a valid adjacent segment. Use full records for per-component or mode changes.
 Validate the final neighbourhood again after automatic changes. Never silently linearize, snap or merge.
 
@@ -947,7 +946,6 @@ Move markers independently of keys or layer timing. Use `tx.set_many` on start o
 impl Edit<'_, '_> {
     pub fn layer(&mut self, comp: CompId, init: LayerInit) -> Result<Made<LayerId>>;
     pub fn parent(&mut self, child: LayerTarget, parent: Option<LayerTarget>, compensate: bool) -> Result<()>;
-    pub fn ease(&mut self, key: KeyId, side: Side, ease: Ease) -> Result<()>;
     pub fn ease_many(&mut self, patches: &[(KeyId, Side, Ease)]) -> Result<()>;
     pub fn marker(&mut self, owner: Target, marker: MarkerInit) -> Result<Made<MarkerId>>;
     pub fn expose(&mut self, property: PropertyRef<Value>, slot: TemplateSlot) -> Result<()>;
@@ -1023,7 +1021,7 @@ Use `tx.link` for a draft reference and `tx.set` to store or clear a nullable ex
 The effect schema distinguishes a typed parameter from an opaque one. An opaque field uses a read-only
 `OpaqueValue` descriptor containing the codec id, version and an inert sealed value reference. Compatible
 instances can adopt that exact value with a native host action only. API 4 offers no codec adoption
-edit. A descriptor is never valid input to `tx.set_value`. Unknown codecs preserve the saved bytes on round trip and give
+edit. A descriptor is never valid input to `tx.set`. Unknown codecs preserve the saved bytes on round trip and give
 entries no decoder or setter. An editable menu advertises a `menu_items: Vec<MenuItem>` field with ordered
 stable option keys and editable labels. The value is an option key. Reject removal of a still-used key unless the
 draft supplies replacement values for all its uses.
@@ -1912,7 +1910,6 @@ impl Read<'_> {
     pub fn regions(&self, track: TrackId, span: Span) -> Result<Page<AudioRegion>>;
     pub fn notes(&self, target: NoteTarget, span: Span) -> Result<ReadState<Page<Note>>>;
     pub fn points(&self, lane: LaneId, span: Span) -> Result<Page<AutomationPoint>>;
-    pub fn samples(&self, region: RegionId, span: Span) -> Result<ReadState<Buffer<PlanarF32>>>;
 }
 impl Edit<'_, '_> {
     pub fn region(&mut self, track: TrackId, src: AssetId, span: Span) -> Result<Made<RegionId>>;
@@ -1929,6 +1926,9 @@ in the target's clock. Use the same `NotePatch` for inserts, removals and update
 identity, timing, pitch, velocity and all affected spans in the draft. Report `Empty` for an authorized note view
 with no notes. Hosts offer the target forms they support.
 
+`AudioRegion.media` is a reference to the admitted source. Read samples only through
+[the media operation](#10-assets-and-media) with `media::Samples`. The region and document
+read grant convey no sample access. Use a separate bound input for `common::OwnFrames`.
 A region has separate source offset and project clock. Validate tempo, channel map, note ends, ordered points, target
 placement and feedback rules. Replace only the requested lane interval. Render automation as sample offsets. Prepare the
 new playback graph away from the callback. Swap at a safe block boundary. Undo restores musical content independently of
@@ -2834,18 +2834,46 @@ version. The registry generates the binary discriminants. Never hash an arbitrar
 app command uses its immutable bound index in the negotiated operation table. The host checks the table generation on
 every request.
 
+### One operation per effect
+
+Compare target and lifetime, authority, phase and direction, input and result schemas,
+atomicity, failure and saved behavior. Two names lower to one registry row only when
+all of these agree after explicit argument normalization. Generate SDK methods,
+access checks, host dispatch and offer diagnostics from that row. Keep each entry's
+required and optional positions fixed after descriptor generation (D173).
+
+| Author action | Canonical route | Failure to test |
+|---|---|---|
+| Set a discovered property | Resolve the admitted schema key with `Schema::prop::<T>` and use `tx.set`. No separate untyped write. | Wrong type, opaque field or missing write scope fails before mutation. |
+| Replace or adjust a selection | `tx.select` and `tx.adjust_selection` encode Replace, Add or Remove on `tx.select` under `common::SetSelection`. | A host lacking delta support must reject Add. Replacing a stale selection would lose another user's picks. |
+| Change one or several manual ease sides | `ease_many` encodes one `motion.ease` list. | Two writes to the same side fail the list. |
+| Watch a committed projection | `cx.watch` uses `events.subscribe` with the authorized topic filter in §4. | A hidden row produces no invalidation. |
+| Read or patch notes | Both author methods are called `notes`. Read uses `audio.notes`. Edit uses `audio.patch_notes`. | A read-only declaration cannot change a shared pattern. |
+| Scan samples from a region or bound clip | `media.samples` returns `ReadState<AudioSamples>`. Preserve the input class, clock and authorized interval. | Substituting a region for a placement input fails the own-input check. |
+| Stage the same edit for review or commit | Share the step schema. Check proposal, restricted import or direct edit authority at the enclosing boundary and on each step. | A provider reply cannot be replayed as a submission. |
+
+Keep a list edit distinct if its admission, ordering or step charge differs from repeated
+scalar calls. Validate every member. A wrapper adds no operation or permission row of its
+own. Preserve every underlying scope check when several wrappers need the same operation.
+For example, a generic layer constructor and an app's native null command can share a
+draft helper. The latter still has its own defaults, command exposure and authorization.
+
+The following are representative operation IDs. Write `name@major` in operation lists.
+Kind and extension versions in manifests and offers also carry the minor.
+
 | Operation ids at major 1 | Request → reply |
 |---|---|
 | `doc.selection`, `doc.query`, `node.get`, `doc.next` | Snapshot and typed projection or cursor → scoped page or fields |
-| `doc.watch`, `events.subscribe` | Bound filter → subscription and base |
+| `events.subscribe` | Bound filter → subscription and base |
 | `doc.batch` | Ordered read requests with unique local tags → tagged typed results |
 | `tx.validate`, `tx.preview`, `tx.submit` | Base, evidence, label, ordered ops → validation, preview or sealed submission |
 | `tx.create`, `tx.child`, `tx.set`, `tx.link`, `tx.move`, `tx.delete`, `tx.duplicate`, `tx.select`, `tx.set_data` | Typed draft steps → declared result slots |
 | `tx.set_placement_data`, `tx.placement_blob` | Checked value or sealed blob reference and placement → draft step |
 | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.move_rows`, `tx.items_patch` | Typed list → one draft step |
 | `tx.enqueue` | Render request → staged queue intent and typed draft row id |
-| `motion.layers.create`, `motion.ease`, `timeline.trim`, `text.selection`, `table.fill`, `audio.notes`, `catalog.items` | Family arguments → typed read or draft step |
-| `app.effectcraft.layer.newNull`, `findings.submit` | Bound command or findings → declared result |
+| `motion.layers.create`, `motion.ease`, `timeline.trim`, `text.selection`, `table.fill`, `audio.notes`, `audio.patch_notes`, `catalog.items` | Family arguments → typed read or draft step |
+| `app.effectcraft.layer.newNull` | Bound app operation → declared draft result |
+| `findings.submit` | Provider reply requirement → reviewed findings. No callable import |
 | `media.frames`, `media.samples`, `media.pixels` | Item, clock, region, layout → read state with a buffer descriptor when ready |
 
 The generated codec encodes schema fields in declared order, bounded sequences with checked lengths, tagged variants and

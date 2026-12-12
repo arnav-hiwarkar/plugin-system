@@ -163,8 +163,8 @@ It checks the kind and limits against the registry schema. For example, a slot o
 | `providers(slots)`, `hooks(points)`, `services(list)`, `limits(limits)` | Provider slots, hook points, host services and named limits | Kit drivers. App-backed services and hook actions require typed accessors. The local `asset.source` provider requires a browser mount and typed drop targets |
 
 Only registered extensions can be offered. D43 adds `anim@1` to that registry.
-An app-specific contract starts as `app.<app>.<name>@1` in that adapter and moves to the shared registry at
-the second host. A change required of every entry needs a new kind major.
+Follow [the promotion rules](kinds.md#18-adding-a-kind-or-an-extension) for a registered
+`app.<app>.*` contract. Compare actual results in both hosts before sharing a name. A change required of every entry needs a new kind major.
 
 The app's side of the kit is one object, evolved from `Lifecycle<A>` (`plugin-host/src/lifecycle.rs:289`):
 

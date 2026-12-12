@@ -126,7 +126,7 @@ Appending passes. This is the wire snapshot test that the old goals listed and A
 |---|---|---|---|
 | ABI | `api = 4`, returned by `craft_abi()` | Exports, the import, the call descriptor's meaning or the encoding rules change | A host lists the APIs it loads in its offer. API 4 hosts load exactly 4. No API 3 symbol is ever probed |
 | Call descriptor layout | `revision = 1`, a field of `CraftCall` and of `code.wasm` in the manifest | A field is added to `CraftCall` or `CraftSpan` | The host must support the manifest's `(api, revision)` pair exactly |
-| Registry | `wire = "4.minor"` | Any append | A newer registry reads everything an older one wrote. `wire_min` in the manifest names the oldest registry that knows every required item |
+| Registry | `wire = "4.minor"` | Any append | A newer registry reads everything an older one wrote. `wire_min` in the manifest names the oldest registry that knows all declared items, including optional ones |
 | Kind | `raster.effect@1` | A required change to its phases, messages or semantics | New major. An app may host several majors side by side. An addition is an **extension** (`temporal@1`), which slots offer and entries require or use (D4, D31; [kinds.md](kinds.md) section 1.4) |
 | Extension | `temporal@1` | Its inputs, outputs, phases or operations change incompatibly | New major, as for a kind |
 | Operation | `doc.selection@1` | Its request, reply or effects change incompatibly | New major. Old majors stay until deprecated and removed with an API bump |
@@ -295,7 +295,7 @@ numbers.
 |---|---|---|
 | `format` | 1 | Package grammar |
 | `api` | 4 | Package ABI. Check `craft_abi()` on executing code |
-| `wire_min` | `"4.0"` | Oldest registry that defines every required kind, operation and layout. This is independent of the ABI revision |
+| `wire_min` | `"4.0"` | Oldest registry that defines every declared kind, extension, operation and layout, including optional references. This is independent of the ABI revision |
 | `sdk` | optional string | SDK version that built it. Informational |
 | `id`, `version` | reverse-DNS id, semver | Author's claim. Identity is the digest |
 | `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories` | text | Shown in the Plugins window |
@@ -342,14 +342,15 @@ Each entry:
 | `shaders[]` | `{ id, path, stage, inputs, targets }` for shaders the entry's plans may name |
 | `assets[]`, `presets[]`, `file` | Member paths the entry may read as package resources, excluding model members and aliases; presets under `presets/<entry>/`; for an Asset kind, the member that is the asset |
 | `fallback` | What a document shows without the plugin |
-| `proposed[]` | Proposed operations used. Non-empty means development only |
+| `proposed[]` | All [experimental references](tooling.md#11-versioning-and-compatibility-for-authors) used. Non-empty means development only |
 
 Check any saved source projection against the [migration grammar](tooling.md#saved-schema-inputs).
 Historic labels in that projection are inert and require no keys in the current locale.
 The verifier checks the manifest against itself and the registry without execution.
-Check each required kind, extension, operation and layout against `wire_min` and verify
-the declared registry floor is supported. Require a known schema for optional declarations
-too. Availability in a particular slot is a separate check. Recompute each `params_hash`
+Compute `wire_min` over all declared kinds, extensions, operations and layouts, including
+optional references and their schema dependencies. Reject an understated floor or an unknown
+schema before binding. An unsupported floor fails package verification (C1005). A known
+optional item absent from a slot only disables that branch. Verify proposed membership too. Recompute each `params_hash`
 and verify every referenced package member. A package containing a proposed API requires
 developer mode (C1301). The author tool compares the manifest with the checked build
 descriptor. `craft-ext pack --twice` compares independent build results (C0430,
