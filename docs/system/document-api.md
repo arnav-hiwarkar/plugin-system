@@ -1407,29 +1407,75 @@ impl Read<'_> {
     pub fn selection(&self, image: ImageId) -> Result<ReadState<SelectionCoverage>>;
 }
 impl Edit<'_, '_> {
-    pub fn create_layer(&mut self, spec: LayerSpec, above: ImageLayerId) -> Result<Made<ImageLayerId>>;
-    pub fn write_region(&mut self, target: StrokeTarget, region: Rect, staged: &RasterSource) -> Result<()>;
-    pub fn create_adjustment(&mut self, spec: AdjustmentSpec) -> Result<Made<ImageLayerId>>;
+    pub fn new_layer(&mut self, spec: LayerSpec) -> Result<Made<ImageLayerId>>;
+    pub fn write_region(&mut self, target: PixelTarget, region: Rect, staged: &RasterSource) -> Result<()>;
+    pub fn new_adjustment(&mut self, spec: AdjustmentSpec) -> Result<Made<ImageLayerId>>;
     pub fn insert_smart_filter(&mut self, layer: ImageLayerId, placement: PlacementInit) -> Result<Made<FilterId>>;
     pub fn replace_selection(&mut self, coverage: &RasterSource, mode: SelectionMode) -> Result<()>;
     pub fn write_mask(&mut self, target: MaskTarget, coverage: &RasterSource) -> Result<()>;
-    pub fn create_channel(&mut self, spec: ChannelSpec) -> Result<Made<ChannelId>>;
-    pub fn replace_contents(&mut self, target: SmartContentId, source: &RasterSource) -> Result<()>;
+    pub fn new_channel(&mut self, spec: ChannelSpec) -> Result<Made<ChannelId>>;
+    pub fn replace_contents(&mut self, target: ContentTarget, source: &RasterSource) -> Result<()>;
 }
 ```
 
 | Target | Inputs and invariants |
 |---|---|
-| Pixel layer | `LayerSpec` includes image, parent, blend, opacity and a `RasterSource` reference. `write_region` replaces the rectangle on `StrokeTarget::{Layer, Mask, Channel, Selection}`. Never write a read halo. |
-| Selection | Return epoch, bounds, feather state and admitted coverage. `Empty` means no active selection. An active zero plane is distinct. Replace, add, subtract or intersect by native coverage rules. Recheck the epoch even for no selection. |
-| Mask | Identify layer or filter and existing mask or empty slot. Attach or replace a native coverage plane under mask scope, keeping density, link, feather and transform. Vector masks use §7.4. |
+| Pixel layer | `LayerSpec` includes place, name, blend, opacity and a `RasterSource` reference. `write_region` replaces the exact rectangle on a captured `PixelTarget`. Never write a read halo. |
+| Selection | Return epoch, bounds, feather state and admitted coverage. `Empty` means no active selection. An active zero plane is distinct. For old strength a and incoming b, replace with b, add with max(a,b), subtract with max(0,a−b), intersect with min(a,b). Require an active plane for combinations. `clear_selection(image, epoch)` restores absence. Recheck the epoch even for no selection. |
+| Mask | Identify layer or filter and existing mask or empty slot. Attach or replace a native coverage plane under mask scope, keeping density, link, feather and transform. Vector masks need a distinct path edit offer. |
 | Channel | `ChannelSpec` identifies image, name, alpha or spot role, display colour, opacity, spot ink and solidity where applicable, and a plane by `RasterSource` reference. |
 | Adjustment | Specify owner, insertion point and typed curves, hue/saturation, gradient map, colour lookup or levels with channel ranges. A smart filter needs smart content or explicit conversion in its placement request. |
 | Replace Contents | Check every shared use, source generation and size conversion. Preserve outer transforms, masks and filters. Require a local copy to affect only one use of shared content. |
 
+#### Image targets and planes
+
+Generate the read and edit names in [SDK §7.7](sdk.md#77-family-calls) from these records. A place
+has an image root or group and either the top edge or a sibling immediately below the new row.
+Require the same parent. Accept a live id or an earlier `Made<ImageLayerId>` in this draft for
+each layer reference. The empty root needs no fictitious active layer. Validate in draft order.
+`group(layers)` returns a made group around contiguous siblings in stack order. Reject a split
+clip chain. A mask target selects the layer or its whole filter stack, with an expected empty
+slot or the exact existing mask id and revision. On creation use enabled, linked, density one,
+zero feather and identity mapping. `set_mask(target, settings)` edits those four controls on
+a pixel mask, with density in [0,1] and finite nonnegative feather in image pixels.
+`remove_mask(target)` discards just that plane. Never apply it implicitly.
+
+`doc.image()?.plane(key)?` returns a revision-bound render target under the image read operation.
+Keys address stored layer or stack mask before settings, saved alpha by id interpreted as selection
+strength, current selection with epoch, or a pixel layer before masks and effects. Return
+`ReadState` even for a missing slot. Only `cx.pixels` or `cx.stats` may extract data, under
+the matching media operation. Admit the exact plane separately. A composite read cannot reveal
+hidden samples. For stored coverage use the native grid without trim, scale or display conversion.
+Return its origin and map to image space. A channel read normalizes polarity once. Invert once
+on storage when required. `PixelTarget` distinguishes layer, mask, saved channel and selection
+by their actual ids or epoch. Require exact layout, region extent and native grid. Full masks,
+alpha and selection use `Layout::Coverage32f` on the destination grid. Reject grey, RGBA,
+out-of-range or nonfinite coverage. Cropped writes leave all other samples untouched.
+
+`AdjustmentSpec` has place, name and one typed payload. Curves carry a composite or component
+channel and normalized (input, output) pairs with strictly increasing inputs including zero and
+one. Use piecewise linear interpolation. Levels carry channel, ordered input and output endpoints
+and positive midpoint gamma. Hue/saturation carries a master shift in degrees and signed saturation
+and lightness in [−1,1]. Gradient maps use ordered normalized stops and tagged colours. Lookup
+takes an admitted LUT digest and strength in [0,1]. Refuse a missing channel, resource, unrepresentable
+native curve or mismatched space. Round-trip the typed values. No extra adjustment writes by wildcard.
+
+`contents(layer)` returns storage kind, generation, intrinsic grid, placement transform and
+availability. `uses(content)` pages occurrences with full reference scope. `ContentTarget` binds
+the layer, content, generation and either `DetachHere` or `AllUses` with the complete captured
+use set. Check every affected parent, lock and dependency before adoption. Replacement consumes
+a source already fitted to the intrinsic grid. Reject a linked or layered source for this flat
+operation unless the user reviewed the loss and chose an embedded copy. Preserve the outer frame.
+For embedded native sources see [private image work](#private-image-work).
+
 Other typed edits are `set_layer_props(layer, props)`, `group(layers)` preserving order,
 `resize(document, size, resample)` under geometry scope and `set_frame(frame, layer_visibility)`. Stage copy-on-write
-tiles. Check dimensions, locks, alpha, non-colour planes, scratch and undo space before adoption. Reject unsupported
+tiles. Layer patches accept optional name, visibility, offered blend mode, overall and fill
+opacity in [0,1] and independent movement, pixel and transparency locks. Reject unlocking
+as a side effect of another edit. A frame edit names a captured frame id, revision and unique
+layer-id/visibility pairs. Resize takes positive integer pixel dimensions and a declared sampler
+(nearest or linear on premultiplied colour). Map pixel centres, transform layer origins, paths
+and masks together and refuse unsupported planes. Check dimensions, locks, alpha, non-colour planes, scratch and undo space before adoption. Reject unsupported
 conversions. A selection edit gives no mask access. A new-document destination follows §11.
 
 Processors can declare `Coverage::{Selection, Mask}`, `Source::PreEffect` for the layer before its stack, or an
@@ -2410,7 +2456,9 @@ item projections or list a granted folder.
 frame or catalogue item version at the captured revision and time. A region is a half-open rectangle in target
 space. Intersect with admitted bounds. At positive scale round the outer grid edges outwards. Isolation evaluates
 the selected subtree over transparent black with its own masks and effects. Otherwise include the admitted backdrop
-and compositing dependencies. Deny a request that would disclose hidden inputs. Trim optionally crops transparent
+and compositing dependencies. In isolation exclude siblings, including external adjustments.
+Refuse a clipped member that requires an external base. Choose a containing group or explicitly
+request the composite instead. A hidden target needs separate admission. Deny a request that would disclose hidden inputs. Trim optionally crops transparent
 borders after evaluation. Preserve the resulting origin. An empty crop yields `Empty`.
 
 Return `ReadState` with a `RasterSource` or requested chunks on success. Include actual time, grid, stride, layout,
@@ -2429,7 +2477,7 @@ A `RasterSource` is an immutable, host-owned tiled image bound to the caller, de
 from `cx.render(graph)`, a successful pixel request or `cx.raster_writer(size, layout)`. The writer checks tile
 coordinates, stride, layout and complete non-overlapping coverage before sealing. Reject nonfinite values, short,
 repeated or missing tiles. Use `Layout::Rgba32f` by default or negotiated `Cmyka32f`, `Lab32f`, `Gray32f`
-or `Spot(n)` with named inks.
+or `Spot(n)` with named inks. For scalar masks use `Coverage32f` under §7.3.
 Offer explicit conversion or refuse an incompatible layout.
 
 Reserve storage from checked dimensions and plane widths, plus scratch and undo space. Apply `disk.reserve`
@@ -2472,6 +2520,46 @@ losses.
 
 A command or Job may select a new-document destination. Validate type, dimensions, units and colour mode first.
 Build the initial native content privately. Publish only on success, with one undo group and no implicit disk save.
+
+#### Private image work
+
+A PhotoCraft command or Job chooses **one** destination. Open a blank image, fork an approved
+snapshot or edit an embedded native source. Use the [SDK calls](sdk.md#77-family-calls).
+The host gives the entry a private document with fresh local identities, a source-to-copy map
+for admitted rows, no tabs, focus changes, hooks, recent files or autosave. Capture source
+incarnation and revision, selection epoch, content generations and effective grants. A whole
+layered clone needs whole-document scope and preserves unknown records and shared references
+internally. A merged clone needs authorized final rendering and contains only the rendered
+canvas with transparency. Require an explicit loss review for discarded data. No cross-document
+handle reuse. A blank image declares positive pixel dimensions, resolution with unit, mode,
+depth and compatible profile or explicit untagged state.
+
+Use ordinary image edits against the private revision. For a child, admit only a supported
+embedded native image with a checked `ContentTarget`. Refuse linked, cyclic or nested sessions.
+On acceptance recheck child revision, parent generation, affected uses, locks, read set and
+grants under the parent commit guard. Encode the native child with its records before a single
+undoable parent swap. Detach allocates a fresh source id. Updating all refreshes every affected
+instance or none. No save by name, focus or child-window close. A detached copy instead ends
+by adopting a new document, sealing a derivative for separate publication, or discarding.
+Only one end is legal. No checkpoint makes private edits visible. On interruption drop private
+work and restart the current item from its pinned source after explicit resume. Do not persist
+a private handle in the cursor.
+
+The host preflights an ordered conversion list on the detached copy. A reviewed plan pins input
+revision, profile digests, dimensions, affected layers and loss list. Check again on use.
+
+| Step | Meaning and refusal |
+|---|---|
+| Crop | Half-open integer canvas rectangle contained in the current grid. Specify retain or discard outside pixels. Translate layer, guide and mask origins together. Unsupported content fails before any change. |
+| Flatten | Render visible layers once over a specified opaque tagged colour. Explicitly discard hidden layers only after review. Return one background layer. State the fate of saved channels and spots, refusing any unapproved loss. |
+| Assign or remove | Change only the profile tag on compatible colour data. Never reinterpret alpha, masks, ink plates or identifier bytes. |
+| Convert | On a single rendered layer, specify destination mode and profile, intent and black-point compensation. Require a known source profile. Unassociate colour, transform, then reassociate at the boundary. Reject unrepresentable hidden colour or auxiliary data. |
+| Precision | For normalized integer output, require a named HDR mapping or refuse out-of-range values. Quantize once to the stated full range with ties to even. Optional deterministic dither is keyed by seed, absolute pixel and component. Never dither coverage or IDs. |
+
+Reserve copy-on-write tiles, transforms, all live intermediates, undo and output under existing
+compute, span and disk limits. Cancel at tile boundaries. A failed step invalidates the private
+result. Each subsequent read sees the new private revision only after the complete step.
+No conversion silently flattens layers or overwrites the original.
 
 `transfer.offer` and `transfer.receive` exchange one immutable value. Bind sender, recipient, schema version, byte
 count, digest, expiry and loss report. Both apps confirm the same payload and named entries with the user. Consume once.

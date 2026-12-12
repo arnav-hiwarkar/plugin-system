@@ -809,6 +809,22 @@ extensions, placement data, blob references and fallback in every availability s
 change the bypass, position and source binding. The host records source changes that affect analysis validity.
 Runtime failures and local permission outcomes stay local.
 
+### Image copies and mask identity
+
+Persist stable layer, channel, mask, filter, frame and shared-source identities in the gated
+native format, including the mapping from each instance to its embedded source. Preserve
+intrinsic and placed geometry separately. Keep native mask pixels, settings, polarity and
+selection absence distinct from zero coverage. A child swap and its reference changes share
+one parent undo entry. Retain both generations while history references them. Undo restores
+the old sharing graph. Never reuse a generation after undo. On reopen resolve saved links
+again. Unavailable external content remains unresolved.
+
+[Private copies](document-api.md#private-image-work) belong to a run only. Do not journal
+their handles, temporary tiles or conversion approvals in the original. Crash recovery
+discards unadopted drafts and uses the publication journal for any released files. An
+earlier published derivative survives undo. A loader unable to preserve these identities
+must refuse the newer format before it writes.
+
 ## 6. Export and final output
 
 The host adapter routes each output through the same preflight authority, including direct

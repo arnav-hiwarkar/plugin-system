@@ -372,6 +372,7 @@ Withhold those offers until the binding exists. Session reads cannot substitute.
 | `Temporal` | `temporal@1` | An input at other times, anchor frames, a layer atlas, a declared time map | 5.1.5 |
 | `Feedback` | `feedback@1` | Earlier outputs and history arrays, with host checkpoints | 5.1.5 |
 | `Layers` | `layers@1` | Another layer chosen by a `NodeRef<kind::Layer>` parameter. Needs `media.read` | 5.1.5 |
+| `CanvasRead` | `canvas-read@1` | Bounded pickup from the preceding private brush step | 5.6 |
 | `AuxChannels` | `aux-channels@1` | Depth, motion, normal and id planes of the input | 5.1.5 |
 | `Sound` | `sound@1` | A window of the input's audio samples as a buffer input of a pixel Processor | 5.1.5 |
 | `Nest` | `nest@1` | Another entry of the package, or a host effect, as a plan node; published inner parameters | 5.1.5 |
@@ -1069,7 +1070,7 @@ pub mod input {
     pub enum Source { PreEffect }
 }
 
-pub enum Layout { Rgba32f, Cmyka32f, Lab32f, Gray32f, Spot(u8), Mosaic16 }
+pub enum Layout { Rgba32f, Cmyka32f, Lab32f, Gray32f, Coverage32f, Spot(u8), Mosaic16 }
 
 impl Raw {
     pub fn mosaic(&self, g: &Graph<'_>) -> Option<Mosaic>;
@@ -1503,7 +1504,7 @@ pub enum Step { Continue, End, Cancel }
 stroke in sample order, and drops it at release. It is the only state a brush has, and the output must not depend
 on how the host batches samples. `Sample::at` is the time since press. `pressure`, `tilt` (two signed angles in
 radians) and `rotation` are `None` on a device without them, so a mouse never looks like a pen at zero pressure.
-The dab stage advances at the fixed step the entry declared with `.step(..)`, a distance in model units or a time;
+The dab stage advances at the fixed step the entry declared with `.step(..)`, a distance in model units or a time.
 Select `BrushStages` at registration through the associated constant. Only omitted stages use the
 host implementation. A present stage emitting nothing produces a gap. Never infer stage presence
 from the first batch or call count. `FixedSteps` carries residual phase across batches.
@@ -1546,6 +1547,24 @@ its bound; the stage then returns `Step::End` (commit the accepted part of the s
 nothing). Accepted samples are never dropped silently. One stroke is one undo step and replays bit-exact from its
 recorded samples and seed. A brush reads the canvas only with `canvas-read@1`, and then sees the state before the
 current step. A batch must return inside one display frame.
+
+For a time step, advance from recorded elapsed time even while stationary. Emit steps at
+positive multiples through release inclusive. Carry the remainder across input batches.
+The tool's `PointerEvent::Tick` is a wakeup, never a dab count. Distance steps cannot accrue
+at rest. Store the accepted post-stroke stream, final elapsed time, stage pins, target mapping
+and seed. Replay from there through the dab stage only. A changed target needs new admission.
+A missing engine cannot silently replay as the default brush.
+
+Declare the maximum pickup footprint on a dab entry with `Req<CanvasRead>`.
+`cx.require::<CanvasRead>().pickup(step, rect)?` borrows a read-only tile clipped to the
+declared footprint on the captured target before that step. The host supplies one feedback
+step per invocation, stamps the ordered dabs privately and fences before the next read.
+No arbitrary coordinates, other layers or guest tile writes. Iterate `steps.iter()` in order.
+For each `(step, sample)` call `out.push(Dab { position, size, angle, flow, colour, tip })?`
+for each stamp. Use model units, radians, flow in [0,1], tagged colour and an admitted tip id. Check reach, layout,
+target revision, span and per-frame budget before use. Cancel on target loss, stale pickup
+or device failure. A tool using `tx.stroke` captures the actual target and epoch at press.
+Changing the active mask mid-gesture cannot redirect the stroke.
 
 ### 5.7 `motion.modifier`
 
@@ -2561,7 +2580,7 @@ the last restated change becomes one undo step. `GestureTx` has the transaction 
 | Named stroke targets | `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` on the builder; `g.target()` in a gesture | The tool paints on the layer, a mask, a channel or the selection, whichever the user has active among those it declared. `tx.stroke(&samples)` sends samples to the host's paint engine on that target |
 | Ticks | `g.event()` is `PointerEvent::Tick` in `gesture` | Sent at up to `tool.ticks` (60 Hz) while a button is down and the pointer rests, so an airbrush keeps building up |
 | Surface query | `cx.require::<Pick3d>().surface(at)` | Tool pick under a screen point, `None` off the surface. The `Pick3d` marker resolves to `ToolPicks` or `BrushPicks` by context. Only the tool can choose a point |
-| App state | `cx.app_state(AppState::Foreground)`, `cx.set_app_state(topic, value)`, `cx.watch(Topic::App(topic))` | Reads and sets the app's foreground colour, background colour and active brush. Tool state, not document state: no permission. Operations `common::AppState` and `common::SetAppState` |
+| App state | `cx.app_state(AppState::Foreground)`, `cx.set_app_state(topic, value)`, `cx.watch(Topic::AppState(topic))` | Reads and sets the app's foreground colour, background colour and active brush. Tool state, not document state: no permission. Operations `common::AppState` and `common::SetAppState` |
 
 Use `.cursor(Cursor::Crosshair)` and `.snap(SnapPolicy::points().guides())` on a tool. The policy can
 also include `.grid()` and `.pixel()`. The host supplies snapped `g.start()` and `g.latest()` in the
@@ -3680,9 +3699,47 @@ The destination key remains stationary. Sheet creation, `rows_write` and `fork` 
 | `page.measure_scale()` | The calibrated ratio of page length to real length, or `Empty` |
 | `page.signing_state()` | The verification status and what the signature covers, or `Empty`. `cx.host_flow(Flow::Sign)` starts signing (section 5.10) |
 
-**Image** (`tx.image()?`). Large pixels are passed by reference as a `RasterSource` (section 7.9):
-`new_layer(spec)`, `write_region(target, region, &source)` on a `StrokeTarget`, `write_mask(target, &coverage)`,
-`replace_selection(&coverage, mode)`, `new_channel(spec)` and `replace_contents(target, &source)` (D77, D98).
+**Image** (`doc.image()?`, `tx.image()?`). Use the [typed records](document-api.md#image-targets-and-planes)
+and declare each generated operation in `Access` (method name in PascalCase under `image`).
+Read `layers(image)`, `masks(layer)`, `selection(image)`, `channels(image)`, `plane(key)`,
+`contents(layer)` and `uses(content)`. For scalar coverage use `Layout::Coverage32f`.
+`StrokeTarget` is a tool registration category. A rectangular edit takes a `PixelTarget`.
+
+| Edit | Result |
+|---|---|
+| `new_layer(spec)`, `new_adjustment(spec)`, `group(layers)` | A draft `Made<ImageLayerId>` usable immediately in a place or mask target |
+| `new_channel(spec)`, `insert_smart_filter(layer, placement)` | Draft channel or filter id |
+| `write_region(target, region, &source)`, `write_mask(target, &coverage)`, `set_mask(target, settings)`, `remove_mask(target)` | One scoped plane or mask edit |
+| `replace_selection(&coverage, mode)`, `clear_selection(image, epoch)` | One selection change |
+| `set_layer_props(layer, props)`, `set_frame(frame, layer_visibility)`, `resize(document, size, resample)`, `replace_contents(target, &source)` | One validated draft step |
+
+For example, after sealing the mask on the intended grid, use one edit.
+
+```rust
+doc.edit(t!("mask.undo"), |tx| {
+    let mut image = tx.image()?;
+    let curve = image.new_adjustment(spec)?;
+    image.write_mask(MaskTarget::empty_layer(curve), &coverage)
+})?;
+```
+
+PhotoCraft's generated `select::subject(tx, image, source_layer, epoch, mode)` under
+`select::SubjectOp` stages the [host selection](apps/photocraft.md#app-commands). It returns no pixels.
+
+For [private image work](document-api.md#private-image-work) use `cx.pick_document()?`
+(command only, optional read source) and `cx.private_image(start)?` (command or Job). Declare
+`image::PickDocument`, `image::PrivateImage` and only the operations used. `ImageStart` is
+`Blank(spec)`, `Copy(snapshot, Layered | Merged)` or `Child(content_target)`. Obtain a
+snapshot via `doc.image()?.snapshot()?` with `image::Snapshot`. The private object's
+`doc()` exposes ordinary scoped reads and edits. `resolve(link)` remaps an admitted saved
+link or returns missing. On detached images call `plan_conversion(&steps)?` then
+`apply_conversion(plan)?` with `image::Convert`. Steps are `Crop`, `Flatten`, `Assign`,
+`RemoveProfile`, `Convert` and `Precision` with the fields in §11. `cx.services().profiles(mode, cursor)?`
+pages compatible profile ids, digests and display names under `image::Profiles`, with no paths.
+Consume a detached image with `adopt_new()?` under `image::AdoptNew` or `seal()?` for a private
+rendered `RasterSource` under `media::Pixels`. Consume a child with `commit_child()?` under
+`image::CommitChild`. Both support `discard()`. A missing review returns `NeedsUser`.
+Dropping the object discards it. No routine opens or closes a user tab by id.
 
 **Vector, graph and scene.** Use `doc.vector()?.contours(path)?`, then `segments(contour, window)`.
 Use `tx.vector()?.path(parent, init)?` or `replace(path, geometry)` for the complete edit.
@@ -3808,6 +3865,7 @@ pub struct RenderSpec { pub region: Option<Rect>, pub scale: f32, pub isolate: b
 
 impl RasterSource {
     pub fn size(&self) -> Size2;
+    pub fn grid(&self) -> RasterGrid;
     pub fn layout(&self) -> Layout;
     pub fn read(&self, region: Rect) -> Result<Tile>;
 }
@@ -3824,6 +3882,10 @@ impl RasterWriter<'_> {
 | `cx.raster_writer(size, layout)` | Tiles written by the entry. `finish` checks complete, non-overlapping coverage and finite values. `Layout::Rgba32f` by default (section 5.1.7) | none | `span.bytes` (64 MiB) a tile; `disk.reserve` is kept free | `InvalidArgument` for a short, repeated or missing tile; `Quota` |
 | `cx.pixels(target, spec)` | The evaluated pixels of a node, group, frame or catalogue item. `isolate` renders the target alone over transparent black; `trim` crops transparent borders | `media.read` | `span.bytes` (64 MiB) a chunk read with `source.read(region)` | `Denied` when the result would show hidden inputs; `Pending` is a state, never black pixels |
 | `cx.stats(target, spec)` | Host reductions over pinned versions and regions: histogram, mean, extrema, contrast of a sampled pair. No pixels cross | `media.read` | `probe.histogram` (1,024 bins) | `Empty` for no contributing samples |
+
+`source.grid()` returns the actual half-open bounds in the scaled grid, signed origin, scale,
+map to target, time and plane descriptors including stride, association, role and profile.
+`read(region)` is local to that origin. Use the returned map even after clipping and trim.
 
 A `RasterSource` is taken by reference by the image edits of section 7.7, by `cx.recognise` (section 6.6) and by
 `g.source(&raster)` in a later `cx.render`. It is charged to document storage, not to `draft.bytes`.

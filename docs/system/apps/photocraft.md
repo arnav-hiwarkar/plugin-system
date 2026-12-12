@@ -85,7 +85,7 @@ or fidelity. "Mirrors" is the built-in registration the adapter copies.
 | `ui.panel` | Window menu: docked or floating panel | `panels/registry.rs:24,106`; `panels/panel_docking.rs:28,85,314,412` | L2 | M: static `PANELS` slice becomes a session catalogue | Same |
 | `ui.inspector` | Properties panel section for the selected layer, adjustment or smart filter; Brush Settings section | `panels/properties.rs:74,136,151`; `panels/registry.rs:129,131` | L2 | M | Same |
 | `ui.param` | Custom editor cell in the filter dialog and in Properties | `dialogs/filter_dialog.rs:150,1772` | L2 | M | Same |
-| `ui.page` | `dialog` slot (filter designers bound to a draft or a placement, D36, D78), `workspace` slot (full-window editors, D35), export page, preferences page | `dialogs/filter_dialog.rs:150`; `smart_filter_dialog.rs`; `dialogs/export_dialog.rs:152,340`; `prefs/prefs_ui/dialogs.rs:198` | L2 | M: bound page and host preview | Same |
+| `ui.page` | `dialog` slot (filter designers bound to a draft or a placement, D36, D78), `workspace` slot (full-window editors, D35), import page, export page, preferences page | `dialogs/filter_dialog.rs:150`; `smart_filter_dialog.rs`; `dialogs/export_dialog.rs:152,340`; `prefs/prefs_ui/dialogs.rs:198` | L2 | M: bound page and host preview | Same |
 | `ui.status` | Status bar item | `panels/status_bar.rs:123` | L2 | S | Same |
 | `ui.overlay` | Passive marks over the canvas: guides, grids, readouts; regions may carry a host-drawn tooltip | `canvas/tile_overlay.rs:269`; `tools/vector_ui/overlay.rs:123,140` | L2 | M: shared canvas coordinates | Same |
 | `tool.pointer` | Tools rail tool with options bar | `state/tool.rs:4,181`; `panels/toolbar.rs:452`; options beside `tools/slice_ui.rs:352` | L2 | L: closed `Tool` enum, pen input, capture | Same |
@@ -117,7 +117,7 @@ host draws its own placement badges. `geometry.snap`: snapping stays a host serv
 **`asset.source`: not hosted, confirmed.** D95 gives local `asset.source` to every app with an asset browser.
 PhotoCraft has preset browsers (`panels/preset_browser.rs`) but no browser that places content into the document, so
 there is no slot to bind a source to. A local stock panel (inventory row PC109) is a `ui.panel` that lists a saved
-location (D64) and places a picked image with `create_layer`; it needs no `asset.source`. If PhotoCraft gains a
+location (D64) and places a picked image with `new_layer`; it needs no `asset.source`. If PhotoCraft gains a
 content library panel, that panel offers `asset.source` at L2.
 
 ### Extension offers
@@ -170,8 +170,8 @@ indexed by position and reorder would retarget them.
 
 | Node type | Key properties |
 |---|---|
-| `document` | size, resolution, mode, depth, profile, ruler origin, active layer, selection bounds |
-| `layer.pixel`, `layer.group`, `layer.text`, `layer.shape`, `layer.fill`, `layer.adjustment`, `layer.smart` | name, visible, locks, blend, opacity, fill opacity, clipped, label, bounds, link group, blend-if ranges, kind-specific content |
+| `document` | display name without path, dirty relative to last successful native save, size, resolution and unit, mode, depth, profile digest or untagged, ruler origin, active layer, selection bounds |
+| `layer.pixel`, `layer.group`, `layer.text`, `layer.shape`, `layer.fill`, `layer.adjustment`, `layer.smart` | name, visible, locks, blend, opacity, fill opacity, clipped, label, bounds, link group, blend-if ranges, background role independent of locks, kind-specific content |
 | `mask.layer`, `mask.vector`, `mask.filter` | enabled, density, feather, linked, bounds |
 | `smart.filter` | entry or built-in id, visible, blend, opacity, parameter values |
 | `channel.alpha`, `channel.spot` | name, colour indicates, opacity, ink colour, solidity |
@@ -180,8 +180,8 @@ indexed by position and reorder would retarget them.
 
 Pixels are not properties. A Processor gets them through its declared inputs. Session code gets evaluated pixels and
 statistics with `cx.pixels(target, RenderSpec { region, scale, isolate, trim })` and `cx.stats(target, StatSpec)`
-under `media.read` (D79), as a `RasterSource` or chunks. A layer or group with `isolate` is rendered with its clipping
-and adjustment dependencies; `trim` cuts to evaluated coverage. An entry's own bound inputs need only
+under `media.read` (D79), as a `RasterSource` or chunks. With `isolate`, render only the admitted subtree over transparent black, without sibling adjustments.
+Refuse an external clipping base. `trim` preserves the signed origin in `source.grid()`. An entry's own bound inputs need only
 `common::OwnFrames` (D60).
 
 Bulk reads use `query.project::<T>()` (plain values, pages of `query.page.rows`, 4,096 rows or 1 MiB) or
@@ -189,19 +189,19 @@ Bulk reads use `query.project::<T>()` (plain values, pages of `query.page.rows`,
 
 ### Typed edit operations
 
-The operations are those of [document-api.md §7.3](../document-api.md#73-image). Pixel content travels by
+At P11 expose `set_layer_props`, `group`, `set_frame` and `resize` with the typed fields and rejection rules below. The operations are those of [document-api.md §7.3](../document-api.md#73-image). Pixel content travels by
 `RasterSource` reference, made by `cx.render(graph)` or `cx.raster_writer(size, layout)` and charged to document
 storage, not to `draft.bytes` (D77).
 
 | Operation | Maps to | Notes |
 |---|---|---|
-| `write_region(target, region, staged)` | `Session::edit_with` writing a `Surface` region | `StrokeTarget::{Layer, Mask, Channel, Selection}`; locks checked at commit |
-| `create_layer(spec, above)` | `layer.new.layer` path | Pixels from a `RasterSource`; blend and opacity in the same op |
-| `create_adjustment(spec)` | `layer.newAdjustmentLayer.*` | Typed curves, hue/saturation, gradient map, colour lookup and levels. Other adjustment types go through their exposed app commands |
+| `write_region(target, region, staged)` | `Session::edit_with` writing a `Surface` region | Captured `PixelTarget` including channel, mask or selection identity and revision. Locks checked at commit |
+| `new_layer(spec)` | `layer.new.layer` path | Pixels from a `RasterSource`; blend and opacity in the same op |
+| `new_adjustment(spec)` | `layer.newAdjustmentLayer.*` | Typed curves, hue/saturation, gradient map, colour lookup and levels. Additional adjustment commands still need individual schemas |
 | `insert_smart_filter(layer, placement)` | smart filter stack | Converts to a smart object first only with an explicit flag |
 | `replace_selection(coverage, mode)` | selection surface | New, add, subtract, intersect; the epoch is rechecked |
 | `write_mask(target, coverage)` | `layer.layerMask.replace` | Separate scope from selection writes |
-| `create_channel(spec)` | `channel.new`, `channel.newSpot` | Alpha and spot roles, ink, solidity, plane by reference |
+| `new_channel(spec)` | `channel.new`, `channel.newSpot` | Alpha and spot roles, ink, solidity, plane by reference |
 | `replace_contents(target, source)` | `smart_cmds/contents.rs` `replace_contents` | Keeps outer transforms, masks and filters; shared contents need a local copy first (D98) |
 | `set_layer_props(layer, props)` | `layer.setProps` | One op for many props |
 | `group(layers)` | `layer.groupLayers` | Keeps order |
@@ -218,10 +218,34 @@ the target layer ids when it opens. At commit the adapter rechecks revision, sel
 the job-conflict rules of `Session::execute` (`session/execute.rs:14,34,90`). A pending gesture or open dialog never
 holds the editor's mutation lock; the guest works on a snapshot and the host applies the reply.
 
+### Private copies and mask edits
+
+At L2 P11 binds [image targets](../document-api.md#image-targets-and-planes) and
+[private copies](../document-api.md#private-image-work) to a detached document state.
+P13 publishes derivatives. Use `contents` for the unplaced grid. The existing
+`smart_cmds/contents.rs:34–55,112–114,192–231` shares replacements and commits an edited
+child through session state. Never dispatch the path command or commit by a window index.
+Check the source id and generation plus the complete set for `AllUses`. For `DetachHere`,
+copy the occurrence and install its new source in the same parent transaction. Reopening
+without the plugin must retain the native child and other instances' original transforms.
+A `Merged` copy or `Flatten` step requires a complete final render under §6. Never edit
+the source to prepare a derivative. Distinguish an unsaved document from a saved clean one.
+
+P11 exposes `plane`, `set_mask`, `remove_mask` and `clear_selection`. Keep an active
+zero plane separate from absence throughout undo and save. Read saved alpha strength
+through `selection_strength` (`crates/doc/src/lib.rs:992`) once. Use a captured selection
+plane for `write_mask` on the stack or on a just-made adjustment. Keep the host selection
+blend on the destructive filter only. A live placement limited to today's selection
+must first copy it to a native mask if the limit should survive later selection changes.
+A live selection input alone follows the current epoch. A panel preview uses mount-local
+staging under D119. It grants neither draft pixels nor access to other entries' outputs.
+To produce both a retouched layer and its mask, the command computes both sealed sources
+from authorized input in its own context and attaches them in one edit.
+
 ### Watching and events
 
 The adapter emits `selection.changed`, `layer.changed` (ids and changed property names), `document.saved`,
-`document.closed` and `tool.changed`, coalesced per frame and per document, and the app-state topics
+`document.exported`, `document.closed` and `tool.changed`, coalesced per frame and per document, and the app-state topics
 `AppState::{Foreground, Background, Brush}` (D81). Events come from journaled dispatch, so previews and rolled-back
 edits never fire them. Opening a document runs nothing (D24): `document.opened` reaches a hook at the first admitted
 demand of the session (D99, X-011). A handler that edits the selection in reply to `selection.changed` is refused,
@@ -262,7 +286,7 @@ The 20 most valuable for plugins:
 | `select.colorRange` | Range selections by host code |
 | `select.loadLuminosity` | Luminosity masks |
 | `select.modify.feather` | Mask refinement |
-| `select.subject` | Subject selection by the host's segmentation |
+| `select.subject` | Generated `select::subject(tx, image, source_layer, epoch, mode)` uses the pinned layer for host segmentation and returns a selection edit under scoped document and media read and selection edit. Reject stale input before replacing coverage. |
 | `channel.new`, `channel.newSpot` | Channel panels, spot colours |
 | `image.applyImage`, `image.calculations` | Channel math panels |
 | `edit.fill` | Fills with colour, pattern or content-aware |
@@ -307,12 +331,10 @@ cache and never `FillCache`.
   `Spot(n)`, for entries that declare those layouts. For an entry that declares only RGB in a CMYK, Lab or
   Multichannel document, the host refuses with the reason and offers the conversion the entry accepts; it never
   round-trips silently (X-029). Bitmap, Indexed and Duotone are presented as Gray or RGB, as the legacy loader did.
-- **Depth.** U8 and U16 documents are widened to f32 and clamped on return; F32 keeps values above 1. Non-finite
-  output samples are replaced by input samples and the instance is marked failed for that call.
-- **Coverage (D80, X-085).** The host applies selection coverage, Lock Transparency and the filter mask exactly once,
-  after the entry. An entry that needs the selection as data (inpaint, retouch, Nik's selection-limited looks)
+- **Depth.** U8 and U16 use their full range with nearest-even rounding on return. F32 preserves signed extended colour. A nonfinite result fails the call. Discard the private result and block final output unless §6 admits an exact rendition.
+- **Coverage (D80, X-085).** For destructive edits apply selection and Lock Transparency once. For smart filters mix the original and the complete result once by stack coverage before the independent layer mask. An entry that needs the selection as data (inpaint, retouch, Nik's selection-limited looks)
   declares a `Coverage::Selection` input; the selection epoch joins the cache key and a new epoch re-plans. A
-  `Coverage::Mask` input binds a layer mask or alpha channel by reference. `Source::PreEffect` gives a smart filter
+  `Coverage::Mask` input binds a layer mask or alpha channel by reference. `input::Source::PreEffect` gives a smart filter
   the smart object's pixels before its stack.
 - **Regions.** The plan declares the reach per pass. The host tiles on the 256 px grid with the reach, replacing the
   bands and overlap cap of `crates/plugins/src/apply.rs`. Whole-image entries (reprojection, Flexify) declare a
@@ -329,8 +351,8 @@ cache and never `FillCache`.
 |---|---|---|
 | Selection | `Document.selection: Option<Surface>`, grey coverage in document pixels (`crates/doc/src/lib.rs:1053`) | `Coverage::Selection` input with epoch; `replace_selection` edit; host blends output by it once |
 | Layer mask | `Layer.mask: Option<LayerMask>` with density and feather (`:250`) | Target of `write_mask`; `Coverage::Mask` input on the entry's own layer, or through a `layers@1` parameter with `media.read` |
-| Filter mask | `SmartObject.filter_mask` (`:637`), applied after the whole stack (`rendering.rs:142-145`) | Never seen by the entry; host-owned |
-| Alpha and spot channels | `Document.channels: Vec<AlphaChannel>` (`:957`) | Read through `AlphaChannel::selection_strength` (`:992`), which accounts for saved polarity; `create_channel` edit; handles bound to the document generation, never to a list index |
+| Filter mask | `SmartObject.filter_mask` (`:637`), applied after the whole stack (`rendering.rs:142-145`) | Host-owned mix. A separately admitted session can read or edit its stored plane |
+| Alpha and spot channels | `Document.channels: Vec<AlphaChannel>` (`:957`) | Read through `AlphaChannel::selection_strength` (`:992`), which accounts for saved polarity; `new_channel` edit; handles bound to the document generation, never to a list index |
 | Quick Mask | `Document.quick_mask` (`:1065`) | A target like a channel; writes go through the same edit path |
 
 ### Colour management
@@ -367,15 +389,13 @@ already does (`rendering.rs:218`).
 `paint.brush` has two stages in one kind (D17). Both run in the compute context, as Processors, with ordered private
 stroke state; neither runs in session code or on the UI thread (X-030).
 
-1. **Stroke stage.** `StrokePoint` samples (position, pressure, tilt, time) in, samples out. Stabilisers, rulers,
-   perspective guides. Ordered stroke state lives in the stage; on overflow the stroke ends or cancels. While the pen
-   rests, the host sends `PointerEvent::Tick` at the tool's declared rate, at most `tool.ticks` (60 Hz), so
-   stationary emission keeps stepping (D81). The stroke target is named: `StrokeTarget::{Layer, Mask, Channel,
+1. **Stroke stage.** `Sample` values (position, pressure, tilt, time) in, samples out. Stabilisers, rulers,
+   perspective guides. Ordered stroke state lives in the stage; on overflow the stroke ends or cancels. While the pen rests, the host advances timed dab steps from elapsed time under [SDK §5.6](../sdk.md#56-paintbrush). Only a session tool receives `PointerEvent::Tick`. The stroke target is named: `StrokeTarget::{Layer, Mask, Channel,
    Selection}`, so a stabiliser serves the Lasso and Quick Mask targets as well as paint.
 2. **Dab stage.** Samples in, `Dab`s out (position, size, angle, flow, colour, tip id). The host renders dabs with
    its own tip and blend code (`apply_stroke`, `crates/paint/src/lib.rs:347`). A procedural tip is an
    `asset.shader` or a kernel that fills a tip mask once per tip change, not per dab. With `canvas-read@1` the stage
-   reads canvas tiles under the stroke (Mixer, Smudge).
+   reads the bounded private target before each step (Mixer, Smudge). Stamp and fence between steps.
 
 The brush record in `BrushSettings` gains an optional placement for each stage. Tool recording stores the accepted
 samples and seed, so replay never runs the stabiliser twice. Guides a user drags are a separate `tool.pointer`
@@ -490,13 +510,13 @@ temporal data and simulation (D82, D83), audio (D85, D86), shared widgets (D87),
 | Inference (D66) | L1 Processor nodes, L2 Session | `crates/gpu` device through the compute host trait | Compute context to the kit; `asset.model` install in P2; desktop offer only |
 | Licences (D68) | L0 | Plugins window of P2 | `.craftlicence` import, entitlement display |
 | Plans and chains, publication (D75, D76) | L2 | `crates/io/src/lib.rs:1181-1273`, `file_cmds/{save,export,batch_run}.rs`, `crates/format/src/atomic.rs` `AtomicFs` | Every writer routes into the kit's staged sink on the destination volume; Image Processor declares `Publish::PerItem` |
-| Large pixels, `RasterSource` (D77) | L2 | sparse `Surface` tiles (`crates/geom/src/lib.rs:37`) as the image pool | `create_layer`, `write_region`, `write_mask`, `create_channel`, `replace_contents` take a sealed source by reference |
+| Large pixels, `RasterSource` (D77) | L2 | sparse `Surface` tiles (`crates/geom/src/lib.rs:37`) as the image pool | `new_layer`, `write_region`, `write_mask`, `new_channel`, `replace_contents` take a sealed source by reference |
 | Bound pages and host preview (D78, D102) | L2 | placement editor seam: `panels/smart_ui.rs` double-click and `smart_filter_dialog.rs` open the entry's page with `Bind::Placement(id)`; `dialogs/filter_dialog.rs` hosts `Bind::Draft`; preview layer in `canvas/tile_overlay.rs` | Pair page and canvas state; render `Preview` sources through compose |
 | Evaluated pixels and statistics (D79) | L2 | `crates/compose/src/render.rs` `render_tiled`; `panels/histogram_panel.rs` worker for statistics | Resolve layer, group and region with isolation, scale and trim |
 | Raster inputs (D80) | L1 and L2 | `Document.selection`, `Layer.mask`, `Document.channels`; `crates/raw/src/develop.rs:284` | `Coverage::{Selection, Mask}`, `Source::PreEffect`, `IdMatte`, `raw@1` `mosaic16`; selection epoch from the selection journal |
 | Tools (D81) | L1 brush, L2 tools | `crates/paint`, `crates/engine-paint`, `state/tool.rs`; colour state in `panels/color.rs` and `color_hud.rs` | Hover, hit parts, stroke targets, rest ticks, `AppState::{Foreground, Background, Brush}` topics |
 | Host services (D91) | L2 | `crates/text` font set | `cx.fonts()` handles and outlines; `asset.font` session registration. No recognition model is offered |
-| External edit (D92) | L2 | `cmd/smart_cmds/contents.rs` `edit_contents` and `export_contents` | "Edit in" on a layer or smart contents is the host action; an entry calls `cx.edit_in(file_type, EditMode)`; the result returns as new smart contents |
+| External edit (D92) | L2 | `cmd/smart_cmds/contents.rs` `edit_contents` and `export_contents` | "Edit in" on a layer or smart contents is the host action; an entry calls `cx.edit_in(file_type, EditMode)`. The host creates a new version as a separate embedded layer after explicit acceptance |
 | Layouts and ink (D93) | L1 | `ColorMode` (`crates/color/src/lib.rs:28`), `AlphaChannel` spot data | Describe each mode's layout truthfully; offer conversion on refusal |
 | Offers (D95, D105) | L0 and up | P1 | Desktop and web offer files generated by the typed builder |
 
@@ -514,20 +534,20 @@ whole workflow is buildable.
 | PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `command` (upscale through `resize` and `RasterSource`), `asset.model` or `.craftmodel` | I | image | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
 | PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (`resize`, `RasterSource`) | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
 | PC007 | Luminar Neo | `raster.effect`, `ui.page` designer, `command` (sky layer and mask), `asset.model`, `asset.pattern` (skies) | I + G | image | `document.edit` | L2 |
-| PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`create_layer`, `write_mask`) | `document.edit` | L2 |
+| PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`new_layer`, `write_mask`) | `document.edit` | L2 |
 | PC012 | Exposure | `raster.effect` ×n, `ui.page` designer, `asset.preset` | G + S (grain, bokeh) | none | none | L2 |
 | PC004 | FilmPack | `raster.effect`, `asset.lut` | G + LUT node | none | none | L1 |
 | PC031 | Filter Forge | `raster.effect` with graph state, `ui.page` node editor in the `workspace` slot, `asset.preset` | G (graph built from the user's nodes) + S | none | none | L2 |
-| PC008 | ON1 Effects | `raster.effect` with an internal stack, `ui.page` designer, mask painting `tool.pointer` writing placement blobs | G + S, I for subject masks | none | none | L2 |
-| PC010 | ON1 NoNoise | `raster.effect`, `asset.model`, split view through `Preview` in a `ui.param` | I | none | none | L1 |
+| PC008 | ON1 Effects | `raster.effect` with an internal stack, `ui.page` designer, mask painting `tool.pointer` targeting a native mask | G + S, I for subject masks | none | none | L2 |
+| PC010 | ON1 NoNoise | `raster.effect`, `asset.model`, split view through `Preview` in a `ui.param` | I | none | none | L2 |
 | PC020 | Boris Optics | `raster.generator` (flares) with `interact@1`, `raster.effect`, flare designer `ui.page`, `command` (new Screen layer) | S | image | `document.edit` | L2 |
-| PC021 | Retouch4me Heal | `command` producing a layer, `asset.model` | I | image (`create_layer`, `RasterSource`) | `document.read`, `media.read`, `document.edit` | L2 |
+| PC021 | Retouch4me Heal | `command` producing a layer, `asset.model` | I | image (`new_layer`, `RasterSource`) | `document.read`, `media.read`, `document.edit` | L2 |
 | PC023 | Frequency separation | `command` (two layers and a group in one transaction) | G (blur, subtract) | image | `document.edit` | L2 |
 | PC059 | Beauty retouch panel | `ui.panel`, `command`s | G | image, cmd `layer.duplicate`, `layer.groupLayers`, `brush.presets.setCurrent` | `document.edit` | L2 |
 | PC052 | Lumenzia | `ui.panel` with a staged preview, `command`s | G (luminance, range, blur) | image (channel reads, `replace_selection`, `write_mask`) | `document.read`, `document.edit` | L2 |
 | PC053 | TK9 | `ui.panel` with a staged preview, `command`s, `asset.macro` | G | image, cmd `channel.new`, `image.calculations` | `document.edit` | L2 |
 | PC055 | Raya Pro | `ui.panel`, `job` (blend brackets) | G | image | `document.edit` | L2 |
-| PC056 | Infinite Color | `ui.panel`, `command` | none | image (`create_adjustment`), cmd `layer.newAdjustmentLayer.*`, seeded | `document.edit` | L2 |
+| PC056 | Infinite Color | `ui.panel`, `command` | none | image (`new_adjustment`), cmd `layer.newAdjustmentLayer.*`, seeded | `document.edit` | L2 |
 | PC035 | AKVIS Retoucher | `raster.effect` with a `Coverage::Selection` input | K (patch synthesis) | none | none | L1 |
 | PC099 | OpenFill | `ui.panel`, `job`, `asset.model` for a possible offline subset | I, unqualified GPU Job | image | `document.read`, `media.read`, `document.edit` for selected input and new layer | Blocked as requested (D67). See [workflow checks](../needs/checks/model-contract.md#workflow-checks) |
 | PC068 | Lazy Nezumi Pro | `paint.brush` stroke stage, `tool.pointer` for guide handles, `ui.overlay` guide display | K | none | none | L2 |
@@ -576,9 +596,9 @@ and are not recounted here.
 | 3.5 | Retouch4me Heal and Dodge & Burn | X → L | D66, D77, D68 | Model fit and CPU latency unproven |
 | 3.6 | TK9 | L → B | D77 mask and channel writes, D78 panel staged preview, D80 | |
 | 3.7 | Lumenzia | L → B | D78 panel staged preview, D77, D80 | |
-| 3.8 | Exposure X7 | L → L | D78 designer | Per-stage painted masks inside one placement are blobs painted by the entry's own tool, not the host brush (D59) |
+| 3.8 | Exposure X7 | L → L | D78 designer | D59 requires native painted masks. No per-stage native target inside one placement |
 | 3.9 | ON1 Effects 2026 | L → L | D78, D66 | Subject and background masks depend on model fit; per-filter painted masks as in Exposure |
-| 3.10 | Infinite Color | L → B | §7.3 `create_adjustment` and the exposed `layer.newAdjustmentLayer.*` commands ([document-api.md §8](../document-api.md#8-app-commands)) | |
+| 3.10 | Infinite Color | L → B | §7.3 `new_adjustment` and the exposed `layer.newAdjustmentLayer.*` commands ([document-api.md §8](../document-api.md#8-app-commands)) | |
 | 3.11 | Beauty Retouch | L → L | D66 | The host median stops at its `kernel.*` radius, so a wide median is an author kernel; the AI-assisted skin step depends on a model |
 | 3.12 | Fontself Maker | L → B | D91 `asset.font` and `cx.fonts()`, `vector` reads in this plan | |
 | 3.13 | Lazy Nezumi Pro | L → L | D81 `StrokeTarget::Selection`, D17 | Guides are edited with a second tool, not while painting |
@@ -588,7 +608,7 @@ and are not recounted here.
 | 3.17 | Mock-up batchers | X → B | D98 Replace Contents, D77, D63, D76 | |
 | 3.18 | Layer and web-asset exporters | L → B | D79 `cx.pixels` with `isolate` and `trim`, D76 | |
 | 3.19 | AVIF, JPEG XL and WebP codecs | L → L | D98 still metadata and auxiliary items, D93 | Gain maps pass through as auxiliary items without editing; animation imports as frame layers only |
-| 3.20 | Exr-IO | L → L | D77, D98 new document, D80 `IdMatte` | Id planes stay exact only as F32 channels in 32-bit documents |
+| 3.20 | Exr-IO | L → L | D77, D98 new document, D80 `IdMatte` | A numeric F32 channel loses adjacent large ids. Exact unsigned ID storage and round-trip are missing |
 | 3.21 | Higgsfield | X → X | | Network refused in the core (D67) |
 | 3.22 | Local diffusion server bridges | X → X | | Local services refused in the core (D67) |
 | 3.23 | Background removal | L → L | D66 | The cloud service has ended; a local cut-out depends on model fit |

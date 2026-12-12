@@ -190,7 +190,7 @@ package; `common::OwnFrames` lets it read the frames of the inputs bound to its 
 consent family (section 10.1).
 
 Prefer watched topics to polling: `Topic::Selection`, `Document`, `Time`, `Tool`, `Node(id)`, `Prop(id, key)`,
-`Instance`, `Shared`, `Pending`, `Record(id)`, and app state `Topic::App(AppState::Foreground)`, `Background`, `Brush`
+`Instance`, `Shared`, `Pending`, `Record(id)`, and app state `Topic::AppState(AppState::Foreground)`, `Background`, `Brush`
 (section 5.4). A panel may move the app's viewer with `cx.seek(time)`, a host action with no
 permission (D98).
 
@@ -926,7 +926,7 @@ What D81 adds to the pointer contract:
 | Stroke targets | Declare `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` or include `Channel` and `Selection` as supported. Show the intersection with the offer. Capture `g.target()` at Begin and route `tx.stroke(&samples)` there |
 | Rest ticks | `g.event() == PointerEvent::Tick` is an Update inside the existing gesture, only while pressed and still. Use the offered cadence up to `tool.ticks` (60 Hz). No new pointer sample or transaction |
 | 3D surface | `cx.require::<Pick3d>().surface(at)` under `pick3d@1` returns `None` off surface or a `SurfaceHit` with node, position, normal, UV and tile. This is separate from the 3D viewport mapping |
-| App state | `cx.app_state(AppState::Foreground)`, `Background` and `Brush` require `common::AppState`; `Topic::App(..)` watches them; `cx.set_app_state(state, value)` under `common::SetAppState` sets the app's current colour or brush. It is a host action with no undo and no permission, accepted only in a turn caused by the user's input in that tool or view |
+| App state | `cx.app_state(AppState::Foreground)`, `Background` and `Brush` require `common::AppState`; `Topic::AppState(..)` watches them; `cx.set_app_state(state, value)` under `common::SetAppState` sets the app's current colour or brush. It is a host action with no undo and no permission, accepted only in a turn caused by the user's input in that tool or view |
 | Shows | A tool that lists `show@1` may be admitted in a show (section 6.3) |
 
 Brush stages follow D17: a tool that paints through a `paint.brush` entry hands it samples; the host runs the stroke

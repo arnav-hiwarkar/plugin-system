@@ -112,7 +112,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
 | `Instance`, `Shared`, `Record(id)`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's local state, an admitted session record, this package's admitted Job or the visible store partition (§6). |
-| `cx.app_state`, `Topic::App` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
+| `cx.app_state`, `Topic::AppState` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
 | Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. FigCraft `image.place` requires scoped document read and edit plus `files` for each input. It returns no pixel access. |
 | `Propose<Op>`, `cx.fix` | `document.propose` for that fix. The user decides, the host applies. |
 | Widget record and public choice | No additional grant for the bound widget's own input and the acting editor's record. Require current edit rights and binding. For a public choice bind the host-rendered option, placement, question and exact action. Reject a mismatched result, playback vote, stale gesture or request for a different author. |
@@ -133,7 +133,9 @@ binding or action. A call that combines rows must pass each applicable check.
 | `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |
 | Page `print_facts`, `common::Structure`, `marks`, `measure_scale`, `signing_state` | `document.read` on those fields. Reparent, reorder, role and alt-text changes need `document.edit`. Only the user can apply redactions or sign through host UI. |
 | `cx.host_flow(Flow::Sign)` | No family for a user-started Command to request host UI and report flow state. No key access or silent signing. |
-| Image `new_layer`, `write_region`, `write_mask`, `replace_selection`, `new_channel`, `replace_contents` | `document.edit` for the exact target and action plus a valid source. A write grants no pixel readback. |
+| Image plane and content reads | Paged descriptors need scoped `document.read`. Reading the source, selection or mask samples additionally needs that plane's `media.read`. Whole-use enumeration requires full reference visibility. No hidden samples through crop, statistics, cache or export. |
+| Private image, conversion and child | An approved second source has its own read scope. Require read and exact edit operations on the private destination, plus source media for rendering, cloning pixels or converting. A child needs explicit content and parent edit scope for all affected uses. Show data loss and new-document adoption in host review. Profile enumeration exposes only compatible labels and opaque ids. A sealed image inherits input restrictions. Publication requires separate file authority. |
+| Image `new_adjustment`, `set_mask`, `remove_mask`, `clear_selection`, `new_layer`, `write_region`, `write_mask`, `replace_selection`, `new_channel`, `replace_contents` | `document.edit` for the exact target and action plus a valid source. A write grants no pixel readback. |
 | CAD geometry and entity reads, catalog item reads, `items_patch` | `document.read` for geometry, generation-checked entities or items. `document.edit` for each patch, including sensitive scopes. |
 | `pick_open`, `pick_save`, `pick_folder` | `files::Open`, `files::Save`, `files::Folder` respectively. Only a Command, View or Tool with a user gesture can ask. The picker grants `files` for its chosen action. |
 | `FileRef::name`, `len`, `stamp`, `read`, `snapshot`, `FolderRef::list` | `files` within the handle's scope. The display name belongs to the picked object. File metadata, bytes and snapshot need `files::Open` on an input. Listing needs `files::Folder`. |
@@ -1520,7 +1522,7 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 83. Use `bind_streams` with a file outside the authorized root or pack → no slot or preload.
     Revoke after arm and try `start`, `seek`, `read`, `request` or `stop` on a retired slot or stream →
     no old samples, new fills or control of a replacement stream.
-84. Watch `Topic::App` or call `cx.app_state` with only `common::SetAppState` → no invalidation or value.
+84. Watch `Topic::AppState` or call `cx.app_state` with only `common::SetAppState` → no invalidation or value.
 85. Call `cx.set_app_state` with only `common::AppState`, on a different topic or from a timer →
     no colour, brush or preference change.
 86. Watch `Job(handle)` or call `cx.job(handle)` for another package → no progress, status or existence signal.

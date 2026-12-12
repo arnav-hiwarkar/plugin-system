@@ -1134,7 +1134,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Contract.** `preview(src, size)` fills an image no larger than `size`. The source is a file's byte source or a
   host-staged item (an export or a sheet staged for review), so a proof viewer is the same contract (D99, X-053).
   Session setup and pure buffer work, as `io.codec`. Provider lane.
-- **Author.** `.preview("blend-thumbs", BlendThumbs::default)` with `impl Preview`,
+- **Author.** `.preview("blend-thumbs", BlendThumbs::default)` with `impl FilePreview`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None.
 - **State.** None; Cached by the host.
@@ -1704,8 +1704,8 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `outputs@1` | Raster kinds | Typed outputs beyond `main` (D11), at most `outputs.count` (16): coverage, ids, depth, motion. The slot picks the stack output; another placement takes one by reference | EC, FC, PC, MC | Keyers, trackers, AOV splitters |
 | `extent@1` | `raster.effect` | An output grid that differs from the requested grid, in export-only slots (D12) | LC, FC (export stages) | Upscalers at export, lens reprojection |
 | `raw@1` | `raster.effect` | Input at a declared develop point (`mosaic16` planes, camera linear, scene linear) with process version (D80) | LC, PC | Negative Lab Pro, DxO-class demosaic |
-| `interact@1` | Processor kinds with a canvas | Session-side handles and drags for the placement, beyond declared handles (D42) | EC, FC, PC, VC | Flare position, corner pins, mesh warp |
-| `gpu-compute@1` | Raster kinds, `mesh.effect`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, MC, TC | Particle sims, histograms |
+| `interact@1` | Processor kinds with a canvas | Session-side handles and drags for the placement, beyond declared handles (D42) | EC, FC, PC, LC, VC | Flare position, corner pins, mesh warp |
+| `gpu-compute@1` | Raster kinds, `mesh.effect`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, LC, MC, TC | Particle sims, histograms |
 | `draw@1` | `raster.effect`, `raster.generator` | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
 | `rays@1` | Raster kinds | Reserved: ray queries against host acceleration structures (D83). No host offers it | None | Path tracers, ambient occlusion |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` plans only. `command`, `job`, `text.checker`, `text.completion`, `doc.checker` in permitted session phases | `inference.infer(g, &model, inputs)` emits `Op::Infer`. `cx.services().infer(&model, inputs)` submits a gated call. Require declared assets and helpers within `nn.*` (D123) | [Per-host routes](needs/checks/model-contract.md#workflow-checks). No blend, audio block, view or unoffered provider call | Use a separate Job for speech and separation |
@@ -1722,7 +1722,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `modulation@1` | Audio kinds | `Event::Modulation` offsets per parameter and per voice, separate from the base value | SC, LP | Any modulatable synth |
 | `streaming@1` | `audio.instrument` | Bound `StreamSlot` regions, checked starts, seeks, stops and random pages. Live starvation fades. Offline waits or fails (D121) | SC, LP | Large sampled instruments |
 | `mesh-maps@1` | `material.node`, raster kinds in TC, `mesh.effect` | Baked mesh maps with provenance: curvature, occlusion, position, normal, thickness, id | TC, MC | Smart masks, edge wear |
-| `canvas-read@1` | `paint.brush` | Read canvas tiles under the stroke and write tiles directly | PC, TC | Mixer brushes, smudge |
+| `canvas-read@1` | `paint.brush` | Read the preceding private step within the pickup footprint. The host stamps dabs | PC, TC | Mixer brushes, smudge |
 | `pick3d@1` | `paint.brush`, `tool.pointer` | The surface hit under the pointer: position, normal, UV and part (D81) | TC | Projection painting, mesh picks |
 | `async@1` | `table.function` | Pending state, completion by generation, cancellation | GC | Monte Carlo functions |
 | `inline@1` | `text.completion` | Ghost text at the caret while typing | WC, MA, CA | Code completion |
