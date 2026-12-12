@@ -36,7 +36,7 @@ Fixed. Part of the wire format.
 
 | Name | Value |
 |---|---|
-| `wire.frame` | 256 KiB per control frame |
+| `wire.frame` | 256 KiB per complete API control frame including its own header, padding and any log. Bound [native transport](native.md#control) separately |
 | `wire.depth` | 32 levels of nesting |
 | `wire.spans` | 64 spans per message |
 | `wire.descriptor` | 1 MiB for the build-time descriptor |
@@ -62,11 +62,14 @@ and device waits after admission consume elapsed time. A Processor makes no host
 | Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
 | Hook, check | 32 MiB | 250 ms each (`hook.check.each`), 2 s for all checks of one event (`hook.check.total`) | 256 KiB | 16 |
 
-For preview and offline Processors the driver checks each admitted output span against its
-effective `span.bytes` and any narrower kind bound, then sums capacities plus the bounded
-reply with checked arithmetic for `call.output`. Charge an in-place output once. The reply
-itself fits `wire.frame`. All simultaneous spans, control, heap and scratch still have to fit.
-A whole-frame declaration cannot raise the limit for a record list.
+For ordinary calls reserve the full `reply_max` plus all output span capacities with checked
+arithmetic. Count an in-place span once. Compare that sum with the shape's `call.output`.
+For preview and offline Processors derive the allowance from the admitted capacities and
+`reply_max` after checking each span against `span.bytes` and narrower kind bounds.
+For a Job apply the check per chunk. Enforce `wire.frame` on the reply itself. A whole-frame
+declaration cannot raise a record-list limit. Control, all simultaneous spans, heap and
+scratch must fit together. Check cumulative draft limits separately, including inline values
+sent to the host before the final reply.
 
 Count one `call.host_calls` unit per independent read in a [read batch](engine.md#93-batching),
 including refusals. The crossing itself costs no additional unit.
@@ -91,7 +94,7 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 | `span.bytes` | 64 MiB per span | Author declares whole-frame spans up to 1 GiB, admitted against the pool | O8 |
 | `helper.memory` | 512 MiB per native helper | Author declares more; admitted against `memory.pool`. The helper is a 64-bit process | O14 |
 | `helper.threads` | 1 worker | Author declares up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) | O14 |
-| `helper.count` | one helper per package per document |  |  |
+| `helper.count` | One per package per live document, plus one documentless app-session slot per package | Fixed. Include launch and retirement. See [native §4](native.md#authority-and-placement) |  |
 | `helper.failures` | 2 failed helper processes outside live audio per variant per app session quarantine that variant | Fixed |  |
 | `helper.retry` | 1 automatic retry of an idempotent preview call, after confirmed exit and disposal inside the remaining budget | Fixed |  |
 
@@ -164,7 +167,7 @@ limits. They cannot reset a cumulative limit. Apply lower adapter limits indepen
 | `placement.value` | 16 MiB typed value per placement (D32) | Fixed |  |
 | `placement.records` | 16,384 placement records per document, or per item in a catalogue | Fixed |  |
 | `blob.page` | 1 MiB | Fixed |  |
-| `blob.bytes` | 4 GiB per blob | Fixed |  |
+| `blob.bytes` | 4 GiB per stored blob, subject to [write admission](persistence.md#named-placement-blobs) | Fixed |  |
 | `data.document` | 1 GiB of blobs per package per document | User raises when prompted | O8 |
 | `settings.value` / `settings.entry` / `settings.install` | 1 MiB / 8 MiB and 1,024 keys / 32 MiB | Fixed |  |
 | `bag.value` / `bag.package` | 64 KiB / 8 MiB | Fixed |  |
@@ -367,7 +370,7 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `package.members` | 4,096 members | One archive | Nobody |
 | `package.manifest` | 1 MiB | `plugin.json` or `model.json` | Nobody |
 | `package.module` | 64 MiB | The Wasm module | Nobody |
-| `package.shaders` | 256 files of 1 MiB | Shaders in one package | Nobody |
+| `package.shaders` | 256 shader members, each subject to `shader.module` | Shaders in one package | Nobody |
 | `package.path` | 240 bytes, 8 levels, 64 bytes a segment | A member path | Nobody |
 | `module.initial` | 64 MiB | Initial linear memory | Nobody |
 | `module.tables` | 4 tables of 65,536 elements | Function tables | Nobody |

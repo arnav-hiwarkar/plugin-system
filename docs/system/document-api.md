@@ -629,7 +629,8 @@ cx.doc().edit(t!("profile.save"), |tx| {
 `placement.value` (16 MiB) limits the typed value. Inline writes must also fit the draft. `placement.records`
 (16,384 records) applies per document or per catalogue item across its versions. The `BlobWriter` stages
 `blob.page` (1 MiB) pages with a possibly shorter last page, up to `blob.bytes` (4 GiB) per blob. Reserve storage
-before accepting pages.
+before accepting pages. [Group page writes](persistence.md#named-placement-blobs) within one
+draft and check remaining calls independently of storage.
 `data.document` (1 GiB per package per document by default) applies separately to each catalogue item. Count each
 shared page once within that account. A raise needs a prompt stating the size. Show usage and Clear to the user.
 `finish` seals the digest. Only commit switches the named reference. Drop unfinished writes and discard unreferenced

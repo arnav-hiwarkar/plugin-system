@@ -312,6 +312,15 @@ complete blob and publishes the reference with its pages as one native edit. A n
 the old reference at commit. Dropping the draft leaves no reachable content. Blob bytes travel by reference in the
 draft. Use a native mask node for painted masks.
 
+`blob.bytes` bounds the saved representation. The writer is local to one draft. It may
+buffer adjacent pages in order and flush a contiguous group as one input span, subject
+to available memory, `span.bytes` and the declared page sizes. Each broker submission
+costs a host call, including open, each flush and finish. This is one streaming write
+operation per group, never a read batch. Reserve remaining calls for the draft and any
+checkpoint. A failure discards the private stage. No writer crosses a checkpoint.
+For example, 4,096 pages require 128 flushes at 32 pages per group. With a single page
+per flush the Job cannot finish that write in one unit even if the document quota fits.
+
 Pages are immutable. The host hashes the decoded bytes of each page with SHA-256. A blob's digest hashes its
 manifest, a canonical JSON object (§2) with `length` as a decimal byte count and `pages` as its ordered page
 digests. Equal page digests share one verified page in the managed store, including across blobs. Every page
@@ -319,7 +328,9 @@ except the last has `blob.page` (1 MiB) of bytes. The host checks that page leng
 exactly. A reader uses the byte offset to find the page and validates any page it reads.
 A session entry reads through `cx.blob(name) -> Blob`, using `len` and `read(range)`, at most `blob.page` (1 MiB)
 a read. A Processor binds a range during `plan` with `g.blob(name, range)`. The host supplies that range as a
-buffer input of the step, up to `span.bytes` (64 MiB). `PrepareCx` also has `cx.blob(name)`.
+buffer input of the step, up to `span.bytes` (64 MiB). For audio, `.blob(name)` requests the named input at preparation. `cx.blob(name)`
+reads only its preloaded bytes. An absent blob stays absent. The whole input must fit one ordinary span and the combined reservation before arm.
+Never fetch missing pages from a processor. Use the streaming contract for sample banks.
 
 Copy or split within a document creates a placement that refers to the same blob digest. Replacing a blob on
 either placement commits a new reference and reuses any equal pages. A copy to a different document imports the

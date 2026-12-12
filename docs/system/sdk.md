@@ -2919,8 +2919,13 @@ pub enum StaleReason { Relinked, UpstreamChanged, Retimed }
 | Write the value | `tx.set_placement_data(&placement, &value)?` | `placement.value` (16 MiB) | `TooLarge`; `Denied` for a placement of another package |
 | Write a blob | `tx.placement_blob(&placement, "solve")?`, then `write_page` per page and `finish`. Content-addressed: equal pages are stored once. A new blob of the same name replaces the old one at commit | `blob.page` (1 MiB) a page; `blob.bytes` (4 GiB) a blob; `data.document` (1 GiB) of blobs a package a document, which the user may raise | `TooLarge`; `Quota` |
 | Read in a session | `placement.data::<T>()?`, `cx.blob(name)?.read(range)?` in `JobCx`, `CommandCx`, `ViewCx` and `ToolCx` | `blob.page` (1 MiB) a read | `OutOfRange`; `NotFound` |
-| Read in a Processor | `cx.data::<T>()` in `PlanCx`, `PrepareCx` and `RunCx`; `g.blob(name, range)` binds a blob range as a buffer input of a step; `cx.blob(name)` in `PrepareCx` | `span.bytes` (64 MiB) for a bound range | `None` when no value is set; a plan error for a range past the end |
+| Read in a Processor | `cx.data::<T>()` in `PlanCx`, `PrepareCx` and `RunCx`; `g.blob(name, range)` binds a blob range as a buffer input of a step; `cx.blob(name)` in `PrepareCx` only for a preloaded complete input declared via `.blob(name)` on an audio entry | `span.bytes` (64 MiB) for a bound range | `None` when no value is set; a plan error for a range past the end |
 | State | `cx.data_state()` in `PlanCx`, `PrepareCx` and every session context | none | none |
+
+A [placement writer](persistence.md#named-placement-blobs) must finish in the same draft.
+The SDK may group sequential pages per span. Check the unit's remaining host calls, memory,
+inline draft and storage quotas independently. `finish` seals a candidate only. A failed
+write or discarded draft leaves the previous binding intact.
 
 Stored analysis survives ordinary editing (D61). The value and the blobs are keyed by source time and carry a
 source stamp the host writes: the rendition fingerprint, the source range and the time map.
@@ -3407,7 +3412,7 @@ a runtime switch. See [failure rules](compute.md#13-failure).
 |---|---|---|
 | `helper.memory` | 512 MiB per helper, a 64-bit process | `native.helper_memory` in `Craft.toml`, admitted against `memory.pool` |
 | `helper.threads` | 1 worker | `native.helper_threads`, up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) |
-| `helper.count` | One helper per package per document | Fixed |
+| `helper.count` | One per package per live document, plus a separate documentless slot per package | Fixed through disposal |
 | `helper.failures` | 2 failed helper processes per variant per app session outside live audio quarantine that variant | Fixed |
 
 A plugin gets no network, local service or device through a helper: those brokers are specified and refused

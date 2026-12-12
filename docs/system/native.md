@@ -408,7 +408,8 @@ The platform bootstrap barrier precedes framed traffic. Exactly one Ready or Loa
 Prepare lists region ids, epochs, extents, directions and the expected attachment count.
 Only a matching Prepared permits Call to reference that set. Conflicting ids retire the connection.
 Discard an unused allocation on timeout. Keep its charge until no remote mapping can remain.
-A Call carries the generated API 4 message and the remaining time as a scheduling hint.
+Only Call carries a scheduling hint, an unsigned little-endian 64-bit remaining duration in
+nanoseconds immediately after the reference array and before the generated API 4 message.
 Only the host clock can expire or complete the call. Reply ends it once.
 HostCall requires a live invocation, a permitted phase and no unanswered HostCall for that invocation.
 Route the operation through the same gate as Wasm. Match HostReply before another request.
@@ -425,9 +426,16 @@ Require exact consumption. Never cast a shared header into a trusted Rust struct
 Reject invalid tags, duplicate replies, gaps, wrap, unsolicited handles, truncation and out-of-state messages.
 Retire on framing failure. Stop before allocating the claimed body of an oversized frame.
 
-Apply `wire.frame` (256 KiB per control frame), `wire.spans` (64 spans per message) and `wire.depth`
-(32 levels of nesting) before decoding payloads. Count references in the control bytes. Apply the calling
-shape's host-call budget. Preallocate bounded queue space from the reservation, including replies and cancellation.
+Validate the header before allocating. For Call and HostCall, limit the reference count
+to `wire.spans` (64) and `wire.host_spans` (8) respectively. Other tags carry zero references.
+Reply and HostReply use only the reserved slots. Prepare describes the allocation set in
+its body. Compute the prefix as 32 times the count plus the Call hint if present. Check
+that the declared body covers the prefix and the remainder fits `wire.frame` (256 KiB).
+Require exactly 48 plus the declared body length on the channel, using checked arithmetic.
+Charge the entire envelope to queue memory. Apply `wire.depth` and the engine's
+[complete frame checks](engine.md#completing-a-call) to the inner message. A full legal
+API reply still fits. Never enlarge the inner allowance for a smaller reference array.
+Apply the calling shape's host-call budget. Preallocate bounded queue space from the reservation, including replies and cancellation.
 Reject queue overflow before assigning a buffer. Coalesce superseded previews. Never drop an accepted edit.
 An expired queued call releases its reservation. Cancel an executing call by invalidating its output first.
 Close publication and wake waiters immediately. Target cooperative return within `cancel.latency`
@@ -1118,6 +1126,8 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 ### Transport and audio
 
 - Change an ABI size, alignment, revision or reserved field → rejection before the first author call.
+- Pass a full inner frame with the maximum reference array for each tag. Reject an extra byte,
+  a short hint, a ninth HostCall reference or any Reply reference before exposing data.
 - Fragment a frame at every byte boundary → exactly one valid decode or a bounded truncation error.
 - Overflow a length, stride, plane offset or count → rejection before indexing or allocating the claimed extent.
 - Replay a generation, epoch, sequence or terminal Reply → no duplicate action or publication to another slot.

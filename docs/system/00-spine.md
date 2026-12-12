@@ -160,7 +160,7 @@ One trait, three implementations, the same wire messages on all three.
 |---|---|---|
 | Wasmtime | Desktop | Cranelift with SIMD, authenticated compiled cache and epoch checks for all calls (D115–116). Deadlines cover guest execution and host work separately. Live audio uses its own CPU-time stop policy (D109). |
 | Browser | Web builds | The browser engine in a dedicated worker. Host calls need a tested wait or suspension path. Live worklets are withheld. A mobile browser needs its own web qualification. No standalone mobile tier. Pinned wasmi serves replay and bounded pure migration only. |
-| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. Each process serves exactly one authority context for life. Reap before reusing the slot. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
+| Native helper | Desktop, opt in | A contained child loads `native/<target>` and uses shared memory. Apply [helper slots](native.md#authority-and-placement) separately to document work and documentless sessions. Each process serves exactly one authority context for life. Reap before reusing the slot. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
 The [performance review](research/performance-review.md) separates earlier kernel measurements
 from production comparisons. Qualify installed packages with guarded execution, output checks,

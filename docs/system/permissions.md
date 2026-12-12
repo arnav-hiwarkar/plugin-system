@@ -1584,7 +1584,7 @@ interrupt independently of work metering. Replay uses deterministic work account
 - Before decoding check `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels) and `wire.spans`
   (64 spans per message). Apply `span.bytes` (64 MiB per span by default). Apply the [runtime reservation rules](engine.md#102-the-budget-of-a-call)
   against `memory.pool` or `memory.pool.web`. Include idle instances and copies. Charge `helper.memory` (512 MiB by default)
-  and `helper.threads` (1 worker by default) per helper. Apply `helper.count` (one per package per document).
+  and `helper.threads` (1 worker by default) per helper. Apply [`helper.count`](native.md#authority-and-placement) through disposal, including documentless work.
 - Apply `device.step.alloc` (256 MiB per placement step) and `device.array` (64 MiB per array) by default.
   Charge tiled work to the named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6
   for disk and durable data, with reservations for outstanding work.

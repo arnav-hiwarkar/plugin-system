@@ -872,8 +872,8 @@ An undeclared in-bounds tap is a fault. Read non-colour data through `plane::<T>
 [Engine §8](engine.md#8-buffers) checks float outputs with sampled canaries and a full finite scan.
 Test with full canaries and poisoned histories. Sampled positions cannot prove every pixel was written.
 
-1. Gather all temporal inputs and halos from the plan. Acquire one interchangeable instance on the compute pool.
-   Use [engine loans](engine.md) for the entire synchronous call. Prepare capacity before lending any slices.
+1. Gather temporal inputs and halos. Seal the complete [slot layout](engine.md#84-host-side-borrow-types)
+   and budget before pool checkout. Prepare all reservations before lending any slices.
 2. Pack control and aligned spans into guest memory. A producer writes directly through `Staging::fill`.
    Use distinct input, output and checked scratch arena spans. Only declared pointwise in-place calls take
    a single mutable span instead of a read/write pair. Apply engine §8.6 canaries only to distinct float outputs. Zero scratch.

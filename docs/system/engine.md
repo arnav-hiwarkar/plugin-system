@@ -259,7 +259,7 @@ The archive is deterministic and deliberately narrow. The verifier accepts only 
 | Members | ≤ `package.members` (4,096); unpacked total ≤ `package.archive` (512 MiB); one member ≤ `package.member` (256 MiB). Counted while streaming, never trusted from headers |
 | Manifest | `plugin.json` at the root, ≤ `package.manifest` (1 MiB) |
 | Wasm module | ≤ `package.module` (64 MiB). Require an ordinary validated core module. Reject `.cwasm`, compiler cache members and precompiled payloads as code. No resource member can be deserialized as code. |
-| Shaders | ≤ `package.shaders` (256 files, each ≤ 1 MiB) |
+| Shaders | ≤ `package.shaders` (256 files). Check `shader.module` (256 KiB decoded per member) before parsing any shader, including an unused variant |
 | Methods | Stored (0) and Deflate (8) only. No encryption, no ZIP64, no multi-disk, no data descriptors, no archive comment, no extra fields |
 | Structure | First byte is a local header. End-of-central-directory is the last 22 bytes. Local and central headers agree on name, method, sizes and CRC. Member data ranges do not overlap and leave no gaps |
 | Order | Members sorted by path bytes. Timestamp 1980-01-01 00:00:00. Fixed attributes |
@@ -641,7 +641,7 @@ initializers, allocation, cleanup, pixel kernels and offline audio. Arm the stor
 other executable step. Never expose a configuration switch to a package, application, user or developer tool.
 Separate engine instances for isolated scheduling domains still use identical interruption settings.
 
-A compute instance comes out of a pool only through `Pool::checkout(&mut Worker)`. The kit issues a
+A compute instance comes out of a pool only through `Pool::checkout(worker, spec)`. The kit issues a
 `Worker` on its own compute threads. The app cannot drain the queue on a UI thread. Keep per-call ownership
 and worker scheduling independent from compilation. A trap never retries the same guest to obtain a trace.
 
@@ -1321,13 +1321,19 @@ memory.
 ### 8.4 Host-side borrow types
 
 The host touches guest memory only through types that the compiler ties to one call.
-`Checkout::begin(&mut self, spec)` returns a `Staging<'i>`. A sealed `CallSpec` carries the admitted generation,
-including the cancellation source, budget and clock policy before any guest allocation. Its lifetime covers staging,
+Seal the request length, generated `reply_max` and ordered slot layout in `CallSpec` before
+checkout. Bind each slot's ordinal, role, access, format, dimensions and byte capacity. Check
+[aggregate output](limits.md#3-one-call-by-shape), memory and alignment before any guest
+allocation. Session requests and Job starts must match that same layout. A sealed spec
+carries the generation, cancellation source, budget and clock policy. Its lifetime covers staging,
 execution, validation and cleanup. Only the engine mints `Execution` from that admission. Initializers and built-in
 allocator calls use the same or a narrower lease. Trap, cancellation or failed release discards the store.
 A finished output remains private until validation, successful cleanup of required guest work and publication.
 
 ```rust
+impl Checkout<'_> {
+    pub fn begin(&mut self) -> Result<Staging<'_>, CallError>;
+}
 impl<'i> Staging<'i> {
     pub fn request(&mut self, len: usize) -> Result<&mut [u8], CallError>;
     pub fn input(&mut self, role: Role, len: usize) -> Result<Slot, CallError>;
@@ -1335,7 +1341,7 @@ impl<'i> Staging<'i> {
     pub fn output(&mut self, role: Role, len: usize) -> Result<Slot, CallError>;
     pub fn in_place(&mut self, role: Role, len: usize) -> Result<Slot, CallError>;
     pub fn chain(&mut self, role: Role, from: Chained) -> Result<Slot, CallError>;
-    pub fn fill(&mut self, slot: Slot) -> &mut [u8];
+    pub fn fill(&mut self, slot: Slot) -> Result<&mut [u8], CallError>;
     pub fn run(self) -> Result<Finished<'i>, CallError>;
 }
 
@@ -1347,6 +1353,14 @@ impl<'i> Finished<'i> {
 }
 ```
 
+- `begin` uses the exact spec retained at checkout. Finish all guest allocator work, then
+  validate the entire disjoint layout, including control and scratch, before lending any
+  slice. Never enter a guest allocator again before dispatch. A changed requirement needs
+  fresh admission. No growing or replacing the layout during staging.
+- Claim each preallocated slot once in order with the matching method, role and length.
+  Bind slot tokens to this call. Reject mismatched, repeated or missing claims, foreign
+  tokens and fills of anything except an unfilled input or in-place slot. Initialize
+  writable input slices before lending. Require one complete request and all inputs at `run`.
 - `Staging` holds the instance mutably, so no second call can start. `fill` borrows `Staging`, so it ends before
   `run` consumes it. A producer able to write synchronously can fill that slice directly.
 - `Finished` borrows the instance. A synchronous consumer reads `output` in place. The next
@@ -1435,7 +1449,7 @@ call (D32, D59). Session code of the same package wrote that data earlier, in a 
 | Input | Bound by | Reaches `run` as |
 |---|---|---|
 | The placement's typed value | `cx.data::<T>()` | One bytes input (format 64) holding the value's canonical bytes, at most `placement.value` (16 MiB) |
-| A range of a named blob | `g.blob(name, range)` in `plan` | One bytes input per bound range, at most `span.bytes` long. A blob may be `blob.bytes` (4 GiB) long: a plan binds the ranges a step reads, never the blob |
+| A range of a named blob | `g.blob(name, range)` in `plan` | One bytes input per bound range, at most `span.bytes` long. A plan binds only the needed ranges. At preparation admit each declared preparation input as a complete preloaded span or refuse before arm. No processor import |
 
 | Rule | Detail |
 |---|---|
@@ -1585,7 +1599,7 @@ pub struct Budget { pub memory: u64, pub work: Duration, pub elapsed: Duration, 
 | `memory` | `call.memory`, or the entry's declared `needs.memory_max` up to `memory.declared` | Linear memory of the instance, lent buffers included | The store limiter refuses growth past the cap or pool reservation. On the web check the module's declared maximum |
 | `work` | `call.work` | CPU time of the calling thread inside the guest | Desktop Wasm uses §10.3 with a final check. For web apply §12.3. For the helper apply [native accounting](native.md#enforcement) |
 | `elapsed` | `call.elapsed` | Wall time from admission to validated reply, minus app-queue and user waits | Epoch checks and cancellable host work |
-| `output` | `call.output` | Sum of output span lengths plus the reply | Checked at `begin`, before any guest code runs |
+| `output` | `call.output` | Output capacities plus the complete `reply_max` | Seal before checkout (§8.4). Consume only the validated reply prefix |
 | `host_calls` | `call.host_calls` | Count each batch item and each refused call. Job progress updates are free | Counted at the import |
 
 The engine holds no table of budgets. The kind driver works out the five numbers for a call and passes them in its
@@ -1980,7 +1994,7 @@ private snapshot. No mutable guest mapping can implement `Guest::region`.
 Production backends are sealed inside the engine. Resolve backend and timing from the admitted target, phase
 and path, including live versus offline, before preparing a call. No caller supplies a runtime or realtime flag.
 `Checkout` is a mutable borrow tied to one worker, pool and admitted generation. It cannot cross threads or
-escape its scope. Its `begin` rejects a spec for a different generation. Keep the worker borrowed through
+escape its scope. Its `begin` takes no replacement spec and rejects a retired generation. Keep the worker borrowed through
 unwind. Refuse new work in a stalled domain until the corresponding recovery report confirms retirement.
 
 ```rust
@@ -2028,7 +2042,7 @@ See the [desktop checks](research/platform-review.md#desktop-execution).
 | Used for | Desktop Wasm execution outside the pinned replay profile | Native variants | Bounded pure migration under `migration.fuel` and `migration.elapsed` ([persistence](persistence.md)), `craft-ext run --capture`, benchmark 16 and the developer tools' “verify this capture”. This independent engine checks determinism outside the user's render and session paths (P§2.5 measured 9 to 30 times native cost) |
 | `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` prepares only verified immutable image metadata and leases. `instantiate` requires an admitted `Execution` for an exclusive process generation. Follow the [supervisor](native.md#supervisor) before any guest code | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | Return slices only over private staging. Charge transfers. Use [region ownership](native.md#region-ownership) for transport behind this boundary | Reservations in linear memory |
-| `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Migration follows [§7.3](#pure-migration). Replay runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
+| `enter` | Runs `craft_call` on the calling thread | Sends the unchanged §7.3 request after the [reference array and scheduling hint](native.md#control), then waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Migration follows [§7.3](#pure-migration). Replay runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
 | Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Migration traps. Replay answers from the capture. A different host request at any `sequence` is a divergence |
 | Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Require confirmed exit and disposal before slot reuse. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
 | Result check | Section 8.6 | Section 8.6 | Migration validates against the target schema. Replay compares outputs and reply byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
@@ -2215,7 +2229,7 @@ impl Preparing {
     pub fn poll(&self) -> Option<Result<Module, LoadError>>;
 }
 pub struct CallSpec {
-    entry: u16, phase: u16, admission: Admission, inputs: Option<u128>,
+    entry: u16, phase: u16, admission: Admission, inputs: Option<u128>, layout: CallLayout,
 }
 pub struct SessionCall {
     pub spec: CallSpec, pub request: Vec<u8>, pub buffers: Vec<Lend>, pub class: Class, pub token: u64,
@@ -2336,6 +2350,9 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 
 | Suite | Cases | Passes when |
 |---|---|---|
+| Layout admission | Fit a View exactly, then add one output byte with the same complete reply bound. Change a slot after checkout. Make a later allocator overwrite earlier bytes | Refuse excess before allocation. Reject the changed slot. Fill only after the last allocator call and check the exact input |
+| Read groups | A per-keystroke Provider asks for 16 then 17 independent reads on fresh calls. Mix in an optional refusal, an edit, a checkpoint and an overfull reply separately | Only valid groups reach service. Count each item, preserve refusal positions, keep the unit index and reject excess without dispatch |
+| Deadlines | Hold a check in the mailbox past its own cutoff and again past the event cutoff. Return a late Allow | Enforce the missing-result policy once. No permission, delivery or fault charge for an unserved check |
 | Hostile package | Every row of the archive rules (section 3.1): path escape, case collision, symlink, bomb, undeclared member, digest mismatch, oversize manifest, duplicate names. A crash injected at each step of install and removal; two processes installing the same package | `verify` refuses each with its own code and leaves nothing in the store; the store reopens consistent and no partial package folder is ever visible |
 | Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, mistyped `craft_descriptor`, too many tables, relaxed SIMD, threads, exceptions, GC, tail calls, multi-memory; `externref` in a function type, a local, a global, a table, an element segment and an instruction | `prepare` refuses each before any code runs. A module using only the profile, `funcref` tables included, passes |
 | Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on guarded Wasmtime and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |

@@ -222,7 +222,7 @@ above a default needs the user's consent. Only the trusted host shows requested 
 - `native.helper_memory` and `native.helper_threads` go into `code.native[].resources` under the same field names.
   `helper.threads` defaults to 1 worker and allows up to 8 (C6106), subject to half the cores at admission.
   `helper.memory` defaults to 512 MiB. A request over the minimum `memory.pool` (1 GiB) warns about small
-  machines (C6107). Charge resources once per helper under `helper.count` (one per package per document).
+  machines (C6107). Charge resources once per helper under [`helper.count`](native.md#authority-and-placement), including during retirement.
 - `store.index_expected` stays in `store`. Above `store.index` (256 MiB per library or project) or
   `store.index.user` (256 MiB per app profile), C6108 warns that the user will see a prompt with the size.
 - `licence.key` names a file holding one Ed25519 public key (C0450). `licence.features` lists names matching
@@ -686,8 +686,8 @@ Missing portable build output for a declared Wasm entry fails packaging. A faile
 cannot convert a package into a native-only one.
 
 **Reproducibility.** `--remap-path-prefix` for the project, Cargo home and rustup home; `CARGO_INCREMENTAL=0`; toolchain
-from `rust-toolchain.toml`; lock file required for Cargo builds. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
-(section 9). Native variants follow [native.md](native.md): `--native` builds the host triple, `--target` others, each
+from `rust-toolchain.toml`; lock file required for Cargo builds. Enforce `package.shaders` and the per-member `shader.module` size at build, pack and install.
+Validate every declared shader under [§9](#9-shader-authoring). Native variants follow [native.md](native.md): `--native` builds the host triple, `--target` others, each
 in its own target directory; a missing linker or SDK exits 3.
 
 ### `test`
