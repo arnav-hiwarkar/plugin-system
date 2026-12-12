@@ -1506,7 +1506,10 @@ with private media. A decoded buffer's address, texture ID or filename is never 
 | Frame | App upstream identity plus plan fingerprint, identities of every resolved need, stage, output, time, grid, covered region, quality and path → app-owned result and receipt. |
 
 The driver contributes a 32-byte fingerprint per [adapter §5](adapter.md#5-the-render-contract).
-Include the entitlement state when `plan` reads it.
+Key plans that read entitlement by the full verified term and feature set.
+Recheck the [entitlement generation](permissions.md#licence-files) for each dependent
+handoff, including warm hits. A lookup must use the current term even when the guest
+does not run on a hit.
 Hash every value observable to custom code. Drop unused parameters only for proven host subgraphs.
 A new gain can reuse a blur. A source edit invalidates the touched region expanded by downstream reach,
 all dependent global reductions and affected temporal prefixes. A moving mask invalidates old and new bounds.

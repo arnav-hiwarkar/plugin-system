@@ -173,7 +173,7 @@ process generation. “Keep using Wasm” leaves native execution off.
 The user adds a `.craftlicence` file in the Plugins window. The host verifies its signature against the
 package's publisher key and checks the package identity and term offline. For machine binding the user can
 copy an opaque installation code to the vendor. The helper receives only the result through the SDK
-(`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}`).
+(`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { features, until }, None}`).
 Keep the licence file and installation identity in the host. An entitlement grants no additional permissions.
 The helper cannot use a licence server, activation daemon, network connection or dongle.
 

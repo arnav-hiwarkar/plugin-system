@@ -4603,7 +4603,7 @@ file in the Plugins window; the host verifies its signature, package and term of
 ```rust
 pub enum Entitlement {
     Licensed { features: Vec<Symbol>, until: Option<Date> },
-    Trial { until: Date },
+    Trial { features: Vec<Symbol>, until: Date },
     None,
 }
 ```
@@ -4612,7 +4612,10 @@ pub enum Entitlement {
 |---|---|---|---|
 | `cx.entitlement()` | `SessionCx`, `PlanCx`, `PrepareCx` | The calling package's current state | No permission. In `plan` the state is part of the cache key, so an expiry invalidates earlier plans. `features` are names from `licence.features` |
 
-The entry decides what each state does: run fully, draw a notice, limit a feature. There is no activation
+In both valid states check membership for each named feature. The sorted list can be
+empty. A trial never implies all names. Dates include the last UTC day shown. Use the
+[host snapshot](permissions.md#licence-files) for the invocation. The entry decides
+how to respond, for example by limiting a feature or drawing a notice. There is no activation
 service, no dongle and no network. For machine binding the host shows an opaque per-installation code that the
 user copies to the vendor; the plugin gets neither the code nor any machine identifier. Errors: none; a missing,
 expired, tampered or wrong-package file is `Entitlement::None`.

@@ -1471,14 +1471,26 @@ The signed encoding distinguishes the two terms and records absent optional valu
 The user adds the file in the Plugins window. Offline, the host verifies the signature with the installed
 package's `licence.key`, matches the package id, checks every name against `licence.features` and verifies the
 term and any installation binding. A missing, expired, mismatched or invalid file grants no entitlement.
-The Plugins window shows the entitlement and expiry or the reason the file was rejected.
+Select one verified file per package installation in the app profile. Recheck it
+against each exact loaded package, including old pins. Never union features across files
+or digests. Refuse an invalid replacement without dropping the prior selection.
+For each term use only the signed, unique names in canonical order. An empty set
+grants no named feature. An expiry date includes that UTC day. If the date cannot
+be checked, a time-limited term gives `None`. Offline verification makes no claim
+to defeat clock rollback. Show the verified state and any import error separately.
 
 For installation binding, the host shows an opaque per-installation code. The user can copy the code to the vendor.
 The code is local to the installation. The guest gets neither the code nor machine identifiers.
-`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}` reports only the calling
+`cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { features, until }, None}` reports only the calling
 package's current entitlement. Return `Licensed` for a valid licence, `Trial` for a valid trial and `None` otherwise.
 Only `SessionCx`, `PlanCx` and `PrepareCx` expose it. A Processor receives it as a read-only input.
-Include that state in the cache key of any plan that uses it so expiry invalidates the plan.
+Pin a host generation and the verified state when supplying this input. Change the
+generation on replacement, removal or expiry, even across a remove and re-add of the
+same file. Check it before reuse and handoff, including an export switch. Retire
+dependent session state, plans, prepared audio and pending replies. Reprepare off the
+audio thread. A final run cannot mix states. Stop unadmitted output and restart under
+the new state on explicit retry. Preserve [winning units](#output) and existing edits.
+No installation code, file or live generation goes into a document.
 The result grants no host authority or activation. There is no activation service, dongle or network request.
 
 ## 11. Plugin-to-plugin commands
@@ -1862,6 +1874,8 @@ and cannot mint a live handle. Run each named variant in the cases below separat
      bag value or cursor → no retained copy. Clear while writing → no retained result.
 113. Change each signed licence field independently, including trial status or absence of an installation code,
      or expire a cached plan's entitlement → no licensed feature from the altered file or stale plan.
+     Swap trials with equal dates and disjoint names. Repeat after a warm hit and between
+     preparation and delivery. Re-adding the first trial cannot authorize a pending reply.
 114. Make a call after opening a bound page, widen its draft, or revoke before OK → no extra action or commit.
 115. Fault or cancel before checkpoint publication → neither cursor nor edit advances. Pause at a successful
      checkpoint or cancel immediately after its commit → one saved unit, no further service. Only pause can resume.

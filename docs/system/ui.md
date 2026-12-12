@@ -1534,14 +1534,16 @@ The Licence part appears when the package names a publisher key (D68).
 ```text
 Licence · Color Suite
   Publisher key       9c41…e02b, named in the package
-  State               Trial until 26 Dec 2026 · all features
+  State               Trial through 26 Dec 2026 UTC · print-looks
   Installation code   K7QF-2MPD-9XWA-…                    [Copy]
                                          [Add licence file…] [Remove licence]
 ```
 
 The host verifies a `.craftlicence` offline: signature against the publisher key, package, term and, when bound,
-the installation code. The states are `Licensed { features, until }`, `Trial { until }` and `None`, as
-`cx.entitlement()` returns them. A refusal is one plain line: "This licence is for another package", "Expired on
+the installation code. The states are `Licensed { features, until }`, `Trial { features, until }` and `None`, as
+`cx.entitlement()` returns them. List the exact verified names even for a trial.
+Show an empty list as “No named features”. A refused replacement leaves the current
+selection visible with a separate error. A refusal is one plain line: "This licence is for another package", "Expired on
 1 Nov 2026", "Not signed by this package's publisher", "Made for another installation". There is no activation
 service, dongle or network. The host never blocks an entry on its licence; the entry decides what it does with
 `None`.

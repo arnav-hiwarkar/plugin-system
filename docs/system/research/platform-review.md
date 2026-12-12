@@ -101,8 +101,9 @@ Start disconnected with the host, trusted worker bridge, exact package, source c
 local decisions, optional licence and required models already available. Separately test
 a cold offline launch and losing connectivity after launch. Claim cold support only for a
 deployment that can start and validate the entire local closure. A missing shell prevents
-launch. A missing worker blocks code. A missing selected asset or expired entitlement
-blocks its consumers under the declared contract. Offer manual local import and recheck.
+launch. A missing worker blocks code. A missing required asset blocks its consumer.
+Under [D195](../permissions.md#licence-files) expiry invalidates dependent work. A fresh
+call sees `None` and the entry decides how to respond. Offer manual local import and recheck.
 No activation call, background download, remote worker, guest network or implied peer
 approval. Keep pending collaborative writes separate from accepted state. A disconnected
 editor cannot certify a shared tally or a global removal.
