@@ -389,7 +389,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 
 An app adopts the system in levels. The Plugins window shows the level of the app it is open in. The offer is the
 truth and the level is a summary: an app with no pipeline to extend (a word processor whose first use is a
-`text.checker`) skips L1 and is still L2. One step comes before any level in every app: keep plugin records the
+`text.checker`) skips L1 and is still L2; it supplies the headless runner at the first level where it runs code. One step comes before any level in every app: keep plugin records the
 build does not understand, because an older build will open files a newer one wrote.
 
 | Level | The app hosts | Typical cost |
@@ -421,7 +421,9 @@ Notes on the less obvious ones:
 - `asset.shader` is a WGSL file plus a parameter table. The host turns it into a `raster.effect`, a
   `raster.generator` or a `raster.transition` with no compiled code, so a shader author needs no Rust.
 - `hook.check` runs at a named moment (before save, before export, before close) and answers allow, warn or block.
-- `doc.checker` returns findings on nodes; `text.checker` returns findings on text ranges. Both can attach fixes.
+- `doc.checker` returns findings on nodes; `text.checker` returns findings on text ranges. Both can attach fixes. A
+  fix is a staged transaction (it may be structural, such as a tag-tree repair) that the user reviews and the app
+  applies; the entry never commits it.
 - `motion.modifier` changes property values per element (per glyph, per shape copy, per point) and is what text and
   shape animators are built from.
 - `ui.lane` is a row in a timeline, track list or layer list.

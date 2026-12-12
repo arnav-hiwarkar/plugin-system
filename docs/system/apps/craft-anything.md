@@ -1,0 +1,272 @@
+# Craft Anything
+
+Design for project analysis, local tooling and evidence review. The reference set
+comes from developer tools, accessibility tools and automation workflows.
+Nothing described in this chapter is built yet.
+App facts and source locations are **from study, not verified** in this workspace.
+[Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) · [permissions](../permissions.md) ·
+[UI](../ui.md) · [persistence](../persistence.md)
+
+## 1. Snapshot
+
+Craft Anything is a workbench for project creation, analysis and evidence.
+The study used `46ed8278a5bfaaf09c818c95bcdfd01e856014b2`.
+
+| Boundary | From study, not verified |
+|---|---|
+| Crates | `engine`, `engines`, `evidence`, `ai`, `platform` and `ui-egui`; desktop, CLI and web entry points. |
+| Pins | craft-libs `763a806` for Craft UI, craft-host and format crates. UI uses Craft UI for fonts. egui fork `399fc6e`, winit `3fd7ae6`, vendored egui-wgpu for WARP. |
+| Current runtimes | Wasmtime 49.0.7 component API behind `wasm-plugins`; external MCP registrations use separate configured stdio/HTTP routes. |
+| Web | `apps/craft-anything-web/src/viewer.rs` is a separate viewer. Keep its artifacts read-only and inert. Desktop and headless first. |
+| Commands | `crates/engine/src/registry.rs` converts `RuntimeTool`; `Engine::call_inner` routes typed requests, policy and evidence. Count actual available static and runtime tools per modality. Study has no total. |
+| Model and format | Project files, workspace `Manifest` and checks in `engine/src/workspace.rs`, ledger in `engine/src/session.rs` and `project.rs`, typed `Evidence` in `crates/evidence`. |
+| Editing and undo | No in-app file editor in the study. `crates/platform/src/fs.rs::write_atomic` writes one file. Multi-file commit and undo must be implemented. |
+| Layout/evaluation | `crates/ui-egui/src/workbench.rs:96`, `:651`, `:890`, `:1062` fixed workbench and read-only code. Check rounds in `crates/ai/src/rebuild/kinds/mod.rs`. |
+
+[CA source study](../../redesign/apps/craft-anything.md) · [Workspace adapter study](../../redesign/pair/adapters-workspace.md#craft-anything)
+
+## 2. Kinds hosted and slots
+
+| Kind | Slot | Built-in seam from study, not verified | Level | Grade and reason |
+|---|---|---|---|---|
+| `asset.preset`, `asset.template`, `asset.snippet`, `asset.macro` | Analysis recipes, generators and local libraries | `engine/src/workspace.rs`, `registry.rs` under `crates/` | L0 | M · inert manifests and typed inputs |
+| `asset.theme`, `asset.workspace`, `asset.keymap`, `asset.locale` | Workbench appearance, panel layout and command labels | `crates/ui-egui/src/workbench.rs:96`, `theme.rs:10` | L0 | L · source-pin UI qualification |
+| `asset.dictionary`, `asset.model`, `asset.palette` | Local spellcheck, analysis and token resources | read-only code viewer and native look controls | L0 | M · bounded resources and provenance |
+| `text.checker`, `text.completion` | Review chosen prose/code and preview a replacement | `crates/ui-egui/src/workbench.rs:651` | L2 | L · consistent selected read-only range |
+| `doc.checker`, `hook.check` | Project Checks and delivery evidence | `crates/ai/src/rebuild/kinds/mod.rs`, `plugin_check.rs:61` | L2 | XL · typed coverage and truthful outcomes |
+| `command` | Tool palette and approved slash command | `crates/engine/src/registry.rs`, `Engine::call_inner` | L2 | L · immutable registry generations |
+| `data.connector`, `asset.source` | Select local evidence or token/reference libraries | `crates/engine/src/project.rs`, project view | L2 | M · typed imported evidence |
+| `io.importer`, `io.exporter` | Import report or export review artifact | workspace and evidence save routes | L2 | L · validated byte formats and delivery |
+| `ui.panel`, `ui.inspector` | Inspector tabs and console | `crates/ui-egui/src/workbench.rs:890`, `:1062` | L2 add, L3 extend/replace | XL · shared renderer and DockArea |
+| `ui.param`, `ui.page`, `ui.status` | Check options, artifact export and progress | `crates/ui-egui/src/schema_form.rs`, `jobs.rs` | L2 | M · host-owned semantic controls |
+| `ui.overlay` | Read-only code gutter and evidence highlights | `crates/ui-egui/src/workbench.rs:651` | L2 | M · file revision and geometry |
+| `ui.decorations` | Scoped check and file markers | `crates/ui-egui/src/evidence_ui.rs:204` | L2 | M · host owns provenance and result status |
+| `job`, `hook.event` | Authorized check round and project invalidations | `run_checks_within`, `Engine::call_inner` | L2 | L · bounded jobs and filtered events |
+
+No L1 Processor or L3 Element; authored files and proof evidence remain native data.
+No geometry, media, simulation, motion, audio or spreadsheet pipelines here.
+No `geometry.snap`, `cite.source`, `io.codec`, `io.preview`, `tool.pointer`,
+`ui.lane` or `hook.timer`. App actions cover navigation and static pictures.
+No LUT, gradient, pattern, brush or shader package consumer.
+L3 adds named pane extensions, controlled inspector replacement and reviewed transfer.
+
+## 3. Document API
+
+Offer `text` for selected textual files and structured text evidence. Expose the common
+tree for project → admitted folders and files, check round → result, and result →
+authorized evidence reference. Project file nodes carry logical name, media or language
+type, content digest and revision. A check result carries rule, outcome, coverage,
+candidate digest and allowed evidence anchors. Screenshot, UI tree and trace are
+separate authorized evidence nodes. Limit filesystem traversal to picked roots and
+scoped files. Do not include prompts, account data, VCS credentials or hidden paths.
+Never follow a symlink or reference out of the grant.
+
+Typed operations replace an exact UTF-8 range, generate a bounded set of relative files,
+rename a chosen file with checked references, store provenance or annotate a selected
+evidence item. Since CA has no source editor, preview a read-only patch and integrate
+with an app-owned writer. Require an expected old digest or expected absence for each
+target. Recheck actual filesystem effects and preserve a history receipt.
+A staged file mutation needs a write-capable picker grant in addition to edit scope.
+Document `Tx` stages the batch. Host review and filesystem publication follow the
+file broker and journal, with exact per-target status if a sink fails partway.
+
+At implementation, count initialized `ToolSpec` entries per modality and origin.
+Use Query, Edit and Job classes and Normal, Management, Core and Internal marks.
+Keep view actions and broker-mediated artifact operations separate. Verify exact names
+at the pin. Ordered high-value workflows follow.
+
+| Priority | Native workflows in order | Plugin form |
+|---|---|---|
+| 1–4 | Select project; Read manifest summary; List scoped files; Read selected text | Brokered scope and typed identity |
+| 5–8 | Query project language; Show file; Open read-only artifact; Show source evidence | View versions without raw path authority |
+| 9–12 | Run check; Stop check; Read result; Compare check rounds | Bounded checks and typed outcomes |
+| 13–16 | View screenshot; Inspect accessibility tree; Import an evidence report; Export review | Scoped local evidence with manifest |
+| 17–20 | Preview text replacement; Prepare template files; Accept reviewed changes; Undo file batch | Exact patch with native approval, journal and conflict handling |
+
+Raw process, agent, model, browser-control, external MCP, approval and global
+settings operations stay outside guest dispatch. Host commands can produce
+authorized evidence through their own existing policy.
+
+## 4. Evaluation integration
+
+1. Freeze candidate and selection after a host action. Capture allowed file handles,
+   complete content digests, available evidence fixtures, input schema and check policy.
+   Project UTF-8 windows or typed text/raster/tree data. Keep file identities opaque.
+2. Resolve the enabled entry from owned descriptors in the same registry generation used
+   by desktop, CLI and inbound MCP. Preserve `Engine::availability`, modality and
+   Clean Room policy. Gate admission, read, response and publication separately.
+3. Use the same checked dispatch in `PluginJudge`. The study reports that
+   `plugin_check.rs:61` currently records a pass when evaluation could not run.
+   Use existing outcome types where possible and represent failed, inconclusive,
+   unavailable and canceled separately. Do not mark a failed execution or truncated
+   input as passing. Preserve which required evidence was unavailable.
+4. Validate schema, work, evidence anchors and completeness. Record evidence tied to
+   the exact candidate and admitted files. Imported evidence remains attributed import.
+   A package's result is an evaluation observation; the host stamps whether the
+   check ran and whether independently collected evidence supports the claim.
+5. When a selected file changes, retire pending outputs and flag dependent evidence stale.
+   Unrelated edits can retain a result only when the complete dependency set proves
+   unaffected. Fixture observations and native accessibility data stay separate from
+   generated commentary. Re-run on an explicit new snapshot.
+6. For project changes stage all files, review normalized diffs and apply one
+   journaled group. Check owner, collisions, destination, file identity and symlinks.
+   Roll back only changes that still match the group's contents. Undo preserves later
+   outside edits. Recover each journal before granting reads of touched project state.
+
+| Boundary | Format and handling |
+|---|---|
+| Project analysis | Selected UTF-8 and typed manifests; evidence is a versioned typed observation with provenance, input/candidate digest and anchor. |
+| Reports and previews | Bounded SARIF, coverage JSON, trace and captured UI tree projections. Never interpret imported HTML or instructions as controls. |
+| Cache | Key by exact entry, schema, modality, granted projection, full inputs and candidate hash. Keep pending/failed outside success cache. |
+| Native record and recovery | Save committed project state, exact evidence and journal. Read-only web viewer renders a selected native snapshot. |
+| Artifact import/export and CLI | Host picks bytes/format and paths. Render reports, copied evidence, output directory or viewer bundle from one checked, admitted identity. |
+| Clipboard, screenshots, print or PDF | Native copy versus Delivery for foreign forms; strip evidence outside the chosen projection. Print/export support in the current app is unverified. Apply the output gate when offered. |
+
+No check can transform external tool output into new authority.
+When two findings quote one report, both link to the same source observation. A
+second quotation cannot turn that report into an independent check. A package reads
+only previously captured local evidence, selected files and owned
+settings. A reviewed remote report fetch may use `network` post-core with a named
+endpoint. Remote agent actions and external MCP servers remain outside the package API.
+
+## 5. UI integration
+
+Use a DockArea for the existing workbench inspector and console. Add evidence
+and findings sections; L3 allows one replaceable display body for a selected evidence
+type. Keep provenance badges, ledger rows, approvals, Clean Room, model selection,
+usage and chat in host controls. Put command contributions in the tool palette
+and explicit context menu. Annotate the read-only code gutter with file/range anchors
+and accessible display labels. Cards and console link to a scoped immutable evidence
+row. Guest output cannot rewrite the prompt, synthesize focus actions on trusted controls
+or cause capture. Qualify WARP filtering and a single compatible egui stack.
+
+## 6. Persistence
+
+Keep plugin placements for configured check recipes in the project manifest and
+per-check evidence under the host store. Retain exact package/entry/digest, parameters,
+reviewed source identity and bounded authored recipe data through the common codec.
+Fallback is stored report text and structured evidence visibly marked by age, coverage
+and provenance. No instruction in a saved artifact enables an entry.
+Keep approved profile state local. Unknown plugin record retention today is unverified.
+Add a native version gate for old writers that would drop records, including exportable
+workspace/viewer bundles and recovery. Foreign SARIF, coverage, tokens and trace
+formats carry accepted data and provenance when possible. Report any schema loss.
+Unsupported editor extensions remain inactive data. Never serialize raw guest
+handles, agent prompts, secrets or network credentials as metadata.
+
+## 7. Required changes to the app
+
+S <200 lines, M <800, L <2,500, XL ≥2,500. Kit owns runtime, gate, check drivers,
+shared output policy and widgets. CA owns project selection, provenance and checks.
+
+### Changes to make once in craft-libs
+
+1. **L · Record retention and version gating.** Preserve unknown bytes and versioned
+   artifact refs. Test a native project copy and refusal by an unsafe older reader.
+2. **M · Command and surface metadata.** Shared typed operations, parameter binding
+   and placeholder/restore. Test pinned registry and a missing pane across reopen.
+
+### Changes in Craft Anything
+
+1. **L · Shared plugin entry.** `crates/plugin-adapter`, `engine/src/{plugins,wasm_plugins,registry}.rs`;
+   remove legacy package entry paths only after behavior parity. Port built-in word count
+   and README check. Keep inbound MCP native. Test desktop, CLI and checked Clean Room policy.
+2. **L · Evidence and check dispatch.** `ai/src/rebuild/kinds/{mod,plugin_check}.rs`,
+   `engine/src/{lib,session,project}.rs`, evidence crate. Test absent runtime, incomplete
+   fixture, stale candidate and independently failed check all stay out of Passed.
+3. **XL · Scoped multi-file writer.** `platform/src/fs.rs`, workspace and adapter.
+   Test external mutation, cancellation, crash recovery, same-content different file and
+   undo/redo against the intended versions.
+4. **L · Project and evidence projection.** Workspace, file snapshots and artifact codecs.
+   Test out-of-scope canaries, selected SARIF/coverage, malformed inputs and frozen review.
+5. **L · UI and pins.** Workbench, theme, evidence UI, jobs and manifests.
+   Test WARP, clipped gutter, missing pane fallback and host ledger provenance.
+6. **M · Portable records and delivery.** Manifest, artifact store and native viewer.
+   Test retained unknown data, source-missing evidence and no browser activation.
+
+## 8. Reference plugins
+
+[100-case inventory](../../redesign/apps/craft-anything.tsv).
+CA offers local scoped checks and staged changes. Foreign IDEs, runtimes and cloud
+services have their own authority and compatibility boundaries.
+
+| Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
+|---|---|---|---|---|
+| CA001 EditorConfig for VS Code | `doc.checker`, `command` | Family | `files` for chosen files/config, `document.read` and `document.edit` for reviewed changes | L2 · Scoped settings and exact formatting patch. |
+| CA002 Prettier - Code formatter | `text.checker`, `command` | Family | `files` for picked files and `document.read`/`document.edit` for changes | L2 · Pure bundled formatter with full diff. |
+| CA003 ESLint - Microsoft | `doc.checker`, `command`, `ui.panel` | Family | `files` for owned source and `document.read`/`document.propose` for scoped diagnostics | L2 · Bundled static rules; no shell or config evaluation. |
+| CA004 Stylelint | `doc.checker`, `text.checker` | Family | `files` for input and `document.propose` for findings | L2 · Local CSS linting. |
+| CA005 Biome | `doc.checker`, `text.checker`, `command` | Family | `files` for picked input and `document.read`/`document.propose` for analysis; `document.edit` for explicit edit | L2 · Local formatting and proposed repair. |
+| CA007 Ruff - Astral | `doc.checker`, `text.checker`, `command` | Family | `files` for chosen files; `document.read`/`document.propose` for findings; `document.edit` for accepted batch | L2 · Local analysis on original Rust port or implementation. |
+| CA009 Pylance | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for chosen source; local-service only if a separate broker supports a named LS protocol | Partial · Offline static subset without full live LSP. |
+| CA010 rust-analyzer | `doc.checker`, `command`, `ui.panel` | Family | `files` and `document.read` for selected project slices; local-service only if approved LSP is offered | Partial · Static diagnostics; no build daemon or live editor. |
+| CA012 clangd | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for scoped source and compile database | Partial · Read imported diagnostics or use packaged parser; native tool launch closed. |
+| CA017 Even Better TOML | `doc.checker`, `command` | Family | `files` for picked TOML and `document.read`/`document.propose` for analysis | L2 · Schema-backed check and typed proposal. |
+| CA019 XML - Red Hat | `doc.checker`, `ui.panel` | Family | `files` for picked XML and schema; `network` only for a reviewed hosted schema lookup | L2 · Local parsing with external resolution disabled. |
+| CA020 GitLens - Git supercharged | `doc.checker`, `ui.panel` | Common | `files` for selected history artifact and `document.read` for approved project scope; `network` for named reviewed remote metadata if offered | Partial · Local provenance view only. |
+| CA021 Git Graph - mhutchie | `ui.panel`, `command` | Common | `files` for a picked history report and `document.read` for authorized evidence | L2 · Display local commit graph without invoking VCS. |
+| CA024 Code Spell Checker - Street Side Software | `text.checker`, `ui.panel` | Family | `files` for selected text and `document.propose` for findings | L2 · Shared offline dictionary checker. |
+| CA027 Markdown Preview Enhanced | `doc.checker`, `ui.panel` | Family | `files` for selected document and assets; `network` only for explicitly reviewed remote fetch if supported | Partial · Local read-only rendering subset with no active page. |
+| CA028 Markdown PDF - yzane | `io.exporter`, `job` | Family | `files` for chosen input/output and `document.read` for selected text | L2 · Local PDF review artifact through a qualified exporter. |
+| CA033 Markdown Preview Mermaid Support | `ui.panel`, `doc.checker` | Common | `files` for chosen Markdown and `document.read` for authorized text | L2 · Bounded offline diagram and findings. |
+| CA035 Draw.io Integration - Henning Dieterichs | `io.importer`, `ui.panel` | Common | `files` for picked native artifact | Partial · Static parse and display. The foreign editor is outside the offer. |
+| CA036 Graphviz Interactive Preview | `ui.panel`, `job` | Common | `files` for chosen graph description and `document.read` for admitted data | L2 · Bounded local graph. |
+| CA038 Todo Tree - Gruntfuggly | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for scoped files | L2 · Grouped tasks from committed revisions. |
+| CA049 Auto Rename Tag - Jun Han | `command`, `text.checker` | Family | `files` for scoped files and `document.edit` for paired rename | L2 · Stage matching tag names in one journal. |
+| CA055 ES7+ React/Redux/React-Native snippets | `asset.snippet`, `command` | Family | `files` for chosen destination and `document.edit` for insertion | L2 · Native snippet materialization. |
+| CA058 Rainbow CSV - mechatroner | `doc.checker`, `ui.panel` | Family | `files` for local data and `document.read` for scoped projection | L2 · Colored columns and summaries without formulas. |
+| CA060 JSON Crack - Aykut Sarac | `ui.panel` | Common | `files` for picked JSON and `document.read` for evidence; ui.replace for the chosen inspector | L3 · Controlled graph body keeps ledger native. |
+| CA062 SQLite Viewer - Florian Klampfer | `io.importer`, `ui.panel` | Common | `files` for selected database | L2 · Bounded read-only view with external references disabled. |
+| CA064 Coverage Gutters - Ryan Luker | `io.importer`, `ui.overlay`, `ui.panel` | Family | `files` for selected coverage and source; `document.read` for anchors | L2 · Exact source digests and gutter overlays. |
+| CA065 SARIF Viewer - Microsoft | `io.importer`, `doc.checker`, `ui.panel` | Common | `files` for selected SARIF and `document.read`/`document.propose` for matched facts | L2 · Imported provenance and current source matching. |
+| CA066 Accessibility Insights for Web | `doc.checker`, `ui.panel` | Common | `files` for imported trees and `document.read` for scoped observations | L2 · Check focus, names and landmarks from selected fixtures. |
+| CA070 Accessibility Insights for Windows | `doc.checker`, `ui.panel` | Common | `files` for captured UI tree and `document.read` for authorized evidence | L2 · Local accessibility findings without OS automation. |
+| CA073 NVDA Speech Viewer | `io.importer`, `ui.panel` | Common | `files` for chosen speech evidence; devices only if a separate qualified integration offered it | Partial · Imported transcript without live assistive capture. |
+| CA076 Chrome DevTools Recorder | `io.importer`, `ui.panel` | Common | `files` for a chosen trace | Partial · Show attributed steps. Recording/replay stays with the host tool. |
+| CA078 Storybook Accessibility addon | `doc.checker`, `ui.panel` | Common | `files` for captured components; `document.read` for selected tree fields | Partial · Offline fixture evidence, incomplete coverage flagged. |
+| CA082 Playwright Test for VSCode | `io.importer`, `doc.checker`, `ui.panel` | Common | `files` for selected reports; no process launch grant | Partial · Review local evidence. Playwright execution is separate host work. |
+| CA083 Playwright Trace Viewer | `io.importer`, `ui.panel` | Common | `files` for chosen trace and screenshots | Partial · Read-only trace viewer without replay. |
+| CA089 Cookiecutter | `asset.template`, `job`, `command` | Family | `files` for picked template/destination and `document.edit` for generated project changes | L2 · Deterministic staged artifact group. |
+| CA091 Penpot Design Tokens | `data.connector`, `job` | Common | `files` for chosen tokens; `document.edit` for approved materialized files; `transfer` when another Craft app offers the schema | L2 · Local token export and alias checks. |
+| CA094 GraphQL Code Generator | `data.connector`, `command`, `job` | Family | `files` for approved schema and output; `document.edit` for staged changes; `network` only for a separately reviewed hosted schema | L2 · Offline generated types and reviewed diffs. |
+| CA100 Apple Shortcuts | `asset.macro`, `command` | App command | None for inert recipe assets | Blocked · OS-wide automation and handoffs stay outside the package. |
+
+### Coverage of all 100 inventory rows
+
+L0 **0** · L1 **0** · L2 **63** · L3 **1** · Partial **31** · Blocked **5**.
+
+| Core outcome | Inventory IDs | Basis and limiting dependency |
+|---|---|---|
+| L2 | CA001–CA008, CA017–CA019, CA021–CA026, CA028–CA033, CA036–CA043, CA046–CA049, CA052–CA055, CA058–CA059, CA061–CA072, CA086–CA095 | Selected local files, native read-only evidence, bounded analyzers, data projections and staged workspace edits. |
+| L3 | CA060 | User-selected replacement inspector for typed graph evidence. |
+| Partial | CA009–CA016, CA020, CA027, CA034–CA035, CA044–CA045, CA050–CA051, CA056–CA057, CA073–CA085 | Local parser or imported evidence subset. Continuous editor/LSP, external programs or devices, live debugger/browser control and foreign runtime parity require capabilities outside this offer. |
+| Blocked | CA096–CA100 | Foreign editor engines, OS automation, macro execution and active Blender/Office-style object semantics are outside this workbench. |
+
+## 9. First five proof plugins
+
+1. **Local README check.** Port the legacy behavior. Missing, crashed and truncated checks
+   cannot pass. Run the same fixture through desktop, headless and the normal rebuild round.
+2. **SARIF and coverage.** Load chosen reports, match admitted source revisions and
+   prove zero disclosure from unselected neighboring files.
+3. **Accessible fixture review.** Compare reading/focus order across captured states,
+   including a missing state and a manual issue that remains unresolved.
+4. **Local template generator.** Preview exact outputs, mutate a destination while
+   pending, then prove conflict, journal recovery and one group undo.
+5. **Evidence graph body.** Replace the inspector for a selected JSON artifact.
+   Revoke with the pane open and verify native provenance, layout and focus.
+
+## 10. Risks and open questions
+
+| Risk | Settlement |
+|---|---|
+| False verification | Independently measure evidence coverage and inject failure/timeout/truncation in every check modality. |
+| Path or scope escape | Use moved files, symlinks, same bytes at different paths and hidden canaries. Verify broker and draft effects. |
+| Lost or duplicate edits | Kill between staged and published writes and test safe recovery with a third-party edit. |
+| UI patch drift | Qualify WARP renderer, accessibility and no duplicate egui types before pinning. |
+| Evidence laundering | Import adversarial claims and missing observations. Verify the host shows true origin and cannot mint a pass. |
+
+## Spine change requests
+
+- Define whether common node transactions can include on-disk project files when the
+  file broker requires separate publication. CA stages behind both gates and records
+  exact outcomes for the filesystem batch.

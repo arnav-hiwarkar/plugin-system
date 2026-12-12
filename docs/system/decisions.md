@@ -34,6 +34,8 @@ says "aligned", the named chapter may still show the older form.
 | D26 | Files and transactions. | A document transaction and file publication are separate steps: files are staged through the broker and published after the transaction commits, with an outcome per file. No atomic claim across both. | Craft Anything. | craft-anything.md | document-api.md |
 | D27 | Levels. | The offer is the truth, the level a summary. An app may be L2 without L1. Keeping unknown records comes before any level. Every output path goes through the driver at L1. The 2,500-line count is handwritten non-test Rust in the adapter crate. | adapter and WordCraft plans. | adapter.md 1, 2, 4; wordcraft.md | aligned in the spine |
 | D28 | Presenter and audience. | A slot states its audience: public (projected) or private (presenter). Notes and device capture stay private. | DeckCraft shows. | deckcraft.md | ui.md |
+| D29 | Headless runner for apps without Processor slots. | The runner is supplied at the first level where the app runs plugin code, L1 or L2. | WordCraft starts at `text.checker`. | wordcraft.md | adapter.md, tooling.md |
+| D30 | Fixes that restructure. | A fix attached to a finding is a staged transaction, structural edits included, reviewed by the user and applied by the app. The entry never commits it. | PdfCraft tag-tree repairs under `document.propose`. | pdfcraft.md | kinds.md, document-api.md |
 
 ## Left for the owner
 
