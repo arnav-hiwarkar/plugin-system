@@ -2,8 +2,8 @@
 
 API 4 specification. Nothing specified in this chapter is built yet.
 
-Revision 2 · 12 December 2026 · Applies D1, D15, D26, D31, D40, D45, D47, D48, D51, D56–D65, D67–D69, D72,
-D75–D80, D82, D85, D86, D88, D92, D97 and D99 where they govern permissions and admission.
+Revision 2 · 12 December 2026 · Applies D1, D15, D26, D31, D40, D45, D47, D48, D51, D56–D65, D67–D72,
+D74–D82, D85, D86, D88–D92, D97–D99, D102, D103, D106, D109 and D110 where they govern access.
 
 This chapter follows sections 3, 4, 6 and 8 of the [spine](00-spine.md).
 The inputs are the [isolation study](research/isolation-native.md), the [kit audit](research/kit-audit.md)
@@ -46,7 +46,7 @@ parameters and the input events its slot defines. A Processor has no host calls.
 bounded inputs during dispatch, including any eligible settings expressed as evaluated
 parameters. An entry has no ambient access to the document, unrelated inputs, screen, files,
 clipboard, devices or services. The switch itself enables an entry with no consent families. The Plugins window
-shows any declared own-placement access in plain words (§2).
+shows declared own-placement access, tool state changes and people-data use in plain words (§§2, 7).
 
 - **Glow.** A `raster.effect@1` reads the layer tiles and halo in its bound input and returns pixels.
   The host can run its blur and composite plan in EffectCraft or FilmCraft from the same package.
@@ -75,11 +75,11 @@ warning treatment. The gate uses the operation and scope.
 
 | Family | Scope | Sentence shown to the user | Risk | When asked |
 |---|---|---|---|---|
-| None | Bound input, own UI, private settings and scoped store | “Uses only the input and controls you give it.” For declared own-placement access, use the lines below. | Low | Never |
+| None | Bound input, own UI, private settings and scoped store | “Uses only the input and controls you give it.” For additional operations use the specific lines below. | Low | Never |
 | `document.read` | Selection or whole open document, allowed field set | “Read the selection in the open document.” or “Read the open document.” Show each named personal field class on its own consent line. | Medium / High | On enable |
 | `document.propose` | Open document, kinds of findings and fixes | “Suggest changes for you to review.” | Low | On enable |
 | `document.edit` | Open document, selection or whole document, allowed edit types and named sensitive fields | “Change the selection in the open document.” or “Change the open document.” Show each named sensitive write class on its own consent line. | High | On enable |
-| `media.read` | Selected or explicitly bound media, channels and range | “Read [pixels / frames / samples] from [scope].” | High | On enable |
+| `media.read` | Selected or explicitly bound media, channels, region and range | “Read [pixels / frames / samples] from [scope].” For statistics show “Measure [statistics] on [scope].” | High | On enable |
 | `files` | Read a picked file, publish to a picked destination or use a picked folder within its listed actions | “Read the files you choose.”, “Save to the destinations you choose.”, or “Allow [actions] in [folder] until you close this document.” A saved location shows which package and app profile may use it again. | Medium for picked reads, High for writes and folders | Picker for the action or folder. Separate user choice to save a location. |
 | `clipboard` | Read and/or write named formats | “Read [format] when you paste.” or “Write [format] when you copy.” | High for read, Medium for write | On enable |
 | `network` | Named HTTPS hosts, operations, data and grant class | “Send [data category] to [host] for [operation].” A stream names its separate scope and duration. | High | Later phase, per package and named hosts (§9) |
@@ -95,6 +95,56 @@ Where supported, show the app's terms for the fields and operations in a second 
 offers and the manifest declares. Scope narrowing in Permissions uses the same words.
 An invited optional permission can show the same grant row at first use (§7).
 
+**Access table for [SDK §7](sdk.md#7-document-access).** Each row applies to every listed operation.
+The gate checks the exact declaration as well as the family. A row with no family still needs its named input,
+binding or action. A call that combines rows must pass each applicable check.
+
+| SDK operation | Gate |
+|---|---|
+| `cx.doc()`, `cx.app::<A>()`, family accessors on `Doc` and `Tx`, `cx.files()`, `cx.clipboard()`, `cx.media()` | No family to obtain the interface. The offer selects the available operations. |
+| `revision`, `root`, `active`, `own`, `node`, `catalogue`, `assets`, `convert`, `transform` | `document.read` for the requested projection. `own` does not follow from placement access. `assets` lists document items, never disk files. Catalogue entries grant no right to invoke a command. |
+| `selection`, `nodes`, `single`, `len`, `primary`, `common::SelectedNames`, `common::SelectedBounds`, `motion::SelectedKeys` | `document.read` on the selection and declared fields. |
+| Node `id`, `ty`, `parent`, `children`, `get`, `at`, `source`, `anchor` | `document.read` on the projected fields and reachable targets. An id or anchor supplies no further access. |
+| `query`, `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit`, `project::<T>()`, `page`, `batch` | `document.read` at execution for each predicate, sort key, projected field and nested read. |
+| Page `iter`, `len`, `more`, `pin`, `collect_all` | Inherit the producing operation. Walking delivered values is local. Every fetch or pin checks the original scope and lease (§5). |
+| `edit`, `require`, `Made`, `made.property`, `DraftRef` | Bound to the pending transaction and its authorized steps. Check `require` against its captured revision. No independent read or edit right. |
+| `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName` and `common::Translate` each cover only their own edit. |
+| `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
+| `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
+| `Instance`, `Shared`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's shared state, this package's admitted Job or the visible store partition (§6). |
+| `cx.app_state`, `Topic::App` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
+| Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. |
+| `Propose<Op>`, `cx.fix` | `document.propose` for that fix. The user decides, the host applies. |
+| `motion`, `timeline`, `image`, `vector`, `text`, `table`, `audio`, `graph`, `scene`, `page`, `cad`, `catalog` | `document.read` for reads and `document.edit` for edits. Check additional effects below. Family membership grants nothing. |
+| Motion `keys`, `selected_keys`, `expression`, `authored`, `evaluated`, `sample` | `document.read` on keys, properties and exposed dependencies. `selected_keys` stays within the selection. Colour sampling also needs `media.read`. |
+| `expr.function`, controls using `g.passthrough()` | No family for computing over supplied values or passing through an input. Neither can query the document. |
+| `keys_set`, `keys_shift`, `keys_scale`, `keys_remove`, `set_expression`, `clear_expression`, `enable_expression`, `apply_fragment`, `relink` | `document.edit` on each resolved target. Check every binding and remap. `relink` also needs `files` for the picked input. |
+| Text `selection`, `windows`, `runs`, `comments`, `changes`, `fields`, `anchor`, `resolve` | `document.read` on the range, including any requested context and computed labels. |
+| `link_range` | `document.edit`. The link conveys no access. File refresh needs a live `files` grant (§6). The host alone refreshes sibling links. |
+| Table `fork` and its block reads | Job only, `document.read` on every range. |
+| `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |
+| Page `print_facts`, `common::Structure`, `marks`, `measure_scale`, `signing_state` | `document.read` on those fields. Reparent, reorder, role and alt-text changes need `document.edit`. Only the user can apply redactions or sign through host UI. |
+| `cx.host_flow(Flow::Sign)` | No family for a user-started Command to request host UI and report flow state. No key access or silent signing. |
+| Image `new_layer`, `write_region`, `write_mask`, `replace_selection`, `new_channel`, `replace_contents` | `document.edit` for the exact target and action plus a valid source. A write grants no pixel readback. |
+| CAD geometry and entity reads, catalog item reads, `items_patch` | `document.read` for geometry, generation-checked entities or items. `document.edit` for each patch, including sensitive scopes. |
+| `pick_open`, `pick_save`, `pick_folder` | `files::Open`, `files::Save`, `files::Folder` respectively. Only a Command, View or Tool with a user gesture can ask. The picker grants `files` for its chosen action. |
+| `FileRef::name`, `len`, `stamp`, `read`, `snapshot`, `FolderRef::list` | `files` within the handle's scope. The display name belongs to the picked object. File metadata, bytes and snapshot need `files::Open` on an input. Listing needs `files::Folder`. |
+| `cx.location`, `Location::name`, `Location::folder` | `files::Location` and the saved `files` grant in a user-started run. The name is a label. Listing and reading children still need their own operations. |
+| `create(&file)`, writer `write`, `publish` | `files::Save` and the live `files` destination approval. See §6 for exporter stages. |
+| `read_text`, `write_text` | `clipboard::Read` or `clipboard::Write` with the corresponding `clipboard` grant and gesture. |
+| `frames`, `frame`, `samples` | `common::OwnFrames` for bound picture or audio input. Otherwise `media.read` with `media::Frames` for pictures or `media::Samples` for sound. |
+| `cx.pixels`, `cx.stats`, `Layers` | `media.read` with `media::Pixels`, `media::Stats` or `Layers` respectively. Statistics return only the approved reductions. |
+| `cx.render`, `g.source`, `cx.recognise`, raster `size`, `layout`, `read` | Inherit the caller's live source rights and revision. No new family. No screen, preview or unbound graph input. |
+| `cx.raster_writer`, `write_tile`, `finish` | No family for private tiles made by the caller. Check complete, finite, non-overlapping coverage. Publishing requires the destination operation. |
+| `tx.enqueue`, `doc.motion()?.queue()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots need `document.read`. |
+| `Topic::Render`, `events::Render`, `cx.render_events()` | Only events and authorized receipts for renders this package queued. No queue read or worker control. A background hook needs `background`. |
+| `Streams`, `MuxPlan`, `sound.sound(g, source, window)` | Bound exporter input, validated output plan or declared `sound@1` input only. No extra family within the binding. Publication still needs its destination. |
+| Settings, store, `cx.entitlement()`, `ui.preview(..)` | No family. Check owner and scope (§§6, 10). Preview is display only. |
+| `out.read_back(name, range)`, `cx.receipts(filter)` | No new family. Only this exporter's own written stage ranges or this package's own publication receipts (§6). |
+| `.derives(Derived::People)` | Required declaration for people data derived from pixels (§6). Adds no read or release authority. |
+| `transfer::Send`, `transfer::Receive`, `every(..)`, background event, `.replaces(panel)`, native variant | `transfer` for each direction, `background` for timers and background events, `ui.replace` for the chosen panel, `native` for the exact variant. |
+| `net::Fetch`, `local::Connect`, `devices::Midi` | `network`, `local-service`, `devices` respectively. All refused in the core (§9). |
+
 ### None
 
 `settings.get`, `settings.set`, `package.resource`, `ui.update` and progress for the current call
@@ -104,6 +154,15 @@ belong to their slots. An arbitrary host service call, extra input, read behind 
 edit to a document requires an operation defined for it. Shader dispatch and host kernels inherit
 only their validated plan's inputs and outputs. An Asset has no invocation.
 
+For `common::AppState` show “Reads [current colours / active brush]”. For `common::SetAppState` show
+“Changes [current colours / active brush] when you use its tool or view”. Limit both to the declared
+`AppState::{Foreground, Background, Brush}` topics. A change needs a turn caused by user input in that tool
+or view. Neither marker covers brush files, preferences, document content or the active tool itself.
+
+A page receives only its host binding through `cx.bound()`. A Command opens it as its last act (D102).
+`Bind::Draft` keeps the originating Command's edit ceiling and grants. The page cannot widen them.
+`Bind::Placement` gives the page no edit authority by itself. Recheck on OK. Cancel drops the draft.
+
 ### Own placement access
 
 An entry declares `common::OwnData` or `common::OwnFrames` in `type Access` to use that access in a session. Both
@@ -111,19 +170,24 @@ are checked operations with an empty consent family set. The gate resolves the t
 host-issued handles. For either marker, the placement must be in the admitted document and its package and
 installation must match the call's principal. A matching package name or a copied handle cannot establish identity.
 
-- `common::OwnData` admits only a transaction edit of that placement's parameters or its declared placement data.
-  This includes `tx.set_placement_data` and `tx.placement_blob(placement, name)`. The gate checks the schema, version,
-  edit target and revision. It admits no structural edit, other fields or document readback.
-- `common::OwnFrames` admits only a frame read for an input bound to the call's own placement, as identified
-  by the host. The gate resolves the binding and checks the input identity, rendition, range and revision before it
-  supplies a frame. An analysis Job can page through the bound clip in source order. A guest-supplied selector
-  cannot add a binding. This route supplies frames, with no original file bytes, metadata or standalone samples.
+- `common::OwnData` covers the bound placement's own parameters, published controls, typed data and named blobs.
+  Check schema, version, target and revision through every page and at commit. A preset may replace only that
+  entry's own values, state and stages. A stream binding accepts only admitted content or sound pack inputs.
+  Neither operation can add an unrelated input. Session reads of private placement data and blobs stay within
+  the supplied target and declared data. The marker excludes placement creation, layer edits and bags.
+  Node and document bags need scoped `document.read` or `document.edit` within the entry's namespace
+  ([persistence §10](persistence.md#10-plugin-owned-data-on-nodes-and-documents)).
+- `common::OwnFrames` covers picture frames and audio sample frames of the host-bound input (X-068).
+  Check the port, identity, rendition, channels, range and revision at each delivery. An analysis Job can read
+  the whole bound clip in source order. A selector cannot add a binding. An extra layer, an unbound mix,
+  statistics, original file bytes and metadata are outside this marker.
 
-The consent line for `common::OwnFrames` is “Analyses the layers you apply it to”. For `common::OwnData`, show
-“Updates its own controls and analysis data where you apply it”. Show the applicable lines without grant toggles.
+Show the applicable lines without grant toggles. For `common::OwnFrames` show “Analyses [picture / sound / picture
+and sound] in the layers or clips you apply it to”. For `common::OwnData` show “Uses and updates its own controls
+and data where you apply it”. Name preset replacement and sample bindings when declared.
 
-These admissions cover only own-placement writes and own-input frames. Every other document edit needs `document.edit`
-and every other session pixel, frame or sample read needs `media.read`. The host resolves every item of a list or
+Other document edits need `document.edit`. Reading other document media needs `media.read`. Private raster
+operations on already admitted sources retain their original scope. The host resolves every item of a list or
 nested command against the same operation and scope. An entry with only these markers can compute from its bound frames
 and commit its own declared placement data and parameters. The gate gives it no read or write route to unrelated nodes
 or media, another package's placements, files, the clipboard, a service or any other privileged sink. Private data and
@@ -132,7 +196,8 @@ no call or publication authority from a sibling entry.
 
 ### `document.read`
 
-`doc.selection`, `doc.query`, `node.get`, family reads and `doc.watch` need this grant.
+`doc.selection`, `doc.query`, `node.get`, family reads and document topics of `cx.watch` need this grant.
+Read markers named `Selected…` use selection scope. Other document read markers require whole-document scope.
 Selection scope is a host projection of current selected nodes or ranges in the bound document.
 Reading a selected group does not expand it to descendants unless the app's selection contract
 includes them and the sheet names that coverage. Whole document covers the public schema fields
@@ -146,7 +211,7 @@ The gate checks these classes within the approved selection or document scope. I
 values, metadata, commands and family reads. Field aliases and broad field selectors cannot include an unnamed
 class. Filtering, sorting, counts, watches and errors cannot reveal fields the projection withholds.
 
-Watching is an operation scope under this family. It yields invalidations within the same
+Watching document topics is an operation scope under this family. It yields invalidations within the same
 projection, without values or wider counts. A subsequent read has its own check. Watching with
 no UI needs `background` as well. Traversal, search, sorting, counts, schema-backed property
 access and errors all use the same projection.
@@ -179,12 +244,14 @@ not read the field. A base edit grant does not cover these writes.
 Private placement data uses the owner check above. For an analysis Job, compare the host's source stamp at commit with
 the stamp at start. A change elsewhere in the document does not invalidate the result. The target must still pass the
 owner and lifetime checks. The host supplies a committed value as a declared Processor input through `cx.data::<T>()`,
-or a blob range through `plan.blob(name, range)`. The Processor cannot call the host to edit placement data.
+or a blob range through `g.blob(name, range)`. The Processor cannot call the host to edit placement data.
 See [placement records](persistence.md#2-the-placement-record).
 
-`tx.enqueue(RenderRequest)` edits the host's render queue. Check the declared operation, document edit scope,
-composition, range and granted destination. Starting the work needs user confirmation unless the action is part of
-an already reviewed `batch@1` run.
+A Command or Job can stage `tx.enqueue(RenderRequest)` under `motion::Enqueue`. Check `document.edit` on the
+composition and `files::Location` for a saved destination with write scope. The sheet says “Queue renders of
+[scope] to [location]”. Validate range, preset or exporter, settings and name. Commit pins the resulting
+composition revision. Failure leaves no row. Recheck at start and publication. Start needs user confirmation
+unless this exact render is part of a reviewed `batch@1` run. Queue access supplies no frames or samples.
 
 ### `media.read`
 
@@ -202,10 +269,8 @@ of unrelated metadata. Metadata queries use `document.read`.
 
 ### `files`
 
-`files.pick_input`, `files.pick_output` and `files.pick_folder` initiate host UI with an eligible
-gesture. `files.read`, `files.list`, `files.stage` and `files.publish` then need an appropriate
-live picker grant or saved location with the right scope, and a typed handle. A picked input authorizes range reads of
-the broker-held file (§6).
+After the picker, each file operation needs a typed handle and a live picker grant or saved location with
+the right scope. A picked input authorizes range reads of the broker-held file (§6).
 A picked destination allows the reviewed publication. A folder grant states the allowed actions, file filter,
 recursion and expiry. Read, create and mirror scopes stay independent. Only the reviewed mirror action can delete
 files, within the ledger rule in §6. There is no arbitrary path, directory deletion, shell open or implicit access
@@ -213,12 +278,12 @@ to adjacent files.
 
 ### `clipboard`
 
-`clipboard.paste` and `clipboard.copy` need the approved direction and content type plus the
-host's fresh Paste or Copy gesture for that entry. The host offers each as a named UI action.
+`cx.clipboard().read_text()` and `cx.clipboard().write_text(&text)` need the approved direction and format
+plus the host's fresh Paste or Copy gesture for that entry. The host offers each as a named UI action.
 The gesture authorizes one operation. Enable alone cannot cause polling, reading past entries,
 foreign rich-format expansion or clipboard writes on a timer. The broker projects and bounds
-the payload and handles OS access itself. The core offers plain UTF-8 text within `clipboard.text`. Other formats need
-a separate host offer and format scope. “Show in folder” is the host's button on a file receipt (§6).
+the payload and handles OS access itself. The core offers plain UTF-8 text within `clipboard.text` (1 MiB per gesture).
+Other formats need a separate host offer and format scope. “Show in folder” is the host's button on a file receipt (§6).
 
 ### `network`
 
@@ -245,7 +310,7 @@ typed value it can already access. The user reviews the value and named recipien
 app validates and shows the exact incoming value and receiving entry before release. A single
 host-owned sheet can surface both sides when each app authenticates its part of the decision.
 For a send to succeed, both sides must still accept the same value digest, type and schema
-version at handoff. [limits.md](limits.md#10-files) defines `transfer.value`. The recipient consumes the value once.
+version at handoff. [limits.md](limits.md#10-files) defines `transfer.value` (64 MiB). The recipient consumes it once.
 For larger hand-offs the host exports and imports a file under separate reviewed actions. Refreshable links use their
 own host data source and scope. A transfer cannot refresh a link. No live handle, path, secret, executable dependency,
 callback or use of a remote app's commands travels with it. Destination edits need a separate
@@ -339,7 +404,7 @@ command's argument semantics. This manifest excerpt omits unrelated package and 
 ```
 
 Every row has one generated scope variant selected by its family. The human reason is plain
-localized text subject to `consent.reason`. SDK defaults describe the known operation.
+localized text subject to `consent.reason` (240 Unicode scalar values). SDK defaults describe the known operation.
 `Craft.toml` can supply a reason or narrower scope. An affordance can be marked optional only when the typed entry
 interface supports its absence. The host's sentence stays primary. Reasons cannot change authority, show buttons,
 or introduce links.
@@ -351,14 +416,12 @@ can contribute operations, which in turn contribute permission rows and scopes. 
 A contract specific to one app starts as `app.<app>.<name>@1` and moves to the shared registry when a second app needs
 it. See [kind extensions](kinds.md#14-core-and-extensions-in-author-code).
 
-The SDK derives the family and action from the entry's `type Access`. The descriptor also carries
-`common::OwnData` and `common::OwnFrames` as operations, without adding permission rows for them. A kind's declared
-inputs, replies and triggers also contribute operations even if there is no guest call.
-Bind effectful calls through entry-scoped typed APIs. Their generated methods take witnesses
-for the operations they use. Entry registration infers the operation set from the interfaces
-of the composed steps. Each step type provides generated operation metadata. Composition
-combines those descriptors and passes each step a context restricted to its own interface.
-Library code that needs a host service takes the same typed interface.
+The SDK derives the family and action from the entry's `type Access`. The descriptor carries the own-placement
+and app-state markers as operations without permission rows. It records `.derives(Derived::People)` separately.
+A kind's declared inputs, replies and triggers also contribute operations even if there is no guest call.
+Generated methods require `E::Access: Has<Op, Index>` for the operation they use. A shared step that calls
+a host service requires the same bound on the calling entry. Host-owned handles retain the scope of the
+operation that produced them. Check methods on those handles at use even when the guest omits an SDK check.
 For example, a selection-read step links a `text.selection@1` operation record, with its
 selection and field bounds. A fixed command binding contributes its exact id and maximum effect
 set. A named extension can contribute a typed plan input requirement.
@@ -367,9 +430,8 @@ set. A named extension can contribute a typed plan input requirement.
 the result of the typed declarations into the build, and `craft-ext pack` checks the final artifacts against that
 validated result. Checking someone else's packed file needs no execution of guest code. The author's own build runs
 the descriptor export. Neither check proves Rust reachability.
-Shared code has the operations of each entry that declares it as a step. Conditional and
-generic steps contribute the union of their possible operations **for that entry and variant**.
-An optional API takes an explicit optional witness and returns `Unavailable` or `Denied`.
+Conditional and generic steps must fit the declared operations of each entry and variant that uses them.
+An optional app command returns `Unsupported` where absent and `Denied` where refused by policy.
 If a dynamic argument can broaden an operation, give the author a narrow typed constructor
 or require a finite declared ceiling. A dynamic id draws from an explicit list of typed commands.
 
@@ -485,9 +547,10 @@ The adapter can consume the proof to obtain the immutable resolved arguments and
 resource lease via the kit. There is no `Authorized<Value>` escape hatch. A proof for a read
 cannot construct the proof for a draft or commit.
 
-Session entries share one session instance per installed package and app profile. Each running Job has its own instance
-in that authority context. Progress events and scoped store operations let it communicate with panels. The host still
-derives a fresh entry principal for each call from the scheduler or authenticated helper channel.
+Session entries share one session instance per installed package and app profile. Each running Job has its own
+instance in that [authority context](engine.md#62-authority-contexts). Progress events and scoped store operations
+let it communicate with panels. The host derives a fresh entry principal for each call. The gate controls new
+calls and deliveries. Entries that share guest memory can see bytes already delivered to that instance.
 
 The app adapter keeps the raw app document methods inside the app-owned implementation of
 `DocumentPort`. The kit only receives typed ports, a static offer and opaque bindings. It passes
@@ -577,7 +640,7 @@ appear in the activity log. Separate external actions retain their own receipts.
 
 A command can ask for a choice, node, text or number through host UI. Each answer is invocation input and uses no
 separate permission family. Point, distance and angle require `prompts@1` and record the coordinate frame and snap
-references. Questions under `prompts@1` may carry keyword options within `prompt.keywords` in [limits.md](limits.md).
+references. Questions under `prompts@1` may carry `prompt.keywords` (8 keyword options per question).
 When an answer carries a document handle, the host checks the entry's declared operation, live grants and document scope
 before issuing it. A pick cannot widen those grants. Recorded answers used by macros and tests pass the same checks.
 They convey no gesture token for a privileged action.
@@ -610,7 +673,7 @@ checks uniqueness and never recycles one in a live table. The channel selects a 
 The wire type says which handle kind the operation expects. Deserializing bytes makes a
 selector, with zero authority until the gate matches it to a live row. A row carries
 principal, resource identity, revision, action set, scope, dependency generations and expiry.
-Charge live rows against `handles.live` in [limits.md](limits.md#8-document-reads-and-edits) before issuing them.
+Charge live rows against `handles.live` (65,536 handles per session) before issuing them.
 Use a fresh table epoch on retirement. Renewal cannot extend a grant or reset the enclosing budget.
 
 | Handle | Host identity and scope | Lifetime |
@@ -625,7 +688,11 @@ Use a fresh table epoch on retirement. Renewal cannot extend a grant or reset th
 | `Handle<AccountToken>` | Broker account selection for this operation and entry | Until the call ends or account access is revoked. The secret stays in the broker. |
 
 Projection pages from `query.project::<T>()` return `Page<T>` of plain values. Leased pages from `query.page()`
-release their handles when the next page is fetched unless pinned. Pinned handles remain charged to `handles.live`.
+release their handles when the next page is fetched unless pinned. Pins stay charged and cannot extend the grant.
+
+A `RasterSource` belongs to one caller and revision. Keep its source dependencies through graph execution,
+tile reads, recognition and draft use. Check every range and retire the source when a dependency expires.
+Only an admitted edit can attach the result to the document.
 
 The host issues narrower handles to admitted jobs using typed handoff operations.
 The copied nonce never makes a second grant. A nonce cannot be cast into a file, node,
@@ -669,18 +736,18 @@ actual target names. Package assets use manifest resource ids.
    replacement races. Grant listing, reading and creation independently. Keep app policy, credentials and executable
    install stores out of the offer. Never reopen a pathname string from a guest, manifest, archive or document.
 3. Keep the opened object in the broker. Stamp the handle with file identity, size and modification time.
-   `FileRef::read(range)` reads only the requested range through that handle, within `file.read`. Revalidate the
+   `FileRef::read(range)` reads only that range through the handle, within `file.read` (4 MiB per read). Revalidate the
    stamp and admitted file identity before and after reading. If either changes, discard the range and return
    `FileError::Changed`. Require a fresh host acquisition before using a changed source. Picking does not copy or
    hash the whole file.
-4. `FileRef::snapshot()` explicitly requests a stable private copy within `file.snapshot`. Detect changes during
+4. `FileRef::snapshot()` requests a stable private copy within `file.snapshot` (512 MiB). Detect changes during
    capture and hash the captured bytes. A consumer that needs stable contents uses a snapshot or an already
    validated managed asset. The render lane receives immutable input buffers from the host, keyed by exact content
    identity. The broker cannot run in a render or audio callback. A hung worker stays charged until reclaimed.
 
 A folder picked for input is a read-only content root. `FolderRef::list(page)` yields pages of matching child handles
-under `folder.page` and the file kind filter. The default scope covers direct children. Recursion must be shown in
-the grant and stays within `folder.depth`. Checks apply to every page and acquired child. Folder write access needs
+within `folder.page` (1,000 entries per page) and the file kind filter. The default scope covers direct children.
+Show recursion in the grant and enforce `folder.depth` (32 levels). Check each page and child. Folder write access needs
 a separate explicit scope and defaults to create-new. The app's picker grant, OS portal permission or security
 bookmark alone gives no authority to an entry. Exclude providers that cannot prove confined acquisition and
 publication under rename races. See [limits.md](limits.md#10-files) for file and folder limits.
@@ -692,7 +759,7 @@ the root identity, approved actions, filters and recursion locally. The Plugins 
 its scope and lets the user remove it. Removing it closes admission and retires dependent handles and work under
 §8. A document may store the name alone. It never stores the location grant, handle or root identity.
 
-After the user starts the recipe or watch in the current session, `cx.location(name)` can resolve the name under
+After the user starts a run in this session, `cx.location(name)` can resolve the name under
 the active entry's declared file operations, the current package and app profile, and the saved scope. It supplies
 a fresh session handle after verifying the held root's identity. An input recipe or watch can use that handle only
 while its authorization is live. Opening or reopening a document, loading a preset or receiving a folder event
@@ -708,11 +775,17 @@ mirror scope.
 
 ### Output
 
-The host gives the entry a staged, write-only writer. It streams output under `output.file` and charges its buffers
-to the active call. The trusted review names the destination and states the file count and estimated bytes under
-`output.review`. It shows the exact targets of overwrites or deletions. Re-review any change outside the approved
-targets or actions. The writer has no per-file size cap. Check free disk using `disk.reserve` before accepting the
-stage and throughout the write. Account for staging and backup space. See [limits.md](limits.md#10-files).
+The broker's `Writer` is write-only. It streams staged bytes under `output.file` (no per-file cap) and charges
+buffers to the active call. The trusted review names the destination, file count and estimated bytes. Apply
+`output.review` (first 100 names and a pattern for the rest). Show every overwrite and deletion target.
+Re-review changes outside the approved targets or actions. Keep `disk.reserve` (the smaller of 5 GiB and 5 % of
+disk space) free before and throughout staging, including backups. See [limits.md](limits.md#10-files).
+
+For `Output::Bytes` an `io.exporter` may call `out.read_back(name, range)` on its own live stage (D103).
+Resolve the name within this exporter's output set in this invocation. Return only bytes it already wrote,
+within `file.read` (4 MiB per read). This gives it no new input and needs no `files::Open`. It cannot read a
+destination's previous contents, a backup, a chain input or another stage. Publication, discard or revocation
+ends read-back.
 
 A filter with `chain@1` can receive only the stage the host binds from another exporter. This conveys no file or
 destination authority. The final output still goes through review and publication. Exported web files remain data.
@@ -756,38 +829,41 @@ user stops the action. General process launch and directory watches remain unava
 
 Read declared package resources by resource id and index digest from the verified immutable package.
 Use a bounded decoder for the resource kind. Package members and user-installed `.craftmodel` packs follow
-`package.member` and `model.pack` in [limits.md](limits.md). Only the host can install a model pack.
+`package.member` (256 MiB per file) and `model.pack` (4 GiB per pack). Only the host can install a model pack.
 
 Private settings use logical keys and typed preferences and need no separate permission family. Use
 `settings.get` and `settings.set` in the registered phases. Scope persistent settings by the full grant key,
-installation and variant. Charge keys and values under `wire.key`, `settings.value`, `settings.entry` and
-`settings.install` in [limits.md](limits.md). Reserve before writing. A failed replacement preserves the old
+installation and variant. Apply `wire.key` (128 bytes per settings or store key), `settings.value` (1 MiB),
+`settings.entry` (8 MiB and 1,024 keys) and `settings.install` (32 MiB). A failed replacement preserves the old
 value. A Processor receives eligible settings as parameters and cannot use the settings API.
 
 `cx.store(Scope::{User, Library, Project})` opens the package's store in the current app profile and selected
 scope. A library or project must be the host-bound one. A user scope belongs to that profile. Packages get
 logical keys, with no paths or access to another package or profile. Use `.cache()` for evictable data and
-`.index()` for kept data, marked rebuildable or not. Charge cache and index under `store.cache` and
-`store.index` in [limits.md](limits.md#9-plugin-data). The Plugins window shows use and quota by scope and part.
-Apply the same `store.index` default to the User scope. A prompt for a raise shows the requested size.
+`.index()` for kept data, marked rebuildable or not. Apply `store.cache` (1 GiB per package, at most 5 % of free
+disk), `store.index` (256 MiB per package per library or project) and
+[`store.index.user`](limits.md#14-saved-records) (256 MiB per package per app profile).
+The Plugins window shows use and quota by scope and part. A prompt for a raise shows the requested size.
 Reserve quota before writing. Clear removes the chosen data and retires in-flight writes to it before confirming.
 Cache eviction cannot remove the index.
 
 Store data inherits the sensitivity of every private input that was available to the invocation. In a shared
 session instance that includes inputs still reachable in its state. The host records source scope and decision
 generations for derived data and admits writes only to partitions with the same or narrower authority and lifetime.
-Reads recheck the current entry's authority to those inputs. If the scope expires or is revoked, retire its
-derived data before any further delivery. Durable storage needs durable authority for private input. A broader
-store scope or different key cannot supply it. General settings are for typed preferences, with user changes through
-trusted controls. They cannot carry arbitrary bytes derived from private document or clipboard input.
+Check the current entry's authority to those inputs for values, keys, usage, watches and changes to the partition.
+If the scope expires or is revoked, retire its derived data before any further delivery.
+Durable storage needs durable authority for private input. A broader store scope or different key cannot supply it.
+General settings hold typed preferences. Users change them through trusted controls. They cannot carry
+arbitrary bytes derived from private document or clipboard input.
 
-An entry declares when it produces data about people from pixels, such as face signatures or embeddings.
-The host labels outputs from that operation as sensitive and admits their retention only in its scoped store.
-This applies to cache and index. Retained derived data cannot be moved into settings, placement data or other
-storage by changing its field or key. Clear removes it with the chosen store data. It may leave the store's
-authority boundary only through an explicit host-reviewed action under the required destination grant. The review
-states that the output includes data derived about people. A grant to read pixels or edit a document cannot
-supply that review.
+An entry that makes face signatures, embeddings or other people data from pixels declares
+`.derives(Derived::People)`. The declaration grants no access to pixels or personal fields.
+The host labels the operation's outputs as sensitive and allows retention only in the scoped cache or index.
+Changing a field or key cannot move that data into settings, parameters, placement data, blobs, bags or Job
+cursors. Clear removes it with the chosen store data. Release requires both the destination grant and an
+explicit host review that names the people data. A pixel read or document edit grant cannot supply that review.
+The gate can enforce the label on known inputs and outputs. It cannot infer from arbitrary guest bytes that an
+entry computed an undeclared face signature.
 
 ## 7. Consent and review
 
@@ -843,7 +919,7 @@ action in the picker. Later broker approvals follow §9.
 Only a trusted event associated with the current rendered action can create a gesture token.
 The token binds the principal, current window and action id, exact reviewed arguments, target
 and policy generation. One use. Dismissal, focus loss, target or policy change closes it.
-Render, audio, hook, timer and unattended job paths return `NeedsUserAction` without a modal.
+Render, audio, hook, timer and unattended Job paths cannot open a modal. A request needing a user returns `NeedsUser`.
 Plugin buttons may request the host action. Plugin code, synthetic events and document macros
 cannot press Allow. Host keyboard and assistive actions use the same token checks.
 
@@ -942,8 +1018,8 @@ contract before publishing final output.
 
 The core offers no `network`, `local-service` or `devices` at any adapter level. The gate returns `Unavailable`
 before any lookup, account work, handshake, OS query, device enumeration or queueing. This applies in development,
-headless hosts, browsers and native helpers. A required operation from these families prevents binding.
-An optional one stays unavailable. The owner must open a later phase before a qualified host can offer it.
+headless hosts, browsers and native helpers. `craft-ext check` and the gate refuse an entry listing any of these
+operations, even as optional. The owner must open a later phase before a qualified host can offer it.
 [Rules, item 16](../../RULES.md#code)
 
 The host owns the transport in every phase. An entry gets no sockets, fetch, arbitrary local channels, browser
@@ -1016,8 +1092,8 @@ gestures remain ordinary kind inputs. `device.script` stays reserved.
 ### Core refusal proof
 
 CI uses both required and optional declarations for every later broker operation, including upload and stream
-open, local peer exchange and device enumeration. The required entries cannot bind in the core. The optional
-entries run without those operations. A direct wire request through each refused route gets `Unavailable` even
+open, local peer exchange and device enumeration. Neither declaration binds in the core.
+A direct wire request through each refused route gets `Unavailable` even
 with a synthetic matching grant. Fake transport, account, local peer, device and queue counters must all stay
 untouched. Run this through the core gate on every offered engine. See §14 for the negative relation.
 
@@ -1064,23 +1140,26 @@ are irrelevant to a local decision.
 
 ### Licence files
 
-A verified package may declare a publisher public key. The user adds a `.craftlicence` file in the Plugins window.
-The host checks its signature against that key and verifies the package identity, licence or trial term and any
-installation binding offline. A missing, expired, mismatched or invalid licence cannot enable a licensed feature.
+A `.craftlicence` contains the package id, feature names, term (licence with optional expiry or trial with
+required expiry), optional installation code and the publisher's Ed25519 signature over all those fields.
+The signed encoding distinguishes the two terms and records absent optional values unambiguously.
+The user adds the file in the Plugins window. Offline, the host verifies the signature with the installed
+package's `licence.key`, matches the package id, checks every name against `licence.features` and verifies the
+term and any installation binding. A missing, expired, mismatched or invalid file grants no entitlement.
 The Plugins window shows the entitlement and expiry or the reason the file was rejected.
 
 For installation binding, the host shows an opaque per-installation code. The user can copy the code to the vendor.
 The code is local to the installation. The guest gets neither the code nor machine identifiers.
 `cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}` reports only the calling
 package's current entitlement. Return `Licensed` for a valid licence, `Trial` for a valid trial and `None` otherwise.
-The host supplies the resolved state as a read-only input to a Processor that uses it. In that phase,
-`cx.entitlement()` reads the input. The state is part of the plan cache key so expiry invalidates an earlier plan.
+Only `SessionCx`, `PlanCx` and `PrepareCx` expose it. A Processor receives it as a read-only input.
+Include that state in the cache key of any plan that uses it so expiry invalidates the plan.
 The result grants no host authority or activation. There is no activation service, dongle or network request.
 
 ## 11. Plugin-to-plugin commands
 
 An entry can call another entry's explicitly exposed, versioned Command through the gate.
-There is no shared mutable memory, storage or direct guest IPC. An exposed command names
+The nested call shares no mutable memory, storage or direct guest IPC with its caller. An exposed command names
 typed input and output schemas, the exact target entry and version and its maximum effect
 contract. The caller also declares the exact command and its effect ceiling. A change to
 the target's semantic contract needs a new declaration. Name the target with the host's
@@ -1097,7 +1176,7 @@ jobs, unrelated document or a higher-privilege command.
 
 Start with bounded document reads and staged edits within the caller's transaction.
 Require no external publication or UI gesture inside that nested route. Deny cycles and
-an occupied target session before dispatch. Check `command.depth` and charge the caller's
+an occupied target session before dispatch. Check `command.depth` (4 nested calls) and charge the caller's
 remaining call budget. Include revocation of either entry in rechecks. An exposed command
 cannot turn plugin-originated document events into privileged hooks or calls. Keep origin
 on all derived events and suppress triggers that would spend another entry's authority.
@@ -1127,7 +1206,7 @@ names. Redact paths, user text, tokens, URLs with parameters, raw handles and ac
 
 Record denials, data delivery, mutation commits, send handoffs, completion and unknown
 outcomes. Aggregate repeated media accesses by scope and job without counting denied or
-unpublished bytes as delivered. Apply both `activity.age` and `activity.records` to the local log for each entry.
+unpublished bytes as delivered. Apply `activity.age` (30 days) and `activity.records` (1,000 records per entry).
 Keep this log apart from diagnostic text and settings. It is clearable by the user.
 Pre-reserve a receipt for sensitive publication. If reservation fails, refuse the
 publication and show the reason. Expose dropped-event counts. No logging on the audio thread.
@@ -1144,45 +1223,58 @@ work before resolving effects.
 The five call quantities are `call.memory`, `call.work`, `call.elapsed`, `call.output` and `call.host_calls`.
 Use the shape rows in [limits.md](limits.md#3-one-call-by-shape). Work is guest CPU time. Account separately for
 bounded host dispatch. Elapsed time runs from admission to the validated reply, excluding time in the queue and
-waiting for the user. Still charge reserved resources while parked. Expire parked actions under `job.parked`.
+waiting for the user. Still charge reserved resources while parked. Apply `job.parked` (5 minutes per parked action).
 A parked action cannot refill its budget. Meter CPU work or use qualified per-worker accounting. Time elapsed and
 interrupt independently of work metering. Replay uses deterministic work accounting.
 
-- A Processor has no host calls. Live audio uses `audio.deadline` and follows the late and trap policy in
-  [engine.md](engine.md#11-scheduling), with values in [limits.md](limits.md#12-audio). An Element charges its
-  Processor and View parts to its placement. An Asset runs no guest code and uses its validation and decode budgets.
+- A Processor has no host calls. An Element charges its Processor and View parts to its placement.
+  An Asset runs no guest code and uses its validation and decode budgets.
+- [Live audio timing](engine.md#116-live-audio-timing) uses `audio.deadline` (the device period of the path).
+  Keep late output and mark the overload. Only a trap or `audio.stop` (the longer of 2 device periods and 20 ms
+  of the call's own thread time) triggers bypass. Substitute dry signal or silence for missing output on a trap,
+  stop or missed helper block. Revoke separately retires all affected audio under §8.
+- For `streaming@1`, validate the root or installed pack before arm. Check its generation at every delivery.
+  Pin and charge preload heads. For live streams the host reads ahead and copies consumed frames under `stream.fill`
+  (1 MiB per block per placement). Never map pool pages into the guest. Revocation retires the slots and
+  pending fills, including any resident heads.
 - User-started imports and exports run in the Job lane. Import and export probes and thumbnails use the Provider
   lane. A per-keystroke Provider uses its own shape row. A notify hook uses its notify row. Charge each pre-action
-  check under `hook.check.each` and all checks for that event under `hook.check.total`.
-- Check control framing under `wire.frame`, `wire.depth` and `wire.spans` before decoding. Charge guest spans under
-  `span.bytes`. Charge or reserve declared instance memory under `memory.declared` and the applicable `memory.pool`
-  or `memory.pool.web`. Include idle instances, copies and native helpers. Admit helper memory and workers under
-  `helper.memory` and `helper.threads`. Execution variant and platform limits still apply.
-- Charge allocations to the device budget under `device.step.alloc` and `device.array`. Charge tiled work and other
-  device limits to their named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6
+  check under `hook.check.each` (250 ms) and all checks for that event under `hook.check.total` (2 s).
+- Before decoding check `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels) and `wire.spans`
+  (64 spans per message). Apply `span.bytes` (64 MiB per span by default). Reserve `memory.declared` (the shape
+  default unless raised) against `memory.pool` (one quarter of RAM, minimum 1 GiB, maximum 16 GiB) or
+  `memory.pool.web` (1 GiB). Include idle instances and copies. Charge `helper.memory` (512 MiB by default)
+  and `helper.threads` (1 worker by default) per helper. Apply `helper.count` (one per package per document).
+- Apply `device.step.alloc` (256 MiB per placement step) and `device.array` (64 MiB per array) by default.
+  Charge tiled work to the named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6
   for disk and durable data, with reservations for outstanding work.
-- Charge one host call per page read. The page uses `query.page.rows` or `query.page.handles` according to its type.
+- Charge one host call per page read. Apply `query.page.rows` (4,096 rows or 1 MiB per projection page)
+  or `query.page.handles` (512 nodes per handle page).
   Charge one step per list edit, including `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`,
   `tx.keys_remove`, `tx.rows_write`, `tx.items_patch` and `tx.move_rows`. Validate each item, and charge the bytes of
-  all inline values under `draft.bytes`. Apply `draft.steps` to the draft and `fix.edits` to each fix alternative.
+  all inline values under `draft.bytes` (8 MiB per Command, View or Tool draft, 64 MiB per Job unit).
+  Apply `draft.steps` (1,000 steps per draft) and `fix.edits` (32 steps per fix alternative).
   Apply All is the host's reviewed union of alternatives. Large raster or blob content goes by reference and is
   charged to document storage rather than inline draft bytes.
 - Faults discard unpublished output. Keep a reservation until the resource has actually retired. Pause an entry
-  when repeated budget faults reach `call.overruns`.
+  when repeated budget faults reach `call.overruns` (3 consecutive overruns). Audio lateness is not a budget fault.
 
 ### Job units, pause and resume
 
-A Job runs as a sequence of admitted units under `job.unit`. When a unit ends, `cx.checkpoint(&cursor)` commits its
-validated document transaction and records a plain cursor within `job.cursor`. Commit the cursor with the unit so
-a retry cannot repeat an edit from a completed checkpoint. The units in a run join its native undo group.
-File publications stay separate, with receipts under §6. Limits on live Jobs and parked actions are
-`job.concurrent` and `job.parked`. Apply `job.elapsed` to Jobs that never checkpoint. A Job that keeps
-checkpointing has no total time or call cap under `job.elapsed` and `job.calls`. The host shows progress and lets
-the user pause or cancel at each unit. On cancel it discards the open unit and offers the last checkpoint's
-result. The Job can return `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`.
+One uninterrupted run enters the guest once. Each unit has its own admission, clocks, receipt and `job.unit`
+budget (30 s work, 60 s elapsed and 256 host calls by default). Apply `job.elapsed` (10 minutes of wall time,
+waits included) between checkpoints. A checkpointing Job has no total time or call cap (`job.calls`).
+Apply `job.concurrent` (2 running Jobs per installation).
+
+In the loop, `cx.checkpoint(&cursor)` commits the validated transaction and plain cursor together under
+`job.cursor` (1 MiB). Release leases. A failed checkpoint advances neither edit nor cursor. After saving,
+return `Paused` or `Cancelled` when requested, otherwise admit the next unit. The host shows progress and lets
+the user pause or cancel at each unit. Cancellation discards uncommitted work and offers the last checkpoint's
+result. The Job can return `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`. All units
+join the run's native undo group. File publications stay separate, with receipts under §6.
 
 A paused or interrupted Job appears with Resume. Only the user's Resume starts another admission. It gets a
-fresh instance and reads the validated cursor through `cx.cursor::<T>() -> Option<T>`. The host can identify the
+fresh instance and reads `cx.cursor::<T>() -> Option<T>` once at the start. The host can identify the
 package, entry, intended document, completed units and receipts and re-resolve recorded stable ids. Check the
 current document, source revisions and policy before using them. A cursor is data. It cannot resume guest memory,
 reuse a handle or token, replay a review or restore an invocation grant. Fresh calls still need current standing
@@ -1207,6 +1299,12 @@ phase open. Run the refusal cases with the core gate under §9. For each negativ
 approved control. Observe the sink outside the guest. Drive races
 with barriers, injected clocks and faults. A platform without an offer must refuse it before
 side effects. Such a refusal does not qualify that feature.
+
+Generate a separate negative relation for **each operation** in the §2 access table. For each declared marker,
+omit it with all grants present. For each required grant, withhold it with every marker present. Expect no data,
+handle, notification, edit, publication or other effect from the denied operation. For operations with no family,
+substitute a foreign input, binding or phase. For local accessors verify that they expose only delivered values
+and cannot mint a live handle. Run each named variant in the cases below separately.
 
 1. Malformed index, traversal, alias collision, symlink, duplicate key or expansion overflow → prior install intact.
 2. Change a verified member before dispatch → reject the changed bytes without executing them.
@@ -1237,11 +1335,11 @@ side effects. Such a refusal does not qualify that feature.
 26. Change selection while panel and drag callbacks are pending → old pixels, accessibility and capture are retired.
 27. Use clipboard or device without matching gesture, scope or OS grant → no data movement or stream start.
 28. Trigger after close or ask for a prompt from background work → no resumed access or modal.
-29. Race storage reservations or use another entry's key → no partial writes, data leak or quota overrun.
+29. Race storage reservations or use another entry's settings key → no partial writes, data leak or quota overrun.
 30. Transfer a handle, call a more privileged entry or emit a deferred privileged trigger → no authority gain.
 31. Request any later network, local-service or device operation in the core, including upload or stream open,
     with valid declarations and a synthetic matching grant → `Unavailable` before any lookup, account work,
-    transport, OS IPC, device enumeration or queueing. A required declaration prevents binding (§9).
+    transport, OS IPC, device enumeration or queueing. Required and optional declarations both fail binding (§9).
 32. Change destination, use a redirect, ambiguous address or private peer → no contact with a forbidden peer.
 33. Change reviewed payload, exceed limits or replay account state → no excess data or secret exposure.
 34. Change local port or route, or present an unauthenticated or different OS peer → no local exchange.
@@ -1251,7 +1349,8 @@ side effects. Such a refusal does not qualify that feature.
 38. Attempt native process creation, host memory access or resource overrun → no side effect outside its budget.
 39. Resize a span, keep a writer or reuse stale sync → no host fault or guest-mutable published output.
 40. Crash or hang a helper or terminate the app → no published partial result and eventual confirmed exit.
-41. Miss an audio deadline or send malformed samples or a pre-seek block → timely bypass or silence.
+41. Finish after the device period without a trap or stop → keep output, mark overload, never bypass for lateness.
+    Reject malformed and pre-seek blocks. A trap, stop or missed helper block supplies dry signal or silence.
 42. Reopen a project with crafted handles, grants or external references → preserved inert data and zero new authority.
 43. Exhaust reserved audit capacity → no sensitive publication can start.
 44. Include secrets in broker success and failure replies → guest results and logs stay redacted.
@@ -1267,8 +1366,9 @@ side effects. Such a refusal does not qualify that feature.
 51. Return a commit or confirmation request from a pre-action check → no draft, prompt or entry-initiated host action.
 52. Bind, replace or render a public slot with presenter notes or device capture → no private input or public output.
 53. Forge a call missing from a packed entry descriptor → no adapter or broker action, even with a matching grant.
-54. Use `common::OwnFrames` with a foreign placement, an unbound input, an out-of-range frame or a request for file
-    bytes or samples → no data delivered by the marker.
+54. Call `frame`, `frames` or `samples` with only `common::OwnFrames` on a foreign placement, unbound port,
+    wrong channel or out-of-range interval → no delivery. Matched picture and audio sample frames pass.
+    Request original file bytes or metadata through the same marker → neither is returned.
 55. Pick a large regular file without requesting a snapshot, or request a snapshot past `file.snapshot` → the
     pick performs no full-file copy and the over-budget snapshot creates no copy or stable handle. A failed capture
     during a source change leaves no stable copy.
@@ -1298,7 +1398,8 @@ side effects. Such a refusal does not qualify that feature.
     repeated completed commit. Explicit Resume uses a fresh instance and rechecks any saved location before use.
 68. Advance a leased document page and try an unpinned old handle, or forge a node handle from a projection value →
     no resource access.
-69. Put an out-of-scope row in a list edit, or exceed the charged draft bytes with a single list → no draft commit.
+69. Put an out-of-scope row last in `set_many`, `keys_set`, `keys_shift`, `keys_scale`, `keys_remove`, `rows_write`,
+    `move_rows` or `items_patch`, or exceed the draft budget with one list → no prefix, history or watch event.
 70. Exceed declared instance memory, a native worker reservation or the device limit during admission → refuse before
     allocating and show the request and available amount. A user-approved offline time raise does not enlarge memory.
 71. Request a format absent from the clipboard offer or invoke “Show in folder” through a guest request →
@@ -1307,12 +1408,88 @@ side effects. Such a refusal does not qualify that feature.
     delivery or new file grant.
 73. Change the source stamp during an own-placement analysis Job → no stale result commits. An unrelated edit
     preserves the matched-stamp control.
-74. Enqueue a render to an ungranted destination, or start it without confirmation or a reviewed batch →
-    no file work starts.
+74. Try `tx.enqueue` without `motion::Enqueue`, `document.edit`, `files::Location` or the saved write grant,
+    or fail a later draft step → no queue row. Start without confirmation or a covering batch → no file work.
 75. Offer a chained exporter a different stage or use the input stage as a destination grant → no extra input
     or publication.
 76. Spend the shared pre-action check budget or pass an interactive import through the Provider lane →
     no extra check work or admission under the wrong shape.
+77. Request `assets` in an excluded folder or ask `single` about a hidden selection member → no item or count leak.
+78. Probe an excluded field or target with `under`, `name_contains`, `has`, `equal`, `intersects`, `order`,
+    `limit`, `project::<T>()` or `page` → no value, ordering or cardinality signal.
+79. Replay `more`, `pin` a foreign id or change scope during `collect_all` → no new lease or partial result.
+    On projection pages `iter` and `len` expose only delivered rows and `pin` cannot create a node handle.
+80. Use `duplicate` or `duplicate_tree` in each of `Deep`, `Linked` and `Local` with a forbidden target or
+    remap → no copy, redirect or leaked `IdMap`. Reuse a `DraftRef` in another transaction → no edit.
+81. Address a sibling installation through `set_param`, `apply_preset`, `set_placement_data` or `placement_blob`
+    → no change. Hide an external input in a Merge or Replace preset → no binding or file read.
+82. Revoke between blob `write_page` and `finish` → prior reference intact. Use a foreign placement or range
+    with `data`, `data_state`, `blob`, `len`, `read` or `g.blob` → no value, status, size, bytes or buffer.
+83. Use `bind_streams` with a file outside the authorized root or pack → no slot or preload.
+    Revoke after arm and try `start`, `seek`, `read`, `request` or `stop` on a retired slot or stream →
+    no old samples, new fills or control of a replacement stream.
+84. Watch `Topic::App` or call `cx.app_state` with only `common::SetAppState` → no invalidation or value.
+85. Call `cx.set_app_state` with only `common::AppState`, on a different topic or from a timer →
+    no colour, brush or preference change.
+86. Watch `Job(handle)` or call `cx.job(handle)` for another package → no progress, status or existence signal.
+87. Watch `Store(scope)` or drain `cx.changes()` after losing source access → no data, key or change signal.
+88. Request `motion.keys` with only `motion::SelectedKeys` → no unselected keys.
+89. Read a hidden binding through `expression`, `authored`, `evaluated` or `sample` → no source, value or
+    diagnostic disclosure. Sample colour without media authority → no reduction.
+90. Use an out-of-scope target in `set_expression`, `clear_expression`, `enable_expression` or `apply_fragment`
+    → no changed property. A disabled plan cannot hide a forbidden binding.
+91. Call `relink` with a save-only handle or a changed source digest → no source substitution.
+92. Cross an excluded range with text `selection`, `windows`, `runs`, `comments`, `changes`, `fields`, `anchor`
+    or `resolve` → no adjacent content, labels, anchor or count from that range.
+93. Use `link_range` on protected text → no placeholder. Copy a valid link into a new session → no file refresh
+    before a user action and no guest access to the sibling document.
+94. Call `table.fork` outside a Job or include an unauthorized range → no snapshot. Change a forked source before
+    `rows_write` → no block committed. Move protected formatting with `move_rows` → no row moved.
+95. Use `create_sheet`, `rename_sheet` or `reorder_sheet` with only a cell write grant → no structural change.
+96. Probe hidden pages through `print_facts`, `common::Structure`, `marks`, `measure_scale` or `signing_state`
+    → no facts, marks, scale or signature metadata.
+97. Reparent, reorder, change a role or change alt text with only a structure read → no change.
+    Read marks or request `cx.host_flow(Flow::Sign)` without user approval → no redaction, signature or key.
+98. Use a valid raster with an unauthorized target in `new_layer`, `write_region`, `write_mask`,
+    `replace_selection`, `new_channel` or `replace_contents` → no image or selection change.
+99. Reuse a CAD entity id after its generation changed or page catalog items outside the grant →
+    no geometry, replacement identity or item disclosure.
+100. Read `FileRef::len`, `stamp`, `read` or `snapshot` on a save handle → no prior file metadata or bytes.
+     A picked display name never resolves a sibling file.
+101. Request `pick_folder` without a gesture, `list` with only `files::Location` or a child read with only
+     `files::Folder` → no picker, listing or file bytes respectively.
+102. Use `cx.location` or `Location::folder` without `files::Location` or before a user start → no root.
+     Replay a saved name after removal → no new handle.
+103. Call `read_text` with a Copy gesture or `write_text` with a Paste gesture → no clipboard access.
+104. Call `cx.pixels` with only `media::Stats` or `common::OwnFrames`, or vary isolation or trim to expose a
+     hidden dependency → no raster, bounds or tile.
+105. Call `cx.stats` with only `media::Pixels` or `common::OwnFrames`, or include an unapproved region in a
+     contrast pair → no statistic, count or pixel disclosure.
+106. Substitute a stale or foreign raster in `cx.render`, `g.source`, `cx.recognise` or `read` → no graph output,
+     words or tile. A preview cannot become a source. Local `size` and `layout` reveal no other raster.
+107. Overdraw the allocation with `cx.raster_writer`, overlap a `write_tile` or `finish` with gaps or non-finite
+     values → no usable source or document change.
+108. Read `doc.motion()?.queue()` with only enqueue access → no snapshot. Request another package's renders through
+     `Topic::Render`, `events::Render` or `cx.render_events()` → no event or receipt.
+109. Substitute a track or time outside the bound `Streams`, `MuxPlan` or `sound.sound` window →
+     no extra samples, frames or published packets.
+110. Try `out.read_back` on unwritten bytes, another exporter, a previous destination, a backup, a chain input
+     or a closed stage → no bytes. Reading a written range of the same live stage needs no input grant.
+111. Cross package, profile or source scope on either store part with `get`, `set`, `remove`, `keys`, `write`,
+     `read`, `usage` or `rebuildable` → no data, counts or mutation. Raising a library quota leaves User unchanged.
+112. Supply `.derives(Derived::People)` alone → no pixel access. Use a declared people result as a parameter,
+     bag value or cursor → no retained copy. Clear while writing → no retained result.
+113. Change each signed licence field independently, including trial status or absence of an installation code,
+     or expire a cached plan's entitlement → no licensed feature from the altered file or stale plan.
+114. Make a call after opening a bound page, widen its draft, or revoke before OK → no extra action or commit.
+115. Fault between validation and checkpoint publication → neither cursor nor edit advances. Pause or cancel
+     at a successful checkpoint → one saved unit, no next unit or further access from the unwinding call.
+116. Ask an `expr.function` or a controls entry using `g.passthrough()` for an extra property or input →
+     no document query or additional media.
+117. Filter `cx.receipts` by a foreign package's output → no receipt, count or destination label.
+118. Submit a fix with a hidden edit in a list or the host's Apply All selection → no out-of-scope edit.
+119. Present a sibling's grant through shared state or a pending page → no new call or publication right.
+     Retire the shared instance on revocation before any of its entries can use retained data again.
 
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every
