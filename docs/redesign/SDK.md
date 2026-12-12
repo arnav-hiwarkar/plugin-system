@@ -1,6 +1,6 @@
 # What an author builds
 
-Draft specification for [ADR 0002](../decisions/0002-portable-plugin-kit.md). API notation and CLI examples show the intended developer experience. They are proposed interfaces. The only executable guest experiment in this study is [the portability probe](PROBE.md).
+Draft specification for [ADR 0002](../decisions/0002-portable-plugin-kit.md). API notation and CLI examples show the intended developer experience. They are proposed interfaces. See the [author reference](pair/author-api.md), [panels and replacement](pair/panels.md), [first portability probe](PROBE.md) and [subsequent experiments](pair/experiments.md).
 
 ## The shortest useful path
 
@@ -31,15 +31,17 @@ The SDK derives an animated strength control, stable parameter ID, finite range,
 fn repeated_word(change: TextChange<'_>) -> Result<Findings> {
     let mut out = Findings::new();
     for pair in change.words().adjacent_pairs() {
-        if pair.same_spelling() && pair.separated_by_space() {
-            out.suggest(pair.second().anchor(), pair.second().text(), "", "Repeated word")?;
+        if pair.same_spelling() && pair.separated_by_space() && change.owns(pair.second()) {
+            if let Some(span) = change.authorized_separator_and_second(&pair) {
+                out.suggest(span.anchor(), span.text(), "", "Repeated word")?;
+            }
         }
     }
     Ok(out)
 }
 ```
 
-This small example illustrates review authority. Production removal must also plan whitespace and locale behavior. A host-rendered change preview shows the exact replacement, including whitespace. Acceptance checks the same anchor and expected content inside an ordinary host edit. A background observer cannot press Accept. No replacement API or write grant is supplied to it. See [the WordCraft design](apps/wordcraft.md) for IME composition, nested fields, comments and tracked changes.
+This small example illustrates review authority. Assign the finding to the chunk containing the second word. Suppress the action if the separator and second word are not one authorized, locale-safe editable span. Revalidate both words as context at acceptance. A host-rendered change preview shows the exact replacement, including whitespace. Acceptance checks the same anchor and expected content inside an ordinary host edit. A background observer cannot press Accept. No replacement API or write grant is supplied to it. See [the WordCraft design](apps/wordcraft.md) for IME composition, nested fields, comments and tracked changes.
 
 ## What is inside a file
 

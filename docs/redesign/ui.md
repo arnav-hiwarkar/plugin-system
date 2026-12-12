@@ -1,5 +1,7 @@
 # Plugin UI and the in-app Plugins window
 
+For the proposed slot, replacement, trust and failure behavior use [panel decisions](pair/panels.md). [Framework integration](pair/framework.md) and [drawing](pair/drawing.md) specify the host implementation.
+
 Design proposal for the shared Rust kit. Start in EffectCraft and prove portability in FilmCraft. The December local-core decision still excludes distribution infrastructure. This proposal adds an in-app place to inspect and control local packages and a separable, user-initiated download path. No launcher dependency, catalogue, marketplace, background update check or plugin network access.
 
 Use [contracts](contracts.md) for operation versions, rights, proposals, receipts and saved instances. The UI projects those decisions. It cannot grant an operation by making a control visible. Desktop runs Wasm in Wasmtime. Offer native only on platforms with proven helper isolation, resource limits and termination, with separate explicit consent. Never escalate on failure. Browsers can offer supported Wasm entries on an isolated, interruptible worker only. Never native. Show the unavailable reason where execution or storage guarantees are missing.
