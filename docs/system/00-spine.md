@@ -393,8 +393,9 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 
 An app adopts the system in levels. The Plugins window shows the level of the app it is open in. The offer is the
 truth and the level is a summary: an app with no pipeline to extend (a word processor whose first use is a
-`text.checker`) skips L1 and is still L2; it supplies the headless runner at the first level where it runs code. One step comes before any level in every app: keep plugin records the
-build does not understand, because an older build will open files a newer one wrote.
+`text.checker`) skips L1 and is still L2; it supplies the headless runner at the first level where it runs code.
+One step comes before any level in every app: keep plugin records the build does not understand, because an older
+build will open files a newer one wrote.
 
 | Level | The app hosts | Typical cost |
 |---|---|---|
