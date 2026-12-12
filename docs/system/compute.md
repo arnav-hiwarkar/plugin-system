@@ -1412,8 +1412,11 @@ For session storage use `cx.store(Scope::Project)`, `Scope::Library` or `Scope::
 `.index()` uses `store.index` (256 MiB per package per project or library) or `store.index.user` (256 MiB
 per package per app profile). The user can raise either. Declare expected size and whether the index is
 rebuildable. Show quota and Clear. Never silently evict an index.
-An embedding index uses a vector column under D114. It fixes dimensionality, model identity and distance metric,
-returns rows in distance order with stable row IDs as the tie-breaker, and checks scope and source revision on read.
+An embedding index uses a vector column under D114. Bind the stored and query encoders, their
+preprocessing and output ports, dimension and metric as one versioned space. For text-to-image
+search require a declared paired space. Equal dimensions alone give no compatibility. Changing
+either pin requires a new column or a rebuild. Check scope and source revision on read. Return
+current authorized rows in distance order, breaking ties by stable row ID.
 The store inherits sensitivity. Declare people-derived data, keep it only in the scoped store, clear it with
 that scope and release it only through a reviewed action. Clearing checkpoints affects cost alone.
 

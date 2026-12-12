@@ -34,11 +34,11 @@ dtype and size of every initializer. No model was run, converted or installed. W
 file sizes (from the repository file listings) unless marked as computed. Section 7 records the available leads. Exports are mostly third-party conversions; where an export changes the model (for example by
 moving an STFT out of the graph), the note says so.
 
-**Common core.** These operators occur in nine or more of the 16 classes and are treated as the core in the class
-table: `Add`, `Sub`, `Mul`, `Div`, `Pow`, `Sqrt`, `Erf`, `MatMul`, `Conv`, `Softmax`, `ReduceMean`, `Relu`,
+**Reported common core.** The original survey groups the following names at nine or more classes.
+The class table omits these names except where an export needs special discussion.
+`Add`, `Sub`, `Mul`, `Div`, `Pow`, `Sqrt`, `Erf`, `MatMul`, `Conv`, `Softmax`, `ReduceMean`, `Relu`,
 `Sigmoid`, `Reshape`, `Transpose`, `Concat`, `Slice`, `Split`, `Gather`, `Shape`, `Unsqueeze`, `Squeeze`, `Expand`,
-`Cast`, `Where`, `Equal`, `Pad`, `Resize`, `Constant`, `ConstantOfShape`. The class table lists only operators
-beyond this core.
+`Cast`, `Where`, `Equal`, `Pad`, `Resize`, `Constant`, `ConstantOfShape`.
 
 **Computed** means arithmetic from published shapes (for example vocabulary size times hidden width times four
 bytes). Such figures are marked "computed" and are not measurements.
@@ -277,10 +277,9 @@ Class totals cannot be independently reconstructed from the abbreviated §3 cell
 Two remarks. First, `Shape`, `Gather`, `Concat`, `Unsqueeze`, `ConstantOfShape` and `Expand` are mostly shape
 arithmetic: an export with symbolic sizes computes its own reshape targets at run time. A service that accepts
 "bounded dynamic sizes" has to evaluate these on the host when the input size is bound, then plan the device work
-for that size. Second, the composed forms dominate: attention is `MatMul`, scale, `Softmax`, `MatMul` in every
-transformer here; GELU is `Erf`; layer normalisation is either `LayerNormalization` (opset 17 and later exports) or
-`ReduceMean`, `Sub`, `Pow`, `Sqrt`, `Div`; RMS normalisation in BS-RoFormer is `Pow`, `ReduceMean`, `Sqrt`,
-`Reciprocal`. The ONNX `Attention` operator exists only in recent opsets ([spec](https://onnx.ai/onnx/operators/onnx__Attention.html))
+for that size. Second, the reported attention pattern uses `MatMul`, scaling, `Softmax` and `MatMul`.
+Look for `Erf` within GELU and for primitive reductions in layer or RMS normalisation. A list of names
+cannot establish the exact subgraph. Check for `LayerNormalization` from opset 17. The ONNX `Attention` operator exists only in recent opsets ([spec](https://onnx.ai/onnx/operators/onnx__Attention.html))
 and first appears at opset 23, outside the surveyed range. A GPU backend that wants fused attention must find the pattern itself.
 
 `Resize` needs the nearest, linear and cubic modes and several coordinate conventions, including `half_pixel`,
@@ -396,20 +395,20 @@ byte examples, the raw node subtractions and the conditions on each estimate.
 
 ## 6 What stays outside the graph
 
-Every step below appeared in at least one class note. "Helper" means the step is heavy, common or easy to get wrong
-enough that a host service would save each author from writing it in sandboxed code.
+These are candidate steps from the class notes. The last column gives the rationale for sharing work.
+For the actual proposed helper set and eligibility use [compute §9](../compute.md#inference-service).
 
 | Step | Classes | Weight | Helper? |
 |---|---|---|---|
 | Decode, colour convert, normalise (mean and standard deviation), resize or letterbox to the model size, pad to a multiple of 8, 14, 32 or 64 | all image classes | light per pixel but full-image passes | Yes: a preprocessing descriptor in the call would let the host do it on the device |
-| Tiling with overlap and blending; splitting at scene cuts for video | 4, 5, 8, 2 at high resolution | heavy on memory, simple logic | Yes: already in D66 ("host-managed overlap") |
-| Non-maximum suppression and anchor or prior decoding | 6, 3 (box filtering) | light for hundreds of boxes | Optional: small, but every detector needs it |
+| Tiling with overlap and blending; splitting at scene cuts for video | 4, 5, 8, 2 at high resolution | heavy on memory, simple logic | Only with proven dependencies and seam agreement. Preserve global flow and handle cuts in the caller |
+| Non-maximum suppression and anchor or prior decoding | 6, 3 (box filtering) | light for hundreds of boxes | Check each detector’s representation and suppression rules |
 | Face alignment: five-point similarity transform, warp to 512, paste back with a feathered mask and inverse warp | 7, 6 | moderate image work | Yes: an affine warp with mask already fits image kernels |
 | Probability map to polygons: threshold, contour tracing, polygon expansion with Vatti clipping, perspective crop of each line | 13, 3 (mask to path) | moderate, fiddly geometry | Yes: contour tracing and polygon offsetting are shared with vector tools |
 | CTC greedy decode with a character dictionary | 13, 10 only for an actual CTC head, never a TDT decoder | light | No |
 | Tokenisers: byte-level BPE (Whisper, CLIP), SentencePiece (SigLIP), WordPiece (Grounding DINO) | 10, 14, 3, 16 | light compute, large vocabulary files and exact rules | Yes: one host tokeniser service with versioned vocabularies avoids subtle mismatches |
 | Autoregressive decode: greedy or beam search, KV-cache management, timestamp rules, stopping | 10 | heavy in call count: one graph call per token | Yes in the service: keep the KV cache on the device between calls; per-call overhead decides speed |
-| Log-mel features (STFT, mel filter bank, log), filter banks for speaker embeddings | 10, 12 | moderate DSP | Yes: a host STFT and mel helper, or accept `STFT` in the profile |
+| Log-mel features (STFT, mel filter bank, log), filter banks for speaker embeddings | 10, 12 | moderate DSP | Use host helpers for STFT and mel bands. In-graph `STFT` is refused |
 | STFT and inverse STFT, mask application, chunking with overlap-add, resampling to 16 or 44.1 kHz | 11, 10, 12 | heavy DSP | Yes: STFT, inverse STFT and a resampler as host helpers |
 | Recurrent state hand-off between frames or chunks, reset at cuts | 9, 12, 10 | light logic, heavy if copied each call | Yes in the service: device-resident state handles |
 | Memory bank management (adding and pruning frames) | 9 (Cutie, SAM 2 video) | moderate | No: model-specific; needs state handles only |
@@ -424,8 +423,8 @@ contour and polygon geometry, and a vector index.
 
 ## 7 Sources
 
-All read on 12 December 2026. Exports were read as files with byte-range requests; model cards and repositories as
-pages.
+Original survey leads dated 12 December 2026. The [audit](checks/model-contract.md) records what
+could be reconstructed and the additional manuals and standards checked.
 
 Model repositories and cards:
 https://github.com/DepthAnything/Depth-Anything-V2 ·
