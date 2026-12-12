@@ -1608,11 +1608,10 @@ this order, the rules of limits.md section 1:
 
 1. **The author** declares `needs.memory_max` per entry up to the shape's `memory.declared` ceiling. A
    value above the default applies once the user has granted it at consent, where its size is shown.
-2. **The app** may lower any default for its slots in its offer (`offer.limits`), and may raise `call.work` and
-   `call.elapsed` for offline Processors and Job units.
-3. **The user** picks Default or Larger offline per entry, which doubles `call.work` and `call.elapsed` for offline
-   Processors and Job units, and can lower memory. A change retires the entry's
-   instances before it applies.
+2. **The app** supplies absolute slot caps in `offer.limits` where permitted. Apply them to
+   declared needs and [offline choices](limits.md#3-one-call-by-shape). No app multiplier applies.
+3. **The user** selects Default or Larger offline per entry and can lower memory. Recompute
+   from the shape row, enforcing all narrower caps. Retire affected instances before a change applies.
 
 Nobody raises a framing limit.
 
@@ -1638,8 +1637,9 @@ before creation (§12.3). For native reserve the entire helper before launch. Fo
 reserve the complete armed footprint. A reservation remains charged through retirement.
 
 Keep the full `OutOfMemory` record inside the host. The user sees "Needs 396 MiB, 210 MiB free
-in the plugin pool" with an action such as closing a document or granting a raise. Project the
-[public refusal](limits.md#1-rules) before encoding a guest reply or sending a tool event.
+in the plugin pool" with an action such as closing a document. Raising an instance cap
+cannot free pool capacity. Apply the [public refusal rules](limits.md#1-rules) before encoding a
+guest reply or sending a tool event.
 
 Account separately for device memory ([compute §5](compute.md)), host-owned images such as
 `RasterSource` and, on desktop only, the stream page pool (§6.6).
@@ -1816,8 +1816,8 @@ The private refusal states the bytes asked, the bytes free and the size of the p
 that would help (section 10.2). It is not memoed and counts toward no quarantine: the plugin did nothing wrong.
 
 A refusal at the instance's own cap is a different failure with the same code. It names the cap ("Needs more than its
-512 MiB limit") and the action is a raise, which is a prompt that states the size. That one is memoed and counts as a
-budget overrun (section 10.6).
+512 MiB limit"). Offer a size-specific raise only if the declared need, slot and shape allow it.
+Memoize the instance-cap failure and count it as a budget overrun (section 10.6).
 
 A live stream reserves everything in `arm`: if that fails the stream does not start, and it never fails for memory
 while playing. A Job keeps its runtime's reservation across all units of one segment.
@@ -1858,7 +1858,7 @@ What happens at a checkpoint:
 
 | Topic | Rule |
 |---|---|
-| Budget of a unit | `job.unit`, the Job row of limits.md section 3: `call.memory`, `call.work`, `call.elapsed`, `call.output` per chunk and `call.host_calls`. "Larger offline" doubles the two times. App-queue and user waits stop the elapsed clock, as for any session call (section 9.4) |
+| Budget of a unit | `job.unit`, the Job row of limits.md section 3: `call.memory`, `call.work`, `call.elapsed`, `call.output` per chunk and `call.host_calls`. Apply [Larger offline](limits.md#3-one-call-by-shape) within the slot caps. App-queue and user waits stop the elapsed clock, as for any session call (section 9.4) |
 | No total | A run that keeps checkpointing has no total time and no total call count (`job.calls`). `job.elapsed` (10 minutes) bounds the wall time from one seam to the next, waits included. A Job that never checkpoints is one unit, so it ends inside its unit budget and inside `job.elapsed` |
 | A unit over its budget | Stopped like any guarded call (section 10.5). The open unit's transaction is dropped and the instance with it. Units already committed stay. List the run as interrupted. Offer Resume only at an eligible checkpoint. It counts toward `call.overruns` |
 | Between two units of one segment | Keep the same instance, stack and heap. Release leased handles at each successful checkpoint. Durable state must also suffice for a fresh resume. A device tensor retained by a Job belongs to that running owner (section 12.4) |
@@ -2317,7 +2317,7 @@ pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, 
 | Drop retires | Dropping `Session`, `Pool`, `Stream` or `Job` retires what it owns. `Retiring::wait(timeout)` reports when the last instance of an authority is gone |
 | Reports | `Engine::reports` carries stalls and confirmed recovery by domain and generation, quarantine, a bypassed stream with its cause, and a package's third live-audio trap (section 11.6). The host decides what follows |
 | Live audio | `Stream::process` commits validated output on `OnTime` and `Late`. `MissedSlot`, `Trapped`, `Overflow` and `Bypassed` deliver `dry`. `Retired` closes delivery. Offline `Stream::render` has no dry argument. Section 11.6 fixes the substitute by kind |
-| One memory account | `Engine::reserve` charges `memory.pool` for memory that is not an instance's: a helper's, or a CPU tensor of `inference@1`. Dropping the `Reserved` returns the bytes. A refusal is `OutOfMemory` with the bytes asked and free |
+| One memory account | `Engine::reserve` charges `memory.pool` for memory that is not an instance's: a helper's, or a CPU tensor of `inference@1`. Dropping the `Reserved` returns the bytes. A refusal is `OutOfMemory`. Only the trusted report includes free bytes |
 | Sample streams | At arm match each `StreamSet` to the manifest's id, slot count, preload and fade. The driver supplies gated `SampleSource` objects. The loader reads whole interleaved frames off the callback and fills the pool under section 6.6 |
 | Build time only | Only `craft-ext` enables the `describe` feature. Build calls the guarded `Describer` once. Map `HostCall`, `OverBudget`, `BadResult`, `Trapped` and `TooLong` to C0120 through C0124 respectively. Check length against `wire.descriptor` before decoding. Compare two independent builds for C0430. No descriptor calls on native images |
 
@@ -2329,8 +2329,8 @@ Each failure discards open work and yields a receipt and a redacted journal line
 |---|---|---|---|---|---|
 | Trap or panic | Wasmtime trap, including stack overflow and `unreachable`; reply status 2 | `Trapped` with trap code, or `Panicked` under §14; memo; count toward quarantine | Dropped | Failure badge where the entry is used; row in the Plugins window | Same inputs: no (memo). New inputs: yes |
 | Timeout | Epoch deadline or work sample | Stop ladder (section 10.5); `Timeout`; counted as a budget overrun | Dropped | "Stopped: took longer than …" with the limit | Yes; third in a row suspends |
-| Out of memory, instance cap | Limiter refuses `memory.grow`; the guest returns an error or traps | `OutOfMemory` naming the cap; memo; counts as a budget overrun | Dropped | "Needs more than its 512 MiB limit" and the action to raise it, a prompt that states the size | After a raise |
-| Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory` with the bytes asked, the bytes free and the pool size. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
+| Out of memory, instance cap | Limiter refuses `memory.grow`; the guest returns an error or traps | `OutOfMemory` naming the cap; memo; counts as a budget overrun | Dropped | "Needs more than its 512 MiB limit" and a size prompt only for an eligible raise | After a permitted raise or a smaller request |
+| Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory`. Keep available bytes and pool size private to the host. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
 | Late live call | Elapsed time beyond the device period | Keep valid output for an open slot and count overload | Kept | Meter shows peak, p99 and overload | Continue |
 | Missed helper slot | No valid output at presentation | Substitute for this slot and reject stale delivery | Kept unless trapped | Miss counter | Continue |
 | Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Use the aligned §11.6 substitute for this kind, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |

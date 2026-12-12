@@ -1245,7 +1245,7 @@ each commit. Geometry that refers to parameters symbolically (`Pt::param`, `Len:
 during a drag with no call. A handle bound to a parameter is dragged by the host. A free handle
 (`marks.handle(pt).free(id)`) sends its drag to `drag`, which may set parameters of its own placement with
 `tx.set_param(id, value)` under `common::OwnData`. If optional `interact@1` is absent, only the host's parameter handles remain. A required
-`interact@1` that is absent prevents binding. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool row of section 5.0.
+`interact@1` that is absent prevents binding. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool row of [limits §3](limits.md#3-one-call-by-shape).
 
 #### 5.1.9 Errors and rules
 
@@ -2028,7 +2028,7 @@ placement runs in. A host that splits a block at a loop point does not shorten i
 | `audio.traps`: 1 trap | The placement is bypassed and the user is told. 3 traps in a session turn the plugin off |
 | `audio.meter` | Shows peak and p99 of each placement's elapsed sum per device cycle divided by its period. Advisory only |
 | A stale generation or event overflow | Discard the batch and clear affected notes. No live trap for retirement or capacity alone |
-| An offline render | [Engine §11.7](engine.md#117-offline-audio-and-cancellation) applies the offline Processor row of §5.0. Fail on missing output or cancellation |
+| An offline render | [Engine §11.7](engine.md#117-offline-audio-and-cancellation) applies the offline Processor row of [limits §3](limits.md#3-one-call-by-shape). Fail on missing output or cancellation |
 
 A live instance's memory and its preload pages are touched before arm and kept resident (`audio.resident`). An
 audio instance is never checkpointed. The host stores `Audio::State` as one `opaque_state` value
@@ -2191,7 +2191,7 @@ pub enum FlowState { Completed, Cancelled, Pending }
 | `AnswerMissing`, `StaleAnswer` | A headless run met an unrecorded question; a recorded snap target is gone |
 | `Conflict`, `StaleRevision` | The document changed under the command. The transaction did not commit |
 
-Rules: the Command row of section 5.0 (`call.host_calls` 128, `draft.bytes` 8 MiB). Work that does not fit belongs
+Rules: the Command row of [limits §3](limits.md#3-one-call-by-shape) (`call.host_calls` 128, `draft.bytes` 8 MiB). Work that does not fit belongs
 in a job. The complete example is (g).
 
 ### 5.11 Providers
@@ -2735,7 +2735,7 @@ impl<E: Entry> ViewCx<'_, E> {
 | `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
 
 An overlay is passive: it has no hits, no capture and no keys. A mark region may carry a tooltip the host draws.
-Editable points belong to a tool or to `interact@1`, never to `ui.overlay`. Rules: the View row of section 5.0; a
+Editable points belong to a tool or to `interact@1`, never to `ui.overlay`. Rules: the View row of [limits §3](limits.md#3-one-call-by-shape); a
 turn is two passes at most; a view that fails shows the host's error card with a reload button. The complete
 example is (i).
 
@@ -2806,7 +2806,7 @@ placement under `common::OwnData`. A Cancel requires no writes. For `tx.stroke(&
 ordered chunk once. The host stages the complete stroke from its retained prefix ([UI §5.5](ui.md)).
 
 Brush stages follow section 5.6. A tool may be admitted in a show with `Req<Show>` or `Opt<Show>` (section 5.16).
-Errors: an error from `gesture` cancels the gesture and restores the base. Rules: the Tool row of section 5.0.
+Errors: an error from `gesture` cancels the gesture and restores the base. Rules: the Tool row of [limits §3](limits.md#3-one-call-by-shape).
 Canvas controls use the [UI §4](ui.md) vocabulary. A `HitShape::rect(rect)` defines a local hit region
 with a stable u32 ID. A `CanvasEvent::Click` names that ID. A path `Hit` serves a different purpose.
 Use `Cursor::Crosshair` for the measuring tool. Its panel uses `Cursor::Pointer` and `.click()`
@@ -3065,7 +3065,7 @@ has only the event projection and pinned parameters. See [player ordering](apps/
 | Hook | Budget | On a miss |
 |---|---|---|
 | `EventHook<player::StepEntered>` | [Shared limits](limits.md) `player.reply` and `player.step` across the entire operation | Discard the private operation and pause that player |
-| Other `EventHook`, `TimerHook` | The Hook notify row of section 5.0: 50 ms of work, 250 ms elapsed, 16 host calls | The event is dropped for this entry and counted toward `call.overruns` (3) |
+| Other `EventHook`, `TimerHook` | The Hook notify row of [limits §3](limits.md#3-one-call-by-shape): 50 ms of work, 250 ms elapsed, 16 host calls | Drop the event for this entry. Count only attributed overruns toward `call.overruns` (3) |
 | `CheckHook` | `hook.check.each` (250 ms) for one check; all checks of one event share `hook.check.total` (2 s) (D99, X-012) | The moment's policy decides: allow with a warning, or block |
 
 A hook with no view open needs the `background` permission, derived from registering `every` or an event marked
@@ -3406,7 +3406,7 @@ in [compute.md](compute.md) section 14.
 | `KernelMode::Frame` | Once for the whole frame | `span.bytes` (64 MiB) a buffer; an entry may declare up to 1 GiB |
 | `KernelMode::Items` | Once per page of a list input, for particles | `span.bytes` (64 MiB) a page |
 
-An instance has `call.memory` for its shape (section 5.0): 128 MiB for a Processor in preview. An entry that needs
+An instance has `call.memory` for its shape ([limits §3](limits.md#3-one-call-by-shape)): 128 MiB for a Processor in preview. An entry that needs
 more declares `needs.memory_max` in `Craft.toml` (section 3.4), up to `memory.declared` (4 GiB for Processors, Jobs and
 audio), and the host admits it against `memory.pool` or refuses the placement with the reason. A buffer past
 `span.bytes` returns `TooLarge`.

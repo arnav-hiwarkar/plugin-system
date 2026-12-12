@@ -136,7 +136,8 @@ file ─verify─► Installed (off) ─bind to this app's offer─► per entry
 Eligible ─user turns on, grants what it asks─► Active ─► Suspended (why) | Off
 ```
 
-Install never runs code. An entry with no permissions turns on without a prompt. State is per user profile, per app,
+Install never runs code. An entry without standing grants can be enabled without a permission sheet.
+Resource increases still need approval where permitted. State is per user profile, per app,
 per entry and installation, keyed by package digest. On a verified continuous update carry
 only the [approved intersection](permissions.md#10-identity-and-trust-without-a-marketplace)
 for an unchanged or narrower request. Preserve refusals, Off and suspension. Never move live
@@ -352,8 +353,8 @@ Required and optional declarations for `network`, `local-service` and `devices` 
 another program is a host action the user sets up; a plugin never names a program.
 
 Grants are per entry, per app, per profile. The consent sheet lists entries with what each asks, in plain words.
-Files are reached only through broker handles; a path is never an argument. Everything a plugin did with a grant is
-in a local activity log. Full design in [permissions.md](permissions.md).
+Files are reached only through broker handles; a path is never an argument. Keep a bounded [local activity log](permissions.md#12-privacy-and-activity)
+of checked outcomes. Full design in [permissions.md](permissions.md).
 
 ## 9. Documents that use plugins
 

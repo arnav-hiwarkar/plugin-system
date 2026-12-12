@@ -1469,8 +1469,8 @@ would record these fields.
 | `limits` | Fixed names and any registered overrides, for example `placement.records` (16,384 records per document or catalogue item). The kit resolves defaults from [limits.md](limits.md) |
 
 Each offered capability has a named adoption level. A capability absent in a build has no row. The build computes
-its summary level from the typed registrations. The binder may refuse a request for a particular document or
-machine at run time after offer matching.
+a static upper bound on its level from qualified registrations. Recompute the local level under §6.1.
+The binder can still refuse a particular document or machine at run time.
 
 ### 6.2 How it is generated
 
@@ -1637,7 +1637,7 @@ serializer. Verify the same scoped operation on every offered interactive and he
 
 ## 8. Levels L0 to L3
 
-The offer is the source of truth. The kit computes the level from the highest class of slot present.
+Compute the level from the highest class of slot in the effective offer whose prerequisites still hold (§6.1).
 Before **any** level the format must keep unknown records (C9). At the first level that runs code, supply the
 headless runner behind `craft-ext test --app` and `craft-ext validate --app`. That is L1 for Processor hosts.
 WordCraft and PdfCraft skip L1 and supply it at L2. The runner uses the same adapter, offer, gate and drivers.

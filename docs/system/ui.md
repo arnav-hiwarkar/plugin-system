@@ -1419,7 +1419,7 @@ allowed on this platform", "needs `network`, which this version of Craft does no
 (`.craftlicence`, section 9.5). The host stages and verifies a package off the UI thread (archive limits, members up to
 `package.member` (256 MiB), manifest, digest, kinds against the offer) without running code. Install off. Offer
 review on Enable
-for entries requiring standing grants. Show plain disclosures without a prompt for grant-free entries.
+for entries requiring standing grants. Show plain disclosures for grant-free entries. Keep resource approval separate (§9.6).
 The same digest opens details. A changed digest shows Update with versions, entries, access changes
 and pinned documents. Follow [continuity checks](permissions.md) including installation, local source slot
 or signer, variant and effective scopes. Retain only approved intersections and preserve refusals and off
@@ -1541,13 +1541,14 @@ Limits · Clean Plate
   Denoise (raster.effect)  memory 2 GiB declared (memory.declared, ceiling 4 GiB) · device 1 GiB per step
   Plugin pool              5.2 GiB of 8 GiB in use (memory.pool: a quarter of RAM)
   Last refusal             12 Dec 14:20 · needs 396 MiB, 210 MiB free in the plugin pool
-                           Close other documents, or [Raise for this entry…]
-  [ ] Larger offline       doubles call.work and call.elapsed for offline renders and Job units
+                           Close other documents to free pool memory
+  [ ] Larger offline       up to twice the default work and elapsed time for offline renders and Job units
 ```
 
 This trusted window shows the requested and available amounts and a useful action. Keep
 aggregate figures out of guest views, terminal messages and copied reports ([limits rule 3](limits.md#1-rules)).
-List user grants with Lower. The user may lower any limit here.
+Show the effective [offline budgets](limits.md#3-one-call-by-shape) after caps. Offer Lower or a
+size-specific raise only where permitted. Never offer a memory raise to resolve pool exhaustion.
 
 ### 9.7 Audio meter and bypass
 

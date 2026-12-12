@@ -1652,7 +1652,7 @@ failed operation, requested amount, amount available and applicable action. Show
 live Jobs, and use and quota for settings, cache and index. Show declared needs and machine admission separately.
 The app applies limits for its slots as specified in [limits.md](limits.md). The user's Larger offline choice
 changes only the offered offline Processor and Job unit work and elapsed limits. Past-default raises require a
-prompt that states the size. Users can lower limits and clear private data. A limit change retires affected work
+prompt that states the size. Users can lower adjustable budgets and clear private data. A limit change retires affected work
 before admitting it under the new value.
 
 ## 14. Negative relations required in CI
@@ -1766,7 +1766,8 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 69. Put an out-of-scope row last in `set_many`, `keys_set`, `keys_shift`, `keys_scale`, `keys_remove`, `rows_write`,
     `move_rows` or `items_patch`, or exceed the draft budget with one list → no prefix, history or watch event.
 70. Exceed declared instance memory, a native worker reservation or the device limit during admission → refuse before
-    allocating and show the request and available amount. A user-approved offline time raise does not enlarge memory.
+    allocating. Only the trusted host may show free capacity. Verify the projected refusal under D158.
+    An offline time raise cannot enlarge memory, compound across retries or override a narrower slot cap.
 71. Request a format absent from the clipboard offer or invoke “Show in folder” through a guest request →
     no clipboard data or shell action.
 72. Pass a consumed transfer value as a refresh source or substitute a file hand-off without review → no second

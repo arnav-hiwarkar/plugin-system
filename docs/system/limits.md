@@ -82,8 +82,17 @@ validation. At expiry close delivery and apply the moment's missing-result polic
 if no guest ran. Never extend an outer deadline by pausing `call.elapsed`.
 
 An Element charges its Processor part and its View part to the placement, each at its own row. An Asset runs no code.
-"Larger offline" is a user choice per entry that doubles `call.work` and `call.elapsed` for offline Processors and Job
-units. Outside live audio, three budget overruns in a row pause the entry (`call.overruns` = 3).
+
+For offline Processors and Job units only, **Larger offline** lets the user double the table
+defaults for `call.work` and `call.elapsed` once per entry. Compute each value from its original
+row on every admission. Take the smaller of that selected value and any applicable slot or
+user cap. Slot overrides are absolute ceilings. They can permit a larger choice up to this
+maximum but never select it. An absent override adds no restriction. Respect earlier
+enclosing deadlines. Keep `job.elapsed`, memory, output, calls, preview and live limits unchanged.
+
+For example, a slot capping offline work at 8 s allows 5 s by default and 8 s with the choice.
+A 4 s cap stays 4 s either way. Outside live audio, three consecutive attributable budget
+overruns pause the entry (`call.overruns` = 3).
 
 ## 4. Memory
 
