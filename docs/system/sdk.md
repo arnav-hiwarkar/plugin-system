@@ -2,17 +2,26 @@
 
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
-Nothing in this chapter is built. It specifies `craft-plugin`, API 4: the one crate an author uses to write a plugin
-for any of the 22 Craft apps. It evolves the API 3 crate of the same name. Performance numbers are measurements from
-[research/engine-perf.md](research/engine-perf.md) on one machine. They are not promises.
+**Revision 2, 12 December 2026.** Brought in line with [decisions.md](decisions.md) D52 and D56 to D99 (D67 and D69
+as refusals), on top of D51 to D55, and with the later decisions that name this chapter: D102 (a command and its
+page), D103 (exporter read-back), D104 (`FilePreview`), D106 (Job units), D109 (live audio) and D110 (sample
+streaming). It also fixes the rows of [needs/CONTRADICTIONS.md](needs/CONTRADICTIONS.md) that name this chapter:
+X-001, X-003 to X-006, X-010 to X-012, X-014 to X-018, X-021, X-025, X-030, X-038, X-042 to X-045, X-068 and X-070
+to X-082. Numeric limits are cited by their [limits.md](limits.md) name with the value beside it. Section numbers
+are kept. Section 7.7 has new content (family calls; the old naming table is gone). Sections 7.9, 7.10 and 8.7 are
+new. Section 13 keeps only open questions.
 
-Authority: [decisions.md](decisions.md), then the spine, then [kinds.md](kinds.md) for what each kind must do. This
-chapter fixes the Rust names. Where another chapter shows a different name for the same thing, the name here is the
-one to build, and the difference is listed in section 13.
+Nothing in this chapter is built. It specifies `craft-plugin`, API 4: the one crate an author uses to write a plugin
+for any of the 22 Craft apps. It evolves the API 3 crate of the same name. The few speed figures quoted are those of
+the engine study, [research/engine-perf.md](research/engine-perf.md), on one machine. They are not promises.
+
+Authority: [decisions.md](decisions.md), then [limits.md](limits.md) for every number, then the spine, then
+[kinds.md](kinds.md) for what each kind must do. This chapter is the single author-facing API (D51): every other
+chapter uses its names and signatures.
 
 Contents: 1 the SDK in one page · 2 design rules · 3 packages and entries · 4 parameters · 5 the nine shapes ·
 6 compute · 7 document access · 8 shared small types · 9 testing · 10 module map · 11 ten plugins on paper ·
-12 other languages and what is left out · 13 spine change requests and open questions.
+12 other languages and what is left out · 13 open questions.
 
 ## 1. The SDK in one page
 
@@ -46,12 +55,12 @@ every path in this chapter is written `craft::…`. `craft_plugin::…` is the s
 
 | Part | Contents | Section |
 |---|---|---|
-| `craft::prelude` | `Plugin`, `Entry`, every kind trait, every context, `Params`, `Result`, `Error`, `t!`, `log!`, the small types, the alias `craft`, and the modules `math`, `dsp`, `common`, `media`, `files`, `kind` plus each enabled family | all |
+| `craft::prelude` | `Plugin`, `Entry`, every kind trait, every context, `Params`, `Result`, `Error`, `t!`, `log!`, the small types, the alias `craft`, and the modules `math`, `dsp`, `common`, `media`, `files`, `input`, `kind` plus each enabled family | all |
 | Processor modules | `raster`, `color`, `geometry`, `material`, `paint`, `modifier`, `function`, `audio` | 5.1 to 5.9 |
 | Compute helpers | `simd`, `math`, `dsp` | 6 |
 | Session modules | `command`, `provider`, `ui`, `tool`, `job`, `hook`, `element` | 5.10 to 5.16 |
 | Document | `doc` with one sub-module per family, `app` with one sub-module per app | 7 |
-| System | `files`, `clipboard`, `storage`, `media`, `services`, `ext` | 7, 8 |
+| System | `files`, `clipboard`, `store`, `media`, `services`, `licence`, `ext` | 6.6, 7, 8 |
 
 Cargo features keep unused surface out of a build. All trait definitions are always present, because they cost
 nothing.
@@ -123,14 +132,14 @@ craft_plugin::export!(plugin);
 Rust in this repository carries no comments. The examples follow that rule: names, types and the prose around a
 block carry the intent.
 
-The SDK has four derive macros (`Params`, `ParamEnum`, `Data`, `Ports`) and four function macros (`export!`, `t!`,
-`shader!`, `log!`). It has no attribute macros.
+The SDK has five derive macros (`Params`, `ParamEnum`, `Data`, `Projection`, `Ports`) and four function macros
+(`export!`, `t!`, `shader!`, `log!`). It has no attribute macros.
 
 ## 3. Package and entry model
 
 ### 3.1 The `Plugin` builder
 
-Registration is the API 3 builder, kept (D2). `plugin()` is ordinary Rust and returns a value.
+Registration is the API 3 builder, kept (D2, D51). `plugin()` is ordinary Rust and returns a value.
 
 ```rust
 fn plugin() -> Plugin {
@@ -146,18 +155,18 @@ craft_plugin::export!(plugin);
 `export!` generates the four ABI exports and the descriptor export. At build time `craft-ext build` calls the
 descriptor export once, inside the engine, with no host call served. It runs `plugin()`, walks the entries and
 writes their static facts to `plugin.json`: ids, kinds, parameter schemas, access sets, extension sets, port
-layouts, kernel names, placements. At run time the host reads `plugin.json` and never asks the code to describe
-itself. A function that takes no `self` and no context, such as `Audio::layout`, is a declaration function: only the
-descriptor export calls it.
+layouts, kernel names, declared inputs and outputs, placements. At run time the host reads `plugin.json` and never
+asks the code to describe itself (D1). A function that takes no `self` and no context, such as `Audio::layout`, is a
+declaration function: only the descriptor export calls it.
 
 Three rules cover every method:
 
 1. The first argument is the entry id. The id is the saved identity of the entry, so it is written where the entry
    is registered and nowhere else.
-2. A stateless entry is passed by value (`Glow`). The host shares it between threads. Processors, commands and
-   elements are stateless.
+2. A stateless entry is passed by value (`Glow`). The host shares it between threads. Processors, commands,
+   codecs, file previews and elements are stateless.
 3. A stateful entry is passed as a constructor (`GlowLooks::default`, any `Fn() -> T`). Each mount, run or
-   placement gets a fresh value. Views, tools, jobs, hooks, providers and audio processors are stateful.
+   placement gets a fresh value. Views, tools, jobs, hooks, the other providers and audio processors are stateful.
 
 | Method | Kind | Second argument | API 3 |
 |---|---|---|---|
@@ -181,10 +190,11 @@ Three rules cover every method:
 | `text_completion(id, make)` | `text.completion` | `Fn() -> impl TextCompletion` | new |
 | `doc_checker(id, make)` | `doc.checker` | `Fn() -> impl DocChecker` | new |
 | `snap(id, make)` | `geometry.snap` | `Fn() -> impl Snap` | new |
-| `cite_source(id, make)`, `asset_source(id, make)`, `connector(id, make)` | `cite.source`, `asset.source`, `data.connector` | `Fn() -> impl Library<K>` | new |
+| `cite_source(id, make)`, `asset_source(id, make)` | `cite.source`, `asset.source` | `Fn() -> impl Library<K>` | new |
+| `connector(id, make)` | `data.connector` | `Fn() -> impl Connector` | new |
 | `importer(id, make)`, `exporter(id, make)` | `io.importer`, `io.exporter` | `Fn() -> impl Importer`, `Fn() -> impl Exporter` | replaces `hook_files` |
-| `codec(id, make)` | `io.codec` | `Fn() -> impl Codec` | new |
-| `preview(id, make)` | `io.preview` | `Fn() -> impl Preview` | new |
+| `codec(id, c)` | `io.codec` | `impl Codec` | new |
+| `preview(id, p)` | `io.preview` | `impl FilePreview` | new |
 | `decorations(id, make)` | `ui.decorations` | `Fn() -> impl Decorations` | new |
 | `panel(id, make)` | `ui.panel` | `Fn() -> impl View` | kept; title moves to `.name(..)` |
 | `inspector(id, make)` | `ui.inspector` | `Fn() -> impl View` | replaces `panel_each` |
@@ -198,10 +208,11 @@ Three rules cover every method:
 | `on(id, event, make)` | `hook.event` | `Fn() -> impl EventHook<Ev>` | kept, typed by event |
 | `every(id, period, make)` | `hook.timer` | `Fn() -> impl TimerHook` | kept; period is a `core::time::Duration` |
 | `check(id, moments, make)` | `hook.check` | `Fn() -> impl CheckHook` | replaces `hook(kind, run)` |
-| `object(id, e)`, `field(id, e)`, `widget(id, e)` | `element.object`, `element.field`, `element.widget` | `impl Element` | new |
+| `object(id, e)`, `field(id, e)` | `element.object`, `element.field` | `impl Element` | new |
+| `widget(id, w)` | `element.widget` | `impl Widget` | new |
 | `chart(id, e)` | `element.chart` | `impl Chart` | new |
 
-The sixteen `asset.*` kinds have no method. They are files listed in `Craft.toml` (section 5.17).
+The nineteen `asset.*` kinds have no method. They are files listed in `Craft.toml` (section 5.17).
 
 Options of an entry are modifiers. A modifier applies to the entry registered just before it.
 
@@ -211,20 +222,28 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `menu(path)`, `context(path)`, `toolbar(path)`, `shortcut(keys)` | command, panel, page, tool | Where the entry is placed. Paths come from the app's offer |
 | `when(predicate)` | command, tool, inspector | Enablement over selection kind and count, such as `Selected::at_least(3)`, evaluated by the host with no call |
 | `formats(list)` | importer, exporter, codec, preview | File formats, with `.magic(bytes)` for detection |
+| `takes::<S>()`, `gives(output)` | exporter | The input the exporter reads and the output it writes (section 5.11) |
 | `replaces(panel)` | panel | The built-in panel this view can replace when the user chooses it |
 | `slot(slot)`, `size(size)` | views | The slot a view asks for and its preferred size |
 | `targets(kinds)` | inspector, overlay, decorations | The node types the view attaches to |
-| `cursor(c)`, `samples(s)`, `snap(s)` | tool | Pointer cursor, sample delivery, snapping |
+| `cursor(c)`, `samples(s)`, `snap(s)`, `strokes(targets)` | tool | Pointer cursor, sample delivery, snapping, the `StrokeTarget`s it paints on |
 | `editor(page_id)` | elements, instruments | The `ui.page` entry that edits a placement |
-| `data::<T>()` | processors | The placement data type the entry reads (section 5.14) |
-| `output(name, plane)`, `main(plane)` | raster kinds | Named extra outputs and a non-colour main output (D11) |
+| `renders(targets)` | elements | The `Target`s beside the screen the element renders for: print, plot (section 5.16) |
+| `data::<T>()`, `blob(name)`, `source_keyed()` | processors | The placement data type, a named blob the plan may bind, and data keyed by source time (section 5.14) |
+| `input(name, point)`, `optional_input(name, point)` | raster kinds | A declared input beside the kind's own: coverage or the source before effects (section 5.1.7) |
+| `output(name, plane)`, `main(plane)` | raster kinds | Named extra outputs and a non-colour main output (D11). Adds `outputs@1` to the required extensions |
+| `time_map(map)` | raster kinds with `temporal@1` | The declared map from output time to source time (section 5.1.5) |
+| `empty_sides()` | transition | A side may be absent; it then arrives empty (section 5.2) |
+| `interact()` | processors | Registers the entry's `Handles` part, the `interact@1` extension (section 5.1.8) |
+| `step(step)` | brush | The fixed step of the dab stage: a distance in model units or a time (section 5.6) |
+| `derives(kind)` | session entries | Declares data derived from pixels about people (section 8.5, D97) |
 | `args(names)` | function | Argument names for help and autocomplete |
 | `apps(ids)` | every entry | Narrows the entry to named apps. Rarely needed |
 
 Mistakes the type system cannot catch are build errors. The descriptor export reports them with the file and line
 of the call (`#[track_caller]`), and `craft-ext check` runs on every build: a duplicate id, a modifier on a kind it
 does not apply to, a `menu` path no app offers, a default outside its range, a kernel name used in a plan and never
-registered, an output named in a plan and not declared. None of these can reach a user.
+registered, an output or input named in a plan and not declared. None of these can reach a user.
 
 ### 3.2 Entry ids
 
@@ -245,7 +264,7 @@ pub trait Entry: Sized + Send + 'static {
 | Associated type | Holds | Use `()` when |
 |---|---|---|
 | `Params` | The user-visible values: effect parameters, command arguments, tool options, checker options, job arguments, element properties | The entry has none |
-| `Access` | The operations the entry calls on the document and the system (section 7.6) | The entry touches nothing. A Processor is always `()` |
+| `Access` | The operations the entry calls on the document and the system (section 7.6) | The entry touches nothing. A Processor is `()`, or `common::OwnData` alone when it has an `interact@1` part |
 | `Ext` | The extensions the entry requires or uses when offered (section 3.6) | The entry uses the kind's core only |
 
 Every context is generic over the entry: `PlanCx<'_, Self>`, `CommandCx<'_, Self>`. That is how a context knows the
@@ -264,9 +283,24 @@ description = "Soft highlights"
 license = "MIT"
 icon = "assets/icon.svg"
 
+[licence]
+key = "keys/publisher.pub"
+features = ["print-looks"]
+
 [entry.glow-looks.permissions.files]
 reason = "Open a look file you choose"
-optional = true
+optional = "Open looks"
+
+[entry.track.needs]
+memory_max = "1 GiB"
+layouts = ["rgba32f", "cmyka32f"]
+
+[native]
+helper_memory = "1 GiB"
+helper_threads = 4
+
+[store]
+index_expected = "300 MiB"
 
 [[asset]]
 id = "warm"
@@ -275,15 +309,28 @@ file = "assets/warm.cube"
 name = "Warm"
 ```
 
-A permission table can add a reason, narrow a scope or mark a permission optional. It cannot add a permission: the
-set comes from `Entry::Access` and `Entry::Ext`.
+A permission table can add a reason, narrow a scope or name the optional feature that needs the permission. It
+cannot add a permission: the set comes from `Entry::Access` and `Entry::Ext`. A `needs` table declares a need above
+a default, up to the ceiling of [limits.md](limits.md), and the host admits it against the machine or refuses with
+the bytes asked and the bytes free.
+
+| Key | Raises or states | Ceiling |
+|---|---|---|
+| `entry.<id>.needs.memory_max` | `memory.declared`, the shape's `call.memory` | 4 GiB for Processors, Jobs and audio; 512 MiB for Commands and Providers; 256 MiB for Views and Tools |
+| `entry.<id>.needs.span_bytes` | `span.bytes` (64 MiB), whole-frame spans only | 1 GiB |
+| `entry.<id>.needs.device_step_alloc`, `device_array` | `device.step.alloc` (256 MiB), `device.array` (64 MiB) | 2 GiB, 1 GiB |
+| `entry.<id>.needs.vector_segments` | `vector.segments` (1,000,000) | 16,000,000 |
+| `entry.<id>.needs.layouts` | The colour layouts the entry accepts, in order of preference (section 5.1.7) | `rgba32f` when omitted |
+| `native.helper_memory`, `native.helper_threads` | `helper.memory` (512 MiB), `helper.threads` (1 worker) (section 6.5) | Admitted against `memory.pool`; 8 workers |
+| `store.index_expected` | The expected size of the kept store, against `store.index` (256 MiB) (section 8.5) | The user raises it when asked |
+| `licence.key`, `licence.features` | The publisher's public key and the feature names a licence may grant (section 8.7) | none |
 
 ### 3.5 One package, several apps
 
 An entry binds wherever an app offers a slot for its kind and every extension it requires. Nothing in the code names
 an app. A `raster.effect` binds in EffectCraft, FilmCraft and PhotoCraft from one build. A package may also hold
 entries of different kinds, each binding where it fits; an app shows the entries it can host and lists the others as
-"needs another app". Example (j) in section 11 shows this.
+"needs another app". Example (j) in [sdk-examples.md](sdk-examples.md) shows this.
 
 Three tools cover the cases where apps differ:
 
@@ -309,24 +356,42 @@ impl Entry for Echo {
 |---|---|---|
 | `cx.require::<X>()` | `Ext` holds `Req<X>` | `&X`, the handle that carries the extension's methods |
 | `cx.optional::<X>()` | `Ext` holds `Opt<X>` or `Req<X>` | `Option<&X>`; `None` when the slot does not offer it |
-| `cx.offer()` | always | `&Offer`: `app()`, `slot()`, `kind_version()`, `has::<X>()`, `limits()` |
+| `cx.offer()` | always | `&Offer`: `app()`, `slot()`, `kind_version()`, `has::<X>()`, `input(point)`, `layouts()`, `limits()` |
 
 An entry with `Req<X>` binds only in slots that offer `X`. An entry with `Opt<X>` binds everywhere and tests at run
 time. The extensions used in this chapter:
 
-| Marker | Extension | Adds |
-|---|---|---|
-| `Temporal` | `temporal@1` | Reads of an input at other times; parameters at other times |
-| `Feedback` | `feedback@1` | The previous output as an input, with host checkpoints |
-| `Layers` | `layers@1` | Reads of another layer chosen by a `NodeRef<kind::Layer>` parameter. Needs `media.read` |
-| `AuxChannels` | `aux-channels@1` | Depth, motion, normal and id planes of the input |
-| `Draw` | `draw@1` | Shader draws of host-owned vertex, index and instance buffers with depth (D34) |
-| `Sidechain`, `MultiOut`, `NoteExpression` | audio extensions | Key inputs, extra buses, per-note expression |
-| `LivePreview` | `preview@1` | A staged live preview while a command or page is open |
-| `Inference` | `inference@1` | Running a packaged model through the host |
+| Marker | Extension | Adds | Section |
+|---|---|---|---|
+| `Temporal` | `temporal@1` | An input at other times, anchor frames, a layer atlas, a declared time map | 5.1.5 |
+| `Feedback` | `feedback@1` | Earlier outputs and history arrays, with host checkpoints | 5.1.5 |
+| `Layers` | `layers@1` | Another layer chosen by a `NodeRef<kind::Layer>` parameter. Needs `media.read` | 5.1.5 |
+| `AuxChannels` | `aux-channels@1` | Depth, motion, normal and id planes of the input | 5.1.5 |
+| `Sound` | `sound@1` | A window of the input's audio samples as a buffer input of a pixel Processor | 5.1.5 |
+| `Nest` | `nest@1` | Another entry of the package, or a host effect, as a plan node; published inner parameters | 5.1.5 |
+| `Inference` | `inference@1` | Running a model through the host, profile `craft-nn-1` | 5.1.5, 6.6 |
+| `GpuCompute` | `gpu-compute@1` | Compute passes, storage arrays and the host sort, bin and scan operations | 5.1.3 |
+| `Draw` | `draw@1` | Shader draws of host-owned vertex, index and instance buffers with depth | 5.1.3 |
+| `Raw` | `raw@1` | The sensor mosaic as an input, with pattern, levels and matrices | 5.1.7 |
+| `Interact` | `interact@1` | The session-side handles of a Processor | 5.1.8 |
+| `Sidechain`, `MultiOut`, `NoteExpression`, `Streaming`, `Clip` | audio extensions | Key and side inputs, extra buses, per-note expression, stream slots, clip access | 5.9 |
+| `LivePreview` | `preview@1` | A staged live preview while a command is open | 5.10 |
+| `Prompts` | `prompts@1` | Point, distance and angle questions | 5.10 |
+| `Batch` | `batch@1` | An item list with receipts, for importers, exporters, commands and jobs | 5.14 |
+| `Chain` | `chain@1` | An exporter that filters another exporter's staged output | 5.11 |
+| `View3d` | `view3d@1` | A view that shows its own `draw@1` render | 5.12 |
+| `Pick3d` | `pick3d@1` | The host's surface query under the pointer, for 3D brushes | 5.13 |
+| `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
+| `Entity` | `entity@1` | Entity ids with a generation; saved references that resolve or dangle | 5.16 |
 
-The full list of forty is in kinds.md section 3.2. Each marker's methods are in the section of the shape that uses
-it. A contract only one app needs is named `app.<app>.<name>@1` and lives in `craft::app::<app>::ext`.
+`anim@1` is a registry extension with no methods: a slot offers it when its parameters can be keyframed or
+automated (section 4.4). `rays@1` is reserved and has no methods. The full list is in kinds.md section 3.2. A
+contract only one app needs is named `app.<app>.<name>@1` and lives in `craft::app::<app>::ext`.
+
+Other chapters write a plan node as `plan.anchor(input, time)`. In Rust the plan is the `Graph` argument, bound as
+`g` in this chapter. A node that needs no extension is a method of `Graph`. A node that needs an extension is a
+method of that extension's handle and takes the graph first, so that using it without declaring the extension does
+not compile: `temporal.anchor(g, input, time)`.
 
 ## 4. Parameters
 
@@ -406,40 +471,50 @@ Predicates for `show_if` and `enable_if` are data, evaluated by the host with no
 | `Rect` | 4 × `f64` plus space tag | Four fields and a canvas rectangle | yes |
 | `Transform2`, `Transform3` | Position, anchor, scale, rotation, skew | The app's transform group | yes |
 | `Matrix3`, `Matrix4` | 9 or 16 × `f64` | Grid of fields | yes |
-| `Colour` | 4 × `f32` plus space tag | Swatch and picker | yes |
+| `Colour` | 4 × `f32` plus space tag, optional ink name | Swatch and picker | yes |
 | `ColourWheels` | 3 × `Colour` plus master | Lift, gamma, gain wheels | yes |
-| `Gradient` | Stop list, at most 256 | Gradient editor | yes, by stop id |
-| `Curve` | Knot list, at most 256 | Curve editor | yes, by knot id |
+| `Gradient` | Stop list | Gradient editor | yes, by stop id |
+| `Curve` | Knot list | Curve editor | yes, by knot id |
 | `Envelope` | Stage list (time, level, shape) | Envelope editor | no |
-| `Steps` | Step list, at most 256 | Step sequencer row | no |
+| `Steps` | Step list | Step sequencer row | no |
 | `impl ParamEnum` | Choice id | Menu or segmented control | stepped |
 | `Flags<E: ParamEnum>` | Set of choice ids | Check list | stepped |
 | `Choice` | Item id from a list the entry supplies at run time | Menu, filled by `Dynamic` (below) | stepped |
-| `String` | UTF-8, at most 64 KiB | Text field, or text area with `multiline` | stepped |
+| `String` | UTF-8 | Text field, or text area with `multiline` | stepped |
 | `Font` | Font handle | The app's font menu | stepped |
 | `Date` | Days plus optional time | Date field | stepped |
 | `NodeRef<K>` | Node handle | Picker of nodes of type `K` | no |
 | `ParamRef<T>` | Parameter handle | Parameter picker | no |
 | `AssetRef<K>` | Asset handle | Picker of an asset of type `K` | no |
+| `IdMatte` | Id plane handle plus the picked ids | The user clicks objects in the viewer; the host shows the picked list | no |
 | `FileRef` | Broker handle | File button; the picker is the grant | no |
+| `Location` | Name of a saved location | Menu of the locations the user saved for this package (section 7.8) | no |
 | `PathValue` | Path buffer handle | Draw-on-canvas path | yes, by anchor id |
 | `Button` | none | Button; starts the `action` entry | no |
 | `Seed` | `u64` | Number with a "new seed" button | no |
 | `Group<T: Params>` | nested | Collapsible group | per field |
-| `List<T: Params>` | Items with stable ids, at most 256 | Repeating group with add, remove, reorder | per field |
-| `Custom<T: Data>` | Encoded value, at most 256 KiB | Requires `editor = "…"` | no |
+| `List<T: Params>` | Items with stable ids | Repeating group with add, remove, reorder | per field |
+| `Custom<T: Data>` | Encoded value | Requires `editor = "…"` | no |
+
+Limits: a `Gradient`, `Curve`, `Steps` or `List` holds at most `param.list` (256) items; a `String` at most
+`param.string` (64 KiB); a `Custom` value at most `param.custom` (256 KiB). A value over its limit is refused with
+`TooLarge`.
 
 `K` is a marker from `craft::params::kind`. For `NodeRef<K>`: `kind::Layer`, `Clip`, `Track`, `GraphNode`, `Page`,
 `Path`, `Mask`, `Camera`, `Light`, `Mesh`, `Bus`, `Cells`. For `AssetRef<K>`: `kind::Lut`, `Swatch`, `Palette`,
-`Pattern`, `BrushTip`, `Model`. A reference survives renames and reordering. A missing target reads as `None` and
-the host shows the control as unresolved. A Processor never follows a reference itself: the plan turns it into an
-input (section 5.1.5). A session entry resolves it with `cx.doc().node(r.id()?)`.
+`Pattern`, `BrushTip`, `Preset`, `Model` (inference weights), `MeshAsset` (3D geometry), `Bank`, `FontFile`. A
+reference survives renames and reordering. A missing target reads as `None` and the host shows the control as
+unresolved. A Processor never follows a reference itself: the plan turns it into an input (section 5.1.5). A session
+entry resolves it with `cx.doc().node(r.id()?)`.
 
 `FileRef` is the only way to name a file. It holds no path. A Processor passes it to the plan, which names the
-decoded content as an input. A session entry opens it through `cx.files()` (section 7.8).
+decoded content as an input. A session entry reads it by range (section 7.8). A `Location` holds a name and no
+authority: the document stores the name, and the host resolves it only for the package and app profile the user
+saved it for (D64).
 
-Data larger than 256 KiB does not belong in a parameter. It is placement data: at most 16 MiB, typed, versioned,
-written by a session entry and read by the Processor (section 5.14).
+Data larger than `param.custom` does not belong in a parameter. It is placement data: one typed value of at most
+`placement.value` (16 MiB), plus named blobs of up to `blob.bytes` (4 GiB) each, written by a session entry and read
+by the Processor (section 5.14).
 
 A `Choice` gets its items from the entry. The entry implements `Dynamic` and the host calls it in a session, not in
 a Processor, whenever a parameter named in `depends` changes:
@@ -468,8 +543,9 @@ A point or rectangle carries a `Space` (section 8.6). `handle = point(Space::Lay
 
 ### 4.4 Animation
 
-Every type marked "yes" animates unless the field is `static`. The host owns keys, interpolation, expressions and
-links. An entry receives resolved values:
+Every type marked "yes" animates unless the field is `static`, in a slot that offers `anim@1` (D43). In a slot
+without it the same parameters are constant. The host owns keys, interpolation, expressions and links. An entry
+receives resolved values:
 
 | Call | Where | Returns |
 |---|---|---|
@@ -477,6 +553,8 @@ links. An entry receives resolved values:
 | `cx.params_at(time)` | `PlanCx`, when `Ext` holds `Req<Temporal>` | `E::Params` at another time inside the declared window |
 | `block.params()` | Audio | One `ParamTrack` per field: sample-accurate segments (section 5.9) |
 | `cx.is_animated(GlowParams::RADIUS)` | `PlanCx` | `bool`, so a plan can skip work for a constant |
+
+Session code that reads or edits the keys themselves uses the `motion` family (section 7.7).
 
 ### 4.5 State versions and migration
 
@@ -498,25 +576,51 @@ impl Migrate for GlowParams {
 ```
 
 `#[params(version = 2, migrate)]` records the version and tells the derive to call `Migrate::migrate`. The host
-runs it in a fresh instance with no host calls and small limits (64 MiB, one second). `SavedState` is a typed map:
-`get`, `take`, `set`, `remove`, `rename`. A migration that fails leaves the saved state untouched and the placement
-shows its fallback ([persistence.md](persistence.md)). Old versions stay migratable for as long as the package
-declares them; `craft-ext check` runs every migration against saved fixtures in `tests/states/`.
+runs it in a fresh instance with no host calls, under `migration.memory` (64 MiB) and
+`migration.elapsed` (1 s). `SavedState` is a typed map: `get`, `take`, `set`, `remove`, `rename`. A migration that
+fails leaves the saved state untouched and the placement shows its fallback ([persistence.md](persistence.md)). Old
+versions stay migratable for as long as the package declares them; `craft-ext check` runs every migration against
+saved fixtures in `tests/states/`.
 
 ### 4.6 Presets
 
-A preset is a file, not code. The author writes `presets/<entry-id>/<preset-id>.toml` with a name and parameter
-values by id. `craft-ext pack` checks each against the schema and writes the canonical `.craftpreset` form into the
-package. A preset holds parameters only, so applying one is a parameter merge and one undo step. Presets saved by
-users use the same form.
+A preset is a file, not code. The author writes `presets/<entry-id>/<preset-id>.toml`; `craft-ext pack` checks it
+against the schema and writes the canonical `.craftpreset` form into the package (D54). Presets saved by users use
+the same form. A preset is one payload with three parts (D99, X-074):
+
+| Part | Holds | Required |
+|---|---|---|
+| `values` | Parameter values by id | yes |
+| `state` | The entry's opaque state: a `Data` value such as an audio program or placement data, replaced whole | no |
+| `stages` | An ordered list of further entries with their own values, for a stack of effects or develop stages | no |
 
 ```toml
 name = "Dream"
+
 [values]
 radius = 80.0
 mode = "screen"
 threshold = 0.6
+
+[[stages]]
+entry = "com.example.glow/grain"
+values = { amount = 0.2 }
 ```
+
+```rust
+pub enum PresetMode { Merge, Replace }
+
+impl<E: Entry> Tx<'_, E> {
+    pub fn apply_preset(&mut self, placement: &Placement, preset: &AssetRef<kind::Preset>, mode: PresetMode)
+        -> Result<()>;
+}
+```
+
+`PresetMode::Merge` sets only the values the preset names and leaves state and other stages alone.
+`PresetMode::Replace` resets every other parameter to its default and replaces state and stages. Either is one undo
+step. The user applies presets through the host with no plugin call; `tx.apply_preset` is for session entries, on
+placements of their own package under `common::OwnData`. Errors: `WrongType` for a preset of another entry,
+`TooLarge` for state over `placement.value` (16 MiB).
 
 ### 4.7 Plain data: `#[derive(Data)]`
 
@@ -540,10 +644,12 @@ types. The encoding is the kit's wire codec; an author never writes a serialiser
 
 ### 5.0 Every kind in one table
 
+Examples named with a letter are the complete plugins of [sdk-examples.md](sdk-examples.md).
+
 | Shape | Kind | Trait | Contexts | Example |
 |---|---|---|---|---|
-| Processor | `raster.effect` | `Raster` | `PlanCx`, `RunCx` | Glow 11(a), Grain 11(c), Retime 11(d) |
-| Processor | `raster.generator`, `raster.transition`, `raster.blend` | `Raster` | `PlanCx`, `RunCx` | Clouds, Zoom 5.2 |
+| Processor | `raster.effect` | `Raster` | `PlanCx`, `RunCx` | Glow (a), Grain (c), Retime (d) |
+| Processor | `raster.generator`, `raster.transition`, `raster.blend` | `Raster` | `PlanCx`, `RunCx` | Zoom 5.2 |
 | Processor | `color.transform` | `ColorTransform` | `PlanCx`, `RunCx` | Film look 5.3 |
 | Processor | `vector.effect`, `vector.generator` | `Vector` | `RunCx` | Roughen 5.4 |
 | Processor | `mesh.effect` | `MeshEffect` | `RunCx` | 5.4 |
@@ -552,37 +658,49 @@ types. The encoding is the kit's wire codec; an author never writes a serialiser
 | Processor | `paint.brush` | `Brush` | `RunCx` | Steady 5.6 |
 | Processor | `motion.modifier` | `Modifier` | `RunCx` | Wiggle 5.7 |
 | Processor | `expr.function`, `table.function` | `Function<Args>` | none | Ease 5.8 |
-| Processor | `audio.effect`, `audio.instrument`, `note.effect` | `Audio` | `PrepareCx`, `Block` | Compressor 11(e) |
-| Command | `command` | `Command` | `CommandCx` | Distribute 11(g) |
-| Provider | `text.checker`, `text.completion` | `TextChecker`, `TextCompletion` | `ProviderCx` | Doubled words 11(f) |
+| Processor | `audio.effect`, `audio.instrument`, `note.effect` | `Audio` | `PrepareCx`, `Block` | Compressor (e) |
+| Command | `command` | `Command` | `CommandCx` | Distribute (g) |
+| Provider | `text.checker`, `text.completion` | `TextChecker`, `TextCompletion` | `ProviderCx` | Doubled words (f) |
 | Provider | `doc.checker` | `DocChecker` | `ProviderCx` | Overlaps 5.11 |
 | Provider | `geometry.snap`, `ui.decorations` | `Snap`, `Decorations` | `ProviderCx` | 5.11 |
-| Provider | `cite.source`, `asset.source`, `data.connector` | `Library<K>` | `ProviderCx` | 5.11 |
-| Provider | `io.importer`, `io.exporter`, `io.codec`, `io.preview` | `Importer`, `Exporter`, `Codec`, `Preview` | `ProviderCx` | Palette file 5.11 |
-| View | `ui.panel`, `ui.inspector`, `ui.page`, `ui.status` | `View` | `ViewCx` | Measurements 11(i) |
+| Provider | `cite.source`, `asset.source` | `Library<K>` | `ProviderCx` | 5.11 |
+| Provider | `data.connector` | `Connector` | `ProviderCx` | 5.11 |
+| Provider | `io.importer`, `io.exporter` | `Importer`, `Exporter` | `ProviderCx` | Palette file 5.11 |
+| Provider | `io.codec`, `io.preview` | `Codec`, `FilePreview` | `ProviderCx` to open, `RunCx` for buffers | 5.11 |
+| View | `ui.panel`, `ui.inspector`, `ui.page`, `ui.status` | `View` | `ViewCx` | Measurements (i) |
 | View | `ui.param`, `ui.overlay`, `ui.lane` | `ParamEditor`, `Overlay`, `Lane` | `ViewCx` | 5.12 |
-| Tool | `tool.pointer` | `Tool` | `ToolCx` | Ruler 11(i) |
-| Job | `job` | `Job` | `JobCx` | Track 11(h) |
-| Hook | `hook.event`, `hook.timer`, `hook.check` | `EventHook<Ev>`, `TimerHook`, `CheckHook` | `HookCx` | Relink 5.15 |
+| Tool | `tool.pointer` | `Tool` | `ToolCx` | Ruler (i) |
+| Job | `job` | `Job` | `JobCx` | Track (h) |
+| Hook | `hook.event`, `hook.timer`, `hook.check` | `EventHook<Ev>`, `TimerHook`, `CheckHook` | `HookCx` | Loop section 5.15 |
 | Element | `element.object`, `element.field`, `element.widget` | `Element` | `ElementCx` | Callout 5.16 |
 | Element | `element.chart` | `Chart` | `ElementCx` | 5.16 |
-| Asset | the sixteen `asset.*` kinds | none: a file | none | Ripple 11(b) |
+| Asset | the nineteen `asset.*` kinds | none: a file | none | Ripple (b) |
 
-`device.script` is reserved and has no trait. Twelve context types cover everything. Six of them are session
-contexts and share one surface, `SessionCx` (section 5.10). Examples inside section 5 are fragments: they leave
-out the parameter struct and the `impl Entry` block where those add nothing. Section 11 has whole files.
+`device.script` is reserved and has no trait. Twelve context types cover everything: `PlanCx`, `RunCx`,
+`PrepareCx`, `Block`, `ElementCx`, and the six session contexts `CommandCx`, `ProviderCx`, `ViewCx`, `ToolCx`,
+`JobCx`, `HookCx`, which share one surface, `SessionCx` (section 5.10). Examples inside section 5 are fragments: they
+leave out the parameter struct and the `impl Entry` block where those add nothing.
 
-Budgets are the classes of kinds.md section 1.7. A call that passes its budget is stopped, and the entry shows its
-fallback.
+Budgets are the rows of [limits.md](limits.md) section 3, quoted here. `call.work` is CPU time in the guest;
+`call.elapsed` is wall time from admission to the validated reply.
 
-| Class | Applies to | Budget |
-|---|---|---|
-| P | `plan`; a kernel tile | `plan` ≤ 1 ms; a kernel ≤ 2 ms for a 256 × 256 tile |
-| RT | `Audio::process` | p99 ≤ 25 % of the block; zero allocations |
-| I | Views, tools, param editors | Echo ≤ 16 ms; commit ≤ 100 ms; a UI turn ≤ 50 ms |
-| K | Text providers | ≤ 20 ms for a paragraph |
-| O | Jobs, importers, exporters, long commands | Progress every 500 ms; cancel honoured within 100 ms |
-| E | Hooks | `hook.check` ≤ 2 s; an event inside a transaction (`reactor@1`) ≤ 50 ms |
+| Call | `call.memory` | `call.work` / `call.elapsed` | `call.output` | `call.host_calls` |
+|---|---:|---|---|---:|
+| `plan`, a kernel, an element render: preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
+| The same, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
+| `Audio::process`, live | fixed at arm | `audio.deadline`: the device period of the path | the block | 0 |
+| Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
+| Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
+| Provider, per keystroke | 128 MiB | 20 ms / 50 ms | 256 KiB | 16 |
+| View, Tool | 64 MiB | 100 ms / 500 ms | 2 MiB | 64 |
+| Job, one unit (`job.unit`) | 256 MiB | 30 s / 60 s | 64 MiB a chunk | 256 |
+| Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
+| Hook, check | 32 MiB | `hook.check.each` (250 ms); `hook.check.total` (2 s) for all checks of one event | 256 KiB | 16 |
+
+A call that passes its budget is stopped with `OverBudget` and the entry shows its fallback. Three overruns in a
+row pause the entry (`call.overruns`, 3). An author raises memory with `needs.memory_max` (section 3.4). The user may
+choose "larger offline" per entry, which doubles `call.work` and `call.elapsed` for offline Processors and Job
+units. Responsiveness targets (the classes P, RT, I, K, O and E) are in kinds.md section 1.7.
 
 ### 5.1 `raster.effect`
 
@@ -597,7 +715,6 @@ pub trait Raster: Entry + Sync {
 
     fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Self::Inputs, g: &Graph<'_>) -> Result<()>;
     fn kernels(_k: &mut Kernels<Self>) {}
-    fn overlay(&self, _params: &Self::Params, _marks: &mut Marks<'_>) {}
 }
 
 pub struct Source { pub source: Input }
@@ -613,21 +730,25 @@ host knows about each input. It returns a graph. It never touches pixels.
 | `PlanCx<'_, E>` | Returns |
 |---|---|
 | `params()` | `&E::Params` at `time()` |
-| `time()`, `frame_duration()`, `frame()` | `Time`, on the tick clock; the frame index as `i64` |
+| `time()`, `frame_duration()`, `frame()` | `Time`, on the tick clock (D53); the frame index as `i64` |
 | `request()` | `PixelRect`: the region the host wants, in the output grid |
 | `grid()` | `Grid`: scale, pixel aspect, origin |
 | `scale()`, `px(v)`, `to_pixels(point)` | Render scale; a document length or point in render-grid pixels |
 | `quality()` | `Quality::Draft` or `Quality::Final` |
 | `seed()` | `u64`: the placement's seed, stable across machines |
-| `data::<T>()` | `Option<&T>`: placement data (section 5.14) |
+| `layout()` | `Layout`: the colour layout the host delivers, one of the entry's `layouts` (section 5.1.7) |
+| `input(name)` | `Option<Input>`: a declared input (section 5.1.7); `None` when the host has nothing there |
+| `data::<T>()`, `data_state()` | `Option<&T>` and `DataState`: placement data and whether it is fresh (section 5.14) |
 | `file(&file_ref)` | `Option<FileInput>`: the content of a `FileRef` parameter as a plan input |
+| `entitlement()` | `Entitlement` (section 8.7) |
 | `require::<X>()`, `optional::<X>()`, `offer()` | Section 3.6 |
 
 | `Input` (copyable) | Returns |
 |---|---|
 | `bounds()` | `PixelRect` of defined pixels; may be empty |
-| `grid()`, `format()` | The input's pixel grid and plane format |
+| `grid()`, `format()`, `layout()` | The input's pixel grid, plane format and colour layout |
 | `time_range()`, `rate()` | `Option<Span>`, `Option<Rate>`; `None` for a still |
+| `fields()` | `Option<FieldOrder>`: an interlaced source arrives as woven rows, both fields in one frame (D98) |
 
 #### 5.1.2 The graph path
 
@@ -639,22 +760,30 @@ Nothing runs while the graph is built. The host fuses the nodes, picks CPU or GP
 | `read(input)` | The input at the current time |
 | `constant(colour)`, `empty()` | A flat image; nothing |
 | about eighty host kernels: `blur`, `blend`, `warp`, … | Section 6.2 |
-| `shader(shader!("name"))` | A shader pass of the package (5.1.3) |
+| `shader(shader!("name"))` | A fragment shader pass of the package (5.1.3) |
 | `kernel("name")` | A CPU kernel of the package (5.1.4) |
 | `native("name")` | A native variant (6.5) |
+| `blob(name, range)` | `Option<Buffer>`: a byte range of a placement blob as a buffer input (5.14) |
+| `id_matte(&matte)` | `Option<Image>`: coverage of the ids picked in an `IdMatte` parameter (5.1.7) |
 | `probe_bounds`, `probe_statistics`, `probe_histogram`, `probe_thumbnail`, `defer()` | Probes (5.1.6) |
 | `output(image)` | Names the result and checks the graph. Returns `Result<()>` |
 | `named_output(name, image)` | A declared extra output (5.1.7) |
+| `passthrough()` | Returns `Result<()>`: the output is the input unchanged, and the host takes the placement out of the render (5.2) |
 
 The reach of a host kernel is known: a blur of radius `r` reads `r` pixels beyond the request and grows the bounds
 by `r`. An author states reach only for a shader or kernel of their own. The output keeps the requested pixel grid;
-bounds may grow by reach (D12). An effect cannot change resolution.
+bounds may grow by reach (D12). An effect cannot change resolution. Global operations such as blur pyramids, glow
+and flow are tiled by the host, so a large frame needs no larger instance (D62).
+
+A `Buffer` is a host-owned span of plain values. A kernel takes one with `.buffer(b)` and reads it with
+`cx.buffer::<T>(i)`; a shader takes one with `.buffer(name, b)` and reads it as a one-dimensional strip.
 
 #### 5.1.3 The shader path
 
-A shader pass is a WGSL fragment or compute function in `shaders/<name>.wgsl`. `shader!("name")` checks at compile
-time that the file exists; `craft-ext build` validates it against the core profile (D34): full-screen fragment and
-compute, no vertex stage, no depth.
+A shader pass is a WGSL function in `shaders/<name>.wgsl`. `shader!("name")` checks at compile time that the file
+exists; `craft-ext build` validates it against a profile (D39). The core profile is full-screen fragment passes
+only: no compute, no storage buffers, no vertex stage, no depth. Every host serves it, including web builds
+without compute and the software device.
 
 ```rust
 let lit = g
@@ -669,10 +798,41 @@ let lit = g
 | `ShaderNode` | Does |
 |---|---|
 | `input(image, sampling)` | Binds the next input slot. `Sampling::Point`, `Linear`, `LinearMips` |
+| `buffer(name, buffer)` | Binds a `Buffer` as a strip |
 | `set(name, value)` | A plan-computed uniform. Parameters are uniforms already (section 6.3) |
 | `reach(reach)` | How far the pass reads beyond a pixel. `Reach::None` by default; `Reach::Whole` reads the full input |
-| `targets(n)` | Up to four colour targets; `run_all()` then returns `[Image; N]` |
+| `targets(n)` | Several colour targets; `run_all()` then returns `[Image; N]` |
 | `run()` | The result |
+
+Compute and draws are extensions:
+
+```rust
+impl GpuCompute {
+    pub fn compute(&self, g: &Graph<'_>, shader: Shader) -> ComputeNode;
+    pub fn sort(&self, g: &Graph<'_>, records: Array, by: SortBy) -> Array;
+    pub fn bin(&self, g: &Graph<'_>, records: Array, cells: BinGrid) -> Binned;
+    pub fn scan(&self, g: &Graph<'_>, counts: Array) -> Array;
+}
+
+impl Draw {
+    pub fn draw(&self, g: &Graph<'_>, shader: Shader) -> DrawNode;
+}
+
+pub struct Binned { pub records: Array, pub starts: Array }
+```
+
+| Call | Wire op | Does | Limit |
+|---|---|---|---|
+| `compute(g, shader)` | compute pass | A compute pass over items or texels, with storage arrays: `.items(n)`, `.records(name, array)`, `.write_records::<T>(name)` | `device.array` (64 MiB an array, declared up to 1 GiB); `device.step.alloc` (256 MiB a step, declared up to 2 GiB) |
+| `sort(g, records, by)` | `Op::Sort` | The records ordered by one `u32` or `f32` field | as above |
+| `bin(g, records, cells)` | `Op::Bin` | The records grouped by grid cell, with the first index of each cell: neighbour search | as above |
+| `scan(g, counts)` | `Op::Scan` | The exclusive prefix sum of a count array: compaction and emission | as above |
+| `draw(g, shader)` | draw step | A draw of host-owned vertex, index and instance buffers with depth, `.mesh(asset)`, `.instances(array)` | `device.instances` (1,048,576); `device.triangles` (4,194,304) |
+
+A small GPU result may feed a later planning request (`device.readback`, 64 KiB). Errors: `TooLarge` at admission,
+stating the bytes asked and the bytes free; `Unsupported` where `optional::<GpuCompute>()` is `None`. A mesh is an
+`AssetRef<kind::MeshAsset>` (`asset.mesh`, 3D geometry, single or a timed sequence). Ray queries are reserved as
+`rays@1`.
 
 A shader pass runs on the GPU. On a machine or build without one the host runs the same WGSL through its software
 path. The result agrees within tolerance T, not bit for bit (section 6.7).
@@ -683,46 +843,61 @@ A kernel is a Rust function over tiles, compiled to Wasm. Use it when no host ke
 the result must be bit-exact.
 
 `kernels` registers each kernel by name (`k.tile("grain", grain_tile)`), and the plan places it with
-`g.kernel("grain")`. Example 11(c) shows both.
+`g.kernel("grain")`. Example (c) shows both.
 
 | `KernelNode` | Does |
 |---|---|
 | `input(image, reach)` | Adds an input; the kernel sees it as `src[i]`, grown by `reach` |
+| `buffer(buffer)` | Adds a `Buffer`; the kernel reads it with `cx.buffer::<T>(i)` |
 | `args(&value)` | A plan-computed value the kernel reads with `cx.args::<T>()`. `T: Plain`: a number, or an array or tuple of numbers |
 | `mode(mode)` | `KernelMode::Any` (default: tiles in any order), `Bands`, `Frame`, `Items` |
 | `run()` | The result |
 
 | `RunCx<'_, E>` | Returns |
 |---|---|
-| `params()`, `args::<T>()` | Parameters at the call's time; the plan's `args` value |
-| `time()`, `scale()`, `px(v)`, `quality()`, `seed()` | As in `PlanCx` |
+| `params()`, `args::<T>()`, `buffer::<T>(i)` | Parameters at the call's time; the plan's `args` value; a bound buffer as `&[T]` |
+| `time()`, `scale()`, `px(v)`, `quality()`, `seed()`, `layout()` | As in `PlanCx` |
 | `rng(stream)` | A counter-based `Rng` seeded from the placement seed and the stream number |
 | `scratch::<T>(count)` | A zeroed scratch slice from the instance arena, freed after the call |
-| `data::<T>()` | Placement data |
+| `data::<T>()`, `data_state()` | Placement data and its state (section 5.14) |
 | `cancelled()` | `true` when the host no longer wants the result |
 
 | `Tile<'_>`, `TileMut<'_>` | Returns |
 |---|---|
 | `rect()` | `PixelRect`: the half-open integer rectangle covered. `out.rect()` is the tile to fill |
-| `row(y)`, `row_mut(y)` | One row as `&[[f32; 4]]`: premultiplied linear RGBA |
+| `row(y)`, `row_mut(y)` | One row as `&[[f32; 4]]`: premultiplied linear RGBA, for `Layout::Rgba32f` |
 | `get(x, y)` | One pixel; transparent black outside the input's bounds |
-| `plane::<T>()` | For a non-colour plane: `&[T]` with `T` one of `f32`, `u32`, `[f32; 2]` |
+| `plane::<T>()` | Any other plane or layout: `&[T]` with `T` one of `f32`, `u32`, `[f32; 2]`, `[f32; 5]`, `u16` |
+| `inks()` | `&[InkName]`: the ink of each channel in an ink layout |
 
 A kernel must give the same pixels whatever the tiling. It may use absolute pixel coordinates and the seed. It may
-not use statics, tile indices or the order of calls. The complete grain kernel is example 11(c).
+not use statics, tile indices or the order of calls.
 
-#### 5.1.5 Extensions: other times, other layers, files
+#### 5.1.5 Extensions: other times, other layers, sound, nesting, models, files
 
 ```rust
 impl Temporal {
     pub fn at(&self, g: &Graph<'_>, input: Input, time: Time) -> Image;
     pub fn frame(&self, g: &Graph<'_>, input: Input, offset: i32) -> Image;
     pub fn around(&self, input: Input, time: Time) -> Around;
+    pub fn anchor(&self, g: &Graph<'_>, input: Input, time: Time) -> Image;
+    pub fn atlas(&self, g: &Graph<'_>, input: Input, times: &[Time]) -> Atlas;
     pub fn clamp(&self, time: Time) -> Time;
     pub fn shutter(&self) -> Option<Shutter>;
 }
 
 pub struct Around { pub before: Time, pub after: Time, pub weight: f32 }
+pub struct Atlas { pub image: Image, pub cells: Vec<PixelRect> }
+pub enum TimeMap { Speed(ParamId<f64>), Remap(ParamId<Curve>), Stored }
+
+impl Feedback {
+    pub fn previous(&self, g: &Graph<'_>, initial: Initial) -> Image;
+    pub fn history(&self, g: &Graph<'_>, back: u8, initial: Initial) -> Image;
+    pub fn keep(&self, g: &Graph<'_>, image: Image);
+    pub fn history_array<T: Plain>(&self, g: &Graph<'_>, name: &'static str, len: u32, step: Step, initial: Initial)
+        -> History<T>;
+    pub fn advance<T: Plain>(&self, g: &Graph<'_>, history: History<T>, next: Array);
+}
 
 impl Layers {
     pub fn layer(&self, g: &Graph<'_>, layer: &NodeRef<kind::Layer>, stage: LayerStage) -> Option<Image>;
@@ -732,17 +907,51 @@ impl AuxChannels {
     pub fn plane(&self, g: &Graph<'_>, plane: Plane) -> Option<Image>;
 }
 
-impl Feedback {
-    pub fn previous(&self, g: &Graph<'_>, initial: Initial) -> Image;
-    pub fn keep(&self, g: &Graph<'_>, image: Image);
+impl Sound {
+    pub fn sound(&self, g: &Graph<'_>, source: Input, window: Span) -> Option<Buffer>;
+}
+
+impl Nest {
+    pub fn entry(&self, g: &Graph<'_>, target: Nested, input: Image) -> NestedNode;
+}
+
+pub enum Nested { Own(&'static str), Host(HostEffect) }
+
+#[derive(Data, Clone, Default)]
+pub struct Published { pub items: Vec<PublishedParam> }
+pub struct PublishedParam { pub id: u32, pub node: u32, pub param: String, pub name: Text }
+
+impl Inference {
+    pub fn infer(&self, g: &Graph<'_>, model: &Model, inputs: &[Image]) -> InferNode;
 }
 ```
 
-`Temporal` reads at most 32 samples within ten seconds either side of the current time. `around` returns the two
-source frames next to a time and the weight between them, so a retime needs no frame arithmetic. `LayerStage` is
-`Source`, `Masked` or `Composited`. `Layers` derives the `media.read` permission, because the pixels are not the
-entry's own input. `Feedback` hands back the output of the previous local frame; the host checkpoints it so that a
-seek gives the same result as playing to that frame.
+| Call | Does | Limit | Error or empty result |
+|---|---|---|---|
+| `temporal.at`, `frame` | A sample of the input at another time | `temporal.samples` (32 a request) inside `temporal.window` (±10 s) | `TooLarge` past the count; a time outside the window is clamped, as `clamp` reports |
+| `temporal.around` | The two source frames next to a time and the weight between them, so a retime needs no frame arithmetic | none | none |
+| `temporal.anchor` | A frame anywhere in the clip, beside the samples: a reference frame, a clean plate | `temporal.anchors` (4 a step) | `TooLarge` |
+| `temporal.atlas` | The input at many times in one image, one cell per time (`Op::LayerAtlas`) | `temporal.atlas` (32 times) | `TooLarge` |
+| `.time_map(map)` on the builder | Declares which source times an output time needs, so the host can fetch and cache them: a speed parameter, a remap curve, or a map stored in placement data | none | a plan that reads outside its declared map fails with `InvalidArgument` |
+| `feedback.previous`, `history`, `keep` | The output of an earlier local frame, `back` frames ago, and the image to keep for the next | `feedback.history` (8) | `initial` is used before the first frame |
+| `feedback.history_array`, `advance` | A named array of records carried frame to frame at a fixed `Step`, for simulation state. `history.previous()` is the last state; `advance` names the next | `device.array` (64 MiB) | `TooLarge` |
+| `layers.layer` | Another layer at `LayerStage::Source`, `Masked` or `Composited`. Derives `media.read`, because the pixels are not the entry's own input | none | `None` when the reference is unresolved |
+| `aux.plane` | A non-colour plane of the input | none | `None` when the input has no such plane |
+| `sound.sound` | The audio of a bound input over a time window, as `f32` samples with rate and channel count in the buffer header (`sound@1`) | `span.bytes` (64 MiB) | `None` when the input has no sound |
+| `nest.entry` | Another entry of the same package, or a host built-in effect, as a node (`Op::Entry`). `.set(id, value)` fixes an inner parameter; `.published(&list)` binds published ones; `.run()` gives the image. Raster kinds only (D84) | plan admission (compute.md section 3) | `MissingOperation` for an entry the slot cannot host |
+| `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` picks a tensor; `.run()` gives the first | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` when a model pack is not installed; a model too slow for a preview returns a pending result |
+
+The host checkpoints feedback state so that a seek gives the same result as playing to that frame: it keeps
+`replay.interactive` (32) steps while editing and `replay.offline` (4,096) in an export, and stores checkpoints
+beyond that in the package's store (`store.index`, section 8.5).
+
+`Published` is how a nesting placement shows inner parameters as its own (D84). It is a `Data` type kept in the
+placement data: one record per inner parameter, with a stable id, the key of the nested node and the inner
+parameter id. A session entry of the package writes the list. The host shows each record as a parameter of the
+placement, resolves its keys and expressions, and hands the values to the nested node.
+
+A `Model` names weights: `Model::asset(&asset_ref)` for an `asset.model` in the package, or `Model::pack(id)` for a
+model pack the user installed (section 5.17). Plugins never download a model (D66).
 
 A `FileRef` parameter becomes pixels through the plan: `cx.file(&p.texture)` returns a `FileInput`, and
 `g.decode_image(file)` is a host service node. The file is read by the host, once, through the broker.
@@ -765,13 +974,14 @@ fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<
 |---|---|
 | `probe_bounds(image)` | `PixelRect` of non-transparent pixels |
 | `probe_statistics(image)` | `Statistics`: min, max, mean, mean luma per channel |
-| `probe_histogram(image, bins)` | `Histogram`, at most 1,024 bins |
-| `probe_thumbnail(image, max_side)` | `Thumbnail`, at most 64 × 64, readable in `plan` |
+| `probe_histogram(image, bins)` | `Histogram` |
+| `probe_thumbnail(image, max_side)` | `Thumbnail`, small, readable in `plan` |
 
-The probed image is an input or a small graph of host kernels over inputs. Limits: two rounds, eight probes, 64 KiB
-of answers. Answers are cached like any result. A plan that would need a third round over-requests instead.
+The probed image is an input or a small graph of host kernels over inputs. A plan gets `probe.rounds` (2) rounds;
+the count and size of the answers in a round are bounded by compute.md section 3. Answers are cached like any
+result. A plan that would need a third round over-requests instead; asking again fails the placement.
 
-#### 5.1.7 Extra outputs
+#### 5.1.7 Declared inputs, layouts and extra outputs
 
 A plan may name typed outputs beside the main one: coverage, ids, depth, motion (D11). Each is declared on the
 builder so the manifest lists it and another placement can take it as an input.
@@ -788,22 +998,86 @@ g.output(g.despill(g.mask(src, matte), colour))
 
 `.main(Plane::Coverage)` declares an effect whose only result is coverage: a mask generator.
 
-#### 5.1.8 The overlay function
-
-`overlay` describes handles and guides as data bound to parameters. The host draws them and drags them with no call
-to the plugin, so a handle follows the pointer inside one frame.
+An entry may also declare inputs beside the ones its kind gives (D80), and the colour layouts it accepts (D93):
 
 ```rust
-fn overlay(&self, _params: &GlowParams, marks: &mut Marks<'_>) {
-    marks.space(Space::Layer);
-    let centre = Pt::param(GlowParams::CENTRE);
-    marks.circle(centre, Len::param(GlowParams::RADIUS));
-    marks.handle(centre).bind(Bind::param(GlowParams::CENTRE));
+pub enum Coverage { Selection, Mask }
+
+pub mod input {
+    pub enum Source { PreEffect }
+}
+
+pub enum Layout { Rgba32f, Cmyka32f, Lab32f, Gray32f, Spot(u8), Mosaic16 }
+
+impl Raw {
+    pub fn mosaic(&self, g: &Graph<'_>) -> Option<Mosaic>;
+}
+
+pub struct Mosaic { pub image: Image, pub pattern: CfaPattern, pub black: [f32; 4], pub white: f32, pub matrices: RawMatrices }
+```
+
+```rust
+Plugin::new()
+    .effect("heal", Heal)
+    .optional_input("selection", Coverage::Selection)
+    .input("clean", input::Source::PreEffect)
+```
+
+| Declared | In `plan` | Meaning |
+|---|---|---|
+| `Coverage::Selection` | `cx.input("selection")` | The active selection as a coverage image. Its epoch is part of the cache key. `None` when nothing is selected |
+| `Coverage::Mask` | `cx.input(name)` | The mask the user attached to the placement |
+| `input::Source::PreEffect` | `cx.input(name)` | The layer's source before any effect on it |
+| An `IdMatte` parameter | `g.id_matte(&p.matte)` | Coverage of the objects the user picked, from the layer's id planes |
+| `Req<Raw>` or `Opt<Raw>` | `raw.mosaic(g)` | The sensor mosaic in layout `mosaic16` (`Layout::Mosaic16`, one `u16` plane) with its colour-filter pattern, black and white levels and camera matrices |
+| `needs.layouts` in `Craft.toml` (section 3.4) | `cx.layout()` | The host delivers the first listed layout it can: `rgba32f` (the default when nothing is declared), `cmyka32f`, `lab32f`, `gray32f` or `Spot(n)` spot planes with ink names |
+
+Each host advertises the input points and layouts it serves in its offer (`cx.offer().input(point)`,
+`cx.offer().layouts()`). An entry with `.input(..)` binds only where the point is served; `.optional_input(..)`
+binds everywhere. When no declared layout fits the document, the host converts, or refuses the placement with the
+reason and an offer to convert; it never passes pixels in a layout the entry did not list. The enum for the
+pre-effect point lives in the module `input`, because `Source` in the prelude is the effect's input struct. A
+selected item never gives original file bytes: a raw decoder is an `io.codec`.
+
+#### 5.1.8 On-canvas controls: `interact@1`
+
+A parameter with `handle = …` gets a canvas handle the host draws and drags with no plugin call. A Processor that
+needs more (guides, handles that depend on several parameters, a handle with its own drag rule) has one
+session-side part, the `interact@1` extension (D42). It is the only code of a Processor that runs in the session.
+
+```rust
+pub trait Handles: Entry {
+    fn handles(&self, cx: &ToolCx<'_, Self>, params: &Self::Params, marks: &mut Marks<'_>);
+    fn drag(
+        &self,
+        _cx: &mut ToolCx<'_, Self>,
+        _handle: HandleId,
+        _g: &Gesture<'_>,
+        _tx: &mut GestureTx<'_, Self>,
+    ) -> Result<()> {
+        Ok(())
+    }
 }
 ```
 
-A parameter with `handle = …` gets a handle without this function. Write `overlay` for guides and for handles that
-depend on several parameters. `Marks` is described in [ui.md](ui.md).
+```rust
+impl Handles for Glow {
+    fn handles(&self, _cx: &ToolCx<'_, Self>, _params: &GlowParams, marks: &mut Marks<'_>) {
+        marks.space(Space::Layer);
+        let centre = Pt::param(GlowParams::CENTRE);
+        marks.circle(centre, Len::param(GlowParams::RADIUS));
+        marks.handle(centre).bind(Bind::param(GlowParams::CENTRE));
+    }
+}
+```
+
+Registered with `.effect("glow", Glow).interact()`, which compiles when the entry implements `Handles` and its
+`Ext` holds `Req<Interact>` or `Opt<Interact>`. The host calls `handles` when the placement is selected and after
+each commit. Geometry that refers to parameters symbolically (`Pt::param`, `Len::param`) is redrawn by the host
+during a drag with no call. A handle bound to a parameter is dragged by the host. A free handle
+(`marks.handle(pt).free(id)`) sends its drag to `drag`, which may set parameters of its own placement with
+`tx.set_param(id, value)` under `common::OwnData`. In a slot that does not offer `interact@1` the declared handles
+still work. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool row of section 5.0.
 
 #### 5.1.9 Errors and rules
 
@@ -813,34 +1087,20 @@ depend on several parameters. `Marks` is described in [ui.md](ui.md).
 | `Error::unsupported(text)` | Same, marked as "not available here" |
 | A panic | Trapped by the engine. The placement shows its fallback and the failure is counted |
 
-The host raises `TooLarge` for a graph beyond the admission limits (128 nodes, 64 inputs, 16 named outputs, 16
-shader nodes of the package) and `BadOutput` for a kernel that leaves pixels unwritten.
+The host raises `TooLarge` for a graph beyond the plan admission limits of compute.md section 3 or a declared
+memory need it cannot admit, and `BadOutput` for a kernel that leaves pixels unwritten.
 
 Rules. `plan` and kernels make no host calls, read no clock and keep no state. They run on render threads in pooled
 instances, so two calls may run at once in different instances. The result depends only on parameters, time, seed,
-inputs, placement data and quality. Draft and Final may differ only in sampling quality, never in layout.
+inputs, declared inputs, placement data, layout, entitlement and quality. Draft and Final may differ only in
+sampling quality, never in layout.
 
 ### 5.2 `raster.generator`, `raster.transition`, `raster.blend`
 
-The same trait, with a different `Inputs` type. A generator has none. A transition has `from`, `to` and `progress`
-in `0.0..=1.0`. A blend mode has `src` and `dst`.
+The same trait, with a different `Inputs` type. A generator has none. A transition has `from`, `to` and `progress`.
+A blend mode has `src` and `dst`.
 
 ```rust
-impl Raster for Clouds {
-    type Inputs = ();
-
-    fn plan(&self, cx: &PlanCx<'_, Self>, _inputs: &(), g: &Graph<'_>) -> Result<()> {
-        let p = cx.params();
-        let noise = g.fractal(Fractal {
-            scale: cx.px(p.scale),
-            octaves: p.detail,
-            evolution: p.evolution.turns() as f32,
-            seed: cx.seed(),
-        });
-        g.output(g.lut1d(noise, Lut1d::from_gradient(&p.colours)))
-    }
-}
-
 impl Raster for Zoom {
     type Inputs = FromTo;
 
@@ -858,6 +1118,16 @@ impl Raster for Zoom {
 Registered as `.generator("clouds", Clouds)` and `.transition("zoom", Zoom)`. A generator fills `cx.request()`;
 its bounds are the slot's frame. A blend mode must be a pure function of the two pixels at one position, so its
 graph may hold only point nodes and one point shader or point kernel.
+
+Transition rules (D98). `progress` is (t − start) ÷ duration: 0 on the first frame and never 1 inside the span, so
+it lies in `0.0..1.0`. The end point is the frame after the span, where the host shows `to` alone. A side that is
+missing (a transition at the head or tail of a clip) is valid only for an entry registered with `.empty_sides()`;
+that side then arrives with empty bounds. The host never freezes a frame to fill a side, and an entry without
+`.empty_sides()` does not bind there.
+
+A controls entry is a `raster.effect` whose `plan` returns `g.passthrough()` (D71). It holds parameters that rigs,
+expressions and other placements read, has no pixel pass, and costs nothing to render because the host takes it out
+of the render.
 
 ### 5.3 `color.transform`
 
@@ -930,7 +1200,7 @@ pub trait Feature: Entry + Sync {
 
 `Paths` is the path buffer of D22: contours of `f64` cubic anchors with in and out handles, a closed flag per
 contour, a fill rule, document space. A generator receives an empty input. An effect may also return painted
-pieces through `out.painted(paint)`.
+pieces through `out.painted(paint)`; a paint carries ink names where the document has them (D93).
 
 | `Paths<'_>`, `Contour<'_>` | Returns |
 |---|---|
@@ -947,6 +1217,7 @@ pieces through `out.painted(paint)`.
 | `corner(at)`, `smooth(at, handle_in, handle_out)`, `push(anchor)` | Adds an anchor |
 | `copy(&contour)` | Copies a contour unchanged |
 | `painted(paint)` | Starts a painted piece: later contours carry this fill or stroke |
+| `instance(piece, transform)` | Repeats an earlier piece; copies do not count toward `vector.segments` |
 
 ```rust
 impl Vector for Roughen {
@@ -968,11 +1239,37 @@ impl Vector for Roughen {
 `Mesh` gives indexed positions, normals, UV sets and attribute planes; `MeshMut` takes the same. A `cad.feature`
 does not build geometry. It plans exact host modelling operations (`model.extrude`, `model.fillet`,
 `model.boolean`) over `picks`, the named topology the user chose (D16). The host's kernel executes the plan, so
-the result stays exact and editable.
+the result stays exact and editable. This is the one `cad.feature` trait (D74).
+
+Exact geometry crosses the boundary in one buffer, `curves64` (D74): lines, arcs, conics and rational splines in
+`f64`. Cubic `Paths` are for drawing; `Curves` are for CAM, translators and cutters.
+
+```rust
+pub enum Curve64 {
+    Line { from: Point3, to: Point3 },
+    Arc { centre: Point3, normal: Vec3, radius: f64, start: f64, sweep: f64 },
+    Conic { from: Point3, control: Point3, to: Point3, weight: f64 },
+    Spline { degree: u8, knots: Vec<f64>, points: Vec<Point3>, weights: Vec<f64> },
+}
+
+impl Curves<'_> {
+    pub fn loops(&self) -> impl Iterator<Item = Loop<'_>>;
+    pub fn tolerance(&self) -> f64;
+}
+
+impl Loop<'_> {
+    pub fn segments(&self) -> impl Iterator<Item = Curve64>;
+    pub fn closed(&self) -> bool;
+}
+```
+
+`Curves` is read from the `cad` family (`cad.curves(id)`, section 7.7), is the geometry inside a `cad::Toolpath`
+(section 5.11) and is what an exporter in a CAD host receives. A surface is read as trimmed spline faces, or as a
+`Mesh` tessellated on request to a tolerance (`cad.faces(id, tolerance)`).
 
 Errors: `Error::invalid` for parameters or picks that cannot produce a result; the host raises `TooLarge` beyond
-the slot's anchor or vertex limit. Rules are those of 5.1.9; exact arithmetic in `f64`, output order fixed by input
-order.
+`vector.segments` (1,000,000 segments of output; an author declares up to 16,000,000) or the slot's vertex limit.
+Rules are those of 5.1.9; exact arithmetic in `f64`, output order fixed by input order.
 
 ### 5.5 `material.node`
 
@@ -986,6 +1283,8 @@ pub trait MaterialNode: Entry + Sync {
     fn plan(&self, cx: &PlanCx<'_, Self>, ports: &Self::Ports, g: &Graph<'_>) -> Result<()>;
     fn kernels(_k: &mut Kernels<Self>) {}
 }
+
+pub enum Socket { Colour, Grey, Vector2, Vector3, Value, Label, Spline, Mesh }
 
 #[derive(Ports)]
 struct SplatterPorts {
@@ -1021,40 +1320,74 @@ impl MaterialNode for Splatter {
 }
 ```
 
-`Socket` is `Grey`, `Colour`, `Vector`, `Label`, `Spline` or `Mesh` (D22). The host works out which inputs each
-output depends on from the graph, so changing the mask does not recompute an output that never read it. A node
-must tile when the slot asks for it: `cx.offer().limits().tiling` is true in TextureCraft and MaterialCraft.
-Errors and rules are those of 5.1.9.
+The socket list is that of D22 and kinds.md section 2.3 (D96):
+
+| `Socket` | Carries |
+|---|---|
+| `Colour`, `Grey` | A raster in the graph's layout and precision |
+| `Vector2`, `Vector3` | Tagged signed float data, two or three components, never gamma corrected |
+| `Value` | One number |
+| `Label` | `r32uint` identities, sampled nearest, never passed through a normalised grey socket |
+| `Spline` | The path buffer of D22 |
+| `Mesh` | The `mesh` layout |
+
+The host works out which inputs each output depends on from the graph, so changing the mask does not recompute an
+output that never read it. A node must tile when the slot asks for it: `cx.offer().limits().tiling` is true in
+TextureCraft and MaterialCraft. How a material is shaded in a lit viewport is the `surface` shader interface
+(section 6.3), which belongs to the material and paint kinds and not to `draw@1`. Errors and rules are those of
+5.1.9.
 
 ### 5.6 `paint.brush`
 
-A brush has two stages (D17). The stroke stage turns pointer samples into pointer samples: a stabiliser, a
-symmetry, a snap to a guide. The dab stage turns samples into dabs: position, size, angle, opacity, tip. Either
-stage may be left to the host.
+A brush has two stages (D17), and both run as compute: pooled, pure, with no host call. The stroke stage turns
+pointer samples into pointer samples: a stabiliser, a symmetry, a snap to a guide. The dab stage turns samples into
+dabs: position, size, angle, flow, colour, tip. An entry implements either or both; a stage it leaves out is the
+host's.
 
 ```rust
 pub trait Brush: Entry + Sync {
     type Stroke: Data + Default;
 
-    fn stroke(&self, cx: &RunCx<'_, Self>, state: &mut Self::Stroke, input: &[Sample], out: &mut SampleSink<'_>)
-        -> Result<()>;
-    fn dabs(&self, cx: &RunCx<'_, Self>, state: &mut Self::Stroke, input: &[Sample], out: &mut DabSink<'_>)
-        -> Result<()>;
+    fn stroke(
+        &self,
+        _cx: &RunCx<'_, Self>,
+        _state: &mut Self::Stroke,
+        batch: &[Sample],
+        out: &mut SampleSink<'_>,
+    ) -> Result<Step> {
+        out.extend(batch)
+    }
+    fn dabs(
+        &self,
+        _cx: &RunCx<'_, Self>,
+        _state: &mut Self::Stroke,
+        _steps: &FixedSteps<'_>,
+        _out: &mut DabSink<'_>,
+    ) -> Result<Step> {
+        Ok(Step::Continue)
+    }
 }
 
 pub struct Sample {
-    pub at: Point2,
-    pub pressure: f32,
+    pub at: Time,
+    pub position: Point2,
+    pub pressure: Option<f32>,
     pub tilt: Option<Tilt>,
+    pub rotation: Option<f32>,
     pub speed: f32,
-    pub seconds: f32,
 }
+
+pub struct Tilt { pub x: f32, pub y: f32 }
+pub enum Step { Continue, End, Cancel }
 ```
 
-`Stroke` is the ordered stroke state. The host creates it with `Default` at pen down, passes it to every call of
-that stroke in order, and drops it at pen up. It is the only state a brush has. Both methods have default bodies:
-`stroke` passes its samples through, and `dabs` writes none, which means the host's dab engine with the tip the
-user chose.
+`Stroke` is the ordered stroke state. The host creates it with `Default` at press, passes it to every call of that
+stroke in sample order, and drops it at release. It is the only state a brush has, and the output must not depend
+on how the host batches samples. `Sample::at` is the time since press. `pressure`, `tilt` (two signed angles in
+radians) and `rotation` are `None` on a device without them, so a mouse never looks like a pen at zero pressure.
+The dab stage advances at the fixed step the entry declared with `.step(..)`, a distance in model units or a time;
+`FixedSteps` gives the resampled positions and carries the residual phase across batches. A `dabs` that writes
+nothing means the host's dab engine with the tip the user chose.
 
 ```rust
 #[derive(Data, Default)]
@@ -1066,32 +1399,28 @@ struct Lag {
 impl Brush for Steady {
     type Stroke = Lag;
 
-    fn stroke(
-        &self,
-        cx: &RunCx<'_, Self>,
-        state: &mut Lag,
-        input: &[Sample],
-        out: &mut SampleSink<'_>,
-    ) -> Result<()> {
+    fn stroke(&self, cx: &RunCx<'_, Self>, state: &mut Lag, batch: &[Sample], out: &mut SampleSink<'_>)
+        -> Result<Step> {
         let rope = f64::from(cx.params().rope);
-        for sample in input {
-            let tip = state.tip.get_or_insert(sample.at);
-            let pull = sample.at - *tip;
+        for sample in batch {
+            let tip = state.tip.get_or_insert(sample.position);
+            let pull = sample.position - *tip;
             let slack = pull.length() - rope;
             if slack > 0.0 {
                 *tip = *tip + pull.normalised() * slack;
-                out.push(Sample { at: *tip, ..*sample })?;
+                out.push(Sample { position: *tip, ..*sample })?;
             }
         }
-        Ok(())
+        Ok(Step::Continue)
     }
 }
 ```
 
-Errors: a sink returns `TooLarge` when a batch passes the slot's limit; the host then ends the stroke cleanly.
-Rules: samples arrive in order, in batches at a fixed step. `tilt` is `None` on devices without it. A brush reads
-the canvas only with `canvas-read@1`, and then sees the state before the current batch. Class I: a batch must
-return inside one display frame.
+Overflow: state bytes, dabs per batch and active particles are bounded by the slot. A sink returns `TooLarge` at
+its bound; the stage then returns `Step::End` (commit the accepted part of the stroke) or `Step::Cancel` (commit
+nothing). Accepted samples are never dropped silently. One stroke is one undo step and replays bit-exact from its
+recorded samples and seed. A brush reads the canvas only with `canvas-read@1`, and then sees the state before the
+current step. A batch must return inside one display frame.
 
 ### 5.7 `motion.modifier`
 
@@ -1143,20 +1472,23 @@ fn plugin() -> Plugin {
 ```
 
 `Function<Args>` is implemented for every `Fn` of up to eight arguments whose types are `f64`, `i64`, `bool`,
-`String`, `Colour`, `Point2`, `Time`, `Vec<f64>` or `table::Range`, returning one of those or a `Result` of one.
-An author never implements the trait by hand. The host calls the function by its id in the spelling of its
-language: `ease_out_back(t, 1.7)` in an expression, `EASE_OUT_BACK(A1, 1.7)` in a formula.
+`String`, `Colour`, `Point2`, `Point3`, `Time`, `Vec<f64>` or `table::Range`, returning one of those or a `Result`
+of one. `Point2` and `Point3` are the two and three component vectors of kinds.md. An author never implements the
+trait by hand. The host calls the function by its id in the spelling of its language: `ease_out_back(t, 1.7)` in an
+expression, `EASE_OUT_BACK(A1, 1.7)` in a formula.
 
 Rules: no context, no host calls, no state, no randomness without an explicit seed argument. A function is
 deterministic, so the host may cache it and recalculate in any order. Errors: `Error::invalid(text)` becomes the
-host's error value for that cell or expression.
+host's error value for that cell or expression. An expression that calls a function of a package that is missing
+or off keeps its last baked value and shows a diagnostic (D70); nothing is recomputed without the function.
 
 ### 5.9 `audio.effect`, `audio.instrument`, `note.effect`
 
 Audio differs from every other Processor in one way (D9). Pixel processors run in pooled instances and keep
 nothing. An audio processor is one instance pinned to its placement. Its signal state (filter memory, delay
 lines, voices) lives in its own memory between blocks. The audio thread cannot wait, allocate or call out, so the
-contract is stricter than anywhere else in the SDK.
+contract is stricter than anywhere else in the SDK. The real-time rules are defined once, in engine.md (D85, D109); this
+section quotes them.
 
 #### 5.9.1 The trait
 
@@ -1181,52 +1513,61 @@ pub enum Status { Continue, ContinueIfNotQuiet, Tail(u32), Sleep }
 
 | Function | Called | May |
 |---|---|---|
-| `layout()` | At build, by the descriptor export | Return the ports, feeds and voice rules. Static data |
-| `prepare` | Off the audio thread, before the first block and after any change of rate, block size or port layout | Allocate through `cx.reserve`, compute tables, fail with an error |
-| `process` | On the audio thread, once per block | Read inputs and events, write outputs and events. Nothing else |
+| `layout()` | At build, by the descriptor export | Return the ports, feeds, stream slots and voice rules. Static data |
+| `prepare` | Off the audio thread, before the first block and after any change of rate, block size or port layout | Allocate through `cx.reserve`, compute tables, read placement data and blobs, fail with an error |
+| `process` | On the audio thread, once per block | Read inputs and events, write outputs and events, drive stream slots. Nothing else |
 | `reset` | At a transport jump or bypass | Clear signal state without allocating |
 | `restate` | At a block boundary, when the saved state changed | Read the new state without allocating |
 
 The three kinds share the trait and differ in layout. The builder method checks it at build:
 
-| Method | Layout must have |
-|---|---|
-| `audio_effect` | A main audio input and a main audio output |
-| `instrument` | A note input and a main audio output; no main audio input |
-| `note_effect` | A note input and a note output; no audio |
+| Method | Layout must have | May add |
+|---|---|---|
+| `audio_effect` | A main audio input and a main audio output | `note_input()`: notes into an effect, such as a note-triggered gate |
+| `instrument` | A note input and a main audio output; no main audio input | `key_input()` with `sidechain@1` |
+| `note_effect` | A note input and a note output; no main audio | `side_input()` with `sidechain@1`: an audio input for analysis only |
 
 ```rust
 impl AudioLayout {
     pub fn effect() -> Self;
-    pub fn instrument(output: Layout) -> Self;
+    pub fn instrument(output: Channels) -> Self;
     pub fn notes() -> Self;
     pub fn key_input(self) -> Self;
-    pub fn aux_output(self, name: &'static str, layout: Layout) -> Self;
+    pub fn note_input(self) -> Self;
+    pub fn side_input(self) -> Self;
+    pub fn aux_output(self, name: &'static str, channels: Channels) -> Self;
     pub fn control_output(self, id: &'static str) -> Self;
     pub fn feed(self, id: &'static str, spec: FeedSpec) -> Self;
     pub fn voices(self, spec: VoiceSpec) -> Self;
     pub fn oversampling(self, factor: u8) -> Self;
+    pub fn streams(self, id: &'static str, spec: StreamSpec) -> Self;
 }
 
-pub enum Layout { Mono, Stereo, Speakers(SpeakerSet), Ambisonic { order: u8 }, Discrete(u8) }
+pub enum Channels { Mono, Stereo, Speakers(SpeakerSet), Ambisonic { order: u8 }, Discrete(u8) }
 pub enum FeedSpec { Meter(MeterKind), Spectrum { bins: u16 }, Scope { frames: u16 }, Values { count: u8 } }
+pub struct StreamSpec { pub slots: u16, pub preload: u32, pub fade: u32 }
 ```
 
-`AudioLayout::effect()` has one main input and one main output whose layouts match whatever the track gives.
-Ports are named by `Port::MAIN`, `Port::KEY` and `Port::aux(n)`. A
-control output and a note port are port types, not separate kinds (D10). A value written to a control output
-applies from the start of the next block, so render order cannot change the result.
+`AudioLayout::effect()` has one main input and one main output whose channels match whatever the track gives.
+Ports are named by `Port::MAIN`, `Port::KEY`, `Port::SIDE`, `Port::NOTES` and `Port::aux(n)`. A control output and
+a note port are port types, not separate kinds (D10). A value written to a control output applies from the start of
+the next block, so render order cannot change the result. The channel enum is `Channels`, because `Layout` is the
+colour layout of section 5.1.7. A clip editor is an `audio.effect` with `clip@1` (D86): the same processor, with
+random access to the whole clip through its placement.
 
-#### 5.9.2 Contexts
+#### 5.9.2 Contexts and events
 
 | `PrepareCx<'_, E>` | Returns |
 |---|---|
 | `sample_rate()`, `max_frames()` | `f64`, `usize` |
 | `mode()` | `RenderMode::Realtime` or `Offline` |
-| `ports()` | `&ResolvedPorts`: the layout each port actually has |
+| `ports()` | `&ResolvedPorts`: the channels each port actually has |
 | `state()` | `&E::State`: the saved state |
-| `reserve::<T>(count)` | `Reserved<[T]>`: zeroed memory that lives until the next `prepare` |
-| `seed()`, `params()` | The placement seed; parameters at prepare time |
+| `data::<T>()`, `data_state()`, `blob(name)` | Placement data, its state, and a blob read by range (section 5.14) |
+| `stream_slots(id)` | `&[StreamSlot]`: one per region bound to the declared streams, in bound order |
+| `flushes_denormals()` | `bool`: whether the engine flushes denormals for this instance. Where it does not (the web), `craft::dsp` flushes in software |
+| `reserve::<T>(count)` | `Reserved<[T]>`: zeroed memory that lives until the next `prepare`, inside `needs.memory_max` |
+| `seed()`, `params()`, `entitlement()` | The placement seed; parameters at prepare time; section 8.7 |
 
 | `Block<'_, E>` | Returns |
 |---|---|
@@ -1234,12 +1575,13 @@ applies from the start of the next block, so render order cannot change the resu
 | `input(port)`, `output(port)`, `io(port)` | `Bus`, `BusMut`, or both for one port pair |
 | `connected(port)` | `bool` |
 | `params()` | One `ParamTrack` per field of `E::Params` |
-| `events()` | Input events in time order |
-| `emit(event)` | Writes a note or parameter event |
+| `events()` | `&[Timed]`: input events in time order |
+| `emit(offset, event)` | Writes an event to the note output; `Err(Full)` when the block's event space is used up |
 | `control(id, value)` | Writes a control output |
 | `transport()` | `&Transport`: playing, tempo, signature, position in samples and beats |
 | `feed(id)` | A lock-free writer for a declared meter, spectrum, scope or value feed |
-| `request(AudioRequest::Reprepare)` | Asks for a `prepare` before the next block |
+| `request(slot, page)`, `start`, `seek`, `stop`, `read` | Stream slots (below) |
+| `reprepare()` | Asks for a `prepare` before the next block |
 
 | `Bus<'_>`, `BusMut<'_>` | Returns |
 |---|---|
@@ -1254,51 +1596,147 @@ applies from the start of the next block, so render order cannot change the resu
 | `fill(&mut [f32])` | The smoothed value for every frame |
 | `modulation()` | Per-note offsets, for a parameter declared `modulate(per_note)` |
 
-An event has a frame `offset` and a body: `NoteOn`, `NoteOff`, `Choke`, `Expression`, `Midi`, `Param`, `Tempo`,
-`Signature`. Events at one offset arrive in this order: tempo, signature, parameter, note off, choke, note on,
-expression, MIDI. Audio parameter attributes: `smooth = 20.ms()` (the host ramps the value), `taper =
-Taper::Log`, `modulate` and `modulate(per_note)`, `structural` (a change calls `prepare` instead of arriving in
-`process`).
+There is one event layout (D85, D109). The wire record is engine.md's; this enum is generated from it, so every
+chapter and every host sees the same events.
+
+```rust
+pub struct Timed { pub offset: u32, pub event: Event }
+
+pub enum Event {
+    NoteOn { note: NoteId, key: u8, channel: u8, velocity: f32 },
+    NoteOff { note: NoteId, velocity: f32 },
+    NoteEnd { note: NoteId },
+    Choke { note: NoteId },
+    Pressure { note: Option<NoteId>, value: f32 },
+    NoteExpression { note: NoteId, kind: Expression, value: f32, frames: u32 },
+    Param { id: ParamIndex, value: f32 },
+    ParamRamp { id: ParamIndex, target: f32, frames: u32 },
+    Modulation { id: ParamIndex, note: Option<NoteId>, amount: f32, frames: u32 },
+    Transport(TransportChange),
+    Tuning { note: Option<NoteId>, cents: f32, frames: u32 },
+    Midi { bytes: [u8; 3] },
+}
+
+pub enum Expression { Volume, Pan, Brightness, Vibrato, Timbre }
+pub enum TransportChange { Tempo(f64), Signature { numerator: u8, denominator: u8 }, Playing(bool), Jump }
+```
+
+| Event | Meaning |
+|---|---|
+| `NoteOn`, `NoteOff` | A note by its identifier. Every later event for that note carries the same `NoteId`, so two notes on one key stay apart |
+| `NoteEnd` | Emitted by an instrument when a voice has finished sounding, so the host can stop per-note work for it |
+| `Choke` | Ends a note at once, with no release |
+| `Pressure` | Pressure for one note, or for the channel when `note` is `None` |
+| `NoteExpression` | Per-note volume, pan, brightness, vibrato or timbre. `frames` is the length of a linear ramp to `value`; zero is a step. Needs `note-expression@1` |
+| `Param` | A parameter set at this frame |
+| `ParamRamp` | A parameter moving linearly to `target` over `frames`. Automation and `smooth` arrive in this form |
+| `Modulation` | An offset on top of the base value, per parameter or per note, ramped over `frames`; the base value is not changed |
+| `Transport` | A tempo, signature, play state or position change |
+| `Tuning` | Pitch offset in cents, per note or global, reached over `frames`: glides and microtuning |
+| `Midi` | A raw short message the host did not map to another event, for an entry whose layout declared a note port |
+
+Events at one offset arrive in this order: transport, tuning, parameter, parameter ramp, modulation, choke, note
+off, note on, pressure, note expression, raw. A block carries at most `audio.events` (4,096) events per placement;
+ramps exist so that a moving expression is one event, not one per sample. A ramp is updated every `audio.quantum`
+(16 samples); `ParamTrack::segments` gives the same ramps already cut to the block. Audio parameter attributes:
+`smooth = 20.ms()` (the host ramps the value), `taper = Taper::Log`, `modulate` and `modulate(per_note)`,
+`structural` (a change calls `prepare` instead of arriving in `process`).
+
+Stream slots (`streaming@1`; D86, D110) play content too large for instance memory: sample libraries. A slot is
+one region of sampled audio. The host loader decodes it into pages of `stream.page` (4,096 frames) in a pool
+outside instance memory.
+
+```rust
+impl<E: Audio> Block<'_, E> {
+    pub fn start(&mut self, slot: StreamSlot, offset: u64, rate: f64) -> Stream;
+    pub fn seek(&mut self, stream: Stream, offset: u64);
+    pub fn stop(&mut self, stream: Stream);
+    pub fn read(&mut self, stream: Stream, frames: u32) -> StreamFrames<'_>;
+    pub fn request(&mut self, slot: StreamSlot, page: u32) -> PageState<'_>;
+}
+
+pub struct StreamFrames<'a> { pub samples: &'a [f32], pub pending: bool }
+pub enum PageState<'a> { Ready(&'a [f32]), Pending }
+
+impl StreamSlot {
+    pub fn frames(&self) -> u64;
+    pub fn rate(&self) -> f64;
+    pub fn channels(&self) -> u8;
+}
+```
+
+| Step | Call | Notes | Limit |
+|---|---|---|---|
+| Declare | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })`, with `Req<Streaming>` in `Ext` | The number of slots, the preload head of each region and the fade length, in frames, are fixed at build | `stream.slots` (1,024 a placement); `stream.preload` (8,192 frames by default, up to 65,536) |
+| Bind | `tx.bind_streams(&placement, id, &files)` in a session entry, under `common::OwnData` | The files are `FileRef`s from a content root: a picked folder, a saved location or an installed sound pack (section 7.8). The loader decodes the lossless formats engine.md names; any other format needs the native helper | `stream.pool` |
+| Arm | `cx.stream_slots(id)` in `prepare` | One copyable `StreamSlot` per region. Its preload head is loaded before arm, pinned and kept resident (`audio.resident`), so a sound starts at once | `stream.preload` |
+| Play | `block.start(slot, offset, rate)`, then `block.read(stream, frames)` in each block | `rate` is source frames per output frame. The host reads ahead of the play head and copies into the instance only the frames the stream will consume in the block; nothing is mapped. `read` returns interleaved samples and moves the play head | `stream.fill` (1 MiB a block a placement) |
+| Move, end | `block.seek(stream, offset)`, `block.stop(stream)` | A seek outside what is loaded is served from the next block | `stream.requests` (64 starts, stops and seeks a block) |
+| One page | `block.request(slot, page)` | Random access for granular and wavetable reads: `Ready` borrows one page for the rest of the call. A page first asked for in a block is `Pending` in that block | `stream.requests` |
+
+A miss is an answer, not an error. `read` reports `pending: true` when the loader is behind while at least `fade`
+frames of audio remain, so the entry fades the voice over them; after that the samples are silence. An offline
+render waits for the loader and never reports `pending`. Misses show on the user's disk meter and count toward no
+trap. A file that changed under a slot plays its preload head and then reports `pending` until the session side
+binds the slot again (`FileError::Changed`, section 7.8). Preset banks are `asset.bank` files with an index
+(section 5.17).
 
 #### 5.9.3 Rules for `process`
 
 | Forbidden | Why | Instead |
 |---|---|---|
 | Allocating, growing a `Vec`, formatting a string | The allocator can block | `cx.reserve` in `prepare` |
-| `log!`, host calls, files | There is no host to call | A feed, read by the editor view |
-| Locks, waiting | Priority inversion | Feeds and `restate` are lock-free and host-owned |
-| Panicking, indexing out of bounds | A trap silences the placement | Clamp indices; return `Status` |
-| Denormals, NaN in the output | They spread downstream | The host flushes denormals; `craft::dsp` clamps |
+| `log!`, host calls, files | There is no host to call | A feed, read by the editor view; a stream slot for content |
+| Locks, waiting | Priority inversion | Feeds, `restate` and stream calls are lock-free and host-owned |
+| Panicking, indexing out of bounds | A trap bypasses the placement | Clamp indices; return `Status` |
+| NaN in the output | It spreads downstream | `craft::dsp` clamps. `cx.flushes_denormals()` says whether the engine flushes denormals; where it does not, `craft::dsp` does |
 
-There is no error status. A trap or a missed deadline is counted. A placement that keeps missing is bypassed by
-policy and marked; only a runaway call is interrupted. `craft-ext test` runs every audio entry under an allocator
-that fails the test on any allocation inside `process`.
+There is no error status. The deadline of a `process` call is `audio.deadline`: the device period of the path the
+placement runs in. A host that splits a block at a loop point does not shorten it (D109).
+
+| Event | What the host does |
+|---|---|
+| A call finishes late | Its output is kept. The meter marks an overload. Lateness never bypasses a plugin |
+| There is no output: a trap, a stop, or a helper block that missed its slot | The host substitutes for that block: the dry signal for an effect or a note effect, silence for an instrument |
+| `audio.stop`: a live call still running after the longer of 2 device periods and 20 ms of its own thread time | The call is ended. That is a trap |
+| `audio.traps`: 1 trap | The placement is bypassed and the user is told. 3 traps in a session turn the plugin off |
+| `audio.meter` | Shows the peak and the 99th percentile of each processor's share of the period. Advisory: nothing is stopped |
+| An offline render | No deadline. The offline Processor row of section 5.0 applies |
+
+A live instance's memory and its preload pages are touched before arm and kept resident (`audio.resident`). An
+audio instance is never checkpointed: what must survive a save is `State` or placement data. Engines agree within
+−120 dBFS on content that includes a decaying feedback tail, and only the same engine is bit-identical
+(`audio.agreement`). `craft-ext test` runs every audio entry under an allocator that fails the test on any
+allocation inside `process`.
 
 An instrument holds its voices in reserved memory. `craft::dsp::Voices<V>` allocates, steals and releases them
 without allocating; `voices()` reports how many sound, so the host can show it and sleep an idle instrument. A
-note effect reads note events and emits note events; its `Block` has no buses. The complete compressor is
-example 11(e).
+note effect reads note events and emits note events; its `Block` has no main buses. The complete compressor is
+example (e).
 
 `craft::dsp` is the only library an audio processor needs. Host services are not available to it.
 
 | `craft::dsp` | Contents |
 |---|---|
 | Conversions | `db_to_gain`, `gain_to_db`, `note_to_hz`, `smoothing_coefficient(seconds, rate)` |
+| Fast maths | `tanh`, `exp`, `sin`, `log`, `pow`: one fixed definition on every machine, block and scalar forms |
 | Filters | `Biquad`, `OnePole`, `StateVariable`, `DcBlocker` |
 | Time | `DelayLine`, `Smoother`, `EnvelopeFollower`, `Adsr` |
 | Rate | `Oversampler`, `Resampler` |
-| Spectrum | `Fft`, `Window`; sized in `prepare` |
+| Spectrum | `Fft` with a split mode that spreads one transform over several blocks; `Window`; `Convolver`, non-uniformly partitioned, with its transforms spread over blocks, for long impulse responses. Sized in `prepare` |
 | Blocks | `copy`, `mix`, `multiply`, `scale`, `peak`, `rms`; SIMD inside |
 | Voices | `Voices<V>`, `VoiceSpec`, `VoiceInfo` |
 
 On the web an audio processor runs inside the audio worklet from a metered module. A native audio variant runs as
-a node with one block of latency, which the host reports.
+a node with one block of latency, which the host reports; its helper is described in section 6.5.
 
 ### 5.10 Session entries and `command`
 
-Commands, providers, views, tools, jobs and hooks run in the session context. One actor per package per app
-session: calls are serialised, off the app's UI and render threads. A host call looks like a function call and
-blocks the plugin's own thread only. The app never waits; it shows a pending state and applies the reply.
+Commands, providers, views, tools, jobs and hooks run in the session context. A package's session entries under
+one user profile share one instance and one actor: calls are serialised, off the app's UI and render threads. Each
+running Job has an instance of its own in the same authority context, so the package's panels stay live while it
+works (D58). The gate checks every call against the entry that made it (D47). A host call looks like a function
+call and blocks the plugin's own thread only. The app never waits; it shows a pending state and applies the reply.
 
 The six session contexts dereference to `SessionCx<'_, E>`:
 
@@ -1307,23 +1745,27 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 | `params()` | `&E::Params` | 4 |
 | `doc()` | `Doc<'_, E>`: the open document, limited to `E::Access` | 7 |
 | `app::<A>()` | `Option<&A>`: one app's generated bindings | 7.5 |
-| `files()`, `clipboard()`, `media()` | Brokered files, the clipboard, frames and samples of media | 7.8 |
-| `services()` | Host services: decode, shape, FFT, flow, inference | 6.6 |
-| `settings::<T>()`, `storage()` | Per-user settings and private storage | 8.5 |
-| `shared::<T>()`, `shared_mut::<T>()` | One value per type per package per session; a change wakes the package's views | 5.12 |
+| `files()`, `location(name)`, `clipboard()`, `media()` | Brokered files, a saved location, the clipboard, frames and samples of media | 7.8 |
+| `render(graph)`, `raster_writer(size, layout)`, `pixels(target, spec)`, `stats(target, spec)` | Large pixels made, written or rendered on request | 7.9 |
+| `services()`, `recognise(raster)`, `fonts()` | Host services | 6.6 |
+| `settings::<T>()`, `store(scope)` | Settings and the durable store | 8.5 |
+| `entitlement()` | `Entitlement`: the licence state | 8.7 |
+| `shared::<T>()`, `shared_mut::<T>()` | One value per type per instance; a change wakes the package's views | 5.12 |
+| `app_state(topic)`, `set_app_state(topic, value)` | The app's foreground colour, background colour and active brush | 5.13 |
 | `watch(topic)` | `Watched`: `changed()` is true once after each committed change | 7.4 |
 | `start_job::<J>(id, &args)` | `Result<JobHandle>`: starts a job of this package | 5.14 |
+| `receipts(filter)` | `Result<Page<Receipt>>`: what this package published | 5.11 |
 | `report(report)` | Shows a message in the host's own place for messages | 8.1 |
 | `cancelled()` | `true` when the user or the host gave up on this call | 8.2 |
 | `require::<X>()`, `optional::<X>()`, `offer()` | Extensions and the offer | 3.6 |
 
 | Context | Adds |
 |---|---|
-| `CommandCx` | `ask(question)`, `target()`, `invocation()` |
-| `ProviderCx` | `fix(label, build)`, `deadline()` |
-| `ViewCx` | `instance::<P>()`, `size_class()`, `first_turn()`, `close(result)` |
+| `CommandCx` | `ask(question)`, `target()`, `invocation()`, `open_page(page, bind)`, `edit_in(file_type, mode)`, `host_flow(flow)` |
+| `ProviderCx` | `fix(label, build)`, `deadline()`, `source::<S>()` |
+| `ViewCx` | `instance::<P>()`, `bound()`, `open_page(page, bind)`, `seek(time)`, `size_class()`, `first_turn()`, `close(result)` |
 | `ToolCx` | `viewport()`, `instance::<P>()` |
-| `JobCx` | `progress(fraction, text)`, `target()` |
+| `JobCx` | `progress(fraction, text)`, `target()`, `checkpoint(&cursor)`, `cursor::<T>()` |
 | `HookCx` | `deadline()`, `in_background()` |
 
 A command is one action the user starts from a menu, a shortcut, the palette, a button or a macro.
@@ -1335,30 +1777,75 @@ pub trait Command: Entry + Sync {
 ```
 
 `Params` are the command's arguments. With none, the command runs at once. With some, the host shows a generated
-form first, and a macro stores the values. A command commits at most one transaction, so it is one undo step.
+form first, and a macro stores the values. The user may bind a toolbar button or a shortcut to a command together
+with saved argument values (D98); `cx.invocation()` tells the command how it was started. A command commits at
+most one transaction, so it is one undo step.
 
-While it runs, a command may ask the user typed questions, one at a time (D18). The host shows each in its own UI:
-the prompt line and pick cursor in a canvas app, a small dialog elsewhere.
+While it runs, a command may ask the user typed questions, one at a time (D18). The host shows each in its own UI
+and does the picking itself: the prompt line and pick cursor in a canvas app, a small dialog elsewhere. A command
+never drives a plugin tool.
 
 ```rust
 impl<E: Command> CommandCx<'_, E> {
     pub fn ask<Q: Question>(&mut self, question: Q) -> Result<Answer<Q::Value>>;
 }
 
-pub enum Answer<T> { Given(T), Cancelled }
+pub enum Answer<T> { Given(T), Keyword(ChoiceKey), Cancelled }
 ```
 
-| Question | Value | The user |
+| Question | Value | Needs |
 |---|---|---|
-| `AskChoice::new(prompt, &items)` | `ChoiceKey` | Picks one of the listed options |
-| `AskNode::new(prompt, filter)` | `NodeId` | Picks a node of a declared type with the host's own picking |
-| `AskPoint::new(prompt)`, `.from(base)` | `PointAnswer` | Clicks or types a position; the host snaps it |
-| `AskDistance::new(prompt)`, `.from(base)` | `Length` | Types a length or picks it from a base point |
+| `AskChoice::new(prompt, &items)` | `ChoiceKey`: one of the listed options. A keyword list is a choice | core |
+| `AskNode::new(prompt, filter)` | `NodeId`: a node of a declared type, picked with the host's own picking | core |
+| `AskText::new(prompt)` | `String` | core |
+| `AskNumber::new(prompt)`, `.range(r)`, `.unit(u)` | `f64` | core |
+| `AskPoint::new(prompt)`, `.from(base)` | `PointAnswer`: a clicked or typed position, snapped by the host | `prompts@1` |
+| `AskDistance::new(prompt)`, `.from(base)` | `Length`: typed, or picked from a base point | `prompts@1` |
+| `AskAngle::new(prompt)`, `.from(base)` | `Angle`: typed, or picked around a base point | `prompts@1` |
+
+The four core questions work in every `command` host (D45, D52). The three geometric ones compile when `Ext` holds
+`Req<Prompts>` or `Opt<Prompts>`. A point has no meaning in an app with no canvas, so an entry that needs one
+declares `Req<Prompts>` and does not bind there; with `Opt<Prompts>` the call returns `Unsupported`. Any
+`prompts@1` question may carry keyword options with `.keywords(&items)`, at most `prompt.keywords` (8); the user
+may then answer with a keyword instead of a value, which arrives as `Answer::Keyword` (D81).
 
 Every answer is recorded with the step. A macro or a test replays the command with the recorded answers and asks
-nothing. A point answer records its coordinate frame and, when snapped, the nodes it snapped to, so replay
-resolves it again. Questions come before or between reads, never inside `edit`. They need no permission: the
-answer is the user's act.
+nothing. A point, distance or angle answer records its coordinate frame and, when snapped, the nodes it snapped to,
+so replay resolves the same place. Questions come before or between reads, never inside `edit`. They need no
+permission: the answer is the user's act. A parked question expires after `job.parked` (5 minutes).
+
+A command with a designer window opens a page bound to its pending edit (D78, `preview@1`):
+
+```rust
+impl LivePreview {
+    pub fn begin(&self, label: impl Into<Text>) -> Result<EditDraft>;
+}
+
+impl EditDraft {
+    pub fn id(&self) -> DraftId;
+    pub fn restate<E: Entry>(&mut self, build: impl FnOnce(&mut Tx<'_, E>) -> Result<()>) -> Result<()>;
+}
+
+pub enum Bind { Draft(DraftId), Placement(PlacementId) }
+
+impl<E: Entry> CommandCx<'_, E> {
+    pub fn open_page(&mut self, page: &str, bind: Bind) -> Result<()>;
+    pub fn edit_in(&mut self, file_type: FileType, mode: EditMode) -> Result<()>;
+    pub fn host_flow(&mut self, flow: Flow) -> Result<FlowState>;
+}
+
+pub enum EditMode { Rendered, Copy, Original }
+pub enum Flow { Sign }
+pub enum FlowState { Completed, Cancelled, Pending }
+```
+
+| Call | Does | Needs | Errors |
+|---|---|---|---|
+| `preview.begin(label)` | Starts the command's one pending edit. The canvas shows it; nothing is committed | `Req<LivePreview>` | `Unsupported` |
+| `cx.open_page(page, Bind::Draft(id))` | Opens a `ui.page` of this package on that edit, as the command's last act: a command cannot wait on its page, because the session runs one call at a time (D102). The host holds the pending edit. The page gets it from `cx.bound()` and restates the whole change after each control change, as a tool does. OK commits once; Cancel restores | `preview@1` | `NeedsUser` in a headless run; `Busy` when the command makes another host call after it |
+| `cx.open_page(page, Bind::Placement(id))` | Opens a page on a placement of this package: page and canvas show the same staged parameter values until OK | none | `StaleHandle` |
+| `cx.edit_in(file_type, mode)` | Asks the host to round-trip the command's target through an external editor (D92). The host exports, starts the program the user chose for that file type in app settings, watches that one file while the document is open and imports the result as a new version. `Rendered` sends a copy with adjustments applied, `Copy` a plain copy, `Original` the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
+| `cx.host_flow(Flow::Sign)` | Starts the host's signing flow and reports its state. Keys stay in the host (D90) | none | `Unsupported`, `NeedsUser` |
 
 | Error | Meaning |
 |---|---|
@@ -1367,14 +1854,14 @@ answer is the user's act.
 | `AnswerMissing`, `StaleAnswer` | A headless run met an unrecorded question; a recorded snap target is gone |
 | `Conflict`, `StaleRevision` | The document changed under the command. The transaction did not commit |
 
-Rules: class I when the user waits on it, class O with `cx.report` progress otherwise. A long command belongs in a
-job. The complete example is 11(g).
+Rules: the Command row of section 5.0 (`call.host_calls` 128, `draft.bytes` 8 MiB). Work that does not fit belongs
+in a job. The complete example is (g).
 
 ### 5.11 Providers
 
 A provider answers a question the host asks again and again: check this paragraph, list these assets, write this
-file. The host owns when and how often. Every provider is constructed per document and may keep state between
-calls.
+file. The host owns when and how often. Every provider but a codec and a file preview is constructed per document
+and may keep state between calls.
 
 ```rust
 pub trait TextChecker: Entry {
@@ -1402,6 +1889,8 @@ pub trait Importer: Entry {
 }
 
 pub trait Exporter: Entry {
+    const PUBLISH: Publish = Publish::AllOrNone;
+
     fn export(
         &mut self,
         cx: &mut ProviderCx<'_, Self>,
@@ -1409,11 +1898,67 @@ pub trait Exporter: Entry {
         out: &mut Staged<'_>,
     ) -> Result<ExportReport>;
 }
+
+pub trait Connector: Entry {
+    fn schema(&mut self, cx: &mut ProviderCx<'_, Self>, source: &Self::Params) -> Result<Schema>;
+    fn pull(
+        &mut self,
+        cx: &mut ProviderCx<'_, Self>,
+        source: &Self::Params,
+        request: &PullRequest,
+        rows: &mut RowSink<'_>,
+    ) -> Result<Pulled>;
+}
+
+pub trait Codec: Entry + Sync {
+    type Setup: Data;
+    type Stream: Default;
+
+    fn open(&self, cx: &mut ProviderCx<'_, Self>, src: &mut Reader<'_>) -> Result<(StreamInfo, Self::Setup)>;
+    fn seek(&self, cx: &RunCx<'_, Self>, setup: &Self::Setup, state: &mut Self::Stream, to: Time)
+        -> Result<SeekPoint>;
+    fn decode(
+        &self,
+        cx: &RunCx<'_, Self>,
+        setup: &Self::Setup,
+        state: &mut Self::Stream,
+        input: &mut Packets<'_>,
+        out: &mut Frames<'_>,
+    ) -> Result<Progress>;
+    fn encode(
+        &self,
+        cx: &RunCx<'_, Self>,
+        setup: &Self::Setup,
+        state: &mut Self::Stream,
+        input: &mut Frames<'_>,
+        out: &mut Packets<'_>,
+    ) -> Result<Progress>;
+    fn flush(&self, cx: &RunCx<'_, Self>, setup: &Self::Setup, state: &mut Self::Stream, out: &mut Frames<'_>)
+        -> Result<Progress>;
+}
+
+pub trait FilePreview: Entry + Sync {
+    type Setup: Data + Default;
+
+    fn open(&self, _cx: &mut ProviderCx<'_, Self>, _src: &mut Reader<'_>) -> Result<Self::Setup> {
+        Ok(Self::Setup::default())
+    }
+    fn preview(
+        &self,
+        cx: &RunCx<'_, Self>,
+        setup: &Self::Setup,
+        src: &mut Packets<'_>,
+        size: Size2,
+        out: &mut TileMut<'_>,
+    ) -> Result<()>;
+}
+
+pub enum Progress { NeedInput, OutputFull, Drained }
 ```
 
-A finding names a rule, a severity, a message, an anchor and its fixes. A fix is a staged transaction (D30): the
-entry builds it, the user reviews it, the app applies it. The entry never commits it, and building it makes no
-host call.
+**Findings and fixes.** A finding names a rule, a severity, a message, an anchor and its fixes. A fix is a staged
+transaction (D30): the entry builds it, the user reviews it, the app applies it. The entry never commits it, and
+building it makes no host call.
 
 ```rust
 impl<E: Entry> ProviderCx<'_, E> {
@@ -1422,9 +1967,19 @@ impl<E: Entry> ProviderCx<'_, E> {
 ```
 
 Inside `fix`, a transaction method compiles when `Access` holds the operation plainly or as `Propose<Op>`. An
-entry that lists only `Propose<…>` operations needs `document.propose`, never `document.edit`.
+entry that lists only `Propose<…>` operations needs `document.propose`, never `document.edit`. One fix alternative
+holds at most `fix.edits` (32) steps, and a list edit (section 7.3) is one step; a page of findings holds at most
+`fix.findings` (128). Apply All is the host's reviewed union of alternatives; no entry call builds it (D57).
 
 ```rust
+#[derive(Projection)]
+struct Boxed {
+    #[prop(common::ID)]
+    id: NodeId,
+    #[prop(common::BOUNDS)]
+    bounds: Rect,
+}
+
 struct Overlaps;
 
 impl Entry for Overlaps {
@@ -1435,20 +1990,14 @@ impl Entry for Overlaps {
 
 impl DocChecker for Overlaps {
     fn check(&mut self, cx: &mut ProviderCx<'_, Self>, _scope: &CheckScope) -> Result<Vec<DocFinding>> {
-        let rows = cx.doc().selection()?.nodes().project(common::BOUNDS).limit(64).all()?;
+        let rows = cx.doc().selection()?.nodes().limit(64).project::<Boxed>()?.collect_all()?;
         let mut findings = Vec::new();
-        for (index, first) in rows.iter().enumerate() {
-            let a = first.get(common::BOUNDS)?;
-            for second in rows.iter().skip(index + 1) {
-                let b = second.get(common::BOUNDS)?;
-                if a.overlaps(&b) {
-                    let (id, shift) = (second.id(), Vec2::new(a.x1 - b.x0, 0.0));
-                    let fix = cx.fix(t!("overlap.fix"), |tx| tx.translate(id, shift))?;
-                    let anchor = second.anchor(&[common::BOUNDS.key()])?;
-                    findings.push(
-                        DocFinding::warning("overlap", t!("overlap.message"), anchor).related(first.id()).fix(fix),
-                    );
-                }
+        for (index, a) in rows.iter().enumerate() {
+            for b in rows.iter().skip(index + 1).filter(|b| a.bounds.overlaps(&b.bounds)) {
+                let (id, shift) = (b.id, Vec2::new(a.bounds.x1 - b.bounds.x0, 0.0));
+                let fix = cx.fix(t!("overlap.fix"), |tx| tx.translate(id, shift))?;
+                let anchor = Anchor::node(b.id, &[common::BOUNDS.key()]);
+                findings.push(DocFinding::warning("overlap", t!("overlap.message"), anchor).related(a.id).fix(fix));
             }
         }
         Ok(findings)
@@ -1456,39 +2005,117 @@ impl DocChecker for Overlaps {
 }
 ```
 
-An exporter writes bytes to a staged sink, which the host publishes after it succeeds, or returns a typed plan the
-host's own writer executes (D21). File formats are manifest data: `.formats(&[Format::new("csv", "text/csv")])`,
-with `.magic(bytes)` for an importer, so the host chooses an importer without running it.
+**Importers.** File formats are manifest data: `.formats(&[Format::new("csv", "text/csv")])` with `.magic(bytes)`.
+The host chooses an importer by magic bytes without running it, or the user chooses the file type explicitly.
+There is no `sniff` method (D99, X-015). An importer of media reports each stream's identity, kind, time base and
+first timestamp in its `ImportReport` (`report.stream(StreamInfo { .. })`), so the host can keep picture and sound
+aligned (D72). The file is read by range through `Reader` (section 7.8).
+
+**Exporters.** An exporter declares what it reads and what it writes on the builder, and the host checks the
+pairing against the slot:
 
 ```rust
-impl Exporter for SwatchCsv {
-    fn export(&mut self, cx: &mut ProviderCx<'_, Self>, _opts: &(), out: &mut Staged<'_>) -> Result<ExportReport> {
-        let swatches = cx.doc().catalogue(&[CatalogueKind::Swatch])?;
-        out.write(b"name,r,g,b\n")?;
-        for swatch in swatches.items() {
-            let [r, g, b] = swatch.colour()?.to_srgb8();
-            out.write(format!("{},{r},{g},{b}\n", swatch.name()).as_bytes())?;
-        }
-        Ok(ExportReport::items(swatches.len()))
-    }
+Plugin::new().exporter("grbl", GrblPost::default).takes::<cad::Toolpath>().gives(Output::Bytes)
+```
+
+| `.takes::<S>()`, read with `cx.source::<S>()` | The exporter reads |
+|---|---|
+| nothing declared | A document projection through `cx.doc()` |
+| `Frames`, `Samples` | Rendered frames or rendered samples from the host render |
+| `Streams` | Picture and sound together, delivered in presentation order: `streams.next()` gives `StreamItem::Picture(frame)` or `StreamItem::Sound(samples)` (D72) |
+| `Pages` | The resolved page display list: pages or sheets after layout |
+| `Operations` | The reviewed-operation list of a CAM setup |
+| `SceneSnapshot` | Meshes, materials, cameras and lights at one revision |
+| `cad::Toolpath` | A toolpath plan another entry produced. The exporter is the post-processor: it writes the machine's text (D75) |
+| `StagedFiles` | Another exporter's staged output, with `Req<Chain>`: a filter for a watermark, a metadata policy, a resize (`chain@1`) |
+
+| `.gives(output)`, written through `Staged` | The exporter writes |
+|---|---|
+| `Output::Bytes` | `out.write(bytes)` for one file, or `out.file(name)` for each file of a set. The host streams them; there is no per-file cap (`output.file`). `out.read_back(name, range)` reads the exporter's own staged bytes by range, `file.read` (4 MiB) a read, for a checksum or an index (D103) |
+| `Output::Plan` | `out.plan(plan)`: a `FamilyPlan` the host's own writer executes |
+| `Output::Mux` | `out.mux(plan)`: a `MuxPlan` naming the container and tracks; the exporter then pushes encoded packets with both timestamps and the host's container writer joins them (D72) |
+
+```rust
+pub enum FamilyPlan {
+    Imposition(page::Imposition),
+    Toolpath(cad::Toolpath),
+    Placement(vector::Placement),
+}
+
+pub enum Publish { AllOrNone, PerItem }
+
+pub struct Publication { pub receipts: Vec<Receipt> }
+
+pub struct Receipt {
+    pub item: ItemRef,
+    pub version: u64,
+    pub digest: Digest,
+    pub destination: Text,
+    pub time: Date,
+    pub outcome: Outcome,
+}
+
+pub enum Outcome { Published, Skipped, Failed(ErrorCode), Unknown }
+```
+
+| Plan | Holds | Executed by |
+|---|---|---|
+| `page::Imposition` | Sheets, each with source pages placed by transform, and marks | The host's page writer |
+| `cad::Toolpath` | Operations with tool, feeds and `Curves` moves, setup and stock | A post-processor exporter, or the host's CAM writer |
+| `vector::Placement` | Parts placed on stock, with the quantities left unplaced stated | The host's cut writer |
+
+The host validates a plan, previews it (`PreviewSource::Plan`, section 5.12) and commits it; the entry never holds
+the destination. An export is one `Publication` (D76). Everything is staged on the destination volume and then
+moved into place. A single file or a new folder lands atomically. A set of files into an existing folder lands all
+or none under `Publish::AllOrNone`: if a move fails the host removes what it placed and restores any reviewed
+overwrite from its backup. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
+item instead, for long batches. The result is one `Receipt` per file. The host keeps receipts, and a package reads
+its own with `cx.receipts(filter)`; "show in folder" is the host's button on a receipt, not a plugin call. Before
+writing, the review states the file count and estimated bytes (`output.review`) and the host checks free space
+(`disk.reserve`).
+
+The static catalogue has five classes: `CatalogueKind::Command`, `Effect`, `Transition`, `Preset` and `Swatch`
+(D99, X-075).
+
+**Connectors.** `schema` returns the typed columns for a source description. `pull` pushes one page of rows into
+the sink and returns the snapshot's revision and the cursor of the next page (D99, X-018).
+
+```rust
+pub struct PullRequest { pub since: Option<Revision>, pub page: Option<Cursor>, pub columns: Vec<ColumnId> }
+pub struct Pulled { pub revision: Revision, pub next: Option<Cursor> }
+
+impl RowSink<'_> {
+    pub fn push(&mut self, key: RowKey, values: &[Value]) -> Result<()>;
 }
 ```
 
-The other providers follow the same pattern. Each method takes `&mut self` and `cx: &mut ProviderCx<'_, Self>`.
+A page holds at most `query.page.rows` (4,096 rows or 1 MiB); `push` returns `TooLarge` when it is full and the
+connector returns what it has with `next` set. The host calls `pull` again per page. Cancel arrives as
+`cx.cancelled()` and as `Cancelled` from the sink. A connector pulls only: it never writes back to its source.
+
+**Codecs and file previews.** Each has two parts (D99, X-016). `open` runs in the session with a `ProviderCx`: it
+reads the header by range and returns the stream description and a `Setup` value. The buffer work (`seek`,
+`decode`, `encode`, `flush`, `preview`) is compute: pure, pooled, no host call, over bounded rings the host owns. A
+full or empty ring makes the codec return `Progress`, never allocate. `decode` returns frames in presentation order
+with both timestamps; `StreamInfo` names the channel layout. A raw decoder is a codec (D80).
+
+**The other providers.** Each method takes `&mut self` and `cx: &mut ProviderCx<'_, Self>`.
 
 | Trait | Methods after `cx` | Returns |
 |---|---|---|
-| `TextCompletion` | `complete(at: &Caret<'_>)` | Up to eight `Proposal`s, each a staged text fix |
+| `TextCompletion` | `complete(at: &Caret<'_>)` | A short list of `Proposal`s, each a staged text fix |
 | `Snap` | `candidates(query: &SnapQuery)` | `Vec<SnapPoint>`: position, label, the nodes it refers to |
 | `Decorations` | `decorate(items: &[NodeId])` | `Vec<Decoration>`: badge, tint or note per item (D33) |
-| `Library<K>` | `search(query: &Search)`, `fetch(item: &ItemId)` | A page of items; one item's content. `K` is `Cite`, `Asset` or `Rows` |
-| `Preview` | `preview(file: &mut Reader<'_>, size: Size2)` | `Thumbnail` |
-| `Codec` | `open(stream)`, `decode(packet, out)`, `encode(frame, out)`, `seek(to)`, `flush(out)` | Frames or packets through bounded sinks |
+| `Library<K>` | `search(query: &Search)`, `fetch(item: &ItemId)` | A page of items; one item's content. `K` is `Cite` or `Asset` |
+
+Lanes and budgets (D99, X-017). An import or export the user started runs in the Job lane with the Job unit row of
+section 5.0, as does a connector pull. Format probes, thumbnails, checks, snaps, decorations and library searches
+run in the Provider lane with the Provider row. A text provider called on each keystroke has the per-keystroke row
+(20 ms of work, 50 ms elapsed) and sees one paragraph per call; a newer edit discards a stale reply.
 
 Errors: `Error::invalid` for bad input (the host shows it against the file or item); `Unavailable` when a source
-cannot answer now; `Cancelled`. Rules: text providers are class K and see one paragraph per call; a newer edit
-discards a stale reply. Checkers make no edits. Importers, exporters and codecs are class O and must poll
-`cx.cancelled()`. The complete text checker is example 11(f).
+cannot answer now; `File(FileError::Changed)` when a file moved under a read; `Cancelled`. Checkers make no edits.
+Importers, exporters and codecs must poll `cx.cancelled()`. The complete text checker is example (f).
 
 ### 5.12 Views
 
@@ -1532,68 +2159,232 @@ user acts in it, and when something it watches changes. It is never called every
 is one undo step: `begin` at press, `set` while moving, `commit` at release.
 
 `cx.instance::<P>()` gives an inspector or a page the placement it was opened for: `get()` returns its parameters
-as `P`, `set(id, value)` changes one through the host, and `data::<T>()` reads its placement data. Entries of
-one package share session state through `cx.shared::<T>()`, where `T: Default + 'static`; changing it through
-`shared_mut` gives every mounted view of the package a turn. Rules: class I; a turn is two passes at most; a view
-that fails shows the host's error card with a reload button. The complete example is 11(i).
+as `P`, `set(id, value)` changes one through the host, and `data::<T>()` reads its placement data. `cx.bound()`
+tells a page what it was opened on: `Bound::Draft(&mut EditDraft)`, `Bound::Placement(instance)` or `Bound::None`
+(section 5.10). Entries of one package share session state through `cx.shared::<T>()`, where `T: Default +
+'static`; changing it through `shared_mut` gives every mounted view of the package a turn. This is session state
+of one instance. It is not the `shared@1` extension, and a running Job, which has its own instance, does not see
+it: a Job reaches the views through progress and the store (section 5.14).
+
+A view shows the host's own render with the `Preview` widget (D78). The pixels go to the screen and never to the
+plugin, so it needs no permission.
+
+```rust
+pub struct Preview {
+    pub source: PreviewSource,
+    pub overrides: Overrides,
+    pub region: Option<Rect>,
+    pub scale: f32,
+}
+
+pub enum PreviewSource {
+    Placement(PlacementId),
+    Entry(EntryRef),
+    Stack(NodeId),
+    Item(NodeId),
+    Plan(FamilyPlan),
+}
+
+impl Ui<'_> {
+    pub fn preview(&mut self, preview: &Preview) -> Response;
+}
+
+impl View3d {
+    pub fn show(&self, ui: &mut Ui<'_>, camera: &Camera3d, build: impl FnOnce(&Graph<'_>, &Draw) -> Result<()>)
+        -> Response;
+}
+
+impl<E: Entry> ViewCx<'_, E> {
+    pub fn seek(&mut self, time: Time) -> Result<()>;
+}
+```
+
+| Call | Does | Needs | Errors |
+|---|---|---|---|
+| `ui.preview(&preview)` | Shows the host's render of a placement, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
+| A staged preview in a panel | Lives until it is committed, cancelled or the document changes | none | none |
+| `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>`; the shader has the required non-shader fallback drawing (D6) | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
+| `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
+
+An overlay is passive: it has no hits, no capture and no keys. A mark region may carry a tooltip the host draws.
+Editable points belong to a tool or to `interact@1`, never to `ui.overlay`. Rules: the View row of section 5.0; a
+turn is two passes at most; a view that fails shows the host's error card with a reload button. The complete
+example is (i).
 
 ### 5.13 `tool.pointer`
 
-A tool takes over the pointer in the app's canvas: a gradient tool, a warp pin tool, a measure tool.
+A tool takes over the pointer in the app's canvas: a gradient tool, a warp pin tool, a measure tool, a brush.
 
 ```rust
 pub trait Tool: Entry {
     fn gesture(&mut self, cx: &mut ToolCx<'_, Self>, g: &Gesture<'_>, tx: &mut GestureTx<'_, Self>) -> Result<()>;
+    fn hover(&mut self, _cx: &mut ToolCx<'_, Self>, _g: &Gesture<'_>) {}
     fn overlay(&mut self, _cx: &ToolCx<'_, Self>, _view: &Viewport, _marks: &mut Marks<'_>) {}
     fn key(&mut self, _cx: &mut ToolCx<'_, Self>, _key: &KeyPress) -> KeyFlow {
         KeyFlow::Pass
     }
 }
+
+pub enum PointerEvent { Hover, Press, Move, Tick, Release }
+
+pub struct Hit { pub node: NodeId, pub contour: u32, pub index: u32, pub part: Part }
+pub enum Part { Body, Anchor, HandleIn, HandleOut, Segment(f64) }
+
+pub enum StrokeTarget { Layer, Mask, Channel, Selection }
+pub enum AppState { Foreground, Background, Brush }
+
+impl Pick3d {
+    pub fn surface(&self, at: Point2) -> Option<SurfaceHit>;
+}
+
+pub struct SurfaceHit { pub node: NodeId, pub position: Point3, pub normal: Vec3, pub uv: Point2, pub tile: u32 }
 ```
 
-`Params` are the tool options, shown in the app's options bar. A `Gesture` has a `phase` (`Begin`, `Update`,
-`Commit`, `Cancel`), the pointer samples in the tool's space, the start point and the modifier keys. On every
-update the tool restates its whole change from the gesture's base; the host replaces the previous preview, so a
-dropped update cannot leave a half-applied edit. At `Commit` the last restated change becomes one undo step.
-`GestureTx` has the transaction methods of section 7.3, limited to `E::Access`. `Viewport` gives the zoom, the
-visible rectangle and `map(from, to)` between spaces.
+`Params` are the tool options, shown in the app's options bar. A `Gesture` has a `phase()` (`Begin`, `Update`,
+`Commit`, `Cancel`), the `event()` that caused the call, the pointer samples in the tool's space, the start point,
+`hit()`, `target()` and the modifier keys. On every update the tool restates its whole change from the gesture's
+base; the host replaces the previous preview, so a dropped update cannot leave a half-applied edit. At `Commit`
+the last restated change becomes one undo step. `GestureTx` has the transaction methods of section 7.3, limited to
+`E::Access`. `Viewport` gives the zoom, the visible rectangle and `map(from, to)` between spaces.
 
-Errors: an error from `gesture` cancels the gesture and restores the base. Rules: class I. With
-`.samples(Samples::Latest)` the tool gets one coalesced update per frame; with `Samples::All` it gets every
+| Part of the contract (D81) | Call | Notes |
+|---|---|---|
+| Hover | `hover(cx, g)`, where `g.event()` is `PointerEvent::Hover` | The pointer moved with no button down. Coalesced to one call a frame; no transaction. For highlights, cursors and previews under the pointer |
+| Part ids on hits | `g.hit()` gives `Option<Hit>` | Which part of a path the pointer is on: `Anchor`, `HandleIn`, `HandleOut`, or `Segment(t)` with the parameter along it; `Body` for anything else |
+| Named stroke targets | `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` on the builder; `g.target()` in a gesture | The tool paints on the layer, a mask, a channel or the selection, whichever the user has active among those it declared. `tx.stroke(&samples)` sends samples to the host's paint engine on that target |
+| Ticks | `g.event()` is `PointerEvent::Tick` in `gesture` | Sent at up to `tool.ticks` (60 Hz) while a button is down and the pointer rests, so an airbrush keeps building up |
+| Surface query | `cx.require::<Pick3d>().surface(at)` | The host's 3D surface under a screen point, for 3D brushes (`pick3d@1`). `None` off the surface |
+| App state | `cx.app_state(AppState::Foreground)`, `cx.set_app_state(topic, value)`, `cx.watch(Topic::App(topic))` | Reads and sets the app's foreground colour, background colour and active brush. Tool state, not document state: no permission. Operations `common::AppState` and `common::SetAppState` |
+
+Brush stages follow section 5.6. A tool may be admitted in a show with `Req<Show>` or `Opt<Show>` (section 5.16).
+Errors: an error from `gesture` cancels the gesture and restores the base. Rules: the Tool row of section 5.0.
+With `.samples(Samples::Latest)` the tool gets one coalesced update per frame; with `Samples::All` it gets every
 sample, for brushes and pens.
 
 ### 5.14 `job` and placement data
 
-A job is long work with progress and cancel: analysis, tracking, a render, a batch.
+A job is long work with progress and cancel: analysis, tracking, a solve, a bake, a library scan, a batch.
 
 ```rust
 pub trait Job: Entry {
-    fn run(&mut self, cx: &mut JobCx<'_, Self>, args: &Self::Params) -> Result<JobOutcome>;
+    fn run(&mut self, cx: &mut JobCx<'_, Self>, args: &Self::Params) -> Result<JobEnd>;
 }
 
-pub enum JobOutcome { Done, DoneWith(Text), Partial(Text) }
+pub enum JobEnd { Done, DoneWith(Report), Partial(PartialResult) }
+
+impl<E: Job> JobCx<'_, E> {
+    pub fn progress(&mut self, fraction: f32, text: impl Into<Text>);
+    pub fn checkpoint<T: Data>(&mut self, cursor: &T) -> Result<()>;
+    pub fn cursor<T: Data>(&self) -> Option<T>;
+    pub fn target(&self) -> Option<Placement>;
+}
 ```
 
-A job is started by a command, a view (`cx.start_job`), or a `Button` parameter with `action = "job-id"`. It
-calls `cx.progress(fraction, text)` at least every 500 ms and checks `cx.cancelled()` at least every 100 ms.
-Returning `Err(cx.cancel())` after a cancel is a normal end.
+A job is started by a command, a view (`cx.start_job`), or a `Button` parameter with `action = "job-id"`. A Job is
+a sequence of units (D58). A unit is the stretch of `run` between two checkpoints.
 
-Placement data is how the result of a job reaches a pure Processor (D32). A placement may carry one typed,
-versioned value of at most 16 MiB. Session entries of the same package write it in a transaction. The Processor
-receives it as an input, so it is part of the cache key and of the saved document.
+| Part | Rule | Limit | Error |
+|---|---|---|---|
+| Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | `job.unit`: 256 MiB, 30 s of work, 60 s elapsed, 256 host calls, `draft.bytes` (64 MiB in a Job unit) | `OverBudget` |
+| `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `TooLarge`; `Cancelled`; `Paused`; `Conflict` when the source stamp changed |
+| `cx.cursor::<T>()` | Read once, at the start of `run`. `None` on a first run. On a resume, the cursor of the last checkpoint. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
+| `cx.progress(fraction, text)` | Updates the host's progress row. Free: not a host call | Call it at least once a unit | none |
+| Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) is the wall time allowed from one checkpoint to the next, waits included | `job.concurrent` (2) Jobs run per installation; more wait in the queue | `OverBudget` |
+| Pause and cancel | The user may pause or cancel at any unit. `checkpoint` saves the cursor and then returns `Paused` or `Cancelled`, as does every later host call; pass it up with `?`. A paused or interrupted Job is listed with Resume | `job.parked` (5 minutes) for a parked question | none |
+| End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` states what was finished. On cancel the host offers to keep the result of the last checkpoint or discard the run | none | none |
 
-| Side | Call |
+A running Job has its own instance, so the package's panels stay live. It reaches them through progress events
+(`Topic::Job`, section 7.4) and the store (section 8.5), never through `cx.shared`.
+
+```rust
+impl Job for Analyse {
+    fn run(&mut self, cx: &mut JobCx<'_, Self>, _args: &()) -> Result<JobEnd> {
+        let clip = cx.target().ok_or_else(|| Error::user(t!("analyse.no-target")))?;
+        let frames = clip.frame_count();
+        let mut next = cx.cursor::<u64>().unwrap_or(0);
+        while next < frames {
+            let end = (next + 64).min(frames);
+            let page = cx.media().frames(&clip.input(), next..end)?;
+            let rows = page.iter().map(|frame| self.measure(&frame)).collect::<Result<Vec<Row>>>()?;
+            cx.doc().edit(t!("analyse.label"), |tx| self.append(tx, &clip, next, &rows))?;
+            next = end;
+            cx.progress(next as f32 / frames as f32, t!("analyse.progress"));
+            cx.checkpoint(&next)?;
+        }
+        Ok(JobEnd::Done)
+    }
+}
+```
+
+**Batches.** With `Req<Batch>` an importer, exporter, command or Job works over an item list (`batch@1`; D99,
+X-005). `batch.items()` gives the list, `batch.receipt(item, outcome)` records one `Receipt` per item (section
+5.11), and a resumed run skips the items that already have one. A headless batch uses recorded answers and grants
+given ahead; a question with no recorded answer ends the item with `AnswerMissing`.
+
+**Placement data** is how the result of a job reaches a pure Processor (D32, D59). A placement may carry one
+typed, versioned value and any number of named blobs. Session entries of the same package write them in a
+transaction. The Processor receives them as inputs, so they are part of the cache key and of the saved document.
+
+```rust
+impl<E: Entry> Tx<'_, E> {
+    pub fn set_placement_data<T: Data>(&mut self, placement: &Placement, value: &T) -> Result<()>
+    where
+        E::Access: Has<common::OwnData>;
+    pub fn placement_blob(&mut self, placement: &Placement, name: &str) -> Result<BlobWriter<'_>>
+    where
+        E::Access: Has<common::OwnData>;
+}
+
+impl BlobWriter<'_> {
+    pub fn write_page(&mut self, bytes: &[u8]) -> Result<()>;
+    pub fn finish(self) -> Result<BlobId>;
+}
+
+impl Blob {
+    pub fn len(&self) -> u64;
+    pub fn read(&self, range: Range<u64>) -> Result<Bytes>;
+}
+
+pub enum DataState { Fresh, Stale(StaleReason), Missing }
+pub enum StaleReason { Relinked, UpstreamChanged, Retimed }
+```
+
+| Side | Call | Limit | Error |
+|---|---|---|---|
+| Registration | `.effect("stabilise", Stabilise).data::<TrackData>().blob("solve")`; add `.source_keyed()` when the data is indexed by source time | none | A build error when `T` is not `Data` |
+| Target | `cx.target()` in a job or command; `cx.instance::<P>()` in a view: the `Placement` the entry was started for | none | `None` when started with no placement |
+| Write the value | `tx.set_placement_data(&placement, &value)?` | `placement.value` (16 MiB) | `TooLarge`; `Denied` for a placement of another package |
+| Write a blob | `tx.placement_blob(&placement, "solve")?`, then `write_page` per page and `finish`. Content-addressed: equal pages are stored once. A new blob of the same name replaces the old one at commit | `blob.page` (1 MiB) a page; `blob.bytes` (4 GiB) a blob; `data.document` (1 GiB) of blobs a package a document, which the user may raise | `TooLarge`; `Quota` |
+| Read in a session | `placement.data::<T>()?`, `cx.blob(name)?.read(range)?` in `JobCx`, `CommandCx`, `ViewCx` and `ToolCx` | `blob.page` (1 MiB) a read | `OutOfRange`; `NotFound` |
+| Read in a Processor | `cx.data::<T>()` in `PlanCx`, `PrepareCx` and `RunCx`; `g.blob(name, range)` binds a blob range as a buffer input of a step; `cx.blob(name)` in `PrepareCx` | `span.bytes` (64 MiB) for a bound range | `None` when no value is set; a plan error for a range past the end |
+| State | `cx.data_state()` in `PlanCx`, `PrepareCx` and every session context | none | none |
+
+Stored analysis survives ordinary editing (D61). The value and the blobs are keyed by source time and carry a
+source stamp the host writes: the rendition fingerprint, the source range and the time map.
+
+| Edit | Effect on the data |
 |---|---|
-| Registration | `.effect("stabilise", Stabilise).data::<TrackData>()` |
-| Job, command, view | `cx.target()` returns the `Placement` the entry was started for |
-| Read in a session | `placement.data::<T>()?` |
-| Write in a session | `tx.set_placement_data(&placement, &value)?`, operation `common::OwnData` |
-| Read in a Processor | `cx.data::<T>()` in `PlanCx` and `RunCx` |
+| Split | The placement is copied and both halves share the blobs |
+| Trim, slip, move | Still `Fresh` |
+| Retime | `Fresh` when the entry declared `.source_keyed()`; otherwise `Stale(Retimed)` |
+| Relink, or a change upstream of the placement | `Stale(Relinked)` or `Stale(UpstreamChanged)` |
 
-A `Placement` also gives `node()`, `span()`, `frame_duration()`, `params::<P>()` and `input()`, the media the
-placement processes. Frames of that
-input are read with `cx.media().frame(..)` under the operation `media::OwnFrames`, which needs no permission.
-The complete example is 11(h).
+`plan` reads the state and decides: use the data, pass the input through, or draw a notice. The host badges a
+stale placement. A Job's result commits when the stamp at commit equals the stamp at start, whatever else was
+edited; otherwise the commit returns `Conflict` and the run keeps its last checkpoint.
+
+**Own data and own frames** (D60). Two operations cover what an entry does to the placement the user put it on.
+Neither is a consent family: an entry that declares only these shows one plain line at install ("Analyses the
+layers you apply it to") and needs neither `document.edit` nor `media.read`.
+
+| Operation in `type Access` | Allows | The gate checks |
+|---|---|---|
+| `common::OwnData` | Writing placement data, blobs, published parameters and parameter values on placements of this package | The placement belongs to the same package and installation |
+| `common::OwnFrames` | Reading the frames of the inputs bound to its own placement, in order: picture frames with `cx.media().frames(&input, range)`, audio sample frames with `cx.media().samples(&input, range)` | The input is bound to a placement of this package. A page is at most `span.bytes` (64 MiB) |
+
+A `Placement` also gives `node()`, `span()`, `frame_count()`, `frame_duration()`, `params::<P>()` and `input()`,
+the media the placement processes. Anything else in the document needs the operations of section 7.6. The
+complete example is (h).
 
 ### 5.15 Hooks
 
@@ -1622,8 +2413,13 @@ pub enum Verdict { Allow, Warn(Vec<DocFinding>), Block(Text, Vec<DocFinding>) }
 ```
 
 Events are marker types from a closed list in `craft::hook::events` (`Opened`, `Saved`, `Exported`,
-`SelectionChanged`, `AssetMissing`, …) and, for one app's events, in `craft::app::<app>`. One entry listens to one
-event: `.on("relink", events::AssetMissing, Relink::default)`.
+`SelectionChanged`, `AssetMissing`, `Render`, …) and, for one app's events, in `craft::app::<app>`. One entry
+listens to one event (D99, X-010): `.on("relink", events::AssetMissing, Relink::default)`. A package that wants
+three events registers three entries.
+
+Opening a document runs nothing (D24). `Opened` is delivered at the first admitted demand of a session: the first
+time the user's own action makes the host call an entry of the package for that document (D99, X-011). It is not
+delivered on open, on reload or in the background.
 
 An event may define a typed, bounded reply (D19): an ordered list of actions from that event's own vocabulary,
 which the host validates and applies in order. An event with no vocabulary has an empty action type, so nothing
@@ -1648,11 +2444,15 @@ impl EventHook<player::StepEntered> for LoopSection {
 }
 ```
 
-Rules: class E. A hook with no view open needs the `background` permission, derived from registering `every` or
-an event marked background. A `hook.check` returns `Allow`, `Warn` or `Block` inside its deadline and makes no
-edits. A check the host consumes before an irreversible action (a send, a publish) gets no transaction and no
-question. Handling must be idempotent: a reload delivers an event once per generation. Errors: an error is
-logged and counted; a `hook.check` that fails or misses its deadline follows the moment's policy.
+| Hook | Budget | On a miss |
+|---|---|---|
+| `EventHook`, `TimerHook` | The Hook notify row of section 5.0: 50 ms of work, 250 ms elapsed, 16 host calls | The event is dropped for this entry and counted toward `call.overruns` (3) |
+| `CheckHook` | `hook.check.each` (250 ms) for one check; all checks of one event share `hook.check.total` (2 s) (D99, X-012) | The moment's policy decides: allow with a warning, or block |
+
+A hook with no view open needs the `background` permission, derived from registering `every` or an event marked
+background. A `hook.check` returns `Allow`, `Warn` or `Block` inside its deadline and makes no edits. A check the
+host consumes before an irreversible action (a send, a publish) gets no transaction and no question. Handling must
+be idempotent: a reload delivers an event once per generation. Errors: an error is logged and counted.
 
 ### 5.16 Elements
 
@@ -1672,11 +2472,16 @@ pub trait Element: Entry + Sync {
         Ok(None)
     }
 }
+
+pub enum Target { Screen, Print, Plot }
 ```
 
-`Rendition` is a display list, the same on screen, in print and in a plot (D20). Text is laid out by the host
-after `render` returns, so geometry that depends on a text box is anchored to it: `label.frame()` is a rectangle
-the host fills in after layout.
+`Rendition` is one display list with a target (D20; D99, X-038). `cx.target()` is `Target::Screen` by default.
+The host asks again with `Print` or `Plot` when it needs device-precision vectors, line weights and plot styles
+with no screen-only marks, and only from an entry registered with `.renders(&[Target::Print, Target::Plot])`; an
+element that does not register them has its screen list used for all three. Text is laid out by the host after
+`render` returns, so geometry that depends on a text box is anchored to it: `label.frame()` is a rectangle the
+host fills in after layout.
 
 ```rust
 impl Element for Callout {
@@ -1695,30 +2500,75 @@ impl Element for Callout {
 
 | `Rendition<'_>` | Does |
 |---|---|
-| `path`, `line`, `text`, `image` | Display-list items with fill, stroke and ink |
+| `path`, `line`, `text`, `image` | Display-list items with fill, stroke and ink. Paint is a colour role (`Ink::Text`), a colour, or a named ink: `Ink::named("Varnish")`, `Ink::spot(name, tint)` (D93) |
 | `grip(name, at)` | A handle the host draws and drags; bound to a property or reported to `edit` |
 | `snap_point(name, at)` | A named point other objects can snap and attach to |
-| `fallback(measured)` | Size, baseline and accessible text for a host without the plugin |
+| `hit(region)`, `.tooltip(text)` | A region the host tests for selection and tooltips, with no call |
+| `fallback(measured)` | `Measured`: size, ascent, descent, baseline and accessible text, saved so a host without the plugin lays the element out (D99, X-035) |
 
-`ElementCx` gives `scale()`, `audience()` and `resolved(&node_ref)`, the bounds and anchors of a referenced node.
-`edit` turns a grip drag or a text edit into new properties; the host commits them as one undo step.
-`element.chart` uses `Chart`, whose `render` also receives the `Series` with their stable roles; the host keeps the
-last good data when a source is unavailable. Errors: `Error::invalid` shows the measured fallback with a badge.
+`ElementCx` gives `scale()`, `audience()`, `target()` and `resolved(&node_ref)`, the bounds and anchors of a
+referenced node. `edit` turns a grip drag or a text edit into new properties; the host commits them as one undo
+step. `element.chart` uses `Chart`, whose `render` also receives the `Series` with their stable roles; the host
+keeps the last good data when a source is unavailable. Errors: `Error::invalid` shows the measured fallback with a
+badge.
+
+```rust
+pub trait Widget: Entry + Sync {
+    type Record: Data + Default;
+
+    fn render(&self, cx: &ElementCx<'_, Self>, data: &Self::Params, out: &mut Rendition<'_>) -> Result<()>;
+    fn act(
+        &self,
+        cx: &ElementCx<'_, Self>,
+        data: &Self::Params,
+        event: &ElementEvent,
+        mine: &mut Self::Record,
+    ) -> Result<()>;
+    fn show(
+        &self,
+        _cx: &ElementCx<'_, Self>,
+        _data: &Self::Params,
+        _event: &ShowEvent,
+        _mine: &mut Self::Record,
+    ) -> Result<()> {
+        Ok(())
+    }
+}
+
+pub enum ShowEvent { Visit, Reveal }
+
+pub struct EntityId { pub node: NodeId, pub generation: u32 }
+pub enum EntityState { Live(NodeId), Dangling }
+
+impl Entity {
+    pub fn id(&self, node: NodeId) -> EntityId;
+    pub fn resolve(&self, id: EntityId) -> EntityState;
+}
+```
+
+| Part | Contract | Needs |
+|---|---|---|
+| Widget records (D87) | Widget state is one sub-record per author, merged by author. `act` and `show` change only `mine`, the acting author's sub-record; `render` reads all of them with `cx.records::<Self::Record>()`, which yields `(AuthorId, &Record)`. The host commits one small edit per event. A widget runs only where its package is on; everyone else sees the saved fallback | `.widget(id, w)` |
+| Show events | `ShowEvent::Visit` when the show reaches the element's slide or page; `ShowEvent::Reveal` when the element is revealed. The slot states its audience, public or private (D28) | `Req<Show>` or `Opt<Show>` (`show@1`) |
+| Entity ids | An id with a generation. A saved `EntityId` resolves to the live node, or to `Dangling` after the node was deleted or replaced, so a dimension never attaches to the wrong geometry | `Req<Entity>` (`entity@1`) |
 
 ### 5.17 Assets: entries without code
 
-An asset entry is a file and a few lines of `Craft.toml`. No Rust, no Wasm, no permission.
+An asset entry is a file and a few lines of `Craft.toml`. No Rust, no Wasm, no permission. There are nineteen
+kinds. Each file is at most `package.member` (256 MiB).
 
 | Kind | File | Kind | File |
 |---|---|---|---|
-| `asset.preset` | `.toml` parameter values | `asset.theme` | `.toml` colour roles |
-| `asset.lut` | `.cube` | `asset.workspace` | `.toml` panel layout |
-| `asset.palette` | `.toml` colour list | `asset.keymap` | `.toml` shortcut table |
+| `asset.preset` | `.toml`, packed as `.craftpreset` (section 4.6) | `asset.theme` | `.toml` colour roles |
+| `asset.lut` | `.cube`, `.3dl` or `.csp` | `asset.workspace` | `.toml` panel layout |
+| `asset.palette` | `.toml` colour list with ink names | `asset.keymap` | `.toml` shortcut table |
 | `asset.gradient` | `.toml` stop list | `asset.shader` | `.wgsl` (section 6.3) |
 | `asset.brush` | `.toml` plus tip image | `asset.dictionary` | `.txt` word list |
 | `asset.pattern` | `.png` or `.svg` | `asset.snippet` | `.toml` text with fields |
 | `asset.template` | The app's own document file | `asset.macro` | `.toml` recorded steps |
-| `asset.model` | `.onnx`, the host's operator subset | `asset.locale` | `.toml` messages |
+| `asset.model` | Inference weights in the `craft-nn-1` profile | `asset.locale` | `.toml` messages |
+| `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences | `asset.bank` | `.toml` index of presets, for instruments and effects |
+| `asset.font` | A font file, registered for the session through `cx.fonts()` | | |
 
 ```toml
 [[asset]]
@@ -1726,10 +2576,23 @@ id = "teal-orange"
 kind = "asset.lut"
 file = "assets/teal-orange.cube"
 name = "Teal and orange"
+
+[[asset]]
+id = "upscale"
+kind = "asset.model"
+pack = "models/upscale.craftmodel"
+name = "Upscale"
 ```
 
-An `asset.shader` is a complete effect, generator or transition written as one WGSL function with its parameters
-declared in `Craft.toml`. It is the shortest way to ship a GPU effect. Example 11(b) is one.
+| File a package or a user handles | What it is |
+|---|---|
+| `.craftpreset` | The canonical packed form of one preset: parameters, optional state, optional stages (section 4.6) |
+| `.craftmodel` | A model pack: weights too large for a package member, at most `model.pack` (4 GiB), installed beside the package and validated against `nn.profile` (`craft-nn-1`) (D66) |
+| `.craftlicence` | A licence file the user adds in the Plugins window. The host verifies it offline; the entry reads the result with `cx.entitlement()` (section 8.7) |
+
+An `asset.model` means inference weights only, used through `inference@1` (section 5.1.6); 3D geometry is
+`asset.mesh` (D83). An `asset.shader` is a complete effect, generator or transition written as one WGSL function
+with its parameters declared in `Craft.toml`. It is the shortest way to ship a GPU effect. Example (b) is one.
 
 ## 6. Compute for authors
 
@@ -1742,15 +2605,18 @@ declared in `Craft.toml`. It is the shortest way to ship a GPU effect. Example 1
 | A combination of standard operations | Graph | Host kernels, fused, on CPU or GPU. No plugin code per pixel | Exact on CPU, tolerance on GPU |
 | Custom per-pixel maths that suits a GPU | Shader | The package's WGSL on the GPU; the host's software path elsewhere | Tolerance |
 | Custom maths that must be exact, or loops that depend on data | Kernel | The package's Wasm with SIMD on render threads | Exact |
+| A trained model in the `craft-nn-1` profile | Inference | The host's executor on the GPU with a CPU fallback (`inference@1`) | Tolerance |
 | An existing native library | Native | The helper process, with a required fallback | Declared per variant |
 
 Start at the top and move down only when the row above cannot express the effect. One plan may mix paths: a kernel
 for the part that needs it, host kernels around it. A plan that crosses between CPU and GPU pays one budgeted
-transfer per crossing, so keep each side contiguous.
+transfer per crossing, so keep each side contiguous. A plan stays within `plan.graph` (64 inputs, 512 nodes, 2,048
+edges and 8 streams) and `shader.passes` (16 custom shader nodes).
 
-Measured on one laptop: a SIMD Wasm kernel ran at 0.96 to 1.14 times the speed of the same native code on the fast
-engine. A host-to-guest call cost about 30 ns and a new instance about 8 µs. Copying a 4K frame into and out of a
-helper process cost 18.7 ms and 19.2 ms, which is why Native is the last row.
+The order of the rows follows the costs recorded in [research/engine-perf.md](research/engine-perf.md) for one
+laptop: a SIMD Wasm kernel at 0.96 to 1.14 times the time of the same native code, about 30 ns for a host-to-guest
+call, and 18.7 ms and 19.2 ms to copy a 4K frame into and out of a helper process. The copy is why Native is the
+last row.
 
 ### 6.2 The graph and the host kernel library
 
@@ -1781,16 +2647,30 @@ habit makes an effect look the same at half resolution, at 4K and in a proxy.
 
 ### 6.3 Writing WGSL
 
-A shader is written against one of three interfaces (D23):
+A shader is written against one of three interfaces (D23, D96):
 
 | Interface | Used by | Entry function |
 |---|---|---|
-| `image` | `g.shader(..)` passes and `asset.shader` | `fn craft_pixel(p: CraftPixel) -> vec4<f32>` or `fn craft_compute(id: vec3<u32>)` |
+| `image` | `g.shader(..)` passes and `asset.shader` | `fn craft_pixel(p: CraftPixel) -> vec4<f32>`, or `-> CraftTargets` for several targets. With `gpu-compute@1`: `fn craft_compute(id: vec3<u32>)` |
 | `canvas` | A view's canvas (`ui.canvas`), with a required non-shader fallback drawing | `fn craft_pixel(p: CraftPixel) -> vec4<f32>` |
-| `surface` | `material.node` viewport shading | `fn craft_surface(s: CraftSurface) -> vec4<f32>` |
+| `surface` | `material.node` and `paint.brush` viewport shading | `fn craft_surface(s: CraftSurface) -> CraftTargets` |
 
-The author writes only the entry function and helpers. The build prepends the prelude and the bindings. There is
-no vertex stage and no depth in the core profile; `draw@1` adds draws of host-owned buffers.
+The author writes only the entry function and helpers. The build prepends the prelude and the bindings. The core
+profile is the fragment function alone (D39): no compute stage, no vertex stage and no depth. `gpu-compute@1` adds
+compute passes and `draw@1` adds draws of host-owned buffers (section 5.1.3).
+
+The `surface` interface belongs to the material and paint kinds, not to `draw@1`. The host owns coverage,
+geometry, lighting, depth and picks.
+
+| `CraftSurface` field in | `CraftTargets` channel out |
+|---|---|
+| `position`: world position | `base_colour`, `emission`: straight linear RGB |
+| `normal`, `tangent`, `bitangent`: the world-space tangent basis | `normal`: unit, tangent space, +Z out of the surface |
+| `uv`: texture coordinates of the mesh chart | `height`: signed, in declared units |
+| `view`: unit vector toward the camera | `roughness`, `metallic`, `occlusion`, `opacity`: `0..1` |
+
+The channels are the entry's declared output sockets (section 5.5), in order. Where the viewport cannot run the
+shader, or it fails, the host shades with its flat material; painted maps and exports do not change.
 
 | Prelude | Meaning |
 |---|---|
@@ -1814,11 +2694,22 @@ no vertex stage and no depth in the core profile; `draw@1` adds draws of host-ow
 | `Colour` | `vec4<f32>`, premultiplied, working space |
 | `Gradient`, `Curve` | A 256-texel strip read with `params_<id>(t)` |
 
-Limits the validator enforces: loops have constant bounds, no recursion, at most eight inputs and four targets,
-no derivatives across tile edges. An `asset.shader` uses a shorter convention so that a file is one function:
-`fn effect(p: vec2<i32>) -> vec4<f32>`, `fn generate(p: vec2<i32>) -> vec4<f32>` or
+The validator enforces the limits of [limits.md](limits.md) section 16; `craft-ext check` reports the first one a
+shader passes.
+
+| Limit | Value |
+|---|---|
+| `shader.bindings` | 8 sampled textures including tables, 8 samplers, 4 write targets, 16 KiB of uniforms, 4 author storage buffers |
+| `shader.loops` | 4,096 loop body entries per invocation |
+| `shader.work` | 65,536 weighted operations per invocation |
+| `shader.module` | 256 KiB per member, 64 functions, call depth 32 |
+| `shader.asset` | 64 parameter fields and 512 px of symmetric reach for an `asset.shader` |
+
+There is no recursion, and no derivative crosses a tile edge. An `asset.shader` uses a shorter convention so that
+a file is one function (D54): `fn effect(p: vec2<i32>) -> vec4<f32>`, `fn generate(p: vec2<i32>) -> vec4<f32>` or
 `fn transition(p: vec2<i32>, progress: f32) -> vec4<f32>`, with `from_load`, `to_load`, `from_sample` and
-`to_sample` in a transition. The build wraps it in `craft_pixel`.
+`to_sample` in a transition. The build wraps it in `craft_pixel`. Its `Craft.toml` table names the interface:
+`interface = "image"`, `"canvas"` or `"surface"`.
 
 ### 6.4 Writing kernels
 
@@ -1838,7 +2729,7 @@ multiply-add: it is not in the profile, because it would break bit-exactness.
 `sqrt`, `exp2`, `log2`, `pow_positive`, `sin_cos`, `hash2`, `unit`. Their polynomials are versioned with the API
 and never change inside API 4.
 
-| Avoid in a pixel loop | Measured | Write instead |
+| Avoid in a pixel loop | Cost in [research/engine-perf.md](research/engine-perf.md) | Write instead |
 |---|---|---|
 | `a.max(b)`, `a.min(b)`, `clamp` on `f32` | Becomes compare and select with mispredicted branches: 9.10 ms against 0.917 ms native | `F32x4::max` (0.350 ms against 0.336 ms native) or `math::max` |
 | `powf`, `exp`, `ln`, `sin` from the standard library | Software routines in Wasm: `powf` took 56.68 ms against 6.51 ms native on 512 × 512 | `math::pow_positive`, `exp2`, `log2`, `sin_cos` |
@@ -1848,11 +2739,20 @@ and never change inside API 4.
 | `Vec::new()` per tile | Allocator on the hot path | `cx.scratch::<T>(n)` |
 | `f64` pixel maths | Half the lanes | `f32` |
 
-`craft-ext bench` runs each kernel as Wasm and as native code and flags a ratio above 1.5.
+`craft-ext bench` runs each kernel as Wasm and as native code and flags a kernel that misses its `bench.*` target
+in [compute.md](compute.md) section 14.
 
-Tiles are 256 × 256 by default. `KernelMode::Bands` gives full-width bands in order, for error diffusion.
-`KernelMode::Frame` gives the whole frame in one call, limited to 64 MiB per buffer. `KernelMode::Items` calls
-once per item of a list input, for particles. An instance has 128 MiB by default.
+| Mode | The kernel is called | Limit |
+|---|---|---|
+| `KernelMode::Tiles` (default) | Once per tile, in any order, on any thread | The host chooses the tile size |
+| `KernelMode::Bands` | Once per full-width band, in order, for error diffusion | `span.bytes` (64 MiB) a band |
+| `KernelMode::Frame` | Once for the whole frame | `span.bytes` (64 MiB) a buffer; an entry may declare up to 1 GiB |
+| `KernelMode::Items` | Once per page of a list input, for particles | `span.bytes` (64 MiB) a page |
+
+An instance has `call.memory` for its shape (section 5.0): 128 MiB for a Processor in preview. An entry that needs
+more declares `needs.memory_max` in `Craft.toml` (section 3.4), up to `memory.declared` (4 GiB for Processors, Jobs and
+audio), and the host admits it against `memory.pool` or refuses the placement with the reason. A buffer past
+`span.bytes` returns `TooLarge`.
 
 ### 6.5 Native variants
 
@@ -1864,6 +2764,16 @@ refused or failed. The fallback is required, so a document always renders.
 
 A native variant runs in the helper process and needs the `native` permission, which the user grants with a
 warning. `craft-ext check` refuses a native variant without a fallback.
+
+| Limit | Value | Raised by |
+|---|---|---|
+| `helper.memory` | 512 MiB per helper, a 64-bit process | `native.helper_memory` in `Craft.toml`, admitted against `memory.pool` |
+| `helper.threads` | 1 worker | `native.helper_threads`, up to half the cores, at most 8; scales with armed placements |
+| `helper.count` | One helper per package per document | Fixed |
+| `helper.failures` | 2 failed helper processes per variant per app session turn the variant off | Fixed |
+
+A plugin gets no network, local service or device through a helper: those brokers are specified and refused
+(D67). Foreign plugin formats do not load in process (D86).
 
 ### 6.6 Host services
 
@@ -1878,14 +2788,34 @@ service only as a plan node. A session entry calls it through `cx.services()`. A
 | `raster`, `boolean`, `offset` | Path rasterising, path booleans, path offset |
 | `bvh`, `raycast` | Spatial queries over a mesh |
 | `flow` | Optical flow between two frames |
-| `infer` | Running an `asset.model` of the package (`inference@1`) |
+| `infer` | Running a model of the package from session code (`inference@1`), within `nn.nodes` (16,384), `nn.tensor` (1 GiB) and `nn.time` |
 | `random` | A seeded stream with the same definition as `cx.rng` |
+
+Two services have their own calls on every session context (D91):
+
+```rust
+impl<E: Entry> SessionCx<'_, E> {
+    pub fn recognise(&mut self, raster: &RasterSource) -> Result<Vec<Word>>;
+    pub fn fonts(&mut self) -> Fonts<'_>;
+}
+
+pub struct Word { pub text: String, pub bounds: Quad, pub confidence: f32, pub line: u32 }
+```
+
+| Call | Does | Needs | Errors |
+|---|---|---|---|
+| `cx.recognise(&raster)` | Text recognition: words with boxes and confidence | Offered where the host has a recognition model; the raster comes from a read the entry is already allowed (section 7.9) | `Unsupported`; `TooLarge` past `nn.tensor` (1 GiB) |
+| `cx.fonts()` | `Fonts`: `resolve(&query)` and `matching(&query)` give font handles, `metrics(&font)` and `outline(&font, glyph)` give metrics and glyph outlines, and `register(asset)` makes an `asset.font` of the package usable for the session. Math layout is the plugin's own work over outlines and metrics | none | `NotFound`; `InvalidArgument` for a font file the host refuses |
+
+Contrast and other picture statistics are `cx.stats` (section 7.9).
 
 ### 6.7 Caching and determinism
 
 The host caches every plan and every result. The key is made of the package digest, the entry id, the parameter
-values, the time when the plan used it, the seed, the digest of each input, the placement data, the quality and
-the grid. An author never writes a key and cannot get one wrong, provided the entry follows rule R8.
+values, the time when the plan used it, the seed, the digest of each input, the colour layout, the placement data
+with its blobs and source stamp, the selection epoch when the entry declared `Coverage::Selection`, the
+entitlement state when `plan` read it, the quality and the grid. An author never writes a key and cannot get one
+wrong, provided the entry follows rule R8.
 
 | Rule | Reason |
 |---|---|
@@ -1897,8 +2827,9 @@ the grid. An author never writes a key and cannot get one wrong, provided the en
 
 Bit-exact, written E: for the same key, CPU output has the same bits on every machine, tile layout and thread
 count, NaN payloads aside. Graph nodes on CPU and Wasm kernels are E. Tolerance, written T: GPU output agrees
-with CPU output within a maximum relative error of 0.001 and an RMS error of 0.0001. The render path is a project
-setting; the host never falls back silently from one to the other in the middle of an export.
+with CPU output within `compute.agreement` (a maximum normalised error of 0.001 and an RMS of 0.0001). Audio uses
+`audio.agreement` (−120 dBFS between engines) instead. The render path is a project setting; the host never falls
+back silently from one to the other in the middle of an export.
 
 ## 7. Document access
 
@@ -1915,57 +2846,130 @@ how an author reaches it.
 
 ### 7.2 Reading
 
-`cx.doc()` returns a `Doc<'_, E>`: a cheap view of one snapshot. Everything read through it is consistent.
+`cx.doc()` returns a `Doc<'_, E>`: a cheap view of one snapshot. Everything read through it is consistent. Every
+read that can return many rows is paged (D57): a page costs one host call, and building the query and walking a
+delivered page cost none.
 
 ```rust
-let doc = cx.doc();
-let names = doc.selection()?.nodes().project(common::NAME).all()?;
-for node in &names {
-    let name: String = node.get(common::NAME)?;
+#[derive(Projection)]
+struct Named {
+    #[prop(common::ID)]
+    id: NodeId,
+    #[prop(common::NAME)]
+    name: String,
 }
-let keys = doc.motion()?.selected_keys()?.collect_all()?;
+
+let doc = cx.doc();
+let mut page = doc.query().of_type(common::LAYER).project::<Named>()?;
+loop {
+    for row in page.iter() {
+        self.index.insert(row.id, row.name.clone());
+    }
+    match page.more()? {
+        Some(next) => page = next,
+        None => break,
+    }
+}
+let targets = doc.selection()?.nodes().page()?.collect_all()?;
 ```
+
+```rust
+impl<'c> Query<'c> {
+    pub fn project<T: Projection>(self) -> Result<Page<T>>;
+    pub fn page(self) -> Result<Page<Node<'c>>>;
+}
+
+impl<T> Page<T> {
+    pub fn iter(&self) -> impl Iterator<Item = &T>;
+    pub fn len(&self) -> usize;
+    pub fn more(&mut self) -> Result<Option<Page<T>>>;
+    pub fn pin(&self, id: NodeId) -> Result<()>;
+    pub fn collect_all(self) -> Result<Vec<T>>;
+}
+```
+
+| Read | Gives | Limit | Errors |
+|---|---|---|---|
+| `query.project::<T>()` | `Page<T>` of plain values: `T` derives `Projection`, each field a typed property. No handles, so rows may be kept as long as the entry likes. A scalar such as `project::<String>()` needs one unambiguous selected field | `query.page.rows` (4,096 rows or 1 MiB) a page | `TooLarge` for one row past the page: project fewer fields |
+| `query.page()` | `Page<Node<'_>>`: handles, for edits and `get` | `query.page.handles` (512) a page. Fetching the next page releases the handles of the last one, except those kept with `page.pin(id)` | `StaleHandle` on a released handle |
+| `page.more()` | The next page, or `None`. A continuation is used once | `handles.live` (65,536) live handles a session | `StaleSnapshot` when the snapshot is gone |
+| `page.collect_all()` | All remaining rows, or an error: it never truncates | `query.collect_all` (4,096 rows) | `TooLarge`: page instead |
+| `doc.batch()` | Unrelated reads in one host call | `query.batch` (64 reads) | `TooLarge` |
 
 | Type | Main calls |
 |---|---|
-| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `selection`, `query`, `catalogue(kinds)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
+| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `selection`, `query`, `catalogue(kinds)`, `assets(folder)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
 | `Node<'_>` | `id`, `ty`, `parent`, `children`, `get(prop)`, `at(prop, time)`, `source(prop)`, `anchor(fields)` |
 | `Prop<T>` | A typed property constant such as `common::NAME: Prop<String>`, `common::BOUNDS: Prop<Rect>` |
-| `Selection<'_>` | `nodes`, `len`, `primary` |
-| `Query<'_>` | `of_type`, `filter`, `project(prop)`, `limit(n)`, `all`, `page(cursor)` |
+| `Selection<'_>` | `nodes`, `single`, `len`, `primary` |
+| `Query<'_>` | `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit(n)`, `project::<T>()`, `page()` |
 | `ReadState<T>` | `Ready(T)`, `Empty`, `Missing`, `Pending`: for reads that may lack data (D14) |
 
-`project` names the properties a query will return, so one host call fetches them for every row. A read of a
-property that was not projected is an error in tests and a second host call in release. `doc.batch()` groups
-unrelated reads into one call.
+Family reads return pages the same way: `doc.motion()?.selected_keys()?`, `doc.text()?.runs(range)?`,
+`doc.page()?.print_facts()?`.
 
 ### 7.3 Transactions
 
 All edits go through one transaction. It is atomic, validated by the app, and one undo step with the given label.
 
 ```rust
-cx.doc().edit(t!("rename.undo"), |tx| {
-    for (index, node) in names.iter().enumerate() {
-        tx.set(node.id(), common::NAME, format!("Item {:03}", index + 1))?;
-    }
-    Ok(())
-})?;
+let renames: Vec<(NodeId, String)> =
+    rows.iter().enumerate().map(|(index, row)| (row.id, format!("Item {:03}", index + 1))).collect();
+cx.doc().edit(t!("rename.undo"), |tx| tx.set_many(common::NAME, &renames))?;
 ```
 
-| `Tx<'_, E>` | Does |
-|---|---|
-| `create(ty, place)`, `duplicate(id, place)` | Returns `Made<T>`, a handle usable later in the same transaction |
-| `set(id, prop, value)`, `set_value(id, path, value)` | Sets a property |
-| `translate(id, delta)`, `move_to(id, place)`, `delete(id)`, `link(id, edge, target)` | Structure and position |
-| `select(ids)` | Sets the selection as part of the step |
-| `set_placement_data(&placement, &value)` | Section 5.14 |
-| `require(revision)` | Fails with `StaleRevision` when the document moved on |
-| one accessor per enabled family, such as `tx.motion()?` | The family's typed edits |
+```rust
+impl<'c, E: Entry> Tx<'c, E> {
+    pub fn create(&mut self, ty: TypeId, place: Place) -> Result<Made<NodeId>>;
+    pub fn duplicate(&mut self, id: NodeId, place: Place, mode: CopyMode) -> Result<Made<NodeId>>;
+    pub fn duplicate_tree(&mut self, roots: &[NodeId], mode: CopyMode) -> Result<IdMap>;
+    pub fn move_to(&mut self, id: NodeId, place: Place) -> Result<()>;
+    pub fn translate(&mut self, id: NodeId, delta: Vec2) -> Result<()>;
+    pub fn delete(&mut self, node: impl Into<Target>) -> Result<()>;
+    pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
+    pub fn set_many<T: Field>(&mut self, prop: Prop<T>, values: &[(NodeId, T)]) -> Result<()>;
+    pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
+    pub fn link(&mut self, node: impl Into<Target>, prop: Prop<NodeId>, to: Target) -> Result<()>;
+    pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
+    pub fn require(&mut self, revision: Revision) -> Result<()>;
+}
+
+pub struct Place { pub parent: Target, pub slot: SlotId, pub position: Position }
+pub enum CopyMode { Deep, Linked, Local }
+```
+
+`Made<T>` is a handle usable later in the same transaction. `place` says where a copy goes and `CopyMode` says
+what it carries: `Deep` copies the node and what it owns, `Linked` shares its sources, `Local` makes a local copy
+of a linked item (D99, X-076). `duplicate_tree` copies several roots at once and returns an `IdMap` from each
+source id to its copy, so references inside the copied set point at the copies and the originals are never
+redirected (D71).
+
+A list edit changes many targets in one call and is one step of the draft (D57):
+
+| List edit | Changes | Family |
+|---|---|---|
+| `tx.set_many(prop, &values)` | One property on many nodes | common |
+| `tx.keys_set(target, &keys, mode)` | Keys of one property: insert, upsert or replace a span | motion |
+| `tx.keys_shift(&keys, delta)`, `tx.keys_scale(&keys, pivot, factor)`, `tx.keys_remove(&keys)` | Move, retime or remove listed keys, keeping ids, values and flags | motion |
+| `tx.rows_write(&rows)` | Rows of typed values or formulas, as one block | table |
+| `tx.move_rows(&rows, before)` | Whole rows, with their formatting | table |
+| `tx.items_patch(&items)` | Properties, keywords and versions of catalogue items | catalog |
+
+| Rule | Limit | Error |
+|---|---|---|
+| A draft holds a bounded number of steps; a list edit is one step whatever its length | `draft.steps` (1,000) | `TooLarge` |
+| Inline values are charged by bytes. Raster and blob content is passed by reference and not counted | `draft.bytes`: 8 MiB in a Command, View or Tool; 64 MiB in a Job unit | `TooLarge` |
+| The app validates every row of a list; no prefix commits | none | The app's error with the failing index |
+| A list cannot pass a lock, a membership check or the gate of its underlying operation | none | `Denied`, `Locked` |
+| `require(revision)` | none | `StaleRevision` when the document moved on |
+
+Other transaction calls live where they are used: `set_placement_data` and `placement_blob` in section 5.14,
+`apply_preset` in 4.6, `set_param` in 5.1.8, `bind_streams` in 5.9, family edits in 7.7, `enqueue` in 7.10.
 
 If the closure returns an error, nothing is applied. If the app rejects a step (a locked layer, a constraint), the
 whole transaction fails with that error. Staging is local: steps are recorded in the plugin and sent once. A
-transaction and a file write are separate (D26): files are staged through the broker and published after the
-transaction commits, with an outcome per file.
+command, a view turn, a gesture or a Job unit has one transaction. A transaction and a file write are separate
+(D26): files are staged through the broker and published after the transaction commits, with an outcome per file.
 
 ### 7.4 Watching
 
@@ -1981,11 +2985,16 @@ if cx.watch(Topic::Selection).changed() {
 |---|---|
 | `Selection`, `Document`, `Time`, `Tool` | The selection, any committed transaction, the playhead, the active tool changed |
 | `Node(id)`, `Prop(id, key)` | One node or one property changed |
-| `Instance` | The placement a view was opened for changed |
+| `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
 | `Shared` | A `shared_mut` value of the package changed |
+| `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
+| `Job(handle)` | A Job of the package reported progress, paused or ended; `cx.job(handle)` reads its state |
+| `Render` | A render this package queued moved on; `cx.render_events()` drains the `RenderEvent`s (section 7.10) |
+| `Store(scope)` | The package's store in that scope changed, from this instance or a Job's (section 8.5) |
 
-Changes are coalesced: a view gets one turn after a transaction, whatever its size. `cx.changes()` returns the
-`ChangeSet` since the view's last turn, for a view that updates incrementally.
+Changes are coalesced: a view gets one turn after a transaction, whatever its size. A watch holds at most
+`watch.pending` (256) undelivered changes, then one resync notice. `cx.changes()` returns the `ChangeSet` since the
+view's last turn, for a view that updates incrementally.
 
 ### 7.5 App commands
 
@@ -1998,7 +3007,7 @@ use craft::app::effectcraft::{self, layer};
 if cx.app::<effectcraft::App>().is_some() {
     cx.doc().edit(t!("rig.undo"), |tx| {
         let null = layer::new_null(tx, layer::NewNull { name: "Control".into(), ..Default::default() })?;
-        tx.link(target, common::PARENT, null.id())
+        tx.link(target, common::PARENT, null.into())
     })?;
 }
 ```
@@ -2044,51 +3053,240 @@ gains nothing.
 
 | In `Access` or `Ext` | Permission |
 |---|---|
-| Nothing; `common::OwnData`; `media::OwnFrames`; settings and storage | none |
+| Nothing; settings; the store; `cx.entitlement()`; `ui.preview(..)`; `common::AppState`, `common::SetAppState` | none |
+| `common::OwnData`, `common::OwnFrames` | none: not a consent family. One plain line at install (D60, section 5.14) |
 | A read named `Selected…` | `document.read`, selection scope |
 | Any other document read | `document.read`, whole document |
-| A read of location, faces or contacts | `document.read` with its own consent line (D15) |
+| A read of location, faces, contacts or rights | `document.read` with its own consent line (D15) |
 | `Propose<Op>` | `document.propose` |
 | An edit operation | `document.edit` |
-| `media::Frames`, `media::Samples`, `Layers` | `media.read` |
-| `files::Open`, `files::Save`, `files::Folder` | `files`; the picker is the grant |
-| `clipboard::Read`, `clipboard::Write` | `clipboard` |
+| A write of location, people or faces | `document.edit` with the sensitive scope, shown at consent (D97) |
+| `media::Frames`, `media::Samples`, `media::Pixels`, `media::Stats`, `Layers` | `media.read` |
+| `files::Open`, `files::Save`, `files::Folder`, `files::Location` | `files`; the picker is the grant, and a saved location is a grant the user kept |
+| `clipboard::Read`, `clipboard::Write` | `clipboard`: plain text |
 | `transfer::Send`, `transfer::Receive` | `transfer` |
 | `every(..)`, an event marked background | `background` |
 | `.replaces(panel)` | `ui.replace` |
 | A native variant | `native` |
-| `net::Fetch`, `local::Connect`, `devices::Midi` | `network`, `local-service`, `devices`: designed, refused until a later phase. `craft-ext check` says so |
+| `net::Fetch`, `local::Connect`, `devices::Midi` | `network`, `local-service`, `devices`: specified and refused (D67). Plugins get no network. `craft-ext check` and the gate refuse an entry that lists one |
 
-### 7.7 The single naming
+### 7.7 Family calls
 
-Other chapters wrote this surface before the names were fixed. The names to build are:
+Each family is a module with a reader on `Doc` and edits on `Tx`. This section lists what an author reaches;
+[document-api.md](document-api.md) has every field. A family read needs `document.read`, an edit `document.edit`,
+through the family's operation types.
 
-| Thing | Name here | Seen elsewhere |
-|---|---|---|
-| The operation set of an entry | `type Access: AccessSet` on `Entry` | `type Ops: OpSet` on each kind trait |
-| The extension set | `type Ext: ExtSet` on `Entry` | on each kind trait |
-| Session contexts | `CommandCx`, `ProviderCx`, `ViewCx`, `ToolCx`, `JobCx`, `HookCx`, generic over the entry | `CommandContext<'_, Ops>`, `DocCheckContext`, `CheckCx`, `ExportCx`, `JobCx<'_, Ops>` |
-| Starting an edit | `cx.doc().edit(label, \|tx\| ..)` | `ui.doc().transaction(..)` |
-| A propose-only operation | `Propose<Op>` | `common::ProposeAlignment` |
-| A fix | A staged transaction from `cx.fix` | `Fix { edits: vec![NodeFix::..] }` |
-| Crate alias | `craft`, from the prelude | `use craft_plugin as craft;` |
+**Motion** (`doc.motion()?`, `tx.motion()?`).
+
+```rust
+pub struct Key<T> {
+    pub id: Option<KeyId>,
+    pub time: Time,
+    pub value: T,
+    pub ease_in: Vec<Ease>,
+    pub ease_out: Vec<Ease>,
+    pub interpolation: Interpolation,
+    pub roving: bool,
+    pub label: Option<Colour>,
+}
+
+pub struct ExpressionPlan { pub source: String, pub bindings: Vec<Binding>, pub enabled: bool }
+
+impl<T: Field> Expression<T> {
+    pub fn authored(&self) -> Result<Authored<T>>;
+    pub fn evaluated(&self, time: Time) -> Result<Evaluation<T>>;
+    pub fn sample(&self, times: &[Time]) -> Result<Vec<Evaluation<T>>>;
+}
+```
+
+| Call | Does | Limit | Errors |
+|---|---|---|---|
+| `motion.keys(curve, span)`, `motion.selected_keys()` | Pages of `Key<T>` with every field above (D71) | `query.page.rows` (4,096 rows or 1 MiB) | `StaleSnapshot` |
+| `tx.keys_set`, `keys_shift`, `keys_scale`, `keys_remove` | List edits of keys (section 7.3) | `draft.steps`, `draft.bytes` | A missing or repeated id rejects the list |
+| `motion.expression(property)` gives `expr` | `expr.authored()` returns the base, the saved plan, its status and diagnostics without running it. `expr.evaluated(time)` and `expr.sample(&times)` evaluate at the pinned revision; `sample` is one host call (D70) | `temporal.samples` (32) times a call | `Missing` with a diagnostic when a bound `expr.function` is not installed and nothing is baked; never zero |
+| `tx.motion()?.set_expression(target, plan)`, `clear_expression(target)`, `enable_expression(target, on)` | Sets a property's `ExpressionPlan`. `target` is a `PropertyRef`: an existing property, or `made.property(key)?`, a `DraftRef` to a property of a node created earlier in the same transaction | `param.string` (64 KiB) of source | `InvalidArgument` with source ranges |
+| `tx.apply_fragment(fragment, remap)` | Applies a stored animation fragment through a typed map from its local names to targets | `draft.bytes` | `InvalidArgument` for an unmapped name |
+| `tx.relink(asset, &file, expected)` | Replaces an asset's source with a picked file, checked against the old digest; needs `files` | none | `Conflict` on a stale digest; `InvalidArgument` for an incompatible replacement |
+
+A plugin's function for expressions is an `expr.function` entry (section 5.8); a plan binds it by package, entry
+and version. A controls entry, one that holds parameters for expressions and rigs to read and draws nothing, is a
+`raster.effect` whose plan returns `g.passthrough()` (section 5.2).
+
+**Text** (`doc.text()?`).
+
+```rust
+pub enum DataLink {
+    File { location: Option<String>, item: SourceKey, range: SourceRange, digest: Digest },
+    Sibling { document: SourceKey, range: SourceRange, revision: SourceVersion },
+}
+
+impl<E: Entry> Tx<'_, E> {
+    pub fn link_range(&mut self, range: TextRange, link: DataLink) -> Result<()>;
+}
+```
+
+A `TextRange` is a story, two directed positions, a projection and a revision. `text.selection()`,
+`windows(range, context)`, `runs(range)`, `comments(range)`, `changes(range)` and `fields(range)` return pages;
+`anchor(range, bias)` and `resolve(anchor)` keep a range across edits. Computed labels (list numbers, folios)
+appear in the text projection and occupy no editable bytes. `tx.link_range` makes a range a host placeholder: it
+stays editable and linked to its `DataLink` (D88). A file link refreshes on the user's Refresh, or unattended only
+through a saved location (section 7.8). A sibling link is refreshed by the host with no plugin code.
+
+**Table** (`doc.table()?`, `tx.table()?`). `rows_write` and `move_rows` are list edits. Sheets are created,
+renamed and reordered with `create_sheet(book, name, place)`, `rename_sheet(sheet, name)` and
+`reorder_sheet(sheet, place)`. `table.fork(&ranges)` is a Job-only snapshot of declared ranges for bulk compute;
+the Job pages blocks from it, computes privately and writes the result back with one `rows_write` as one block
+(D89). A stale source or a protected cell rejects the whole write with `Conflict` or `Locked`.
+
+**Page** (`doc.page()?`) (D90).
+
+| Read | Gives |
+|---|---|
+| `page.print_facts()` | Pages of objects with inks, separations, overprint, transparency, effective resolution, page boxes, fonts and colour spaces |
+| `common::Structure` | The structure tree in reading order, with typed reparent, reorder, role and alt-text edits |
+| `page.marks()` | Native redaction marks. Marks are applied by a host action that returns a report, never by the plugin |
+| `page.measure_scale()` | The calibrated ratio of page length to real length, or `Empty` |
+| `page.signing_state()` | The verification status and what the signature covers, or `Empty`. `cx.host_flow(Flow::Sign)` starts signing (section 5.10) |
+
+**Image** (`tx.image()?`). Large pixels are passed by reference as a `RasterSource` (section 7.9):
+`new_layer(spec)`, `write_region(target, region, &source)` on a `StrokeTarget`, `write_mask(target, &coverage)`,
+`replace_selection(&coverage, mode)`, `new_channel(spec)` and `replace_contents(target, &source)` (D77, D98).
+
+**CAD** (`doc.cad()?`). Geometry is `Curves64` in the layout `curves64` (section 5.4). Entity ids carry a
+generation with `Req<Entity>` (section 5.16). **Catalog** (`doc.catalog()?`). `tx.items_patch(&items)` patches
+properties, keywords and versions of many items in one step; item reads are paged.
 
 ### 7.8 Files, clipboard, media
 
-A plugin never sees a path. The broker hands out `FileRef` handles for files the user picked.
+A plugin never sees a path. The broker hands out handles for the files and folders the user picked (D63, D64).
 
-| Call | Operation | Returns |
+```rust
+impl FileRef {
+    pub fn name(&self) -> &str;
+    pub fn len(&self) -> Result<u64>;
+    pub fn stamp(&self) -> Result<FileStamp>;
+    pub fn read(&self, range: Range<u64>) -> Result<Bytes>;
+    pub fn snapshot(&self) -> Result<FileRef>;
+}
+
+impl FolderRef {
+    pub fn list(&self, page: Option<Cursor>) -> Result<Page<FolderItem>>;
+}
+
+pub enum FolderItem { File(FileRef), Folder(FolderRef) }
+pub enum FileError { Changed, Missing, Offline, Denied }
+
+impl Location {
+    pub fn name(&self) -> &str;
+    pub fn folder(&self) -> Result<FolderRef>;
+}
+
+impl<E: Entry> SessionCx<'_, E> {
+    pub fn location(&mut self, name: &str) -> Result<Option<Location>>
+    where
+        E::Access: Has<files::Location>;
+}
+```
+
+| Call | Operation | Returns | Limit | Errors |
+|---|---|---|---|---|
+| `cx.files().pick_open(filter)`, `pick_save(filter, name)` | `files::Open`, `files::Save` | `Option<FileRef>`; `None` when the user cancels | none | `NeedsUser` with nobody present |
+| `cx.files().pick_folder()` | `files::Folder` | `Option<FolderRef>`: a read-only content root | none | `NeedsUser` |
+| `file.read(range)` | `files::Open` | The bytes of that range. Nothing is copied first, and the file has no size cap | `file.read` (4 MiB) a read | `File(FileError::Changed)` when size, modification time or identity moved since the handle was made |
+| `file.snapshot()` | `files::Open` | A handle to a stable private copy | `file.snapshot` (512 MiB) | `TooLarge`; `Quota` |
+| `folder.list(page)` | `files::Folder` | A page of files and folders, by name | `folder.page` (1,000 entries); `folder.depth` (32 levels) | `File(FileError::Missing)`, `File(FileError::Offline)` |
+| `cx.files().create(&file)` | `files::Save` | `Writer`: `write`, then `publish()`. The host streams it | `output.file`: no cap; `disk.reserve` is kept free | `Quota` |
+| `cx.location(name)`, `location.folder()` | `files::Location` | The `Location` the user saved under that name for this package in this app profile, or `None`; then its folder | none | `NeedsUser` outside a run the user started |
+| `cx.clipboard().read_text()`, `write_text(&text)` | `clipboard::Read`, `clipboard::Write` | Plain text | `clipboard.text` (1 MiB) per gesture | `Unsupported` for any other format (D99, X-077) |
+| `cx.media().frames(&input, range)`, `frame(&media, time, size)` | `common::OwnFrames` for a bound input, else `media::Frames` | A page of frames; `ReadState<Frame>` | `span.bytes` (64 MiB) a page | `Denied` for an input not bound to the package's placement |
+| `cx.media().samples(&media, span)` | `common::OwnFrames` for a bound input, else `media::Samples` | `ReadState<AudioSamples>` | `span.bytes` (64 MiB) | `Denied` |
+
+A picker opens only from a command, a view or a tool, where the user is present. A handle is valid while its
+grant stands: a picked file or folder for the session, a saved location again after the user starts a run in a later
+session. A stored `FileRef` whose grant has ended returns `Denied`, and the entry asks the user to pick again.
+
+A saved location (D64) is a folder grant the user chose to keep, shown and removable in the Plugins window. A
+`Location` parameter (section 4.2) and a document store the location's name, never authority. A recipe or a watch
+that uses one runs only after the user starts it in the current session (D24). The host keeps a ledger of the
+files a package wrote; a mirror may replace or delete only those.
+
+Other clipboard formats are refused in the core and wait behind the app's offer. Moving a value to another Craft
+app is `transfer` (`transfer.value`, 64 MiB, consumed once); a larger hand-off is a file the host moves (D92).
+"Show in folder" is the host's button on a receipt.
+
+### 7.9 Pixels in session code
+
+Large pixels never travel through a draft or a reply. Session code holds a `RasterSource`: a host-owned, tiled
+image bound to the caller and a revision (D77, D79).
+
+```rust
+impl<E: Entry> SessionCx<'_, E> {
+    pub fn render(&mut self, graph: impl FnOnce(&Graph<'_>) -> Result<Image>) -> Result<RasterSource>;
+    pub fn raster_writer(&mut self, size: Size2, layout: Layout) -> Result<RasterWriter<'_>>;
+    pub fn pixels(&mut self, target: impl Into<RenderTarget>, spec: RenderSpec) -> Result<ReadState<RasterSource>>
+    where
+        E::Access: Has<media::Pixels>;
+    pub fn stats(&mut self, target: impl Into<RenderTarget>, spec: StatSpec) -> Result<ReadState<Stats>>
+    where
+        E::Access: Has<media::Stats>;
+}
+
+pub struct RenderSpec { pub region: Option<Rect>, pub scale: f32, pub isolate: bool, pub trim: bool }
+
+impl RasterSource {
+    pub fn size(&self) -> Size2;
+    pub fn layout(&self) -> Layout;
+    pub fn read(&self, region: Rect) -> Result<Tile>;
+}
+
+impl RasterWriter<'_> {
+    pub fn write_tile(&mut self, at: Point2, tile: &Tile) -> Result<()>;
+    pub fn finish(self) -> Result<RasterSource>;
+}
+```
+
+| Call | Does | Needs | Limit | Errors |
+|---|---|---|---|---|
+| `cx.render(graph)` | Runs a Processor graph over sources the entry already holds and returns the result | none beyond the sources | The compute budget of the calling shape; `plan.graph` | `OverBudget`, `Unavailable` when the device is lost |
+| `cx.raster_writer(size, layout)` | Tiles written by the entry. `finish` checks complete, non-overlapping coverage and finite values. `Layout::Rgba32f` by default (section 5.1.7) | none | `span.bytes` (64 MiB) a tile; `disk.reserve` is kept free | `InvalidArgument` for a short, repeated or missing tile; `Quota` |
+| `cx.pixels(target, spec)` | The evaluated pixels of a node, group, frame or catalogue item. `isolate` renders the target alone over transparent black; `trim` crops transparent borders | `media.read` | `span.bytes` (64 MiB) a chunk read with `source.read(region)` | `Denied` when the result would show hidden inputs; `Pending` is a state, never black pixels |
+| `cx.stats(target, spec)` | Host reductions over pinned versions and regions: histogram, mean, extrema, contrast of a sampled pair. No pixels cross | `media.read` | `probe.histogram` (1,024 bins) | `Empty` for no contributing samples |
+
+A `RasterSource` is taken by reference by the image edits of section 7.7, by `cx.recognise` (section 6.6) and by
+`g.source(&raster)` in a later `cx.render`. It is charged to document storage, not to `draft.bytes`.
+
+### 7.10 The render queue
+
+A command or a Job queues a render; it never drives one (D72).
+
+```rust
+pub struct RenderRequest {
+    pub composition: CompId,
+    pub range: Span,
+    pub output: RenderOutput,
+    pub destination: Location,
+    pub name: String,
+}
+
+pub enum RenderOutput { Preset(PresetId), Exporter { entry: EntryId, settings: Value } }
+pub enum RenderEvent { Started, Progress, Finished(Receipt), Failed }
+
+impl<E: Entry> Tx<'_, E> {
+    pub fn enqueue(&mut self, request: RenderRequest) -> Result<()>
+    where
+        E::Access: Has<motion::Enqueue>;
+}
+```
+
+| Part | Rule | Errors |
 |---|---|---|
-| `cx.files().pick_open(filter)` | `files::Open` | `Option<FileRef>`; `None` when the user cancels |
-| `cx.files().pick_save(filter, name)` | `files::Save` | `Option<FileRef>` |
-| `cx.files().open(&file)` | `files::Open` | `Reader`: `read`, `read_all(limit)`, `len` |
-| `cx.files().create(&file)` | `files::Save` | `Writer`: `write`, then `publish()` |
-| `cx.clipboard().read::<T>()`, `write(&value)` | `clipboard::Read`, `clipboard::Write` | Text, image or a `Data` value |
-| `cx.media().frame(media, time, size)` | `media::OwnFrames` or `media::Frames` | `ReadState<Frame>` |
-| `cx.media().samples(media, span)` | `media::Samples` | `ReadState<AudioSamples>` |
+| `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
+| Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
+| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: pairs of queue row id and `RenderEvent` (`Started`, `Progress`, `Finished(Receipt)`, `Failed`) for the renders this package queued. A hook listens with `events::Render` | none |
+| Reading | `doc.motion()?.queue()` pages the rows: status, progress and any receipt the entry may see. A running row cannot be edited | `StaleSnapshot` |
 
-A picker opens only from a command, a view or a tool, where the user is present. A `FileRef` stored in a
-parameter or in storage stays valid across sessions for as long as the grant stands.
+An exporter that takes `Streams` receives picture and sound together and may return a `MuxPlan` (section 5.11). A
+Processor reads rendered sound as a buffer with `sound@1` (section 5.1.5).
 
 ## 8. Shared small types
 
@@ -2110,13 +3308,15 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `ErrorCode` | Raised when |
 |---|---|
 | `Failed`, `InvalidArgument`, `Unsupported` | The entry said so |
-| `MissingOperation`, `Denied` | The slot does not serve the operation; the user did not grant it |
+| `MissingOperation`, `Denied` | The slot does not serve the operation; the user did not grant it, or the gate refuses it |
 | `NeedsUser`, `AnswerMissing`, `StaleAnswer` | A picker or question in a headless run; a replayed answer no longer resolves |
 | `StaleHandle`, `StaleSnapshot`, `StaleRevision`, `StaleAnchor` | Something read earlier no longer exists in that form |
-| `Conflict`, `Locked`, `Constraint` | The app refused a transaction |
-| `WrongType`, `OutOfRange`, `TimeRequired`, `TooLarge` | A value did not fit |
+| `Conflict`, `Locked`, `Constraint` | The app refused a transaction, or a source stamp changed under stored data |
+| `WrongType`, `OutOfRange`, `TimeRequired`, `TooLarge`, `NotFound` | A value did not fit, or a named thing does not exist |
+| `Quota` | A store, a document's plugin data or the disk reserve is full. The message states the bytes asked and the bytes free |
+| `File(FileError)` | A broker file moved, vanished or went offline: `Changed`, `Missing`, `Offline`, `Denied` (section 7.8) |
 | `Busy`, `Unavailable`, `NotReady` | Try later |
-| `OverBudget`, `Cancelled` | The call ran too long; the user or host gave up |
+| `OverBudget`, `Cancelled`, `Paused` | The call ran too long; the user or host gave up; the user paused a Job (section 5.14) |
 | `OutcomeUnknown` | A transfer or publish may or may not have happened |
 
 A panic is not an error value. The engine traps it, ends the call, and the host treats the entry as failed. Author
@@ -2124,20 +3324,23 @@ code should not panic; `craft-ext check` warns on `unwrap`, `expect` and indexin
 
 `cx.report(Report::info(text))`, `Report::warning` and `Report::error` show a message to the user in the host's
 own place. `log!("tracked {} frames", count)` writes a developer line: visible in `craft-ext dev` and in the
-package's log, never shown to users. In a Processor it costs no host call. In `Audio::process` it writes nothing.
+package's log, never shown to users, at most `log.rate` (200 lines a second per entry). In a Processor it costs no
+host call. In `Audio::process` it writes nothing.
 
 ### 8.2 Cancellation and budgets
 
 | Call | Where | Meaning |
 |---|---|---|
-| `cx.cancelled()` | Every context except audio | The result is no longer wanted. Return soon |
+| `cx.cancelled()` | Every context except audio | The result is no longer wanted. Return within `cancel.latency` (100 ms) |
 | `cx.cancel()` | Session contexts | Builds the `Cancelled` error to return |
 | `cx.deadline()` | `ProviderCx`, `HookCx` | The time left for this call |
 | `cx.progress(fraction, text)` | `JobCx` | Progress for the host's job list |
+| `cx.checkpoint(&cursor)` | `JobCx` | Ends a unit and starts a fresh unit budget (section 5.14) |
 
 A host call made after cancellation returns `Cancelled`, so `?` unwinds a long command without extra checks.
-Budgets are in section 5.0. A call over budget is interrupted by the engine. The entry's instance is discarded
-and a new one is made for the next call.
+Budgets are in section 5.0 and their values in [limits.md](limits.md). A call over budget is interrupted by the
+engine. The entry's instance is discarded and a new one is made for the next call. Three overruns in a row pause
+the entry (`call.overruns`, 3).
 
 ### 8.3 Localisation
 
@@ -2161,15 +3364,53 @@ from the keys `entry.<id>.name` and `param.<id>.name` without any code.
 `time.scale(factor, round)`, `span.steps(step)` and `doc.convert(time, clock, round)` stay exact. Drop-frame is a
 label, not a different time.
 
-### 8.5 Settings and storage
+### 8.5 Settings and the store
 
-| Call | Holds | Scope |
-|---|---|---|
-| `cx.settings::<T>()` | A `Params` struct shown on the package's settings page | Per user, per package |
-| `cx.storage().get::<T>(key)`, `set(key, &value)`, `remove(key)` | `Data` values | Per user, per package, 64 MiB quota |
-| `cx.shared::<T>()` | Session state | One app session |
+Three places hold a package's own data outside a document. None needs a permission.
 
-None needs a permission. A Processor has no storage: what it needs arrives as parameters or placement data.
+```rust
+pub enum Scope { User, Library, Project }
+
+impl<E: Entry> SessionCx<'_, E> {
+    pub fn settings<T: Params>(&mut self) -> Settings<'_, T>;
+    pub fn store(&mut self, scope: Scope) -> Result<Store<'_>>;
+}
+
+impl Store<'_> {
+    pub fn cache(&mut self) -> Part<'_>;
+    pub fn index(&mut self) -> Part<'_>;
+}
+
+impl Part<'_> {
+    pub fn get<T: Data>(&self, key: &str) -> Result<Option<T>>;
+    pub fn set<T: Data>(&mut self, key: &str, value: &T) -> Result<()>;
+    pub fn remove(&mut self, key: &str) -> Result<()>;
+    pub fn keys(&self, prefix: &str) -> Result<Page<String>>;
+    pub fn write(&mut self, key: &str) -> Result<BlobWriter<'_>>;
+    pub fn read(&self, key: &str, range: Range<u64>) -> Result<Bytes>;
+    pub fn usage(&self) -> Result<Usage>;
+    pub fn rebuildable(&mut self, yes: bool) -> Result<()>;
+}
+```
+
+| Call | Holds | Scope | Limit | Errors |
+|---|---|---|---|---|
+| `cx.settings::<T>()` | A `Params` struct of typed preferences, shown on the package's settings page: `get()`, `set(id, value)` | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
+| `cx.store(scope).cache()` | Data the entry can make again: thumbnails, decoded tables. The host may evict it at any time | One store per package, per scope | `store.cache` (1 GiB a package, never more than 5 % of free disk) | `Quota`; a `get` may return `None` after eviction |
+| `cx.store(scope).index()` | Data that is kept: a library index, simulation checkpoints. `rebuildable(true)` tells the user that Clear loses time, not work | One store per package, per scope | `store.index` (256 MiB a package a library or project); `store.index.user` (256 MiB a package an app profile) | `Quota`: the host asks the user to raise the quota and states the size |
+| `cx.shared::<T>()` | Session state | One instance, one app session | `call.memory` | none |
+
+| Rule (D65) | Detail |
+|---|---|
+| Scope | `Scope::User` is the user's app profile. `Scope::Library` and `Scope::Project` are the library or project the host has bound; `store` returns `Unsupported` where the app has none |
+| Keys and values | Logical keys of at most `wire.key` (128 bytes): no paths, and no access to another package or profile. A value is a `Data` value, or bytes written by page with `write` (`blob.page`, 1 MiB) and read by range |
+| What the user sees | Usage and quota per scope and part in the Plugins window, with Clear. `Craft.toml` states the expected index size (`store.index_expected`, section 3.4) |
+| Jobs and views | A Job and the package's views run in different instances and meet in the store: one writes, the other watches `Topic::Store(scope)` (section 7.4) |
+| Sensitivity (D97) | The store inherits the sensitivity of what was read to build it. When that grant is revoked or expires, the host retires the derived data first |
+| Data about people | An entry that makes signatures or embeddings of people from pixels declares it with `.derives(Derived::People)`. Such data lives only in the scoped store, is cleared with it, and leaves only through an action the user reviews. It may not be copied into settings, parameters or placement data |
+
+A Processor has no settings call and no store: what it needs arrives as parameters, placement data or blobs. A
+simulation's long history is kept by the host in `store.index` past `replay.offline` (section 5.1.5).
 
 ### 8.6 Colour, geometry and spaces
 
@@ -2179,6 +3420,7 @@ None needs a permission. A Processor has no storage: what it needs arrives as pa
 | `ColourSpace` | `Working`, `Srgb`, `DisplayP3`, `Rec709`, `Rec2020`, `AcesCg`, `FilmLog` |
 | Pixel | `[f32; 4]`, premultiplied, linear, working space |
 | `Point2`, `Vec2`, `Size2` | `f64` pairs. `Point2 - Point2` is a `Vec2`; `Vec2` has `length`, `normalised`, `* f64` |
+| `Point3`, `Vec3`, `Quad` | `f64` triples for 3D positions and directions; four `Point2` corners of a rotated box |
 | `Rect` | `f64` `x0`, `y0`, `x1`, `y1`: document geometry. `new`, `width`, `height`, `centre`, `overlaps`, `inflate`, `nearest(point)` |
 | `PixelRect` | `i32` `x0`, `y0`, `x1`, `y1`, half-open: a region of a pixel grid. The origin may be negative |
 | `Length` | A value with a unit. `px()` gives document pixels |
@@ -2186,6 +3428,8 @@ None needs a permission. A Processor has no storage: what it needs arrives as pa
 | `Percent` | A fraction. `fraction()`, `Percent::FULL` |
 | `Reach` | `Reach::None`, `Reach::uniform(px)`, `Reach { left, right, top, bottom }`, `Reach::Whole` |
 | `Plane` | `Colour`, `Coverage`, `Depth`, `Motion`, `Normal`, `Id` |
+| `Layout` | The colour layout of a buffer: `Rgba32f` (the default), `Cmyka32f`, `Lab32f`, `Gray32f`, `Spot(n)` (section 5.1.7) |
+| `Ink` | Element paint: a colour role such as `Ink::Text`, a colour, or a named ink with a tint (section 5.16) |
 
 | `Space` | Coordinates of |
 |---|---|
@@ -2197,6 +3441,28 @@ None needs a permission. A Processor has no storage: what it needs arrives as pa
 
 `doc.transform(from, to, at)` and `viewport.map(from, to)` convert between spaces. A point parameter stores its
 space, so a value copied between layers still means the same place.
+
+### 8.7 Entitlement
+
+A package may name a publisher key in `Craft.toml` (`licence.key`, section 3.4). The user adds a `.craftlicence`
+file in the Plugins window; the host verifies its signature, package and term offline (D68).
+
+```rust
+pub enum Entitlement {
+    Licensed { features: Vec<Symbol>, until: Option<Date> },
+    Trial { until: Date },
+    None,
+}
+```
+
+| Call | Where | Returns | Notes |
+|---|---|---|---|
+| `cx.entitlement()` | `SessionCx`, `PlanCx`, `PrepareCx` | The calling package's current state | No permission. In `plan` the state is part of the cache key, so an expiry invalidates earlier plans. `features` are names from `licence.features` |
+
+The entry decides what each state does: run fully, draw a notice, limit a feature. There is no activation
+service, no dongle and no network. For machine binding the host shows an opaque per-installation code that the
+user copies to the vendor; the plugin gets neither the code nor any machine identifier. Errors: none; a missing,
+expired, tampered or wrong-package file is `Entitlement::None`.
 
 ## 9. Testing
 
@@ -2214,63 +3480,57 @@ fn glow_does_not_depend_on_tiling() -> Result<()> {
     check(arb::tilings(512, 256), |tiling| Ok(glow.render_tiled(&tiling)? == whole))?;
     whole.assert_golden("tests/golden/glow.exr", Tolerance::cpu())
 }
-
-#[test]
-fn distribute_is_one_undo_step_and_replays() -> Result<()> {
-    let host = TestHost::new(plugin()).offer("vectorcraft").doc(Doc::vector().rects(4).select_all());
-    let run = host.command("distribute").answer(ChoiceKey::new("even")).run(DistributeArgs::default())?;
-    assert_eq!(host.undo_steps(), 1);
-    host.undo();
-    host.replay(&run)?;
-    host.denials("distribute").assert_clean()
-}
 ```
 
 | Shape | Harness | Conformance checks run for every entry |
 |---|---|---|
-| Processor | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function` | Same output for any tiling and for two runs; scale invariance within tolerance; `plan` makes no host call |
-| Audio | `host.audio(id)` | Same output for any block size; no allocation in `process`; `reset` equals a fresh instance |
+| Processor | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function` | Same output for any tiling and for two runs; scale invariance within tolerance; `plan` makes no host call; every declared layout gives finite output |
+| Audio | `host.audio(id)` | Same output for any block size; no allocation in `process`; `reset` equals a fresh instance; a `pending` stream read fades and never traps |
 | Command | `host.command(id)` | One undo step; replay with recorded answers gives the same document; a headless run asks nothing |
-| Provider | `host.checker(id)`, `importer`, `exporter`, `source` | A stale reply is dropped; every fix applies to the revision it was made for |
-| View, Tool | `host.view(id).mount()`, `host.tool(id)` | An idle view takes no turns; every control has a name; cancel restores the base |
-| Job, Hook | `host.job(id)`, `host.hook(id)` | Cancel is honoured within 100 ms; a repeated event changes nothing |
-| Element | `host.element(id)` | The measured fallback matches the rendition's size and baseline |
+| Provider | `host.checker(id)`, `importer`, `exporter`, `connector`, `codec`, `source` | A stale reply is dropped; every fix applies to the revision it was made for; a failed `AllOrNone` export leaves nothing |
+| View, Tool | `host.view(id).mount()`, `host.tool(id)` | An idle view takes no turns; every control has a name; cancel restores the base; hover makes no edit |
+| Job | `host.job(id)` | Cancel is honoured within `cancel.latency` (100 ms); a run interrupted at any checkpoint and resumed from `cx.cursor` gives the same result as an uninterrupted run |
+| Hook | `host.hook(id)` | A repeated event changes nothing; a check answers inside `hook.check.each` (250 ms) |
+| Element | `host.element(id)` | The measured fallback matches the rendition's size, ascent, descent and baseline |
 | Every entry | `host.denials(id)` | No call outside `Access`; a declared operation that no test used is a warning |
 
 A golden test stores an image, a buffer or a document and compares within `Tolerance::cpu()` (exact) or
-`Tolerance::gpu()`. `arb::params::<P>()` generates parameter values inside their declared ranges, so one property
-test covers the whole parameter space.
+`Tolerance::gpu()` (`compute.agreement`). `arb::params::<P>()` generates parameter values inside their declared
+ranges, so one property test covers the whole parameter space. `host.entitlement(state)` sets the licence state,
+`host.data_state(state)` the state of placement data, and `host.file_changed(&file)` moves a file under a handle,
+so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 
 ## 10. Module map
 
 | Module | Main types | API 3 |
 |---|---|---|
 | `prelude` | Everything an entry normally names; the alias `craft` | kept |
-| `plugin` | `Plugin`, `Entry`, `Req`, `Opt`, `Offer`, `Icon`, `Format`, `PageSlot` | `Plugin` kept; the run-time `Describe` call is gone |
-| `params` | `Params`, `ParamEnum`, `ParamId`, `Migrate`, `SavedState`, `Unit`, `Scale`, `Dynamic`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
-| `data` | `Data`, `Plain` | replaces author use of `wire` |
-| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
+| `plugin` | `Plugin`, `Entry`, `Req`, `Opt`, `Offer`, `Icon`, `Format`, `PageSlot`, `Entitlement` | `Plugin` kept; the run-time `Describe` call is gone |
+| `params` | `Params`, `ParamEnum`, `ParamId`, `Migrate`, `SavedState`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
+| `data` | `Data`, `Plain`, `Projection` | replaces author use of `wire` |
+| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
+| `input` | `Source`, the declared input points | new |
 | `color` | `ColorTransform`, `PointGraph`, `Lut1d` | new |
-| `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |
+| `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |
 | `material` | `MaterialNode`, `Ports`, `Socket`, `Output` | new |
-| `paint` | `Brush`, `Sample`, `Tilt`, `Dab`, `SampleSink`, `DabSink` | new |
+| `paint` | `Brush`, `Sample`, `Tilt`, `Dab`, `Step`, `SampleSink`, `DabSink`, `StrokeTarget` | new |
 | `modifier` | `Modifier`, `Units`, `Deltas`, `Delta` | new |
 | `function` | `Function`, `Value`, `table::Range` | new |
-| `audio` | `Audio`, `AudioLayout`, `Layout`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `Reserved` | new |
+| `audio` | `Audio`, `AudioLayout`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `PageState` | new |
 | `simd`, `dsp` | Sections 6.4 and 5.9 | new |
 | `math` | Deterministic scalar functions | kept, narrowed |
-| `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskPoint`, `AskDistance`, `Answer`, `ChoiceItem` | replaces closure commands and `command_on` |
-| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Codec`, `Preview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged` | replaces `hook_files` |
-| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, canvas types | replaces `ui` (`Panel`, `Ui`), `viewer` |
-| `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `KeyFlow`, `Samples` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
-| `job` | `Job`, `JobCx`, `JobOutcome`, `JobHandle`, `Placement` | replaces `task`, `Task::progress` |
+| `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
+| `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
+| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, canvas types | replaces `ui` (`Panel`, `Ui`), `viewer` |
+| `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
+| `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
-| `element` | `Element`, `Chart`, `ElementCx`, `Rendition`, `Measured`, `ElementEvent` | new |
-| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Selection`, `Topic`, `ReadState`, `Propose`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
+| `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId` | new |
+| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
-| `files`, `clipboard`, `media`, `storage`, `services` | `FileRef`, `Reader`, `Writer`, `Frame`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
+| `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FileError`, `Reader`, `Writer`, `Frame`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |
-| `types` | `Error`, `ErrorCode`, `Result`, `Text`, `Report`, `Time`, `Span`, `Rate`, `Colour`, `Point2`, `Vec2`, `Rect`, `PixelRect`, `Angle`, `Percent`, `Space` | replaces `Error(pub String)` and `words::tr` |
+| `types` | `Error`, `ErrorCode`, `Result`, `Text`, `Report`, `Time`, `Span`, `Rate`, `Colour`, `Ink`, `Point2`, `Point3`, `Vec2`, `Vec3`, `Rect`, `PixelRect`, `Angle`, `Percent`, `Space` | replaces `Error(pub String)` and `words::tr` |
 
 `abi`, `wire` and `manifest` are no longer public. An author never sees the ABI, the wire or the manifest types.
 
@@ -2299,116 +3559,51 @@ A module not written with `craft-plugin` has no descriptor export, so its entrie
 the same: the same manifest, gate, permissions and conformance tests. The typed guarantees of this chapter are
 Rust-only; other languages get the run-time gate.
 
-The script tier comes after the core (decisions O4). It is itself a plugin, `org.craft.script`, that hosts Rhai
-scripts as commands and expressions with the same access sets. It adds nothing to this crate.
+The script tier comes after the core (decisions O4, D94). It is itself a plugin, `org.craft.script`, that hosts
+Rhai scripts as commands and expressions with the same access sets. It adds nothing to this crate. A macro is not
+a script: it is typed data, an `asset.macro`.
 
 Deliberately not in the SDK:
 
 | Left out | Why |
 |---|---|
-| Network, local services, devices | Designed, with operation types reserved. The gate refuses them until a later phase |
-| File paths, directory listing, environment variables, process spawning | Files come only as broker handles the user picked |
+| Network, local services, devices | Plugins get no network. The three brokers are specified and refused (D67): the operation types are reserved and the gate refuses them |
+| File paths, environment variables, process spawning, naming a program to run | Files come only as broker handles the user picked; "Edit in" is a host action (D92) |
 | Threads and `async` | The host schedules. A Processor is parallel because the host calls many instances |
 | A GPU device, a window, a native widget, the app's UI toolkit | Shaders go through the validator; UI goes through `Ui` |
 | Host calls in Processors, clocks, global state | Rule R8 |
-| Reading another package's data, settings or placements | Packages are isolated from each other |
-| Loading code at run time | A package is what was built, checked and digested |
+| Reading another package's data, settings, store or placements | Packages are isolated from each other |
+| Loading code or downloading models at run time | A package is what was built, checked and digested; a model pack is a file the user installs (D66) |
+| Licence servers, dongles, machine identifiers | The host verifies a licence file offline (D68) |
+| Foreign plugin formats loaded in process | D86 |
 | A dynamic `call(name, bytes)` escape hatch | Rule R2 |
 | Changing resolution in a saved slot | D12. Resizing belongs to commands and exporters |
 
-## 13. Spine change requests and open questions
+## 13. Open questions
 
-### Spine change requests
+The change requests of revision 1 are closed: D51 makes this chapter the one author-facing API and the other
+chapters follow its names. What is left needs a ruling.
 
-1. **Entry ids in the builder (the brief's example for D2).** The example `Plugin::new().effect(Glow).panel(GlowPanel)`
-   omits ids. With no `describe` call (D1) an id must be written somewhere, and kinds.md, compute.md and ui.md
-   already write it first. This chapter fixes `effect("glow", Glow)` for every method. Please confirm in D2.
-2. **"One method per shape family" (decisions.md D2).** This chapter reads it as one method per kind role (about
-   forty methods, section 3.1), which is what kinds.md does. A literal nine methods could not be type-checked
-   against the kind trait. Please reword D2.
-3. **`Entry` (kinds.md section 1, every kind's "Author" block; compute.md section 6).** They put `type Params`,
-   `type Ext` and `type Ops` on each kind trait. Stable Rust cannot then give one context type to several kind
-   traits. This chapter moves the three declarations to one `Entry` trait and makes every context generic over the
-   entry. kinds.md and compute.md examples need the extra `impl Entry` block.
-4. **`type Ops: OpSet` (kinds.md, document-api.md sections 1 and 16).** Renamed `type Access: AccessSet`.
-5. **Context names.** `CommandContext<'_, Ops>`, `DocCheckContext` (document-api.md), `PlanContext` (tooling.md),
-   `TileCx`, `ModCx`, `RenderCx`, `CheckCx`, `ExportCx`, `JobCx<'_, Ops>` (kinds.md, compute.md) become the twelve of
-   section 5.0: `PlanCx`, `RunCx`, `PrepareCx`, `Block`, `CommandCx`, `ProviderCx`, `ViewCx`, `ToolCx`, `JobCx`,
-   `HookCx`, `ElementCx`, and `SessionCx` beneath the session six.
-6. **`Plan` and kernel nodes (kinds.md section 4 `plan.node(host::blur(..))`; compute.md section 6 `Plan<'_>`,
-   `g.fragment(..)`, `g.source()`).** One builder named `Graph`, taken by shared reference so calls nest; kernels
-   are methods; inputs arrive as a typed `inputs` argument; `g.shader(..)` replaces `g.fragment(..)`;
-   `g.named_output` and `g.probe_*` as in section 5.1.
-7. **`Ab` (kinds.md).** Renamed `FromTo`, matching the `from_` and `to_` names of the shader prelude.
-8. **`RasterEffect`, `#[entry(..)]`, `export![..]`, the `craft.desc` const section (tooling.md sections 2, 5, 9, 10;
-   engine.md sections 3.2, 4 and 7).** Superseded by D1 and D2. engine.md still has the verifier compare a
-   `craft.desc` custom section with the manifest; under D1 there is no such section, and `craft-ext pack` writes
-   the descriptor export's output.
-9. **A run-time `describe` phase (kinds.md section 1; engine.md section 7 mentions it as static data).** Removed
-   by D1. This chapter calls functions such as `Audio::layout` and `Raster::kernels` declaration functions, run
-   only at build.
-10. **Audio traits (kinds.md `Audio { activate, process, reset }`; soundcraft.md section 3 `AudioEntry`,
-    `AudioEffect`, `AudioInstrument`, `NoteEffect`, `describe()`, `Patch`).** One trait `Audio` with `layout`,
-    `prepare`, `process`, `reset`, `restate`, `voices`. The three kinds differ by layout, checked at build.
-    `describe()` becomes the declaration function `layout()`. `Patch` is dropped: saved state is replaced whole
-    at a block boundary (D25). `Tail::Samples` and `Tail::Frames` both appear; this chapter uses `Frames`.
-11. **Point and distance questions (kinds.md `command@1`, `prompts@1`).** D18 lists all four question types for
-    `command`. This chapter makes them core; a host without a canvas answers a point or distance with typed
-    fields. `prompts@1` should go, or D18 should say two are optional.
-12. **`badges@1` and `extent@1` (kinds.md section 3.2).** Superseded by D33 and D12; not in this chapter.
-13. **`#[craft::function(..)]` (kinds.md `expr.function`).** An attribute macro. This chapter registers a plain
-    function with `.function(id, f).args(..)`, so the SDK has no attribute macros.
-14. **`View::ui(&mut self, ui: &mut Ui<'_>)`, `ui.doc().transaction(..)`, `ui.watch`, `ui.report`, `ViewCx` as the
-    viewport (ui.md sections 2, 5, 14).** `ui` gains a second argument, `cx: &mut ViewCx<'_, Self>`, which carries
-    document access, watching and reports. The viewport type is `Viewport`. The drawing target is `Marks` for the
-    processor overlay, tools and `ui.overlay`; ui.md calls it `Overlay` in two places. `Tool::options(ui)` is
-    replaced by the tool's `Params`. `export!(|| Plugin::new()..)` in ui.md section 14 should be `export!(plugin)`.
-15. **Old kind names (ui.md sections 5.4 and 6.1).** `tool.viewport@1` and `ui.dialog@1` remain; D16 and D36
-    removed them.
-16. **Hook registration (kinds.md `.on(id, &[Event::..], h)` and `.on_event::<Ev>(id, h)`).** One form:
-    `.on(id, event, make)`, one event per entry, typed by `EventHook<Ev>`.
-17. **Fixes (document-api.md section 6 `Fix { edits: Vec<NodeFix> }`, `TextFix`, `common::ProposeAlignment`).** D30
-    makes a fix a staged transaction. This chapter builds it with `cx.fix(label, |tx| ..)` and marks propose-only
-    operations as `Propose<Op>`. document-api.md also needs `Tx::translate` and `Tx::set_placement_data`, and
-    should type `Doc` and `Tx` by the entry.
-18. **Registration in document-api.md section 16 (`Plugin::new().entry(Entry::command(..))`).** Not the D2 form.
-19. **Placement data (kinds.md `cx.placement::<E>().set_data(..)`; document-api.md `tx.set_data(owner, key, bytes)`).**
-    One typed call, `tx.set_placement_data(&placement, &value)`, with the type declared by `.data::<T>()`.
-20. **Time (compute.md section 4 tick clock; document-api.md section 2 `Time { clock, count }`).** Both hold if
-    Processors always receive times on the tick clock. Please state that in compute.md.
-21. **`asset.shader` function names (kinds.md asset table says `craft_pixel`; tooling.md and compute.md say
-    `effect`, `generate`, `transition`).** This chapter keeps both with distinct roles (section 6.3).
-22. **Preset files (tooling.md `presets/<entry-id>/<preset-id>.toml`; persistence.md `presets/<id>.craftpreset`).**
-    Both, in sequence: the author writes TOML, `craft-ext pack` writes `.craftpreset`. `MigrateState`
-    (persistence.md section 4) is named `Migrate` here.
-23. **Path buffer (engine.md section 8 `f32` point pairs; D22 `f64` cubic anchors).** engine.md should follow D22.
-24. **Error names (engine.md section 7.6 `OverBudget`, `Trapped`, `NeedsUserAction`; document-api.md section 14
-    `BudgetExceeded`, `Trap`, `InteractionRequired`).** One list, section 8.1.
-25. **`Custom<T: Serialize>` (ui.md section 5).** `Custom<T: Data>`, so an author does not depend on a
-    serialisation crate.
-26. **`Color` and `Colour` (document-api.md `Value::Color`; ui.md `Colour`).** Identifiers taken from a kind name
-    keep its spelling (`ColorTransform`, `color_transform`). Value types are `Colour`, `ColourSpace`.
-27. **Names that collide in one prelude.** kinds.md `Node` (the `material.node` trait) collides with the document
-    `Node`; it is `MaterialNode` here. The provider trait for `cite.source`, `asset.source` and `data.connector`
-    is `Library<K>`, because `Source` is the raster input. The `preview@1` marker is `LivePreview`, because
-    `Preview` is the `io.preview` trait. The parameter types are `TimeValue` and `TempoSync`, not `Duration` and
-    `Sync` (ui.md section 5, requirements.md part 3), which shadow standard names. Reference markers live in
-    `craft::params::kind`, so `kind::Mesh` and `kind::Bus` do not collide with the buffer types.
-
-### Open
-
-1. Is the extra `impl Entry` block acceptable? It costs four lines per entry and buys one context type per shape.
-   The alternative is one context type per kind trait, about twenty-five in all.
-2. Should families export ready-made access groups (all reads of a family, all edits) for large plugins, or must
-   every operation be listed? Listing is exact for consent but long for a tool with fifty operations.
-3. `cx.shared::<T>()` is session state shared by the entries of one package. kinds.md lists `shared@1` without a
-   definition. Is this the same thing, and is it core?
-4. Which Rust version is the floor? The access error message of section 7.6 needs `#[diagnostic::on_unimplemented]`
-   (1.78).
-5. May a point or distance question fall back to typed fields in a host with no canvas (change request 11)?
-6. Feature names: `doc-<family>` and `app-<app>` are proposed here; document-api.md names no scheme.
-7. Storage quota (64 MiB per user per package) and the `Custom` limit (256 KiB) are data caps and so the owner's
-   call.
-8. This chapter is about 3,200 lines against a target of 1,600 to 2,200. The brief asks for full signatures, a
-   worked example per shape and ten complete plugins; section 11 alone is about 800 lines. If a shorter chapter is
-   wanted, sections 5.2 to 5.8 could move to kinds.md and section 11 to its own file.
+1. **Access groups.** Should families export ready-made access groups (all reads of a family, all edits) for
+   large plugins, or must every operation be listed? Listing is exact for consent but long for a tool with fifty
+   operations.
+2. **Rust floor.** The access error message of section 7.6 needs `#[diagnostic::on_unimplemented]` (Rust 1.78).
+   No decision names the minimum Rust version.
+3. **Feature names.** `doc-<family>` and `app-<app>` are used here (section 7.1). No decision fixes the scheme.
+4. **Own frames and sound.** D60 speaks of frames. This chapter reads `common::OwnFrames` as covering the audio
+   sample frames of a bound input as well as picture frames, because case X-068 needs it. If that is wrong, an
+   audio analysis Job needs `media.read`.
+5. **Plan nodes that need an extension.** The fixed names write `plan.anchor(..)`, `plan.infer(..)` and
+   `plan.sound(..)`. In Rust they are methods of the extension handle that take the graph
+   (`temporal.anchor(g, ..)`, `inference.infer(g, ..)`, `sound.sound(g, ..)`), so that a call without the
+   extension does not compile (section 3.6). `plan.blob(name, range)` is `g.blob(name, range)`. Other chapters
+   may keep the `plan.` spelling in prose.
+6. **Names changed to avoid a collision.** The pre-effect input point is `input::Source::PreEffect`, because
+   `Source` in the prelude is the raster input struct. The audio channel enum is `Channels`, because `Layout` is
+   the colour layout. `Block::reprepare()` replaces `request(AudioRequest::Reprepare)`, because `request` is the
+   stream call. Each needs the lead's confirmation.
+7. **Stream calls.** D110 fixes the behaviour of a stream but not its Rust names. Section 5.9.2 uses
+   `block.start`, `seek`, `stop` and `read` with `StreamFrames { samples, pending }`, beside the fixed
+   `block.request(slot, page)`. engine.md must name the lossless formats the loader decodes.
+8. **Raw messages.** D109 adds raw MIDI to the event layout. Section 5.9.2 delivers `Event::Midi` only for a
+   short message the host did not map to another event. Whether an entry may ask for all raw messages is open.
