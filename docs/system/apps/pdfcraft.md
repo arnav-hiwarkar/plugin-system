@@ -201,8 +201,8 @@ the host, returning only authorized summary fields. A signed source that forbids
 stays intact. Only an explicitly authorized, independently verified new document may carry a
 sanitized result, with no inherited signature claim. Otherwise refuse.
 
-`cx.fonts()` resolves
-admitted font handles, metrics, outlines and matches for native text and stamp appearances. Independently
+`cx.fonts()` resolves admitted font handles, metrics, outlines and matches for native
+text and stamp appearances. Independently
 validate any PDF/UA or PDF/A result on the exact staged artifact.
 
 ### Printing and comparison
@@ -223,7 +223,8 @@ stamps. Fail duplicate sequence or coordinate conflicts before writing any outpu
 
 Use the [shared sheet fixture](../needs/checks/publishing-contract.md#booklet-and-scan) with
 DesignCraft. Consume resolved slots, including blanks. Never regenerate them from print settings
-or the compact preview page list. Refuse a missing inverse transform. Preserve layer visibility
+or the compact preview page list. Fail if a required stream will not decode, a printable annotation
+lacks a usable appearance or a transform has no inverse. Preserve layer visibility
 and revalidate effective protection. If the writer would remove required encryption, withhold
 file output even when the user can print.
 

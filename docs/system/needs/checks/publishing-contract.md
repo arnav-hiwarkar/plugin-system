@@ -31,6 +31,32 @@ These are 33 newly reviewed product rows and 12 revisited publishing rows. The a
 from the [audio study](../audio.md), including 34 direct tags and 266 grouped entries.
 [Counting method](../workflows.md) distinguishes inventory coverage from verification.
 
+### Where the verdict depends on the boundary
+
+- DeckCraft K1 and K7 retain keyed refresh only for the offered chart and range types.
+  Changing a workbook row between preview and apply must expire both. K6 retains local
+  reinsertion, with no recovery of editable graph data from a flattened picture. K3–5
+  and K9 require external services or participant input. K8 has no qualified general
+  deck model. A prepared poll, local library or layout template cannot stand in for those.
+- PdfCraft P1–2 stop at supported print facts and native structure operations. A
+  tagged table with a missing header association cannot pass on reading order alone.
+  P3–4 require release verification and aligned text respectively. P5 must refuse an
+  ambiguous viewport scale. P6 cannot resume a batch without the admitted user run.
+  P7 keeps trust and signing native. P8 produces output without an editable imposed document.
+- For MailCraft M1–6 distinguish a local result from the defining outward action.
+  A CRM preview, busy interval, personalized draft, warning, appointment and local
+  summary confer no logging, booking, delivery, key service, meeting creation or hosted
+  triage. Only M3's study counted local personalization as an independent partial result.
+- NoteCraft N1 and N3 can present indexed rows but cannot mount a live inline query.
+  N2 cannot execute arbitrary scripts. N4 and N6 lack a replacement editor for a page.
+  N7 cannot run repository operations. N9 and N10 stop at local input and qualified
+  models. N5 and N8 depend on the new guarded operations. Without them, duplicate
+  creation and lost review history break the earlier buildable verdicts.
+- For DesignCraft keep the [pass 10 findings](design-contract.md#designcraft-products).
+  D1–2, D7, D9–10 retain bounded local data routes. D4–6 still lose equation, index
+  or scripting behavior. D3, D8 and D11 need independent output checks even when
+  template, links and structure validate. D12 still requires the editorial service.
+
 ## Pinned source checks
 
 Use the [full study commits](../../apps/provenance.md#revision-ledger) and

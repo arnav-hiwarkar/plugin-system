@@ -129,7 +129,7 @@ Resolve other IDs from the implementation registry to avoid assuming their spell
 `compose.send`, reschedule/send-later publication, permanent deletion, automatic
 reply delivery, bulk forwarding, account settings, passwords, trust, unsubscribe and
 external headers remain closed to plugin invocation. The user may use native commands
-on the resulting draft as a separate action.
+on the resulting draft as a separate action after native adoption.
 
 ## 4. Evaluation integration
 
@@ -172,7 +172,7 @@ result. Revalidate the full envelope privately in native Send, even when guest a
 Separate the connected mailbox from the local working copy. Offer local labels and reminders
 in an app-owned overlay. For text edits require an already detached local draft or the
 user's explicit native creation of one from permitted fields. Never clone an undisclosed
-recipient list into it. Keep working copies, rules, undo and recovered records out of every
+recipient list into it. Keep working copies, tentative appointments, rules, undo and recovered records out of every
 sync diff, queue, scheduled action, remote search, invitation and automatic reply path.
 `local_only` on one provider is insufficient evidence. Withhold a mutation where exclusion
 cannot be enforced. The user may later move visible reviewed content into native compose
