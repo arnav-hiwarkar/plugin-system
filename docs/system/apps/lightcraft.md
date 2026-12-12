@@ -27,7 +27,7 @@ Paths are relative to the LightCraft repo at upstream `97d2fe48064c` (mirror `pl
 |---|---|---|
 | Crates | `catalog codecs color denoise denoise-core develop engine faces fetch film geocode geom gpu inpaint lensdb mcp merge meta pipeline preview raster raw scenes segment slideshow sysmem testkit ui-egui wincolor` | `crates/` |
 | Apps | `lightcraft`, `lightcraft-cli`, `lightcraft-web` | `apps/` |
-| craft-libs pins | Two revs: `craft` (UI, window, keymap) at `cbb530cb7ab9`; `craft-develop`, `craft-develop-model`, `craft-cms`, `craft-pdf` at `b2d2a1e948c4` | `Cargo.toml:13-29` |
+| craft-libs pins | Four revisions. UI at `cbb530cb7ab9`, develop at `b2d2a1e948c4`, nightly at `8945bdb09b36`, naming at `5f82a8131760`. [Seven duplicated packages](../research/delivery-review.md#host-lock-inventory) | `Cargo.toml:13–32,53` and `Cargo.lock` |
 | egui, wgpu | egui 0.37.0 fork `07c20531f897`; wgpu 30.0.1 | `Cargo.toml:225`, `Cargo.lock:10582` |
 | Web build | Own worker startup and font boot | `apps/lightcraft-web/src/web.rs:998`, `workers.rs:240` |
 | Commands | 433 distinct literal ids by the app-seams scan; `CommandSpec` with enablement, journal and explicit-target flags | `crates/engine/src/cmd.rs:61,158,208` |
@@ -432,7 +432,7 @@ code (D24).
 
 | # | Change | Files | Size | Unlocks | Proving test |
 |---|---|---|---|---|---|
-| C1 | One craft-libs rev for LightCraft (today two) before any adapter work | `Cargo.toml:13-29` | S | A single pinned kit and UI stack | `cargo tree` shows one rev; app tests pass |
+| C1 | One craft-libs revision before adapter work. Check the [recovered UI](../research/delivery-review.md#recovering-the-locked-ui-files) again after unification | `Cargo.toml`, `Cargo.lock` | S | A single pinned kit and UI stack | `cargo tree` shows one rev; app tests pass |
 | C2 | Shared plugin record codec (bounded, opaque, newer-reader refusal) | `L/crates/format` | M (shared) | Journal and XMP records | Property test: records with unknown fields round-trip |
 | C3 | Dynamic panel keys and inert placeholders in docking | `L/crates/ui-panels`, `L/crates/behavior` | M (shared) | `ui.panel` | Relaunch without the provider keeps the place |
 | C4 | `craft-develop` stage hook if the pipeline moves into craft-libs | `craft-develop` | S | Keeps one pipeline | Not needed while the pipeline stays in `crates/pipeline` |
@@ -654,6 +654,6 @@ machinery, Job units and the conformance suite, and the `lumen-glow` package as 
    own older writer preserves it; if not, write plugin records only to the catalogue.
 6. **Input-point stages on proxies.** Smart previews are reduced sources. Measure output difference between proxy and
    full renders for denoise and deconvolution stages; mark entries "full source only" where it is visible.
-7. **Two craft-libs revisions.** The kit needs one UI stack. Settle C1 before L1; it may pull unrelated UI changes.
+7. **Four craft-libs revisions.** Settle C1 before the adapter. Check for unrelated UI changes and mismatched document types.
 8. **Index sizes.** The study estimates 200 to 400 MB of signatures for 100,000 photos and the vendor about 800 MB;
    neither is measured here. Above `store.index` (256 MiB) the user is prompted to raise it.

@@ -73,8 +73,8 @@ The “From” column identifies sources and splits for the [migration](migratio
 | `craft-plugin-test` | `plugin-host/src/testing*`, conformance | A fake host for author tests, golden fixtures, the validator. |
 | `craft-ext` | `cli` | `new`, `check`, `build`, `test`, `pack`, `inspect`, `validate`, `dev`, `run`, `bench`, `doc`, `offers`, `pin` ([tooling.md](tooling.md)). |
 
-`ext-store` stays as the local install store inside `craft-plugin-host`. `ext-market`, `ext-core` signing and the
-catalogue stay parked: nothing in L0 to L3 depends on them.
+Port local staging and leases into `craft-plugin-host`. The [API 4 dependency graph](migration.md#3-drop-list)
+excludes upstream `ext-store` and `ext-core`, the archived market, signing and the catalogue.
 
 ## 3. The plugin model
 

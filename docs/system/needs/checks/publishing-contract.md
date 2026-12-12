@@ -146,7 +146,9 @@ and PdfCraft `9888a585552d / f5025284445e`. In the first three library trees,
 respectively. DeckCraft instead uses `PaneContent` and `PaneArea` from
 `ui-patterns/src/patterns/dock/panes.rs:244,662`. PdfCraft's
 `U/panels/side_panels.rs:675–685` disables native windows and creates a rail.
-Its locked shared `area.rs` and `panels.rs` blobs were unavailable locally.
+Its locked shared `area.rs` and `panels.rs` blobs were unavailable in this pass.
+[Pass 22](../../research/delivery-review.md#recovering-the-locked-ui-files) recovered both.
+Test that measuring a group cannot dispatch an action.
 MailCraft and NoteCraft lock registry egui 0.37.0 without Craft UI. Check their
 window patches and NoteCraft's vendored accessibility, framework and paint changes
 before binding. A shared version number cannot establish renderer type identity.

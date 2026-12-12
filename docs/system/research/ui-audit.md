@@ -64,14 +64,14 @@ Web uses L/ui-contract/src/runtime/egui/plugin.rs. Parts uses L/ui-canvas/src/ca
 | 6eb5aad6c7 | 431 | 319 | 375 | - | 404 | 308 | - | 17 |
 | 6086036ba1 | 431 | 319 | 375 | - | 404 | 308 | - | 17 |
 | 75cec4842c | 409 | - | 353 | - | - | - | - | ? |
-| cbb530cb7a | ? | ? | ? | ? | ? | ? | ? | ? |
+| cbb530cb7a | 409 | - | 353 | - | - | - | - | absent path |
 | 038a272f9c | 409 | - | 353 | - | - | 292 | - | ? |
 | 6086036ba1 | 431 | 319 | 375 | - | 404 | 308 | - | 17 |
 | 33da5638d0 | 431 | 319 | 375 | - | 404 | 308 | - | 17 |
 | 586aec6c0f | 431 | 319 | 375 | - | 404 | 303 | - | 17 |
 | 823197fcff | 431 | 319 | 375 | - | 404 | 308 | - | 17 |
 
-The LightCraft object was unavailable locally. Its APIs remain unverified. Use its app call sites below for integration planning.
+[Pass 22](delivery-review.md#recovering-the-locked-ui-files) recovered the LightCraft sources by blob ID. The table now includes that reading.
 EffectCraft's AppCatalog rejects non-app commands. FilmCraft's accepts panel scopes. See L/ui-contract/src/runtime/commands/mod.rs:78–83 at 842aedc3b7 and lines 66–89 at 51ae85bca9.
 At reference HEAD the four spec methods are at 449, 330, 386 and 400 respectively. L/ui-panels/src/docking/spec.rs:330–449.
 EffectCraft also needs the split timeline dependency audited. H/pair/framework.md:17–26.
@@ -84,7 +84,7 @@ Withhold scoped command, float or web offers until an equivalent route passes. K
 
 **Pass 03, 12 December.** Re-read the twelve lockfiles above and inspected the ten distinct locally readable
 Craft UI revisions in Git. LightCraft's eleventh revision was unavailable in the mirror and the local Cargo
-Git database. The reference tree `10b2df659e` is a comparison point. None of these checks establish enabled
+Git database. [Pass 22](delivery-review.md#recovering-the-locked-ui-files) adds the eleventh row by joining two object stores. The reference tree `10b2df659e` is a comparison point. None of these checks establish enabled
 features, runtime behavior, screen reader output or a qualified target.
 
 These are line numbers under `crates/` at each lock. E and F below mean the first two host rows.
@@ -97,13 +97,13 @@ In `ui-contract/src/runtime/` look up `windows/host.rs::inject_access` and the c
 |---|---|---:|---:|---:|---:|
 | E · EffectCraft | `842aedc3b7` | 241 | 731 | — | — |
 | F · FilmCraft | `51ae85bca9` | 260 | 856 | 319 | 23 |
-| MaterialCraft, AniCraft | `038a272f9c`, `75cec4842c` | 241 | 793 | — | — |
+| MaterialCraft, AniCraft, LightCraft | `038a272f9c`, `75cec4842c`, `cbb530cb7a` | 241 | 793 | — | — |
 | DesignCraft, SoundCraft | `586aec6c0f`, `33da5638d0` | 260 | 856 | 319 | 23 |
 | FigCraft, TextureCraft | `6086036ba1` | 260 | 856 | 319 | 23 |
 | PhotoCraft, WordCraft | `fe49a18926`, `823197fcff` | 260 | 856 | 319 | 23 |
 | VectorCraft | `6eb5aad6c7` | 261 | 856 | 319 | 23 |
 
-All ten expose the injection path. Seven have both listed scope and display-part methods.
+All eleven expose the injection path. Seven have both listed scope and display-part methods.
 The latter registers read-only geometry in F (lines 17–48). It sets focusable and clickable false.
 No inspected pin supplied `attach_accessibility_canvas` in the runtime plugin file above.
 The reference revision's `runtime/egui/plugin.rs:65–72` returns a success flag. Test installation failure
@@ -888,7 +888,7 @@ The inspector line in each app also defines where its generated parameter projec
 - Use panels/topbar.rs:28 for comparison buttons. Add menus at menus/menubar.rs:1114 and grid context actions at panels/grid.rs:1414.
 - Supply search metadata at menus/ui_commands.rs:31. A separate palette renderer is unverified.
 - Use panels/bottombar.rs:41 for status and panels/strip.rs:73 for photo badges. Timeline closed. A filmstrip is a photo collection.
-- Add export fields at dialogs.rs:1970, settings at dialogs/settings.rs:76,129 and welcome actions at dialogs.rs:153. Verify the unavailable pin before rollout.
+- Add export fields at dialogs.rs:1970, settings at dialogs/settings.rs:76,129 and welcome actions at dialogs.rs:153. Verify the resolved features and trusted input before rollout.
 
 ### MaterialCraft · plugins-materialcraft/crates/ui-egui/src/
 

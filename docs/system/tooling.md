@@ -940,9 +940,24 @@ photocraft   desktop  1.9.0  L2  19 kinds  30 slots  image             pulled 20
 
 ### `pin`
 
-`craft-ext pin --check | pin <rev>`, kept unchanged from `cli/pin.rs`. Exit 1 when kit pins in `Cargo.toml` and
-`Cargo.lock` disagree or are not full commits (`C8040 Cargo.lock pins 85982bb, Cargo.toml pins 1f3c9e0d`). Authors pin
-a kit revision; the crates are not published to a registry (O3).
+Use `craft-ext pin --check` to verify and `craft-ext pin <rev>` to change manifest pins.
+A rewrite alone supplies no lock or build proof. Authors pin a kit revision (O3).
+
+For a clean check require the expected consumer roots from the build and test inventory.
+Resolve each owning workspace once, including independent guests, nested checks and fixtures.
+Follow aliases, inherited dependencies and transitive paths. Check each target and feature
+set used by the candidate. Compare the full requested Git revision, lock query, resolved
+fragment and locked Cargo metadata with the reviewed 40-character lowercase commit and
+registered kit repository. A workspace member may inherit its root lock. A transitive
+consumer needs the correct resolved graph even without a direct declaration. Ignore
+unused patches as evidence of resolution. Check the [host type identities](adapter.md#9-shared-changes-made-once-in-craft-libs)
+for consuming apps. A local override is separate development evidence.
+
+Exit 1 with C8040, root, dependency and discrepancy for a missing expected consumer or
+lock, wrong source, inconsistent revision or duplicate shared source. An unresolved
+graph cannot pass. Include the [archived counterexamples](research/delivery-review.md#what-the-archived-checker-missed)
+and replace one active kit dependency with a path while leaving a matching pin in a
+second root. Require failure in the affected root. Re-resolve and repeat after repair.
 
 ## 4. The dev loop
 
@@ -1780,7 +1795,8 @@ for each checked prior release when available. `pack --twice` compares the two b
 
 | Archived | Now | Why |
 |---|---|---|
-| Kept as is | `cli/kit.rs` rev checks, `cli/pin.rs`, `cli/args.rs` argument handling, `ui/testing.rs` for the view runtime's own tests | They work; the SDK is still a git dependency |
+| Argument parsing and UI test helpers | Reuse applicable parts of `cli/args.rs` and `ui/testing.rs` | Keep the view runtime's own tests |
+| `cli/kit.rs`, `cli/pin.rs` | [Check every consuming workspace](#pin) | A locally known commit and agreement among found strings cannot establish the built revision |
 | `new`, 6 templates (`cli/new.rs`, `templates/*`) | About 25 templates named by kind, plus no-code ones; writes `Craft.toml`, tests and CI | One vocabulary; every shape has a start |
 | `build` (`cli/build.rs`) | Same flags as a named profile `craft-wasm-1`; three build profiles, in-process wasm-opt, split DWARF, native targets | An explicit feature contract |
 | `check` loads the module to call `Describe` (`cli/check.rs`) | `build` runs the descriptor export once with no host call served; `check` validates it against the registry, binds it against offers with source locations, checks declared needs, models and macros | Install and inspect never run guest code; misuse the types cannot catch fails `check` |

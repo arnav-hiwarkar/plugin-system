@@ -1715,17 +1715,18 @@ kit crates: `craft-plugin-adapter` (changes 1, 2, 6 to 9) and `craft-plugin-ui` 
 itself). The wire, SDK, engine, host and compute crates depend on nothing in craft-libs. A CI check in the kit
 (`cargo tree -i`) and one in craft-libs keep both directions true.
 
-**Apps pin different revisions.** The twelve local apps pin twelve craft-libs revisions and eight egui fork
-revisions, all egui 0.37.0 and wgpu 30.0.1 ([research/ui-audit.md](research/ui-audit.md), "Resolved UI
-dependencies"). The kit copes with five rules.
+**Apps pin different revisions.** The [twelve local locks](research/delivery-review.md#host-lock-inventory)
+list 19 craft-libs revisions in total, 11 for craft-ui and seven egui fork revisions.
+All list egui 0.37.0 and wgpu 30.0.1. EffectCraft and LightCraft already have duplicate
+sources for individual libraries. The following are requirements for the candidate.
 
 | # | Rule | Detail |
 |---|---|---|
-| 1 | Names, not revisions | Kit crates name `egui`, `wgpu` and every craft-libs crate by version only, as the kit's `Cargo.toml` already does for `egui` and `wgpu`. The app's workspace `[patch.crates-io]` points each name at the app's own pin. The app's lockfile then holds one source per crate and the types are the same types |
-| 2 | One type universe, checked | `craft-ext pin --check` fails when an app's lockfile holds two sources for `egui`, `wgpu` or any craft-libs crate |
+| 1 | Names, not revisions | Kit crates name `egui`, `wgpu` and every craft-libs crate by version only. The archived kit used version requirements for `egui` and `wgpu`. The clean kit has neither. The app's workspace `[patch.crates-io]` points each name at the app's own pin. The app's lockfile then holds one source per crate and the types are the same types |
+| 2 | One type universe, checked | [`craft-ext pin --check`](tooling.md#pin) fails when an app's lockfile holds two sources for `egui`, `wgpu` or any one craft-libs crate. Verify package IDs and features again at each consuming seam |
 | 3 | Per-pin features | `craft-plugin-ui` has one cargo feature per Craft UI capability that not every pin has: `dock-command-scope`, `dock-float-resize`, `grid-columns`, `canvas-parts`. The app enables what its pin provides. Enabling one the pin lacks does not compile. Leaving one off removes the slots that need it from the offer, so the offer always tells the truth about the build |
 | 4 | A floor per level | Change 1 precedes all levels. Use 2, 8 and the trusted root and origin of 10 from L0. L2 adds 3, 4 and 5 even when it skips L1. Qualify the shared widgets and frames in [UI §13.1](ui.md#131-craft-ui-craft-libs) before offering views. An app adopts a level after its pin includes them, by the suite rule "bump the pin only after the craft-libs pull request merges" |
-| 5 | The kit builds against every released pin | Kit CI compiles `craft-plugin-adapter` and `craft-plugin-ui` against each distinct `build.craft_libs` in the committed offers. A kit change that breaks an older pin fails in the kit, before any app sees it |
+| 5 | The kit builds against every released pin | Kit CI compiles `craft-plugin-adapter` and `craft-plugin-ui` against each distinct supported lock and feature combination behind the committed offers. Record the full graph beside `build.craft_libs`. A kit change that breaks an older pin fails in the kit, before any app sees it |
 
 ## 10. Write an adapter in ten steps
 
@@ -1777,7 +1778,7 @@ scheduling. Native render threads belong to app infrastructure. Their adapter ca
 | [VectorCraft](apps/vectorcraft.md) | 210 | 910 | 1,940 | 2,200 | 2,230 / 2,570 | Live and baked forms of an appearance effect must agree. Interaction cancel and paint restore |
 | [FigCraft](apps/figcraft.md) | 190 | 750 | 1,910 | 2,180 | 2,160 / 2,520 | Collaboration: peers must merge host diffs without running the plugin |
 | [AniCraft](apps/anicraft.md) | 200 | 840 | 1,920 | 2,180 | 2,175 / 2,515 | Its own four-sided dock, not Craft UI docking. Exposure and symbol timing |
-| [LightCraft](apps/lightcraft.md) | 200 | 750 | 1,820 | 2,080 | 2,030 / 2,300 | Stage order depends on process version. Separate document and file commits. Journal compaction must keep records. Its craft-libs pin was not readable locally |
+| [LightCraft](apps/lightcraft.md) | 200 | 750 | 1,820 | 2,080 | 2,030 / 2,300 | Stage order depends on process version. Separate document and file commits. Journal compaction must keep records. [Selected UI sources](research/delivery-review.md#recovering-the-locked-ui-files) recovered. Unify four library pins |
 | [MaterialCraft](apps/materialcraft.md) | 190 | 700 | 1,530 | 1,740 | 1,680 / 1,890 | Static `NodeDefinition`. Synchronous and sliced cooks must share one digest |
 | [TextureCraft](apps/texturecraft.md) | 220 | 1,080 | 2,130 | 2,370 | 2,485 / 2,735 | Sparse tiles, data channels against colour channels, bake and flatten parity |
 | [SoundCraft](apps/soundcraft.md) | 220 | 1,070 | 2,130 | 2,350 | 2,450 / 2,700 | Callback deadlines. Rebuilding prepared instances away from the deadline. Offline bounce parity. Clip effects on a separate path |
@@ -1849,5 +1850,5 @@ What stays hard, and is app work outside the adapter crate:
   [same validation and ownership](#55-caches-and-cache-keys). The kit keeps no second output cache.
 
 The [source checks](apps/provenance.md) cover selected symbols. Recheck the remaining assumptions,
-LoopCraft’s source and LightCraft’s resolved pins. Measure each adapter against `adapter.lines`,
+LoopCraft’s source and LightCraft’s unified build. Measure each adapter against `adapter.lines`,
 including its runner. Estimates in §11 cannot qualify a target.

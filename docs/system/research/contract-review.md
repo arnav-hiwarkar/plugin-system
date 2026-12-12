@@ -91,7 +91,7 @@ remain design judgments. The [workflow join](../needs/workflows.md) has 2,000 in
 from the calculations above.
 
 Require the [target record](../roadmap.md#evidence-required-to-advance) before crediting a route.
-LoopCraft source, LightCraft’s resolved UI inputs, the absent Craft Anything study, actual typed
+LoopCraft source, LightCraft’s unified build ([source follow-up](delivery-review.md#recovering-the-locked-ui-files)), the absent Craft Anything study, actual typed
 bindings, target-specific containment and storage recovery, and measured live budgets remain open.
 For delivery, name the repository and reviewer for each proof. Retain the negative control beside
 the successful fixture so a missing route cannot silently improve a result.

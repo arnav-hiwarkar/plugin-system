@@ -17,7 +17,7 @@ PdfCraft edits PDF pages, annotations, forms and document structure. The study u
 | Boundary | From study, not verified |
 |---|---|
 | Crates | `engine`, `automation`, `ui-egui`, `ocr`, `redact`, `sign`, `a11y`, `print`. Separate `apps/pdfcraft-ocr-worker`. |
-| UI pins | Craft UI from craft-libs `9888a585552d872ec94734daf064f96a0a25c41e`, via `craft` and direct `craft-ui`. egui `f5025284445ea19c35f746d96fc0b75468b3f560`. A second library pin supports nightly tooling. |
+| UI pins | Craft UI from craft-libs `9888a585552d872ec94734daf064f96a0a25c41e`, via `craft` and direct `craft-ui`. egui `f5025284445ea19c35f746d96fc0b75468b3f560`. A second library pin supports nightly tooling. [Pass 22](../research/delivery-review.md#recovering-the-locked-ui-files) confirms the dock measure and display paths. Exercise one action across both passes and verify trusted input independently. |
 | Web | Web/editor build and parity are unverified by the supplied seam study. Offer desktop first. Confirm target support for parser, raster, signatures and output separately. |
 | Registry | `crates/engine/src/commands.rs` `CommandSpec`; automation at `crates/automation/src/dispatch.rs`. No verified count in the studies. |
 | Model and history | `DocId`, page tree, objects, annotations, fields, outlines and tags over the PDF model. `crates/engine/src/session/editing.rs` applies `Edit` with undo/redo. |

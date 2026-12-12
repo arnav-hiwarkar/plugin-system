@@ -2277,5 +2277,5 @@ designer page bound to a placement in PhotoCraft (section 14.7).
 1. **Turn cost.** The 1.5 ms per small turn is an estimate. Measure guarded Wasmtime and browser-worker turns
    with real trees before confirming the View budget and `ui.frame.share`.
 2. **Additional replacements.** Qualify the obligations for each candidate in the app plans independently.
-3. **Pins.** Verify the missing LightCraft object and each app's resolved features. Exercise input provenance,
+3. **Pins.** Recheck [LightCraft's recovered sources](research/delivery-review.md#recovering-the-locked-ui-files) and each app's resolved features. Exercise input provenance,
    bridge failure and resource release at each supported pin before exposing the corresponding routes.

@@ -279,7 +279,7 @@ Add artifact-level validator harness, deterministic fixtures, denial and output 
 | `cli/src/main.rs` | 135 | Port author command dispatch. Remove signing and remote store dispatch. |
 | `cli/src/new.rs` | 197 | Port scaffolding to Craft.toml and shape templates. |
 | `cli/src/pack.rs` | 154 | Port deterministic ZIP generation and generated manifest. Round-trip through engine verifier. |
-| `cli/src/pin.rs` | 337 | Keep full Git revisions and workspace/lockfile consistency checks. |
+| `cli/src/pin.rs` | 337 | Port full Git revisions. Replace pooled comparisons with [per-consumer resolution](tooling.md#pin). |
 | `cli/src/render.rs` | 234 | Keep render and bench workloads. Expose fixture rendering under test tooling. |
 | `cli/src/store.rs` | 496 | Port the local install, list, enable and disable paths to the host store. Remove the index command family. |
 | `cli/templates/gpu-effect.rs` | 72 | Port to graph and shader sample passes. |
