@@ -9,7 +9,8 @@ works for documents, edits and review. No host has passed those tests yet.
 
 | If you need to… | Start here | Check against |
 |---|---|---|
-| Understand the architecture or introduce a new capability | [System outline](00-spine.md), [decisions](decisions.md) | [Limits](limits.md), [kind contracts](kinds.md) |
+| Understand the architecture | [System outline](00-spine.md), [decisions](decisions.md) | [Limits](limits.md), [kind contracts](kinds.md) |
+| Request a missing capability | [Author request](sdk.md#requesting-a-capability), [smallest change](kinds.md#18-adding-a-kind-or-an-extension) | [Equivalent operations](document-api.md#one-operation-per-effect), [proposal checks](tooling.md#11-versioning-and-compatibility-for-authors) |
 | Author, debug and package a plugin | [SDK](sdk.md), [worked examples](sdk-examples.md), [tools and diagnostics](tooling.md) | [Build and install protocol](engine.md), app offer in the [host index](apps/README.md) |
 | Add a panel, augment a built-in inspector or supply a replacement | [UI §§1–8](ui.md), [locked Craft UI sources](research/ui-audit.md#settled-input-and-saved-places) | [Trusted prompts](ui.md#10-consent-sheets-and-trusted-ui), [adapter](adapter.md), [consent](permissions.md), the host's §5 |
 | Read a selection or change a project | [Document API](document-api.md), [SDK §7](sdk.md) | [Permissions](permissions.md), [save, recovery and interchange](persistence.md) |
@@ -72,6 +73,10 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [API review](research/api-scope.md) compares two example requests and reviews all
+  nine entry shapes. It traces user tasks through all twelve document families.
+  Its [recount](research/api-scope.md#checks-run) separates kind requirements, host
+  targets, workflow evidence and product verdicts.
 - The [Diffusion walkthrough](research/author-workflow.md) follows an effect and its editor
   from Rust and TOML to a complete manifest, per-host bindings, debugging and a placement
   upgrade. Reproduce both archive identities with its inert module. The host tests require

@@ -113,6 +113,9 @@ checks model requirements for 69 IDs. The [geometry review](checks/geometry-cont
 proposed check for each of the 600 VC, CC, SO, ST, MC and TC IDs. The [EffectCraft checks](checks/effectcraft-workflows.md)
 cover EC001–100. The [worked examples](checks/motion-contract.md) exercise a subset. Model needs
 overlap several reviews.
-Do not sum overlapping reviews. Host proofs remain open. Revisit missing API operations in
-pass 19. Recount in pass 20 and carry grouped audio evidence, unchecked manual claims and
-other unverified IDs into the final review.
+Do not sum overlapping reviews. The [pass 19 review](../research/api-scope.md) rejoined
+all IDs and traced representative failures across the twelve document families. Keep the
+266 group-only audio IDs open for individual checks. Host proofs remain open. Recount
+product rows and operation censuses separately in pass 20. Revisit chart insertion,
+watch-triggered Jobs, draft rules, editable stems and timed vector output. Carry grouped
+evidence, unchecked manual claims and other unverified IDs into the final review.

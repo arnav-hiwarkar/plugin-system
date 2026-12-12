@@ -123,6 +123,13 @@
   verify the build inputs by content. Two archive fixtures and bounded checks passed with inert Wasm.
   API 4 compilation and host tests remain open. No grade changes. Pass 19 reviews API scope.
 
+- Pass 19 applied [D178–182](docs/system/decisions.md). The [API review](docs/system/research/api-scope.md)
+  matches 65 kinds and 45 extension names across the plans and checks the
+  [request process](docs/system/sdk.md#requesting-a-capability) against user workflows.
+  Of 141 requirements, 74 are covered on paper and 59 have named losses. Eight others
+  fall outside those categories. No host is qualified. Pass 20 independently audits
+  the 332 product verdicts and separate operation counts.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

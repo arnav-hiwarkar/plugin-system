@@ -1,14 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 19 on public API scope.
-Read [decisions](system/decisions.md) through D177. Compare [kinds](system/kinds.md),
-[SDK](system/sdk.md) and [document operations](system/document-api.md) for every family.
-Consolidate duplicate operations and explain how authors request a missing capability.
-Test the proposed boundary against difficult plugin classes and specific user workflows.
-Identify what still cannot be built. Keep distinct entry IDs and stable operation positions
-when implementations share code. The [Diffusion example](system/research/author-workflow.md)
-checks the effect and editor separately.
+[design programme](system/work-plan.md). Continue with pass 20 on evidence and coverage.
+Read [decisions](system/decisions.md) through D182. Recount each app's product rows from
+its own evidence, reconcile all 22 plans and update the host index. Audit the separate
+operation censuses against their sources. Show the counting method and remaining limits.
+The [API review](system/research/api-scope.md) found 74 covered requirements and 59 with
+loss among 141. Keep these counts separate. Challenge product verdicts that depend on
+withheld processor inputs, editable chart marks, guest reactors, hook-started Jobs,
+timed vector export or atomic multi-track edits.
 
 The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
 with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)
