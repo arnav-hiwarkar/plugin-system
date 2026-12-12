@@ -1,7 +1,7 @@
 # AniCraft
 
 Design against `plugins-anicraft` at `3466648aa806`. Nothing in this proposal is built yet.
-The first authoring proof changes one exposure of one symbol instance.
+The first pose proof changes one exposure of one symbol instance. See [exact source pins](../needs/checks/video-contract.md#source-pins).
 A sibling using the same library symbol must keep its pose, keys and appearance.
 
 ## 1. Snapshot
@@ -67,8 +67,8 @@ L0 accepts asset data. Invocation still requires the relevant level and binding.
 | `ui.lane` | exposure and viseme strips | src/timeline.rs:521 | L2 | L · holds and scroll |
 | `tool.pointer` | Tools and options | src/app.rs:14 and src/panels.rs:79,106 | L2 | L · capture |
 | `job` | trace, analyze or publish | E/cmds_audio_keys.rs:248 and E/publish.rs:58 | L2 | L · revision and cancel |
-| `hook.event` | selection or player event | E/lib.rs:910 and E/player.rs:251 | L2 | L · separate player authority |
-| `hook.timer` | periodic local check | src/app.rs:4785 | L2 | M · background budget |
+| `hook.event` | selection or player event | E/lib.rs:878–922 and E/player.rs:251 | L2 | L · separate player authority |
+| `hook.timer` | periodic local check | src/app.rs:1543,5286 | L2 | M · background budget |
 | `hook.check` | save or publish check | E/format.rs:293 and E/publish.rs:176 | L2 | M · bounded reply |
 | `element.object` | live rig symbol | D/lib.rs:1871 | L3 | L · baked pose fallback |
 | `element.field` | bound text | D/eval.rs:1290 | L3 | L · static value |
@@ -89,6 +89,13 @@ L0 accepts asset data. Invocation still requires the relevant level and binding.
 | `asset.macro` | saved commands | E/cmds_macro.rs:40,56 | L0 | M · recheck steps |
 | `asset.model` | speech or tracing model | E/cmds_audio_keys.rs:50 | L0 | L · inference budget |
 | `asset.locale` | language resources | src/dialogs.rs:420 | L0 | S · namespace |
+
+At L1 qualify `anim@1` on native keyable fields, `geometry@1` on supplied shapes, `layers@1` for
+authorized peers, `temporal@1` for earlier raster stages and `feedback@1` for admitted streams
+([kind restrictions](../kinds.md)). At L2 add `preview@1` commands and `batch@1` on checked jobs,
+commands and I/O. Keep `show@1` for audience-scoped playback surfaces. It grants no frame hook.
+Withhold `clip@1`, `interact@1`, `scripts@1`, `taps@1`, `sound@1`, `scene@1`, `chain@1` and
+`gpu-compute@1`. A shader fragment and a compute dispatch have different admission requirements.
 
 At L2 propose `inference@1` only for desktop Jobs with an admitted compute context, scoped source
 and [model dependencies](../compute.md#inference-service). L0 installation alone offers no recognition.
@@ -157,9 +164,46 @@ The priority operations below require explicit targets even where the UI provide
 | `sound.analyse` | cmds_audio_keys.rs:50 | bounded media samples |
 | `actions.set` | cmds_actions.rs:21 | approved typed targets only |
 
-Stage the complete transaction against one Snapshot including editor and cut state.
+Stage the complete transaction privately. `E/lib.rs:1123–1138` and `E/history.rs:26–43` exclude
+provisional cut and recording state from Snapshot. Refuse a conflicting session or isolate those effects
+until acceptance.
 Validate all generated nodes, references, reply and grant before publication.
 Reject the second operation of a multi-layer pose and verify no first edit, event, clipboard effect or history remains.
+
+### Exposure edits
+
+Expose the following versioned operations through [typed app bindings](../document-api.md#8-app-commands)
+under `app.anicraft`. Resolve a target from scene, ordered instance path, timeline owner, layer, exposure,
+element and definition generation on the captured revision. A repeated symbol is not a unique occurrence.
+Definition edits require review of the affected references. For one-use changes inside a shared definition,
+detach the necessary ancestor path with fresh definitions and remap the selected edges or refuse. Do not
+detach just to set a graphic's playback mode on its parent.
+
+| Operation | Inputs and result | Refusal or invariant |
+|---|---|---|
+| `library.symbol_frames` query | Definition and cursor → frame numbers, labels and thumbnail references | Reject a stale definition. Labels can repeat. Avoid first-match selection (`E/cmds_symbol_frames.rs:41–85`) |
+| `element.set_loop` edit | Target, parent frame, mode, child frame and whole-key or split-at-frame policy → affected exposure ids | Range-check before `E/cmds_draw.rs:802–833`. Only the UI uses one-based numbers |
+| `timeline.move_spans` edit | Owner, ordered exposure ids, expected spans and signed deltas → final spans | Check all collisions before the inclusive, overwriting helper at `E/cmds_timeline.rs:625–705`. Keep unrelated holds intact |
+| `symbol.edit` action and return | Occurrence and parent frame → displayed child, cycle and return token | Follow the stored parent on exit. Refuse a stale stack. `E/editing.rs:610–631` can open non-graphics at zero. Do not promise a displayed frame without its clock |
+| `bone.pose` edit | Rig occurrence, local frame, joint ids and angles → checked native pose | Resolve controller edges by id, solve limits together and reject a changed joint. Never key a spring's evaluated lag as its authored pose |
+| `camera.set`, `layer.set_depth`, `layer.set_attached` edits | Scene camera and frame with transform, or scene layer with depth in pixels, explicit key flag and frame, or explicit attachment bool → affected key and layer ids | Show the actual holding key and any implicit frame-zero key. Refuse unintended flattening, locked, camera, folder or guide targets for depth and attachment |
+| `actions.set` edit | Exact key start or button trigger, typed action list and stable target links → saved binding | A covering hold alone cannot fire (`E/cmds_actions.rs:56–78`). Require a distinct reviewed split for an interior frame |
+
+For AC088 select graphic A in a plain [3,11) hold and set SingleFrame at frame 6 through a
+private picker draft. Split the whole key into [3,6) and [6,11). Keep the prefix id, give the
+tail a fresh id and preserve contiguous element identities. `E/cmds_timeline.rs:450–488` copies
+elements. An untouched looping sibling B starting at zero with length four would restart at zero.
+Rebase each untouched graphic's first frame to `old_mode.local_frame(6−3, old_first, length)`.
+B must show 3,0,1,2,3 on the tail. Keep movie clip continuity. Keep labels, triggers and sound
+starts only at their original boundaries. Reject changed streaming duration, unsupported groups,
+springs or tweens unless the native split proves preservation. Compare the whole affected interval
+after undo, redo, recovery, package removal and linear export. A failed second edit creates no tail.
+
+For A6 use `E/cmds_camera.rs:20–43,230–295`. Evaluate the keyed camera and layer depth, then
+compose camera view × rig space × artwork. An attached layer substitutes identity for the camera
+view. Preserve the native mask stack and depth order. Cull a layer passed by the camera
+(`D/camera.rs:133–136,275–293`, `D/eval.rs:993–1021`). Verify a foreground label stays fixed
+through a later zoom and a detached copy follows the new view. Keep native tracks editable.
 
 ## 4. Compute integration
 
@@ -187,9 +231,22 @@ Keep the distinction between authoring, linear movie rendering and interactive p
 6. A brush receives bounded sample positions, pressure and tip settings in `E/cmds_brush.rs:139,185,245–261`.
    Compute a kernel stroke, then let the host commit editable geometry with the native paint order and region.
    Store normal paths for baked strokes. Do not require the brush package to redraw them.
-7. For a pure ease, evaluate the function on the host's sampling grid once when chosen.
-   Validate count, finite range and endpoints before `D/easing.rs:961`. Save SampledEase and use :999 during evaluation.
-   A live motion modifier instead retains a placement and participates in scheduling.
+### Sampled easing
+
+On explicit Apply after enable, bind the [pure function](../sdk.md#58-exprfunction-and-tablefunction)
+and freeze the scalar arguments. Preserve the grid at `crates/plugins/src/runtime.rs:27–35,323–352`
+without executing at discovery. Evaluate `t = i/256` for i = 0 through 256 as one budgeted batch.
+Require finite f64 results within ±10, endpoints within 0.001 of 0 and 1. Pin those two exactly,
+round once to f32 and adopt all 257 values together. Validate before `D/easing.rs:961–979` can
+thin, clamp or repair. Existing native tables may have 2–1,025 samples. Interpolate adjacent values
+at clamped progress (`D/easing.rs:999–1009`). Preserve overshoot.
+
+`ease.set` names the owning exposure and classic property group, complete shape span or motion
+property segment (`E/cmds_ease.rs:69–88,125–148`). Save the table natively. An optional author
+record can keep control points, steps, constants, digest and source span. Mark it detached on a
+conflicting native edit. Require explicit reapplication. A sampled table cannot recover exact handles
+or a discontinuity. Use exposure boundaries for stepped changes. A live modifier requires its own
+binding. No `ExpressionPlan` slot follows from this bake.
 
 ### Picture and state
 
@@ -221,9 +278,10 @@ Offer no 3D lights, motion vectors, depth or Cryptomatte. A job can derive motio
 | src/stage.rs:63–101,277,326 and src/gpu_stage.rs:197 | playback, pasteboard, retained GPU tiles and device failure |
 | src/library.rs:993 and src/frame_picker.rs:136–141 | thumbnails using direct evaluation must include the same dependencies |
 | R/lib.rs:139–151,411 | direct CPU, cut-aware rendering and prepared GPU scenes |
-| E/cmds_file.rs:367–384,730–755 | PNG, SVG and sprite sheet, including trim, pivot and blank frames |
+| E/cmds_file.rs:367–384,736–755 | PNG, SVG and sprite sheet, including trim, pivot and blank frames |
 | E/cmds_file.rs:856,884,971,1006 | video with temporary sound, raster and SVG sequences |
 | E/cmds_file.rs:1052,1074,1116 and R/html.rs:1056 | Lottie, HTML and GIF need independent feature checks |
+| E/anim.rs:341–411 and E/cmds_sound.rs:606 | advance every temporal step before coalescing equal APNG or WebP frames. Check standalone sound too |
 | E/publish.rs:176,428–463,751 | per-format steps and ZIP assembly must retain cancellation and dependencies |
 | E/plugin_export.rs:95,125,155,268 and src/plugin_export_ui.rs:86 | replace one-result JSON exporter with bounded streams and staged desktop or browser sinks |
 
@@ -234,20 +292,82 @@ Recheck grants on reuse and publication. Invalidate cached symbol thumbnails on 
 ### Audio and playback
 
 - `E/cmds_audio_keys.rs:248–298` resolves the heard interval, sample rate, looping and trimmed PCM.
-  Use the host frame-start calculation at both boundaries. Convert a chosen inclusive end to its next boundary once.
-  Analyze only authorized samples. A lip-sync job returns labeled poses and confidence, never a replacement sound.
+  Use `D/sound.rs:456–458` at both boundaries on the same origin. Round nonnegative
+  `frame × rate / stored_fps` once, half up. Convert an inclusive end to its successor once.
+  Sharing the exact boundary table matters. At 66 fps and 11,025 Hz frame 11 starts at 1,838.
+  Multiplying by a precomputed period gives 1,837 (`crates/audio/src/analysis.rs:88–95`).
+  Scope analysis to heard PCM with `media.read`. At 48 kHz the centered analysis window at
+  :264–267,368–395 can span 3,072 samples, more than a 24 fps frame. Pad outside approved
+  ranges with silence. Pin loop order, symbol labels, trim and pose mapping before writing native
+  graphic keys. Separate the native five-shape spectral estimate from timed speech alignment.
 - Attach `audio.effect` per voice before summation in `crates/audio/src/mix.rs:159`.
   Convert to planar f32 with sample-offset events. Pre-grow state, compensate latency, preserve event tails and stream wraps.
   Cover `src/sound.rs:188–219,251–264`, `E/cmds_sound.rs:526` and movie audio at `E/cmds_file.rs:884`.
-  Use an AudioWorklet for web playback and a browser worker for offline processing.
+  Require D120 admission and retirement for live playback, including any qualified AudioWorklet.
+  Use a fresh cancellable instance in a worker for offline processing.
   No session calls in the callback. Compare scrub and render after a seek to the middle of a loop.
-- Test Movie runs typed actions separately. Replace synchronous `E/player.rs:51–55` script calls with a bounded
-  `hook.event` at an explicit player step. Pause only that player's advancement while the session reply is pending.
-  Keep the UI responsive. Validate the entire proposed action list against the original player path and step.
-  Allow only player actions, share one step budget and reject late replies or jump loops. No document edits.
-- Keep authored actions and the supported source subset in `E/cmds_script.rs:1–11` separate from package execution.
-  Preserve unsupported text inertly. Export portable actions only after target validation.
-  Bake selected visual frames or report loss when an output cannot represent interactivity. Never embed an installed module.
+
+### Test Movie
+
+Replace the synchronous script invocation at `E/player.rs:51–55,122–142` with a suspendable
+host step. A [StepEntered hook](../sdk.md#515-hooks) runs only on an explicit Test Movie demand.
+Keep editor scrub, thumbnails, linear rendering and exported behavior separate.
+
+1. Seed a fresh player. Settle initial entry without advancing. On a timed step advance active
+   timelines, deliver enter-frame listeners, settle entered frames, then process input in order.
+   Between-frame input does not increment the tick (`D/player.rs:419–458`). Collect sound starts
+   before key-start handlers on eligible root and movie clip layers, top first (:909–969).
+   A graphic or button has no independent frame-script clock.
+2. At a bound handler pause only that player. Keep playheads, pending entries, random state,
+   occurrence-local variables, diagnostics and sound starts in the candidate. Queue subsequent
+   input in order within budget. Stamp the continuation with player generation, operation and
+   dispatch serials, occurrence generation, exposure, key start, revision and exact authority.
+   A jump can revisit the same frame within one operation. Never identify a reply by frame or tick.
+3. Accept the current reply once. Validate every target, argument and remaining budget before
+   applying in order. A jump queues the next entry. Share [player.reply and player.step](../limits.md)
+   across all handlers and jumps (`crates/actions/src/lib.rs:24`, `D/player.rs:36–56,316`).
+   Keep the native work and script bounds as well. Bind the loop count to this handler and occurrence.
+   A canceled reply cannot increment it. Expire the generation on seek, restart, scope change or rebind.
+4. Publish state, events, pixels and sound together only after settlement. Timeout, excess input,
+   bad action, stale authority or jump exhaustion discards the candidate and pauses with the last
+   committed state and a diagnostic. A late or duplicate delivery cannot affect a later operation.
+   Test two instances at the same frame and two pointer events at the same tick. No document undo.
+
+The first reply profile covers local transport and a loop counter. Existing native actions, authored
+source and validated snippets remain distinct. Keep unsupported source inert. Before purging the
+old extension path also prove scoped parity for its player-state query, target paths, adjacent frames,
+scene changes, trace and property overrides (`crates/actions/src/lib.rs:184–240`). These need additional
+typed player projections and reply variants. Until then the replacement gate stays closed.
+
+### Delivery from one frozen revision
+
+- Freeze scene order, root range, rates, camera, nested paths, pins and grants. For each requested
+  frame resolve the same §4 pose and layers as the stage without onion, selection or guide overlays.
+  Resolve prior feedback by D130 before evaluating the next frame. Route every writer above through
+  that check. Invalidate all outstanding results on cancel or authority loss. Require a complete
+  staged archive or fresh directory, validated references and one publication. A supplied exporter
+  sink confers no additional file reads.
+- **Sprite sheet.** Give each selected frame a stable index, original size, trim, pivot and exact
+  duration, including blanks. A shared texture may represent several distinct times. At 60 fps the
+  centisecond minimum at `E/cmds_file.rs:786–844,1039–1046` can turn 60 frames into 1.2 seconds.
+  Keep the source rate and frame counts. Stage pixels and metadata together. A part atlas also
+  needs hierarchy, mask, tint and attachment samples. Withhold it without that projection.
+- **SVG sequence.** Use the native vector writer on evaluated lists at `E/cmds_file.rs:1006–1031`.
+  Convert [a,b) to inclusive [a,b−1] once. Keep one-based filenames and a manifest mapping each to
+  the scene, frame, time and duration. Verify order across the 16-frame batch edge. Inspect editable
+  paths, winding, pivots and clipping. `R/svg.rs:172–193,221` can rasterize warps or omit overflow.
+  Refuse those losses for AC100. A guest exporter needs a typed evaluated vector scene before it
+  can replace this native writer.
+- **Movie.** Feed `Streams` in presentation order with sound windows from the same boundary table.
+  Drain delayed packets and check the last frame and sample before sealing. No launch of a companion
+  encoder. On web require supported sinks (`src/platform.rs:672,1296–1312`), never infer desktop
+  video support from an archive download.
+- **Interactive.** Keep a named portable subset of local Play, Stop and frame jumps on frame or button
+  triggers. Resolve labels to stable targets. Compare ordered input, paths, frames and terminal states
+  in an independent target player before claiming parity. `R/html.rs:126–134,930–935` records skipped
+  plugins. Report unreachable features before writing. Block a required active hook or unsupported
+  source unless the user chooses a separate linear bake with explicit loss. Web files are output data
+  only (D98). No installed module, launcher or evaluation of generated files.
 
 ## 5. UI integration
 
@@ -260,7 +380,7 @@ under `ui.replace` at `src/dock_ui.rs:865,947`. Keep array-preview guards, nativ
 - In `src/panels.rs:840,3458` generate object, filter and tool rows. Key only properties supported by the native span.
   Reuse easing and motion tracks. Offer sampled functions in Ease. No general expression evaluator is implied.
 - Map screen points through stage pan, zoom, camera, editable parent and symbol inverse.
-  Run an attached processor's `overlay` in the session. Use `ui.overlay` for independent guides.
+  Use `tool.pointer` and `ui.overlay` for independent guides. No processor interaction extension.
   Draw ghosts in stage space, hit-test with screen tolerance and cancel on noninvertible transforms.
   Snap joints before proposing a pose. Release capture on tab change, closure or disable.
 - A lane at `src/timeline.rs:521` draws holds, planned mouth shapes and key markers over visible frames only.
@@ -273,7 +393,7 @@ under `ui.replace` at `src/dock_ui.rs:865,947`. Keep array-preview guards, nativ
 
 ## 6. Persistence
 
-Follow [persistence](../persistence.md). `E/format.rs:293–315` builds shared paths, writes a typed document
+Follow [persistence](../persistence.md). `E/format.rs:293–313` builds shared paths, writes a typed document
 and sanitizes after reading. Unknown fields risk loss through `D/lib.rs:2056` DocumentFile.
 `crates/actions/src/lib.rs:488,641` stores plugin script ID and entry without an exact implementation pin.
 
@@ -282,7 +402,8 @@ and sanitizes after reading. Unknown fields risk loss through `D/lib.rs:2056` Do
 2. Put records on the owning element, exposure, filter, sound, player binding or publish profile.
    Preserve native tracks once, stable parameter IDs, typed links, bounded opaque bytes and fallback.
    Record package and entry IDs, kind version, saved-state version, package version and digest.
-   Keep sampled eases and baked ordinary poses readable without executing code.
+   Keep sampled eases and baked ordinary poses readable without executing code. Store the exact
+   player entry and its typed trigger on the exposure. Discard pending replies and counters on close.
 3. Include records in equality, history, symbol duplication, path-table rebuild, file save and `src/autosave.rs:30,140,184`.
    Copy fresh placement IDs and remap references. Reject unknown unsafe remaps and invalid values before repair can conceal them.
 4. Opening never executes or enables anything. Missing entries keep their bytes and show a reason and verified fallback.
@@ -292,7 +413,7 @@ and sanitizes after reading. Unknown fields risk loss through `D/lib.rs:2056` Do
 
 S <200, M 200–799, L 800–2,499, XL ≥2,500 handwritten lines per item with tests.
 Keep the runtime, gate, views, plan execution, bounded storage and conformance in the kit.
-`crates/plugin-adapter` supplies mappings and host callbacks. Target 800 handwritten lines at L1 and 1,900 through L2. The app owns exposure and player semantics.
+`crates/plugin-adapter` supplies mappings and host callbacks. Use the [adapter estimates](../adapter.md) of 840 handwritten lines at L1 and 1,920 through L2. The app owns exposure and player semantics.
 
 ### Changes to make once in craft-libs
 
@@ -339,7 +460,7 @@ Keep the runtime, gate, views, plan execution, bounded storage and conformance i
     Add L3 live rig, field, chart and button fallbacks, transfer and panel switches.
     Reopen an absent rig, restore native Frame Picker and verify transferred symbols have new IDs.
 13. **XL · crates/plugins, E/cmds_plugin.rs, E/plugin_export.rs, src/plugins_ui.rs and src/platform.rs:736.**
-    Remove manifest discovery, configurable folder registry, ABI 1, `plugin_may_call`, install/run/reload commands and startup preview.
+    Remove startup discovery (`src/app.rs:1091`), configurable folder registry, ABI 1, `plugin_may_call`, install/run/reload commands and startup preview.
     Retire `crates/plugins/src/runtime.rs:16,78–104` and `registry.rs:53,134,167` together after all four replacements pass.
     Port command refusal, sampled ease, frame budgets and export tests. Old folders and binaries must cause zero execution.
     Preserve native document actions and explicit source text. No legacy executable migration.
@@ -417,6 +538,11 @@ AC093 requires a legacy SWF runtime. The proposed player executes only the host'
 
 ## 9. First five plugins to prove
 
+First prove v7 preservation and rejection through all writers and recovery, then L0 install off,
+trusted enable and removal. Use the matching desktop or web offer. Pull forward private drafts,
+typed writing, stage and headless output checks before the first editable proof. Keep legacy dispatch
+mutually exclusive with the candidate. Exercise the Test Movie gate separately before retirement.
+
 1. **Ease shelf, AC075.** Install a sampled function, apply it to a tween and remove the package.
    Reopen and compare every inbetween. Reject a malformed sample table before it enters history.
 2. **Pose picker, AC088.** Choose the second of two equal placements on a held parent frame using only the keyboard.
@@ -436,7 +562,5 @@ AC093 requires a legacy SWF runtime. The proposed player executes only the host'
 5. **Publication loss.** Exercise each target with an unknown handler and a revoked asset. Require refusal or explicit accepted bake.
 6. **Recovery.** Reopen a version-7 autosave with a missing owner and test a version-6 reader on the same bytes.
 
-## Spine change requests
-
-Specify a bounded player-event reply for `hook.event`, including target paths, ordered actions and cancellation at a player step.
-If hooks are notification-only, keep frame-script replacement blocked until the shared contract can express this behavior.
+The remaining player replacement work is listed under [Test Movie](#test-movie). D19 and D133
+supply ordered replies. Missing behaviors still block retirement.
