@@ -23,7 +23,7 @@ host changes needed to recreate it. Separate grouped evidence from individual pl
 | [audio.md](audio.md) | Logic Pro, Pro Tools, FL Studio | SoundCraft, LoopCraft |
 | [Current audio check](checks/audio-contract.md) | 30 product workflows, 300 inventory IDs, required author and host operations and bounded checks | SoundCraft, LoopCraft |
 | [audio-proof.md](audio-proof.md) | Real-time audio hosts and samplers: what the audio contract must prove | SoundCraft, LoopCraft |
-| [models.md](models.md) | Published trained models of sixteen classes: operators, sizes and limits | every app that offers inference |
+| [models.md](models.md) | Sixteen model classes, [evidence checks and qualification tests](checks/model-contract.md) | every app that offers inference |
 | [material-texture-ani.md](material-texture-ani.md) | Substance 3D Designer and Painter, Animate | MaterialCraft, TextureCraft, AniCraft |
 | [office-notes.md](office-notes.md) | Word, Excel, Outlook, note apps | WordCraft, GridCraft, MailCraft, NoteCraft, Craft Anything |
 | [office-ops.md](office-ops.md) | 131 spreadsheet and 112 word processing operations, including formula trials and anchored edits | GridCraft, WordCraft |

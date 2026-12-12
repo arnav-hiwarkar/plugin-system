@@ -392,7 +392,7 @@ See [the ranking](#full-misses-by-class-count).
 | U15 | Need • Hand off a large picture to a sibling app as a host-managed file. [external edit](https://helpx.adobe.com/sg/lightroom/desktop/using/edit-in-lightroom-and-photoshop.html) | f | Per item | Both | No | Covered Doc §11 file hand-off, decision D92 |
 | U16 | Request a subject selection from the host. [subject][subject] [subject](https://helpx.adobe.com/photoshop/desktop/quick-actions/select-subject-in-images.html) | b | Once | Write | No | Covered Photo §3 select.subject, Photo §1 segmentation |
 | U17 | Send subject selection to a cloud processor. [subject][subject] | b | Once | Write | No | Out D67 network |
-| U18 | Run an admitted enlargement model locally, with overlap for large inputs. [upscale][ups] | U | Per tile | Both | No | Covered Photo §2 inference@1 desktop, Compute §9 infer |
+| U18 | Run an admitted enlargement model locally, with overlap for large inputs. [upscale][ups] | U | Per tile | Both | No | Covered for an admitted local model on desktop under [D123](../decisions.md). Refuse a missing pack or unproved tile overlap. Adopt the enlarged grid separately |
 | U19 | Request remote enlargement for a cloud model. [upscale][ups] | u | Per item | Both | No | Out D67 network |
 | U20 | Send a layer to a local mask service and receive a matte. [Rebg][rebg] | B | Per layer | Both | No | Out D67 local-service |
 | U21 | Historical • Send a cut-out request to a remote service. Current availability unverified. [remove.bg][cuts] | b | Per layer | Both | No | Out D67 network |

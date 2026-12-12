@@ -67,6 +67,8 @@ do not establish product compatibility or a new offer.
 | 13 CA | CA100 Shortcuts | Bind each transform to reviewed inputs and intermediate results. A nested action cannot expand its authority. |
 
 The [audio review](checks/audio-contract.md) traces 30 named workflows, expands the 300 IDs and records
-exceptions to earlier group claims. The other inventories still need equivalent checks. Include CA in
+exceptions to earlier group claims. The [inference review](checks/model-contract.md#workflow-checks)
+checks model requirements for 69 IDs. These can overlap the audio review and leave other requirements
+open. Do not add the counts. The other inventories still need equivalent checks. Include CA in
 the workflow audit even though it lacks its own product study. Revisit missing API operations in pass 19,
 recount in pass 20 and carry unverified IDs into the final review.

@@ -31,7 +31,7 @@ Use the [workflow review](checks/audio-contract.md) for current limits and evide
 9. The event list in D85 matches current standards in kind. It is missing note end, note identity, raw MIDI, ramps on
    expression and modulation, and a cap on events per block.
 10. Stem separation does not fit a live path of any sort. A Wasm build of a current model took about six times the
-    track length on one thread. It is an offline job on the host inference service or a native helper.
+    track length on one thread. Use an offline Job with a qualified model under [D123](../decisions.md).
 
 ## 2 Scope and method
 
@@ -373,7 +373,7 @@ is conditional on the named proof in section 5. Confidence is mine.
 | Sampled instrument with a large library | Does not fit today. Fits Wasm once D86 has preload, read-ahead, a copy budget and a decode owner. A vendor decoder or script engine needs the helper | The outline matches LinuxSampler and HISE ([LinuxSampler news][ls-news], [HISE][hise]). Mixing 500 streams is cheap; copying them in is about 3% of a 64-frame period (my arithmetic, section 3.4) | Medium on the design; low on numbers. Owes P12 to P14 |
 | Drum sampler | Small kits fit Wasm with samples in instance memory. Large multi-microphone libraries need streaming and the pool | One vendor's large libraries sit in RAM, under 16 GB, not streamed (forum, unverified). That is over the 8 GiB pool ceiling | High for small kits; medium for large |
 | Pitch correction and time stretch | Live correction and stretch fit Wasm, with latency. Note-level editing of a clip is a contract question (`clip@1`), not a speed question | An official Wasm worklet build of a stretcher ships ([Signalsmith Stretch Web][stretch-web]). A second library documents cheaper modes for limited CPU ([Rubber Band][rubberband]) | Medium to high. Owes P7 |
-| Stem separation | Does not fit any live path. Offline job only, on the host inference service or a native helper | A Wasm build of a current model took about 41 minutes for a track of about 7 minutes on one thread, and about 9 minutes with eight workers; weights are 81 MB and 53 MB ([free-music-demixer][fmd]). D3 allows no threads | High |
+| Stem separation | Does not fit any live path. Offline Job only for inference. A native helper cannot bypass model admission | A Wasm build of a current model took about 41 minutes for a track of about 7 minutes on one thread, and about 9 minutes with eight workers; weights are 81 MB and 53 MB ([free-music-demixer][fmd]). D3 allows no threads | High |
 
 ## 5 The proof set
 

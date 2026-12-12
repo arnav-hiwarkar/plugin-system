@@ -10,45 +10,28 @@ the `craft-nn-1` profile of D66 can be judged against them. Nothing in the desig
 
 Theme T-10 in [GAPS.md](GAPS.md) lists products that need a trained model: depth, matting, segmentation, upscaling,
 denoising, face tools, retiming, rotoscoping, transcription, stem separation, voice tools, text recognition,
-tagging, culling and generative fill. The vendors' models are closed. This file studies the best open model of each
-class from its model card, paper, repository and, above all, a published ONNX export of it.
+tagging, culling and generative fill. These are workload analogues. They cannot establish product equivalence.
 
-For 57 published ONNX graphs across the 16 classes, the operator list, node count, opset, input shapes and weight
-size were read straight from the files (section 2 says how). The main results:
+The original survey reports 57 graphs and 40 at or below 256 MiB. Its 42 export links include folders,
+alternate precisions and multi-graph distributions. No pinned per-file ledger survives here. **Withdraw
+the implied 40 package admissions and the claim that all sixteen classes run.** The [D123 audit](checks/model-contract.md)
+recounts what is reproducible and maps it to host workflows. Section 3 preserves the original observations
+and unverified licence and performance notes. Section 5 replaces the original fit predictions.
 
-- The 57 graphs use 86 distinct standard operators. Twenty-nine of them appear in ten or more classes. Twenty-six
-  appear in only one or two classes.
-- Opsets run from 7 (PP-OCRv5 mobile recogniser) to 19 (a RIFE export). No graph uses a fused attention operator;
-  attention is always MatMul, Softmax and MatMul. Layer normalisation is fused in some exports and spelled out in
-  others.
-- Three published graphs break `nn.nodes` (16,384) as shipped: BiRefNet (21,968), LaMa (17,480) and BiRefNet lite
-  (16,400). All three fall under the limit if `Constant` and `Identity` nodes are not counted.
-- Weights: 40 of the 57 graphs carry at most 256 MiB of weights as published, so fit `package.member`. Face restoration,
-  NAFNet and the CLIP and SigLIP image encoders sit just over it at f32; at f16 (published for CLIP and SigLIP,
-  computed for the others) they fall under it. Large depth, BiRefNet, SAM 2.1 large, SAM 3, Whisper turbo, Parakeet,
-  BS-RoFormer, the SigLIP-based aesthetic scorer and Stable Diffusion 1.5 at f16 need a model pack. SDXL inpainting
-  does not fit 4 GiB even at f16.
-- `nn.tensor` (1 GiB) is reached by activations, not weights: Real-ESRGAN past a 512 × 512 input tile, RAFT
-  correlation at 1080p, and unfused attention in Stable Diffusion at 768 × 768. Tiling solves the image cases; the
-  attention case needs a fused or sliced attention kernel.
-- The awkward operators for a GPU backend are rare but sit in important classes: scatter (BiRefNet's deformable
-  convolution, the SAM 2.1 mask decoder), `GridSample` (frame interpolation, optical flow), data-dependent shapes
-  (`NonZero`, `TopK` in Grounding DINO and MI-GAN), `If` (Whisper's merged decoder, Silero VAD), `LSTM`
-  (diarization, Parakeet, Open-Unmix) and `Einsum` (LaMa, SCUNet).
-- Every audio class and every text class needs signal or text processing outside the graph: STFT and mel filter
-  banks, tokenisers, beam search, CTC decoding, chunking with overlap-add. Several image classes need non-maximum
-  suppression, contour tracing or face alignment.
-
-Section 3 has one row per class. Sections 4 to 6 answer the three questions in the brief.
+- Section 4 lists 86 distinct standard names in groups (a)–(c) excluding the unmeasured `DeformConv`.
+  Quantized variants add separate names. Source opsets range from 7 to 19 in the notes.
+- File size, decoded constants, converted node count, largest tensor and peak live bytes are different
+  tests. A small graph can depend on external weights, branch on data or require a global operation.
+- Speech, masks and retrieval require preprocessing, sequencing and application edits beyond graph execution.
+  No model, precision, hardware speed, redistribution right or app offer has been qualified.
 
 ## 2 Method and terms
 
-**How the graphs were measured.** Each export was read with a small read-only parser that fetched byte ranges of
+**Method reported by the original survey.** Each export was read with a small read-only parser that fetched byte ranges of
 the published `.onnx` file over HTTPS and decoded the protobuf: node list (including nodes inside `If` and `Loop`
 subgraphs), operator histogram, opset imports, graph inputs and outputs with their symbolic dimensions, and the
 dtype and size of every initializer. No model was run, converted or installed. Weight sizes below are the published
-file sizes (from the repository file listings) unless marked as computed. Every export is linked in its class note
-and in section 7. Exports are mostly third-party conversions; where an export changes the model (for example by
+file sizes (from the repository file listings) unless marked as computed. Section 7 records the available leads. Exports are mostly third-party conversions; where an export changes the model (for example by
 moving an STFT out of the graph), the note says so.
 
 **Common core.** These operators occur in nine or more of the 16 classes and are treated as the core in the class
@@ -61,12 +44,11 @@ beyond this core.
 bytes). Such figures are marked "computed" and are not measurements.
 
 **Limits** are those of [limits.md](../limits.md) sections 10 and 11: `package.member` 256 MiB per file,
-`model.pack` 4 GiB per pack, `nn.tensor` 1 GiB per tensor, `nn.nodes` 16,384 operators per graph.
+`model.pack` 4 GiB per pack, `nn.tensor` 1 GiB per tensor, `nn.nodes` 16,384 compute nodes per graph after portable conversion.
 
 ## 3 The sixteen classes
 
-Weights are file sizes in MiB as f32 / f16 / i8 where an export at that precision is published; a dash means none
-was found. "B, H, W" means batch, height and width are symbolic in the export.
+The size column reports approximate file sizes in MiB by precision. A dash means no figure was recorded. "B, H, W" means batch, height and width are symbolic in the export.
 
 | # | Class | Open models (licence) | Family | Operators beyond the core (measured) | Ranks, types, dynamic dims | Weights f32 / f16 / i8 (MiB) | Input; large inputs | State | Published speed |
 |---|---|---|---|---|---|---|---|---|---|
@@ -163,8 +145,7 @@ CodeFormer is under the NTU S-Lab License 1.0 and works on aligned 512 × 512 cr
 In the [measured exports](https://huggingface.co/facefusion/models-3.0.0/tree/main), 23 of 95 convolutions in GFPGAN
 and 44 of 52 in GPEN take their weight from another node's output rather than straight from a stored weight; in
 StyleGAN2's modulated convolution that node computes the kernel per image (some may be plain `Identity`
-pass-throughs; the edges were not traced). A backend that prepares convolution weights only at load time cannot run
-these. CodeFormer's codebook lookup uses `TopK` with k of 1 and `ScatterElements`. All three are fixed at 512. For
+pass-throughs; the edges were not traced). Only a genuinely input-dependent kernel requires execution-time packing. CodeFormer's codebook lookup uses `TopK` with k of 1 and `ScatterElements`. All three are fixed at 512. For
 skin retouching, a search found research papers and one interactive retouching repository with a checkpoint and no
 stated licence ([search lead](https://github.com/ZeldaM1/interactive_portrat_retouching)), but no maintained open
 model; that class is unverified. Outside the graph: face detection, five-point similarity transform, warp to 512,
@@ -184,8 +165,7 @@ Outside the graph: pad to a multiple of 32 or 64, scene-cut detection, and for r
 tensors and a `downsample_ratio`, and start from zero states ([repository](https://github.com/PeterL1n/RobustVideoMatting),
 [inference guide](https://cdn.jsdelivr.net/gh/peterl1n/robustvideomatting@master/documentation/inference.md)). The
 guide notes that a naive GPU runtime copies the states to the CPU and back every frame, so the service should keep
-state tensors on the device between calls. GPL-3.0 on code and weights makes RVM unusable for most closed plugins
-(the weights' licence was not separately confirmed). Cutie (MIT) is the successor of XMem
+state tensors on the device between calls. The weight terms were never confirmed. Exclude this candidate from qualification. Cutie (MIT) is the successor of XMem
 ([repository](https://github.com/hkchengrex/Cutie)); its [export](https://huggingface.co/hkchengrex/Cutie-onnx/tree/main)
 is five graphs sharing one weight file, and the memory bank is a caller-held input (`sensory`, `obj_values`,
 `last_mask`), so the plugin must manage a growing set of tensors across frames.
@@ -196,8 +176,8 @@ mel bins instead of 80 ([card](https://huggingface.co/openai/whisper-large-v3)).
 ([base](https://huggingface.co/onnx-community/whisper-base/tree/main/onnx),
 [turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo/tree/main/onnx)) take a mel spectrogram, not
 audio. The merged decoder holds an `If` that switches between the first step and later steps; the same repositories
-also ship the two branches as separate files, which removes the `If`. Each decoder step reads and writes a KV cache
-of four tensors per layer whose length grows by one per token. Moonshine reads raw samples of any length
+also ship the two branches as separate files, which removes the `If`. Budget growing self-attention separately from encoder-length cross-attention.
+Check each port in the split exports. Moonshine reads variable-length raw samples
 ([export](https://huggingface.co/onnx-community/moonshine-base-ONNX/tree/main/onnx), MIT per
 [repository](https://github.com/moonshine-ai/moonshine)). Parakeet TDT 0.6B v3 is CC-BY-4.0, 600M parameters, 25
 European languages ([card](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)); its
@@ -280,19 +260,14 @@ node UNet. SDXL inpainting is 3B parameters at 1024 under OpenRAIL++ ([card](htt
 Outside the graph: CLIP tokeniser, the scheduler loop of 20 to 50 UNet calls, classifier-free guidance, VAE
 encode and decode, mask downsampling and blending the result back.
 
-**Is diffusion realistic on this service?** For Stable Diffusion 1.5 at 512 × 512, yes, as a Job, on a GPU, at f16,
-from a model pack: weights are about 2.0 GiB, every graph is under 5,000 nodes and uses only core operators plus
-`InstanceNormalization`, `Gemm`, `Sin` and `Cos`, and the largest attention score tensor is 32 MiB per head at f16
-(computed: 4,096 latent tokens squared, two bytes). It needs the service to keep latents and text embeddings on the
-device across 20 to 50 calls, or each step pays a round trip. A CPU fallback would be very slow; no published CPU
-figure was confirmed. At 768 and above, or for SDXL, it is not realistic within these limits: SDXL weights pass
-4 GiB at f16 (computed: 3B parameters × 2 bytes) and unfused attention passes 1 GiB. LaMa and MI-GAN, which are not
-diffusion models, are the realistic generative fill for previews.
+**Diffusion is an unproved Job target.** The reported UNet count cannot qualify the text and VAE
+graphs. Test the exact tokenizer, seed, mask transform, latent schedule, state residency and cancellation
+at each step. Neither a 512-pixel preview nor a 768-pixel refusal follows from head size alone.
 
 ## 4 Operator set
 
-The union over 57 graphs is 86 standard ONNX operators. Counts below are classes (of 16) whose exports use the
-operator.
+These are the original class-frequency claims. The tables recover names, but lack per-file histograms.
+Class totals cannot be independently reconstructed from the abbreviated §3 cells.
 
 **(a) Needed by nearly every class (nine or more classes).** `Add`, `Concat`, `Conv`, `Div`, `Mul`, `Reshape`,
 `Shape`, `Slice`, `Sub`, `Transpose`, `Unsqueeze` (all 16); `Gather`, `MatMul` (15); `Constant`, `Expand`,
@@ -306,7 +281,7 @@ for that size. Second, the composed forms dominate: attention is `MatMul`, scale
 transformer here; GELU is `Erf`; layer normalisation is either `LayerNormalization` (opset 17 and later exports) or
 `ReduceMean`, `Sub`, `Pow`, `Sqrt`, `Div`; RMS normalisation in BS-RoFormer is `Pow`, `ReduceMean`, `Sqrt`,
 `Reciprocal`. The ONNX `Attention` operator exists only in recent opsets ([spec](https://onnx.ai/onnx/operators/onnx__Attention.html))
-and none of the 57 graphs uses it. A GPU backend that wants fused attention must find the pattern itself.
+and first appears at opset 23, outside the surveyed range. A GPU backend that wants fused attention must find the pattern itself.
 
 `Resize` needs the nearest, linear and cubic modes and several coordinate conventions, including `half_pixel`,
 `pytorch_half_pixel`, `align_corners` and `asymmetric` ([spec](https://onnx.ai/onnx/operators/onnx__Resize.html));
@@ -378,7 +353,7 @@ authors to convert; the operator semantics that changed between these versions (
 
 | Operator or feature | Why awkward | Classes that lose, and what |
 |---|---|---|
-| `If`, `Loop` (control flow) | branch chosen from data; subgraph per branch | 10: Whisper's merged decoder (no loss: the split decoder files avoid it); 12: Silero's sample-rate branch (no loss: a 16 kHz file exists), pyannote's `If` (cause not traced) |
+| `If`, `Loop` (control flow) | branch chosen from data; subgraph per branch | 10: Whisper's merged decoder (recheck both split decoders); 12: Silero's sample-rate branch (recheck the fixed-rate variant), pyannote's `If` (cause not traced) |
 | `NonZero`, data-dependent `TopK`, `NonMaxSuppression` | output size known only after the data is read, so later buffers cannot be planned ([NonZero](https://onnx.ai/onnx/operators/onnx__NonZero.html), [NMS](https://onnx.ai/onnx/operators/onnx__NonMaxSuppression.html)) | 3: Grounding DINO, so text-prompted segmentation; 16: MI-GAN's pipeline wrapper (the crop could move to plugin code); 6: none, because no measured detector does NMS in the graph |
 | `TopK`, `ArgMax` (sorting) | reductions with index output; `TopK` with large k is a sort | 7: CodeFormer's codebook lookup (k is 1, so an `ArgMax`-style kernel suffices); 3: Grounding DINO's 900 queries |
 | `ScatterND`, `ScatterElements` | writes to computed positions; conflicting writes need ordering rules ([spec](https://onnx.ai/onnx/operators/onnx__ScatterND.html)) | 2: BiRefNet's deformable conv in this export, so the best open matting model; 3: the SAM 2.1 mask decoder, so click-to-select; 4: HAT; 5: SCUNet; 16: MI-GAN paste-back |
@@ -392,49 +367,32 @@ authors to convert; the operator semantics that changed between these versions (
 
 ## 5 Limits check
 
-Sizes are measured file sizes from section 3 unless marked computed. A class "fits in a package" when one
-representative model's files are each at most 256 MiB at a published precision; "needs a pack" when the files fit
-4 GiB in total; "does not fit" otherwise. `nn.nodes` counts every node, as the limits table states.
+These are screening calculations from §3. For admission apply [all byte limits](../limits.md#11-inference)
+and [portable conversion](../compute.md#tensor-rules-for-craft-nn-1) to exact members. Embedded graphs
+must be self-contained. A pipeline can need multiple separately verified assets. A sum of file sizes
+excludes archive overhead, simultaneous residency, intermediates and the guest. No row below is a pass.
 
-| # | Class | `package.member` 256 MiB | `model.pack` 4 GiB | `nn.tensor` 1 GiB | `nn.nodes` 16,384 | Verdict |
-|---|---|---|---|---|---|---|
-| 1 | Depth | Small 94.5 fits | Large 1,275 at f32 | small at 518; at 896 px a 4,096-token attention is 64 MiB per head at f32, so 16 heads reach 1 GiB (computed) | 823 / 1,471 | Package (Small); pack (Large, non-commercial) |
-| 2 | Matting | lite 214, RMBG-1.4 168 fit | BiRefNet 928 | fine at 1024 | BiRefNet 21,968 and lite 16,400 fail; RMBG-1.4 967 | Pack for BiRefNet, and it fails `nn.nodes` as published |
-| 3 | Segmentation | SAM 2.1 tiny 128 + 20 fits | 2.1 large 847, SAM 3 1,783, Grounding DINO 686 | at 1024 a 4,096-token attention is 64 MiB per head at f32 (computed) | max 3,310 (SAM 3 encoder), 5,008 (Grounding DINO) | Package (tiny); pack (large, SAM 3, text prompts) |
-| 4 | Super-resolution | all fit (ESRGAN 63.9, HAT 153) | not needed | Real-ESRGAN's 64-channel map at 4× scale is 4,096 bytes per input pixel, so 1 GiB at a 512 × 512 input (computed): tile at most about 500 px | HAT 5,489 | Package; tiling required |
-| 5 | Denoising | SCUNet 73 fits; NAFNet 259.4 just over at f32 | NAFNet if not f16 | NAFNet width 64 is 256 bytes per pixel per feature map: about 4 Mpx reaches 1 GiB (computed) | NAFNet 2,387 | Package (SCUNet; NAFNet at f16); tiling required for photos |
-| 6 | Face detection | all fit (largest 2DFAN4 93.4) | not needed | small | max 800 | Package |
-| 7 | Face restoration | GFPGAN 324.5, GPEN 271, CodeFormer 359.5 all over at f32; f16 would halve them (computed) | yes at f32 | small at 512 | max 2,734 | Pack at f32; package only if f16 exports are made |
-| 8 | Flow, interpolation | RAFT 20.4, RIFE 21.6 fit | not needed | RAFT all-pairs correlation is (pixels/64)² × 4 bytes: 232 MiB at 520 × 960, about 3.9 GiB at 1920 × 1080 (computed) | 2,562 | Package; RAFT must run below about 1 Mpx or use a lower-memory correlation |
-| 9 | Video matting | RVM 14.3, Cutie 27.7 fit | not needed | state tensors are small | 744 | Package; licence blocks RVM for most authors |
-| 10 | Speech | Whisper base 78.6 + 198.9 fits; Moonshine base fits | turbo 3,086 at f32, 1,543 at f16; Parakeet 2,432 | the turbo token embedding is 253 MiB (computed: 51,866 × 1,280 × 4 bytes); attention over 1,500 frames is about 9 MiB per head | max 4,491 (Parakeet encoder) | Package (base, Moonshine); pack (turbo, Parakeet); large-v3 at f32 does not fit (computed 1,550M × 4 bytes = 5.8 GiB), fits at f16 |
-| 11 | Stems | MDX-Net 63.7, UMX-L 108 per stem fit | BS-RoFormer 676 | fine per chunk | 5,337 (BS-RoFormer) | Package (MDX-Net); pack (BS-RoFormer) |
-| 12 | Voice | all fit (largest 25.3) | not needed | tiny | max 163 | Package |
-| 13 | OCR | all fit (largest 84.0) | not needed | detector at 960 side is small | max 1,019 | Package |
-| 14 | Embedding | DINOv2-S 84.4 fits; CLIP image 335 and SigLIP image 355 over at f32, under at f16 | not needed at f16 | small | max 1,772 | Package at f16 |
-| 15 | Aesthetic | LAION MLP head is small; V2.5 1,639 over | V2.5 fits | small | 2,940 | Pack (V2.5); package if the head shares a class 14 tower |
-| 16 | Inpainting | LaMa 198, MI-GAN 26.8 fit | SD 1.5 inpainting about 2.0 GiB at f16; about 4.0 GiB at f32 (computed by doubling the f16 files), at the limit; SD 2 inpainting f32 4.8 GiB measured | SD 1.5 at 512 is 32 MiB per attention head at f16; at 768 it is 162 MiB per head, past 1 GiB for eight heads together (computed) | LaMa 17,480 fails; SD UNet 4,901 | Package (MI-GAN; LaMa if `nn.nodes` changes); pack (SD 1.5 at f16); SDXL does not fit (computed 3B × 2 bytes = 5.6 GiB) |
+| # | Graph or pipeline in the survey | What the evidence supports and what to test |
+|---|---|---|
+| 1 | Depth Anything V2 Small and Large | 94.5 vs 1,275 MiB at f32. Large needs external packaging. Prove resize and the 14-pixel grid. At 4,096 tokens a dense f32 score matrix is 64 MiB per head before extra tokens. |
+| 2 | BiRefNet, lite, RMBG-1.4 | Full and lite exceed the raw node threshold. Verify scatter destinations after conversion. The 168 MiB alternative says nothing about identical edge quality. |
+| 3 | SAM 2.1 tiny, large, SAM 3 tracker, Grounding DINO | Tiny 128 + 20 MiB does not establish self-containment. Check external ranges, rank-five masks and encoder → decoder edges. No video memory graph is established. Refuse data-dependent k or unbounded counts. |
+| 4 | Real-ESRGAN, SPAN, HAT | Separate fixed 64, dynamic and fixed 256 inputs. The assumed f32 x4 feature map reaches the cap at 512 including halo. Prove window phase, seam equality and output scale. |
+| 5 | SCUNet, NAFNet | SCUNet 3.6 + 69.8 MiB has external data and 56 contractions. Validate each lowering. NAFNet 259.4 MiB is a deblur export. Neither proves a sensor denoiser. |
+| 6 | YuNet, RetinaFace, SCRFD, 2DFAN4 | At 640², 80² + 40² + 20² = 8,400 anchor sites. Check decode and stable suppression separately from landmark output. |
+| 7 | GFPGAN, GPEN, CodeFormer | 324.5, 271.2 and 359.5 MiB at f32 exceed a member. Trace weight producers. Refuse CodeFormer’s f64 scalar. No equivalent skin healing follows. |
+| 8 | RAFT-large, RIFE | RAFT is fixed at 520 × 960. The 1080p estimate below is hypothetical. Qualify RIFE separately with padding, timestep and source sampling checks. |
+| 9 | Cutie | Five graphs sharing data require independent repacking and a combined budget. Bound caller memory, reset at cuts and replay a seek. No qualifying licence or graph is assumed for other variants. |
+| 10 | Whisper, Moonshine, Parakeet TDT | Refuse merged `If`. Base 78.6 + 198.9 MiB cannot price the split files. Turbo totals 3,086 MiB at f32. Parakeet 2,323 + 69 = **2,392 MiB** before the mel graph. Replace its refused `STFT` front end and prove transducer steps. Bound raw audio separately. |
+| 11 | MDX-Net, UMX-L, BS-RoFormer | Check spectral layout, recurrent lengths and inverse reconstruction separately. BS-RoFormer 676 MiB exceeds a member. A prepared spectrogram is not editable stems. |
+| 12 | Silero, pyannote, WeSpeaker | Refuse both branching exports. Fixed-rate detection needs fresh validation. Verify speaker clustering separately from a 256-component embedding. |
+| 13 | PP-OCRv5 mobile and server | Check the source schemas including legacy resize and softmax, 48-high crops, character order, CTC collapse and page coordinates. |
+| 14 | CLIP, SigLIP, DINOv2 | CLIP f32 image + text = 577 MiB, already above the package cap. Reported f16 pair = 289 MiB. Verify paired spaces and integer ArgMax. Image embeddings alone give no captions. |
+| 15 | V2.5, shared predictor head | The 1,639 MiB observation is historical only. Use an independently cleared tower and compatible head. A score cannot establish duplicate or blink detection. |
+| 16 | LaMa, MI-GAN, SD 1.5 | Recount after lowering 216 contractions. Reject data-driven crop bounds in the wrapper. Price and test each diffusion stage separately. |
 
-Findings from the table:
-
-- **`nn.nodes` counts the wrong thing for real exports.** The three graphs that fail are padded with `Constant`
-  and `Identity` nodes (BiRefNet 9,771 of 21,968; LaMa 7,054 `Constant`). Counting only compute nodes, or
-  constant-folding at check time, brings all three under 16,384 (12,197, 9,053 and 10,426 remain). The limit should
-  name which nodes count and whether the checker folds constants first.
-- **`package.member` is just below many f32 image models.** NAFNet (259), GPEN (271), GFPGAN (324), CLIP image
-  (335), SigLIP image (355) and CodeFormer (360) all sit within 1.5× of it. Either authors ship f16 (published for
-  most) or they need a pack for a 300 MiB model.
-- **Weights in `Constant` nodes.** Silero and the PP-OCRv5 mobile recogniser store weights in `Constant` nodes, so
-  a weight-size check that reads only initializers reports zero.
-- **`nn.tensor` is set by activations.** No single weight tensor measured is near 1 GiB; the largest computed one
-  is Whisper turbo's token embedding at 253 MiB. The limit bites on image feature maps at full resolution, on
-  RAFT's correlation volume and on unfused attention scores. All image cases are handled by D66's host tiling; the
-  attention case needs the backend to fuse or slice attention, or the profile to cap sequence length. A related
-  limit, `device.array` (64 MiB per storage array by default, raisable to 1 GiB), is far below these weights and
-  activations if model tensors are admitted under it.
-- **Externally stored weights.** Large exports keep weights in a separate `.onnx_data` file (SAM 2.1, SAM 3,
-  Whisper turbo encoder, Parakeet encoder). A pack format has to carry a graph plus its data file, and the
-  per-tensor check has to read the external-data table.
+See the [independent calculations and missing evidence](checks/model-contract.md#arithmetic) for exact
+byte examples, the raw node subtractions and the conditions on each estimate.
 
 ## 6 What stays outside the graph
 
@@ -448,7 +406,7 @@ enough that a host service would save each author from writing it in sandboxed c
 | Non-maximum suppression and anchor or prior decoding | 6, 3 (box filtering) | light for hundreds of boxes | Optional: small, but every detector needs it |
 | Face alignment: five-point similarity transform, warp to 512, paste back with a feathered mask and inverse warp | 7, 6 | moderate image work | Yes: an affine warp with mask already fits image kernels |
 | Probability map to polygons: threshold, contour tracing, polygon expansion with Vatti clipping, perspective crop of each line | 13, 3 (mask to path) | moderate, fiddly geometry | Yes: contour tracing and polygon offsetting are shared with vector tools |
-| CTC greedy decode with a character dictionary | 13, 10 (Parakeet-style) | light | No |
+| CTC greedy decode with a character dictionary | 13, 10 only for an actual CTC head, never a TDT decoder | light | No |
 | Tokenisers: byte-level BPE (Whisper, CLIP), SentencePiece (SigLIP), WordPiece (Grounding DINO) | 10, 14, 3, 16 | light compute, large vocabulary files and exact rules | Yes: one host tokeniser service with versioned vocabularies avoids subtle mismatches |
 | Autoregressive decode: greedy or beam search, KV-cache management, timestamp rules, stopping | 10 | heavy in call count: one graph call per token | Yes in the service: keep the KV cache on the device between calls; per-call overhead decides speed |
 | Log-mel features (STFT, mel filter bank, log), filter banks for speaker embeddings | 10, 12 | moderate DSP | Yes: a host STFT and mel helper, or accept `STFT` in the profile |
@@ -537,7 +495,7 @@ https://github.com/Picsart-AI-Research/MI-GAN/blob/main/LICENSE-WEIGHTS ·
 https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting ·
 https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1
 
-Exports measured (file listings and the `.onnx` files in them):
+Export links retained by the original study, including alternative candidates
 https://huggingface.co/onnx-community/depth-anything-v2-small/tree/main/onnx ·
 https://huggingface.co/onnx-community/depth-anything-v2-large/tree/main/onnx ·
 https://huggingface.co/onnx-community/BiRefNet-ONNX/tree/main/onnx ·
@@ -617,8 +575,7 @@ https://raw.githubusercontent.com/Microsoft/onnxruntime/refs/heads/main/docs/Ope
   and LaMa's 51M parameters appear only in summaries of unread page sections.
 - **YuNet benchmark unit.** The table gives 0.69 for an i7-12700K without stating the unit; milliseconds is likely
   but not stated.
-- **PP-OCRv5 recognition timing hardware.** The recognition table's hardware was not in the part read verbatim; the
-  detection table names a Tesla T4 and a Xeon Gold 6271C.
+- **PP-OCRv5 timings.** Both manuals name a Tesla T4 and Xeon Gold 6271C. See the [units check](checks/model-contract.md#arithmetic).
 - **Stable Diffusion speed.** A search snippet credits about 75 SD 1.5 images per minute at 512 × 512 to an RTX 4090
   with TensorRT (Tom's Hardware), but the article body could not be read. No speed is claimed in the table.
 - **CPU speeds for most image classes.** Only YuNet, PP-OCRv5, Silero VAD, Demucs and faster-whisper give CPU
@@ -627,14 +584,13 @@ https://raw.githubusercontent.com/Microsoft/onnxruntime/refs/heads/main/docs/Ope
 - **SAM 2 video memory.** `num_maskmem: 7` is from the config file; how much memory that is per frame was not
   measured, and no ONNX export of the video memory modules was found.
 - **Attention head counts.** The `nn.tensor` checks give attention per head; head counts were not read from
-  configs, except that "eight heads" for Stable Diffusion 1.5 is from general knowledge and not confirmed.
+  configs. The eight-head calculation is hypothetical.
 - **pyannote `If` and clustering.** Why the pyannote export contains an `If`, and which clustering the diarization
   pipeline uses, were not traced.
 - **Internal tensor ranks.** Only graph inputs and outputs were read; Swin-style window partitions may use rank 6
   inside BiRefNet, SCUNet and HAT. Not measured.
-- **ONNX Runtime CPU kernels.** A reading of the kernel table found CPU kernels for `DFT`, `STFT`, `DeformConv` and
-  `GridSample` and none for `NonMaxSuppression`; the last is surprising and was not checked again.
-- **Earliest opset of `Attention` and `Loop`.** The spec pages were only partly read; `Attention` showed version 25.
+- **Execution coverage.** No backend or target has qualified the profile or the cited graphs.
+- **Control flow.** The exact loop bodies in possible replacement exports remain unverified.
 - **`Resize` modes per export.** Which interpolation mode and coordinate convention each export uses was not
   tallied.
 - **Skin retouching.** No maintained open model was found; one research repository has a checkpoint without a stated
