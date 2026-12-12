@@ -17,7 +17,7 @@ Words this chapter adds:
 
 | Word | Meaning |
 |---|---|
-| Port | A host trait the kit calls. An app implements only the ports its slots need |
+| Port | A host trait the kit calls. An app implements only the ports its slots and extensions need |
 | Medium | The app's buffer type for one family of Processor kinds (its frame, tile, path set, mesh) |
 | Generation | One attach batch. Every row an app registers belongs to one generation and leaves with it |
 | Pump | The one call the app makes each frame so the kit can run app-thread work |
@@ -30,7 +30,7 @@ Words this chapter adds:
 
 An adapter is one crate in the app's repository, `crates/plugin-adapter`. It does three things.
 
-1. It says what the app hosts: slots, families, exposed commands, sinks, limits. That is the offer.
+1. It says what the app hosts. The offer lists slots, extensions and limits, families, exposed commands and sinks.
 2. It translates between app types and kit types: values, buffers, document nodes, places on screen.
 3. It calls the kit from the app's own loops: startup, frame, render, audio callback, save, export.
 
@@ -44,12 +44,12 @@ for where code goes: if two apps would write it the same way, it is kit code.
 | Registration | Builds one attach batch per generation, orders it, withdraws it at a safe point | Declares slots. Inserts rows into its catalogs on `attach`, removes them by generation on `detach` |
 | Permissions | The gate, grants, consent sheets, the activity log, the file, clipboard and transfer brokers | Nothing at run time. It receives `Authorized<T>` only. It marks every command with an exposure class |
 | Parameters | Schema, generated inspector, validation, unit and space conversion, uniform packing, hashing, presets, migration | Converts one value each way. Samples its own animated property. Owns interpolation |
-| Rendering | Describe, plan, tile, run Wasm, shaders and host kernels, convert formats, enforce budgets, cancel, record failures, apply fallbacks | Builds a request, resolves inputs, lends buffers from its pool, folds the fingerprint into its cache key, calls the driver from every sink |
-| Audio | Prepared units, pre-grown instances, event queues, overrun handling, state capture, the retire bin | Prepares off the audio thread, calls `process` per block, compensates latency, renders the tail, stores state |
+| Rendering | Read the manifest, plan, resolve probes, tile, run Wasm, shaders and host kernels, convert formats, enforce budgets, cancel, record failures, apply fallbacks | Builds a request, resolves inputs, lends buffers from its pool, folds the fingerprint into its cache key, calls the driver from every sink |
+| Audio | Prepared units, pinned instances, event queues, overrun handling, persistent state, the retire bin | Prepares off the audio thread, calls `process` per block, compensates latency, renders the tail, stores state |
 | Documents | The common node model, families, schema checks, transactions, diff validation, stale-revision refusal | Projects its document as nodes. Stages edits in a private draft. Publishes once |
 | Undo | One transaction per plugin action, gesture merge keys. It never touches history itself | One native undo step per publish. Full rollback on failure |
 | UI | The view runtime, widgets, the inspector, canvas, overlays, the Plugins window, consent, placeholders | Names its slots. Gives dock, inspector, menu and status anchors. Maps viewport spaces |
-| Persistence | The placement record, its codec, the missing report, migration, data quotas | Stores the opaque record on its own node. Enumerates placements. craft-libs keeps records it cannot read |
+| Persistence | The placement record, its codec, the missing report, migration, data quotas | Stores the record on its node or in a bundle sidecar. Enumerates placements. craft-libs keeps records it cannot read |
 | Export | Preflight, `hook.check`, the Health ledger, staged publication results | Lists every sink. Wraps each write in `Guarded`. Reports the scope |
 | Jobs | The job lane, progress, cancel, budgets, dropping late results | Tells the kit when a document closes. Serves bounded media reads |
 | Errors | Typed failures, the ledger, logs, suspension after repeats, user-facing text | Never substitutes a result. Shows the kit's notices in its slots. Maps its own errors to `HostError` |
@@ -58,24 +58,27 @@ for where code goes: if two apps would write it the same way, it is kit code.
 
 ### 2.1 Shape
 
-There are nine ports and one conversion trait. An app implements `AppHost` and then only the ports its slots need.
+An app implements `AppHost` and then only the ports its slots and extensions need.
 Each port is implemented in exactly one place, and that place fixes its thread.
 
 | Implemented on | Lifetime and thread | Traits |
 |---|---|---|
 | The adapter object `A` | The whole app session. `Send + Sync`. Any thread | `AppHost`, `ParamBridge`, `MediaHost` |
 | A marker type `M` | Static. No state | `Medium` |
-| `A::Live<'a>` | One `pump`. The app thread. Borrows the app's session and UI state mutably | `PlacementHost`, `DocumentPort`, `CommandHost`, `ShellHost`, `OutputHost` |
-| The app's render or audio context | One driver call. The thread that made the call | `ProcessorHost<M>`, `AudioHost` |
+| `A::Live<'a>` | One `pump`. The app thread. Borrows the app's session and UI state mutably | `PlacementHost`, `DocumentPort`, `CommandHost`, `ShellHost`, `PromptHost`, `OutputHost`, `FamilyWriter<F>` |
+| The app's render or audio context | One driver call. The thread that made the call | `ProcessorHost<M>`, `FactHost<M, E>`, `TemporalHost<M>`, `AudioHost` |
 
 Three rules hold for every port.
 
 1. **No port without a slot, no slot without a port.** A slot is declared through an `OfferBuilder` method whose
    `where` clause names the port. The builder stores the accessor. The kit has no other way to reach a port, so
-   offering a slot the app cannot serve does not compile, and a port nothing offers is never called.
+   offering a slot the app cannot serve does not compile. The same rule holds for every extension that needs a
+   port. The kit never calls a port outside the bound offer.
 2. **Every plugin request arrives as `Authorized<T>`** ([permissions.md](permissions.md) section 4). It has private
    fields, no constructor outside the kit, no `Clone` and no deserialiser. `args()` reads the resolved arguments.
    A port cannot be called with an unchecked request, in a test or by mistake.
+   A package's session entries share one session instance per profile. The gate checks each call against
+   the entry that made it.
 3. **The app thread never waits for a plugin.** Session work reaches the app only inside `pump`. Processor work
    runs inside the app's own render or audio call. No port blocks on a session actor.
 
@@ -83,7 +86,7 @@ Three rules hold for every port.
 |---|---|
 | **Authorised.** The six gate checks passed: declared, granted, in scope, in phase, identity fresh, in budget | It does exactly what `args()` says and touches nothing wider |
 | **Validated.** Arguments are decoded, bounded, finite and normalised. Targets exist in the projection the entry may see. Sizes are inside the offer's limits | It returns an honest `Err`, never a substitute result (the input frame, an empty answer, a default) |
-| **In budget.** The amount is reserved against the call and aggregate budgets | It does not panic, and does not block on I/O on the app thread or the audio thread |
+| **In budget.** The kit reserves memory, work time, elapsed time, output size and call count against call and aggregate budgets | It does not panic, and does not block on I/O on the app thread or the audio thread |
 | **Live.** Not cancelled, not from a withdrawn generation, not for a closed document | Identities it returns are stable for the document's life and never reused |
 
 After the call the kit checks the reply: shape, size, identity and, for edits, the actual write set. Sections 2.2
@@ -110,30 +113,53 @@ pub trait AppHost: Sized + Send + Sync + 'static {
 }
 ```
 
-`offer` takes no `self`. The offer is a pure function of the adapter type, so `xtask export-offer` produces it
-without starting the app (section 6). The builder is where ports are bound. Each method's `where` clause is the
-port it needs:
+The offer is a pure function of the adapter type. `offer` takes no `self`. The kit can export the offer without
+starting the app (section 6). Neither generating the offer nor binding entries runs package code. Authors register
+entries with the `Plugin` builder and `craft_plugin::export!(plugin)`. Only `craft-ext build` calls
+`craft_descriptor`, once on the author's machine with no host call served. Without that export, it reads
+`[[entry]]` rows from `Craft.toml`. The packer writes the description to `plugin.json`. The host reads it there.
+
+The builder returns a typed handle to each registered slot. Only that handle can add an extension and its limits.
 
 ```rust
 impl<A: AppHost> OfferBuilder<A> {
-    pub fn processor<M: Medium>(&mut self, slot: Slot) -> &mut Self
+    pub fn processor<M: Medium>(&mut self, slot: Slot<Pull<M>>) -> Offered<'_, A, Pull<M>>
     where
         A: ParamBridge,
         for<'a> A::Live<'a>: PlacementHost;
 }
+
+impl<A: AppHost, K> Offered<'_, A, K> {
+    pub fn extension<E: Extension<K>>(&mut self, limits: E::Limits) -> &mut Self
+    where
+        A: Serves<K, E>;
+}
 ```
+
+The kit generates sealed `Serves` implementations from [kinds §3.2](kinds.md#32-additions-and-the-extension-list).
+It checks the kind and limits against the registry schema. For example, a slot offering
+`temporal@1` requires `for<'r> M::Host<'r>: TemporalHost<M>`. A `command` slot offering `prompts@1` requires
+`for<'a> A::Live<'a>: PromptHost`. A raw slot id or a JSON field cannot install an accessor.
+`anim@1` uses the parameter bridge for the kinds the app can keyframe or automate. An entry declares
+`type Ext = (Req<Temporal>, Opt<AuxChannels>)` to require one extension and use another when available.
 
 | Builder method | Declares | `where` clause |
 |---|---|---|
 | `assets(slot)` | A library that takes an Asset kind | None |
-| `processor::<M>(slot)` | A slot for a pull-style Processor kind | `A: ParamBridge`, `A::Live: PlacementHost` |
-| `audio(slot)` | A slot for an audio kind | `A: ParamBridge`, `A::Live: PlacementHost` |
+| `processor::<M>(slot)` | A slot for a pull-style Processor | `A: ParamBridge`, `A::Live: PlacementHost`, `M::Host: ProcessorHost<M>` |
+| `audio::<H>(slot)` | A slot for an audio kind and its graph-building context | `A: ParamBridge`, `A::Live: PlacementHost`, `H: AudioHost` |
 | `document(schema, families)` | The node schema and family versions | `A::Live: DocumentPort` |
-| `commands(registry)` | Exposed app commands and the slot for `command` entries | `A::Live: CommandHost + DocumentPort` |
+| `commands(registry)` | Exposed app commands and the slot for `command` entries, including core questions | `A::Live: CommandHost + DocumentPort` |
 | `views(slots)` | View, tool and lane slots | `A::Live: ShellHost` |
+| `elements(slots)` | Saved elements and their layout, interaction and output slots | `A::Live: PlacementHost + DocumentPort + ShellHost + OutputHost` |
 | `sinks(sinks)` | Every output path | `A::Live: OutputHost` |
 | `media::<M>(limits)` | `media.read` with its limits | `A: MediaHost<M>` |
-| `providers(slots)`, `hooks(points)`, `services(list)`, `limits(limits)` | Provider slots, hook points, host services, sizes | None: the kit runs these |
+| `io(slots)` | Import, export and codec slots | `A::Live: OutputHost` plus `FamilyWriter<F>` for each plan type `F` offered |
+| `providers(slots)`, `hooks(points)`, `services(list)`, `limits(limits)` | Other Provider slots, hook points, host services, sizes | Kit drivers. A hook with an action vocabulary also requires the app's typed action handler |
+
+Only registered extensions can be offered. D43 adds `anim@1` to that registry.
+An app-specific contract starts as `app.<app>.<name>@1` in that adapter and moves to the shared registry at
+the second host. A change required of every entry needs a new kind major.
 
 The app's side of the kit is one object, evolved from `Lifecycle<A>` (`plugin-host/src/lifecycle.rs:289`):
 
@@ -199,6 +225,7 @@ host schedules" whatever the buffers hold, so one driver and one cache contract 
 pub trait Medium: 'static {
     type Buffer;
     type Pool;
+    type Host<'r>: ProcessorHost<Self> where Self: Sized;
 
     fn desc(buffer: &Self::Buffer) -> BufferDesc;
     fn lend(buffer: &Self::Buffer) -> Lent<'_>;
@@ -209,11 +236,18 @@ pub trait Medium: 'static {
 }
 
 pub trait ProcessorHost<M: Medium> {
+    fn input_facts(&self, port: Authorized<InputId>) -> Result<InputFacts, InputError>;
+    fn identity(&self, need: Authorized<Need>) -> Result<InputIdentity, InputError>;
     fn input(&mut self, need: Authorized<Need>) -> Result<Input<'_, M>, InputError>;
     fn pool(&self) -> &M::Pool;
-    fn facts(&mut self, _need: Authorized<FactNeed>) -> Result<Facts, InputError> {
-        Err(InputError::NotOffered)
-    }
+}
+
+pub trait FactHost<M: Medium, E>: ProcessorHost<M> {
+    fn facts(&mut self, need: Authorized<FactNeed<E>>) -> Result<Facts<E>, InputError>;
+}
+
+pub trait TemporalHost<M: Medium>: ProcessorHost<M> {
+    fn input_at(&mut self, need: Authorized<TemporalNeed>) -> Result<Input<'_, M>, InputError>;
 }
 
 pub enum Input<'a, M: Medium> {
@@ -225,15 +259,20 @@ pub enum Input<'a, M: Medium> {
 
 `Medium` is implemented on a local marker type, one per buffer type, because the app's frame type and the kit's
 trait live in two other crates. `Lent` borrows the app's memory. `Fill` lets the kit write straight into a buffer
-the app allocated, so output is app-owned with no copy out. `facts` answers small typed questions (camera,
+the app allocated, so output is app-owned with no copy out. `input_facts` supplies metadata for every input.
+For each authorized need, `identity` returns the content identity at the requested time, stage, port and region
+without rendering it. `FactHost<M, E>::facts` answers typed questions for extensions that need them (camera,
 placement transform, mask outline) and replaces `SceneHost` and `RasterHost::masks` (`plugin-host/src/host.rs:117-161`).
 
 | Kinds | `M::Buffer` in the app | Kit layout |
 |---|---|---|
-| `raster.effect`, `raster.generator`, `raster.transition`, `raster.blend`, `color.transform`, `paint.brush` | Frame, layer image or tile | `rgba32f premultiplied linear`; other formats converted on the way in and out |
-| `material.node` | Texture plane | Grey or RGBA `f32` planes. Named input ports, one or more named output ports |
+| `raster.effect`, `raster.generator`, `raster.transition`, `raster.blend` | Frame, layer image or tile | `rgba32f premultiplied linear`, or a typed plane by role. Convert other formats at the boundary |
+| `color.transform` | Image or paint values | Raster pixels or `colour values with space tag` |
+| `paint.brush` | Ordered stroke samples, dabs and optional canvas tiles | Samples to samples, samples to dabs or both. Tiles require `canvas-read@1` |
+| `material.node` | Named sockets | Colour, Grey, Vector2, Vector3, Value, Label, Spline or Mesh. Dependencies per output |
 | `vector.effect`, `vector.generator` | Path set | `path segments` |
 | `mesh.effect` | Mesh | Vertex and index buffers |
+| `cad.feature` | Named topology | A plan of exact modelling operations the host executes |
 | `motion.modifier`, `expr.function`, `table.function` | None. The kit's `Values` medium | Value arrays. The app passes `NoInputs` |
 
 A graph node is therefore not a separate trait: it is a processor whose `Need::Port` names a port. A transition is a
@@ -281,9 +320,19 @@ in EffectCraft's `gate.rs:75-343`.
 pub trait CommandHost {
     fn state(&self, command: CommandId) -> CommandState;
     fn context(&self, origin: &Origin) -> InvokeContext;
+    fn ask(&mut self, question: Authorized<CoreQuestion>) -> AnswerTicket;
     fn run(&mut self, draft: &mut Draft, call: Authorized<RunCommand>) -> Result<CommandOutcome, EditError>;
 }
 ```
+
+Every `command` host serves choice (including keywords), node pick, text and number through `CommandHost::ask`.
+For point, distance and angle the slot offers `prompts@1` through the viewport port in section 2.8. The kit sends
+one typed question at a time outside `edit`. The app shows it in host UI and answers the ticket with a value or
+cancellation. No draft lock or undo group spans a question. Recheck scope, grants and revision on resume.
+
+Record each answer with its question and step. For all three geometric answers keep the coordinate frame and
+snap references. Macros and tests replay without prompting. Resolve snaps again against the referenced nodes.
+A lost reference gives `StaleAnswer` and an unanswered headless question gives `AnswerMissing`.
 
 ### 2.8 `ShellHost`: slots, docking, inspector and viewport spaces
 
@@ -304,6 +353,26 @@ pub trait ShellHost {
 }
 ```
 
+The geometric part of `ShellHost` is a separate required port for `prompts@1`.
+
+```rust
+pub trait PromptHost: ShellHost {
+    fn prompt(&mut self, question: Authorized<GeometricQuestion>) -> AnswerTicket;
+}
+```
+
+Every slot states its audience. A private slot serves the editor or presenter. A public slot gets only the
+projected content. Use separate mounts and projections for the two audiences. Notes and device capture stay
+private, even when the same entry is mounted in both.
+
+| Slot | What the app provides |
+|---|---|
+| Dock | A docked `ui.panel` with a persistent place key |
+| `dialog`, `workspace` | A `ui.page` inside a host-owned modal frame or full-window editor |
+| `clip-editor` | A `ui.lane` with `clip@1` or a `ui.page` under one clip, in clip time |
+| `instrument-window` | A `ui.page` for one `audio.instrument` placement, with the host's preset and input controls |
+| Item badges | `ui.decorations` is a Provider. The host requests visible items in batches and draws the returned marks |
+
 ### 2.9 `PlacementHost`: persistence hooks
 
 Purpose: let the kit see every placement in a document and rewrite one record. The record format and the rules
@@ -320,6 +389,22 @@ pub trait PlacementHost {
 }
 ```
 
+Before any level, preserve unknown records byte for byte on save, copy and recovery. Raise the format version
+before writing the first placement. A format that cannot carry records uses a sidecar in a portable bundle,
+bound to the unchanged source digest and native owners. For a multi-file document under sync, journal the base
+revision and member digests. Guard the switch to the complete new generation. Recover one whole generation.
+Return `Conflict` and keep both versions if a member changed. Refuse in-place commit without that guard.
+
+The kit exposes mergeable values and animation by stable parameter and key id. For opaque entry state, the app's
+ordering picks one whole replacement. Placement data is a separate typed, versioned blob of at most 16 MiB.
+It also merges whole. Only session entries of the same package may write it in a transaction. Processor phases
+read it as an immutable input. A change invalidates the plan and dependent results.
+
+For `element.object`, `element.field`, `element.widget` and `element.chart`, store a measured fallback with size,
+baseline and accessible text. Lay it out without calling the entry. Map grips and named snap points into the
+host's spaces. Re-evaluate anchored geometry after layout and include the resolved display list in print and plot.
+Keep stable series roles, editable marks and last-good data for `element.chart`.
+
 ### 2.10 `OutputHost`: export, import and job hooks
 
 Purpose: tell the kit what an output job will render, and serve `io.exporter`, `io.importer` and `io.codec`
@@ -332,7 +417,29 @@ pub trait OutputHost {
     fn export_source(&mut self, read: Authorized<ExportRead>) -> Result<ExportSource, OutputError>;
     fn import(&mut self, result: Authorized<Imported>) -> Result<Receipt, EditError>;
 }
+
+pub trait FamilyWriter<F>: OutputHost {
+    fn write_plan(&mut self, plan: Authorized<FamilyPlan<F>>, sink: &mut StagedSink) -> Result<ExportReport, OutputError>;
+}
 ```
+
+The `io.exporter` slot names its source and result types. `export_source` supplies a document projection,
+rendered frames or samples, a resolved page display list, a reviewed-operation list or a scene snapshot at one
+revision. The exporter writes bytes to a staged sink or returns a typed family plan. The kit validates the plan
+before `FamilyWriter<F>::write_plan` runs the app's own writer for imposition, a CAM post or planar placement.
+Report losses and unplaced quantities. Neither path gives the entry the destination. Publish the staged group
+atomically only on success.
+Cancel or failure discards it. A job that also edits a document publishes files only after the transaction commits,
+with a result per file. The two steps have separate outcomes.
+
+An `io.codec` uses bounded streaming buffers with backpressure, seek, timestamp reordering, channel layout and
+a final flush. Its output follows the same staging and cancellation rules.
+
+A `hook.event` point may register a typed action handler with a fixed vocabulary and count limit. The kit validates
+the entire reply before the app applies its actions in order inside `pump`. Drop a stale or cancelled step's reply.
+An event without a vocabulary accepts no actions. A `hook.check` answers Allow, Warn or Block under the moment's
+deadline policy. Before an irreversible action such as send or publish, the host consumes the check as advisory
+data. The entry gets no transaction, question or confirmation route. Only the host asks the user and acts.
 
 ### 2.11 `MediaHost<M>`: assets and media reads
 
@@ -355,13 +462,14 @@ pub trait MediaHost<M: Medium>: Send + Sync {
 |---|---|---|---|
 | `AppHost` | `attach`, `detach`: app thread, inside `pump`. `wake`, `notify`: any kit thread; they only post | Every entry in a batch is verified, bound to a slot this app offered, enabled and granted. A batch is all or nothing. `detach(g)` is called once, when no call of generation `g` is in flight | After `attach` each entry is listed where its slot says. After `detach` no row of that generation is reachable from a new lookup. Neither needs a restart |
 | `ParamBridge` | Static functions, on the app thread (inspector, presets, edits) and render threads (`plan`) | `spec.kind` is one `accepts` took. `value` is in range and in canonical units. A kind with `Fit::No` makes the entry `Not hosted here`, naming the parameter. `Static` hides the keyframe control | `to_plugin(to_host(v)) == v` for every accepted kind. Keys are stored by stable `ParamId`, never by position or label. Sampling uses the app's own interpolation at the exact time asked |
-| `Medium`, `ProcessorHost<M>` | The thread that called `Driver::execute`, sequentially within one `execute`. Many `execute` calls may run in parallel, each with its own host value. No `Send` needed | Every `Need` was declared by the entry, offered by the slot, and inside the region, time window and size limits the plan published. No input is asked twice. An output is written whole or dropped | `input` returns exactly the region and time asked, described truthfully by `desc`. A source read returns the stack below this placement, never its own output. `Empty` means "nothing there", never "could not read". A lent buffer does not change during the call |
-| `AudioHost` | The app's graph-building thread, never the audio thread | `prepare` allocates everything a unit will ever need. `process` allocates nothing, takes no lock, makes no host call. A unit dropped on any thread is freed on a kit thread | `config` is the real sample rate, maximum block, channel layout and offline flag. The app re-prepares when one changes, applies the latency, renders the tail, saves the state blob with the placement |
+| `Medium`, `ProcessorHost<M>`, `FactHost<M, E>`, `TemporalHost<M>` | The caller of `plan` or `execute`, sequential within one call. Parallel calls use separate host values. No `Send` needed | Every `Need` was declared by the entry, offered by the slot, and inside the region, time window and size limits the plan published. No input is asked twice. An output is written whole or dropped | `input` returns exactly the region and time asked, described truthfully by `desc`. A source read returns the stack below this placement, never its own output. `Empty` means "nothing there", never "could not read". A lent buffer does not change during the call |
+| `AudioHost` | The app's graph-building thread, never the audio thread | `prepare` allocates everything a unit will ever need. `process` allocates nothing, takes no lock, makes no host call. A unit dropped on any thread is freed on a kit thread | `config` is the real sample rate, maximum block, channel layout and offline flag. The app re-prepares when one changes, applies the latency, renders the tail, saves persistent placement data separately from signal state |
 | `DocumentPort` | App thread, inside `pump` | Reads and edits passed the schema the app published. A draft is published at most once, only at the revision it began at, only after the kit validated its actual diff | A dropped draft leaves document, selection, history and events unchanged. A published draft is one native undo step and one change set. The receipt names the new revision and the changed node ids |
-| `CommandHost` | App thread, inside `pump` | The command's class is Normal. Its typed arguments passed the registry's schema. Its effect resolver ran and every effect is covered by the entry's grants. Nested commands were expanded and checked first | `run` executes the same code path as the menu item, against the draft, with no dialog, no file I/O and no second undo record. `context` returns selection, time and targets captured at one revision |
+| `CommandHost` | App thread, inside `pump` | `ask` carries a core question outside a draft. For `run`, the command class is Normal. Its typed arguments passed the registry's schema. Its effect resolver ran and every effect is covered by the entry's grants. Nested commands were expanded and checked first | `run` executes the same code path as the menu item, against the draft, with no dialog, no file I/O and no second undo record. `context` returns selection, time and targets captured at one revision |
+| `PromptHost` | UI thread, inside `pump` | Only a bound `prompts@1` question for a live invocation | Resolve geometry in the captured frame, record snaps and complete or cancel the ticket once |
 | `ShellHost` | The app's UI thread, inside `pump` | The slot is in the offer and accepts this view kind. A place key is never reused. `swap` is called only after the user chose the replacement in the Plugins window, for a slot marked replaceable | A placed view keeps its key across layout save and restore and shows the kit's placeholder when its owner is gone. `space` is the exact mapping the app draws with. `swap` keeps the native chrome and returns a `Restore` that puts the native body back in one call |
-| `PlacementHost` | App thread, inside `pump`. `each` runs after open, after every publish and before save | A record handed to `rewrite` decodes, fits the quota and belongs to that placement. The app is never asked to parse a record | The record is an opaque field on the app's own node, so copy, duplicate, undo and autosave carry it. `each` visits every placement, disabled and missing ones included. `rewrite` is one undo step. Opening a document calls no plugin |
-| `OutputHost` | App thread, inside `pump` or inside `Guarded::write` | `Guarded` asked every `hook.check` entry and consulted Health before the app's writer runs. An imported result passed the neutral scene schema and the offer's size limits | `scope` lists every placement the job can touch, nested content included. Every sink in the offer writes through `Guarded` and nothing else writes output (section 5.8) |
+| `PlacementHost` | App thread, inside `pump`. `each` runs after open, after every publish and before save | A record handed to `rewrite` decodes, fits the quota and belongs to that placement. The app is never asked to parse a record | The record follows the app’s own node in the format or bundle sidecar, so copy, duplicate, undo and autosave carry it. `each` visits every placement, disabled and missing ones included. `rewrite` is one undo step. Opening a document calls no plugin |
+| `OutputHost`, `FamilyWriter<F>` | App thread, inside `pump` or inside `Guarded::write` | `Guarded` asked every applicable `hook.check` entry and consulted Health before the app's writer runs. An imported result passed the neutral scene schema and the offer's size limits | `scope` lists every placement the job can touch, nested content included. Every sink in the offer writes through `Guarded` and nothing else writes output (section 5.8) |
 | `MediaHost<M>` | Kit job and session threads, never the app thread. The app serves from an immutable snapshot | The item is one the entry may read. Frame side, bytes, sample count and rate are inside `MediaLimits`. At most `MediaLimits::parallel` reads run at once | A read at a revision returns that revision's content or `MediaError::Stale`. It honours `cancel` within one decode step. `AssetStamp` is a content digest, never a path, size or mtime |
 
 ## 3. How the kit keeps the adapter small
@@ -372,10 +480,10 @@ pub trait MediaHost<M: Medium>: Send + Sync {
 |---|---|---|
 | `SlotTable<A>` | `plugin-adapter/src/slots.rs` (`Slots`) | Routes each slot id to one of the app's catalogs. `attach` and `detach` become one line each. Issues place keys that are never reused |
 | `Catalog` lease | New, over the craft-libs `catalog` crate (section 9) | The unload-safe registry: owned rows, immutable snapshots, removal by generation. Replaces static registries and leaked descriptors |
-| `Driver<M>` | New, from EffectCraft `effects.rs:805-876` and `plugin-host/src/plugin.rs:540-845` | Describe, plan, execute, convert, tile, settle failures (section 5) |
+| `Driver<M>` | New, from EffectCraft `effects.rs:805-876` and `plugin-host/src/plugin.rs:540-845` | Read descriptors, plan, resolve probes, execute, convert, tile, settle failures (section 5) |
 | `AudioDriver`, `AudioUnit` | New | Prepare, process, latency, tail, state, retire (section 5.9) |
 | `Sampled<A>` | New, from EffectCraft `effects.rs:128-338` | The parameter evaluator: turns a closure over the app's properties into a `ParamSource`; scales points and lengths to the buffer grid; resolves choices; packs uniforms; hashes |
-| `PlacementTable` | New, over `SavedRefs` (`plugin-adapter/src/saved.rs`) | Per-document index of placements: record, binding, Health. Builds the open report and the missing list. Rebinds and migrates when a generation changes |
+| `PlacementTable` | New, over `SavedRefs` (`plugin-adapter/src/saved.rs`) | Per-document index of placements: record, binding, Health. Builds the open report and the missing list. Tracks exact pins and stages user-requested upgrades |
 | `SavedRefs`, `Kept` | Kept | The record codec and the untouched copy of a missing plugin's values |
 | `UndoGroup`, `SnapshotDraft<U>` | `plugin-adapter/src/undo.rs`, extended | The 8-line undo contract, plus `begin` and `publish` for snapshot-based apps |
 | `Guarded<A>` | `plugin-adapter/src/guarded.rs` | The one writer for save and every sink: scope, `hook.check`, Health, staged write, typed result |
@@ -388,9 +496,12 @@ pub trait MediaHost<M: Medium>: Send + Sync {
 
 ### 3.2 Hosting `raster.effect` end to end
 
-This is all the adapter code a FilmCraft-shaped app writes to host `raster.effect` at L1 with keyframed parameters,
+This is the `raster.effect` part of a FilmCraft-shaped L1 adapter. It covers keyframed parameters,
 temporal source reads, caching, saved placements and unload. Names from the app (`Image`, `ImagePool`, `Clip`,
 `EffectInstance`, `EffectRow`, `Renderer`, `Session`, `Value`) stand for its own types.
+
+The app also registers every sink and supplies `OutputHost` (section 5.8) and its headless runner (section 8).
+The example uses one output. Section 5.1 covers references to other outputs.
 
 Core, offer and registration:
 
@@ -414,11 +525,14 @@ impl AppHost for Fc {
 
     fn offer(offer: &mut OfferBuilder<Self>) {
         offer.processor::<FcRaster>(
-            Slot::new(CLIP_EFFECTS, kind::RASTER_EFFECT)
-                .inputs(&[InputKind::Source, InputKind::SourceAtTime])
+            Slot::new(CLIP_EFFECTS, kind::RASTER_EFFECT, Audience::Private)
+                .inputs(&[InputKind::Source])
                 .fallback(Fallback::MarkedSource)
                 .on_final(OnFailure::Stop),
-        );
+        )
+        .extension::<Temporal>(TemporalLimits { max_samples: 32, max_distance_frames: 16 })
+        .extension::<Anim>(AnimLimits::from_bridge::<Self>());
+        offer.sinks(FILM_SINKS);
     }
 
     fn build(&self) -> BuildInfo {
@@ -455,6 +569,7 @@ Buffers and parameters:
 impl Medium for FcRaster {
     type Buffer = Image;
     type Pool = ImagePool;
+    type Host<'r> = ClipInputs<'r>;
 
     fn desc(image: &Image) -> BufferDesc {
         BufferDesc::raster(image.width(), image.height(), PixelLayout::RGBA32F_PREMULTIPLIED)
@@ -469,7 +584,8 @@ impl Medium for FcRaster {
 
     fn fill(pool: &ImagePool, desc: &BufferDesc, write: Fill<'_>) -> Result<Image, AllocError> {
         let mut image = pool.take(desc.width(), desc.height()).ok_or(AllocError::OutOfBudget)?;
-        write.into(bytemuck::cast_slice_mut(image.pixels_mut()), image.stride())?;
+        let stride = image.stride();
+        write.into(bytemuck::cast_slice_mut(image.pixels_mut()), stride)?;
         Ok(image)
     }
 }
@@ -516,21 +632,24 @@ impl ParamBridge for Fc {
 The render call site and its inputs:
 
 ```rust
-struct ClipInputs<'a> {
+pub struct ClipInputs<'a> {
     renderer: &'a mut Renderer,
     clip: &'a Clip,
     upstream: &'a Image,
 }
 
 impl ProcessorHost<FcRaster> for ClipInputs<'_> {
+    fn input_facts(&self, port: Authorized<InputId>) -> Result<InputFacts, InputError> {
+        self.clip.input_facts(*port.args(), self.upstream)
+    }
+
+    fn identity(&self, need: Authorized<Need>) -> Result<InputIdentity, InputError> {
+        self.renderer.source_identity(self.clip, need.args(), self.upstream)
+    }
+
     fn input(&mut self, need: Authorized<Need>) -> Result<Input<'_, FcRaster>, InputError> {
         match need.args() {
             Need::Source { at: None, .. } => Ok(Input::Lent(self.upstream)),
-            Need::Source { at: Some(time), region } => self
-                .renderer
-                .clip_source(self.clip, self.clip.media_time(*time), *region)
-                .map(Input::Owned)
-                .map_err(InputError::host),
             _ => Err(InputError::NotOffered),
         }
     }
@@ -540,25 +659,37 @@ impl ProcessorHost<FcRaster> for ClipInputs<'_> {
     }
 }
 
+impl TemporalHost<FcRaster> for ClipInputs<'_> {
+    fn input_at(&mut self, need: Authorized<TemporalNeed>) -> Result<Input<'_, FcRaster>, InputError> {
+        let source = need.args();
+        self.renderer
+            .clip_source(self.clip, self.clip.media_time(source.time), source.region)
+            .map(Input::Owned)
+            .map_err(InputError::host)
+    }
+}
+
 impl Renderer {
     fn plugin_effect(&mut self, clip: &Clip, effect: &EffectInstance, row: &EffectRow, upstream: Image, job: &FrameJob) -> Result<Image, Stopped> {
         let driver = self.raster.clone();
-        let params = Sampled::<Fc>::new(row.described(), |id, time| effect.value_at(id, clip.effect_time(time)));
+        let params = Sampled::<Fc>::new(row.descriptor().params(), |id, time| effect.value_at(id, clip.effect_time(time)));
         let request = Request::new(effect.placement(), job.region(), job.extent())
             .scale(job.scale())
             .time(clip.time_context(job.time()))
             .quality(job.quality())
             .intent(job.intent())
             .params(&params)
+            .placement_data(effect.placement_data())
             .cancel(job.cancel());
-        let rendered = driver.plan(row.bound(), &request).and_then(|plan| {
-            let key = self.cache.key(clip, job).with(plan.fingerprint());
-            if let Some(hit) = self.cache.get(&key) {
+        let mut inputs = ClipInputs { renderer: self, clip, upstream: &upstream };
+        let planned = driver.plan(row.bound(), &request, &mut inputs);
+        let rendered = planned.and_then(|plan| {
+            let key = inputs.renderer.cache.key(clip, job).with(plan.fingerprint()).with(plan.input_identities());
+            if let Some(hit) = inputs.renderer.cache.get(&key) {
                 return Ok(hit);
             }
-            let mut inputs = ClipInputs { renderer: &mut *self, clip, upstream: &upstream };
             let image = driver.execute(plan, &mut inputs)?.into_single();
-            self.cache.put(key, image.clone());
+            inputs.renderer.cache.put(key, image.clone());
             Ok(image)
         });
         driver.settle(rendered, &request, Some(upstream))
@@ -594,8 +725,8 @@ pub fn frame(plugins: &Plugins<Fc>, session: &mut Session) -> Pumped {
 }
 ```
 
-The count, blank lines included: core and registration 52, buffers and parameters 59, render 48, placements and
-startup 23. **182 lines.** `raster.generator` adds a second `Slot` and an arm that passes no upstream (about 15
+The count, blank lines included: core and registration 55, buffers and parameters 61, render 63, placements and
+startup 23. **202 lines.** `raster.generator` adds a second `Slot` and an arm that passes no upstream (about 15
 lines). `raster.transition` adds a slot and a `Need::Port` arm for the second clip (about 30).
 
 What this did not need: no wire code, no instance pooling, no tiling, no format conversion, no permission check, no
@@ -620,10 +751,12 @@ generated rows and unavailable row; its format stores the foreign record (sectio
 | Event | The kit does | Ports called, all inside `pump` | The app must |
 |---|---|---|---|
 | Startup | `Plugins::start` opens the local store, reads manifests and consent state. No plugin code runs. It builds the offer from `A::offer` and refuses to start if it differs from the offer embedded at build | None | Call `start` after its catalogs exist and before the first document opens |
-| Bind | Matches every entry of every installed package to a slot: `Eligible` or `Not hosted here (why)`. Active entries form generation 1 | `attach(1)` | Insert rows. Nothing else |
-| Document open | After `document_opened`, walks the placements, builds the `PlacementTable` and the open report: bound, missing, off, changed version | `PlacementHost::each`, `notify` | Open without running a plugin. Show the report |
+| Bind | Compares each manifest entry with every slot without running code: `Eligible` or `Not hosted here (why)`. Active entries form generation 1 | `attach(1)` | Insert rows. Nothing else |
+| Document open | After `document_opened`, walks the placements, builds the `PlacementTable` and the open report: bound, missing, off, changed version | `PlacementHost::each`, `notify` | Show saved or cached results and the report. Run nothing, including hooks and migrations. Never enable an entry from the document |
+| Next evaluation | On render, playback or recalculation checks the pinned bindings, current grants and resources. Only entries already on may run | Relevant driver ports | Issue fresh demand. Deliver deferred open events only to admitted entries |
 | Enable | Shows the consent sheet when the entry asks for a permission, stores the grant, attaches a new generation holding the entry | `attach(n)` | Have the row appear in menus and search with no restart |
-| Hot reload, update | Verifies and compiles the new digest. Attaches the new generation first. Rebinds placements. Runs the entry's pure migration on saved state and keeps the original until it succeeds. Drains the old generation | `attach(n+1)`, `rewrite` per migrated placement, `detach(n)` | Rebuild lists on the catalog's generation change |
+| Hot reload, update | Verifies and compiles the new digest. Attaches eligible new rows first. Keeps saved placements on their exact pins. Drains unused generations | `attach(n+1)`, `detach(n)` when unused | Rebuild lists on the catalog's generation change |
+| User upgrades a placement | Checks the target binding and grants, runs the entry's pure migration and validates the result before replacing the pin and state | `rewrite` | One undo step. Failure keeps the original |
 | Disable, uninstall, suspend, revoke | Marks the entry Off, cancels its session calls, issues no new calls, drains | `ShellHost::remove`, `detach(n)` | Keep its placements in the document, shown as off |
 | Device lost | After `device_lost`, drops GPU caches and recompiles lazily | None | Call it once per loss |
 | Document close | After `document_closing`, cancels jobs and calls bound to the document and drops its table | `ShellHost::remove` | Call it before dropping the session |
@@ -671,31 +804,48 @@ becomes a craft-libs `Catalog` (section 9, change 2) and must hold these seven p
 
 ## 5. The render contract
 
-### 5.1 Describe, plan, execute
+### 5.1 Plan and execute
 
 ```rust
 impl<M: Medium> Driver<M> {
-    pub fn describe(&self, bound: &Bound) -> Result<Arc<Described>, RenderFailure>;
-    pub fn plan(&self, bound: &Bound, request: &Request<'_>) -> Result<Plan, RenderFailure>;
-    pub fn execute(&self, plan: Plan, host: &mut dyn ProcessorHost<M>) -> Result<Output<M>, RenderFailure>;
+    pub fn plan(&self, bound: &Bound, request: &Request<'_>, host: &mut M::Host<'_>) -> Result<Plan, RenderFailure>;
+    pub fn execute(&self, plan: Plan, host: &mut M::Host<'_>) -> Result<Output<M>, RenderFailure>;
     pub fn settle(&self, result: Result<M::Buffer, RenderFailure>, request: &Request<'_>, source: Option<M::Buffer>) -> Result<M::Buffer, Stopped>;
 }
 ```
 
-A `Plan` answers `fingerprint()`, `needs()`, `covers()`, `varies()` and `backend()`.
+A `Plan` answers `fingerprint()`, `input_identities()`, `needs()`, `covers()`, `varies()` and `backend()`.
 
 | Call | When the app makes it | Plugin code that runs | Returns |
 |---|---|---|---|
-| `describe` | At attach, and when a placement is created | The describe phase, once per digest | Parameters, ports, declared reads, margins, time dependence, state, CPU and GPU capability |
-| `plan` | For every frame, tile batch or object, before rendering anything upstream | The plan phase: pure and cheap, cached by its inputs | What to read (`needs`), what will be produced (`covers`), the fingerprint, the chosen backend |
-| `execute` | On a cache miss | The run phase for a kernel path. None for a graph or shader path | Output buffers and a report |
+| Read the bound descriptor | At attach and placement creation | None. The verified manifest holds the description | Parameters, ports, extensions, declared reads, margins, time dependence, state, CPU and GPU capability |
+| `plan` | Before rendering a frame, tile batch or object | Pure planner on a plan cache miss, again after a probe | Validated needs, input identities, output coverage, fingerprint and backend |
+| `execute` | On an output cache miss | The run phase for a kernel path. None for a graph or shader path | Output buffers and a report |
 
-The app's order of work is fixed: `plan`, build the cache key, look up, render only what `needs` lists, `execute`,
-store. An app that renders whole images before effects (FilmCraft, section 3.2) already has its upstream when it
-plans. A tiled app (PhotoCraft, TextureCraft) plans first and renders the regions `needs` names.
+Pixel, geometry and value Processors use interchangeable pooled instances. Only declared state survives a call.
+The host owns, checkpoints and restores it. Value kinds have an implicit plan. Audio uses section 5.9.
+Neither Processor phase can make host calls. Only `interact@1` handles on-canvas controls in the session.
+
+1. The driver supplies `InputFacts` for each input (bounds, grid, format, time range and rate), the bound
+   extensions, parameters, placement data, time and output request. A cached plan needs no guest call.
+2. A `PlanReply` from `plan.probe` asks for content bounds, statistics, a histogram, a bounded thumbnail or a
+   small graph result. The driver validates each `Reduction`, resolves authorized needs and has the host compute
+   it. Cache the answers by input identity and reduction, then call the pure planner again with those answers.
+   Charge all rounds together. Allow eight queries and 64 KiB of answers per round, eight host nodes per graph
+   and two rounds at most. A third probe fails with `ProbeLimit`. Over-request when two rounds will not suffice.
+   Pending media stops planning. Empty bounds are a valid answer.
+3. Validate the complete plan and resolve each input identity before looking up the app's output key. On a miss
+   render only outstanding needs, execute and cache the validated output. FilmCraft may already have its upstream
+   image. A tiled app renders only the requested regions. Reuse reads shared with a probe.
+
+With `outputs@1` a plan can name typed coverage, ids, depth and motion outputs beside `main`. The slot picks the
+stack output. Another placement consumes a named output by reference. Check its type, scope and dependency cycle
+before scheduling and include the producer, output port and revision in the input identity. A `raster.effect`
+may return coverage alone. No conversion through colour is needed.
 
 A `Request` carries the placement, the region and full extent, the scale, a `TimeContext`, the quality (`Draft`,
-`Preview`, `Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource` and a `Cancel`.
+`Preview`, `Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource`, placement data
+and a `Cancel`. The app resolves its preview setting to `Draft` or `Final` quality before invoking the planner.
 The kit validates it: a region outside the extent, a non-finite scale or a time outside the placement's span is
 `Unsupported`, never clamped.
 
@@ -703,13 +853,13 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 
 | Thing | Owner | Rule |
 |---|---|---|
-| Input buffer | The app | Lent for one `execute`. Read-only. The kit keeps no pointer after return |
+| Input buffer | The app | Lent for one probe or `execute`. Read-only. The kit keeps no pointer after return |
 | Output buffer | The app | Allocated by `Medium::fill` from the app's pool, so the app's memory accounting sees it. Written whole or dropped |
 | Scratch (pyramids, pass targets) | The kit | Charged to the call budget. Lives for one `execute` or in the kit's bounded scratch cache |
 | Guest memory | The kit | The app never sees it |
 | GPU input texture | The app | Lent through `Medium::texture`. Sampled only |
-| GPU output texture | The app, when its pool returns GPU-backed buffers | Otherwise the kit reads back once, at the end of the chain |
-| Processor state (simulation, feedback) | The kit | Checkpointed into the placement record through `PlacementHost::rewrite` |
+| GPU output texture | The app, when its pool returns GPU-backed buffers | No readback between GPU passes. One explicit, budgeted transfer per CPU/GPU crossing, including a CPU sink |
+| Processor state (simulation, feedback) | The kit | Checkpointed by the host for replay. Audio signal state stays in the pinned instance |
 
 ### 5.3 Colour and pixel format
 
@@ -726,7 +876,8 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 | Subject | Rule |
 |---|---|
 | Region | An integer rectangle in the output pixel grid at the request's scale. The origin may be negative. `covers` may be larger than the request when the slot allows growth (a glow past the layer edge), or smaller |
-| Needs | Each need names its own region and time. Margins are the plugin's to state and the app's to honour. The slot caps them (`max_margin`, `max_window`); a plan over the cap is `Unsupported` |
+| Output size | Saved, re-evaluated slots keep the requested pixel grid. Bounds may grow only by declared reach. Resolution changes belong to commands, exporters and export-only slots. Only an export-only `raster.effect` slot can offer `extent@1` |
+| Needs | Each need names its own region and time. Margins are the plugin's to state and the app's to honour. The slot caps them (`max_margin`, `temporal@1` sample and distance limits); a plan over the cap is `Unsupported` |
 | Scale | Pixel-unit parameters are scaled by the kit. The app passes full-resolution values |
 | Time | The app owns time. `TimeContext` carries the placement's local time as an exact rational, the frame duration, the placement's span, the sequence time and the shutter. A need at another time is in local time; the app maps it through its own time map (reverse, speed change, hold, nested sequence) |
 | `varies` | Says whether the result depends on time. A static entry on a still input is planned once |
@@ -735,16 +886,17 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 
 | Subject | Rule |
 |---|---|
-| Fingerprint | Covers the package digest, entry id and version, compute version, the canonical bytes of every parameter the plan read at the times it read them, the time itself only when `varies` says so, region, scale, quality, colour tag, backend class, the needs, the state checkpoint and, for an entry with read grants, the grant epoch |
+| Fingerprint | Covers the package digest, entry id and version, compute version, the canonical bytes of every parameter the plan read at the times it read them, the time itself only when `varies` says so, region, scale, quality, colour tag, backend class, bound extensions, requested outputs, placement data digest, input facts, probe answers, the needs, the state checkpoint and, for an entry with read grants, the grant epoch |
 | The app's key | Its own upstream key, the fingerprint, and the identity of each need it resolved, computed the way it already does for built-in effects |
-| Who caches what | The app's cache owns output buffers. The kit caches describe results, plans, modules, shaders and scratch. Reason: two caches for the same pixels double memory and split eviction |
+| Who caches what | The app's cache owns output buffers. The kit caches manifest descriptors, reductions, plans, modules, shaders and scratch. Reason: two caches for the same pixels double memory and split eviction |
 | Assets | An asset parameter's identity is the asset's content digest. EffectCraft's `stamp.rs` (path, length, mtime, 500 ms memo) and `RasterHost::read_key` are deleted |
 | Disk caches | FilmCraft preview segments, LightCraft previews and proxies are `Derived` sinks whose keys include the fingerprint. A cache hit never stands in for a permission: the grant epoch is in the key, so a revoked entry's cached buffer is not found |
 
 ### 5.6 Cancellation and failure
 
-`Cancel` is a token the app owns. The kit checks it between tiles and passes, and it interrupts guest code through
-the engine's epoch. A cancelled `execute` returns `Cancelled` and has written nothing the app can see.
+The app owns `Cancel`. The kit checks it between tiles and passes, abandons late results and delegates runaway
+calls to the runtime's watchdog ([compute section 14](compute.md#14-performance-contract)). A cancelled `execute`
+returns `Cancelled` and has written nothing the app can see.
 
 ```rust
 pub enum RenderFailure {
@@ -779,7 +931,7 @@ A fallback buffer is never stored in the app's cache under the success key.
 |---|---|
 | Shared device | The app hands its `wgpu` device and queue to `Startup::gpu`. Plugin shaders and host kernels run on it, so textures stay resident across built-in and plugin steps. The kit names `wgpu` by version; the app's lockfile decides the source (section 9) |
 | No app device | The kit runs shaders on its own device, real or software, and `Medium::texture` is not used. A slot may declare `gpu: false`; then every plan is CPU or software |
-| Shaders | The kit validates WGSL, owns pipelines and bind groups, and keeps the loop guard from `plugin-wgpu`. The app never sees a plugin's shader |
+| Shaders | Core is full-screen fragment passes only. Compute passes and storage buffers need `gpu-compute@1`. Draws of host-owned vertex, index and instance buffers with depth need `draw@1`. The kit validates WGSL, owns pipelines and bind groups, and keeps the loop guard from `plugin-wgpu`. The app never sees a plugin's shader |
 | Memory | GPU memory the kit allocates is reported to the app's budget through `Startup::gpu_budget` |
 | Unsupported device | A GPU-only entry on a device that cannot run it is `Unsupported`, shown in the slot. It never falls back to the source |
 
@@ -790,16 +942,16 @@ An effect that works in the viewer and is skipped in the export is the failure t
 
 | # | Mechanism | Detail |
 |---|---|---|
-| 1 | One way to run an entry | `Driver` is the only API that executes a Processor. Preview, export, proxy, thumbnail, still, batch and headless paths all call it, with their own `Intent` |
+| 1 | One way to run an entry | Every sink runs its Processors through the same driver (`AudioDriver` for audio). Preview, export, proxy, thumbnail, still, print, plot, bounce, batch, direct writer and headless paths use their own `Intent` |
 | 2 | Every sink is in the offer | `OfferBuilder::sinks` lists each one with an id and an intent. The command census marks every command that writes output; `export-offer` fails when such a command names no sink |
-| 3 | Every write goes through `Guarded` | `plugins.guard().write(sink, &request, \|stage\| …)` asks `OutputHost::scope`, runs `hook.check`, consults Health for the scope, hands the app a staged destination, and publishes or discards. A sink whose scope holds a failed or missing placement cannot publish silently even if the app dropped the error, because Health is the kit's |
+| 3 | Every write goes through `Guarded` | `plugins.guard().write(sink, &request, \|stage\| …)` asks `OutputHost::scope`, runs applicable `hook.check` entries, consults Health for the scope, hands the app a staged destination, and publishes or discards. A sink whose scope holds a failed or missing placement cannot publish silently even if the app dropped the error, because Health is the kit's |
 | 4 | Conformance drives every sink | With a probe effect whose output is recognisable (section 7, P1 and P2) |
 
 ### 5.9 Audio
 
 ```rust
 impl AudioDriver {
-    pub fn prepare(&self, bound: &Bound, host: &mut dyn AudioHost, placement: PlacementId, state: Option<StateBlob>) -> Result<AudioUnit, RenderFailure>;
+    pub fn prepare(&self, bound: &Bound, host: &mut dyn AudioHost, placement: PlacementId, data: Option<PlacementData>) -> Result<AudioUnit, RenderFailure>;
 }
 
 impl AudioUnit {
@@ -807,29 +959,31 @@ impl AudioUnit {
     pub fn reset(&mut self);
     pub fn latency(&self) -> u32;
     pub fn tail(&self) -> Tail;
-    pub fn capture(&self) -> Option<StateBlob>;
     pub fn status(&self) -> UnitStatus;
 }
 ```
 
 ```text
- prepare(config, state) ──► Ready ──process──► Running ──reset──► Ready
- Running ──overrun, trap or entry off──► Suspended(why) ──prepare──► Ready
+ prepare(config, data) ──► Ready ──process──► Running ──reset──► Ready
+ Running ──suspend policy, trap or entry off──► Suspended(why) ──prepare──► Ready
  drop on any thread ──► the kit's retire bin ──► freed on a kit thread
 ```
 
 | Step | Thread | Rule |
 |---|---|---|
-| `prepare` | Graph-building thread | Instantiates, grows guest memory to its declared maximum, allocates event and state buffers, runs the plugin's prepare. Everything `process` needs exists after it |
-| `process` | Audio thread | Planar `f32` in place, the layout SoundCraft already uses, so no conversion. No allocation, no lock, no host call, no log. Parameter changes, notes and transport arrive as `Event`s with sample offsets |
+| `prepare` | Graph-building thread | Pins one instance to the placement, grows memory to its declared maximum, allocates event and state buffers and activates the unit. Swap generations only at a block boundary |
+| `process` | Audio thread | Separate planar `f32` input and output buses. No allocation, lock, wait, host call or log. Link FFT, resampling and oversampling from `craft::dsp`. Parameter changes, notes and transport arrive with sample offsets. Control outputs with `control-out@1` apply at the next block start |
 | Latency | `prepare`, then `latency_changed` | Reported in samples. The app delays parallel paths. A change is reported off the audio thread and the app rebuilds |
 | Tail | After input ends | `tail()` is a sample count or `Infinite`. The app keeps calling `process` with silence for that long, in playback and in bounce |
-| State | Any thread but audio | State is host-owned memory. `capture` copies the last block-boundary checkpoint; no guest call. The app stores the blob in the placement record and passes it to the next `prepare` |
-| Offline render | Bounce thread | `AudioConfig::offline` is set. Budgets are wall-clock free and block-count bounded. Output equals realtime output for a deterministic entry |
-| Overrun or trap | Audio thread | The block is completed with the kind's fallback (dry signal for an effect, silence for an instrument) under a 10 ms fade. The unit is `Suspended`, Health records it, the track shows it. In an offline `Final` render the bounce stops |
+| State | Instance memory | Signal state stays in the pinned instance. Never checkpoint it. Save parameters and declared placement data through the host off the audio thread. Restore at preparation |
+| Budget | Audio thread | Count each missed block deadline. Only a runaway is interrupted. The slot's default policy suspends after three overruns in 10 s or one over twice the graph budget |
+| Suspension or trap | Audio thread | Ramp to latency-matched dry for an effect or silence for an instrument over 64 samples. Release owned notes. Record the failure in Health and mark the track |
+| Offline render | Bounce thread | Set `AudioConfig::offline`. Bound the block count and job budget. Use the same algorithm and compensated output as playback. A failed block stops a final bounce |
 
-A plugin never runs on the audio thread except through a prepared unit. Its views run on its session actor and
-send parameter changes as events.
+A plugin runs on the audio thread only through a prepared unit. Its views run on the session actor and send
+parameter changes as events. Live desktop Wasm is guarded. Web audio uses an install-time metered module in the
+audio worklet. A native processor is a node with exactly one block of added latency. Include it in compensation.
+The callback never waits for the helper. A late block follows [native section 8](native.md#8-real-time-audio).
 
 ### 5.10 Per-keystroke providers
 
@@ -840,7 +994,7 @@ never waits for them.
 |---|---|
 | Change | The app tells the kit what changed: `plugins.changed(document, Change::Text { story, range, revision })`. The kit debounces (150 ms default for checkers, none for completion), coalesces to the latest revision, and sends the provider only the scoped projection its grant covers |
 | Answer | Answers land in a kit-held store keyed by provider, document, anchor and revision. `pump` reports `changed().findings`. The app reads the store while it paints: `plugins.findings(document, visible_range)`. There is no callback into the app and no port |
-| Stale answer | Dropped unless the document API can remap its anchors ([document-api.md](document-api.md)). A finding carries an optional fix; applying it is a normal transaction the user started |
+| Stale answer | Dropped unless the document API can remap its anchors ([document-api.md](document-api.md)). A fix is a staged transaction, including structural edits. The user reviews it and the app applies it. The entry never commits it |
 | Completion | Has a deadline (50 ms design limit). A late answer is discarded. The app shows its built-in completions first and merges plugin rows when they arrive |
 | Snapping | Resolved by the host. A `geometry.snap` entry returns candidates for the visible region once per view change. The kit picks the winner per pointer move with no plugin call |
 
@@ -856,21 +1010,25 @@ never waits for them.
   "level": "L1",
   "slots": [
     {
-      "id": "clip.effects", "kind": "raster.effect@1", "label": "Clip effect",
-      "inputs": ["source", "source-at-time"], "outputs": 1,
-      "params": { "animated": ["float", "int", "bool", "angle", "colour", "point", "choice"], "static": ["text", "asset"] },
-      "modes": ["rgb-linear"], "gpu": true, "max_margin": 4096, "max_window": 16,
+      "slot": "clip.effects", "kind": "raster.effect@1.0", "label": "Clip effect", "audience": "private",
+      "extensions": {
+        "temporal@1.0": { "max_samples": 32, "max_distance_frames": 16 },
+        "anim@1.0": { "kinds": ["float", "int", "bool", "angle", "colour", "point", "choice"] }
+      },
+      "inputs": ["source"], "outputs": 1,
+      "params": { "animated": ["float", "int", "bool", "angle", "colour", "point", "choice"], "static": ["asset"] },
+      "modes": ["rgb-linear"], "gpu": true, "max_margin": 4096,
       "fallback": "marked-source", "on_final": "stop"
     }
   ],
-  "families": { "timeline": "1.0" },
-  "commands": [{ "id": "clip.split", "class": "normal", "args": "ClipSplit@1", "effects": ["edit:timeline.clips"] }],
+  "families": {},
+  "commands": [],
   "services": ["fft@1", "resample@1", "colour@1", "image-codec@1"],
   "sinks": [
     { "id": "monitor", "intent": "preview" }, { "id": "export.movie", "intent": "final" },
     { "id": "export.frame", "intent": "final" }, { "id": "proxy", "intent": "derived" }
   ],
-  "hooks": ["before-save", "before-export", "after-open", "before-close"],
+  "hooks": [],
   "limits": { "frame_side": 16384, "frame_bytes": 1073741824, "media_parallel": 2, "record_bytes": 16777216 }
 }
 ```
@@ -892,19 +1050,23 @@ offer does not support. Commands of class Management, Core and Internal are not 
 
 | Change | Class | CI |
 |---|---|---|
-| New slot, new sink, new command, new family, new service, new parameter kind, new input kind, a higher limit | Additive | Passes when the committed file is updated in the same pull request |
-| Slot removed or its kind's major version changed; input, parameter kind or mode removed; command removed or its argument schema narrowed; family or service removed or its major changed; a limit lowered; a sink removed; `on_final` relaxed from `stop`; the level lowered | Breaking | Fails. It passes only with an entry in `offers/<app>.breaks.toml` that names the item, the reason and the app version, which the Plugins window then shows to users whose installed entries lose their slot |
+| New slot, newly offered extension, new sink, new command, new family, new service, new parameter kind, new input kind, a higher limit | Additive | Passes when the committed file is updated in the same pull request |
+| Slot removed, audience changed, kind or extension version narrowed, extension removed, major changed; input, parameter kind or mode removed; command removed or its argument schema narrowed; family or service removed or its major changed; a limit lowered; a sink removed; `on_final` relaxed from `stop`; the level lowered | Breaking | Fails. It passes only with an entry in `offers/<app>.breaks.toml` that names the item, the reason and the app version, which the Plugins window then shows to users whose installed entries lose their slot |
 | Generated offer differs from the committed file | Stale | Fails |
 | A registry command with no exposure class, or an output command with no sink | Undecided | Fails (`Census::undecided`, kept from `access.rs:97-99`) |
 
-### 6.4 How `craft-ext check --against` uses it
+### 6.4 How `craft-ext check --offer` uses it
 
-`craft-ext check --against <app | path>` binds a package against an offer without the app. It reads, in order: an
-explicit path, the offer beside an installed app, the copy shipped with the CLI. For each entry it prints
-`Eligible (slot)` or `Not hosted here (why)`, using the binding code `Plugins::start` uses. It also checks that
-every parameter kind, input, family version, command and service the entry uses is offered, and prints the limits
-the entry would run under. `--against all` prints a table of entries by app. A package that binds nowhere fails
-the check.
+`craft-ext check --offer <app|file>` compares the manifest with the offer without running the app or package.
+It reads an explicit file, the offer beside an installed app or the copy shipped with the CLI. For each entry
+it lists every eligible slot or the reason none matched. The binder is the same one `Plugins::start` uses.
+
+Match the kind and each required extension by equal major and a slot minor at least as high as the entry's.
+Check declared minimum limits, parameters, inputs, operations, families, commands, permissions, services and
+compute paths. Report unsupported optional extensions to the entry as unavailable. A dynamic check can narrow
+the binding only. On the web a session entry making host calls needs a worker that can block. Without one it
+binds as `Not hosted here` with the reason. `--all-offers` prints entries by app.
+A package that binds nowhere fails the check.
 
 ## 7. Conformance
 
@@ -931,17 +1093,22 @@ pub trait Subject: Sized {
 
 `UserAction` covers what a user does: undo, redo, duplicate, remove, set a parameter, add a key, seek, edit an
 input, select. `touched` counts calls into the app's own mutation and I/O functions, so a case can prove that a
-denied request never reached them. The suite reads the offer and runs the cases for the kinds and level it finds.
+denied request never reached them. The offer selects the cases by slot and extension. A missing lower level
+never skips a case for an offered slot.
 
 | Id | Case | Runs for | Relation it proves |
 |---|---|---|---|
 | C1 | One undo step (kept) | L2 | One plugin transaction is one undo step. A failing one leaves document, selection, history and events unchanged |
 | C2 | Refused commands (kept) | L2 | Commands of class Management, Core and Internal are refused on every guest route |
 | C3 | Plugin data (kept) | L1 | Placement records and `DataBag` values survive save, load, duplicate, copy, undo and autosave recovery |
-| C4 | Hook points (kept) | L2 | Every sink and every save, open and close path asks `hook.check` and the event hooks |
+| C4 | Hook points (kept) | L2 | All sinks and save and close paths deliver their configured checks and events. Open runs nothing. A cancelled event has no effect and an invalid action list is rejected whole |
 | C5 | Declared reads (kept) | L1 | An undeclared need is never served. A changed declared input changes the app's cache key |
 | C6 | Views and invoke (kept) | L2 | Views open in their slots. A command receives selection, time and target from one revision |
-| C7 | Claimed slots (kept, was claimed profiles) | All | Every slot answers every input, parameter kind, mode and family call its offer lists |
+| C7 | Claimed slots (kept, was claimed profiles) | All | Every slot answers all inputs, parameter kinds, modes, extensions and family calls it lists. An extension without its required port fails to compile |
+| C8 | Questions | `command` | Replay all core and offered geometric answers without prompts. A stale snap fails. A missing headless answer fails |
+| C9 | Records | Before L0 | Unknown records round-trip byte for byte. Concurrent parameter edits merge, opaque blobs stay whole, a sync race preserves both generations and returns `Conflict` |
+| C10 | Audience | Public slots | No private notes or capture reach the public projection, even through a second mount |
+| C11 | Exporters | `io.exporter` | Cancel publishes nothing. An invalid family plan never reaches the writer |
 | A1 | Asset round trip | L0 | An asset entry appears in the app's library, is usable, and leaves on disable with no restart |
 | A2 | Offer is stable | All | Two generations of the offer are equal and equal the committed file |
 | P1 | Every output path | Processor slots | The probe's mark is present in the output of every sink in the offer |
@@ -955,16 +1122,18 @@ denied request never reached them. The suite reads the offer and runs the cases 
 | P9 | Cancel | Processor slots | Cancel mid-run returns promptly and leaves the target and cache untouched |
 | P10 | Format and colour | Raster | A superwhite impulse and a half-covered alpha probe come back exact |
 | P11 | GPU | Slots with `gpu: true` | Device loss recovers. CPU and GPU agree within tolerance. A GPU-only probe on a CPU-only run is shown unsupported |
+| P12 | Probes | Pull slots with explicit plans | A repeated reduction hits the cache. Changing its input invalidates it. A third probe fails with `ProbeLimit` |
+| P13 | Output contracts | Raster | A referenced plane matches its producer. A saved slot rejects a changed grid and admits only declared growth |
 | U1 | Audio thread is clean | Audio | `process` allocates nothing and takes no lock, under a counting allocator |
 | U2 | Latency and tail | Audio | An impulse through a latent probe stays aligned with a dry path. The tail is in the bounce |
 | U3 | State and offline | Audio | Save and restore reproduce the output. Offline equals realtime for the deterministic probe |
-| U4 | Overrun | Audio | A stalled probe suspends, is shown, and stops an offline bounce |
+| U4 | Overrun | Audio | Count a single miss. Repeated misses suspend by policy. A runaway stops and a failed bounce publishes nothing |
 | V1 | Stale answers | Providers | An answer for an old revision is never shown. Typing is never blocked |
 | V2 | Proposals | Providers | A finding changes nothing until the user accepts its fix |
 | D1 | Permission denial | L2, media | For each permission the app's slots can use: without the grant the call is refused and `touched` is unchanged |
 | D2 | Stale draft | L2 | A user edit between `begin` and `publish` gives `Conflict` and no change |
 | D3 | Origins | L2 | Automation, CLI and synthetic input cannot enable an entry or approve consent |
-| E1 | Element fallback | L3 | With the plugin gone an element shows its stored fallback and its record is kept |
+| E1 | Element fallback | L3 | Preserve fallback metrics, accessible text and record without the plugin. Check grips, snaps, anchored reflow, print and plot with it active |
 | E2 | Replace and restore | L3 | A replaced panel returns to its native body on disable, trap and missing owner |
 
 **A broken adapter must fail.** The suite is trusted only if it goes red on a wrong adapter. The kit ships each
@@ -996,16 +1165,21 @@ each one in its CI. An app may run the same list against itself.
 
 ## 8. Levels L0 to L3
 
-The level is the highest class of slot in the offer. It is computed, never declared. An app with session slots and
-no Processor slot (WordCraft, PdfCraft) is L2; the Plugins window lists the kinds it hosts, so the level implies
-nothing more than that.
+The offer is the source of truth. The kit computes the level from the highest class of slot present.
+Before **any** level the format must keep unknown records (C9). At the first level that runs code, supply the
+headless runner behind `craft-ext test --app` and `craft-ext validate --app`. That is L1 for Processor hosts.
+WordCraft and PdfCraft skip L1 and supply it at L2. The runner uses the same adapter, offer, gate and drivers.
+
+Count handwritten non-test Rust in `crates/plugin-adapter/src`, including document projection. Exclude generated
+bindings, exposure fields on existing app types and the conformance subject. The target for a second app hosting
+existing kinds is under 2,500 lines.
 
 | Level | The offer holds | The app implements | Est. adapter lines, cumulative | Conformance |
 |---|---|---|---:|---|
 | L0 | Asset slots only | `AppHost` with `assets` slots. `SlotTable` routes to its preset, LUT, palette, theme and template libraries. A menu item that opens the Plugins window. Its format keeps foreign records (section 9, change 1) | 150 to 250 | A1, A2, C7, P4 |
-| L1 | Processor or audio slots, and sinks | `ParamBridge`, `Medium` and `ProcessorHost` or `AudioHost`, `PlacementHost`, `OutputHost::scope`. Its registries become catalogs. Every sink writes through `Guarded` | 700 to 1,300 | L0 plus C3, C5, P1 to P11 or U1 to U4 |
-| L2 | A document schema, commands, views, providers, hooks, media | `DocumentPort`, `CommandHost`, `ShellHost`, `MediaHost`. An exposure class on every command | 1,500 to 2,600 | L1 plus C1, C2, C4, C6, D1 to D3, V1, V2 |
-| L3 | Element slots, replaceable slots, transfer endpoints | `ShellHost::swap`, element fallbacks in its format, transfer endpoints | 200 to 500 more per feature | L2 plus E1, E2 |
+| L1 | Processor or audio slots, and sinks | `ParamBridge`, `Medium` and `ProcessorHost` or `AudioHost`, `PlacementHost`, `OutputHost::scope`. Its registries become catalogs. Every sink evaluates through the driver and writes through `Guarded`. Headless runner | 700 to 1,300 | L0 plus C3, C5 and applicable P1 to P13 and U1 to U4 |
+| L2 | A document schema, commands, views, providers, hooks, media | `DocumentPort`, `CommandHost`, `ShellHost`, `MediaHost`. An exposure class on every command. Headless runner if this is the first code level | 1,500 to 2,600 | L0 and any offered L1 slots, plus applicable C1, C2, C4, C6 to C8, C10, C11, D1 to D3, V1, V2 |
+| L3 | Element slots, replaceable slots, transfer endpoints | `ShellHost::swap`, element layout, interaction, fallbacks and plot lists, transfer endpoints | 200 to 500 more per feature | L2 plus E1, E2 |
 
 L0 has no engine work in the app: assets hold no code, so no instance, driver or port beyond `AppHost` exists.
 L1 is where the main work is, and most of it is outside the adapter crate: catalogs and sinks. L2 grows with the
@@ -1063,26 +1237,28 @@ dependencies"). The kit copes with five rules.
 | 1 | Names, not revisions | Kit crates name `egui`, `wgpu` and every craft-libs crate by version only, as the kit's `Cargo.toml` already does for `egui` and `wgpu`. The app's workspace `[patch.crates-io]` points each name at the app's own pin. The app's lockfile then holds one source per crate and the types are the same types |
 | 2 | One type universe, checked | `craft-ext pin --check` fails when an app's lockfile holds two sources for `egui`, `wgpu` or any craft-libs crate |
 | 3 | Per-pin features | `craft-plugin-ui` has one cargo feature per Craft UI capability that not every pin has: `dock-command-scope`, `dock-float-resize`, `grid-columns`, `canvas-parts`. The app enables what its pin provides. Enabling one the pin lacks does not compile. Leaving one off removes the slots that need it from the offer, so the offer always tells the truth about the build |
-| 4 | A floor per level | L0 and L1 need changes 1, 2 and 8. L2 needs 3, 4, 5 and 10. An app adopts a level after its pin includes them, by the suite rule "bump the pin only after the craft-libs pull request merges" |
+| 4 | A floor per level | Change 1 precedes all levels. L0 and L1 need 2 and 8. L2 needs 3, 4, 5 and 10, even when it skips L1. An app adopts a level after its pin includes them, by the suite rule "bump the pin only after the craft-libs pull request merges" |
 | 5 | The kit builds against every released pin | Kit CI compiles `craft-plugin-adapter` and `craft-plugin-ui` against each distinct `build.craft_libs` in the committed offers. A kit change that breaks an older pin fails in the kit, before any app sees it |
 
 ## 10. Write an adapter in ten steps
 
 | # | Do | Proof before the next step |
 |---|---|---|
-| 1 | Add the kit crates at one revision and the `[patch.crates-io]` names. Write an `AppHost` with an empty offer | `craft-ext pin --check` passes. `cargo tree -d` shows one source for `egui`, `wgpu` and craft-libs |
-| 2 | Reach L0: asset slots, `SlotTable` routes into the app's libraries, a menu item for the Plugins window, the format on `ForeignRecords` | A1, A2. A fixture file with an unknown record saves byte-equal |
+| 1 | Preserve unknown records before L0 (C9). Add the kit crates at one revision and the `[patch.crates-io]` names. Write an `AppHost` with an empty offer | `craft-ext pin --check` passes. `cargo tree -d` shows one source for `egui`, `wgpu` and craft-libs |
+| 2 | Reach L0: asset slots, `SlotTable` routes into the app's libraries, a menu item for the Plugins window | A1, A2. A fixture file with an unknown record saves byte-equal |
 | 3 | Turn each registry that will take plugin rows into a `Catalog`. Replace every "skip unknown definition" with the `Missing` state | The app's own tests pass unchanged. P4 with an asset entry |
-| 4 | Commit the offer and add `xtask export-offer --check` to CI | `craft-ext check --against <app>` binds the probe package |
+| 4 | Commit the offer and add `xtask export-offer --check` to CI | `craft-ext check --offer <app>` binds the probe package |
 | 5 | Implement `ParamBridge`. Mount the kit's generated inspector at the app's inspector anchor | P8 |
-| 6 | Host the first Processor slot on the main preview path: `Medium`, `ProcessorHost`, the call site, the fingerprint in the cache key | P5, P6, P7, P9, P10 on that sink |
+| 6 | Add the headless runner. Host the first Processor slot on the main preview path: `Medium`, `ProcessorHost`, the call site, the fingerprint in the cache key | P5, P6, P7, P9, P10 on that sink |
 | 7 | Implement `PlacementHost`. Show the open report and the unavailable row | C3, P3 |
-| 8 | List every sink. Route every render path through the driver and every write through `Guarded` | P1, P2, C4 for every sink. The sink rows of the broken-adapter list go red |
+| 8 | List every sink. Route every render path through the driver and every write through `Guarded` | P1, P2 and applicable P12, P13, C4 for every sink. The sink rows of the broken-adapter list go red |
 | 9 | Reach L2: an exposure class on every command, then `DocumentPort`, `CommandHost`, `ShellHost`, `MediaHost` | `Census::undecided` is empty. C1, C2, C6, D1 to D3 |
 | 10 | Remove the app's old plugin system in the same change set. Prove it in the running app | The reference package installed through the Plugins window, used, saved, reopened and exported, recorded with `cargo xtask proof`. No reference to the old loader remains |
 
-Steps 1 to 4 need no engine work and no plugin code runs. Each of steps 5 to 9 ends with named conformance cases
-green on CI at an exact commit. Step 8 is the one teams skip; it is the one that stops silent exports.
+Steps 1 to 4 need no engine work and run no plugin code. Each applicable step from 5 to 9 ends with named
+conformance cases green on CI at an exact commit. Step 8 must cover every sink before publishing an L1 offer.
+An app with no Processor slots goes straight to step 9, adding its headless runner and any needed placement and
+output ports there.
 
 ## 11. The 22 apps
 
@@ -1099,13 +1275,13 @@ from local source.
 
 | App | Kinds at L1 | Kinds added at L2 | Ports | Est. lines L1 / L2 | Main risk |
 |---|---|---|---|---:|---|
-| EffectCraft | `raster.effect`, `raster.generator`, `raster.transition`, `color.transform`, `motion.modifier`, `expr.function` | `command`, `ui.panel`, `ui.inspector`, `ui.param`, `ui.overlay`, `ui.lane`, `tool.pointer`, `job`, `hook.*`, `io.importer`, `io.exporter` | B M P O R D C S | 1,200 / 2,500 | Static effect registry (1,024 slots, leaked descriptors). Unknown effects vanish in a `filter_map`. 706 commands to classify |
-| FilmCraft | `raster.effect`, `raster.generator`, `raster.transition`, `color.transform`, then `audio.effect` | `command`, `ui.panel`, `ui.inspector`, `ui.lane`, `ui.overlay`, `tool.pointer`, `job`, `hook.*`, `io.exporter`, `io.codec` | B M U P O R D C S | 1,100 / 2,300 | Five render paths (CPU, GPU planner, direct RGBA8, preview segments, proxies) that each skip unknown definitions |
-| PhotoCraft | `raster.effect` (smart and destructive filters), `raster.generator`, `color.transform`, `paint.brush` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `job`, `io.importer`, `io.exporter`, `hook.*` | B M P O R D C S | 1,000 / 2,100 | Straight alpha, CMYK, banded and tiled evaluation, scratch-file errors after render |
+| EffectCraft | `raster.effect`, `raster.generator`, `raster.transition`, `color.transform`, `motion.modifier`, `expr.function` | `command`, `ui.panel`, `ui.inspector`, `ui.param`, `ui.overlay`, `ui.lane`, `tool.pointer`, `job`, `hook.event`, `hook.timer`, `hook.check`, `io.importer`, `io.exporter` | B M P O R D C S | 1,200 / 2,500 | Static effect registry (1,024 slots, leaked descriptors). Unknown effects vanish in a `filter_map`. 706 commands to classify |
+| FilmCraft | `raster.effect`, `raster.generator`, `raster.transition`, `color.transform`, then `audio.effect` | `command`, `ui.panel`, `ui.inspector`, `ui.lane`, `ui.overlay`, `tool.pointer`, `job`, `hook.event`, `hook.timer`, `hook.check`, `io.exporter`, `io.codec` | B M U P O R D C S | 1,100 / 2,300 | Five render paths (CPU, GPU planner, direct RGBA8, preview segments, proxies) that each skip unknown definitions |
+| PhotoCraft | `raster.effect` (smart and destructive filters), `raster.generator`, `color.transform`, `paint.brush` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `job`, `io.importer`, `io.exporter`, `hook.event`, `hook.timer`, `hook.check` | B M P O R D C S | 1,000 / 2,100 | Straight alpha, CMYK, banded and tiled evaluation, scratch-file errors after render |
 | VectorCraft | `vector.effect`, `vector.generator`, `raster.effect` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `geometry.snap`, `io.importer`, `io.exporter` | B M P O D C S | 900 / 2,000 | Live and baked forms of an appearance effect must agree. Interaction cancel and paint restore |
 | FigCraft | `raster.effect`, `vector.generator` | `command`, `ui.panel`, `ui.inspector`, `ui.overlay`, `tool.pointer`, `doc.checker`, `io.exporter` | B M P O D C S | 700 / 1,900 | Collaboration: peers must merge host diffs without running the plugin |
-| AniCraft | `raster.effect`, `motion.modifier`, `expr.function` | `command`, `ui.panel`, `ui.lane`, `tool.pointer`, `io.exporter`, `hook.*` | B M P O D C S | 800 / 1,900 | Its own four-sided dock, not Craft UI docking. Exposure and symbol timing |
-| LightCraft | `color.transform`, `raster.effect` as a develop stage | `command`, `ui.panel`, `ui.inspector`, `job`, `io.exporter`, `hook.event`, `asset.source` | B M P O R D C S | 700 / 1,700 | Stage order depends on process version. File moves cannot be in an atomic draft. Journal compaction must keep records. Its craft-libs pin was not readable locally |
+| AniCraft | `raster.effect`, `motion.modifier`, `expr.function` | `command`, `ui.panel`, `ui.lane`, `tool.pointer`, `io.exporter`, `hook.event`, `hook.timer`, `hook.check` | B M P O D C S | 800 / 1,900 | Its own four-sided dock, not Craft UI docking. Exposure and symbol timing |
+| LightCraft | `color.transform` or `raster.effect` in develop stage slots | `command`, `ui.panel`, `ui.inspector`, `job`, `io.exporter`, `hook.event`, `asset.source` | B M P O R D C S | 700 / 1,700 | Stage order depends on process version. File moves cannot be in an atomic draft. Journal compaction must keep records. Its craft-libs pin was not readable locally |
 | MaterialCraft | `material.node`, `raster.generator` | `command`, `ui.panel`, `ui.inspector`, `io.exporter` | B M P O D C S | 650 / 1,500 | Static `NodeDefinition`. Synchronous and sliced cooks must share one digest |
 | TextureCraft | `raster.effect` (channel filter), `raster.generator`, `paint.brush` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `job`, `io.exporter` | B M P O D C S | 1,100 / 2,200 | Sparse tiles, data channels against colour channels, bake and flatten parity |
 | SoundCraft | `audio.effect`, `audio.instrument`, `note.effect` | `command`, `ui.panel`, `ui.inspector`, `ui.lane`, `job`, `io.exporter`, `io.codec` | B U P O R D C S | 1,000 / 2,200 | Callback deadlines. Rebuilding prepared instances away from the deadline. Offline bounce parity. Clip effects on a separate path |
@@ -1115,14 +1291,15 @@ from local source.
 | GridCraft * | `table.function` | `command`, `ui.panel`, `data.connector`, `io.importer`, `io.exporter` | B P O D C S | 400 / 1,400 | Recalculation dependencies, volatility and cycles |
 | DeckCraft * | `raster.effect`, `raster.transition` | `command`, `ui.panel`, `ui.inspector`, `doc.checker` | B M P O D C S | 700 / 1,700 | Presenter and projected frames are separate paths. Resource remap on reuse |
 | PdfCraft * | None | `doc.checker`, `command`, `ui.panel`, `io.exporter`, `hook.check` | P O D C S | none / 1,100 | Redaction and signing stay native and closed |
-| CADCraft * | `vector.generator`, `vector.effect` | `command`, `geometry.snap`, `tool.pointer`, `ui.panel`, `io.importer`, `io.exporter` | B M P O D C S | 700 / 2,000 | Step-by-step command prompts. A closed entity model |
-| SolidCraft * | `mesh.effect` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `io.importer`, `io.exporter` | B M P O D C S | 700 / 1,900 | Existing WIT worlds to replace. Persistent face and edge names. Vendored egui |
+| CADCraft * | `vector.generator`, `vector.effect` (planned second host for `cad.feature` after SolidCraft) | `command`, `geometry.snap`, `tool.pointer`, `ui.panel`, `io.importer`, `io.exporter` | B M P O D C S | 700 / 2,000 | Step-by-step command prompts. A closed entity model |
+| SolidCraft * | `mesh.effect`, `cad.feature` | `command`, `ui.panel`, `ui.inspector`, `tool.pointer`, `io.importer`, `io.exporter` | B M P O D C S | 700 / 1,900 | Existing WIT worlds to replace. Persistent face and edge names. Vendored egui |
 | StencilCraft * | `vector.effect`, `vector.generator` | `command`, `ui.panel`, `doc.checker`, `io.exporter` | B M P O D C S | 500 / 1,300 | Edits cross a transient VectorCraft session. Device access |
 | MailCraft * | None | `text.checker`, `text.completion`, `command`, `ui.panel`, `hook.event` | D C S | none / 1,200 | Fixed panels and a different dependency stack. Send and delete are outside undo |
 | NoteCraft * | None | `text.checker`, `command`, `ui.panel`, `tool.pointer`, `io.importer`, `io.exporter` | P O D C S | none / 1,400 | Anchors, watcher revisions, pen input, fixed panels |
 | Craft Anything * | None | `command`, `ui.panel`, `ui.inspector`, `asset.source`, `data.connector` | D C S | none / 1,200 | External tool grants must stay separate from plugin grants |
 
-Elements (`element.*`), replacement and transfer are L3 and are planned per app in [apps/](apps/README.md).
+The table estimates the first slots in each app. [App plans](apps/README.md) detail the rest, including
+`ui.page`, `ui.decorations` and the L3 elements, replacement and transfer.
 
 ## 12. EffectCraft's adapter on this design
 
@@ -1166,19 +1343,9 @@ What stays hard, and is app work outside the adapter crate:
 
 ## Spine change requests
 
-1. **Section 10, the 2,500-line target.** Say what is counted. This chapter counts handwritten non-test Rust in
-   `crates/plugin-adapter/src`, document projection included, exposure fields and the conformance subject
-   excluded. On that count EffectCraft is estimated at 2,500 and no other app is above 2,300.
-2. **Section 10, the craft-libs list.** It names five changes. Unload needs the generation-aware `catalog`, honest
-   exports need `StagedSink`, the gate's phase check needs `Origin`. Point the spine at section 9 of this chapter.
-3. **Section 3 against Appendix A.** The shapes table uses kind names the appendix lacks (`midi.effect`,
-   `develop.stage`, `preflight.rule`, `tool.viewport`, `ui.dialog`). LightCraft needs `develop.stage` in the
-   appendix, or the rule used here: a develop stage is a `color.transform` or `raster.effect` slot.
-4. **Section 13, levels.** Keeping foreign records must come before L0 in every app, because an older build opens
-   files a newer build wrote. Add "every sink goes through the driver" to the L1 row; it is the costliest L1 item.
-5. **Section 4, the plan phase.** "Everything was resolved by the plan" has no answer for a need that depends on
-   an input's content or on a fact (an emitter that reads the layer's alpha before it knows its bounds). Allow
-   `plan` a bounded number of rounds, or state that such entries must over-request.
+Requests 1, 2 and 4 are settled by D27 and spine sections 10 and 13. Section 9 here lists the shared changes.
+D16 and D36 settle request 3 on kinds and slots. D8 settles request 5 on probes. D9 settles native audio and
+D29 fixes when the headless runner ships. No spine requests remain.
 
 ## Open
 
@@ -1189,10 +1356,8 @@ What stays hard, and is app work outside the adapter crate:
 3. Apps without Craft UI docking (AniCraft's own dock, MailCraft's and NoteCraft's fixed panels, SolidCraft's
    vendored egui). Does each write `ShellHost` by hand, or move to Craft UI docking first?
 4. Web builds. One offer with per-target limits, or `offers/<app>.web.json`? GPU slots, limits and sinks differ.
-5. Audio in the native helper. A process hop per block may miss the deadline. Is native `audio.*` allowed on the
-   audio thread, or offline only? ([compute.md](compute.md), [native.md](native.md))
-6. `StagedSink` adoption. Will each app's owners accept moving every writer onto it, or does sink coverage stay
+5. `StagedSink` adoption. Will each app's owners accept moving every writer onto it, or does sink coverage stay
    a conformance rule only?
-7. Apps with no frame cache. Does the kit offer an optional result cache, or must each such app add its own?
-8. The ten study apps and LightCraft's pin are unverified. Their rows in section 11 need a source pass before
+6. Apps with no frame cache. Does the kit offer an optional result cache, or must each such app add its own?
+7. The ten study apps and LightCraft's pin are unverified. Their rows in section 11 need a source pass before
    any plan depends on them.
