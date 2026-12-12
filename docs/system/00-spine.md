@@ -1,0 +1,384 @@
+# The Craft plugin system: spine
+
+12 December 2026 · Design, not yet built · Lead document for `docs/system/`
+
+This page fixes the shape of the whole system and the words every other page uses. When another page in
+`docs/system/` disagrees with this one, this one wins until it is changed here. It builds on the kit that already
+exists (API 3, eleven crates, the EffectCraft adapter and 17 plugins on `archive/pre-redesign-20261212`) and on the
+two research passes in `docs/redesign/`. It replaces [ADR 0002](../decisions/0002-portable-plugin-kit.md) where the two
+differ; the differences are listed in section 12.
+
+## 1. What we are building
+
+One plugin system for every Craft app.
+
+- An author writes Rust against one SDK crate, `craft-plugin`, and ships one file, `name.craftplugin`.
+- The file holds one or more **entries**. An entry is one thing a user can use: an effect, a transition, a panel, a
+  tool, a text checker, an instrument, an exporter, a preset pack.
+- Each entry has a **kind**. A kind is a contract shared by every app that can host it. An app says which kinds it
+  hosts. A glow is a `raster.effect`, so it runs in EffectCraft, FilmCraft, PhotoCraft and every other app that hosts
+  `raster.effect`, from the same bytes.
+- Plugins run sandboxed as WebAssembly by default. Heavy work runs at native speed because the host does it: the
+  plugin describes the work (a graph of host kernels and its own shaders) or runs its own SIMD kernel on memory the
+  host shares with it. A native tier exists for the few workloads that need it.
+- A plugin can only touch what the user granted. A pure effect needs no grant and shows no prompt.
+- Every app has the same Plugins window: what is installed, what each entry can do in this app, what it may access,
+  on and off switches, install from file, logs.
+
+### Design rules
+
+1. **One mechanism per need.** One package format, one ABI, one host-call gate, one UI model, one parameter model,
+   one permission list.
+2. **The host does the heavy lifting.** Plugins decide; the host computes, draws, schedules, saves and undoes.
+3. **Kinds are shared, meaning is local.** The kit owns the contract of each kind. The app owns what the kind means
+   in its document.
+4. **Correct by construction.** A plugin holds handles the host issued, never paths, pointers or raw IDs. A call the
+   manifest did not declare cannot be made. An adapter cannot reach a document without passing the gate.
+5. **Nothing silent.** A missing, disabled, failed or slow plugin shows as that, in the document and in the export.
+6. **Small core, wide edge.** The engine knows packages, instances, calls, buffers and budgets. Everything else is a
+   kind built on top, so new kinds do not change the engine.
+
+## 2. Layers
+
+```text
+ author code ──► craft-plugin (SDK) ──► .craftplugin
+                                            │
+ ┌──────────────────────────────────────────▼───────────────────────────────────────────┐
+ │ L5  App                 documents, renderer, audio engine, UI shell                    │
+ │ L4  App adapter         crates/plugin-adapter in each app: implements host traits      │
+ │ L3  Kinds               drivers for each kind · gate · grants · params · view runtime  │
+ │                         compute graph, kernel library, shader runner, services         │
+ │ L2  Engine              packages · modules · instances · calls · buffers · budgets     │
+ │ L1  Runtimes            Wasmtime (desktop) · browser engine (web) · native helper      │
+ │ L0  Wire                types, schemas, the ABI. Shared by guest and host. No deps.     │
+ └───────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+A layer calls only the layer below it. L0 to L3 and the shared UI live in the kit. L4 lives in each app. craft-libs
+gains a few small generic pieces (section 10) and never depends on the kit.
+
+### Crates (kit repo, evolved from the existing eleven)
+
+| Crate | From | Owns |
+|---|---|---|
+| `craft-plugin-wire` | split out of `plugin-sdk/src/wire*` | Every type that crosses the boundary, the kind and operation registry, schema generation, validators. `no_std` friendly. The single source of truth: SDK, host, CLI and docs are generated from it. |
+| `craft-plugin` | `plugin-sdk` | The author SDK and the only crate an author depends on: the `Plugin` builder, kind traits, parameter derive (through a private proc-macro crate it re-exports), `craft::simd` and `craft::math`, families as cargo features, the guest side of the ABI. |
+| `craft-plugin-engine` | `plugin-host/src/runtime/*`, `lifecycle` parts | Package reading and verification, module compile and cache, instances and pools, the call protocol, shared buffers, budgets, the three runtimes behind one trait. Knows no kind and no app. |
+| `craft-plugin-host` | `plugin-host` | The kinds layer: one driver per kind, the gate, grants and consent state, parameter evaluation, events, jobs, storage, the local install store. |
+| `craft-plugin-compute` | `plugin-host/src/kernels/*`, `plugin-wgpu` | The compute graph, the host kernel library (CPU and GPU twins), the shader validator and runner, tiling, caches, host services (FFT, resample, colour, image codecs, inference). |
+| `craft-plugin-ui` | `plugin-ui` | The view runtime: tree diffing, widget set over Craft UI, canvas display lists, overlays, the generated parameter inspector, the Plugins window and consent sheets. |
+| `craft-plugin-adapter` | `plugin-adapter` | The host traits an app implements, the helpers that make an adapter small, the conformance suite. |
+| `craft-plugin-helper` | `plugin-helper` | The contained process that runs native plugins and speaks the same call protocol. |
+| `craft-plugin-test` | `plugin-host/src/testing*`, conformance | A fake host for author tests, golden fixtures, the validator. |
+| `craft-ext` | `cli` | `new`, `check`, `build`, `test`, `pack`, `inspect`, `dev`, `bench`, `validate`. |
+
+`ext-store` stays as the local install store inside `craft-plugin-host`. `ext-market`, `ext-core` signing and the
+catalogue stay parked: nothing in L0 to L3 depends on them.
+
+## 3. The plugin model
+
+### Package
+
+A `.craftplugin` is a deterministic ZIP: `plugin.json`, `wasm/<name>.wasm`, optional `native/<target>/<lib>`,
+`shaders/*.wgsl`, `assets/`, `presets/`, `locales/`. Its identity is the SHA-256 of its content index. Nothing in it
+runs at install. The manifest is generated by `craft-ext pack` from the code and `Craft.toml`; authors do not write
+it by hand. A package with no code (presets, LUTs, templates, brushes, palettes, shaders with a declared interface) is
+a first-class plugin.
+
+### Entry, kind, slot
+
+- **Entry**: one contribution in a package, with a stable id (`com.example.paper/soft-light`).
+- **Kind**: the contract an entry implements, named `family.role` with a version: `raster.effect@1`,
+  `audio.instrument@1`, `text.checker@1`, `ui.panel@1`.
+- **Slot**: a place in an app that hosts a kind. EffectCraft's layer effect stack is a slot for `raster.effect`.
+  PhotoCraft's smart filters are another slot for the same kind. An app publishes its slots as its **offer**
+  (`offers/<app>.json`, generated from its adapter).
+- **Binding**: an entry matched to a slot in one app. Binding is per entry, so an app can run a package's effect and
+  ignore its timeline panel.
+
+### The nine shapes
+
+Every kind is a specialisation of one of nine shapes. The engine and the SDK are built around the shapes, so a new
+kind costs a schema and a driver, not a new mechanism.
+
+| Shape | What it is | Examples of kinds | Runs | Host calls while running |
+|---|---|---|---|---|
+| **Processor** | A pure function over buffers the host schedules | `raster.effect`, `raster.generator`, `raster.transition`, `audio.effect`, `audio.instrument`, `note.effect`, `material.node`, `paint.brush`, `vector.effect`, `table.function`, `expr.function` | Compute pool or audio thread | None |
+| **Command** | Something the user or automation invokes; reads and edits the document in one transaction | menu commands, keyframe assistants, batch actions, macros, CAD commands | Plugin session | Yes |
+| **Provider** | The host asks, the plugin answers | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec` | Plugin session or compute pool | Declared reads only. A propose-only provider returns findings and fixes in its reply and gains no call rights |
+| **View** | UI the host renders from a tree the plugin describes | `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `ui.status`, `ui.overlay`, `ui.lane` | Plugin session | Yes |
+| **Tool** | An interactive tool in a viewport: pointer stream in, overlay and edits out | `tool.pointer` for drawing, selection, gizmo and timeline tools | Plugin session | Yes |
+| **Job** | Long background work with progress and cancel | trackers, analysis, bakes, batch export | Job lane | Yes |
+| **Hook** | Runs on an app event or a timer | before save, after export, on selection change | Plugin session | Yes |
+| **Element** | Content the plugin owns inside a document, stored with a fallback the app can show without the plugin | live objects, fields, widgets, custom entities, generated layers | Processor and View rules apply to its parts | As its parts |
+| **Asset** | Data with no code | presets, LUTs, palettes, brushes, templates, themes, shader packs, snippets, dictionaries | Never | None |
+
+The full list of kinds, with each contract, is in [kinds.md](kinds.md).
+
+### Lifecycle
+
+```text
+file ─verify─► Installed (off) ─bind to this app's offer─► per entry: Eligible | Not hosted here (why)
+Eligible ─user turns on, grants what it asks─► Active ─► Suspended (why) | Off
+```
+
+Install never runs code. An entry with no permissions turns on without a prompt. State is per user profile, per app,
+per entry, keyed by package digest. A new digest that asks for more needs a new grant; one that asks for the same or
+less keeps the grant when it comes from the same local source or the same signer.
+
+## 4. The engine
+
+The engine knows five things.
+
+| Concept | Meaning |
+|---|---|
+| **Package** | Verified, immutable, addressed by digest. |
+| **Module** | The compiled code of a package for one runtime. Compiled once per digest and cached on disk. |
+| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context. |
+| **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
+| **Budget** | Memory, wall time, output size and call count for one call. Exceeding it ends the call, never the app. |
+
+### Runtimes
+
+One trait, three implementations, the same wire messages on all three.
+
+| Runtime | Where | Notes |
+|---|---|---|
+| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks; a stuck call is stopped by protecting its memory) for pixel tiles and offline audio, and **guarded** (epoch interruption) for everything else. |
+| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. wasmi is kept only for pinned replay checks. |
+| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one entry's authority at a time and is retired and reaped before it serves another. There is no in-process native tier. |
+
+Measured on one laptop ([research/engine-perf.md](research/engine-perf.md)): Wasm kernels written with SIMD operations
+run at 0.96 to 1.14 times native on the fast engine, a host-to-guest call costs about 30 ns, and a new instance
+is ready in about 8 µs. The earlier 8.3 times figure came from one scalar code pattern, not from the engine. These
+become promises only when the CI benchmarks pass on all three desktop systems.
+
+### ABI
+
+A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
+`craft_call`, and imports exactly one function, `craft.host_call`. This is the existing API 3 shape. The control
+message encoding is a compact binary form generated from `craft-plugin-wire` (JSON stays available for tools and
+debugging). Bulk data never goes in a message: it travels in **buffers**.
+
+The ABI is language neutral and documented. The first-party SDK is Rust. Other languages, and a script tier (a small
+interpreter shipped as an ordinary plugin), build on the same ABI without the kit knowing.
+
+### Buffers
+
+A buffer is a block of pixels, samples, text, geometry or bytes with a typed layout. The host places a call's input
+buffers in the instance's memory before the call and reads output buffers from it after, with no intermediate copy
+and no encoding. Layouts are fixed and versioned (`rgba32f premultiplied linear`, `f32 planar audio`, `utf8 text with
+run table`, `path segments`). The guest sees safe slices. Shader and host-kernel paths never bring pixels to the CPU
+at all.
+
+### Two execution contexts
+
+| Context | Used by | Threading | State | Host calls |
+|---|---|---|---|---|
+| **Session** | Commands, views, tools, hooks, providers, jobs | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Lives for the session; the plugin's own state | Synchronous from the author's side; the guest thread blocks, the app never does |
+| **Compute** | Processors | A pool of interchangeable instances, one call per tile, frame or block, on render or audio threads | None between calls, except a declared stream or cache state the host owns | None. Everything was resolved by the plan |
+
+The app never waits on a session call. It sends, shows the pending state and applies the reply when it arrives. This
+removes the deadlock and re-entrancy problems of API 3 and makes the same protocol work in a browser worker and a
+helper process.
+
+A processor has up to three phases: **describe** (static spec and parameters, cached per digest), **plan** (given
+parameters, time and output request, return what to read and what graph to run; pure, cheap, cached) and **run** (only
+for custom CPU kernels: fill output buffers from input buffers).
+
+## 5. Compute: how plugins get native speed
+
+An author picks per pass. One effect can mix all four.
+
+| Path | The plugin supplies | The host runs | Cost against built-in code |
+|---|---|---|---|
+| **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
+| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback |
+| **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Measured 0.96 to 1.14 times native with SIMD operations; ceiling 1.3 |
+| **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
+
+Rules that keep it fast and honest:
+
+- The plan is data. The host can fuse, cache, tile, reorder and run it on GPU or CPU without calling the plugin.
+- Preview and export run the same plan. A shader runs on a real or software wgpu device, so it needs no CPU twin.
+- Every pass declares its region of interest and what it reads, so the host renders only what is needed.
+- Results are cached by content: package digest, entry, parameters, input identities, time, region, quality.
+- Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
+  offsets, declared latency and tail.
+- Host **services** give Wasm plugins native-speed building blocks: FFT, resampling, colour transforms, image and
+  audio decode, text shaping, geometry booleans, tensor inference with a model from the package.
+
+Details and the performance contract are in [compute.md](compute.md).
+
+## 6. The document API
+
+Plugins that read or change a document use three levels. All three go through the gate and the app's own undo.
+
+1. **Common document model.** Every app exposes its document as a tree of typed **nodes** with stable ids,
+   **properties** (static or animated) and a published **schema**. A plugin can walk, query, watch and edit any app's
+   document with one API: `doc.selection()`, `node.get(prop)`, `tx.set(node, prop, value)`. Edits happen in a
+   **transaction**: staged, validated by the app, committed as one undo step or dropped.
+2. **Families.** Typed, portable wrappers over the common model for a domain: `motion` (layers, keyframes), `timeline`
+   (tracks, clips), `image` (layers, masks), `vector` (paths), `text` (stories, ranges, anchors), `table` (cells,
+   ranges), `audio` (tracks, regions, notes), `graph` (nodes, ports), `scene` (cameras, lights, meshes), `page`
+   (spreads, frames), `cad` (entities, constraints). A plugin written against a family runs in every app that offers
+   it.
+3. **App commands.** Every app command the app chooses to expose is callable by its id with typed arguments. Bindings
+   are generated from the app's command registry. This gives plugins the app's full power without the kit modelling
+   it, at the price of being app specific.
+
+Propose-only kinds (checkers, preflight, snaps) need no edit grant: they return findings and fixes; the app applies a
+fix when the user accepts it.
+
+## 7. Plugin UI
+
+The plugin describes; the host draws with Craft UI. Nothing is drawn by guest code on the UI thread.
+
+| Layer | What the author writes | What the host does |
+|---|---|---|
+| **Parameters** | A parameter struct with a derive | Builds the inspector, keyframing, presets, undo, automation, dynamic visibility |
+| **Views** | `fn ui(&mut self, ui: &mut Ui)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An idle panel costs no plugin calls |
+| **Canvas** | A display list (paths, text, images, gradients, clips, hit regions) or a shader, inside a view | Draws it natively; hit-tests without a call |
+| **Viewport** | Overlays, handles and tools in the app's coordinate spaces | Draws over the document view, captures the pointer, snaps |
+| **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, timeline row, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
+
+A plugin can **add** to any slot, **extend** a built-in panel through named extension points, and **replace** a
+replaceable built-in panel when the user chooses it in the Plugins window. The built-in stays one click away.
+Consent, save prompts and the Plugins window are never replaceable. Full design in [ui.md](ui.md).
+
+## 8. Permissions
+
+A short list, enforced at one gate, shown in one place.
+
+| Permission | Lets an entry | Prompt |
+|---|---|---|
+| none | Compute on inputs the host hands it, draw its own UI, keep its own settings | Never |
+| `document.read` | Read the open document (scope: selection, or whole document) | On enable |
+| `document.propose` | Offer findings and fixes the user reviews; the app applies an accepted fix | On enable |
+| `document.edit` | Change the open document through transactions | On enable |
+| `media.read` | Read pixels, frames and samples of items other than its own input | On enable |
+| `files` | Read or write files the user picks, or a folder the user grants | The picker is the grant |
+| `clipboard` | Read and write the clipboard | On enable |
+| `network` | Reach named hosts through the host's broker | On enable, with the host list |
+| `local-service` | Reach a named local port | On enable |
+| `devices` | Use a named device class through the host (MIDI, control surface) | On enable |
+| `transfer` | Receive or send a typed value between two Craft apps | Each transfer |
+| `background` | Run hooks and timers with no UI open | On enable |
+| `ui.replace` | Replace a built-in panel | When the user chooses it |
+| `native` | Run native code in the helper | On enable, with a warning |
+
+Private settings storage with a quota needs no permission. `network`, `local-service` and `devices` are designed
+in full and ship after the core; until then the gate refuses them.
+
+Grants are per entry, per app, per profile. The consent sheet lists entries with what each asks, in plain words.
+Files are reached only through broker handles; a path is never an argument. Everything a plugin did with a grant is
+in a local activity log. Full design in [permissions.md](permissions.md).
+
+## 9. Documents that use plugins
+
+- A document stores, for each plugin instance: package id, entry id, entry version, package digest, parameter values
+  and animation by stable parameter id, an opaque state blob, and a fallback.
+- A placement pins four things: the kind version, the entry's saved-state version, the package version and the
+  package digest. Updating an installed plugin leaves every document's pin alone until the user upgrades the
+  placement, which is one undoable step.
+- Opening a document never runs or enables a plugin, even one that is already on.
+- An app raises its file format version before it first writes placement records, so an older app version refuses
+  the file instead of dropping them.
+- With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
+  kind has one, everything is kept on save, and export warns or stops according to the kind.
+- Every app format keeps plugin records it does not understand. This is fixed once, in craft-libs.
+- An entry migrates its own saved state between versions with a pure function.
+
+Full design in [persistence.md](persistence.md).
+
+## 10. What each app does
+
+An app adds one crate, `crates/plugin-adapter`, that implements the host traits for the kinds it hosts, and registers
+its slots. The kit supplies everything else. Target: under 2,500 handwritten lines for a second app that hosts kinds
+another app already hosts.
+
+Shared changes made once in craft-libs: preserve unknown plugin records in the document formats, a parameter and
+keyframe bridge, panel and slot registration in Craft UI with placeholders, the command registry exposure flags, and
+stable node ids where an app lacks them.
+
+Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapter.md](adapter.md).
+
+## 11. Words
+
+| Word | Meaning |
+|---|---|
+| Package | One `.craftplugin` file |
+| Entry | One contribution in a package |
+| Kind | The shared contract an entry implements |
+| Shape | One of the nine families of kinds |
+| Slot | A place in an app that hosts a kind |
+| Offer | The list of slots, families, commands and services an app publishes |
+| Binding | An entry matched to a slot |
+| Instance (engine) | A live copy of a module |
+| Placement | One saved use of an entry in a document (an effect on a layer, a node in a graph) |
+| Mount | One live view in one slot in one window |
+| Session | A plugin's long-lived actor in one running app |
+| Plan | Data describing what a processor reads and what the host should run |
+| Gate | The single choke point every host call passes |
+| Grant | A permission the user gave an entry in an app |
+| Handle | An unforgeable reference the host issued for a resource |
+| Transaction | A staged set of edits committed as one undo step |
+| Fallback | What a document shows for a placement when its plugin is not there |
+
+## 12. What changes from the existing kit and from ADR 0002
+
+| Topic | API 3 kit | ADR 0002 | This design |
+|---|---|---|---|
+| Starting point | — | New repository, old kit is evidence | Evolve the existing kit; API 4 |
+| Kinds | Effect, panel, tool, command, task, hook, shaped by EffectCraft | Four axes per entry | Nine shapes, a registry of kinds, slots per app |
+| Host calls | Synchronous, re-entrant on the caller's thread | No imports, request and resume turns | Synchronous for the author, one import, guest on its own thread, none in processors |
+| Pixels | Copied in and out, JSON control | Arena spans | Shared buffers, binary control |
+| GPU | Host kernels plus guarded passes | Third-party shaders deferred | Plugin WGSL shaders are a first-class path |
+| Web | Not covered | wasmi worker | Browser engine in a worker, wasmi as fallback and for replay |
+| Native | Helper, partial containment | Deferred until proofs | Designed in full, off until each OS passes its containment tests |
+| Permissions | Five, per plugin | Many, per entry with generations | Thirteen families with scopes, plus none; per entry, one gate |
+| Document access | Motion-shaped `doc_core` | Typed operations per family | Common node model, families, app commands |
+| UI | Retained panels and forms | Trusted Craft UI integration | View trees over Craft UI, canvas, viewport, slots, replace |
+| Network | None | None | Brokered, off unless granted |
+
+## 13. Adapter levels
+
+An app adopts the system in levels. The Plugins window shows the level of the app it is open in.
+
+| Level | The app hosts | Typical cost |
+|---|---|---|
+| L0 | The Plugins window, install from file, Asset kinds (presets, LUTs, palettes, themes, templates) | Days. No engine work |
+| L1 | Processor kinds through its render, audio or evaluation pipeline, with generated parameter UI and saved placements | The main adapter work |
+| L2 | Session kinds: commands, panels, tools, jobs, hooks, providers, through the document API and UI slots | Grows with the command registry |
+| L3 | Elements, panel extension points and replacement, cross-app transfer | Per app, by demand |
+
+## Appendix A. Kind names, version 1
+
+These names are fixed for all chapters. [kinds.md](kinds.md) owns each contract. A reference-ecosystem workflow
+(tracker, keyer, rig, citation manager) is built from one or more of these.
+
+| Shape | Kinds |
+|---|---|
+| Processor | `raster.effect`, `raster.generator`, `raster.transition`, `raster.blend`, `color.transform`, `vector.effect`, `vector.generator`, `mesh.effect`, `material.node`, `paint.brush`, `motion.modifier`, `expr.function`, `table.function`, `audio.effect`, `audio.instrument`, `note.effect` |
+| Provider | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec`, `io.preview`, `ui.decorations` |
+| Command | `command` |
+| View | `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `ui.status`, `ui.overlay`, `ui.lane` |
+| Tool | `tool.pointer` |
+| Job | `job` |
+| Hook | `hook.event`, `hook.timer`, `hook.check` |
+| Element | `element.object`, `element.field`, `element.widget`, `element.chart` |
+| Asset | `asset.preset`, `asset.lut`, `asset.palette`, `asset.gradient`, `asset.brush`, `asset.pattern`, `asset.template`, `asset.theme`, `asset.workspace`, `asset.keymap`, `asset.shader`, `asset.dictionary`, `asset.snippet`, `asset.macro`, `asset.model`, `asset.locale` |
+
+Notes on the less obvious ones:
+
+- `asset.shader` is a WGSL file plus a parameter table. The host turns it into a `raster.effect`, a
+  `raster.generator` or a `raster.transition` with no compiled code, so a shader author needs no Rust.
+- `hook.check` runs at a named moment (before save, before export, before close) and answers allow, warn or block.
+- `doc.checker` returns findings on nodes; `text.checker` returns findings on text ranges. Both can attach fixes.
+- `motion.modifier` changes property values per element (per glyph, per shape copy, per point) and is what text and
+  shape animators are built from.
+- `ui.lane` is a row in a timeline, track list or layer list.
+- `ui.decorations` supplies badges and marks on items (layers, clips, cells, rows) as data the host draws.
+- A Processor entry may also carry one session-side function, `overlay`, that draws its on-canvas controls. It is
+  the only part of a Processor that runs in the session.
+- A stateful Processor (simulation, feedback, audio) declares its state; the host owns, checkpoints and restores it.
