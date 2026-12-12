@@ -1,5 +1,7 @@
 # DeckCraft
 
+Revision 2 · 12 December 2026 · Applies D57–D68, D71, D76–D79, D81, D87–D91, D94–D95 and D98–D105.
+
 ## 1. Snapshot
 
 This chapter describes proposed plugin support. **All current-app facts and named source seams are from study, not
@@ -25,6 +27,10 @@ policies. DeckCraft needs one guarded editing path and one public-frame evaluato
 
 All named built-in seams in this table are from study, not verified. New slots attach at the listed owner.
 Level follows [spine §13](../00-spine.md#13-adapter-levels).
+The tables define `offers/deckcraft.desktop.json`. `offers/deckcraft.web.json` starts at L0 with
+`asset.palette`, `asset.gradient`, `asset.theme`, `asset.keymap` and `asset.locale` in the same slots.
+The web offer has no extensions or code entries.
+The generated offers use `@1.0` for the kinds and extensions below.
 
 | Kind | Slot | Built-in seam | Level | Grade and reason |
 |---|---|---|---|---|
@@ -40,6 +46,7 @@ Level follows [spine §13](../00-spine.md#13-adapter-levels).
 | `asset.snippet` | Slide and graphic library | `engine/src/cmd/reuse.rs::reuse` | L0 | M · references at insert |
 | `asset.macro` | Ribbon recipe actions | `engine/src/cmd.rs::find_command` | L0 | M · validation at L2 |
 | `asset.model` | Local drafting/translation | `ui-egui/src/panels.rs` | L0 | M · bounded admission |
+| `asset.font` | Font resources for the current session | `render/src/slide.rs::render_slide` text layout | L0 | M · font resolution and fallback |
 | `asset.locale` | Localized entry views | `ui-egui/src/app.rs` | L0 | S · locale |
 | `raster.effect` | Shape image effects | `render/src/slide.rs::render_slide` | L1 | L · show and export fidelity |
 | `raster.transition` | Slide transition choices | `ui-egui/src/show/ui.rs::advance` | L1 | XL · frame timing and replay |
@@ -56,18 +63,18 @@ Level follows [spine §13](../00-spine.md#13-adapter-levels).
 | `io.importer` | Open and reuse | `pptx/src/lib.rs::import_report` | L2 | L · foreign content fidelity |
 | `io.exporter` | Backstage export | `pptx/src/lib.rs::export_as` | L2 | L · staged conversion |
 | `io.codec` | Media or snapshot encoding | `render/src/slide.rs::render_slide` | L2 | L · frame and output validation |
-| `io.preview` | Template and chart thumbnails | `engine/src/cmd/reuse.rs::reuse_list` | L2 | M · versioned previews |
+| `io.preview` | Template and chart file thumbnails (`FilePreview`) | `engine/src/cmd/reuse.rs::reuse_list` | L2 | M · versioned previews |
 | `command` | Ribbon, context and action palette | `ui-egui/src/ribbon/arrange.rs`, `menus.rs::palette_entries` | L2 | L · guarded shared edits |
-| `ui.panel` | Editor task pane, private show review | `ui-egui/src/panels.rs` | L2 | L · separate projections |
+| `ui.panel` | Editor task pane, private show review and selectable Selection body | `ui-egui/src/panels.rs` | L2 add, L3 replace | L · separate projections |
 | `ui.inspector` | Selection and shape properties | `ui-egui/src/panels/selpane.rs::show` | L2 | M · mixed and inherited fields |
 | `ui.param` | Options, chart controls and transition timing | `ui-egui/src/dialogs/chart_data.rs::ChartGrid` | L2 | M · typed units and keys |
-| `ui.page` | Backstage export/options | `ui-egui/src/app.rs` | L2 | M · native chrome |
+| `ui.page` | Backstage export/options, bound dialogs and diagram workspace | `ui-egui/src/app.rs` | L2 | M · native chrome |
 | `ui.status` | Review and private show cue | `ui-egui/src/presenter.rs::Snapshot` | L2 | M · audience segregation |
-| `ui.overlay` | Editor guides or audience-safe show overlay | `ui-egui/src/canvas.rs::show`, `show/frames.rs::ShowFrames` | L2 | XL · show access and composition |
+| `ui.overlay` | Editor guides and separate private presenter and public audience marks | `ui-egui/src/canvas.rs::show`, `show/frames.rs::ShowFrames` | L2 | XL · show access and composition |
 | `ui.lane` | Animation build and selection rows | `ui-egui/src/show/ui.rs::advance` | L2 | L · project editable timing safely |
-| `tool.pointer` | Shape positioning and show ink | `ui-egui/src/canvas.rs::show` | L2 | L · separate edit and show capture |
+| `tool.pointer` | Shape positioning in the editor and `show@1` ink in the private presenter toolbar | `ui-egui/src/canvas.rs::show`, `show/ui.rs::advance` | L2 | L · separate edit and show capture |
 | `job` | Deck generation and export | `engine/src/cmd/reuse.rs::reuse` | L2 | M · staged outputs |
-| `hook.event` | Deck commits and show transitions | `ui-egui/src/show/ui.rs::advance` | L2 | M · typed show sequence |
+| `hook.event` | Committed deck changes | `engine/src/lib.rs::Session` | L2 | M · revisioned changes |
 | `hook.timer` | Presenter clock and refresh | `ui-egui/src/presenter.rs::Snapshot` | L2 | L · per-show lifecycle |
 | `hook.check` | Brand checks at export | `pptx/src/lib.rs::export_as` | L2 | M · target-aware findings |
 | `element.object` | Inline equation or live diagram | `model/src/lib.rs::Shape` | L3 | L · source and static fallback |
@@ -75,25 +82,41 @@ Level follows [spine §13](../00-spine.md#13-adapter-levels).
 | `element.widget` | Poll, quiz and audience exercise | `ui-egui/src/show/frames.rs::ShowFrames` | L3 | XL · show authority |
 | `element.chart` | Editable chart on a slide | `model/src/chart.rs::{Chart,Series,ChartKept}` | L3 | XL · linked series and PPTX parity |
 
-Omit raster generators, blend, LUTs, color transforms and pattern assets for first adoption. Native fills and
-static theme assets cover the inventory's immediate needs. Use resolved table data and authored animations in
-the initial offer and omit `table.function` and `expr.function`. Omit mesh, material, brush, develop and audio/note processors,
-plus brush assets. This offer places media and hosts animation, with no dedicated material or audio authoring.
+The L2 `asset.source` slot serves local libraries and bundled resources. The animation offer works on authored
+builds and sampled values. Kinds and extensions outside these tables are unoffered. Network, local-service
+and device brokers are refused in the core. The host replays only typed recipe steps.
+
+### Extension offers
+
+| Extension | Kind and slot | Level |
+|---|---|---|
+| `anim@1` | `raster.effect` and `motion.modifier` on animated shapes and builds | L1 |
+| `inference@1` | `text.completion` and `job` for offline text work | L2 |
+| `preview@1` | `command` with a host-bound draft | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command` and `job` for reuse, deck generation and output | L2 |
+| `show@1` | `tool.pointer` in the private presenter toolbar | L2 |
+| `baseline@1` | `element.object` and `element.field` in slide text | L3 |
+| `shared@1` | `element.widget` with per-author sub-records | L3 |
+| `show@1` | `element.widget`, `element.object` and `element.chart` in show projections | L3 |
 
 ## 3. Document API
 
 Offer **common model**, families `page`, `vector`, `text`, `image`, `table` and `motion`, and selected
 **app commands**. See [document API](../document-api.md). A slide, layout, master, notes master and handout
 each owns a coordinate tree. Publish ordered child refs, placeholder inheritance, sizes in points, text runs,
-fill and lock properties, row/series keys, connectors and derived reading order. Expose slide IDs rather than
-index as identity. Keep presenter notes, comments and hidden content separately scoped. Publish animation
-nodes with trigger, targets, duration, ordered build position and sampled properties.
+fill and lock properties, row/series keys, connectors and derived reading order. Use stable slide IDs.
+Page bulk projections with `query.project::<T>()` and lease edit handles with `query.page()`. Keep presenter
+notes, comments and hidden content separately scoped. Publish animation nodes with trigger, targets, duration,
+ordered build position and sampled properties. The `motion` bridge maps supported native keys through
+`tx.keys_set`, `tx.keys_shift`, `tx.keys_scale` and `tx.keys_remove`. Use `tx.apply_fragment` to remap the
+targets of a stored animation chain. Reject unsupported triggers or interpolation before changing the deck.
 
 Typed transactions cover copying slides and master dependencies, shape reorder/transform/style/text edits,
 connector creation, icon/placeholders, semantic tags, chart-data edits and trigger changes. Resolve ancestor
 transform and lock before preview and again when committing. Settle native text composition before checking the
 revision. Apply all changes through the existing guard and include refitted groups and rerouted connectors in the
-same edit. Preserve redo and journal on failure. Selection-only results have no document undo.
+same edit. Preserve redo and journal on failure. Selection-only results have no document undo. `tx.rows_write`
+patches keyed chart data in the `table` family. `table.fork` gives a Job a pinned copy of the allowed range.
 The command count requires enumeration on an app checkout. The 20 entries below are exposure priorities.
 Names marked as operations are proposed descriptors pending census.
 
@@ -121,6 +144,7 @@ Names marked as operations are proposed descriptors pending census.
 | 20 | Host show request | Navigate to authorized slide at current show sequence |
 
 Classify descriptors as Query, Edit or Job. Only Normal descriptors with typed arguments enter the offer.
+Command questions are choice, node, text and number. Geometric picks belong to the pointer tool.
 Route I/O through brokered jobs. Keep raw paths, subprocesses, general UI input, popup routing, display/camera
 controls and permission administration host-owned. Give a show request fresh host authorization, independent
 of document edits. Restrict the navigation target to the authorized show and visibility state.
@@ -133,20 +157,28 @@ of document edits. Restrict the navigation target to the authorized show and vis
   immutable data. Use the same plan in thumbnails, editor, show stills and export.
 - **Transitions and builds.** The show controller resolves previous and next slide, trigger identity, build
   step, start time and sampled property values, then hands bounded surfaces/properties to the Processor.
-  No guest controls the replay clock. Include show visit, build state, time and output scale in cache keys
-  where relevant. A custom transition flattens only with a clear target-specific loss notice.
+  The host owns replay time. Transition progress is `(t − start) ÷ duration`. The end point is checked separately.
+  A missing side is accepted only when declared empty. Include show visit, build state, time and output scale
+  in cache keys where relevant. A custom transition flattens only with a target-specific loss notice.
 - **Providers.** Use scoped read snapshots for text and brand findings, approved file bytes for library
-  reuse, UTF-8/runs for proofing and typed tables for data. Include row keys, explicit missing/error values,
-  units, date system and source revision. Keep the last-good snapshot with a visible stale state after loss
-  of grant. Refuse formulas, links or macros that require execution on read.
+  reuse, UTF-8/runs for proofing and typed tables for data. A `Connector { schema, pull }` returns typed pages
+  with row keys, missing or error values, units, date system and source revision. Refuse formulas, links or
+  macros that require execution on read. The L2 `inference@1` slot for `text.completion` and `job` uses
+  `craft-nn-1`, bundled `asset.model` or user-installed `.craftmodel` weights, and a CPU fallback. It supports
+  a local model that fits its declared profile and budget. Named translation and generation models remain
+  unqualified. Use `cx.fonts()` for admitted font matching, metrics and outlines. An equation plugin prepares
+  its own layout. DeckCraft offers no host text recognition model.
 - **Charts.** `element.chart` binds stable category and series IDs. Resolve native chart parts and retained
-  geometry on the slide. Validate waterfall delta, subtotal and total roles even when rows reorder.
+  geometry on the slide. Refresh a chart through a `DataLink` to the source range. Bind editable slide text
+  with `tx.link_range` and `TextRange` and expose computed labels in the text projection. Validate waterfall
+  delta, subtotal and total roles even when rows reorder. Preserve overrides by series id and point key.
   Keep imported verbatim charts read-only until the user accepts a fidelity loss conversion. On export prefer
   native editable chart types, else materialize paths/text and mark native-data fidelity loss.
-- **Live elements.** Author a question and safe static fallback in the document. Presenter opens, closes and
-  reveals a question per show visit. Audience gets only the revealed projection. Device, camera and presenter
-  notes never enter the guest's public projection. An offline demo uses an approved preloaded exercise or
-  presenter-entered tally.
+- **Live elements.** The show controller delivers `ShowEvent::{Visit, Reveal}` under `show@1`. Visit identifies
+  the admitted show and current slide visit. Reveal identifies the current build. A widget keeps one record per
+  author and merges by author. An enabled local exercise uses preloaded or presenter-entered data. The audience
+  gets the approved reveal and saved fallback. Notes and device capture stay private. A show event carries no
+  authority to collect audience traffic or drive the show.
 - **Cache and scheduling.** Key chart, slide and overlay results by revision, resolved inputs, placement/entry
   digest and relevant show/visit, output scale and theme. Stale replies after blank/hide, capture loss or
   revocation are discarded before compositing. Recheck before warm-cache output. See [compute](../compute.md).
@@ -158,11 +190,17 @@ of document edits. Restrict the navigation target to the authorized show and vis
 | PDF and raster export | Freeze slide list, visible state, fonts and build policy · materialize through the same scene. Page order, crop and hidden slides are explicit. |
 | Thumbnails, clipboard, handout and print | Inventory actual sinks on the writable snapshot. Each published projection uses an output-specific gate distinct from authoring selection. |
 | Show frames, presenter popup and web downloads | Keep audience and presenter results separate. On resync send only frames owned by that show and view. Browser delivery checks the initiating request. |
-| Recording, media and background batches | Use the host's approved capture path if available. Stage final files after checking the same pinned deck and approved output scope. |
+| Media and background batches | Stage final files after checking the pinned deck and approved output scope. Recording and device capture stay host-owned. |
 
-The only verified scope for existing output routes here is the earlier study. Do not claim a complete live
-sink census until CLI, web and backstage are inspected. Use the spine's browser worker and wasmi fallback
-when the applicable font and picker fixtures pass. Web native helpers are unavailable.
+The named routes come from the earlier study. The adapter must enumerate CLI, web and Backstage sinks at its
+implementation pin. Browser worker, font, file and popup proofs belong to later web code adoption.
+
+Jobs commit checked units under one run undo group. Save the cursor with `cx.checkpoint(&cursor)` and reacquire
+handles on explicit Resume through `cx.cursor::<T>()`. The host can offer `JobEnd::Partial(result)` at the last
+checkpoint on cancel. The exporter may check its own staged bytes by range before publication.
+`Publication` stages output files on the destination volume. `Publish::AllOrNone` rolls
+back a failed file set and restores reviewed overwrites. `Publish::PerItem` allows a long exporter batch to keep
+successful items when declared in `const PUBLISH: Publish`. Each file has a `Receipt`.
 
 ## 5. UI integration
 
@@ -170,24 +208,46 @@ Use an editor task pane through `PaneArea` and a fixed slot before promising flo
 search, and allow its body to be replaced at L3. Host retains close, restore and selection controls. Add ribbon
 Arrange, context actions and palette from the same catalog. Use logical screen → slide → nested shape
 coordinates, with clipped ghosts below native handles. Cancel when switching to sorter, notes or another owner.
-Bind presenter and audience overlays as different slots. An overlay hit produces one semantic intent.
-Native show navigation, blank and escape retain priority. Keep private cue overlays out of audience images and exported
-frames. See [UI](../ui.md) and the [study-only slots](../../redesign/pair/adapters-office.md#deckcraft).
+Bind presenter and audience overlays as different slots. Editable points belong to `tool.pointer` or a native
+element's grips. A tool that declares `show@1` takes the presenter's input in the private slot. The host paints
+its admitted ink in both show bands. The audience receives this public drawing, with no private input, notes
+or cues. Blank, escape, navigation, visit changes and revocation cancel stale show gestures. See [UI](../ui.md)
+and the [study-only slots](../../redesign/pair/adapters-office.md#deckcraft).
+
+A command opens `cx.open_page(page, Bind::Draft(draft))` as its last act. The host holds the draft for OK or
+Cancel. `Bind::Placement(id)` opens a placement editor. The host shows pending changes in the page and canvas
+using `ui.preview(..)` and the shared `Preview` types.
 
 ## 6. Persistence
 
 Add a versioned native extension section with placement owner, digest, params/tracks, opaque state and fallback.
 Use an owner type plus local ID. Save current labels/marks, chart roles and last-good public values as host-native
-content. Keep active grants, note projections, timers and broker leases out. The study reports retained foreign
+content. Inline records carry exact ascent, descent, baseline and advance with accessible text. Keep active
+grants, note projections, timers and broker leases out. The study reports retained foreign
 chart parts. Native unknown extension survival is unverified. Add a reader gate before typed decode and before
 an older writer can discard data. Test recovery and native bytes alongside regular save. A copy remaps masters,
-shape and series identities and strips show state. A source slot requires fresh consent after reopen or transfer.
-Study evidence for collaborative editing is unavailable. Require conflict and protocol proof before replicating
-placement records. Start with local edits and native materialization on export. See [persistence](../persistence.md).
+shape and series identities and strips show state. Persist the `DataLink` descriptor, schema and last-good
+value with the chart or text. The user selects or confirms file access on Refresh. An unattended file refresh
+needs a saved `Location` and a recipe started in this session. The host refreshes sibling links under both
+documents' policies. Transfer delivers one snapshot. Missing or revoked sources mark the saved data stale and
+offer Relink. Opening a deck runs nothing. The Opened notification waits for the first admitted demand.
+Qualify record merges before collaboration and materialize native appearance on export.
+See [persistence](../persistence.md).
 
 ## 7. Required changes to the app
 
-Sizes are S <200, M <800, L <2,500 and XL ≥2,500 handwritten lines. Named existing modules are from study, not verified.
+Grades estimate domain work. The adapter uses `adapter.lines` (2,500 handwritten non-test lines). All existing
+DeckCraft seam names below come from the study. The app checkout is absent from this workspace.
+
+| Shared obligation | Level | DeckCraft owner from study |
+|---|---|---|
+| Paged reads, list edits and linked content | L2; L3 chart and field | `crates/model/src/lib.rs::{Presentation,Shape}` carries stable owners, text ranges and computed labels. `crates/model/src/chart.rs::Chart` and `crates/engine/src/cmd/insert/chart.rs::chart_data` carry source ranges, keyed rows, linked refresh and overrides. `Session::edit` applies reviewed lists. |
+| Motion and parameter bridge | L1 Processor; L2 document edits | `crates/ui-egui/src/show/ui.rs::{advance,prepare}` maps show time and native builds. `Shape` and `Session::edit` map supported keys, triggers and reusable animation fragments. |
+| Job units, files, locations, store and licence | L0 licence; L2 Job and file services | `crates/engine::Session` groups native units and supplies project identity. `crates/engine/src/cmd/reuse.rs` and `crates/pptx` read brokered ranges, report `FileError::Changed` and list saved folders by page. `crates/ui-egui/src/app.rs::AppShell` mounts progress, Resume, Locations, store Clear and licence controls. The kit owns scoped cache, index and sensitive-data policy. |
+| Placement data, blobs and source stamps | L1 reads, L2 writes; L3 elements | `crates/model::Presentation` and `crates/format/src/chart_parts.rs` map attachments to native owners. `render_slide` pins the rendition and slide/build sample identity. Same-package writes declare `common::OwnData`. `cx.data_state()` distinguishes stale, fresh and missing blobs after source or placement edits. |
+| Inference, font and raster services | L0 resources, L2 services | `AppShell` lends a compute context and mounts model resources. `crates/ui-egui/src/panels.rs` starts admitted local text Jobs. `crates/render/src/slide.rs::render_slide` supplies pinned font and image context, evaluated tiles and statistics under `media.read`. `Session::edit` attaches a staged `RasterSource` to a native picture. |
+| Bound pages and show | L2; L3 elements and replacement | `AppShell` and `crates/ui-egui/src/dialogs/chart_data.rs::ChartGrid` mount the draft or placement. `show::frames::ShowFrames` and `presenter.rs::Snapshot` deliver visit and reveal, separate public and private projections and keep private content out of public render. |
+| Publication | L1 guarded sinks; L2 Session exports | `crates/pptx::export_as` and `render_slide` feed native writers through the broker. Reuse and output commands reconcile receipts with the destination ledger before retry. |
 
 ### Changes to make once in craft-libs
 
@@ -210,7 +270,7 @@ Sizes are S <200, M <800, L <2,500 and XL ≥2,500 handwritten lines. Named exis
    Test a stale locked parent, nested failure, rollback, undo and rerouted connectors from ribbon/headless.
 5. **L · `crates/ui-egui/src/{panels,canvas,menus}.rs`, `ribbon`.** Add task pane, Arrange command and
    Selection body integration. Test pane restore and capture cancellation on notes/sorter switch.
-6. **L · `crates/engine/src/cmd/insert/chart.rs`, `crates/model/src/chart.rs`, `crates/ui-egui/src/dialogs/chart_data.rs`.**
+6. **L · `crates/engine/src/cmd/insert/chart.rs`, `crates/model/src/chart.rs` and the chart data dialog.**
    Bind keyed data and chart marks. Test sorted input, duplicates, missing date and verbatim fidelity warning.
 7. **XL · `crates/ui-egui/src/show`, `presenter.rs`, `apps/deckcraft-web/src/presenter.rs`.** Separate show
    visit, time, presenter and audience authorization. Test simultaneous shows, revisit, missing popup delta,
@@ -220,92 +280,51 @@ Sizes are S <200, M <800, L <2,500 and XL ≥2,500 handwritten lines. Named exis
 
 ## 8. Reference plugins
 
-Inventory workflow evidence is from study, not verified here. R is `document.read`, P is `document.propose`,
-E is `document.edit`, F is `files`, M is `media.read`. Scope reads and writes to selected shapes/slides,
-except audits of a whole approved deck and per-show projections. A dash is no compute pass. Partial cases
-have a useful offline workflow and named missing behavior. The core leaves the `network` broker off.
+The [study](../needs/design-deck-pdf.md) and [independent check](../needs/checks/design-deck-pdf.md#4-verdicts-retested)
+count each checked teardown group once. The [inventory](../../redesign/apps/deckcraft.tsv) is a separate set of
+workflow samples. These verdicts judge the proposed desktop offer and use study-only app seams.
 
-| Sample | Kinds | Compute by part | Document API | Rights and offline behavior | Result |
-|---|---|---|---|---|---|
-| DK001 BrightSlide | `command`, `tool.pointer` | — | family vector + app | R + E | L2 · Align grouped shapes in slide space |
-| DK005 Slidewise | `doc.checker`, `command` | kernel font checks | common + app | R + P + E | L2 · Consolidate inherited and explicit fonts |
-| DK006 OfficeOne Shape Locker | `command`, `ui.inspector` | — | common + app | R + E | L2 · Stable locks across masters and groups |
-| DK012 LevelDocs for PowerPoint | `doc.checker`, `ui.overlay` | kernel reading order | family page/text | R + P | L2 · Anchored semantics and alt-text findings |
-| DK013 Grackle WCAG Checker | `doc.checker`, `ui.panel` | kernel rules | common + family page | R + P | L2 · Local accessibility audit |
-| DK017 MathType | `element.object`, `ui.inspector` | kernel layout · graph paths | family text/vector | R + E | L3 · Editable expression and measured fallback |
-| DK018 Antidote Connector for Word, Excel, PowerPoint and OneNote | `text.checker` | kernel dictionary/rules | family text | R + P · native for companion bridge · local checking offline | Partial · Vendor companion integration |
-| DK020 DeepL for PowerPoint | `text.completion`, `asset.model` | graph local inference | family text | R + P · network for service · local review offline | Partial · Online translation service |
-| DK021 MLC PowerPoint Add-in | `asset.template` | — | family page | F to install · no runtime grant | L0 · Approved template insertion |
-| DK023 BrandIn | `asset.source`, `command`, `ui.panel` | — | family page/vector | F + E · network for current brand source · cached pack offline | Partial · Remote approval and refresh |
-| DK024 Templafy | `asset.source`, `asset.template`, `doc.checker` | kernel brand rules | family page + app | F + R + P · network for managed library · local packs offline | Partial · Central branding policy refresh |
-| DK035 FastLane | `command`, `asset.source` | kernel map projection | family vector | F + E | L2 · Local editable region paths |
-| DK036 Noun Project for PowerPoint | `asset.source`, `command` | — | family vector | F + E · network for search · bundled icon pack offline | Partial · Fresh catalog search |
-| DK037 Adobe Stock Add-in for Microsoft PowerPoint | `asset.source`, `command` | graph image fit | family image | F + E · network for catalog · picked stock offline | Partial · Stock licensing and discovery |
-| DK038 Pickit | `asset.source`, `ui.panel`, `command` | graph image fit | family image | F + E · network for managed catalog · picked library offline | Partial · Remote approval metadata |
-| DK041 think-cell | `data.connector`, `element.chart`, `ui.panel` | kernel keyed mapping · graph draw | family table/vector | F + R + E · local workbook data | L3 · Stable refresh and revert |
-| DK042 think-cell Waterfall | `element.chart`, `ui.inspector` | kernel waterfall · graph marks | family table/vector | R + E | L3 · Preserve subtotal and total roles |
-| DK043 Office Timeline | `data.connector`, `element.chart` | kernel lane layout · graph draw | family table/vector | F + R + E | L3 · Track tasks and milestones |
-| DK044 Mekko Graphics | `element.chart` | kernel chart layout · graph marks | family table/vector | R + E | L3 · Variable widths and stable labels |
-| DK045 Zebra BI Charts for Office | `element.chart`, `doc.checker` | kernel variance · graph draw | family table/vector | R + E + P | L3 · Keyed baseline and actual series |
-| DK047 OfficeReports | `data.connector`, `command` | — | family table + app | F + R + E | L2 · Reviewed refresh of native items |
-| DK048 Power BI for PowerPoint | `element.widget`, `data.connector` | graph snapshot draw | family page/table | network + R · F for offline snapshot | Partial · Live report access |
-| DK052 Datawrapper: Charts, Maps, and Tables | `element.chart`, `asset.source` | kernel chart layout · graph draw | family table/vector | network for hosted visual · F + E for local data | Partial · Hosted chart/embedding service |
-| DK061 DataPoint | `element.field`, `data.connector`, `job` | graph draw | family page/table | F + R + E · local source refresh | L3 · Snapshot deck and show projection |
-| DK062 PPTools Merge | `job`, `data.connector`, `io.exporter` | graph layout and render | family page/table + app | F + R + E | L2 · Typed slot expansion in staged deck |
-| DK066 empower Suite | `asset.template`, `doc.checker`, `command` | kernel brand rules | family page + app | F + R + P + E · network for live library · cached rules offline | Partial · Managed brand workflows |
-| DK068 deckrobot | `doc.checker`, `command`, `job` | kernel style matching | family page + app | R + P + E · network for enterprise rules · local rules offline | Partial · Enterprise service |
-| DK069 Claude by Anthropic for PowerPoint | `job`, `asset.model`, `text.completion`, `command` | graph inference and preview | family page/text | R + P + E · network for hosted assistant · local model offline | Partial · Hosted model and collaboration |
-| DK072 SPICE | `command` | — | family page + app | R + E | L2 · Agenda after reorder |
-| DK077 LyncPro | `data.connector`, `element.chart`, `command` | kernel matching | family table + app | F + R + E | L3 · Validate replacement workbook identity |
-| DK081 Mentimeter for PowerPoint | `element.widget`, `hook.event`, `ui.overlay` | graph reveal draw | family page + app | network for audience service · offline preloaded tally | Partial · Connected participant input |
-| DK083 Poll Everywhere for PowerPoint | `element.widget`, `hook.event`, `ui.overlay` | graph result marks | family page | network for live votes · manually entered tally offline | Partial · Connected reveal |
-| DK092 OfficeOne PowerShow | `ui.panel`, `hook.event` | — | app | R + per-show host authorization · offline single-show cue | Partial · Multi-display routing is host-only |
-| DK094 OfficeOne TrackShow | `command`, `hook.event` | — | app | Per-show host authorization | L2 · Navigate visited slides by ID |
-| DK095 OfficeOne Display Assistant | `ui.status`, `hook.event` | — | app | Per-show host authorization · offline status | Partial · Display mirroring is host-only |
-| DK097 VideoPoint | `element.widget` | graph display of prerecorded media | family image + app | devices for live camera request · picked video as host content | Blocked · Live camera bridge closed |
-| DK098 Camtasia PowerPoint Add-in | `job`, `io.exporter` | graph capture only through host | app | devices if host capture uses them · offline slide stills only | Blocked · Show capture/recording not exposed |
-| DK099 Breaktime | `hook.timer`, `ui.overlay` | — | app | Per-show host authorization | L2 · Offline countdown and blank/hide semantics |
+**1 buildable · 3 buildable with a stated loss · 5 blocked.**
 
-All 100 rows, grouped by first full level or by remaining gap. The ranges are inclusive.
+| Checked product | Revision 2 verdict | Shared contract and remaining loss |
+|---|---|---|
+| K1 think-cell | With loss | D20 and D88 back keyed chart overrides and `DataLink` refresh. D68 allows offline entitlement. Automatic native text-box layout, edit-anyway reconciliation and enterprise seat management remain outside the offer. |
+| K2 PPT Productivity / BrightSlide | With loss → Buildable | D71 backs typed motion and `tx.apply_fragment` supplies an ordered animation chain with remapped targets. It joins the planned ribbon, saved shortcuts, shape edits and slide reuse for the checked workflow. |
+| K3 Templafy | Blocked | Local brand kits can supply reusable assets and checks. D67 keeps the tenant, directory and managed library closed. D68 supplies no seat rollout or forced policy. |
+| K4 Mentimeter / Slido | Blocked | D87 backs local presenter-entered tally, visit and reveal. Audience phones and live vote collection still need the refused network or local-service broker (D67). |
+| K5 Noun Project | Blocked | D95 backs a local icon browser. The changing service catalogue and account need network (D67). |
+| K6 draw.io / Lucidchart | With loss | D20 and D35 back a local diagram with native fallback and a workspace editor. Reinsert from an updated source file. Account-linked browsing and refresh stay closed (D67). |
+| K7 UpSlide | With loss | D64 and D88 cover linked editable text, chart refresh and reviewed local data changes. Persistent links to arbitrary native tables and workbook-specific relinking behavior are outside the offer. |
+| K8 Plus AI | Blocked | D66 admits qualified local text models, but the plan has no qualified arbitrary prompt-to-deck or document-to-deck model. The hosted generation and team service stay closed (D67). |
+| K9 ClassPoint | Blocked | D81 and D87 back presenter ink and local visit/reveal. Student submissions need the refused network broker (D67). Show-time editing of arbitrary native shapes also stays outside the offer. |
 
-| Result | Count | Inventory IDs (DK) |
-|---|---:|---|
-| L0 | 3 | 9 21 30 |
-| L1 | 0 | — |
-| L2 | 29 | 1-8 10-16 22 35 40 47 56-57 60 62 72 78 80 94 96 99 |
-| L3 | 10 | 17 41-46 61 63 77 |
-| Partial | 56 | 18-20 23-29 31-34 36-39 48-55 58-59 64-71 73-76 79 81-93 95 100 |
-| Blocked | 2 | 97-98 |
+### Recommended inventory additions
 
-Partial references cover connected template/asset libraries, data services, translation, enterprise brand
-management and AI, shared live interaction, review services and multi-display control. For hosted reporting,
-offer a timestamped local snapshot. For connected quizzes, exercise committed reveals from a preloaded tally.
-DK097–098 need live capture and recording authority held by the host, so their defining behavior is blocked.
-A preloaded image or video remains legitimate slide content.
+| Add or update | Detail |
+|---|---|
+| Add iSpring Suite | E-learning export, quizzes, narration and screen recording. |
+| Add Lucidchart | Account-linked diagram browser and refresh. |
+| Add draw.io | Local diagram-file editing and reinsertion. The checked route does not establish recovery of the source from the slide picture. |
+| Split DK024 and DK041 | Give the AI features separate rows from the base products. |
+| Annotate DK017 | Distinguish the classic embedded equation and vendor font from the add-in's selected-equation editing. |
+| Annotate DK081 | Record the studied desktop add-in path and its account and network requirements. |
 
 ## 9. First five proofs
 
-1. **Shared glow, L1.** Same package as EffectCraft and FigCraft. Compare editor, show still and final
-   output with one managed raster effect, then disable it after rendering.
-2. **Offline icon picker, L2.** Same package as FigCraft. Place native editable paths by keyboard and preserve them in PPTX.
-3. **Arrange and brand audit, L2.** Move a nested target, reject a stale parent lock, and match proof anchors after undo.
-4. **Linked waterfall, L3.** Use the GridCraft chart package when its typed table/series contract qualifies.
-   Reorder CSV, preserve roles and marks, then reopen without the package and still render.
-5. **Local poll and rehearsal pane, L3.** Share the public poll core with FigCraft. Revisit a slide and reject
-   a late tally, show only the authorized reveal, and keep private notes out of audience frames.
+EffectCraft comes first in the suite. Reuse its package, guard, headless runner, install and revocation fixtures
+and staged output path when they qualify. Inspect DeckCraft's actual source owners and sinks before writing the adapter.
 
-## 10. Risks and open questions
-
-- **Evidence gap.** Re-audit a writable snapshot for live registry counts, format version, legacy loader and all sinks.
-- **PPTX fidelity.** Compare native, verbatim and flattened chart variants against independent PPTX readback.
-- **Stage parity.** Measure transition frame deadlines, compare timeline samples against file output and resync missed deltas.
-- **Presenter privacy.** Test sent bytes with private notes and hidden-slide canaries during popup rejoin and blank.
-- **Web parity.** Qualify worker, picker, font and presenter mode across two views.
-- **Linked data.** Prove duplicates, dates, revoked source and stale snapshots without corrupting marks or deck history.
-
-## Spine change requests
-
-- Define how a show-scoped slot describes audience and private presenter projections, visit identity and
-  permission checks. Keep notes and device capture out of the public path.
-- Confirm the portable `element.chart` contract owns stable series roles, editable marks and last-good
-  data alongside a visual fallback.
+1. **Records and install.** Preserve unknown native records and retained PPTX parts through open, recovery and
+   save with the plugin absent. Prove local install-off and inert open at L0.
+2. **Render and builds, L1.** Use EffectCraft's glow on the same slide in editor, show and offline export.
+   Revoke after warming the cache. Check transition boundaries and sampled build keys. Compare output against
+   the pinned fonts and layout.
+3. **Commands, panes and local sources, L2.** Add a ribbon action and bound page with one guarded draft.
+   Remap a saved animation chain across slides. Reject a stale parent lock, restore the pane and place an
+   editable item from a local asset source. Fail a multi-file export and verify rollback. Run a local text
+   model under the same review constraints as manual edits.
+4. **Linked waterfall, L3.** Bind a GridCraft range through a host link. Reorder CSV and preserve chart roles
+   and keyed overrides. Revoke a saved location, use last-good data and reopen with the package absent.
+5. **Poll and presenter ink, L2/L3.** Draw ink from the private toolbar and check it on both show surfaces.
+   Revisit and reveal a local poll, merge two author records and reject a late previous-visit event. Test blank,
+   revoke and popup resync with a private-note canary kept out of all public bytes.

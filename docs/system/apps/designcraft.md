@@ -1,10 +1,13 @@
 # DesignCraft
 
+Revision 2 · 12 December 2026 · Applies D57–D68, D75–D79, D88–D95, D98–D99 and D102–D105.
+
 ## 1. Snapshot
 
 This chapter describes proposed plugin support for the page-layout editor. Source observations refer to
 DesignCraft `3352c3c78dcbc194b4d59640c127bb1270b41b60`. Code paths are relative to that repo.
-The InDesign workflows are from the [study](../../redesign/apps/designcraft.md) and [inventory](../../redesign/apps/designcraft.tsv).
+The InDesign workflows come from the [study](../../redesign/apps/designcraft.md) and
+[inventory](../../redesign/apps/designcraft.tsv).
 
 | Area | Verified source seam |
 |---|---|
@@ -29,6 +32,10 @@ Use a single domain projection of the story and one gate for command arguments o
 
 A cited seam is the current owner of the surface. New slots attach to that owner. Levels follow the
 [spine](../00-spine.md#13-adapter-levels). Grades count domain work beyond the kit.
+The tables define `offers/designcraft.desktop.json`. `offers/designcraft.web.json` starts at L0 with
+`asset.palette`, `asset.gradient`, `asset.theme`, `asset.keymap` and `asset.locale` in the same slots.
+The web offer has no extensions or code entries. Its font, worker and file paths have separate proof work.
+The generated offers use `@1.0` for the kinds and extensions below.
 
 | Kind | Slot | Built-in seam | Level | Grade and reason |
 |---|---|---|---|---|
@@ -46,6 +53,7 @@ A cited seam is the current owner of the surface. New slots attach to that owner
 | `asset.snippet` | Place reusable text or object | `crates/engine/src/cmd/file/snippets.rs:12` | L0 | M · style and link closure |
 | `asset.macro` | Quick Apply recipes | `crates/ui-egui/src/menus/quick_apply.rs:36` | L0 | M · checked recipe actions at L2 |
 | `asset.model` | Local text analysis resources | `crates/engine/src/cmd/text.rs:200` | L0 | M · bounded models and language metadata |
+| `asset.font` | Fonts registered for the session | `crates/fonts/src/fontdb.rs::FontDb` | L0 | M · font identity, licence and fallback |
 | `asset.locale` | Localized entry UI | `crates/ui-egui/src/dialogs.rs:15` | L0 | S · locale resource |
 | `raster.effect` | Object Effects stack | `crates/doc/src/item/effects.rs:103`, `crates/render/src/fx.rs:44` | L1 | L · print and halo bounds |
 | `raster.blend` | Object compositing | `crates/doc/src/item/effects.rs:103` | L1 | XL · PDF and ink semantics |
@@ -63,12 +71,12 @@ A cited seam is the current owner of the surface. New slots attach to that owner
 | `io.importer` | Open, place and import stories | `crates/engine/src/cmd/file/registry.rs:43,173` | L2 | L · layout loss and grants |
 | `io.exporter` | Print and export configuration | `crates/engine/src/cmd/export/registry.rs:5` | L2 | XL · imposition and output coverage |
 | `io.codec` | Tagged text, image and PDF interchange | `crates/engine/src/cmd/export/formats.rs:211` | L2 | L · units, profiles and validation |
-| `io.preview` | Placement thumbnail or imposed proof | `crates/ui-egui/src/export_batch_dialog.rs:318` | L2 | M · bound and revision scope |
+| `io.preview` | Local file thumbnails (`FilePreview`) | `crates/ui-egui/src/export_batch_dialog.rs:318` | L2 | M · file scope and revision |
 | `command` | Menu, context and Quick Apply | `crates/ui-egui/src/menus/quick_apply.rs:36` | L2 | L · atomic edit and policy |
-| `ui.panel` | Dock Review and Data panels | `crates/ui-egui/src/dock.rs:11,59`, `crates/ui-egui/src/panel_docking.rs:118` | L2 | L · persistence and focus |
+| `ui.panel` | Dock Review and Data panels and selectable Story settings body | `crates/ui-egui/src/dock.rs:11,59`, `crates/ui-egui/src/panel_docking.rs:118` | L2 add, L3 replace | L · persistence and focus |
 | `ui.inspector` | Properties and fields | `crates/ui-egui/src/panels/properties.rs:57,68,120` | L2 | M · spread/item scope |
 | `ui.param` | Effect and merge parameters | `crates/ui-egui/src/dock.rs:169` | L2 | M · typed units |
-| `ui.page` | Export and preferences pages | `crates/ui-egui/src/export_batch_dialog.rs:318`, `crates/ui-egui/src/dialogs/preferences.rs:171` | L2 | M · delegated sections |
+| `ui.page` | Export and preferences pages and bound dialogs | `crates/ui-egui/src/export_batch_dialog.rs:318`, `crates/ui-egui/src/dialogs/preferences.rs:171` | L2 | M · delegated sections |
 | `ui.status` | Preflight status bar | `crates/ui-egui/src/chrome/status_bar.rs:21` | L2 | S · issue status display |
 | `ui.overlay` | Story highlights and spread guides | `crates/ui-egui/src/canvas.rs:152,279` | L2 | L · recomposition and transforms |
 | `ui.lane` | Layers or Track Changes rows | `crates/ui-egui/src/panels/layers.rs:124`, `crates/ui-egui/src/panels/interactive.rs:647` | L2 | M · stable row hooks |
@@ -81,18 +89,28 @@ A cited seam is the current owner of the surface. New slots attach to that owner
 | `element.field` | Inline live reference or merge field | `crates/doc/src/datamerge.rs:180`, `crates/engine/src/cmd/xref.rs:12` | L3 | L · stable anchors and fallback |
 | `element.chart` | Data-driven anchored chart | `crates/compose/src/lib.rs:344` | L3 | L · vector fallback and stable rows |
 
-Omit `raster.generator` for this offer. Printable texture assets may be placed separately and derived artwork
-uses `vector.generator`. Omit `raster.transition`, `motion.modifier` and `expr.function`. Interactive PDF
-has native transition options and the chapter has no authorable motion stack. Omit `mesh.effect`,
-`material.node`, `paint.brush`, `develop.stage` and `asset.brush` for the page-layout profile.
-Omit `audio.effect`, `audio.instrument` and `note.effect`. Placed media stays a document asset.
-Printable and anchored content uses the other Element kinds. Omit `element.widget`.
+The L2 `asset.source` slot serves bundled and user-picked resources. Printable and anchored content uses
+objects, fields and charts. Kinds and extensions outside these tables are unoffered. Network, local-service
+and device brokers are refused in the core. A typed recipe carries data only.
+
+### Extension offers
+
+| Extension | Kind and slot | Level |
+|---|---|---|
+| `inference@1` | `text.checker`, `text.completion` and `job` for offline text analysis | L2 |
+| `live@1` | `doc.checker` in Preflight | L2 |
+| `workspace@1` | `text.checker`, `text.completion`, `doc.checker`, `command` and `job` over selected book chapters | L2 |
+| `preview@1` | `command` with a host-bound draft | L2 |
+| `batch@1` | `io.importer`, `io.exporter`, `command` and `job` in book, merge and output workflows | L2 |
+| `chain@1` | `io.exporter` in the staged output filter slot | L2 |
+| `baseline@1` | `element.object` and `element.field` in a composed story | L3 |
 
 ## 3. Document API
 
 Offer the common model and `page`, `text`, `vector`, `image` and `table` families. Scope
 tables to document tables and single approved data sources. Offer composition, pagination, named style and
-print controls through generated app commands. Keep PDF writer internals private. See [document API](../document-api.md).
+print controls through generated app commands. Keep PDF writer internals private. See the
+[document API](../document-api.md).
 
 | Common model node | Required properties and references |
 |---|---|
@@ -113,7 +131,10 @@ or page number cannot address a durable edit.
 
 Typed transactions must cover replace styled range, set attributes, create frame, thread and unthread, place
 inline/floating object, create and apply styles, set reading order/alt text, insert anchor/reference,
-set or refresh a merge binding and relink from a granted handle. Validate entire scope at commit, including
+set or refresh a merge binding and relink from a granted handle. Expose computed list labels and folios with
+their layout revision. Use `query.project::<T>()` for scans and `query.page()` for leased edit handles.
+The L2 `table` offer covers document tables, `tx.rows_write`, `tx.move_rows` and `table.fork` in a Job.
+Use one write destination per transaction, including book workflows. Validate entire scope at commit, including
 locked layers, note/cell boundaries, anchors, derived changes and changed paragraphs. Stage reflow, captions,
 autosize and guide selection in the draft. Publish document, selection, history and events only after the
 final validation. Keep native command behavior for existing callers while extracting the same mutators.
@@ -123,7 +144,13 @@ enter the guest offer. Enumerate the live registry on desktop, web and headless 
 Check concrete arguments, including sheet paths, book children and nested batch inputs. I/O rows identify
 work for a brokered Job to reuse. Keep raw file and print commands, application/permission settings,
 script evaluation and recursive dispatch in their existing authorized lanes.
+Map print facts and `common::Structure` to scoped page, reading-order and tag data from the native preflight
+and PDF export paths. Fixes can stage only the native source edits that the app offers. The PDF writer owns
+the resulting tag tree and print facts for final delivery.
 The first 20 candidates below point to registration under `crates/engine/src/cmd/`.
+Command questions are choice, node, text and number (D45, D52). Canvas picks use the pointer tool.
+The index workflow uses a typed wrapper for `hyperlink.create` in `interactive.rs:13`. It admits internal
+page or story destinations pinned to the composed revision.
 
 | ID | Exposure | Registration |
 |---|---|---|
@@ -164,8 +191,9 @@ labels that share offsets. Keep table cells and protected markers separate. Show
 findings incrementally and run full-story work as a job. Drop findings after font reload, tracking changes,
 reflow, undo, document switch or grant loss. An accepted fix uses the host's tracking-aware path from
 `crates/engine/src/cmd/text/edit.rs` with current expected bytes, formatting and scope. It produces one undo step.
-The [paired observer study](../../redesign/pair/adapters-design.md#designcraft--review-a-suggestion-against-final-composition)
-describes the WordCraft package reused for this proof.
+The [paired observer study][wordcraft-pair] describes the WordCraft package reused for this proof.
+
+[wordcraft-pair]: ../../redesign/pair/adapters-design.md#designcraft--review-a-suggestion-against-final-composition
 
 Do copyfit off-lane against a disposable document and the same measurement code. Bound candidate count and pages.
 Return last-line fill, break positions, overset and changed page IDs. Show differences before publication.
@@ -188,16 +216,28 @@ link status and composed dependency values. A timed-out required rule is visibly
 required final policy. Optional advice yields a warning. Use `text.checker` for text ranges.
 Applying a fix is an explicit user act and the app resolves it on the current document.
 
-For `data.connector`, use approved file bytes or an authorized source snapshot. Normalize finite numbers,
-strings, dates, missing values, image handles and stable row keys before passing them to Data Merge.
-`DataSource`, `Placeholder` and `MergeOptions` are the native landmarks
-(`crates/doc/src/datamerge.rs:115,180,192`). Materialize local L2 output through native frames and tables.
-L3 fields retain a source key and snapshot, plus inline geometry or last-good text. Refresh stages all affected
-rows and renders candidate pages before the user commits. Each image value resolves its own access.
-Schema drift, duplicate keys and layout overrun are reported before any merge outcome is published.
-For large jobs produce staged documents and page batches with explicit receipts instead of mutating the live document as it renders.
+`data.connector` supplies `Connector { schema, pull }`. Pull pages carry the source revision and stable row
+keys. Normalize typed data and check each image handle before Data Merge sees it. Use `tx.link_range` to bind
+an editable `TextRange` to a `DataLink` with a record key and field. `Placeholder` and the range remapping in
+`crates/doc/src/edit.rs:896` carry the binding through typing, deletion and moves. A copied range gets its own
+identity. Copy and reopen keep the last value and link descriptor. Refresh is explicit or runs within a
+user-started recipe over a saved `Location`. The host refreshes sibling links. Detect schema drift, duplicate
+keys and local edits, then show value and style changes and composed pages before acceptance. Loss of access
+leaves a visible stale value. A user can export edited rows to a separately chosen staged file.
 
-For an equation `element.object`, prepare glyph runs or paths, advance, ascent, descent, baselines and accessible
+Large merges compose in staged documents. Each Job unit checks its inputs, reports progress and checkpoints
+with `cx.checkpoint(&cursor)`. Resume needs a user action and uses `cx.cursor::<T>()` with fresh handles.
+Document edits join one undo group per run. On cancellation the host can offer `JobEnd::Partial(result)` from
+the last checkpoint. File delivery has a separate publication and receipts.
+
+At L2 `cx.fonts()` leases native font handles with matching, metrics and outlines. The equation plugin lays
+out math from admitted font data and prepares glyph runs or paths before its pure render. DesignCraft has no
+host recognition model, so it does not offer `cx.recognise(raster)`. Local text models use the L2 text and Job
+offer for `inference@1`. It uses `craft-nn-1` with GPU execution and CPU fallback. Bundled `asset.model` or a
+user-installed `.craftmodel` supplies validated weights. A model that exceeds the interactive budget runs in
+an admitted Job. The offer gives no guarantee for a named translation model.
+
+For an equation `element.object`, prepare advance, ascent, descent, baselines and accessible
 text before composition. Validate finite bounds and persist exact metrics with fallback. The composer consumes
 a validated object projection. It never calls a session entry during line breaking. Same rule for live fields
 and chart fragments. Use a cache keyed by placement, source data, resolved style and pinned fonts. Save original
@@ -221,11 +261,24 @@ Test one spot over process artwork across Composite, plate isolation and PDF/X-1
 For a new `color.transform` entry, classify output as display proof or printable transformation before binding.
 Keep display proof colors out of preflight coverage calculations and exported plates.
 
-Refactor saddle stitch and consecutive 2-up into the same native imposition plan accepted from an `io.exporter`
-session. Its inputs are immutable page/bleed boxes and layout metadata. Its output specifies sheet sides, cells,
-page refs, affine transforms, clips, blank pages, repeat counts, creep and marks. The host validates enclosure,
-counts, scaling and bleed/marks, then draws cells through the native PDF pipeline. Keep the physical print dialog
-and submission host-owned. Freeze the final plan before preflight and publish only the verified bytes.
+Route the native saddle-stitch and consecutive two-up writers through `FamilyPlan::Imposition(page::Imposition)`
+in [document API §7.10](../document-api.md#710-page). The plan places pinned pages or blanks on ordered sheet
+sides. Creep is part of each placement's transform. The host checks page boxes, transforms, clips, bleed and
+marks. `ui.preview(..)` with `PreviewSource::Plan` draws the validated plan. The native PDF writer receives the
+same plan and rechecks the source revision, grants and digest. Physical print remains a host action.
+
+At raster boundaries negotiate `Layout::{Rgba32f, Cmyka32f, Lab32f, Gray32f, Spot(n)}` and the profile and alpha
+model. Convert for the requested proof or output intent, or refuse with an available conversion action.
+Elements use one display list with `Target::{Screen, Print, Plot}`. Print paint keeps named inks, tint and
+overprint through native separations. The app uses screen and print targets for its own sinks.
+
+An `io.exporter` can read its own staged output by range for checks (D103). A filter on `chain@1` takes the
+preceding exporter's staged output and declares its format and metadata policy. A `hook.check` supplies the
+delivery decision from its own admitted facts. Default `Publish::AllOrNone` stages on the destination volume.
+A file or new folder moves into place atomically. An existing folder's failed set rolls back placed files and
+restores reviewed overwrites. An exporter with `const PUBLISH: Publish = Publish::PerItem` keeps successful
+items in a long batch. `Publication` returns a `Receipt` per file. Document commit and delivery stay separate.
+The host reviews the file count and estimated bytes under `output.review` and checks `disk.reserve`.
 
 | Output route | Source seam and boundary |
 |---|---|
@@ -234,19 +287,19 @@ and submission host-owned. Freeze the final plan before preflight and publish on
 | Booklets and imposed outputs | `crates/pdf/src/export/booklet.rs:45,54,74`, `crates/engine/src/cmd/export/registry.rs:40`. Test native and plugin plan rendering through the same writer. |
 | Display, PNG and JPEG | `crates/render/src/driver.rs:56,186`, `crates/render/src/lib.rs:89,105`. Profile and alpha enter conversion at encoding. Include UI snapshots and headless raster variants. |
 | Separations proof and headless inspection | `crates/ui-egui/src/separations.rs:250,280,306`, `crates/engine/src/cmd/prepress.rs:17`. Use the same PDF-derived ink coverage with recorded print and color settings. |
-| HTML and PPTX | `crates/engine/src/cmd/export/formats.rs:148,168`. Carry supported text and native frames. Materialize unsupported effects explicitly and report loss. |
+| HTML and PPTX | `crates/engine/src/cmd/export/formats.rs:148,168`. Carry supported text and native frames. Materialize unsupported effects explicitly and report loss. The host treats exported web files as inert bytes. |
 | Text, fixed/reflow EPUB | `crates/engine/src/cmd/export/formats.rs:211,305,336`. Resolve logical story order, anchors, links and fonts from final layout. Report nonportable interaction. |
 | XML, IDML and snippets | `crates/engine/src/cmd/xml.rs:93,303`, `crates/engine/src/cmd/interchange.rs:28`, `crates/engine/src/cmd/file/snippets.rs:12`. Project typed authored content · report plugin data or effect loss. |
 | Batch, Books and Package | `crates/engine/src/cmd/export_batch.rs:377,420`, `crates/engine/src/cmd/book.rs:141,443`, `crates/engine/src/cmd/package.rs:468`. Preflight every version and chapter · confine links, fonts and output roots. |
 | Browser download and plugin exporter | `apps/designcraft-web/src/web.rs:37,62`, `crates/engine/src/cmd/export/registry.rs:5`. Use an immutable request, final delivery check and matching picker/download generation. |
 | Direct save-as and automation aliases | `crates/engine/src/cmd/file/registry.rs:54,55,56`, `crates/ui-egui/src/control.rs:569,570`. IDML destinations and app export aliases converge on the same representation and gate as their explicit commands. |
 
-Test each format, each return-bytes path and each path that writes directly. Keep cancellation and provider
+Qualify each format, each return-bytes path and each path that writes directly. Keep cancellation and provider
 loss tests after a warm render. Native save preserves unavailable placements. Final format policies warn or
 stop before sending bytes to the sink. App-specific checks remain mandatory when a plugin fails.
-Run desktop and browser worker proofs with fixed font and linked-resource fixture sets. Browser preflight
-must move off the paint path before each new Provider is advertised on web.
-Use byte offers on web. Qualify printing through the exported PDF and keep printer setup in the host.
+Use fixed fonts and linked resources for desktop proofs. A later web code offer needs worker qualification and
+browser preflight off the paint path, with byte inputs and outputs.
+Qualify printing through the exported PDF and keep printer setup in the host.
 For a book, compose and check each chapter snapshot under its own grants before joining outputs.
 Use the final artifact's page map for page-number links and consistent error navigation.
 
@@ -258,7 +311,7 @@ Use the final artifact's page map for page-number links and consistent error nav
 | Story | Allow a user-selected replacement of the Story settings body at `crates/ui-egui/src/panels/story.rs:68`. Preserve Story Editor, accept/reject and restore. |
 | Properties and Preflight | Append scoped frame sizing and categorized findings at `crates/ui-egui/src/panels/properties.rs:120` and `panels/properties/links.rs:439`. Keep the native preflight count identifiable. |
 | Menus and tools | Project entries into menu, canvas context, Quick Apply and toolbar from one catalog (`crates/ui-egui/src/menus/bar.rs:138`, `menus/context.rs:154`, `menus/quick_apply.rs:36`, `toolbar.rs:104,182`). |
-| Overlay | Convert display points into spread coordinates with `Xf`, then to page and frame/line space. Clip highlights in normal mode and clear stale ranges (`crates/ui-egui/src/canvas.rs:29,152,279`). |
+| Overlay and tools | Clip read-only highlights and clear stale ranges (`crates/ui-egui/src/canvas.rs:29,152,279`). `tool.pointer` owns editable points, hover and hit parts. Convert display points into spread, page and frame space. |
 | Element | Double-click focuses the equation/field editor or chart marks session. Native fallback stays readable without the package. Pointer events in this surface belong to a placement and revision. |
 | Status and rows | Use `crates/ui-egui/src/chrome/status_bar.rs:21`, Layer badges and Track Changes as review rows (`panels/layers.rs:124`, `panels/interactive.rs:647`). No timeline slot is needed. |
 | Preferences and export | Add bounded options in Preferences and export pages (`crates/ui-egui/src/dialogs/preferences.rs:171`, `export_batch_dialog.rs:318`). Consent, final output confirmation and native color/print authority stay in host chrome. |
@@ -266,14 +319,21 @@ Use the final artifact's page map for page-number links and consistent error nav
 The kit draws widgets and owns the single event delivery. DesignCraft chooses one scroll owner per panel
 and supplies the current theme and font setup. Keep the exact issue reason and whitespace diff accessible
 with keyboard and screen reader. Compare accepted suggestions against the highlighted story range after
-line reflow. See the [UI contract](../ui.md) and [slot audit](../research/ui-audit.md#designcraft--plugins-designcraftcratesui-eguisrc).
+line reflow. See the [UI contract](../ui.md) and the [slot audit][designcraft-slots].
+
+[designcraft-slots]: ../research/ui-audit.md#designcraft--plugins-designcraftcratesui-eguisrc
+
+A command opens `cx.open_page(page, Bind::Draft(draft))` as its last act. The host holds that draft for OK or
+Cancel. A placement editor uses `Bind::Placement(id)`. Canvas and page show the same pending state. Preview
+pixels stay in the host, and a panel's staged preview expires on commit, cancel or document change.
 
 ## 6. Persistence
 
 Put placement records in a versioned extension section of the native payload keyed by item, stable story anchor
 or document-owned binding identity. User-owned state stays under its placement. Use a native item or stored
 inline fallback with exact metrics, accessible expression text, and a content-addressed vector or raster asset.
-Store attachment provenance and required fallback assets before compaction. Use host-native reading order and
+Save advance, ascent, descent, baseline and accessible text in the measured fallback. Store attachment
+provenance and required fallback assets before compaction. Use host-native reading order and
 PDF tags so an accepted structural correction survives removal. Before saving, check references and unresolved
 record bounds. The format reader can inspect dependencies without running a package.
 
@@ -282,8 +342,9 @@ Arbitrary unknown data is at risk of loss. Add v6 for plugin-bearing files, read
 set, and write v5 only if content fits. Test recovery and autosave as separate writers. An older reader must
 refuse edit/save or render the safe rendition. Preserve unknown byte records and fields through import of native
 snippets and safe copy. Remap local IDs and anchors deliberately on paste. A failed migration leaves old bytes
-and fallback intact. Clear live findings and proposals on reopen. Grants, checked live sources and font
-activation are session or profile state. See [persistence](../persistence.md).
+and fallback intact. Clear live findings and proposals on reopen. The Opened event waits for the first admitted
+demand. A paused Job requires explicit Resume. Grants and fonts are session or profile state. Persist only
+the saved location name and last committed data with a link. See [persistence](../persistence.md).
 
 Book/chapter output binds each chapter to its own document revision. The local code audit verified no
 collaboration protocol for plugin state here. Keep placements document-local. For review imports use stable
@@ -291,8 +352,20 @@ page and story anchors with conflict reporting. Treat synchronization as a separ
 
 ## 7. Required changes to the app
 
-Sizes are handwritten code estimates. S <200, M <800, L <2,500 and XL ≥2,500 lines. Keep data parsing,
-host-call enforcement, UI views, package management, generic jobs and staged output machinery in the kit.
+Grades are estimates of domain work. The adapter is bounded by `adapter.lines` (2,500 handwritten non-test
+lines). The kit owns host-call enforcement, UI views, package management, Job scheduling and staged output.
+
+| Shared obligation | Level | DesignCraft owner |
+|---|---|---|
+| Paged projections, list edits and links | L2; L3 saved elements | `crates/doc/src/{story,datamerge,edit}.rs` provides native range identity. `crates/compose::ComposedStory` maps folios and occurrence geometry. `crates/engine::Session` and `cmd/{text,datamerge,interactive}.rs` validate lists, refresh and internal destinations. |
+| Job units and resume | L2 | `crates/engine::Session` and `HistoryEntry` join Job units by run. `cmd/{book,export_batch}.rs` use pinned chapters and receipts. `crates/ui-egui/src/export_batch_dialog.rs` carries progress and Resume. |
+| Placement data, blobs and source stamps | L1 reads, L2 writes | `crates/doc::Document`, `item/effects.rs` and `crates/format` retain attachments and fallback assets. The renderer supplies the source rendition fingerprint. Same-package writes use `common::OwnData` and `tx.set_placement_data` or `tx.placement_blob`. Evaluate `cx.data_state()` before using `plan.blob`; invalidate on relink and preserve referenced content through copies. |
+| File reads, saved locations, scoped store and offline licence | L0 licence; L2 files and store | `crates/engine/src/{file_access,lib}.rs` supplies picker handles and stable profile/document scope. `crates/ui-egui/src/dialogs.rs` mounts licence, Locations and Clear in Plugins. The broker uses `FileRef::read(range)` and paged `FolderRef::list(page)`; `FileError::Changed` rejects a changed file. Recipes name locations and reconcile only their own ledger. The kit keeps scoped cache and index data and applies sensitive-data rules (D97). |
+| Inference and fonts | L0 resources; L2 services | `apps/designcraft/src/main.rs` lends the startup compute context. `crates/engine/src/cmd/text.rs` and `crates/ui-egui/src/panels/story.rs` submit admitted local text work. `crates/fonts::FontDb` and engine `FontScope` resolve fonts for composition. |
+| `RasterSource`, rendered reads and statistics | L2 | `crates/render/src/driver.rs::render_page` and the item render path pin profile, scale, isolation and trim for `cx.pixels` and `cx.stats` under `media.read`. The kit stages tiled replacement assets. `crates/doc::Document` stores the image reference. Linked file bytes use the file broker. |
+| Bound pages and host preview | L2; L3 placement editor | `crates/ui-egui/src/{dialogs,export_batch_dialog,canvas}.rs` mounts the draft or placement and uses the native compose/render paths. |
+| Imposition, read-back and publication | L1 guarded sinks; L2 exporter plans | `crates/pdf/src/export/booklet.rs` maps plan sides to native output. `crates/engine/src/cmd/{export,export_batch,print}.rs` routes output, verification and receipts through the staged writer. |
+| Print paint and measured fallback | L1 colour; L3 elements | `crates/render/src/fx.rs` and `crates/ui-egui/src/separations.rs` map layouts and proof intent. `crates/compose`, `crates/doc::Document` and `crates/pdf` preserve inline metrics and paint. |
 
 ### Changes to make once in craft-libs
 
@@ -339,7 +412,7 @@ host-call enforcement, UI views, package management, generic jobs and staged out
     and no partial or unmarked output.
 11. **XL · `crates/doc/src/story.rs`, `crates/compose`, `crates/render`, `crates/pdf`, `crates/epub`.**
     Resolve measured inline objects, fields and chart elements. Test baseline, wrapping, copied anchors and
-    matching layout/export after uninstall. Ship an explicit unsupported-format result where a fallback loses required semantics.
+    matching layout and export after uninstall. Report unsupported formats when a fallback loses required semantics.
 12. **L · `crates/engine/src/script.rs`, `cmd/scripts.rs`, control and MCP.** Absorb supported bounded
     recipes as `asset.macro` plus the kit's typed command transaction. Retire app-private executable
     extension dispatch. Retain native internal automation only through its own scoped identity. Test script
@@ -350,106 +423,53 @@ host-call enforcement, UI views, package management, generic jobs and staged out
 
 ## 8. Reference plugins
 
-Counts are design judgments for the inventory's sampled workflow at the first full level. Partial means a
-useful local equivalent with a named gap. Blocked means the core needs an unsupported service, authority
-or stage. Core launch leaves brokered network off. Rows list connectivity and offline behavior where relevant.
-Document API labels are **common**, **family** and **app**. R is `document.read`, P is `document.propose`,
-E is `document.edit`, F is `files`, M is `media.read`, B is `background`. Rights are scoped to the
-selected content, document or authorized files as the row requires. A dash means no compute pass.
+The [study](../needs/design-deck-pdf.md) and [independent check](../needs/checks/design-deck-pdf.md#4-verdicts-retested)
+count each checked teardown group once. The [inventory](../../redesign/apps/designcraft.tsv) is a separate set of
+workflow samples. These verdicts judge the proposed desktop offer.
 
-| Sample | Kinds | Compute by part | Document API | Rights and offline behavior | Result |
-|---|---|---|---|---|---|
-| DC001 InData (Em Software) | `data.connector`, `job`, `command` | kernel rules · graph compose | family text/page/table | F + R + E | L2 · Local record flow |
-| DC002 InCatalog (Em Software) | `data.connector`, `element.field` | — | family table/text | F + R + E · network/native for database tier · spreadsheet offline | Partial · External database refresh |
-| DC003 Xtags (Em Software) | `io.importer`, `io.exporter` | kernel tagged parse | family text | F + R + E | L2 · Mapped styles and tagged stories |
-| DC004 WordsFlow (Em Software) | `data.connector`, `command` | — | family text + app | F + R + E | L2 · Picked-file refresh and conflicts |
-| DC006 EasyCatalog (65bit Software) | `data.connector`, `element.field`, `ui.panel` | kernel normalization · graph compose | family table/text/page | F + R + E · reviewed local write-back via F | L3 · Keyed editable placeholders, source and page diffs |
-| DC007 EasyCatalog Pagination Module (65bit) | `data.connector`, `job`, `command` | graph paginate | family page/text/table + app | F + R + E | L2 · Batched catalogue generation |
-| DC010 EasyCatalog Enterprise Data Provider (65bit) | `data.connector`, `job` | — | family table | network + F · picked export offline | Partial · Live PIM and DAM refresh |
-| DC012 BarcodeMaker 2D (Teacup Software) | `vector.generator`, `element.field` | kernel barcode paths | family vector/table | R + E + F | L3 · Field evaluated per approved row |
-| DC015 Data Merge (InDesign built-in) | `data.connector`, `command`, `io.exporter` | graph compose | family page/text/table + app | F + R + E | L2 · CSV and scoped image insertion |
-| DC016 ProWORX Imposition (Mark Andy) | `io.exporter`, `job` | kernel sheet placement · graph PDF draw | family page + app | F + R | L2 · Validated repeat and marks |
-| DC017 Imposer11 (Sterling Computing) | `io.exporter`, `command` | kernel plan · graph draw | family page + app | F + R + E | L2 · Editable sheets or print artifact |
-| DC020 Quite Imposing Plus (Quite Software) | `io.importer`, `io.exporter` | kernel PDF sheet mapping | family page + app | F | Partial · Layout-page subset · foreign raw-PDF imposition requires a PDF host |
-| DC021 Output Factory (Zevrix) | `io.exporter`, `job`, `hook.check` | graph render | app | F + R | Partial · Automated file output offline · actual print submission stays host-owned |
-| DC023 MadeToPrint (axaio) | `io.exporter`, `job`, `asset.macro` | graph render | app | F + R | L2 · One-click print preparation and exports |
-| DC025 MadeToTag (axaio) | `doc.checker`, `command`, `io.exporter` | kernel structure checks · graph PDF | family page/text + app | R + P + E + F | L2 · Native reading order and tagged output |
-| DC026 Typefi Designer plug-in (Typefi) | `data.connector`, `command`, `job` | kernel XML parse · graph compose | family page/text/table | F + R + E | L2 · Local rules-driven template composition |
-| DC027 Typefitter (Typefi) | `job`, `command` | graph compose trials | family text/page + app | R + E | L2 · Bounded copyfit trial |
-| DC028 AutoFit (Typefi) | `ui.inspector`, `command` | — | family page + app | R + E | L2 · Native frame autosize |
-| DC029 MathTools (Movemen, sold by Typefi) | `element.object`, `io.importer`, `io.exporter` | kernel MathML parse/layout · graph paths | family text/vector | R + E + F | L3 · Durable equation metrics and accessible fallback |
-| DC031 in5 (Ajar Productions) | `io.exporter`, `job` | graph draw | family page/text + app | F + R | Partial · Static HTML offline · interactive equivalence limited by target mapping |
-| DC035 TextExporter (Rorohiko) | `io.exporter` | — | family text | F + R | L2 · Logical reading-order output |
-| DC037 PDF2DTP (Markzware) | `io.importer` | kernel PDF read · graph fallback | family page/text/vector | F + E | Partial · Editable supported content with fidelity omissions |
-| DC040 InPreflight (Zevrix) | `doc.checker`, `ui.panel`, `job` | kernel rules | common + app | R + P + F | L2 · Package and issue navigation on checked snapshots |
-| DC043 LinkOptimizer (Zevrix) | `job`, `command`, `io.codec` | graph resample/color · kernel encode | family image + app | R + M + F + E | L2 · Staged replacement assets and identity check |
-| DC045 PitStop Pro (Enfocus) | `doc.checker`, `io.exporter` | kernel PDF analysis · graph proof | family page + app | F + R + P | Partial · Inspect staged PDF · general editing needs a PDF host |
-| DC046 Preflight panel (InDesign built-in) | `doc.checker`, `ui.status` | kernel profile checks | common + family page | R + P | L2 · Native and plugin checks visible separately |
-| DC053 Suitcase Fusion auto-activation (Extensis) | `asset.source`, `hook.event` | native manager bridge deferred | family text + app | F · native for qualified bridge · picked faces offline | Partial · External manager activation |
-| DC055 Accessibility for InDesign | `doc.checker`, `ui.overlay` | kernel semantic tests | common + family page/text | R + P | L2 · Native tags and report |
-| DC062 FindChangeByList (sample script) | `command`, `asset.macro` | kernel bounded find | family text + app | R + E + F for rules | L2 · One reviewed and undoable replacement batch |
-| DC064 GREP Query Manager (Peter Kahrel) | `ui.panel`, `command` | kernel bounded regex | family text + app | R + E | L2 · Persist checked queries and style operations |
-| DC068 IndexMatic (Indiscripts) | `job`, `io.exporter`, `command` | kernel index logic | family text/page + app | R + E + F | L2 · Index with stable anchors and XML |
-| DC071 BookBarcode (Indiscripts) | `vector.generator` | kernel barcode paths | — | none for pure inputs | L1 · Host-native vector shape fallback |
-| DC072 Cross-References PRO (DTP Tools) | `cite.source`, `element.field`, `command` | kernel reference resolution | family text/page + app | R + E + F across chosen chapters | L3 · Cross-chapter PDF links and fields |
-| DC073 Active Tables (DTP Tools) | `table.function`, `element.field`, `command` | kernel cells · graph dependency order | family table/text | R + E | L3 · Calculated cells and inline result |
-| DC078 Power Styles (DTP Tools) | `doc.checker`, `command` | kernel classification | family text/page | R + P + E | L2 · Consolidate styles with native undo |
-| DC089 APID ToolAssistant (Rorohiko) | `hook.event`, `command` | — | common + app | R + E + B if unattended | Partial · Restricted event recipes · arbitrary scripts unavailable |
-| DC090 JSXGetURL (Rorohiko) | `job` | — | — | network · no offline URL retrieval | Blocked · Broker disabled and arbitrary script bridge closed |
-| DC094 Redokun | `text.completion`, `io.importer`, `io.exporter` | — | family text/page | network for service · F + R + P + E for picked round trip | Partial · Online collaboration missing |
-| DC095 Translation AIgent for InDesign | `text.completion`, `asset.model`, `ui.panel` | graph host inference and compose | family text/page | network for server · R + P or F for local review | Partial · Local model and copyfit equivalent, without service |
-| DC100 priint:suite | `data.connector`, `element.field`, `job` | kernel mappings · graph compose | family table/page | network for PIM · F + R + E local snapshots | Partial · Live PIM reconciliation |
+**0 buildable · 11 buildable with a stated loss · 1 blocked.**
 
-All 100 rows, grouped by first full level or by remaining gap. The ranges are inclusive.
+| Checked product | Revision 2 verdict | Shared contract and remaining loss |
+|---|---|---|
+| D1 EasyCatalog | With loss | D57, D64 and D88 support paged pull and editable keyed ranges, with reviewed refresh. A separate file export can return edited rows. ODBC, database write-back and live PIM stay closed under D67. |
+| D2 XMPie uCreate Print | With loss | D58, D76 and D88 support local variable-data proofs and staged merge outputs. The plan has no production writer that streams a fresh layout for each recipient or unattended server run. |
+| D3 IDImposer / Imposer Pro | Blocked → With loss | D75 and D78 give the exporter a typed plan and native sheet preview for PDF or host print. The plan does not produce a new editable layout document. |
+| D4 MathTools | With loss | D20, D91 and X-035 in D99 give measured inline fallback and admitted font outlines. The object is atomic in a line. Built-in math assembly, breakable equations and numbering parity remain outside the offer. |
+| D5 IndexMatic | With loss | D88 exposes computed folios, ranges and internal destinations. Local index links can use the native hyperlink edit. Book-wide destinations and ambiguous or overset matches still need separate handling. |
+| D6 Kahrel scripts | With loss | D89 supports formatting-aware row moves. D94 supports saved typed recipes. Arbitrary user scripts and general cross-book note and index restructuring remain outside the offer. |
+| D7 BarcodeMaker / DataLinker | With loss | D57 and D93 support batched paths with native process or spot ink. File-backed jobs can regenerate codes. ODBC and live database-linked updates stay closed under D67. |
+| D8 InPreflight | With loss | D57 and D103 support paged findings and checks on the exporter's own PDF. Original linked bytes still need admitted file input. Arbitrary nested font and ink facts are not guaranteed. |
+| D9 Active Tables class | With loss | D89 defines formatting-aware row moves and pinned ranges for bulk edits. The offer does not promise arbitrary rich cell stories or full formula semantics. |
+| D10 Redokun | Blocked → With loss | D88 provides stable editable ranges for local exchange. Export and reimport XLIFF with reviewed matches and copyfit. D66 allows admitted local models at L2 but gives no named model parity. Online memory, service drafts and collaboration stay closed under D67. |
+| D11 MadeToTag | With loss | D30 and D90 back typed structure repairs. D103 lets an exporter inspect its own artifact. The native writer bounds tagging, style mapping and PDF/UA coverage. Unattended server production is outside the offer. |
+| D12 WoodWing Studio | Blocked | D67 refuses the editorial service. Hooks have no authority to replace Save or enforce editorial checkout. Offline D68 licences do not provide managed deployment. |
 
-| Result | Count | Inventory IDs (DC) |
-|---|---:|---|
-| L0 | 0 | — |
-| L1 | 1 | 71 |
-| L2 | 59 | 1 3-4 7-9 11 13 15-19 23 25-28 35 39-41 43 46-50 52 55-57 59-65 67-70 74-88 93 |
-| L3 | 5 | 6 12 29 72 73 |
-| Partial | 34 | 2 5 10 14 20-22 24 30-34 36-38 42 44-45 51 53-54 58 66 89 91-92 94-100 |
-| Blocked | 1 | 90 |
+### Recommended inventory additions
 
-Partial coverage includes off-host PDF editing, proprietary import fidelity, hot-folder service automation,
-physical submission, font-manager hooks, raw scripts and multi-document edits. DC005, DC014, DC033–034 and
-DC097–099 keep offline snapshots or picked-file outputs. Remote updates or publication require `network`.
-DC030 uses a picked equation graphic. DC051 stages a renamed copy and proposed relink. DC058 accepts alt text
-and can create a reviewed copy with metadata. DC066 can report across picked documents and commit per document.
-DC090 has no equivalent offline URL fetch. Case counts grant no script or network access.
-
-The inventory has no Grammarly or spelling product row. A portable Grammarly-class offline fixture uses
-`text.checker`, `asset.dictionary` and optional `asset.model` with kernel scan or host graph inference,
-family `text`, scoped R + P and L2. Online rewrite uses `text.completion` and requires `network`.
-Expose suggestions and their missing context explicitly. Native Accept owns the text change.
+| Add or update | Detail |
+|---|---|
+| Add XMPie uCreate Print | Variable-data proofs, per-record layout and production print. |
+| Add WoodWing Studio | Editorial checkout and server-managed assets. |
+| Add Multi-Find/Change | Reusable sequences of find-and-change queries. |
+| Add built-in Math Expressions | Baseline for editable MathML and native placement. |
+| Update DC053 | Rename Suitcase Fusion to Connect Fonts. |
+| Flag DC012, DC016, DC017, DC019 and DC072–DC080 | Record the study's support or current availability caveats. |
 
 ## 9. First five proofs
 
-1. **Standard object effect, L1.** Use the same glow package as EffectCraft and FilmCraft on RGB object artwork
-   inside a spread. Compare high zoom, cropped still and PDF raster segment. Verify deliberate refusal of unsupported ink intent.
-2. **Offline checker, L2.** Run the unchanged WordCraft package on a repeated word split across threaded frames.
-   Accept a tracked change, undo and redo it. Reflow or change font before a second acceptance and reject it.
-3. **Local merge, L2.** Run a picked JSON source with late duplicate key and missing image cases. Compare
-   good source output to CSV and cancel a large pagination job before publication.
-4. **Imposition and preflight, L2.** Combine a local rule with an n-up plan. Prove native booklet parity and
-   output refusal after a previously green plugin rule becomes unavailable.
-5. **Inline equation, L3.** Reuse DeckCraft's proposed equation package if both implement the same portable
-   inline contract. Compare measured breaks, reopened fallback and accessible export. Exercise unknown state.
+EffectCraft comes first in the suite. Reuse its package, install and revocation path, guarded driver,
+headless runner and output receipt fixtures when they qualify.
 
-## 10. Risks and open questions
-
-- **Draft isolation.** Compare complete pre/post state on returned error after a smart reflow and journal attempt.
-- **Text anchor ambiguity.** Run a shaped fixture with repeated offsets, hidden notes, tables, UTF-8 and thread breaks.
-- **Cache invalidation.** Compare display, uncached compose and staged export after a wrap, font or rule revision changes.
-- **PDF print fidelity.** Inspect tagged order, spot plate coverage, overprint and PDF/X output intent independently.
-- **Book and data scale.** Measure peak memory, failure recovery and publication throughput on a generated publication.
-- **Browser font and worker parity.** Compare normalized findings with explicit font sets and kill a worker mid-review.
-- **Legacy recipe migration.** Inventory script-only behavior and record a passing replacement or explicit inert outcome per case.
-- **Old readers.** Test older release opening a v6 document and recovery before allowing plugin-bearing saves.
-
-## Spine change requests
-
-- Define a versioned measured inline fallback for `element.object` and `element.field` that survives reflow,
-  with advance, ascent, descent and accessible text available without executing the entry.
-- Confirm how an `io.exporter` can return a typed imposition plan for the native writer and receive a bounded
-  staged PDF artifact for checks. Printing and final PDF validation remain host duties.
+1. **Records and install.** Preserve unknown records and fallback assets through v5/v6, recovery and native
+   copy. Verify install-off, palette placement, removal and inert reopen. Check an old reader refuses unsafe writes.
+2. **Object effect and sinks, L1.** Use EffectCraft's unchanged glow on RGB object artwork. Compare high zoom,
+   a cropped still and PDF output. Check overprint and spot separation after revocation with a warm render.
+3. **Story review and catalogue merge, L2.** Run the WordCraft checker across two threaded frames. Accept a
+   tracked fix and undo it once. Link an editable price range, change its interior style, move it and refresh
+   with a diff. Check stale anchors, duplicate rows, changed files and saved-location revocation. Prove resumed
+   Job undo and replay a capture from one unit. Exercise one admitted local text model on the same review path.
+4. **Preflight and imposition, L2.** Share a booklet entry with PdfCraft. Compare preview, native booklet and
+   staged PDF/X plates on one pinned plan. Read back the entry's output, then inject a file-set failure and
+   verify overwrite recovery and receipts. Refuse delivery when a required check has gone unavailable.
+5. **Inline equation and chart, L3.** Prove the measured fallback after a font change, copy and reopen without
+   the package. Check line breaks, accessible output, named inks and chart override remapping.
