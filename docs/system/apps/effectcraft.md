@@ -718,7 +718,8 @@ cannot run.
   base, revoke or a trap discards it. A command opens its bound page as its last act and the host holds the
   pending transaction until OK or Cancel (D102).
 - `ui.preview(&Preview { source, overrides, region, scale })` shows the host's own render of
-  `PreviewSource::{Placement, Entry, Stack}` inside a page or panel. `Item` and `Plan` sources are not offered: no
+  `PreviewSource::{Placement, Entry, Stack}` inside a page or panel. Add `Child` only for an active
+  child on its bound page. `Item` and `Plan` sources are not offered: no
   catalogue and no family plan. The pixels go to the screen and never to the plugin, so a preview needs no
   permission. A mount shows at most `ui.preview.full` (4) full-scale previews and `ui.preview.thumbs` (64)
   thumbnails of at most `ui.preview.thumb` (256 lp), which is the budget of a preset grid.
@@ -1020,7 +1021,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC083 Bodymovin | command or Job with a picked writer | read supported shapes and keys, report unsupported expressions | motion, vector | R F | Partial · no timed vector stream for the exporter |
 | EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, scoped file outcomes by run stamp and output | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
-| EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
+| EC099 Animation Composer | asset.template, ui.panel, command | packaged `ImageHandle::asset` thumbnails, reviewed `tx.apply_fragment` with a remap | motion | R E | L2 |
 
 ### All 100 cases
 
@@ -1130,7 +1131,7 @@ Session rows. Numbers are the check's sheet numbers.
 | 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents, move the complete operator group with `tx.move_to` and preserve its transform | — |
 | 13 True Comp Duplicator | Loss | Loss | D71 deep copy with shared children, depth limit and typed expression remap | §3.2 rejects name-only references. Two equal names cannot establish which controller the copy should use |
 | 14 Project cleaners | Loss | Loss | D57; D63; D64 | Name-only references inside native expressions are not traced |
-| 15 Animation Composer (EC099) | Loss | Loss | D71 `tx.apply_fragment`; D78 thumbnails | No online acquisition (D67) |
+| 15 Animation Composer (EC099) | Loss | Loss | D71 `tx.apply_fragment` and packaged thumbnails | No live template render or online acquisition (D67) |
 | 16 Font tools | Loss | Loss | D91 `cx.fonts()`, `asset.font` | No system-wide font activation |
 | 17 Overlord (EC071) | Blocked | Blocked | — | Live push needs a local service, refused by D67 |
 | 18 AEUX file route | Loss | Loss | D57; D71 | File route only; the companion exporter runs in another vendor's app |

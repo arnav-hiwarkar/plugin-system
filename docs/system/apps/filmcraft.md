@@ -667,7 +667,8 @@ distinguishable.
   act (D102).
 - `ui.preview(&Preview { source, overrides, region, scale })` shows the host's own render of
   `PreviewSource::{Placement, Entry, Stack}`. The pixels go to the screen, never to the plugin, so a preview needs
-  no permission. `Overrides::preset(id)` on the user's own frame gives a look or transition browser: at most
+  no permission. Start with `Overrides::none()` and call `set` for each typed value. Preview the bound
+  placement or use [an entry reference](../ui.md#39-preview) on the chosen clip or cut. Allow at most
   `ui.preview.thumbs` (64) thumbnails and `ui.preview.full` (4) full-scale previews per mount. `Item` and `Plan`
   sources are not offered.
 - Support stacked sequence views with independently pinned source/destination selection and playhead.
@@ -925,7 +926,7 @@ can instead use OF with OD for its private placement result.
 | FC002 Watchtower | hook.timer, separate job | bounded polling, user-started rescan of a saved location | assets | B F R E | Partial · no automatic Job after overflow |
 | FC003 Grave Robber | command | session flatten, host remap | timeline | R E | Partial · nest expansion binding |
 | FC010 Compass and export presets | asset.preset, ui.page (export), command | session settings, `tx.enqueue` to a saved location | motion (queue) | R E F | L2 |
-| FC013 Animation Composer packs | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` | timeline, motion | R E | L2 |
+| FC013 Animation Composer packs | asset.template, ui.panel, command | packaged `ImageHandle::asset` thumbnails, reviewed `tx.apply_fragment` | timeline, motion | R E | L2 |
 | FC014 BeatEdit | job, command | job transform and beats over clip audio, session markers | timeline, audio | R M E | L2 |
 | FC015 Captioneer | command, asset.template | session word mapping, host shaping, protected ranges | text, timeline | R E | Partial · title refresh |
 | FC016 Drag Zoom | tool.pointer | session rectangle to Motion keys | motion | R E | L2 |
@@ -1018,7 +1019,7 @@ with different outlines. A committed text box cannot establish the final burn bo
 | P01 Continuum (FC062, FC070–072) | Loss | Loss | D78 preview with overrides; D83 | Extruded titles need depth draws; `draw@1` is not offered |
 | P02 Sapphire (FC063–069) | Loss | Buildable | D84 `Op::Entry`, `Published`; D78 | — |
 | P03 Film Impact (FC098) | Loss | Loss | D98 progress and missing side | No repeated-frame handles. A transition needs real handles or a declared empty side |
-| P04 Universe (FC076) | Loss | Buildable | D78 `Overrides::preset`, `ui.preview.thumbs` (64) | — |
+| P04 Universe (FC076) | Loss | Buildable | D78 bound page at L2, typed overrides for 23 styles, frozen random choices and both cut inputs | — |
 | P05 Looks (FC056) | Loss | Buildable | D78 | — |
 | P06 Neat Video (FC037) | Loss | Buildable | D60; D59; D61; D62 | — |
 | P07 Twixtor (FC054) | Loss | Loss | D82 declared `time_map` | Clip duration stays a host edit. Embedded sound follows the host speed, not the plugin's map |
@@ -1036,7 +1037,7 @@ with different outlines. A committed text box cannot establish the final burn bo
 | P19 AfterCodecs (FC082) | Blocked | Loss | D72 `Streams`, `MuxPlan`; D63 no output cap | No hardware encoder access; the encoder is plugin code |
 | P20 LUT Manager | Loss | Loss | D64 saved locations and D78 preview | Chosen roots do not authorize automatic discovery of other applications' libraries |
 | P21 AudioDenoise (FC088) | Loss | Loss | D120 and D123 | No host model service in a live block. The insert must qualify its own DSP under the device and CPU limits |
-| P22 Animation Composer (FC013) | Loss | Loss | D71 `tx.apply_fragment`; D98 | No online acquisition (D67) |
+| P22 Animation Composer (FC013) | Loss | Loss | D71 `tx.apply_fragment`; D98 | No live template render or online acquisition (D67) |
 | P23 Watchtower (FC002) | Loss | Loss | D63–64 paged listing, bounded bin refresh and a separate rescan | D152 forbids timer delegation. No automatic long ingest or typed import-date edit |
 | P24 PlumePack (FC022) | Blocked | Loss | D63 range reads with no copy cap; D76; D98 new-document destination | Trimmed media is copied whole or re-encoded. No stream-copy trim of long-GOP sources |
 | P25 FieldsKit (FC052) | Loss | Loss | D98 woven rows | Same-rate deinterlace only. No frame-per-field output, which would change the clip rate |

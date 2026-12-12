@@ -110,7 +110,10 @@ alpha unchanged, with fuel and no SIMD. Retest both paths with D115 guards. Requ
 numerical and timing receipts. Neither those trials nor the [SIMD kernel](research/engine-perf.md)
 qualify editor latency. See the [recount and source pins](needs/checks/video-contract.md).
 
-Use the same `.craftplugin`, module and entry schemas in both apps. Keep an optional panel in a separate file.
+Use the same `.craftplugin`, module and entry schemas in both apps. Keep an independent panel in a separate file.
+For the separate designer trial after E8, pack the effect **and** its local editor page
+together under a different digest. Test a fresh placement. Existing placements keep
+their pins unless explicitly upgraded. Neither extra artifact changes the F5 input.
 At L0 verify the preset in the native library. For a preset pinned to the disabled
 effect, show the missing target and refuse application. At L1 enable the exact target
 separately and prove [application and undo](persistence.md#9-presets) after Draft.

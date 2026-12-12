@@ -518,7 +518,8 @@ an outside edit to the target or lost authority drops everything, including a pr
 staged preview also ends on any document change or switch. Pending work never enters a save, export or final cache.
 
 For `ui.preview(&preview)` the kit checks `Preview { source, overrides, region, scale }` and routes
-`PreviewSource::{Placement, Entry, Stack, Item, Plan}` to the authorized renderer (§5.1). The shell presents
+`PreviewSource::{Placement, Child, Entry, Stack, Item, Plan}` according to the slot and
+[preview binding](ui.md#39-preview) to the authorized renderer (§5.1). The shell presents
 the result or an accessible placeholder. No pixels reach the entry and no media grant is needed.
 EffectCraft offers `view3d@1` for the view's own `draw@1` result with a non-shader fallback.
 

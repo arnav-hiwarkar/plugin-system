@@ -106,7 +106,7 @@ module. An empty rebuild has no new user action. The host owns timers and dedupl
 | Instance-local `Topic::Shared` or admitted `Topic::Record(id)` changed (D117) | Static tooltips, host animation, accessibility queries, measurement passes |
 | A job or host call it started completed; a frame tap delivered (at most the declared rate) | Dock moves within one window |
 | The size class changed and the view read `cx.size_class()` | Preview pan, zoom, compare split, render progress |
-| The host dropped the mount's pending state (`Topic::Pending`, section 8.2) | |
+| The host changed or dropped the mount's pending state (`Topic::Pending`, section 8.2) | |
 
 **Threads and admission.** `ui` runs on the plugin's session actor (spine section 4). The app UI thread never waits:
 it paints the last accepted tree and local drafts. Replies are decoded and validated on a kit worker and swapped at
@@ -171,7 +171,7 @@ Closed ── open / restore / slot shown ──► Mounting ── first valid 
 A mount belongs to one [engine authority](engine.md#62-authority-contexts) plus slot, workspace, window,
 audience, target and mount generation. A package mailbox serializes turns. Each entry and exact input scope
 has isolated mutable state (D117). A narrower selection, new document incarnation, different presentation
-audience, changed grant or new private draft retires the old binding before the next frame. A value change
+audience, changed grant or binding to a different private draft retires the old binding before the next frame. A value change
 within an unchanged scope invalidates dependent projections and actions by revision. Never infer equality
 from the same displayed name. Opening a file restores places only. Mount on admitted demand.
 
@@ -666,10 +666,20 @@ under the mount's current authority. Overrides do not grant access to another pl
 |---|---|---|
 | `Placement(id)` | The placement's output: the pending state of a page bound to it (section 8.1), otherwise the committed state | Filter designers, smart-filter editors |
 | `Child { placement, node }` | One active child of this bound placement in the current validated draft. Reject a missing, disabled or foreign node. Never expose pixels to a tap | Inspect an intermediate result without changing the final connection |
-| `Entry(entry_ref)` | An entry of this package applied to a node that has no placement of it | "What you will get" before applying; look browsers |
+| `Entry(entry_ref)` | An active Processor of this exact package digest on the host-bound target, before placement | "What you will get" before applying; look browsers |
 | `Stack(node)` | The node's evaluated stack, with pending state only in its authorized preview | Before and after of a whole layer or clip |
 | `Item(node)` | A catalogue item (a library photo or clip) with its develop settings | Culling and retouch views in LightCraft (G-LGT-15) |
 | `Plan(plan)` | A typed export plan (`FamilyPlan`, D75) drawn by the host's plan viewer: imposition sheets with marks, a toolpath simulation, a planar placement layout | Imposition and CAM previews before export (X-022) |
+
+**Entry binding.** The user chooses a target through the host, for example a layer or
+a cut. The host binds the mount to its occurrence, slot, stage, time mapping and ordered
+inputs. Use that snapshot for `cx.preview_entry(id)`. A generator still needs an admitted
+grid and clock. Keep both transition ports pinned across monitor changes. If the target
+changes, retire the binding. Recheck the mount, audience, target, entry activation, input
+authority and generations before dispatch and display. Apply ordinary compute isolation
+and budgets. A missing input gives a placeholder under the slot's normal rules. No silent
+retargeting, new placement, file read or export. Use a packaged image for a template.
+A template has no Processor to dispatch.
 
 **Overrides.** Start with `Overrides::none()` and call `overrides.set(id, value)` with a typed parameter ID
 for each preview-only change. Render one thumbnail per preset on the user's own frame (G-FLM-21).
@@ -1275,7 +1285,12 @@ let result = if stage {
 self.error = result.err().map(|_| t!("mask.retry"));
 ```
 
-The host renders only the accepted candidate in the pending band. Restage replaces it from the base.
+The host owns one candidate slot under the existing panel authority. Replacing the
+candidate changes its revision without binding the panel to a new private draft or
+giving it new inputs. After validation wake a surviving subscriber on every accepted
+stage, replacement or invalidation, even if no other topic changes. A second layout
+pass cannot stand in for this notification. Render only the accepted candidate in the
+pending band. Restage replaces it from the base.
 A failed restage disables Apply and removes the superseded preview. Bind Apply to the revision displayed
 when pressed. Reject a stale Apply even if a newer preview is ready. Only a successful, changed commit
 creates one undo step. Cancel, any committed document transaction, switching or closing the document,

@@ -2687,11 +2687,15 @@ impl<E: View> ViewCx<'_, E> {
 `stage` replaces the private candidate from its captured base. A failed restage invalidates it.
 Commit requires a fresh Apply action for the displayed candidate and revalidates access, target and
 revision. A stale action gives `Conflict`. Cancel is idempotent for the addressed candidate.
-Observe `Topic::Pending` for updates and automatic invalidation. [UI §8.2](ui.md#82-staged-preview-in-a-panel)
+Observe `Topic::Pending` for accepted stages, replacements and automatic invalidation. [UI §8.2](ui.md#82-staged-preview-in-a-panel)
 shows the three distinct actions. These methods give no new document access.
 
-A view shows the host's own render with the `Preview` widget (D78). The pixels go to the screen and never to the
-plugin, so it needs no permission.
+A view shows a host render with the `Preview` widget (D78). Display grants the view
+no pixels. Match `cx.preview_entry("soft-light")` in the view. On `Ok(entry)` use
+`PreviewSource::Entry(entry)` for an unplaced Processor on a [bound preview target](ui.md#39-preview). Resolve the local
+entry ID in the admitted view snapshot. The opaque `EntryRef` expires with that binding.
+Return `Unsupported` for an unavailable target or kind and `Denied` for lost authority.
+A panel cannot choose arbitrary source nodes or activate a disabled sibling.
 
 ```rust
 pub struct Preview {
@@ -2725,13 +2729,14 @@ impl View3d {
 }
 
 impl<E: Entry> ViewCx<'_, E> {
+    pub fn preview_entry(&self, id: &str) -> Result<EntryRef>;
     pub fn seek(&mut self, time: Time) -> Result<()>;
 }
 ```
 
 | Call | Does | Needs | Errors |
 |---|---|---|---|
-| `ui.preview(&preview)` | Shows the host's render of a placement, an active child on its bound page, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
+| `ui.preview(&preview)` | Shows the host's render of a placement, an active child on its bound page, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | no media grant to display | The host shows a placeholder for unavailable or stale sources. `Response` carries no private failure detail |
 | `cx.stage(label, build)` in a panel | Private until commit, cancel, binding loss or document change | The staged operations' own access | `Denied`, `Conflict`, `TooLarge` |
 | `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>` together (D78). No such pair in MaterialCraft or TextureCraft | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
 | `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
@@ -4669,7 +4674,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
 | `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FileId`, `Outcome`, `Delivery`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
-| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
+| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `EntryRef`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |

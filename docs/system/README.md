@@ -93,8 +93,9 @@ inspector in place. Check the same digest, expected changed pixels, source space
 reopen behavior and output failures independently in each app. The [paired checks](needs/checks/video-contract.md#first-effect)
 separate the measured emission benchmark from the proposed coverage graph. Use partial alpha to
 distinguish them. The [roadmap](roadmap.md#first-dependency-graph) requires the common inspector
-first. After E8, FilmCraft and the custom designer can proceed independently. The paired
-file stays unchanged through F5. The multiscale Lumen Glow port has its own oracle.
+first. After E8, FilmCraft and the custom designer can proceed independently. Keep the
+paired file unchanged through F5. Exercise the designer in a second package build
+containing both effect and page under one new digest. The multiscale Lumen Glow port has its own oracle.
 
 **Offline writing assistance.** After F5, run the [same checker](roadmap.md#the-text-pair)
 in both editors. A `text.checker` receives admitted text and stable anchors. It returns findings

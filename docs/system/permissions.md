@@ -159,7 +159,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `tx.enqueue`, `doc.motion()?.queue()`, `doc.motion()?.runs()`, `run.files()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots, history and file status pages need the corresponding `document.read` projection. Recheck each page. |
 | `Topic::Render`, `events::Render`, `cx.render_events()` | Only visible notices for a submitting entry or its declared reader (§6). No queue read or worker control. A background hook needs `background`. |
 | `Streams`, `MuxPlan`, `sound.sound(g, source, window)` | Bound exporter input, validated output plan or declared `sound@1` input only. No extra family within the binding. Publication still needs its destination. |
-| Settings, store, `cx.entitlement()`, `ui.preview(..)` | No family. Check owner and scope (§§6, 10). Preview is display only. |
+| Settings, store, `cx.entitlement()`, `ui.preview(..)` | No family. Check owner and scope (§§6, 10). [Preview](ui.md#39-preview) is display only. Check the Processor and its bound inputs separately. |
 | `out.read_back(name, range)`, `cx.receipts(filter)` | No new family. Only this exporter's own written stage ranges or this entry's visible publication receipts (§6). |
 | `.derives(Derived::People)` | Required declaration for people data derived from pixels (§6). Adds no read or release authority. |
 | `transfer::Send`, `transfer::Receive`, `every(..)`, background event, `.replaces(panel)`, native variant | `transfer` for each direction, `background` for timers and background events, `ui.replace` for the chosen panel, `native` for the exact variant. |
