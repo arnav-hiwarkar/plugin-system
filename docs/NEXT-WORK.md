@@ -1,17 +1,18 @@
 # Plugin system work queue
 
-**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 22.
-Bring the [architecture index](system/README.md), delivery plan and migration dependencies
-through [D189](system/decisions.md). Check archived behavior and resolved pins against the
-clean baselines. Assign each proof a repository, prerequisites, reviewer, observable outcome,
-refusal case and recovery check. Start with EffectCraft and FilmCraft, then WordCraft and
-DesignCraft. Account for all other hosts, including exclusions and deferred work.
+**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 23.
+Independently challenge the [author paths](system/README.md#two-author-journeys-that-test-different-promises),
+UI, rendering, failures, permissions and adapter claims. Try to bypass a
+[delivery gate](system/roadmap.md#first-dependency-graph) with a stale proof or an
+unavailable sink. Follow a changed grant through a draft, output switch and recovery.
+Test the [caller obligations](system/roadmap.md#cases-the-caller-must-exercise) against D183–189.
 
-Carry the [contract review](system/research/contract-review.md) into the design. Require evidence
-for the effective target before crediting a slot. Specify caller tests for read budgets and
-publication failure. Keep render and output presets distinct, and check queue access independently
-from publisher receipts. The [18 product defaults](system/decisions.md#left-for-the-owner)
-remain proposals.
+Revisit the [18 proposed defaults](system/decisions.md#left-for-the-owner) with reasons and
+keep them provisional. Check sources, links, counts and the boundary between measured and
+proposed behavior. The [delivery review](system/research/delivery-review.md) distinguishes
+archived execution from the clean baselines. Preserve the open gap between pre-install
+preview and inert inspection. The coverage pair and multiscale Lumen port require different
+artifacts. WordCraft is read-only here.
 
 Use the [pass 20 audit](system/needs/checks/coverage.md) to test any change to the
 [22 host plans](system/apps/README.md). Of 332 distinct product cases, 72 are buildable on

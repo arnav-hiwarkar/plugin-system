@@ -139,8 +139,16 @@
 - Pass 21 reconciled [D183–189](docs/system/decisions.md) across public calls, resource limits,
   publication, queue handling and local host qualification. The [contract review](docs/system/research/contract-review.md)
   records isolated Rust probes, bounded failure cases and the 2,300-ID recheck. No product grade changed.
-  The [18 owner choices](docs/system/decisions.md#left-for-the-owner) remain provisional. Pass 22
-  maps the revised contracts to delivery dependencies, reviewers and proof records.
+  The [18 owner choices](docs/system/decisions.md#left-for-the-owner) remain provisional.
+
+- Pass 22 maps [40 migration steps](docs/system/migration.md#10-ordered-migration-steps)
+  to the [delivery gates](docs/system/roadmap.md#first-dependency-graph). First prove the same
+  coverage effect in EffectCraft and FilmCraft, then the same offline checker in WordCraft and
+  DesignCraft. Each of the other 18 hosts has an owner, reviewer and first proof. No gate has passed.
+  The [delivery review](docs/system/research/delivery-review.md) found three ways the archived
+  pin check could accept invalid inputs. It compared 24 host locks and recovered selected
+  LightCraft and PdfCraft UI files. EffectCraft's pre-install preview lacks equivalent behavior
+  under inert inspection. Keep retirement open. No product grade changed.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
