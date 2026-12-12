@@ -1575,7 +1575,15 @@ the host re-renders when they change. Element paint carries ink names (D93).
 - **Performance.** I.
 - **Obligations.** Host: one small edit per event; merge sub-records per author. Plugin: update only the acting
   author's sub-record.
-- **Conformance.** Two peers voting at once both count after merge · no package: picture shown, no call.
+- **Conformance.** Merge independently committed choices, then undo one. An inert peer shows the
+  right accessible tally or explicitly stale artwork. Open and receive run no entry.
+- **Shared profile (D134).** Require `shared@1` and name the record profile in the offer. Opaque records
+  require [freshness validation](persistence.md#shared-widget-recovery). The optional `public-choice@1`
+  record profile fixes one immutable set of distinct option keys and plain labels per placement.
+  One author has at most one current choice. Reject foreign keys, duplicates, changing the question
+  under existing answers and an oversized table or summary. A new round needs a new placement.
+  The host builds its own labelled count view without the package. No private vote, close barrier,
+  synchronized timer, identity directory or arbitrary guest reducer is implied.
 
 #### `element.chart@1`
 
@@ -1918,7 +1926,7 @@ the core; **Not covered** with the reason.
 | K115 | Toolbar, menu, shortcut set | Manifest placements; `asset.keymap` | Covered |
 | K116 | Theme, workspace, preference set | `asset.theme`, `asset.workspace`, `asset.preset` | Covered |
 | K117 | Colour picker, palette, swatch | `ui.panel` with canvas + `asset.palette` | Covered |
-| K118 | Collaborative widget | `element.widget` + `shared@1`, records per author (D87) | Covered |
+| K118 | Collaborative widget | `element.widget` + `shared@1`, records per author (D134) | Public single choice can use native totals. Arbitrary merged artwork can be stale |
 | K119 | Show-time and presenter | `element.widget` + `show@1` (`ShowEvent::{Visit, Reveal}`, tool admission) | Loss: no audience input from phones (`network`, `local-service`, D67) |
 | K120 | Alternate viewer, navigator | `ui.panel` | Loss: cannot replace the main canvas, by decision |
 | K121 | Importer | `io.importer` | Covered |

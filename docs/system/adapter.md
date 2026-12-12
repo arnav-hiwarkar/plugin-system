@@ -794,6 +794,11 @@ It checks free space against `disk.reserve` (the smaller of 5 GiB or 5 % free) a
 (file count, estimated bytes, first 100 names and a pattern for the rest). A `transfer.value` (64 MiB,
 consumed once) carries small hand-offs.
 
+For shared widgets `PlacementHost` supplies the document-local author mapping, conditional journal
+and accepted order. The kit checks the record profile and merged capacity, recomputes public counts
+and tests rendition freshness as specified in [persistence §13](persistence.md#shared-widget-recovery).
+Hide shared interaction when a target lacks any required guarantee.
+
 The store uses `store.cache` (1 GiB per package by default, at most 5 % of free disk) and `store.index`
 (256 MiB per package per library or project by default). `store.index.user` defaults to 256 MiB per package per
 app profile. The kit prompts with the size of a raised index quota.

@@ -210,6 +210,8 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `placement.native_key` | 128 bytes per key in the app's native format |
 | `placement.frame` | 64 MiB decoded per placement record, blobs not counted |
 | `placement.state` | 1 MiB of opaque state |
+| `placement.author.records` | 4,096 keys per widget including retained deletions. The entire encoded map, metadata and fallback must also fit `placement.frame` |
+| `placement.author.bytes` | 64 KiB decoded per author value. An event must fit its draft and a render must admit all live inputs together |
 | `placement.params` | 512 parameter ids, active and retired |
 | `placement.track.keys` | 262,144 keys per parameter track |
 | `placement.keys` | 1,048,576 keys per placement |

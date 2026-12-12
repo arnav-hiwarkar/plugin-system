@@ -126,10 +126,15 @@ pub struct PlacementV1 {
     opaque_state: StateBytes,
     placement_data: Option<SavedPlacementData>,
     placement_blobs: BTreeMap<String, SavedPlacementBlob>,
-    author_records: BTreeMap<StoredAuthorKey, StateBytes>,
+    author_records: BTreeMap<StoredAuthorKey, AuthorWrite>,
     fallback: Fallback,
     display: MissingDisplay,
     extensions: BTreeMap<ExtensionId, RecordBytes>,
+}
+
+pub struct AuthorWrite {
+    write: WriteId,
+    value: Option<StateBytes>,
 }
 
 pub struct EntryPin {
@@ -252,8 +257,14 @@ order. The consent sheet describes this access in plain language. Other document
 usual grants.
 
 `author_records` holds the state of an `element.widget`: one sub-record per author, the entry's `Widget::Record`
-value, keyed by the app's stable author key. The host replaces one author's sub-record whole and never reads inside
-it. The map is empty for every other kind. §13 gives the merge rule.
+value, keyed by the app's stable document-local author key. Replace a value whole. Only an explicitly
+declared host type can be interpreted. The map is empty for every other kind. §13 defines ordering.
+
+For `public-choice@1` pin the question and options as host-owned profile data in `extensions`
+under that profile ID. Store the question as plain text and the ordered options as unique
+`id.name` keys with plain labels. Charge the encoded table to `placement.extension.bytes`.
+A live value is the UTF-8 key, a cleared choice is a deletion. Validate the map against this table
+even without installed code. An unknown profile remains inert. Keep profile data in the input digest.
 
 `Fallback` always exists. A null rendition selects the kind's built-in fallback in §4. Inline fields and anchored
 objects carry measured size, baseline, ascent, descent and accessible text as host-readable data. Native layout
@@ -418,7 +429,7 @@ This keeps untouched payloads, including future payloads, independent of the out
 | `SavedIcon` | `{"type":"generic"}` or `type: "rgba8"`, `width`, `height`, `bytes`. RGBA8 uses uncompressed straight-alpha sRGB in row order and exactly `width × height × 4` bytes. |
 | `SavedRendition` | `content`, `coverage`, `inputs_digest`, `quality`. |
 | `SavedPlacementData` | `data_type`, `version`, `asset`, `digest`, `source_stamp`, `stale_reason`. The native asset holds the typed value. A stale reason is null or one of `relinked`, `upstream_changed`, `retimed`, and requires a stamp. |
-| `author_records` | A map from the author key, in the native format's canonical key form, to that author's sub-record as base64. Each value is replaced whole. |
+| `author_records` | Canonical author key to `{write, value}`. `write` is the host's immutable native write key as a canonical string. `value` is base64 or null for deletion. Both keys fit `placement.native_key`. Duplicate keys or a reused write with different content are invalid. |
 | `SavedPlacementBlob` | `digest`, `source_stamp`, `stale_reason`. The digest refers to the ordered manifest in the document's managed store. The stale reason uses the same tags and requires a stamp. |
 | `SourceStamp` | `inputs` keyed by input port. Each input records `rendition`, `source_range` and `time_map`. The host records exact ranges and maps in the declared clock. |
 | `MeasuredFallback` | `size`, `baseline`, `ascent`, `descent`, `accessible_text`. Size, ascent and descent are finite nonnegative lengths and baseline is a finite length in the same layout space. Text uses `placement.fallback.text` (64 KiB of UTF-8). |
@@ -478,7 +489,8 @@ and a writer check a placement against them in this order:
 - Inline values in a draft fit `draft.bytes` (8 MiB for a Command, View or Tool draft, 64 MiB for one Job unit).
   A raster or a blob adds only its reference to the draft. The host admits its content separately.
 - Widget author records fit `placement.author.records` (4,096 authors per placement) of `placement.author.bytes`
-  (64 KiB) each. Both names are proposed here and are not yet in limits.md.
+  (64 KiB) each. Charge framing, encoded values, write keys, tombstones and fallback against the same
+  `placement.frame` before accepting a combined state. Reject excess without dropping an earlier writer.
 
 Stream count and length checks before reserving capacity. Count records and pages when decoding a document or
 catalogue item, traversing a nested project and restoring a revision. Validate type, version, asset digest and byte
@@ -1268,11 +1280,8 @@ An index is never a required asset for opening or saving the native document.
   conflict the user can resolve. Peers never run a migration or hook by replaying an edit.
   Keep locally captured display previews private until a saved rendition is committed.
 - **Shared widgets.** A widget stores one state record per author as part of its native placement. The host
-  assigns the author from the accepted edit's identity. Merge distinct authors independently. For edits by the
-  same author, keep the winning whole record using the app's native ordering. Order a deletion the same way so
-  an earlier state cannot reappear. A peer applies the saved records and any committed fallback display list
-  without guest replay. Anyone can see the fallback. Live interaction runs only where the package is on and the
-  call is admitted.
+  assigns the author from the accepted edit's identity. Apply the [ordering and rendition rules](#shared-widget-recovery)
+  below. A replica never invokes the guest to apply, open or repair a remote edit.
 - **Web.** Use the same canonical files in browser downloads and import. Store committed
   snapshot bytes, media, blob manifests and pages in the web document storage layer, with an atomic
   manifest commit last when media lives separately. Validate the manifest's closure on
@@ -1287,6 +1296,48 @@ An index is never a required asset for opening or saving the native document.
   interrupted commit against the journal before replay. If a sync client changed members or the base, report
   `Conflict` and preserve both recoverable versions. A backend without the required guard refuses in-place commit
   and can offer Save a Copy. Recovery never combines files from different generations.
+
+### Shared widget recovery
+
+D134 refines D25 and D87. The host maps a verified editor to **one** opaque author key in the
+document across tabs and reconnects. Keep the mapping outside portable content. A profile name,
+transport client, folder owner or key in imported bytes proves no such identity. Withhold shared
+interaction where identity or authoritative order cannot be established. A standalone document
+can use its single host journal and local profile. A disconnected replica cannot declare itself
+authoritative.
+
+1. Capture lineage, branch, owner and placement generations, entry pin, schema, displayed input
+   digest, editor and intent ID. Validate the interaction and editing role. Stage only that author's
+   replacement with its expected write. A stale local draft never enters the journal. Persist the
+   local edit, immutable intent, base and undo together before acknowledging local save. Show pending
+   changes separately from the confirmed snapshot.
+2. On join settle known intents by ID and digest first, subject to current visibility. Never execute
+   them again. Check new work against current rights, scope, lineage and pin. Serialize changes to
+   one key by host acceptance order. Require the expected predecessor or report a conflict. If the
+   action read other records, also require their unchanged digest. An action based only on `mine`
+   and unchanged parameters can survive another author's vote. Keep rejected candidates out of the
+   confirmed document. Preserve a recovery copy with reason or quarantine it on loss of access
+   under host retention policy.
+3. Replicate accepted whole writes in order, including deletes. Buffer gaps within budget or obtain
+   a confirmed snapshot. Keep deletion keys until a durable checkpoint rejects all earlier retries
+   and late inverses. Resolve uncertain receipts against that journal or stop with unknown outcome.
+   An inverse replaces only the actor's still-winning write with a new write, even when values repeat.
+   For divergent accepted branch histories retain displaced candidates for explicit reconciliation.
+   Never combine incompatible pins. Refuse an oversized union before publishing the merge or picture.
+4. Bind `SavedRendition.inputs_digest` to ordered author keys, write identities, values or deletions,
+   pin, schema, parameters, resolved dependencies and layout. Publish the picture, materialized children
+   and accessible summary together for that digest and coverage. On mismatch mark visual and accessible
+   output **out of date**, disable obsolete hits and block final use. A later admitted local render
+   can replace the rendition only while its inputs still match. For [public choices](kinds.md#elementwidget1)
+   derive counts and equivalent accessible text directly from the live map in one pass. Label pending
+   totals local. Never add subtotals or treat an old custom graphic as the host tally.
+
+A move within the document keeps identity. A same-document widget duplicate starts a fresh placement
+and empty author map with a new initial rendition, or becomes a labelled static copy on explicit choice.
+Cross-document copy offers only reviewed inert artwork and summary. Strip identities, author bytes,
+timers, live links, grants and pending intents. Refuse if the loss is unacceptable or the rendition is
+stale. Preserve the original and its queue. Restore the same document only from verified lineage and
+journal, never from a file name.
 
 ## 14. Per-app format work
 

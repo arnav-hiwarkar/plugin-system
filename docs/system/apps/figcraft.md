@@ -128,7 +128,7 @@ slot. `table.function`: the app does not evaluate formulas. `cite.source`: no ci
 | `live@1` | `doc.checker`: incremental findings on committed changes in a watched scope (design lint) | L2 | Same |
 | `preview@1` | `command` with a bound page or question | L2 | Same |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | Same |
-| `shared@1` | `element.widget`: per-author sub-records merged by author (D87) | L3 | Same |
+| `shared@1` | `element.widget` with opaque or `public-choice@1` records under D134 | L3 | Only with durable journal and verified identity |
 | `show@1` | `element.widget` and `tool.pointer` during prototype presentation: `ShowEvent::{Visit, Reveal}` | L3 | Same |
 
 **Refused, against kinds.md.** `workspace@1` is not offered (X-064, check row 8). A FigCraft check or command has one
@@ -280,16 +280,18 @@ validates view, geometry, focus order and changed child layers together and comm
 host-authored edit with zero entry calls. An admitted render reads the merged records and must count both editors.
 Authors are document-local keys assigned by the host. The entry never sees account identities.
 
-**Proof still needed.** Two offline edits can each carry a one-vote picture. Merging the records leaves no
-two-vote picture for an inert peer. Test the
-[saved rendition and accessible summary](../needs/figma-ops.md#one-vote-each-two-different-pictures)
-independently of the next admitted render. A viewer must be able to distinguish an old result from a current one.
+Follow [D134](../persistence.md#shared-widget-recovery). For FG092 declare `PublicChoice` and a fixed
+option list. Materialize the host count and its accessible text from live records after each merge
+and conditional undo. A stale custom graph is labelled separately and cannot be exported as current.
+Test the [two offline pictures](../needs/figma-ops.md#one-vote-each-two-different-pictures) on an
+inert peer. The widget needs no general document grant for `mine`. Inserting a placement by command,
+editing another layer and subscribing to background events are separate operations.
 
 Anyone who opens the document sees the saved fallback: native shape and text children with an inert semantic
 summary. The widget runs only where its package is installed and on, for editors with edit rights; opening runs
 nothing (D24). Prototype playback keeps its own ephemeral state. During presentation `show@1` delivers
 `ShowEvent::Visit` and `ShowEvent::Reveal` and may admit a pointer tool. Session timers expire on delete, unbind,
-close and grant revocation; a shared countdown stores a host-approved deadline in the record. A private simultaneous
+close and grant revocation. A local deadline cannot pause or reset the group's clock. A private simultaneous
 reveal is not offered: per-author records are readable by every editor's host.
 
 The same Element boundary serves connectors, chart marks and prototype fields. A connector binds endpoint handles
@@ -375,17 +377,19 @@ check. Copying allocates new identities, remaps owners and fallbacks and drops t
 migration on a draft and keep the original bytes on error.
 
 `Entry::PluginData` (`crates/collab/src/change.rs:274,277`) already syncs one key at a time. It becomes a placement
-change: parameter values merge by key; opaque state is replaced whole and a same-field race is refused; widget
+change. Merge parameters by key. Refuse stale drafts before admission. Order accepted opaque state
+writes whole and surface displaced intent on branch conflict. Widget
 sub-records merge by author. A committed widget edit carries its materialization, record revision and intent
 identity; retries deduplicate, and changed keys apply in authoritative order. Collaborative undo conditions each
 inverse on authorship and expected values. Branch merge includes owner and placement records with the normal
 structural diff. Peers on older protocols get a native fallback view only where the negotiated mode keeps opaque
 records; writes that would drop them need a current client. Neither branch switch nor join runs an entry.
 
-Check the [offline and transfer cases](../needs/figma-ops.md#disconnection-and-transfer) before offering
-shared editing. A client number identifies a sender for batch retries. It does not prove who owns a saved
-author record across sessions. Resolve the difference between refusing a stale draft here and ordering
-already accepted opaque writes in persistence §13. Test a lost acknowledgement and a change of role separately.
+For the [offline cases](../needs/figma-ops.md#disconnection-and-transfer) extend the local journal
+beyond the client's pending batches. Persist the last acknowledged sequence plus outstanding intents
+and their conditional inverses. Show pending, accepted, rejected or uncertain on the affected edit
+in native history. On session replacement retain recoverable local work separately. Never silently
+resubmit under the new identity. A guest cannot inspect account, branch or device-wide sync history.
 
 ## 7. Required changes
 
@@ -535,9 +539,9 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG080 Stark | `doc.checker`, `ui.overlay`, `color.transform` | graph simulation · `cx.stats` contrast | common + app | R + P + M | L2 |
 | FG085 Include by eBay | `doc.checker`, `command`, `ui.overlay` | kernel checks | common | R + P + E | L2 |
 | FG088 Text Resizer | `doc.checker`, `ui.overlay` | graph layout trial | family text + app | R + P | L2 |
-| FG090 FigJenda | `element.widget`, `hook.timer` | — | common | R + E | L3 · a durable phase per host edit |
-| FG091 Rock Paper Scissors | `element.widget` with `shared@1` | — | common | R + E | Blocked · private simultaneous reveal |
-| FG092 lil poll | `element.widget` with `shared@1`, `ui.inspector` | graph marks | common | R + E | L3 |
+| FG090 FigJenda | `element.widget`, `hook.timer` | — | common | Own record, `background` for unattended timer | L3 partial, no shared clock |
+| FG091 Rock Paper Scissors | `element.widget` with `shared@1` | — | common | Own record | Blocked · private simultaneous reveal |
+| FG092 lil poll | `element.widget` with `shared@1` | Native tally | common | Own record | L3 public single choice |
 
 The brief also asks for text Find and Replace and an AI layout assistant; they add no inventory rows. Find and
 Replace is `command` and `ui.panel` at L2 with R + E and range-safe list edits. The assistant is `job`,
@@ -572,7 +576,7 @@ proposed checks for all 100 inventory tasks.
 | T30 | Table Creator | L → B | D98 native child edits in generated grids | |
 | T31 | Remove BG | X → X | | The named service; a local model through D66 is a different product, and none is qualified |
 | T32 | Lokalise | X → X | | Account projects and contextual screenshots need network |
-| T33 | lil poll | L → L | D87 per-author records | Editors without the package see results only; no portable ballot type; no private reveal |
+| T33 | lil poll | L → L | D134 public single choice | Editors without the package see results only. No private reveal or shared close barrier |
 | T34 | Artboard Studio | X → X | | The signed-in library needs network |
 | T35 | Magician | X → X | | Hosted generators; no qualified local model |
 

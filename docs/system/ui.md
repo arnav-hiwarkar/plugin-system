@@ -1058,7 +1058,9 @@ shared or recorded screen. The offer marks each slot; a slot that marks neither 
 current) and `ShowEvent::Reveal` (a build step reveals an element) to the entries that list `show@1`: elements and
 admitted tools. They are notifications with no reply. A widget shows its saved fallback to anyone and runs only where
 its package is on; its state is per-author records merged by author (D87, [persistence.md](persistence.md) section
-13), so two presenters' votes never overwrite each other.
+13). Show pending and rejected edits separately. On a stale rendition label the picture and
+accessible summary together and withhold its controls. The host's public tally remains readable
+without the entry. Two presenters sharing one author key have one vote (D134).
 
 A private toolbar may select an admitted `show@1` tool (D81). In public ink mode the host maps only
 intentional drawing samples inside the slide to a separate public invocation for this show and visit.

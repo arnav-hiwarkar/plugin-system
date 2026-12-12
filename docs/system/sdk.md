@@ -682,7 +682,7 @@ Examples named with a letter are the worked designs in [sdk-examples.md](sdk-exa
 | Tool | `tool.pointer` | `Tool` | `ToolCx` | Ruler (i) |
 | Job | `job` | `Job` | `JobCx` | Track (h) |
 | Hook | `hook.event`, `hook.timer`, `hook.check` | `EventHook<Ev>`, `TimerHook`, `CheckHook` | `HookCx` | Loop section 5.15 |
-| Element | `element.object`, `element.field`, `element.widget` | `Element` | `ElementCx` | Callout 5.16 |
+| Element | `element.object`, `element.field`, `element.widget` | `Element` or `Widget` | `ElementCx` | Callout 5.16 |
 | Element | `element.chart` | `Chart` | `ElementCx` | 5.16 |
 | Asset | the nineteen `asset.*` kinds | none: a file | none | Ripple (b), Bells bank (l) |
 
@@ -2894,6 +2894,13 @@ pub trait Widget: Entry + Sync {
     }
 }
 
+#[derive(Default)]
+pub enum PublicChoice {
+    #[default]
+    Empty,
+    Pick(ChoiceId),
+}
+
 pub enum ShowEvent { Visit, Reveal }
 
 pub struct EntityId { pub node: NodeId, pub generation: u32 }
@@ -2907,7 +2914,8 @@ impl Entity {
 
 | Part | Contract | Needs |
 |---|---|---|
-| Widget records (D87) | Widget state is one sub-record per author, merged by author. `act` and `show` change only `mine`, the acting author's sub-record; `render` reads all of them with `cx.records::<Self::Record>()`, which yields `(AuthorId, &Record)`. The host commits one small edit per event. A widget runs only where its package is on; everyone else sees the saved fallback | `.widget(id, w)` |
+| Widget records (D134) | Only `act` and admitted `show` can update `mine`. A changed value commits once for the acting editor. `cx.records::<Self::Record>()` yields live `(AuthorId, &Record)` pairs in canonical key order. Reading the map in an action adds its digest to the commit preconditions. The host omits deleted records. IDs are local pseudonyms | `.widget(id, w)` and `Req<Shared>` for replication |
+| Public tally | Set `type Record = PublicChoice` and register `.widget(id, w).choices(question, options)` with a plain question and a fixed list of `(ChoiceId, PlainText)`. A part hit selects a declared key. `Empty` clears the choice. The host independently validates every record and owns the total, including on inert peers. No arbitrary data type can claim this profile | `Req<Shared>`, offered `public-choice@1` record profile |
 | Show events | `ShowEvent::Visit` when the show reaches the element's slide or page; `ShowEvent::Reveal` when the element is revealed. The slot states its audience, public or private (D28) | `Req<Show>` or `Opt<Show>` (`show@1`) |
 | Entity ids | An id with a generation. A saved `EntityId` resolves to the live node, or to `Dangling` after the node was deleted or replaced, so a dimension never attaches to the wrong geometry | `Req<Entity>` (`entity@1`) |
 

@@ -362,6 +362,8 @@ in a local activity log. Full design in [permissions.md](permissions.md).
   this user already turned on. A document cannot turn a plugin on.
 - A placement record separates what the app can merge (parameter values by stable id) from the entry's opaque
   state, which is replaced whole. Apps with live collaboration merge the first and pick one writer for the second.
+  For shared widgets keep the latest accepted whole write per verified editor. Recheck the saved
+  picture and accessible text against the merged inputs before use ([D134](persistence.md#shared-widget-recovery)).
 - A fallback an app must lay out without the plugin (an inline field, an anchored object) carries its measured
   size, baseline, ascent, descent and accessible text.
 - Where the app's own file cannot carry records (a signed PDF), they live in a sidecar inside a portable bundle.
