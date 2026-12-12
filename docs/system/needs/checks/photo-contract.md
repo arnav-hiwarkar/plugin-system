@@ -20,7 +20,7 @@ The original, the independent reading at `ea29e04` and the proposal after `c86dd
 | J01–J20 | 20 | 8/9/3/0 | 2/15/3/0 | 10/7/3/0 |
 | O01–O26 | 26 | 8/14/4/0 | 6/16/4/0 | 16/9/1/0 |
 | M01–M26 | 26 | 6/15/5/0 | 2/19/5/0 | 15/6/5/0 |
-| S01–S24 | 24 | 4/15/5/0 | 2/17/5/0 | 12/7/5/0 |
+| S01–S24 | 24 | 4/15/5/0 | 2/17/5/0 | 13/6/5/0 |
 | V01–V10 | 10 | 3/1/6/0 | 3/1/6/0 | 3/1/6/0 |
 | T01–T16 | 16 | 1/10/5/0 | 1/10/5/0 | 1/10/5/0 |
 | Y01–Y06 | 6 | 0/0/6/0 | 0/0/6/0 | 0/0/6/0 |
@@ -30,7 +30,7 @@ The original, the independent reading at `ea29e04` and the proposal after `c86dd
 | W01–W18 | 18 | 3/8/7/0 | 2/9/7/0 | 3/8/7/0 |
 | I01–I39 | 39 | 19/17/1/2 | 13/23/1/2 | 26/11/0/2 |
 | U01–U28 | 28 | 15/3/0/10 | 13/5/0/10 | 16/2/0/10 |
-| **All** | **361** | **144/125/78/14** | **106/163/76/16** | **195/89/61/16** |
+| **All** | **361** | **144/125/78/14** | **106/163/76/16** | **196/88/61/16** |
 
 Require a named action with admitted inputs, a constructible target and a way to observe
 the result. A host duty such as reopening an installed filter can qualify without a
@@ -66,8 +66,8 @@ for spellings. There are 361 distinct IDs and 361 distinct task strings before c
 | I33 I34 | Deliver calibration through stream setup and distinguish processing points |
 | U15 | Request a sibling image handoff and identify its recipient and receipt |
 
-3. Move these **89** distinct partial or missing rows to covered under D140–143. Of those,
-   33 restore a corrected grade. The other 56 gain a route against the original census.
+3. Move these **90** distinct partial or missing rows to covered under D140–143. Of those,
+   33 restore a corrected grade. The other 57 gain a route against the original census.
 
 | IDs | Contract | Operation that earns the grade |
 |---|---|---|
@@ -82,6 +82,7 @@ for spellings. There are 361 distinct IDs and 361 distinct task strings before c
 | M07 M08 M09 M10 M12 O26 | [Mask edits](../../document-api.md#image-targets-and-planes) | `set_mask` on the identified pixel or stack mask for enabled, density, feather and link. `remove_mask` discards one mask. |
 | M21 M22 M25 M26 | [Channels](../../document-api.md#73-image) | `new_channel` takes alpha or spot data. Select a named alpha by id, read strength and restore polarity on `write_region` to a saved channel. |
 | S02 S04 S05 S06 S08 S09 S10 S11 S12 S16 | [Selection](../../document-api.md#73-image) | Read the plane by rectangle. Use a coverage writer for bounds, ones, complement, saved alpha, pixel alpha or rectangular extrema. `replace_selection` combines strengths. `clear_selection` restores absence. |
+| S19 | [Coverage plane](../../document-api.md#image-targets-and-planes) | Inverse-map destination pixel centres through the author's translation, rotation or nonzero scale. Sample the captured selection in bounded rectangles with bilinear weights and zero outside the image. Seal the full grid and `replace_selection` under the captured epoch. No layer moves. |
 | X03 X04 B16 | [Rendered grid](../../sdk.md#79-pixels-in-session-code) | `pixels` with strict subtree isolation or admitted backdrop. Use `grid` and `read` for a trimmed sample. Outside clipping dependencies are refused. |
 | X05 X06 X07 | [Plane targets](../../document-api.md#image-targets-and-planes) | Read a pixel layer before its mask. Copy or composite into a sealed source, then `write_region` to the captured layer. |
 | B02 B03 | [Dab stage](../../sdk.md#56-paintbrush) | Iterate fixed steps, optionally `pickup` before the step and push explicit dabs. The host alone stamps. |
@@ -97,6 +98,12 @@ request the host's specific luminosity command. B07 has brush selection without 
 tool-preset invocation. B18 has tagged conversion without the active multi-model settings.
 U15 has a host policy for large files without a general author call. A configured external
 editor return (O16, U14) is narrower.
+
+J07 still requires revision of an existing adjustment. Its constructor now supplies units.
+J19 and J20 can combine two saved alpha planes with author code. They lack complete source
+component and spot access for arbitrary operands. S19 specifically asks for a derived
+operation. An author can set its edge policy. That does not reproduce native shape
+antialiasing or a host's colour-range and feather rules in S07, S14 or S15.
 
 For I18 the mirror ledger now handles reviewed replacement. A watch still cannot invent
 a user start or turn an arbitrary event into a publication. O13 covers an embedded native
