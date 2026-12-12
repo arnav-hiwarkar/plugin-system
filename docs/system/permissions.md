@@ -500,7 +500,7 @@ the result of the typed declarations into the build, and `craft-ext pack` checks
 validated result. Checking someone else's packed file needs no execution of guest code. The author's own build runs
 the descriptor export. Neither check proves Rust reachability.
 Conditional and generic steps must fit the declared operations of each entry and variant that uses them.
-An optional app command returns `Unsupported` where absent and `Denied` where refused by policy.
+An optional app command returns `Unavailable` where absent and `Denied` where refused by policy.
 If a dynamic argument can broaden an operation, give the author a narrow typed constructor
 or require a finite declared ceiling. A dynamic id draws from an explicit list of typed commands.
 
@@ -674,6 +674,7 @@ resolver's internal error as a guest reply.
 | Condition | Public result |
 |---|---|
 | Required standing access withheld | No activation or guest entry. Explain the missing decision in the trusted host. |
+| Optional operation missing in this slot | `Unavailable`, retaining its operation index. A missing required operation prevents binding. |
 | Declared optional action refused, or known operation outside the caller's scope regardless of target | `Denied`. No effect from that action. Independent admitted work can continue. A failed draft step invalidates the draft. |
 | Required gesture absent or picker dismissed | SDK `NeedsUser` when interaction is required. A dismissed optional picker returns `Ok(None)`. Neither case grants access. |
 | Opaque selector absent, expired, inaccessible or of another kind in an otherwise valid request | Identical `StaleHandle` including fields and length. No name, owner or lookup details. |

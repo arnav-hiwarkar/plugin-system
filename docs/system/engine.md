@@ -864,11 +864,11 @@ Rust SDK for Wasm emits all five exports from `craft_plugin::export!(plugin)`, w
 | Rule | Detail |
 |---|---|
 | Who | `craft-ext build`, once per build: use that result for the Wasm entries in `plugin.json` (D1, D40, D164). `craft-ext pack --twice` checks two independent build descriptors byte for byte (C0430). Packing itself never calls the export. Native-only and data entries use checked static descriptions. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
-| Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (section 5.2) and `_initialize`, as the first call into a new instance |
+| Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (§5.2). In a fresh instance under the same limits, check `craft_abi() == 4`, run optional `_initialize` once and then call `craft_descriptor` once. No `craft_call` or host-side guest allocation |
 | Host calls | `craft.host_call` is linked to a function that traps. A descriptor that logs, reads a file or asks the app anything fails with C0120 |
 | Limits | `describe.elapsed` (1 s) and `describe.memory` (64 MiB of linear memory) ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
-| Traps | A descriptor that traps or panics fails with C0123, with the panic message and location when the module carries them |
-| Result | The length and bytes must lie inside linear memory and the bytes must decode with the wire codec; otherwise C0122. A length over `wire.descriptor` (1 MiB) fails with C0124 |
+| Traps | Another trap, including an abort, fails with C0123. This export has no reply envelope or panic channel |
+| Result | Check four readable bytes first (C0122), then the unsigned payload length against `wire.descriptor` (1 MiB, C0124), then the complete range and exact decode (C0122). Widen before adding. Copy once and discard the instance |
 | Without it | A module that does not export it supplies its entries as `[[static_entry]]` rows in `Craft.toml`. A module described both ways is refused (C0110) |
 
 **How a host is kept from calling it.** Two mechanisms, each tested:
@@ -942,6 +942,22 @@ typedef struct { uint16_t status; uint16_t reserved; uint32_t body_len; uint32_t
 - The log tail is `log_len` bytes of UTF-8 lines, each starting with one level byte, at most `wire.log` (4 KiB) per
   call. It lets a Processor log without a host call. A `REALTIME` call writes none.
 
+#### Completing a call
+
+First honor host stops and recorded protocol faults. A trap or nonzero transport status
+can never deliver a result. On transport success require zero reserved fields and exactly
+`reply_len = 16 + body_len + log_len` within the original capacity. Use checked wide sums
+and §7.5 padding. Decode only the body selected by status. Reject unknown tags, bad padding,
+forbidden tails and trailing bytes. Only `Ok` proceeds to output checks (§8.6), followed
+by the host's final generation and authority check. Discard all staged outputs on error,
+including in-place copies. Keep earlier confirmed Job units and handoffs separate.
+
+Generate `reply_max` for the entire frame. Cover the largest permitted padded success,
+error or panic body plus header and allowed tail. Reserve it before entry. Refuse registry
+rows that exceed `wire.frame`. Size host replies similarly with an 8-byte header and no log.
+For a batch check the combined worst case with item framing **before** serving any item.
+Reduce the batch if necessary. Never repeat a call for lack of space.
+
 There is no `describe` phase. A host learns what a module holds from `plugin.json` alone (D1); the descriptor export
 of section 7.1 is not a phase and is never reached through `craft_call`. A Processor's `plan` and `prepare` run in
 the compute context. Its `run` uses a kit-owned worker (section 5.4). Session kinds define their
@@ -972,7 +988,9 @@ Replay capture rules do not authorize migration inputs.
 
 Allowed only when the call's `PhaseSpec.host_calls` is true, which is never in the compute context. In a compute
 instance the import is linked to a function that traps with `HostCallInProcessor`. In a session phase without
-host-call rights it returns status 3.
+host-call rights it returns status 3. Latch a fatal import fault in the enclosing call on
+any nonzero import status, even if the guest ignores it and returns a well-formed success.
+Serve no further requests after a fatal fault.
 
 The guest fills a `CraftCall` in its own memory: the same `instance` and `call` as the call being served, a
 request, up to `wire.host_spans` (8) spans, and its reply scratch of `wire.frame` (256 KiB). The request starts with:
@@ -989,7 +1007,12 @@ typedef struct { uint16_t status; uint16_t reserved; uint32_t body_len; } CraftH
 | `flags` bit 0 `BATCH` | The body is a list of up to `wire.batch` (64) items `{ op: u16, reserved: u16, body_len: u32, body }` padded to 8 bytes; the reply is a list of `{ status, reserved, body_len, body }` in the same order. Each item is gated on its own and counts against the host-call limit. A batch crosses to the app once (section 9.3) |
 | `flags` bit 1 `STOP_ON_ERROR` | Skips the items after the first failure |
 | Bulk data | Goes in spans, never in the body. The guest names ranges of its own memory: access 1 for bytes the host reads, access 2 for a range the host fills. The reply reports how many bytes were filled, as `read` does, so no call is repeated to learn a size. On the native helper a span must lie inside a prepared region ([native.md](native.md) section 5); the SDK's `cx.scratch(len)` returns a suitable range on both |
-| Return status | **0** a reply was written; **1** invalid descriptor; **2** reply area smaller than the operation's `reply_max`; **3** forbidden. 1 and 2 are SDK bugs and fail the call |
+| Return status | **0** a reply was written; **1** invalid descriptor; **2** reply area smaller than the operation's `reply_max`; **3** forbidden phase. All nonzero statuses fail the call |
+
+For transport 0 require `reply_len = 8 + body_len`, zero reserved fields and status 0
+for the typed result or 1 for a bounded `Error`. An ordinary refusal such as `Denied`
+is a typed error. It never requires a second request. A malformed body with intact
+framing may receive `BadMessage`. A broken envelope, call identity or sequence is fatal.
 
 While the import runs the host does not enter the guest: no `craft_alloc`, no other message. API 3 allocated the
 reply inside the guest during the import (`wasm.rs:319-366`); API 4 writes into space the guest already owns.
@@ -1024,7 +1047,7 @@ removes the "encoding" switch P§4.1 proposed.
 | Padding | Zero, and checked. A body is padded to a multiple of 8, and `body_len` includes it |
 | Canonical | Each value has one encoding. Equal values give equal bytes, so a request can be hashed for the failure memo, a cache key or a capture |
 | Exact consumption | Bytes left over after the last field of a fixed record, a list or the body are `BadMessage` |
-| Bounds | A message is at most `wire.frame` (256 KiB), nests at most `wire.depth` (32) deep and names at most `wire.spans` (64) spans. Every count is checked against its declared maximum before anything is read or allocated |
+| Bounds | A control message is at most `wire.frame` (256 KiB). The separate build descriptor uses `wire.descriptor` (1 MiB). Each message nests at most `wire.depth` (32) deep and names at most `wire.spans` (64) spans. Every count is checked against its declared maximum before anything is read or allocated |
 | Strings and buffers | Strings are validated UTF-8. A `buf` must name a slot present in the span table with the access the field declares |
 | Unknown fields | A fixed record has none by construction. An open record may gain fields at the end: an older reader skips bytes past the fields it knows, a newer reader fills missing trailing fields with declared defaults. An open union lets an older reader keep an unknown variant as `Unknown` (the `Widget::Unknown` rule of API 3, `wire.rs:2437-2624`, made general). Fields are never removed, reordered or retyped. Only view trees, display lists, package descriptors and event unions are open; compute requests are always fixed |
 
@@ -1042,12 +1065,17 @@ pub struct Panic { pub message: String, pub file: String, pub line: u32 }
 
 | Outcome | How it comes back | Instance afterwards |
 |---|---|---|
-| Success | `craft_call` returns 0, reply `status` 0 | Kept |
-| Application error | `craft_call` returns 0, reply `status` 1, an `Error` within `wire.error` (message ≤ 1,024 bytes, ≤ 8 fields) | Kept |
-| Panic | The SDK builds with `panic=abort`. Its panic hook writes reply `status` 2 with a `Panic` record and `reply_len` into the current descriptor, then executes `unreachable`. Report `Panicked`. Restrict the untrusted record to admitted fixture diagnostics (§14) | Dropped |
+| Success | `craft_call` returns 0, reply `status` 0 and outputs validated | Eligible for reuse only under §6 |
+| Application error | `craft_call` returns 0, reply `status` 1, an `Error` within `wire.error` (message ≤ 1,024 bytes, ≤ 8 fields) | Only if §6 and the kind permit reuse after failure |
+| Panic | A valid status 2 means guest-reported panic. Rust aborts trap. A bounded status 2 diagnostic written before an explicit abort can label that trap `Panicked` only as an untrusted hint. Without a readable record keep `Trapped`. Never recover output or inspect a terminated worker. Raw detail only under §14 | Dropped |
 | Trap | Wasmtime returns a `Trap`: unreachable, out-of-bounds memory or table, stack overflow, bad indirect call, integer divide by zero or overflow, bad float conversion | Dropped |
 | Stop | Trap `Interrupt` (epoch) on desktop Wasm, worker termination on web, process kill for the helper | Dropped |
 | Protocol fault | `craft_call` returned 1 to 3 or an unknown status, or the reply fails to decode | Dropped |
+
+Record origin separately from the numeric code. A guest can propagate a typed failure or
+supply the same bytes itself. Only host evidence determines a stop, consent, suspension,
+checkpoint, publication or retry. In particular a returned `Paused` cannot create a saved
+cursor. A late success cannot overturn retirement. Use the [public mapping](sdk.md#81-errors-reports-and-logging).
 
 Engine error codes are 1 to 63 in `ERRORS`. Kinds and operations use 64 and up.
 
@@ -1086,13 +1114,13 @@ owned by [kinds.md](kinds.md); it is shown to fix the encoding. Entry 0, phase 3
 
 Descriptor at guest offset `0x00100040`: `size` 56, `revision` 1, `flags` `0x0001` (`COMPUTE`), `instance` 7,
 `call` 90,412, `request` `0x00100500` with `request_len` 104, `span_count` 3 with `spans` `0x00100080`, `reply`
-`0x00101000` with `reply_cap` 256, `reply_len` 0, `reserved` 0.
+`0x00101000` with `reply_cap` 262,144, `reply_len` 0, `reserved` 0.
 
 Span table at `0x00100080`:
 
 | Index | `ptr` | `len` | `slot` | `access` | Holds |
 |---:|---|---:|---:|---:|---|
-| 0 | `0x00102000` | 8 | 0 | 1 | Packed parameters: `strength: f32 = 0.5`, `radius: f32 = 18.0` |
+| 0 | `0x00141000` | 8 | 0 | 1 | Packed parameters: `strength: f32 = 0.5`, `radius: f32 = 18.0` |
 | 1 | `0x00200000` | 1,183,744 | 1 | 1 | Input plane, 272 × 272 × 16 |
 | 2 | `0x00340000` | 1,048,576 | 2 | 2 | Output plane, 256 × 256 × 16 |
 
@@ -1326,12 +1354,12 @@ guest's copy was never the source. The rollback copy of `K/crates/plugin-host/sr
 
 ### 8.6 Output validation
 
-Before `Finished` exists, the engine checks every output against the layout the host declared. A failure is
-`BadOutput`, the outputs are discarded and the instance is dropped.
+After [envelope validation](#completing-a-call), check outputs of successful replies against
+the host-declared layouts. A layout failure is `BadOutput`. Discard outputs and drop the instance.
 
 | Check | Rule | Cost |
 |---|---|---|
-| Reply | `reply_len ≤ reply_cap`, the header decodes, the body decodes as the phase's reply type, `log_len` fits | Nanoseconds to microseconds |
+| Reply | Exact success frame and phase type. A malformed reply is a protocol fault (`BadMessage`) | Nanoseconds to microseconds |
 | Sizes | A bytes output's used length ≤ its capacity. Counts in text, path, curves and mesh outputs agree with their spans and stay within the capacities the request gave | Constant |
 | Structure | Text is valid UTF-8 and runs are sorted and in range. In a path output the contour and anchor runs are in order, do not overlap and cover their tables, and every `kind`, `closed` and `fill_rule` is a known value. In a curves output every `kind` and `dimension` is known, each record's values lie inside the value table, knots do not decrease, weights are positive and a loop names only two-dimensional curves. Events are sorted and inside the block. Mesh indices are below the vertex count | One pass |
 | Sampled write detection | Before the call the host writes a canary, a signalling NaN with a fixed payload, at 64 seeded positions and the four corners of each separate float output. After the call none may remain. Under `craft-ext test` and in developer mode the whole separate span is filled with the canary. An `r32uint` output has no canary: no bit pattern is free | 68 writes and reads; one fill in test |
@@ -2259,9 +2287,9 @@ Each failure discards open work and yields a receipt and a redacted journal line
 | Missed helper slot | No valid output at presentation | Substitute for this slot and reject stale delivery | Kept unless trapped | Miss counter | Continue |
 | Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Use the aligned §11.6 substitute for this kind, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |
 | Stream miss | Supply reaches the fade reserve | `pending` while the voice can still fade. A new random request returns `PageState::Pending` independently | Kept | Disk meter | Loader continues |
-| Job unit over budget or trapped | As for any guarded call | Stop; drop the open unit's transaction; keep committed units and the last cursor | Dropped | The run listed as interrupted, with Resume | The user resumes from the last checkpoint |
+| Job unit over budget or trapped | As for any guarded call | Stop; drop the open unit's transaction; keep committed units and only an eligible checkpoint | Dropped | Interrupted | Offer Resume only for eligible recovery |
 | Bad output | Validation (section 8.6): size, structure, canary, non-finite value | `BadOutput` naming span and offset; memo | Dropped | Failure badge; the kind's fallback is drawn | Same inputs: no |
-| Bad message | Decoder on a reply or host request; descriptor checks | `BadMessage` with field path. A bad host request is an `Error` reply to the guest; a bad reply fails the call | Kept for a bad host request, dropped for a bad reply | Row in the Plugins window | Yes |
+| Bad message | Decoder on a reply or host request; descriptor checks | `BadMessage` with field path. Only a recoverable request body error returns a typed reply (§7.4) | Dropped on protocol fault | Row in the Plugins window | Yes |
 | Missing module | `open` or `prepare`: member absent or digest mismatch | `Unavailable`; the entry binds as Not hosted; the package is marked damaged | None | "Plugin files are damaged. Reinstall" | After reinstall |
 | Cache corruption | MAC mismatch, compatibility hash mismatch, `deserialize` error | Delete the artifact, recompile from the verified module, count `cache_rebuilt` | None affected | Nothing; a short `NotReady` | Automatic |
 | Worker loss | A desktop compute thread ends | Fail its task once. Confirm exit and reclaim borrows before replacement. Requeue only eligible untouched work inside the original deadline | Keep uncertain charges. Browser loss follows §12.3 | Report failure | No automatic replay of effects |
@@ -2277,6 +2305,7 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Hostile package | Every row of the archive rules (section 3.1): path escape, case collision, symlink, bomb, undeclared member, digest mismatch, oversize manifest, duplicate names. A crash injected at each step of install and removal; two processes installing the same package | `verify` refuses each with its own code and leaves nothing in the store; the store reopens consistent and no partial package folder is ever visible |
 | Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, mistyped `craft_descriptor`, too many tables, relaxed SIMD, threads, exceptions, GC, tail calls, multi-memory; `externref` in a function type, a local, a global, a table, an element segment and an instruction | `prepare` refuses each before any code runs. A module using only the profile, `funcref` tables included, passes |
 | Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on guarded Wasmtime and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |
+| Completion | Return an empty success after ignoring each nonzero import status. Send a typed refusal with untouched output and a valid preview followed by retirement | No accepted output in any case. Drop the faulty instance. Distinguish refusal from unwritten success and preserve earlier committed units |
 | Descriptor export at build time | Attempt host access, exceed either time or memory, return an invalid span or malformed bytes, trap or panic, and exceed `wire.descriptor` by one byte. Return differing bytes across the two builds under `pack --twice` | C0120 for host access, C0121 for either budget, C0122 for span or decoding, C0123 for trap or panic, C0124 for excess length, C0430 for a mismatch. Nothing written |
 | Hostile module, dynamic | Overwrites the descriptor, lies in `reply_len`, writes outside its spans, returns an unknown status, `craft_alloc` returns 0 or an unaligned or overlapping block, host call with wrong `instance`, `call` or `sequence`, host call from a compute instance, re-entry attempt, 65th batch item | Each fails with the code in section 7.6, the instance is dropped, and the next call on a new instance succeeds |
 | Limits | `limits_match_the_table`: the wire crate's constants against limits.md. One case at each limit and one past it for every framing limit, every row of section 10.1 and every `Budget` field per shape. A module that declares 4 GiB. 100 instances growing in turn; idle trim; the five admission steps | The table and the constants agree. Respect each inclusive or exclusive boundary, including equality at expiry. Plugin memory never exceeds `memory_pool`, the steps run in order, and only trusted host reports include free capacity |

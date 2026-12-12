@@ -1184,12 +1184,13 @@ still work. `Marks` is described in [ui.md](ui.md). Budget: the View and Tool ro
 
 | Error from `plan` or a kernel | Effect |
 |---|---|
-| `Error::invalid(text)` | The placement shows the text and passes its input through |
-| `Error::unsupported(text)` | Same, marked as "not available here" |
+| `Error::invalid(text)` | Mark invalid input. Show a matching rendition or the marked source in preview |
+| `Error::unsupported(text)` | Same preview policy, marked unavailable |
 | A panic | Trapped by the engine. The placement shows its fallback and the failure is counted |
 
-The host raises `TooLarge` for a graph beyond the plan admission limits of compute.md section 3 or a declared
-memory need it cannot admit, and `BadOutput` for a kernel that leaves pixels unwritten.
+For [final output](persistence.md#4-fallbacks-by-kind) require a matching rendition or block.
+Use `TooLarge` for a graph over its ceiling, `OutOfMemory` for failed reservation and
+`BadOutput` for detected invalid output. An error body never supplies usable pixels.
 
 Rules. `plan` and kernels make no host calls, read no clock and keep no state. They run on render threads in pooled
 instances, so two calls may run at once in different instances. The result depends only on parameters, time, seed,
@@ -3659,8 +3660,8 @@ A package Job started by `start_job` uses `JobHandle`. See [host operations](doc
 `cx.buttons()?` pages the current entry's stored user bindings under [§9](document-api.md#9-selection-focus-and-invocation).
 
 `layer::new_null` compiles when `Access` holds `layer::NewNullOp`. An entry that lists an app operation binds
-only in that app unless the operation is wrapped: `Opt<layer::NewNullOp>` binds everywhere and the call returns
-`Unsupported` elsewhere.
+only in that app unless the operation is wrapped: `Opt<layer::NewNullOp>` permits an otherwise valid binding and returns
+`Unavailable` if the command operation is missing.
 
 With `app-figcraft`, use `craft::app::figcraft` and the
 [design operation schemas](apps/figcraft.md#checked-design-operations). Generate the final segment
@@ -4283,7 +4284,7 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `ErrorCode` | Raised when |
 |---|---|
 | `Failed`, `InvalidArgument`, `Unsupported` | The entry said so |
-| `MissingOperation`, `Denied` | The slot does not serve the operation; the user did not grant it, or the gate refuses it |
+| `MissingOperation`, `Denied` | A plan target is missing, or the gate refused a known action respectively |
 | `NeedsUser`, `AnswerMissing`, `StaleAnswer` | A picker or question in a headless run; a replayed answer no longer resolves |
 | `StaleHandle`, `StaleSnapshot`, `StaleRevision`, `StaleAnchor` | Something read earlier no longer exists in that form |
 | `Conflict`, `Locked`, `Constraint` | The app refused a transaction, or a source stamp changed under stored data |
@@ -4292,8 +4293,17 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `Quota` | A store, a document's plugin data or the disk reserve is full. Include only the public limit and caller-known request size where available |
 | `File(FileError)` | A broker file moved, vanished or went offline: `Changed`, `Missing`, `Offline`, `Denied` (section 7.8) |
 | `Busy`, `Unavailable`, `NotReady` | A lane is busy, an operation or dependency is unavailable, or work is pending. Resolve a missing dependency before retry. |
-| `OverBudget`, `Cancelled`, `Paused` | The call ran too long; the user or host gave up; the user paused a Job (section 5.14) |
+| `OverBudget`, `Timeout`, `Cancelled`, `Paused` | Work or count limit, expired time, cancellation or a confirmed Job pause respectively |
 | `OutcomeUnknown` | A transfer or publish may or may not have happened |
+
+Use the [wire registry](engine.md#76-errors-panics-and-traps) for numeric codes. Wire 18
+`NeedsUserAction` surfaces as `NeedsUser`. Missing optional operation 7 is `Unavailable`.
+A missing optional extension yields `None` or the documented convenience method's
+`Unsupported`. A missing required operation prevents entry. See the
+[denial matrix](permissions.md#denial-visible-to-the-caller). Host-only outcomes such
+as `Retired` can end a call without delivery. A returned error is attributed to the guest,
+even when it propagates an operation failure. It cannot instruct the host to grant, retry,
+pause, quarantine or publish. Treat any displayed guest text as a scoped report.
 
 A panic is not an error value. The engine traps it, ends the call, and the host treats the entry as failed. Author
 code should not panic; `craft-ext check` warns on `unwrap`, `expect` and indexing in Processor code.

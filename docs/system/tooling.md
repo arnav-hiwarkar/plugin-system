@@ -293,16 +293,17 @@ orders under [TOML 1.0](https://toml.io/en/v1.0.0#array-of-tables). Use the
 **Who runs it.** Only `craft-ext build`, once per build on the author's machine (D1, D40). It loads the module in
 `craft-plugin-engine` with no host call served: `craft.host_call` is linked to a function that traps. The call gets
 `describe.elapsed` (1 s) of wall time and `describe.memory` (64 MiB) of linear memory, and its result must fit
-`wire.descriptor` (1 MiB). `build` decodes the result, validates it against the wire registry and writes it under
+`wire.descriptor` (1 MiB). Apply [the export checks](engine.md#71-exports-and-the-import) from instantiation through the length-prefixed result.
+`build` decodes the result, validates it against the wire registry and writes it under
 `target/craft/`; `pack` writes `plugin.json` from it. A host, the installer and `craft-ext inspect` on a packed file
 read only `plugin.json` and never run package code. There is no `describe` phase at run time.
 
 | Failure of the descriptor export | Code |
 |---|---|
-| It made a host call (logged, read a file, asked the app anything) | C0120 |
+| It attempted `craft.host_call`, including during initialization | C0120 |
 | It ran past `describe.elapsed` (1 s) or grew past `describe.memory` (64 MiB) | C0121 |
 | Its bytes lie outside linear memory or do not decode with the wire codec | C0122 |
-| It trapped or panicked; the panic message and location are printed when the module carries them | C0123 |
+| Other trap or panic. Report the build stage and host code only | C0123 |
 | Its result is longer than `wire.descriptor` (1 MiB) | C0124 |
 
 **Determinism.** The descriptor has no clock, randomness or host services. It follows builder order.
@@ -1579,7 +1580,8 @@ a non-Rust author must do to meet it. It must:
   failure), `craft_free(ptr: i32, len: i32)` and `craft_call(call: i32) -> i32`, where `call` is the offset of the
   call descriptor `CraftCall` that [engine.md](engine.md) section 7.2 defines (D49): the one descriptor for Wasm and
   native, with 32-bit offsets here and pointer-width fields in a native variant ([native.md](native.md) section 3);
-- import nothing or only `craft.host_call(call: i32) -> i32` with a guest-filled `CraftCall`
+- import nothing or only `craft.host_call(call: i32) -> i32` with a guest-filled `CraftCall`.
+  Check both [transport and reply status](engine.md#completing-a-call) in each direction
 - decode requests and encode replies in the binary control encoding of `craft-plugin-wire`;
 - read and write buffers through the request's span table, and keep no pointer into them after `craft_call`;
 - either export the same descriptor call a Rust module has, `craft_descriptor() -> i32`, returning the offset of a
