@@ -313,13 +313,15 @@ reply validation to that clock. Explicit preparation has its own admitted call a
    display, network, job-control or broker storage handles. Close duplicate child ends in the parent.
 5. Start trusted bootstrap code only. Install all OS controls, verify each setup result and stop on failure.
    Confirm effective policy from the supervisor wherever the OS exposes it. Check the launch generation again.
-6. Release the load barrier for the immutable closure only. Constructors and resolver callbacks are guest code.
+6. Order release of the load barrier with [revocation](permissions.md#8-revocation-and-publication).
+   Revalidate authority, execution scope, policy and the immutable closure under that guard. Constructors and resolver callbacks are guest code.
    Load eagerly with local symbols. Check exports and ABI. Bound all initializers under the same deadline.
 7. Match Ready to the outstanding launch, protocol revision and generation. Recheck grants before registration.
    Ready signals protocol progress. Qualification comes from separate, externally observed tests.
 8. Prepare state and buffers before first dispatch. Unexpected data, disconnect or stale registration retires the row.
 
-Start lazily on authorized work or explicit preparation for playback. Never prewarm on install or document open.
+Engine module preparation holds immutable metadata and leases only. It cannot start a
+process. Start lazily on authorized work or explicit preparation for playback. Never prewarm on install or document open.
 Keep idle ready helpers warm only for the same row and generation. No pool of reusable foreign processes.
 Reserve capacity against section 9 before launching. Keep warm helpers charged.
 Count starting and retiring processes. Evict idle helpers least recently used before refusing new work.
@@ -447,6 +449,10 @@ Use the fixed-word access in section 8 for every concurrently writable snapshot.
 to aligned words within the padded allocation and discard padding. Treat every torn value as untrusted.
 If the platform cannot supply safe access, omit that transport from its offer.
 A successful call cannot prove the helper forgot an old address. Reuse only within the same authority.
+Order the first input exposure with cancellation and retirement. For already mapped pages
+that point is the first write, even before a Call frame. For populated private backing it
+is the grant of access. Stage privately before this point where a long copy would block
+retirement. A later control message cannot retract exposed bytes.
 Keep immutable host metadata outside all regions. Clear reusable slots before issuing the next epoch.
 Never write another principal's data into pages still mapped by a previous helper.
 

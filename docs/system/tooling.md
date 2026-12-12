@@ -45,10 +45,10 @@ wasm    cargo test  2 passed  Wasmtime, packed content 3b9e1c4f                 
 ok  4 passed, 0 failed, 0 skipped
 
 $ craft-ext dev --app effectcraft
-app     EffectCraft 2.4.0  developer mode  socket ~/.craft/dev/effectcraft.sock
+app     EffectCraft 2.4.0  development profile  session 7
 staged  com.example.paper 0.1.0  content 3b9e1c4f  1 entry
 bind    soft-light  raster.effect@1.0  slots layer.effects, adjustment.effects  no permissions
-app     enabled without a prompt (the entry asks for nothing)
+app     user turned entry on in Plugins (no permission sheet)
 watch   src/ shaders/ assets/ presets/ locales/ Craft.toml   ctrl-c to stop
 ```
 
@@ -58,7 +58,7 @@ The effect appears under Effects ▸ Light ▸ Soft Light with a "Development bu
 change  src/lib.rs
 build   wasm  debug  4.6 s
 staged  content 77a0d218  same permissions, grant kept
-swap    at idle  2 placements kept, 0 parameters dropped, 1 cached frame invalidated
+swap    at idle  new uses take 77a0d218  2 placements still pinned to 3b9e1c4f
 ```
 
 When it is ready:
@@ -843,21 +843,23 @@ a kit revision; the crates are not published to a registry (O3).
 
 ### Connecting
 
-An app enters developer mode from Plugins window ▸ Developer or with `--plugin-dev`. It then switches to the
-separate development profile of [permissions.md](permissions.md) section 7, with no production grants; shows the
-"Development build" banner in the Plugins window and a badge on each placement of a staged entry; opens
-`~/.craft/dev/<app>.sock` (mode 0600; on Windows a named pipe with an owner-only ACL); and writes
-`~/.craft/dev/<app>.json` with app id, version, process id, socket path and a 32-byte random token.
+Open a separate development profile from Plugins ▸ Developer or with `--plugin-dev`.
+Follow [profile retirement](permissions.md#changing-profiles-and-removing-installations).
+Show the Development build banner and badge staged placements. Use an owner-only channel
+and discovery record per app, development profile and fresh session. Bind both ends to that
+session. Refuse ambiguous selection. Do not print or log connection credentials.
 
-`craft-ext dev` reads that file, connects and sends the token. The archived TCP port 9877 (`cli/dev.rs`) goes,
-because any local process or web page could reach it. Messages are length-prefixed JSON, since this is a tool
-channel and not a hot path.
+After authenticating the local peer use a fresh single-use handshake token bound to this
+session. On disconnect retire outstanding requests and issue fresh discovery for reconnect.
+Close the endpoint, invalidate credentials and subscriptions and discard queued responses
+on profile change or exit. Use length-prefixed JSON. This channel grants no decision,
+user gesture, input access or debugging rights over other sessions.
 
 | Request | Reply |
 |---|---|
-| `hello { token, tool, kit_rev }` | `app { id, target, version, offer_digest, level }` |
+| `hello { session, token, tool, kit_rev }` | `app { id, session, target, version, offer_digest, level }` |
 | `stage { package }` | `staged { content, entries, binding, permission_diff, needs_diff }` |
-| `swap { content }` | `swapped { kept_placements, dropped_params, reset_views, paused_jobs, state }` or `pending_consent` |
+| `swap { content }` | `swapped { pinned_placements, reset_views, state }` or `pending_consent` |
 | `subscribe { logs, calls, traps, jobs }` | stream of `log`, `call`, `trap` and `job` events |
 | `capture { entry, next_calls }`, `offer`, `unstage { content }` | `captured { path }`, the live offer, `unstaged` |
 | `job { run, action: pause \| resume \| capture }` | `job { run, state, unit, cursor_bytes }`; `capture` records every later unit of that run |
@@ -867,8 +869,8 @@ message that skips a check, grants a permission or raises a need.
 
 ### What a reload does
 
-The watcher uses OS file events (the `notify` crate) instead of the one-second polling of `cli/dev.rs:15`. Every
-reload is a new digest; nothing is patched in place.
+The watcher uses OS file events (the `notify` crate) instead of the one-second polling of `cli/dev.rs:15`. Identical content is a no-op.
+Each changed digest gets the full binding checks even if only a resource changed.
 
 | Change | Rebuild | Reload |
 |---|---|---|
@@ -877,28 +879,18 @@ reload is a new digest; nothing is patched in place.
 | Rust, `Cargo.toml` | `cargo build`, profile `debug`; the descriptor export once, with no host call served; `check` | Full swap. The app reads the new manifest; it never asks the module to describe itself |
 | `Craft.toml` only | Rebuild if module inputs changed, otherwise check the existing descriptor and repack | Full swap |
 
-The host swaps at an idle boundary per context:
+**Switching builds.** Follow [engine §4.4](engine.md#44-hot-reload-in-developer-mode).
+The watcher can stage changes under the verified development source slot. It cannot select
+a new source, enable an entry, accept a grant or upgrade a placement. At the idle boundary
+switch only authorized new uses. A fresh mount has no old memo even when every key matches.
+Use an explicit undoable upgrade to try the new build on an existing placement. To test a Job
+on the new build start a new run. Resume stays pinned to the original build.
 
-- **Compute.** New calls go to a new pool; calls in flight and export jobs finish on the old module. Results cached
-  under the old digest are invalidated.
-- **Jobs.** A running Job finishes its unit and pauses at the checkpoint (D58, D106). When the user resumes,
-  a fresh instance on the new build reads the cursor and gets fresh handles. If the new build
-  cannot read the cursor, the run ends and the host offers to keep the last checkpoint's result.
-- **Sessions.** The host takes the old session's state (`Session::save`), runs the new entry's pure `migrate` on it,
-  and starts the new session from the result; with no state it starts fresh. If `migrate` fails the old build stays.
-- **Placements.** Values are kept by stable parameter id. A vanished parameter's value is kept as an orphan (shown in
-  the developer tools, saved, never sent to the plugin). A changed type goes through the parameter migration or
-  resets to the default and is listed in `dropped_params`. Placement state goes through `migrate`. Placement data
-  and blobs stay; a changed data type goes through `migrate` or is marked `Missing`.
-- **Views.** Open views stay mounted; host state survives for every node whose key survives ([ui.md](ui.md) section
-  1), and so does `ui.memo`.
-
-**Re-grant.** The spine's rule holds: a new digest from the same local source keeps its grant when it asks for the
-same or less. A dev build asks again only when an entry adds a permission family or widens a scope (sheet with the
-diff), adds `native`, `ui.replace`, `background` or `.derives(Derived::People)`, raises a declared need past a default
-(the prompt states the size), or is a new entry that needs any permission. A build that uses network, local-service
-or device operations does not stage (C2050): the core refuses them (D67). Until the user answers, the previous build
-runs and `dev` prints `waiting for consent in EffectCraft`. Refusing keeps the old build.
+**Consent.** Apply [the same comparison](permissions.md#10-identity-and-trust-without-a-marketplace)
+to every staged digest. Recheck the exact native library and policy even when the family list
+is unchanged. Review increased resource needs separately. Required and optional network, local
+service and device declarations fail binding (C2050). While review is pending or refused,
+keep the prior build only while its independent approval holds.
 
 **Licences while developing.** In the development profile the Plugins window accepts a test licence from
 `pack licence` like any other, and the developer tools offer an entitlement switch (`Licensed`, `Trial`, `None`)
@@ -1183,7 +1175,7 @@ capture for `run --capture`.
 | 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
 | 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation or host call in `process`, `reset` matches a fresh instance. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
 | 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
-| 7 State, migration and resume | C7601 save and restore placement and session state; output unchanged. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
+| 7 State, migration and resume | C7601 restore saved placements with unchanged output. Verify fresh session state on a digest change. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 interrupt every Job after each unit. Eligible resumes match uninterrupted results in one undo group. Reject ineligible recovery before commit and reject cancelled runs on Resume. Every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
 | 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 texels), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
@@ -1602,7 +1594,7 @@ jobs:
 | `Plugin` builder and `export!` (`sdk/plugin.rs`) | Kept: `fn plugin() -> Plugin` and `craft_plugin::export!(plugin)`, one builder method per kind role taking the entry id first, type-checked against the kind trait; `export!` adds the descriptor export | What the 17 plugins use (D2, D51) |
 | `check --bless`, fixtures (`cli/fixture.rs`); `render` (`cli/render.rs`) | `test --bless` with Rust goldens; `run` for one call, Job units, captures and the playground | One test system; one command per call |
 | `bench`, `pack` | Kept; bench gains cold and warm, copies, memory, sessions, `--compare`, `--set audio`; pack gains the generated manifest, reopen, `--twice`, model packs and test licences | |
-| `dev`: polling, TCP 9877 (`cli/dev.rs`) | File events, owner-only socket and token, staged digests through normal consent, migration on swap, Jobs paused at a checkpoint | Development adds visibility, not authority |
+| `dev`: polling, TCP 9877 (`cli/dev.rs`) | File events, owner-only socket and token, staged digests through normal consent, fresh mounts, unchanged placement and Job pins | Development adds visibility, not authority |
 | `store` (`cli/store.rs`): index signing; install, list, enable, disable | Dropped; the Plugins window installs files | Distribution is out of scope; one install path |
 | Hand-written `plugin.json`, per-plugin `.cargo/config.toml` | Generated; dropped | One source |
 | `TestPlugin`, `Render`, `PanelTest`, `Picture`, `Pattern`, `FakeDoc` (`host/testing.rs`) | `craft-plugin-test` with typed params, family documents, clock, denials, properties, and fixtures for checkpoints, blobs, `DataState`, range reads, entitlements, late audio blocks, pending pages and publication | Authors already use it |

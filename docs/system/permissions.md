@@ -1209,6 +1209,24 @@ samples stand. An export checks every output at publication and reports complete
 stopped work. When a required plugin output is missing, follow the kind's warning or stop
 contract before publishing final output.
 
+### Changing profiles and removing installations
+
+Register each live app and profile coordinator against the installation generation before use.
+A local profile switch ends the old app session. Close its admission and reverse dependencies,
+invalidate tool channels, reviews, input sequences, replies and captures, clear projections and
+detach live bindings before showing the next profile. Reap exclusive workers before slot reuse.
+Returning to the original profile restores its own durable decisions after validation. Start
+a fresh session even for the same document, variant and digest. Do not change other profiles'
+decisions. Keep development installations and their source slots separate from ordinary use.
+
+Distinguish removing one digest from uninstalling an entire installation. In the shared registry
+mark the affected identity closing and block new registrations. Order closure with §8 for each
+registered coordinator, including other processes. Wait for their fences or confirmed exit
+before confirming removal. A silent peer leaves removal pending. Preserve that state across
+crash recovery. Never rely on the arrival of a file event. Keep package bytes while leased
+or referenced elsewhere. Deleting one digest leaves independent pins and decisions intact.
+Reinstallation creates a new identity for removed authority. Previous grants cannot reappear.
+
 ## 9. Network, local services and devices
 
 The core offers no `network`, `local-service` or `devices` at any adapter level. The gate returns `Unavailable`
@@ -1317,9 +1335,16 @@ explicit new trust decision. An unrelated install starts off even if it claims t
 
 At verified update, compare operation versions, effective scope ceilings, variant, host
 policy and offer. Use subset checks over normalized scopes, not rank or reason text.
+Bind the comparison to one exact predecessor and decision generation. Recheck it at the
+update commit under §8. A simultaneous revoke, disable or policy change invalidates that
+comparison. Never union decisions from older versions. Include newly exposed readers,
+resource recipients, sensitive derivations and release routes in the ceiling comparison.
 If the new digest asks for the same or less and continuity holds, write a grant for the
 new exact key with only the intersection of the already approved scope and the new
-declaration. Preserve refusals and off state. Replacement choices, pickers, action tokens, accounts, session
+declaration. Preserve refusals, off state and suspensions. Only a previously active
+entry passing all current requirements can continue as active. Never overwrite a decision
+already made on the target. Retry clears recoverable failures and repeats binding and
+approval checks. It cannot restore withdrawn permissions. Replacement choices, pickers, action tokens, accounts, session
 handles and pending work never carry over. Native's exact library and policy are part of
 its scope. Broadening, a new entry, ambiguous comparison or lost continuity requires review
 before the target can become Active. An optional addition can be declined in that review.

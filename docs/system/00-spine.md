@@ -134,8 +134,10 @@ Eligible ─user turns on, grants what it asks─► Active ─► Suspended (wh
 ```
 
 Install never runs code. An entry with no permissions turns on without a prompt. State is per user profile, per app,
-per entry, keyed by package digest. A new digest that asks for more needs a new grant; one that asks for the same or
-less keeps the grant when it comes from the same local source or the same signer.
+per entry and installation, keyed by package digest. On a verified continuous update carry
+only the [approved intersection](permissions.md#10-identity-and-trust-without-a-marketplace)
+for an unchanged or narrower request. Preserve refusals, Off and suspension. Never move live
+state, pending work or placement pins to the new digest.
 
 ## 4. The engine
 
@@ -334,17 +336,16 @@ A short list, enforced at one gate, shown in one place.
 | `media.read` | Read pixels, frames and samples of items other than its own input | On enable |
 | `files` | Read files the user picks by range, write through a host-streamed sink, or use a folder the user grants and may save as a named location | The picker is the grant |
 | `clipboard` | Read and write the clipboard | On enable |
-| `network` | Reach named hosts through the host's broker | On enable, with the host list |
-| `local-service` | Reach a named local port | On enable |
-| `devices` | Use a named device class through the host (MIDI, control surface) | On enable |
+| `network` | Reserved for a later broker | Unavailable |
+| `local-service` | Reserved for a later broker | Unavailable |
+| `devices` | Reserved for a later broker | Unavailable |
 | `transfer` | Receive or send a typed value between two Craft apps | Each transfer |
 | `background` | Run hooks and timers with no UI open | On enable |
 | `ui.replace` | Replace a built-in panel | When the user chooses it |
 | `native` | Run native code in the helper | On enable, with a warning |
 
 Private settings and a private store (an evictable cache and a kept index, with a quota the user sees) need no
-permission. `network`, `local-service` and `devices` are designed in full and ship after the core; until then the
-gate refuses them. A paid plugin reads `cx.entitlement()`: the host checks a licence file offline. Sending a file to
+permission. Required and optional declarations for `network`, `local-service` and `devices` fail core binding (D67, D69). A paid plugin reads `cx.entitlement()`: the host checks a licence file offline. Sending a file to
 another program is a host action the user sets up; a plugin never names a program.
 
 Grants are per entry, per app, per profile. The consent sheet lists entries with what each asks, in plain words.
@@ -440,7 +441,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Permissions | Five, per plugin | Many, per entry with generations | Thirteen families with scopes, plus none; per entry, one gate |
 | Document access | Motion-shaped `doc_core` | Typed operations per family | Common node model, families, app commands |
 | UI | Retained panels and forms | Trusted Craft UI integration | View trees over Craft UI, canvas, viewport, slots, replace |
-| Network | None | None | Brokered, off unless granted |
+| Network | None | None | Unavailable in the core (D67) |
 
 ## 13. Adapter levels
 
@@ -515,4 +516,4 @@ Notes on the less obvious ones:
 - `asset.shader` and shader passes name an interface: `image`, `canvas` or `surface` (material shading in a lit
   viewport).
 - `asset.template` covers symbol libraries and reusable graph instances; graphic styles are `asset.preset`.
-- `device.script` (hardware controller scripts) is reserved. It ships with the `devices` permission, after the core.
+- `device.script` (hardware controller scripts) is reserved. No core offer.

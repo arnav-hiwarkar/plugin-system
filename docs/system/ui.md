@@ -1388,7 +1388,7 @@ allowed on this platform", "needs `network`, which this version of Craft does no
 
 | Part | Content |
 |---|---|
-| Entries | Per-app switches, kind, state, next action (Add to layer, Open panel, Use… for replacements, Install model pack), other apps' last-known state with date |
+| Entries | Per-app switches, kind, state, next action (Add to layer, Open panel, Use… for replacements, Install model pack), other hosts' public offer compatibility only |
 | Access | Each permission in plain words with scope and grant date, [Revoke]; optional access starts off; plain lines for own data and own frames (10.1); saved locations (9.2). Revoke acts at once: grant epoch bumped, mounts remounted or suspended, Jobs cancelled, captures released |
 | Data | Plugin data in the open documents, with sizes and Clear (9.1) |
 | Storage | Store usage and quota per scope, with Clear (9.3) |
@@ -1397,7 +1397,7 @@ allowed on this platform", "needs `network`, which this version of Craft does no
 | Licence | Shown when the package names a publisher key (9.5) |
 | Activity | The local activity log (spine section 8): time, entry, what it did with a grant ("Changed 3 properties", "Read one picked file", "Wrote 1,204 files"). Filters; `activity.age` (30 days) and `activity.records` (1,000 records per entry); no document values |
 | Resources | Per entry, last minute and session: CPU, peak memory, turns, turn time p50/p95, queue high-water, skipped frames, GPU time, open Jobs, last limit hit; for audio entries the meter of 9.7. Unmeasured shows "unknown", never 0 |
-| Versions | Installed digests, active one per app, documents pinned to each, Roll back (old grants must still hold) |
+| Versions | Installed digests, default for new uses in this profile, visible documents pinned to each, Roll back (old grants must still hold) |
 | Log, Problems | Failed stage (verify, bind, compile, mount, turn, plan), entry, version, time, count, last success; Retry, Turn off, Open log, Copy report (local, redacted: no paths, text or values) |
 
 **Install from file.** Choose or drop a `.craftplugin`, a model pack (`.craftmodel`, section 9.4) or a licence
@@ -1429,7 +1429,9 @@ watching, the view-tree inspector (keys, kinds, props, host state, interest, cal
 with replay against synthetic projections, redacted logs, and a host-drawn performance overlay per mount (turns/s,
 turn time,
 bytes, nodes, skipped frames). A reload stages the new digest beside the running one, re-checks access and swaps
-only on success. Keep trusted input, sheets and private values out of traces. Development builds use
+only on success. [Start fresh](engine.md#44-hot-reload-in-developer-mode) even for identical widget
+keys on a new digest. Discard old input, accessibility state, reviews, memo and projections
+before mounting. Keep trusted input, sheets and private values out of traces. Development builds use
 the same consent rules as installed ones. Narrow windows use list → detail → sheet pages with Back restoring query,
 scroll and focus.
 
@@ -1624,8 +1626,8 @@ An export is one publication (D63, D76). Before anything is written the host sho
   5 GiB or 5 % free, whichever is smaller): "Needs about 3.8 GiB; that would leave 1.2 GiB free, under the 5 GiB the
   app keeps free".
 - Progress runs in the Jobs list. The result is a receipt per file (placed, replaced, failed with reason), shown
-  with the host's **Show in folder** button (X-077) and Retry for failed items in per-item mode. The package can read
-  its receipts.
+  with the host's **Show in folder** button (X-077) and Retry for failed items in per-item mode. The publishing entry sees
+  only its [authorized rows](permissions.md#who-can-observe-a-result).
 - A plan export (`FamilyPlan`, D75) shows its `Preview` of the plan above the review.
 
 ### 10.3 Size prompts

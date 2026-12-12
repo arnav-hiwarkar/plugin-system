@@ -32,7 +32,7 @@ The engine runs calls. It knows five things and nothing else.
 |---|---|---|---|
 | **Package** | `Package` | A verified `.craftplugin`, unpacked into an immutable folder named by its content digest | Until removed and unleased |
 | **Module** | `Module` | The compiled code of one package variant for one runtime and one engine configuration | In memory while an entry is Active; on disk in the code cache |
-| **Instance** | `Instance` | One live copy of a module with its own linear memory, in one authority context | Session: the app session. Job: one segment of a run (section 11.5). Compute: until idle, failed or retired |
+| **Instance** | `Instance` | One live copy of a module with its own linear memory, in one authority context | Session: until its exact binding ends. Job: one segment of a run (section 11.5). Compute: until idle, failed or retired |
 | **Call** | `CallSpec` + request + buffers | One entry into guest code: entry, phase, control message, buffers, budget | Microseconds to seconds |
 | **Budget** | `Budget` | The five ceilings of one call: memory, work time, elapsed time, output size, host-call count | One call |
 
@@ -371,7 +371,7 @@ the package reader and the lease type. One store per OS user, shared by every Cr
   leases/<digest>/<pid>.<nonce>     one locked file per live Package handle
   cache/<compat>/       compiled code (section 5.3), owner-only
   state/<app>/<profile>/            grants and entry state (permissions.md)
-  data/<installation>/              settings and the user-scoped package store (permissions.md section 6)
+  data/<app>/<profile>/<installation>/    settings, private store partitions and local recovery (§6 of permissions.md)
   .tmp/                 staging
 ```
 
@@ -384,7 +384,7 @@ Changed: leases move out of the package folder so that folder is never written a
 |---|---|
 | Reading an installed package | `Engine::open(digest)` reads `plugin.json`, checks it is the member the digest names, takes a lease and returns a `Package`. Other members are verified lazily: `Package::member(path)` hashes the file on its first read in this process, compares with `members[]`, and then serves the same open handle. Compiled code is not re-read: the cache entry is bound to the member's hash (section 5.3). Cost follows use, not size |
 | Leases | A `Package` holds a `Lease`: an open, exclusively locked file under `leases/<digest>/`. Every `Module`, `Instance`, running Job and export holds its `Package`, so a Job keeps its exact bytes across updates and removal. A lease protects bytes only: turning an entry off or revoking a grant ends its calls whatever leases exist |
-| Removal | The store marks the package removed in `store.json` and bumps the generation. Each running app retires the package's entries (section 4). The folder, its cache entries and its leases are deleted by the first process that can lock every lease file: a file it can lock belongs to a dead process. Documents keep their placements, which show as missing |
+| Removal | Follow the [shared removal protocol](permissions.md#changing-profiles-and-removing-installations). File events only wake observers. Retire every affected binding before confirming removal. Reclaim unreferenced bytes under the store lock after confirming all process leases have ended. Documents keep their placements, which show as missing |
 | Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network. A model is checked against its profile by reading it, never by running it. On the web, a package with an audio processor entry also gets its metered module (section 12.3): a static rewrite of the bytes that runs no guest code |
 
 ## 4. Lifecycle
@@ -406,7 +406,7 @@ lease is live.
 ```text
                      ┌──────────────► Not hosted (why)
  Installed ──bind────┤
-                     └──► Eligible ──turn on, grant──► Active ◄──retry, new grant── Suspended (why)
+                     └──► Eligible ──turn on, grant──► Active ◄──rechecked── Suspended (why)
                               ▲                          │  │                            ▲
                               │                          │  └──failure, revoked grant────┘
                               └── forget decision ── Off ◄── turn off
@@ -420,9 +420,9 @@ lease is live.
 | Active, first call | A kind driver sends a call | Kind driver | Wait for the module if it is still compiling. Create the instance. Run the call |
 | Active → Suspended | A required model dependency is withdrawn or the engine reports a quarantine (section 10.6), a required module that cannot load, or loss of the last eligible variant under section 10.6. The host may also withdraw a required grant | Engine reports, host records | `retire` the entry's authority context: close admission, cancel queued calls, stop running calls, drop instances |
 | Active → Active, native process lost outside audio | First failed helper generation | Supervisor | Invalidate all leases on that process. Count it once, wait for reaping and apply the preview-only retry rule of section 10.6. Never switch variants implicitly. |
-| Suspended → Active | User presses Retry or grants again | Host lifecycle | A new generation. Fresh instances |
+| Suspended → Eligible → Active | Retry clears the applicable failure only. Rebind and verify current enablement and all required decisions. Stay inactive on refusal | Host lifecycle | A new generation. Fresh instances |
 | Active → Off | User turns the entry off | Host lifecycle | `retire`. The module is dropped when no other entry uses it. The cache entry stays |
-| Active → Off, every entry of the package | The engine reports the package's third live-audio trap in one app session (section 11.6) | Engine reports, host records | `retire` the package's authority contexts. The user may turn the entries on again |
+| Active → Off, every entry of this installation in the current app profile | The engine reports the package's third live-audio trap in one app session (section 11.6) | Engine reports, host records | `retire` the package's authority contexts. The user may turn the entries on again |
 | Off → Eligible | User clears the stored decision | Host lifecycle | Nothing |
 | Any → gone | Package removed | Host store | `retire`, release the lease |
 
@@ -435,30 +435,30 @@ time bounds).
 An update is the install of a second digest with the same package id. Both stay installed while any placement pins
 the older one.
 
-| New digest asks for | With local-source or signer continuity ([permissions.md](permissions.md) section 10) | Result |
-|---|---|---|
-| The same | Yes | The grant is written for the new digest. The entry is Active on both digests. New uses take the new one. The session moves at its next idle boundary (section 4.4 mechanics) |
-| Less | Yes | As above, with the intersection of the old grant and the new declaration |
-| More | Any | The new digest's entry is Eligible and waits for review. The old digest stays Active. Nothing switches until the user approves |
-| Anything | No | The new digest starts Eligible, as an unrelated package |
+Follow [permissions §10](permissions.md#10-identity-and-trust-without-a-marketplace) per entry.
+A verified continuous update can carry a narrower standing decision forward only from its
+exact predecessor. Rebind before activation. New or wider requests wait for review. Preserve
+Off, suspended and denied choices. Existing decisions on the target digest still govern it.
 
-The engine keeps one `Module` per digest. Compute pools are per module, so old placements keep rendering on the
-old code while new ones use the new code. Results are cached by digest, so neither pollutes the other.
+Each digest and variant has its own prepared module. Keep separately authorized old pins
+available. Selecting a default for new uses neither migrates placements nor terminates
+independently admitted old work. Revoking that older authority stops its work even if
+a package lease still exists.
 
 ### 4.4 Hot reload in developer mode
 
-`craft-ext dev` stages a new digest through the same `verify` ([tooling.md](tooling.md) section 4). The engine part
-of a swap:
+`craft-ext dev` uses the same verifier, consent and activation rules in its separate
+[development session](tooling.md#connecting). Stage a changed digest beside the active one.
 
-1. `prepare` the new module in the background. The old one keeps serving.
-2. **Compute.** `Pool::replace(new)` makes new checkouts use the new module. Calls in flight finish on the old one.
-   Idle old instances are dropped.
-3. **Session.** At a mailbox boundary the actor runs the kind's `save` phase on the old instance, hands the bytes
-   to the host for the entry's pure `migrate`, creates the new instance and runs `restore`. The mailbox is kept.
-   If `save`, `migrate` or `restore` fails, the old instance stays and the swap is reported as failed.
-4. The old module is dropped when its last call ends.
-
-Developer mode changes nothing else: the same gate, budgets, limits and consent.
+1. Prepare only authorized variants. On failure leave the last eligible binding available.
+2. At an idle boundary recheck the decision. Route new uses to fresh sessions, streams and
+   pools for the new module and authority. Never retarget an existing sender or pool.
+3. Retire superseded mounts and drop their pending events. Recreate them on demand with
+   only trusted host layout preferences. No session snapshot, guest memo, selected text,
+   private draft or UI incarnation crosses the boundary.
+4. Keep Job cursors, exports and saved placements on their original pin. Recheck them
+   independently. A [placement upgrade](persistence.md#7-pins-updates-and-replay) is a
+   separately approved edit. Release old modules after the last dependent use.
 
 ## 5. Modules
 
@@ -1337,7 +1337,7 @@ thread fulfils exactly once; it replaces `K/crates/plugin-host/src/tickets.rs` a
 | 4 | Session | Gate | For an operation that needs the app: copies what it needs out of guest memory, pushes an `Authorized<T>` onto the app queue, calls the engine's `wake`, returns `Later` |
 | 5 | Session | Engine | Parks the session thread on the slot, with the deadline of section 9.4 |
 | 6 | App | Adapter | At its next frame boundary the app calls `Host::pump(slice)`. The pump takes queued operations in order, runs each against the adapter's ports and fulfils each slot. Default slice 2 ms a frame; at least one operation a frame. The queue is `K/crates/plugin-host/src/forward.rs::AppQueue`, kept, with its 500 µs and 10 ms polls replaced by the `wake` callback from `EngineOptions` |
-| 7 | Session | Engine | Wakes, writes the reply header and body into the guest's reply scratch and each `filled` block into its span, sets `reply_len`, returns status 0 from the import |
+| 7 | Session | Engine | For both immediate and queued replies, order the first guest-visible write with [revocation](permissions.md#8-revocation-and-publication). Match authority, sequence and live dependencies there. Discard stale replies. Otherwise fill the spans and reply, set `reply_len` and return status 0 |
 | 8 | Session | Guest | Decodes and continues |
 
 ### 9.3 Batching
@@ -1530,13 +1530,19 @@ the kind's warn-or-stop rule ([persistence.md](persistence.md)).
 
 ### 10.6 Failure memo and quarantine
 
-**Memo.** A call that failed deterministically is not run again with the same inputs. The key is `(module digest,
+**Memo.** Reuse a deterministic failure only in the same live authority, variant, configuration
+and budget generation. Drop entries on retirement, Retry or a limit change. Without a complete
+dependency identity do not memoize. Within this partition the key is `(module digest,
 entry, phase, hash of the request bytes, CallSpec.inputs)`, where `inputs` is a 128-bit identity of the buffers
 that the kind driver already has. The engine never hashes pixels; API 3 hashed every pixel before every render
 (`K/crates/plugin-host/src/plugin.rs:495-501`). Kept for `Trapped`, `Panicked`, `BadOutput`, `OverBudget` and
 instance-cap `OutOfMemory`; not for `Cancelled`, `Paused`, `Timeout`, `Busy`, `NotReady`, `Retired` or a shortage in
 the pool. Not for a Job unit either: a resumed unit runs because the user asked. 256 keys per entry, least recently
 used.
+
+Before applying a report such as `AudioOff`, resolve its opaque authority to the originating
+installation, app profile and session. Record the failure there. A delayed report cannot
+disable a replacement generation or another profile sharing the same code.
 
 **Quarantine.** The engine counts failures per entry and authority and reports `Quarantined`; the host moves the
 entry to Suspended. A success resets a run of consecutive failures, not the session total. Retry clears both.
@@ -1788,6 +1794,12 @@ An offline failure never increments the live trap count.
 
 ### 12.1 The trait
 
+The module and authority are a fixed pair. Reject a mismatched digest, entry or variant
+before allocating a guest or acquiring a helper. A native process is never shareable `Code`.
+Recheck authorization before load release, registration, dispatch, first input exposure and
+final handoff. Keep transport mappings behind the backend. Validate only frozen bytes or a
+private snapshot. No mutable guest mapping can implement `Guest::region`.
+
 Production backends are sealed inside the engine. Resolve backend and timing from the admitted target, phase
 and path, including live versus offline, before preparing a call. No caller supplies a runtime or realtime flag.
 `Checkout` is a mutable borrow tied to one worker, pool and admitted generation. It cannot cross threads or
@@ -1818,7 +1830,7 @@ pub enum RuntimeName { Wasmtime, Browser, Helper, Replay }
 
 `Outgoing` is the request bytes and the regions with their slots and access. A `Region` is where a buffer's bytes
 sit for this runtime: a reservation in linear memory (Wasmtime, replay), a staging buffer the worker glue copies
-in (browser), a prepared shared region (helper). `Stopper` lets another thread stop a running call. `enter`
+in (browser), or private host staging (helper). `Stopper` lets another thread stop a running call. `enter`
 returns `Done` on Wasmtime, the helper and replay, and `Pending` in a browser, where the reply arrives as a
 message. Everything above the trait (packages, pools, actors, budgets, validation, the memo, receipts) is shared
 code. The four byte strings of section 7 (request, reply, host request, host reply) are identical on every
@@ -1830,8 +1842,8 @@ runtime; only the carrier differs. The gate cannot tell which runtime a request 
 |---|---|---|---|
 | Type | `WasmtimeRuntime`: sections 5 and 6 | `HelperRuntime` | `ReplayRuntime`: wasmi pinned to one exact version (2.0.6 today, with its `simd` and `validate` features, as `docs/run-1129/S-SPIKE.md` found necessary) |
 | Used for | Desktop Wasm execution outside the pinned replay profile | Native variants | Bounded pure migration under `migration.fuel` and `migration.elapsed` ([persistence](persistence.md)), `craft-ext run --capture`, benchmark 16 and the developer tools' “verify this capture”. This independent engine checks determinism outside the user's render and session paths (P§2.5 measured 9 to 30 times native cost) |
-| `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` reserves, launches and confines the process and waits for `Ready` (native.md section 4). `Code` is that process generation; `instantiate` makes a logical instance in it | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
-| `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | The prepared shared regions of native.md section 5 | Reservations in linear memory |
+| `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` prepares only verified immutable image metadata and leases. `instantiate` requires an admitted `Execution` for an exclusive process generation. Follow the [supervisor](native.md#supervisor) before any guest code | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
+| `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | Return slices only over private staging. Charge transfers. Use [region ownership](native.md#region-ownership) for transport behind this boundary | Reservations in linear memory |
 | `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
 | Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Answered from the capture. A different host request at any `sequence` is a divergence |
 | Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Kill and reap before any reuse of the slot. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
@@ -1981,7 +1993,7 @@ pub enum Report {
     Quarantined { authority: Authority, entry: u16 },
     Stalled { domain: DomainId, generation: u64, retained_bytes: u64 },
     Recovered { domain: DomainId, generation: u64 },
-    Bypassed { stream: StreamId, cause: Bypass }, AudioOff { package: Digest },
+    Bypassed { stream: StreamId, cause: Bypass }, AudioOff { authority: Authority },
 }
 pub enum Bypass { Trap, Stop }
 pub struct EngineOptions {
@@ -2005,7 +2017,6 @@ pub struct JobStart {
 impl Session {
     pub fn send(&self, call: SessionCall) -> Result<CallId, Busy>;
     pub fn cancel(&self, call: CallId);
-    pub fn swap(&self, module: &Module, migrate: Migrate) -> Result<(), CallError>;
 }
 pub struct Completion { pub token: u64, pub call: CallId, pub result: Result<Reply, CallError>, pub receipt: Receipt }
 pub struct UnitDone { pub token: u64, pub call: CallId, pub unit: u32, pub receipt: Receipt }
@@ -2013,7 +2024,6 @@ pub enum Posted { Call(Completion), Unit(UnitDone) }
 impl Pool {
     pub fn ready(&self) -> bool;
     pub fn checkout<'w>(&'w self, worker: &'w mut Worker, spec: &CallSpec) -> Result<Checkout<'w>, CallError>;
-    pub fn replace(&self, module: &Module);
 }
 impl Stream {
     pub fn id(&self) -> StreamId;

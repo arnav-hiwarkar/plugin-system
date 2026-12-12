@@ -2913,7 +2913,7 @@ has only the event projection and pinned parameters. See [player ordering](apps/
 A hook with no view open needs the `background` permission, derived from registering `every` or an event marked
 background. A `hook.check` returns `Allow`, `Warn` or `Block` inside its deadline and makes no edits. A check the
 host consumes before an irreversible action (a send, a publish) gets no transaction and no question. Handling must
-be idempotent: a reload delivers an event once per generation. Errors: an error is logged and counted.
+be idempotent. A reload drops pending events for retired bindings. It cannot replay an earlier action in a new generation. Errors: an error is logged and counted.
 
 ### 5.16 Elements
 
@@ -4327,7 +4327,7 @@ impl Part<'_> {
 
 | Call | Holds | Scope | Limit | Errors |
 |---|---|---|---|---|
-| `cx.settings::<T>()` | A `Params` struct of typed preferences. `get()` returns the approved values. Only trusted host controls commit changes | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
+| `cx.settings::<T>()` | A `Params` struct of typed preferences. `get()` returns the approved values. Only trusted host controls commit changes | Per installation, digest, entry, app, profile and execution variant | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
 | `cx.store(scope).cache()` | Data the entry can make again: thumbnails, decoded tables. The host may evict it at any time | One store per package, per scope | `store.cache` (1 GiB a package, never more than 5 % of free disk) | `Quota`; a `get` may return `None` after eviction |
 | `cx.store(scope).index()` | Data that is kept: a library index, simulation checkpoints. `rebuildable(true)` tells the user that Clear loses time, not work | One store per package, per scope | `store.index` (256 MiB a package a library or project); `store.index.user` (256 MiB a package an app profile) | `Quota`: the host asks the user to raise the quota and states the size |
 | `cx.store(scope)?.vectors(&column)` | Vector column in the kept index. `put(row, revision, &[f32])`, `remove(row)`, `nearest(&[f32], k)` return checked results. Bind both encoder pins, transforms and ports to one [space](compute.md#10-caching-and-invalidation), positive dimension and metric. Reject non-finite values and zero norm for cosine. Rank only authorized current rows by distance then stable row ID | Bound library or project, D97 applies | Shares index quota, bounded k and paged replies | `Quota`, `InvalidArgument`, `Conflict` |
@@ -4339,7 +4339,7 @@ impl Part<'_> {
 | Keys and values | Logical keys of at most `wire.key` (128 bytes): no paths, and no access to another package or profile. A value is a `Data` value, or bytes written by page with `write` (`blob.page`, 1 MiB) and read by range |
 | What the user sees | Usage and quota per scope and part in the Plugins window, with Clear. `Craft.toml` states the expected index size (`store.index_expected`, section 3.4) |
 | Jobs and views | A Job and the package's views run in different instances and meet in the store: one writes, the other watches `Topic::Store(scope)` (section 7.4) |
-| Sensitivity (D97) | The store inherits the sensitivity of what was read to build it. When that grant is revoked or expires, the host retires the derived data first |
+| Sensitivity (D97) | Partition by app, profile and installation. Inherit the restrictions of every private input available to the producing instance. When that grant is revoked or expires, the host retires the derived data first |
 | Data about people | An entry that makes signatures or embeddings of people from pixels declares it with `.derives(Derived::People)`. Such data lives only in the scoped store, is cleared with it, and leaves only through an action the user reviews. It may not be copied into settings, parameters or placement data |
 
 A Processor has no settings call and no store: what it needs arrives as parameters, placement data or blobs. A
