@@ -791,26 +791,11 @@ Examples named with a letter are the worked designs in [sdk-examples.md](sdk-exa
 `JobCx`, `HookCx`, which share one surface, `SessionCx` (section 5.10). Examples inside section 5 are fragments: they
 leave out the parameter struct and the `impl Entry` block where those add nothing.
 
-Budgets are the rows of [limits.md](limits.md) section 3, quoted here. `call.work` is CPU time in the guest;
-`call.elapsed` is wall time from admission to the validated reply.
-
-| Call | `call.memory` | `call.work` / `call.elapsed` | `call.output` | `call.host_calls` |
-|---|---:|---|---|---:|
-| `plan`, a kernel, an element render: preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
-| The same, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
-| `Audio::process`, live | fixed at arm | `audio.stop` for CPU time, advisory `audio.deadline` | the block | 0 |
-| Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
-| Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
-| Provider, per keystroke | 128 MiB | 20 ms / 50 ms | 256 KiB | 16 |
-| View, Tool | 64 MiB | 100 ms / 500 ms | 2 MiB | 64 |
-| Job, one unit (`job.unit`) | 256 MiB | 30 s / 60 s | 64 MiB a chunk | 256 |
-| Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
-| Hook, check | 32 MiB | `hook.check.each` (250 ms); `hook.check.total` (2 s) for all checks of one event | 256 KiB | 16 |
-
-Outside live audio, a call that passes its budget is stopped with `OverBudget` and the entry shows its fallback. Three overruns in a
-row pause the entry (`call.overruns`, 3). An author raises memory with `needs.memory_max` (section 3.4). The user may
-choose "larger offline" per entry, which doubles `call.work` and `call.elapsed` for offline Processors and Job
-units. Responsiveness targets (the classes P, RT, I, K, O and E) are in kinds.md section 1.7.
+Use the [shape table](limits.md#3-one-call-by-shape) for all five call limits. A plan, kernel
+or element render uses the applicable Processor row. Per-keystroke Providers use the smaller
+interactive row. Use the [engine rules](engine.md#102-the-budget-of-a-call) for admission,
+the Larger offline option and host-call accounting. Section 8.1 distinguishes exhausted
+time, output, calls and memory. Live audio follows its own stop rule (§5.9).
 
 ### 5.1 `raster.effect`
 
@@ -2848,11 +2833,11 @@ before a guest cursor can persist. A one-time read alone cannot support a resuma
 
 | Part | Rule | Limit | Error |
 |---|---|---|---|
-| Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | `job.unit`: 256 MiB, 30 s of work, 60 s elapsed, 256 host calls, `draft.bytes` (64 MiB in a Job unit) | `OverBudget` |
+| Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | [`job.unit`](limits.md#3-one-call-by-shape) and `draft.bytes` | See §8.1 for the exhausted resource |
 | `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `Denied` for ineligible retention, `TooLarge`, `Cancelled`, `Paused`, `Conflict` when the source stamp changed |
 | `cx.cursor::<T>()` | Read once, at the start of `run`. `Ok(None)` only on a first run. Resume yields `Ok(Some(cursor))` from the last checkpoint. A decode failure invalidates the segment before any new effects. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
 | `cx.progress(fraction, text)` | Updates the host's progress row. Free: not a host call | Call it at least once a unit | none |
-| Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) is the wall time allowed from one checkpoint to the next, waits included | `job.concurrent` (2) Jobs run per installation; more wait in the queue | `OverBudget` |
+| Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) bounds each unit, first and last included, even while waiting | `job.concurrent` (2) Jobs run per installation. More wait in the queue | `Timeout` |
 | Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
 | End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` identifies prior committed results only. On cancel offer Keep or undo the group. No further publication or resume | none | none |
 
@@ -3593,7 +3578,7 @@ impl<T> Page<T> {
 | `query.page()` | `Page<Node<'_>>`: handles, for edits and `get` | `query.page.handles` (512) a page. Fetching the next page releases the handles of the last one, except those kept with `page.pin(id)` | `StaleHandle` on a released handle |
 | `page.more()` | The next page, or `None`. A continuation is used once | `handles.live` (65,536) live handles a session | `StaleSnapshot` when the snapshot is gone |
 | `page.collect_all()` | All remaining rows, with automatic pinning for leased results, or an error | `query.collect_all` (4,096 rows) | `TooLarge`: page instead |
-| `doc.batch()` | Unrelated reads in one host call | `query.batch` (64 reads) | `TooLarge` |
+| `doc.batch()` | [Independent reads](engine.md#93-batching) in one crossing. Each read consumes one `call.host_calls` unit even on refusal | `query.batch` (64 reads) and remaining call allowance | `TooLarge` for the group size, `OverBudget` for the count |
 
 | Type | Main calls |
 |---|---|
@@ -4423,7 +4408,7 @@ pub struct Error { pub code: ErrorCode, pub message: Text }
 | `Quota` | A store, a document's plugin data or the disk reserve is full. Include only the public limit and caller-known request size where available |
 | `File(FileError)` | A broker file moved, vanished or went offline: `Changed`, `Missing`, `Offline`, `Denied` (section 7.8) |
 | `Busy`, `Unavailable`, `NotReady` | A lane is busy, an operation or dependency is unavailable, or work is pending. Resolve a missing dependency before retry. |
-| `OverBudget`, `Timeout`, `Cancelled`, `Paused` | Work or count limit, expired time, cancellation or a confirmed Job pause respectively |
+| `OverBudget`, `Timeout`, `Cancelled`, `Paused` | Output or host-call count exceeded, CPU or wall time expired, cancellation or a confirmed Job pause respectively |
 | `OutcomeUnknown` | A transfer or publish may or may not have happened |
 
 Use the [wire registry](engine.md#76-errors-panics-and-traps) for numeric codes. Wire 18
@@ -4455,9 +4440,9 @@ per entry). In a Processor it costs no host call. In `Audio::process` it writes 
 | `cx.checkpoint(&cursor)` | `JobCx` | Ends a unit and starts a fresh unit budget (section 5.14) |
 
 A host call made after cancellation returns `Cancelled`, so `?` unwinds a long command without extra checks.
-Budgets are in section 5.0 and their values in [limits.md](limits.md). A call over budget is interrupted by the
-engine. The entry's instance is discarded and a new one is made for the next call. Three overruns in a row pause
-the entry (`call.overruns`, 3).
+Use the [shape budgets](limits.md#3-one-call-by-shape) and [engine fault rules](engine.md#106-failure-memo-and-quarantine).
+Outside live audio the engine discards a stopped instance. Only an attributed budget overrun
+counts toward `call.overruns`. An expired host queue alone cannot suspend the entry.
 
 ### 8.3 Localisation
 

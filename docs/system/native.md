@@ -269,7 +269,7 @@ See [engine section 11.5](engine.md#115-jobs-units-checkpoints-pause-and-resume)
 3. After saving, `cx.checkpoint` returns `Paused` or `Cancelled` when requested. Pass the result up to exit `run`
    and release the instance. If the worker fails to return within `call.cancel_grace` (500 ms), retire the helper.
    On success the same instance continues with a fresh unit budget.
-   `job.calls` (no total cap) and `job.elapsed` (10 minutes of wall time between checkpoints, waits included)
+   `job.calls` (no total cap) and `job.elapsed` (10 minutes of wall time per unit, waits included)
    still apply. A run that keeps checkpointing has no total time cap. The finish forms are
    `JobEnd::{Done, DoneWith(report), Partial(result)}`. On cancel discard unfinished work and offer to keep the
    last checkpoint's result.
@@ -309,8 +309,8 @@ before submitting a launch. A lost caller cannot lose ownership of a late child.
 Compare both row and generation on every transition. A delayed stop cannot kill a replacement process.
 Before the OS parent-death mechanism is armed, the trusted bootstrap aborts on loss of the start channel.
 Keep the process reference and reaper in the supervisor. A dropped waiter only cancels admission.
-Start the shape's elapsed clock at admission. Exclude queue and user waits. Charge cold launch, load and
-reply validation to that clock. Explicit preparation has its own admitted call and deadline.
+Start the shape's elapsed clock at admission. Exclude only the [authorized waits](engine.md#94-timeouts-cancellation-a-busy-or-modal-app).
+Charge helper queueing, cold launch, load, retry and reply validation to the original deadline. Explicit preparation has its own admitted call and deadline.
 
 1. Recheck the offer, decision, immutable package lease, helper allowlist and qualification record.
 2. Resolve the installed helper from the app's protected distribution. Check its digest, architecture,

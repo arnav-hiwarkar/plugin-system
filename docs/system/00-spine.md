@@ -150,7 +150,7 @@ The engine knows five things.
 | **Module** | The compiled code of a package for one runtime. Compile once per compatible digest and reuse authenticated snapshots where available (D116). |
 | **Instance** | One mutable copy of a module for an entry and exact admitted scope. Share scheduling and immutable code. Jobs and live streams own separate instances. See [engine §6.2](engine.md#62-authority-contexts) and D117. |
 | **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
-| **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. Admission is relative to the machine and a refusal states the bytes ([limits.md](limits.md)). |
+| **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. Admission depends on the machine. Only trusted UI can show shared capacity ([limits.md](limits.md)). |
 
 ### Runtimes
 
@@ -195,8 +195,8 @@ crossing.
 
 | Context | Used by | Threading | State | Host calls |
 |---|---|---|---|---|
-| **Session** | Commands, views, tools, hooks, providers; Jobs, each in its own instance | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Entry-local state for the life of the exact binding. Named records link authorized entries | Synchronous from the author's side; the guest thread blocks, the app never does |
-| **Compute** | Processors | Pixels, geometry and values: a pool of interchangeable instances, one call per tile or frame, on render threads. Audio: one instance pinned to each placement, one call per block, on the thread that renders audio | Pooled instances keep nothing between calls except a declared state the host owns and checkpoints. A pinned audio instance keeps its signal state in its own memory; what must survive a save is declared and host-owned | None. Everything was resolved by the plan |
+| **Session** | Commands, views, tools, hooks, session providers and Jobs | Serialize ordinary calls through the package actor. Each Job segment runs outside it in a dedicated instance. Keep both off UI and render threads | Entry-local state for the life of the exact binding. Named records link authorized entries | Synchronous for the author. The app continues while the guest waits |
+| **Compute** | Processors and compute phases | Pool interchangeable instances only within an identical admitted scope. Pin one audio instance per placement. Splits may require several calls per block | Residual bytes cannot be relied on. Supply declared state from the host. A pinned audio instance keeps transient signal state. The host owns saved data | None. Supply inputs before entry |
 
 The app never waits on a session call. It sends, shows the pending state and applies the reply when it arrives. This
 removes the deadlock and re-entrancy problems of API 3 and makes the same protocol work in a browser worker and a
@@ -206,7 +206,7 @@ A Job is a sequence of **units** in one guest call per uninterrupted segment (D1
 A successful checkpoint commits a unit and [eligible local cursor](permissions.md#job-units-pause-and-resume)
 together. Group the run's committed edits for undo. A Job that keeps checkpointing has no total time or call limit; the
 user can pause or cancel at any unit, and resume is always the user's action, never the result of opening a document.
-Cancel ends the run and offers to keep the last committed result. Only eligible paused or interrupted work can resume.
+A final successful return can submit the last unit without a checkpoint. Cancel ends the run and offers Keep or Undo for committed work. Only eligible paused or interrupted work can resume.
 
 A graph processor has two ordinary compute phases: **plan** (given parameters, time and output request, return what to
 read and what graph to run; pure, cheap, cached) and **run** (only for custom CPU kernels: fill output buffers from
@@ -217,7 +217,7 @@ no call.
 When a plan depends on an input's content (an emitter that needs the alpha bounds, a look that needs the histogram),
 it answers with a **probe**: a short list of reductions from a fixed set (content bounds, statistics, histogram, a
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
-calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
+calls `plan` again. Apply `probe.rounds` (two at most). An entry needing more must over-request instead.
 
 Measure a live audio call against its path's device period. Sum placement time across the cycle for the
 meter. Keep valid late output for an open destination. Native adds one fixed quantum per node. Close a
@@ -389,7 +389,7 @@ Full design in [persistence.md](persistence.md).
 ## 10. What each app does
 
 An app adds one crate, `crates/plugin-adapter`, that implements the host traits for the kinds it hosts, and registers
-its slots. The kit supplies everything else. Target: under 2,500 handwritten lines for a second app that hosts kinds
+its slots. The kit supplies everything else. Target `adapter.lines` (2,500 handwritten lines) for a second app that hosts kinds
 another app already hosts. The count is handwritten non-test Rust in `crates/plugin-adapter/src`, document
 projection included; generated bindings, exposure fields on existing app types and the conformance subject are not
 counted.
@@ -423,7 +423,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Transaction | A staged set of edits committed as one undo step |
 | Fallback | What a document shows for a placement when its plugin is not there |
 | Blob | Large data a placement owns, written and read by page |
-| Unit | One budgeted step of a Job, ending at a checkpoint |
+| Unit | One budgeted step of a Job, ending at a saved checkpoint or segment end |
 | Location | A folder grant the user saved by name for one package |
 | Store | A package's private cache and index, with a quota |
 | Model pack | A separately installed, verified graph and its weights |

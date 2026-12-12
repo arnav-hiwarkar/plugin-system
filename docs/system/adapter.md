@@ -692,7 +692,7 @@ no gesture. Unattended work cannot open a consent prompt.
 A `hook.event` point may register a typed action handler with a fixed vocabulary and count limit. The kit validates
 the entire reply before the app applies its actions in order inside `pump`. Drop a stale or cancelled step's reply.
 An event without a vocabulary accepts no actions. Each hook entry names one event. A `hook.check` answers
-Allow, Warn or Block, with `hook.check.each` (250 ms per check) and `hook.check.total` (2 s for an event).
+Allow, Warn or Block under the [check deadlines](limits.md#3-one-call-by-shape). Expire even queued checks and discard late answers.
 Notify hooks use the Hook, notify row in [limits](limits.md#3-one-call-by-shape). For an irreversible action
 such as send or publish, apply the event's warning or veto policy before handoff (§5.8). The entry gets no
 transaction, question or confirmation route. Only the host asks the user and acts.

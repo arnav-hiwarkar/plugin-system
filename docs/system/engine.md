@@ -1011,10 +1011,10 @@ typedef struct { uint16_t status; uint16_t reserved; uint32_t body_len; } CraftH
 
 | Field or rule | Meaning |
 |---|---|
-| `op` | Index into the entry's operation table (section 2.4). An index past the table is `Unsupported` |
+| `op` | For an ordinary request, index into the entry's operation table (section 2.4). An index past the table is `Unsupported` |
 | `sequence` | Starts at 1 and increases by one for every request. Reject a gap or repeat. A saved checkpoint ends the unit and resets the sequence to 1 for the next unit in the same `craft_call`. Identify each request by segment call id, unit index and sequence in captures and helper traffic (D101, section 11.5) |
-| `flags` bit 0 `BATCH` | The body is a list of up to `wire.batch` (64) items `{ op: u16, reserved: u16, body_len: u32, body }` padded to 8 bytes; the reply is a list of `{ status, reserved, body_len, body }` in the same order. Each item is gated on its own and counts against the host-call limit. A batch crosses to the app once (section 9.3) |
-| `flags` bit 1 `STOP_ON_ERROR` | Skips the items after the first failure |
+| `flags` | Zero for one operation. Bit 0 alone selects `BATCH`, with outer `op` zero and one sequence number. Reject any other flags. The outer zero never selects a table row in this form. |
+| `BATCH` | Concatenate 1 to `wire.batch` (64) records `{ op: u16, reserved: u16, body_len: u32, body }`, each padded to 8 bytes. Use the actual operation index per item. On outer success return one padded `CraftHostReply` and body per item in order, including typed errors. An outer error yields no item list (§9.3). |
 | Bulk data | Goes in spans, never in the body. The guest names ranges of its own memory: access 1 for bytes the host reads, access 2 for a range the host fills. The reply reports how many bytes were filled, as `read` does, so no call is repeated to learn a size. On the native helper a span must lie inside a prepared region ([native.md](native.md) section 5); the SDK's `cx.scratch(len)` returns a suitable range on both |
 | Return status | **0** a reply was written; **1** invalid descriptor; **2** reply area smaller than the operation's `reply_max`; **3** forbidden phase. All nonzero statuses fail the call |
 
@@ -1461,8 +1461,13 @@ pub trait HostCalls: Send + Sync {
     fn serve(&self, call: &ActiveCall<'_>, request: HostRequest<'_>) -> Served;
 }
 pub enum Served { Now(HostReply), Later(Parked<HostReply>) }
+pub enum RequestBody<'a> {
+    Single { op: u16, body: &'a [u8] },
+    Reads(&'a [ReadItem<'a>]),
+}
+pub struct ReadItem<'a> { pub op: u16, pub body: &'a [u8] }
 pub struct HostRequest<'a> {
-    pub op: u16, pub sequence: u32, pub body: &'a [u8], pub reads: &'a [&'a [u8]], pub fills: &'a [u32],
+    pub sequence: u32, pub body: RequestBody<'a>, pub reads: &'a [&'a [u8]], pub fills: &'a [u32],
 }
 pub struct HostReply { pub status: u16, pub body: Vec<u8>, pub filled: Vec<Vec<u8>>, pub seam: bool }
 ```
@@ -1487,12 +1492,20 @@ thread fulfils exactly once; it replaces `K/crates/plugin-host/src/tickets.rs` a
 
 ### 9.3 Batching
 
-Even an idle app can take a frame to serve a crossing. Under load several frames can pass before
-service or `Busy`. A guest that needs ten values asks once. A
-`BATCH` host call (section 7.4) carries up to `wire.batch` (64) operations. The gate checks each item on its own.
-The items that need the app go to the queue as one unit and are served in one pump step, so they see one document
-revision. The SDK builds batches for the author; `doc.batch()` in [document-api.md](document-api.md) section 14 is
-this frame, not a separate operation. Host calls on hot paths do not exist, so there is nothing else to batch.
+[Document reads](document-api.md#14-wire-and-negotiation) share a crossing only when independent
+and valid at one snapshot. Decode the full envelope first. Charge the number of items against
+`call.host_calls` in one step, before any service. Exhaustion ends the call with `OverBudget`.
+Never execute a prefix or reset the counter on refusal. For a per-keystroke Provider with
+16 calls left, two groups of eight fit. A single group of seventeen fails before any read or wakeup.
+
+A registered list operation such as `expr.sample(times)` is one operation with its own
+size and work bounds. It does not wrap independent imports. Check the smaller of `query.batch` and `wire.batch`, all indices and read classifications,
+the two complete frames, disjoint destinations and the combined `wire.host_spans` limit.
+Forbid edits, checkpoints, nested batches, prompts and dependencies between items.
+Reject an invalid group as a unit. Gate each valid read independently, including optional
+operations. Dispatch once through the app pump. Return `Busy` for the whole group if it
+cannot fit. Preserve every position on an ordinary item refusal. Recheck authority before
+delivery. On cancellation or loss of the snapshot discard the whole staged answer.
 
 ### 9.4 Timeouts, cancellation, a busy or modal app
 
@@ -1501,7 +1514,7 @@ A call has two clocks, work and elapsed (section 10.2). Every park has a deadlin
 | Case | Rule |
 |---|---|
 | Time in `serve` | Charged to elapsed |
-| Waiting in the app queue | Not charged: the elapsed clock stops when the request is queued and starts when the pump begins it, so a busy app does not make a plugin fail its budget. The wait is capped at `call.queue_wait` (2 s); then the import returns `Busy`, the request is withdrawn and the guest decides |
+| Waiting in the app queue | Not charged: the elapsed clock stops when the request is queued and starts when the pump begins it, so a busy app does not make a plugin fail its budget. An earlier enclosing deadline always wins. Otherwise the wait is capped at `call.queue_wait` (2 s); then the import returns `Busy`, the request is withdrawn and the guest decides |
 | Waiting for the user (picker, form, consent at first use) | A `Later` marked as a user wait. The elapsed clock stops. It expires after `job.parked` (5 minutes) with `Timeout` |
 | Cancel of a queued call | Removed; completes as `Cancelled` |
 | Cancel of a running call | Set the cancel flag and end pending waits. Imports return `Cancelled` until the guest unwinds. A cooperative session can retain its instance. A Job always drops its instance at the end of the segment. Order cancellation against checkpoint commit as in section 11.5 |
@@ -1592,7 +1605,7 @@ Nobody raises a framing limit.
 | Case | How the budget is formed |
 |---|---|
 | Output larger than a frame | An output over `wire.frame` travels as a bytes buffer, not in the reply, so a large view tree is an output span and counts in `output` |
-| Hook checks (X-012) | Each check call has `hook.check.each` (250 ms) and all the checks of one event share `hook.check.total` (2 s). The driver runs the checks of an event in order and gives each call the smaller of its own allowance and what is left of the event's. A check that finds nothing left is not called and is reported as timed out. A notify hook has its own row |
+| Hook checks (X-012) | Run checks in order under the [wall deadlines](limits.md#3-one-call-by-shape). Do not dispatch after expiry. Withdraw queued work, discard late replies and report missing evidence. A notify hook has its own row |
 | Provider, per keystroke | Its own row in limits.md (X-108) |
 | Job | The budget is per unit, `job.unit`. A run has no total (section 11.5) |
 | Live audio | Section 11.6 replaces ordinary time limits with an advisory device deadline and a separate CPU-time stop. `memory` is fixed at arm, `output` is the block and `host_calls` is 0 |
@@ -1694,7 +1707,9 @@ installation, app profile and session. Record the failure there. A delayed repor
 disable a replacement generation or another profile sharing the same code.
 
 **Quarantine.** The engine counts failures per entry and authority and reports `Quarantined`; the host moves the
-entry to Suspended. A success resets a run of consecutive failures, not the session total. Retry clears both.
+entry to Suspended. A success resets consecutive failures. Retry clears both counts. Count an overrun only
+when the entry exceeded its own budget. An expired event before service, an unserved host
+queue and refusal for lack of shared capacity do not charge the entry.
 
 | Failure | Threshold |
 |---|---|

@@ -68,6 +68,15 @@ reply with checked arithmetic for `call.output`. Charge an in-place output once.
 itself fits `wire.frame`. All simultaneous spans, control, heap and scratch still have to fit.
 A whole-frame declaration cannot raise the limit for a record list.
 
+Count one `call.host_calls` unit per independent read in a [read batch](engine.md#93-batching),
+including refusals. The crossing itself costs no additional unit.
+
+A check has a wall deadline. Start `hook.check.total` when the host opens the check event
+and `hook.check.each` when it dispatches that check, before mailbox admission. Use the
+earliest of those deadlines and the enclosing action deadline. Include all waits through
+validation. At expiry close delivery and apply the moment's missing-result policy, even
+if no guest ran. Never extend an outer deadline by pausing `call.elapsed`.
+
 An Element charges its Processor part and its View part to the placement, each at its own row. An Asset runs no code.
 "Larger offline" is a user choice per entry that doubles `call.work` and `call.elapsed` for offline Processors and Job
 units. Outside live audio, three budget overruns in a row pause the entry (`call.overruns` = 3).
@@ -123,7 +132,7 @@ limits. They cannot reset a cumulative limit. Apply lower adapter limits indepen
 |---|---|---|
 | `job.unit` | the Job row of section 3, per unit |  |
 | `job.cursor` | 1 MiB checkpoint cursor |  |
-| `job.elapsed` | 10 minutes of wall time from one checkpoint to the next, waits included (a parked question, a queue, a host render). A unit's running time is still `call.elapsed`. A Job that keeps checkpointing has no total | O6 |
+| `job.elapsed` | 10 minutes of wall time per admitted unit, including all waits, from segment start or successful checkpoint through the next checkpoint or final return. Apply `call.elapsed` separately. Paused time between segments is outside a unit | O6 |
 | `job.calls` | none in total; `call.host_calls` per unit | O6 |
 | `job.concurrent` | 2 running Jobs per installation; more wait in the queue |  |
 | `job.parked` | a parked user action expires after 5 minutes |  |
@@ -141,7 +150,7 @@ limits. They cannot reset a cumulative limit. Apply lower adapter limits indepen
 | `fix.edits` | 32 steps per alternative; a list edit is one step |
 | `fix.findings` | 128 findings per page |
 | `prompt.keywords` | 8 keyword options on a question |
-| `query.batch` | 64 reads in one batched call |
+| `query.batch` | 64 independent reads per crossing, subject to `wire.batch` and remaining `call.host_calls` |
 | `watch.pending` / `watch.hops` | 256 undelivered changes per watch, then one "resync" notice; 4 hops of derived change |
 | `fix.alternatives` | 8 alternatives per finding |
 | `clipboard.text` | 1 MiB of plain text per gesture |

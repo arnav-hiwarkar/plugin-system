@@ -1563,8 +1563,8 @@ work before resolving effects.
 
 The five call quantities are `call.memory`, `call.work`, `call.elapsed`, `call.output` and `call.host_calls`.
 Use the shape rows in [limits.md](limits.md#3-one-call-by-shape). Work is guest CPU time. Account separately for
-bounded host dispatch. Elapsed time runs from admission to the validated reply, excluding time in the queue and
-waiting for the user. Still charge reserved resources while parked. Apply `job.parked` (5 minutes per parked action).
+bounded host dispatch. Elapsed time runs from admission to the validated reply, excluding only [authorized app-pump and user waits](engine.md#94-timeouts-cancellation-a-busy-or-modal-app).
+Render, check and Job wall deadlines continue across waits. Still charge reserved resources while parked. Apply `job.parked` (5 minutes per parked action).
 A parked action cannot refill its budget. Meter CPU work or use qualified per-worker accounting. Time elapsed and
 interrupt independently of work metering. Replay uses deterministic work accounting.
 
@@ -1588,7 +1588,7 @@ interrupt independently of work metering. Replay uses deterministic work account
 - Apply `device.step.alloc` (256 MiB per placement step) and `device.array` (64 MiB per array) by default.
   Charge tiled work to the named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6
   for disk and durable data, with reservations for outstanding work.
-- Charge one host call per page read. Apply `query.page.rows` (4,096 rows or 1 MiB per projection page)
+- Charge each page and each independent [batched read](engine.md#93-batching) as a host call. Apply `query.page.rows` (4,096 rows or 1 MiB per projection page)
   or `query.page.handles` (512 nodes per handle page).
   Charge one step per list edit, including `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`,
   `tx.keys_remove`, `tx.rows_write`, `tx.items_patch`, `tx.move_rows` and `tx.refresh_links`. Validate each item and charge the bytes of
@@ -1603,7 +1603,7 @@ interrupt independently of work metering. Replay uses deterministic work account
 
 One uninterrupted run enters the guest once. Each unit has its own admission, clocks, receipt and `job.unit`
 budget (30 s work, 60 s elapsed and 256 host calls by default). Apply `job.elapsed` (10 minutes of wall time,
-waits included) between checkpoints. A checkpointing Job has no total time or call cap (`job.calls`).
+waits included) to every unit through checkpoint or final return. A checkpointing Job has no total time or call cap (`job.calls`).
 Apply `job.concurrent` (2 running Jobs per installation).
 
 A guest cursor is arbitrary data, even when its type is a number. Accumulate restrictions

@@ -1513,7 +1513,7 @@ Hook traits are in [sdk.md §5.15](sdk.md#515-hooks). One entry listens to one e
   (brand checks, PitStop as an export gate, recipient checks).
 - **Hosts.** Every app except LP, at L2.
 - **Contract.** `check(cx, moment)` returns `Allow`, `Warn(findings)` or `Block(reason, findings)`. Each check has
-  `hook.check.each` (250 ms); all checks of one event share `hook.check.total` (2 s) (D99, X-012). A missed deadline
+  `hook.check.each` (250 ms); all checks of one event share `hook.check.total` (2 s) (D99, X-012). The [wall deadlines](limits.md#3-one-call-by-shape) include queueing. A missed deadline
   applies the moment's policy (advisory: Allow with a notice; required: Block). Before an irreversible host action
   (send, publish), the host consumes the answer as advisory data: the check's context has no transaction, no question
   and no confirmation route, and only the host asks the user and acts (D19).

@@ -596,8 +596,7 @@ write lock between units. Preserve intervening unrelated edits. Refuse an overla
 safely. Undo of unfinished work first stops the run and invalidates its cursor.
 
 Enforce `job.unit` (30 s work, 60 s elapsed, 256 host calls by default) on each admission. A checkpointing Job
-has no cumulative time or call cap. `job.elapsed` (10 minutes) measures wall time between checkpoints, including
-waits. Show progress and allow pause or cancel at each unit. A checkpoint can save the unit and then return
+has no cumulative time or call cap. `job.elapsed` (10 minutes) measures each unit's wall time, including waits and the final unit. Show progress and allow pause or cancel at each unit. A checkpoint can save the unit and then return
 `Paused` or `Cancelled`. On cancel discard any open unit and offer to keep the last checkpoint or undo the group.
 Only a paused or interrupted run with an [eligible checkpoint](permissions.md#job-units-pause-and-resume) can resume by user action with a new instance, fresh grants, snapshot and handles. Read `cx.cursor::<T>()` once at
 the start of the run. It returns `Result<Option<T>>`. Decode failure stops the segment. Reopening a document never resumes it.
@@ -2885,7 +2884,6 @@ Kind and extension versions in manifests and offers also carry the minor.
 |---|---|
 | `doc.selection`, `doc.query`, `node.get`, `doc.next` | Snapshot and typed projection or cursor → scoped page or fields |
 | `events.subscribe` | Bound filter → subscription and base |
-| `doc.batch` | Ordered read requests with unique local tags → tagged typed results |
 | `tx.validate`, `tx.preview`, `tx.submit` | Base, evidence, label, ordered ops → validation, preview or sealed submission |
 | `tx.create`, `tx.child`, `tx.set`, `tx.link`, `tx.move`, `tx.delete`, `tx.duplicate`, `tx.select`, `tx.set_data` | Typed draft steps → declared result slots |
 | `tx.set_placement_data`, `tx.placement_blob` | Checked value or sealed blob reference and placement → draft step |
@@ -2918,9 +2916,11 @@ let mut answers = batch.run()?;
 let names = (answers.take(left)?, answers.take(right)?);
 ```
 
-One round trip for both reads. Tickets carry the batch identity and result type. Reject duplicate, missing or mistyped
-answers as a unit. Apply `query.batch` (64 reads per batch). Precheck the union and charge the expanded work.
-A batch does not collapse separately paged reads. Stage edits locally.
+This costs two reads and one round trip. `doc.batch()` builds the engine's
+[read envelope](engine.md#93-batching) over the declared operations. Each ticket binds its
+batch, ordinal and result type locally. Validate the complete ordered answer before exposing
+a value. Consume each ticket once. Reject foreign, duplicate or mistyped tickets. Respect
+`query.batch` and the remaining call count. Every page still costs one read. Stage edits locally.
 For large drafts send ordered chunks under one token with total size, step count and digest. Missing or reordered
 chunks abort. No chunk publishes. Respect `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels) and
 `wire.spans` (64 spans per message). Pass larger projection or list bodies in spans.

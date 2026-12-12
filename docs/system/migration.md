@@ -519,11 +519,11 @@ There is no runtime description phase.
   `memory.declared` (the shape default, with a ceiling of 4 GiB for Processors, Jobs and audio) and `memory.pool`
   (one quarter of RAM, at least 1 GiB and at most 16 GiB). GPU admission uses `device.step.alloc` (256 MiB per step by
   default) and `device.array` (64 MiB per storage array by default). [Limits](limits.md)
-- A Job unit commits its draft and `job.cursor` (up to 1 MiB) at the same checkpoint. The unit uses `job.unit`
+- A checkpoint commits its draft and eligible `job.cursor` (up to 1 MiB) together. The unit uses `job.unit`
   (256 MiB memory, 30 s work, 60 s elapsed, 64 MiB output per chunk and 256 host calls). All units in one run share one
-  undo group. `job.calls` has no total cap. `job.elapsed` is 10 minutes for a Job without checkpoints and has no cap
-  for a checkpointing Job. Pause or cancel at a unit boundary. A user can resume with fresh handles, including after
-  interruption, and can keep the last checkpoint's partial result on cancellation. Reopening starts no Job.
+  undo group. `job.calls` has no total cap. `job.elapsed` bounds every unit to 10 minutes including waits.
+  The final unit can finish without a checkpoint. Cancel stops admission immediately and retains earlier
+  commits for Keep or Undo. Resume requires a paused or interrupted run with an eligible checkpoint. Reopening starts no Job.
 - A projection page uses `query.page.rows` (4,096 rows or 1 MiB). A handle page uses `query.page.handles`
   (512 handles). Fetching the next page releases the previous lease unless pinned. List edits count as one step
   under `draft.steps` (1,000 steps). The host reviews Apply All across finding alternatives.
