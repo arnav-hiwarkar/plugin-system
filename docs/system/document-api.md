@@ -3,7 +3,8 @@
 API 4 design · Nothing described here is built yet.
 
 **Revision 2 · 12 December 2026.** Applies [D14, D15, D21, D26, D30, D43, D51–D53, D56–D65, D67, D70–D82,
-D88–D93 and D97–D99](decisions.md). [Limits](limits.md) owns all budgets.
+D88–D93 and D97–D106](decisions.md). [Limits](limits.md) owns all budgets. The
+[motion census check](needs/checks/ae-ops.md) traces the session operations and their exclusions.
 
 ## 1. One document, three ways to work
 
@@ -100,7 +101,9 @@ equal through rename, reorder and property edits within its live lease. It canno
 printed as a path, serialized into a placement or used to acquire authority. Deletion retires it. Undo can restore the
 same stored object with a fresh live handle. Reopen, grant retirement, replacement and branch switches require
 rebinding. Duplicate, paste and import allocate fresh keys and rewrite internal edges with a complete old-to-new map. A
-saved reference uses the app's typed link codec. The app resolves it afresh or reports it missing.
+saved reference uses the app's typed link codec. `doc.save_link(id)` emits an inert, serializable `SavedNode`
+for an admitted durable target. `doc.resolve_link(&link)` acquires a fresh checked node or reports it missing.
+The reference is bound to the document lineage, kind and object generation. It carries no read or write grant.
 
 A `Node` couples identity with the pinned read view. An id remains usable only during its invocation or filtered
 subscription. While that lease survives, the same id on a later `Doc` yields a new `Node` after a fresh check. A
@@ -131,7 +134,10 @@ impl<'c, E: Entry> Doc<'c, E> {
     pub fn active(&self) -> Result<Option<Node<'c>>>;
     pub fn own(&self) -> Result<Option<Node<'c>>>;
     pub fn node(&self, id: NodeId) -> Result<Node<'c>>;
+    pub fn save_link(&self, id: NodeId) -> Result<SavedNode>;
+    pub fn resolve_link(&self, link: &SavedNode) -> Result<Option<Node<'c>>>;
     pub fn selection(&self) -> Result<Selection<'c>>;
+    pub fn selection_in(&self, domain: SelectionDomain) -> Result<Selection<'c>>;
     pub fn query(&self) -> Query<'c>;
     pub fn catalogue(&self, kinds: &[CatalogueKind]) -> Result<Page<CatalogueItem>>;
     pub fn data(&self, owner: Option<NodeId>, key: DataKey) -> Result<ReadState<Bytes>>;
@@ -148,6 +154,7 @@ impl<'c> Node<'c> {
     pub fn revision(&self) -> Revision;
     pub fn parent(&self) -> Result<Option<Node<'c>>>;
     pub fn children(&self) -> Query<'c>;
+    pub fn child_slot(&self, slot: SlotId, ty: TypeId) -> Result<ChildAdmission>;
     pub fn references(&self, edge: PropertyKey) -> Result<Page<NodeId>>;
     pub fn get<T: Field>(&self, prop: Prop<T>) -> Result<T>;
     pub fn at<T: Field>(&self, prop: Prop<T>, time: Time) -> Result<T>;
@@ -165,7 +172,7 @@ pub enum Source<T> { Static(T), Animated(CurveId<T>), Computed(Computation) }
 pub enum Value {
     Null, Bool(bool), Int(i64), UInt(u64), Number(f64), Text(String), Enum(Symbol),
     Colour(Colour), Point(Point), Transform(Map), Time(Time), Span(Span), Node(NodeId),
-    List(Vec<Value>), Struct(BTreeMap<Symbol, Value>), Buffer(BufferRef),
+    List(Vec<Value>), Struct(BTreeMap<Symbol, Value>), Buffer(BufferRef), Opaque(OpaqueValue),
 }
 pub enum Seg { Name(Symbol), Index(u32) }
 pub struct PropPath(pub Vec<Seg>);
@@ -216,6 +223,7 @@ pub struct PropSpec {
     pub bounds: Bounds,
     pub access: Access,
     pub personal: BTreeSet<PersonalField>,
+    pub expression: Option<(Symbol, Version)>,
 }
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 pub enum PersonalField { Location, Faces, Contacts, Rights }
@@ -249,11 +257,20 @@ Optional arrays default empty. The registry defines each operation separately.
 ```
 
 `PropType` mirrors `Value` with explicit nullability, enum members, reference target type sets, list bounds, required
-struct fields, dimensionality and buffer layout. `ChildSpec` names a slot, accepted type set, minimum, maximum and order
+struct fields, dimensionality, buffer layout and opaque codec id and version. Generated field types encode these
+same shapes. `ChildSpec` names a slot, accepted type set, minimum, maximum and order
 rule. `Access` lists read, filter, sort, set, key and propose operations separately. It describes implementation
 support. Permission is checked per request. Dynamic restrictions such as locks can only narrow it. `personal` identifies
 every personal field class carried by the field. Schema metadata describes supported fields. The gate still checks the
 declaration and grant before any field value or observation can reach the entry.
+
+`ChildAdmission` is `Allowed`, `Unsupported` or `Blocked`. `child_slot` checks the parent's kind, slot, child kind,
+offered create operation, cardinality and native constraints at the captured snapshot. It requires read access to the
+admitted slot and returns no withheld count or reason. `Allowed` is advisory. `tx.create` checks the resulting draft,
+including required fields and locks. It can initialise required fields with subsequent edits to the `Made` target.
+Fixed children are made with their owner or a schema-declared field change. Use `tx.child` for later steps.
+A missing or ambiguous fixed child fails the draft.
+An expression offer names its grammar and version per field. `None` means the field cannot take an expression.
 
 Derive `DocumentNode` on a small app projection struct over its Rust model. Annotate each exported field with a stable
 wire key, getter, unit and supported operations. Bind setters to typed draft methods. Private fields have no projection.
@@ -491,15 +508,16 @@ pub enum Position { First, Last, Before(Target), After(Target) }
 
 impl<'c, E: Entry> Tx<'c, E> {
     pub fn create(&mut self, ty: TypeId, place: Place) -> Result<Made<NodeId>>;
+    pub fn child(&mut self, parent: Target, slot: SlotId, ty: TypeId) -> Result<Made<NodeId>>;
     pub fn duplicate(&mut self, id: NodeId, place: Place, mode: CopyMode) -> Result<Made<NodeId>>;
     pub fn move_to(&mut self, id: NodeId, place: Place) -> Result<()>;
     pub fn translate(&mut self, id: NodeId, delta: Vec2) -> Result<()>;
     pub fn set_many<T: Field>(&mut self, prop: Prop<T>, values: &[(NodeId, T)]) -> Result<()>;
     pub fn delete(&mut self, node: impl Into<Target>) -> Result<()>;
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
-    pub fn link(&mut self, node: impl Into<Target>, prop: Prop<NodeId>, to: Target) -> Result<()>;
+    pub fn link<T: NodeField>(&mut self, node: impl Into<Target>, prop: Prop<T>, to: Target) -> Result<()>;
     pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
-    pub fn select(&mut self, targets: &[Target]) -> Result<()>;
+    pub fn select(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
     pub fn set_data(&mut self, owner: Option<Target>, key: DataKey, value: Option<Bytes>) -> Result<()>;
     pub fn require(&mut self, revision: Revision) -> Result<()>;
 }
@@ -511,6 +529,9 @@ borrow the same transaction. Refuse a second root in one command or Job unit, re
 escape and direct history edits. An explicitly
 bound nested Command uses a fresh caller-bound instance with intersected declarations and the originating grants.
 
+`NodeField` is sealed to direct node references and optional direct node references. `tx.link` resolves its
+`Target` in the draft and checks the field's reference kinds. Use `tx.set` with `None` to clear an optional link.
+
 ```text
 Idle → Open → Staged → Validated → Sealed → Published
          │       ↑        │          │
@@ -520,9 +541,12 @@ Idle → Open → Staged → Validated → Sealed → Published
 ```
 
 1. Staging records typed instructions locally. Creating a node returns a `Made`.
-   Its private slot binds a transaction and earlier result with an expected type. The verifier
+   Its private slot binds a transaction and earlier result with an expected type. `tx.child` records a
+   checked locator step for a fixed child present at that step. The verifier
    rejects forward, foreign, deleted, non-producing and wrong-kind references. `Made<NodeId>`
    converts to `Target`. Typed family results convert through their checked node projection.
+   Draft refs survive sibling edits. Resolve an existing child by its captured id and a new child by its `Made`
+   slot, never by position. Moving an object preserves its identity. Deleting it invalidates later uses.
 2. Validate known effects, then resolve dependent instructions in order against a private draft.
    Recheck each operation, including family lowering and nested commands. A newly made node is
    confined to its admitted subtree. Reads on `Doc` still see the original snapshot.
@@ -554,18 +578,21 @@ only its descriptor to the draft. The host admits its content separately. Failur
 selection, dirty flags, preview state and redo branch. Empty changes add no history. A selection-only change follows
 native view history. Attribute each nonempty command to the actual entry under a host-checked label.
 
-Each running Job has its own instance. `cx.checkpoint(&cursor)` commits the unit's validated transaction and cursor
-together. A failed unit advances neither. The cursor carries plain data within `job.cursor` (1 MiB). Finish with
+Each running Job has its own instance. Its units share one entry into the guest while the run continues.
+`cx.checkpoint(&cursor)` commits the unit's validated transaction and cursor together, releases its leased handles
+and starts a unit with fresh budgets and clocks (D106). A failed unit advances neither. The cursor carries
+plain data within `job.cursor` (1 MiB). Finish with
 `JobEnd::{Done, DoneWith(report), Partial(result)}`. The last successful unit closes the same undo group. All
 committed units of one run form one native undo step per destination. Track the run's changes without holding a
 write lock between units. Preserve intervening unrelated edits. Refuse an overlapping unit that cannot be grouped
 safely. Undo of unfinished work first stops the run and invalidates its cursor.
 
 Enforce `job.unit` (30 s work, 60 s elapsed, 256 host calls by default) on each admission. A checkpointing Job
-has no cumulative time or call cap. `job.elapsed` (10 minutes) applies without checkpoints. Show progress and allow
-pause or cancel at every unit. Cancel drops the open unit and offers to keep the last checkpoint or undo the group.
-Resume requires a user action, fresh grants, snapshot and handles. `cx.cursor::<T>()` returns `Option<T>` for that
-run. Reopening a document never resumes it.
+has no cumulative time or call cap. `job.elapsed` (10 minutes) measures wall time between checkpoints, including
+waits. Show progress and allow pause or cancel at each unit. A checkpoint can save the unit and then return
+`Paused` or `Cancelled`. On cancel discard any open unit and offer to keep the last checkpoint or undo the group.
+Resume is a user action with a new instance, fresh grants, snapshot and handles. Read `cx.cursor::<T>()` once at
+the start of the run. It returns `Option<T>`. Reopening a document never resumes it.
 
 For ordinary work check the base revision or prove the same dependencies, including negative results, order,
 constraints, targets and authority, before adopting a result. Revalidate the intended diff against the new base.
@@ -630,7 +657,8 @@ or restored files. An exporting package can read its item, version, digest, dest
 before retry. Publication failure leaves the document in history. Undo changes only the document.
 
 `cx.open_page(page, Bind::Draft(draft))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
-placement. Keep preview caches separate. A panel preview lasts to acceptance, cancellation or a changed base.
+placement. A Command opens its bound page as its last act (D102). The host holds the draft until OK or Cancel.
+Keep preview caches separate. A panel preview lasts to acceptance, cancellation or a changed base.
 Each gesture update replaces the previous preview from its base. Drop late replies. OK or release submits the final
 change once. Escape, lost capture, closure, revoke or trap discards it. Preview has no history, autosave, peer,
 export or watch effects. Never hold a native lock across events.
@@ -686,10 +714,115 @@ EffectCraft supplies compositions, nested instances and layers. FilmCraft maps c
 offers operations per property. `anim@1` on a slot means its parameters can take keys or automation. A host can offer
 key editing without offering compositions or expressions.
 
-A composition has size, pixel aspect, duration, clock and work area. A layer has kind, source, start, in and out,
-time map, transform, parent, matte, switches and ordered children. An evaluated read identifies the composition
-instance path as well as the layer. Property identity uses the owner's stable key, group chain, parameter id and
-component. A curve carries its property's type, dimensions, space, unit and local clock.
+#### Motion schema
+
+Use `Schema::prop::<T>(kind, key)` to get any typed field below. The tables give stable wire names. A local
+field name takes the prefix of its owner kind, so `span` on `motion.layer` means `motion.layer.span`.
+All listed fields are readable. Fields marked read-only have no setter. Other fields are static and writable
+unless marked keyable. A keyable field supports a static source, a curve and, when declared in its `PropSpec`,
+an expression. Each keyable field has a declared local clock, dimensions, space, bounds and valid interpolation.
+The offer gives finite ranges, enum variants, default values and which layer or renderer supports each field.
+An entry can bind the exact types and capabilities it needs.
+
+| Kind | Child slots in order | Fields beyond common fields |
+|---|---|---|
+| `motion.project` | `items`: folders, media and compositions | `working_colour: ColourSpace`, `sample_format: SampleFormat` (integer or float with bits per channel), `linear_blend: bool`, `grammar: GrammarVersion` (offered expression profiles only) |
+| `motion.folder` | `items`: folders, media and compositions, in project order | — |
+| `motion.media` | `guides` | Media fields in §10 |
+| `motion.comp` | `layers` (top to bottom), `markers`, `guides`, `template` (fixed) | `size: PixelSize` (width and height in pixels), `aspect: Rate` (pixel width/height), `rate: Rate` (frames/s), `duration: Time` (length in composition ticks), `clock: ClockId` (read-only), `display_origin: Time` (composition ticks), `drop_labels: bool`, `work: Span` (composition ticks), `renderer: Symbol`, `resolution: PixelSize` (positive integer decimation on each axis), `background: Colour`, `blur: bool`, `shutter: Angle`, `shutter_phase: Angle`, `blur_samples: u32`, `blur_sample_ceiling: u32`, `frame_blend: bool`, `keep_nested_rate: bool`, `keep_nested_resolution: bool` |
+| `motion.layer` | Fixed `transform`; `markers`, `guides`, `masks`, `effects`, `styles`, then type-specific slots below | `role: LayerRole` (read-only: media, nested, control, solid, adjustment, shape, text, camera, light), `source: Option<NodeId>` (media or composition), `parent: Option<NodeId>` (layer, read-only; use `parent` edit), `matte: Option<MatteLink>` (provider layer and alpha/luma plus invert), `start: Time`, `span: Span`, `source_offset: Time` (source clock), `playback: SignedRate`, `remap: bool`, `depth: LayerDepth` (plane or space), `orientation: OrientationPolicy` (none, along path, toward camera), `visible: bool`, `solo: bool`, `locked: bool`, `hide_in_stack: bool`, `guide: bool`, `adjustment: bool`, `blur: bool`, `blend_frames: FrameBlend` (off, mix, optical), `quality: Quality` (draft or full), `continuous: bool`, `blend: BlendMode`, `preserve_alpha: bool`, plus sound fields below |
+| `motion.transform` | Fixed `axes` when split | `split_position: bool`; keyable `anchor: Point` (owner-local pixels), `position: Point` (parent-space pixels), `scale: Scale` (signed ratio per axis), `turn: Angle` (plane rotation), `orientation: Orientation` (space orientation), `rotation: Angles3` (space axis rotations), `opacity: Ratio` |
+| `motion.axes` | Fixed `axis_x`, `axis_y` and in space mode `axis_z` | — |
+| `motion.axis` | — | `ordinal: Axis` (read-only: x, y, z), `distance: Length` (keyable, px in the parent's space) |
+| `motion.marker` | — | `time: Time` (owner clock), `duration: Time` (ticks in that clock), `cue: String`, `cue_fields: Map<Symbol, String>`, `protected: bool` (composition only) |
+| `motion.guide` | — | `axis: Axis` (x or y), `offset: Length` (owner-local px from the origin) |
+
+`PixelSize` is a pair of positive integers. `Ratio` is a finite factor and opacity is in [0, 1].
+`Angle` is in degrees. `Orientation` is a unit quaternion. `Angles3` applies x, y then z in that order to
+column vectors. The host gives `Point`, `Scale` and `Angles3` component types in the offer. In plane mode
+anchor, position and scale have two components. In space mode they have three. `SampleFormat`, colour and
+grammar ids come from the offer. A grammar change checks every enabled plan and reports incompatible targets
+before commit. It cannot switch to a general script interpreter.
+
+Projects, folders, compositions, media and layers have writable `common.name: String`,
+`common.note: String` and `common.label: Option<Colour>`. Markers use the same name, note and label fields.
+Renameable groups use `common.name`. `common.enabled: bool` is writable on effect, mask and style instances
+and any group whose type declares an on/off switch. `common.active: bool` is read-only and reflects its
+activation after parent switches at the captured time. Read groups with `Node::children`, `Node::parent` and
+`Node::ty`, and their leaf properties with `KindSpec::props` and `PropSpec::name`. Field order is schema
+order. A field target is the owning node id and property key, plus a component where declared. Group kinds,
+property keys and instance identities are independent of title, language and order. For sibling position or
+depth, enumerate the parent's admitted children or count parent links in that snapshot. Fixed groups and
+extensible groups both appear in this traversal. A group that accepts a child reports it through `child_slot`.
+Use `tx.create`, `tx.duplicate`, `tx.move_to` and `tx.delete` with the slot and named neighboring ids.
+
+`doc.root()` gives the project. `doc.active()` gives the active editing item. Read project selection separately
+under §9. Walk project items by querying descendants of the root and filtering on the three item kinds. Use
+`Node::parent` for its folder and `Node::id` and the saved link codec in §2 for identity. Within a live lease,
+reacquire a pre-existing child with `doc.node(id)` after a sibling edit. Keep a checked target for staging or
+pin a paged handle before advancing. If the revision or lease has retired, resolve its typed saved link under
+fresh authority. It either finds the same object or reports it missing.
+
+`doc.motion()?.layers(comp)` and the `layers` child slot enumerate the same stack, top to bottom, independent
+of visibility and with filtered rows omitted. `Position::First` inserts at the top. Read `role` and `source` by id.
+Create a composition with `tx.create` under an `items` slot and set size, aspect, rate and duration in that draft.
+Use `tx.motion()?.layer(comp, LayerInit { name, position, span, content })` for layer creation.
+`LayerContent` has `Media(asset)`, `Nested(comp)`, `Control`, `Solid { size, colour }`,
+`Adjustment`, `Shape`, `Text { layout, source }`, `Camera { centre }` and `Light { centre, kind }`.
+An absent span uses the composition span. A solid takes size in px and a tagged colour. Text, camera and light
+take the role values below. A control layer has transforms and no pixels. `LayerInit::null`
+uses that role with default span and stack position. This lowers to the same child creation as `tx.create`.
+The typed initializer prevents creation with missing role data. Duplicate a single composition or layer with
+`tx.duplicate` and the local-copy mode of `CopyMode`. Supply the destination composition and stack position for
+a layer copy. Copy owned children with fresh identities. Keep admitted source references in this mode.
+
+All `motion.layer` start and span endpoints are in composition ticks. `span` is half-open. Trim by setting
+that field, separately from start and source offset. A start change shifts the placement of the source map
+while keeping the trim endpoints. A source offset change slips the source. `SignedRate` is a nonzero rational
+of source seconds per composition second. Its sign selects direction. A remap curve can hold, reverse or cut
+as described by the time map in §7.2. Without it, source time is offset plus (composition time minus start)
+times playback. Only remappable layers expose the fixed `source_time` child slot. Test its presence in the
+schema for eligibility. Setting `remap` to true materializes that child of kind `motion.source_time` with keyable
+`value: Time` in source ticks, keyed on composition time. The host seeds the map at both span boundaries on first
+enable. Use `tx.child` after `tx.set` as described below. On re-enable, retain the
+authored map. While disabled the curve does not affect evaluation.
+
+Use `doc.clock` and `doc.convert` for time and frame coordinates. Frame zero for display is the display
+origin. Add or subtract that origin in the composition clock before converting against the composition's
+frame rate. Drop-frame affects labels only. When changing frame rate, preserve exact times unless the edit
+requests explicit rounding. Reject remainder, collision or overflow before publishing.
+
+Stage a changed matte as one provider and mode pair, or clear it explicitly. Find consumers by reading
+`matte` on pages of admitted layer handles and comparing provider ids, independent of stack order.
+Reject a provider deletion while any live binding remains
+in the resulting draft. The same rule applies to parents. Use the parent edit below for set and clear with
+either pose compensation or local values retained. A source replacement with expression repair is §8.
+
+An evaluated read identifies the composition instance path as well as the layer. Start with
+`InstancePath::root(comp)` and append each nested layer id with `path.through(layer)`, outermost first.
+At read time the host checks each admitted source link and requires the last composition to own the target.
+Use `doc.motion()?.space(layer, instance, role)` with `SpaceRole::{LayerLocal, Composition, World}`. Evaluate
+`doc.transform(from, to, Some(time))` at composition time. `Map::point` includes translation.
+`Map::direction` applies the linear part, and refuses perspective; project two supplied points for a screen
+direction. World space is before the camera. Composition space in a 3D view includes the active camera and
+projection. A conversion back from composition to a 3D point needs explicit depth or a declared target plane.
+Parent compensation preserves the world pose at the captured time or rejects a singular or unrepresentable
+transform. `bounds(layer, instance, at, include_paint)` yields a `Rect` in local pixels. Without paint use
+glyph or path geometry. With paint include strokes and declared shape extents. Never substitute pixel bounds.
+
+The layer's `shape`, `text`, `optics` and `light` slots exist only for the appropriate role. Set `depth` to
+space to expose three-axis transform fields. Split position by setting `motion.transform.split_position: bool`.
+The combined and axis curves share the same logical field and component ids. Split and join preserve exact
+samples and ease where the representations agree. Reject a split or join that would change the authored motion,
+including unsupported spatial ease or divergent expressions. Each axis child reports its role; a split field's
+combined value becomes read-only. Disabling space mode retains inactive channels for re-enable and rejects
+edits to them in the interim.
+
+For schema-declared switches that make fixed children available, use the existing target and the known child
+slot. `tx.set` still returns `Result<()>`. `tx.child(parent, slot, ty)` returns a `Made<NodeId>`
+locator for a fixed child after the preceding steps, including when the parent already existed.
+If there are several ordered children, the locator is ambiguous. For split axes use the exact component slot
+(`axis_x`, `axis_y`, `axis_z`) within the `axes` group. Reads on `Doc` still see the captured snapshot.
 
 #### Keys and time
 
@@ -702,7 +835,7 @@ pub struct Key<T> {
     pub ease_out: Vec<Ease>,
     pub interpolation: Interpolation,
     pub roving: bool,
-    pub label: Option<Label>,
+    pub label: Option<Colour>,
 }
 pub struct Ease { pub speed: f64, pub influence: f64 }
 pub struct Interpolation {
@@ -710,17 +843,21 @@ pub struct Interpolation {
     pub spatial: Option<SpatialTangents>,
 }
 pub enum Mode { Hold, Linear, Cubic }
+pub enum KeyMode { Insert, Upsert, ReplaceSpan(Span) }
 pub struct SpatialTangents {
     pub incoming: Delta, pub outgoing: Delta, pub continuous: bool, pub auto: bool,
 }
 impl Read<'_> {
     pub fn layers(&self, comp: CompId) -> Result<Page<LayerId>>;
+    pub fn active_camera(&self, comp: CompId, instance: InstancePath, at: Time) -> Result<Option<LayerId>>;
+    pub fn audible(&self, layer: LayerId, instance: InstancePath, at: Time) -> Result<bool>;
     pub fn selected_keys(&self) -> Result<Page<KeyTarget>>;
     pub fn selected_properties(&self) -> Result<Page<PropertyRef<Value>>>;
     pub fn keys<T: Field>(&self, curve: CurveId<T>, span: Span) -> Result<Page<Key<T>>>;
     pub fn evaluate<T: Field>(&self, curve: CurveId<T>, at: Time) -> Result<T>;
     pub fn markers(&self, owner: NodeId, span: Span) -> Result<Page<Marker>>;
-    pub fn bounds(&self, layer: LayerId, at: Time) -> Result<Rect>;
+    pub fn bounds(&self, layer: LayerId, instance: InstancePath, at: Time, include_paint: bool) -> Result<Rect>;
+    pub fn space(&self, layer: LayerId, instance: InstancePath, role: SpaceRole) -> Result<Space>;
 }
 impl<E: Entry> Tx<'_, E> {
     pub fn keys_set<T: Field>(&mut self, target: PropertyRef<T>, keys: &[Key<T>], mode: KeyMode) -> Result<()>;
@@ -731,8 +868,11 @@ impl<E: Entry> Tx<'_, E> {
 ```
 
 Reads always return a populated id. Only insertion or matching by time can omit it. The id follows the logical key
-through retiming, reordering, undo and save under §2. A `KeyTarget` includes id, curve, local time, supported modes and
-permitted previous and next ids. Return selected keys by curve then time. A hidden neighbour breaks adjacency.
+through retiming, reordering, undo and save under §2. Keys enumerate in increasing local time within the half-open
+span. To find the closest, compare admitted time differences in the curve clock, choosing the earlier key on a tie.
+The rows just before and after it are its admitted neighbours. A `KeyTarget` includes id, curve, local time,
+supported modes and permitted previous and next ids. Return selected keys in §9 property order, then time. A hidden
+neighbour breaks adjacency.
 `evaluate` samples the authored curve before the expression. Page reads of keys and markers follow §3.
 
 `interpolation` records incoming and outgoing hold, linear or cubic modes, temporal continuity and auto flags, plus
@@ -758,10 +898,11 @@ was explicitly requested. Check the final set for collisions, including unmoved 
 neighbours in the private draft. Reject changes beyond scope. An `ease` edit changes just the specified side.
 Use a list of full keys for distinct offsets or many different ease changes. A key list is one step under §5.
 
-A marker has id, owner (composition or layer), time, duration, label, cue text and optional protected range. Create,
-update by id or delete through the common child operations. Zero duration denotes a point. Include points in the
-span and intervals intersecting it. Order ties by native order. Move a marker independently of keys and of layer
-start, in and out. Use `tx.set_many` on those fields to stagger layers without trimming the source by accident.
+A marker read returns its node id, owner, schema fields and optional protected span derived from time and duration.
+Create in `markers`, update by id or delete through the common child operations. Zero duration denotes a point.
+Include points in the span and intervals intersecting it. Sort by time, then by slot order for ties. Moving a marker
+keeps its id, duration and cue data. Ties are allowed. Protection applies over the marker's full half-open span.
+Move markers independently of keys or layer timing. Use `tx.set_many` on start or span to stagger layers.
 
 #### Contents, controllers and pins
 
@@ -775,26 +916,91 @@ impl Edit<'_, '_> {
 }
 ```
 
-`contents` is an ordered child slot on a shape layer and on each nested group. Page its children in render order.
-Groups own transforms and opacity. Paths, parametric shapes, generators, fills, gradients, strokes with taper, trim,
-merge and repeater operators have stable ids, typed properties and explicit affected inputs or preceding sibling
-scope. Common create, duplicate, move and delete apply at any admitted depth. When splitting a layer, copy enclosing
-transforms and dependent paint and operators in order. Resolve links before removing originals. Refuse a split that
-would silently change an operator's input set. Parent compensation preserves the world transform at the captured
-time. Reject a singular inverse.
+`LayerTarget` is an existing `LayerId` or a `Made<LayerId>` from an earlier step. For `parent`, choose
+`compensate = false` to preserve the authored local values on set or clear. Check cycles in both modes.
 
-Key a path or mask with the §7.4 contour value, a shape with its typed shape parameters and a text source with a
-styled §7.5 fragment. Preserve closure, contour order, incoming and outgoing handles, run styles and paragraph data.
-Morph only across compatible topology and shape kinds. Require hold for incompatible topology, discrete styles and
-text, including an explicit empty cue. Text animators and selectors are ordered children with keyable parameters.
+`contents` is the slot on a shape layer and on each nested `motion.shape_group`. It uses the following kinds
+in evaluation order. A group also has the fixed `transform` child. Shape points and lengths are local pixels.
+The fields below are keyable except scope, enums or fields marked static. The offer states which discrete
+values support hold keys. Strokes, fills, gradients and operators expose `scope: InputScope` as a static field.
 
-A pin group is a native layer property group with a source mesh revision. Each pin has an id, rest and animated
-positions in layer space, attachment, weight and supported bend controls. Create pins as children. Bind or key
-their properties like any other target. Reject a changed attachment on remesh until the host resolves it uniquely.
-The host owns deformation. A controls entry is a `raster.effect` with grouped parameters whose `plan` returns
-`Graph::passthrough()`. The host retains the controls and removes the pass from rendering. Expose selected parameters
-in a template by stable id, type, default, range, group and order. These may include numbers, points, toggles,
-colours, text and media slots. Validate protected spans and slot remaps on export and instantiation.
+| Kind | Fields |
+|---|---|
+| `motion.shape_group` | Fixed `transform` with the plane transform fields, including opacity |
+| `motion.path` | `geometry: ContourValue` |
+| `motion.rectangle`, `motion.ellipse`, `motion.star` | `centre: Point`, `size: Size2` (width and height, px) on rectangle and ellipse, `rounding: Length` on rectangle, `points: u32`, `inner_radius: Length`, `outer_radius: Length`, `inner_rounding: Ratio`, `outer_rounding: Ratio`, `turn: Angle` on star |
+| `motion.fill` | `colour: Colour`, `opacity: Ratio`, `rule: FillRule` (nonzero or even-odd) |
+| `motion.stroke` | `colour: Colour`, `opacity: Ratio`, `width: Length`, `cap: Cap` (flat, round, square), `join: Join` (miter, round, bevel), `miter: Ratio`, `dashes: Vec<Length>` (on/off pairs), `dash_phase: Length`, `taper: Taper` (start/end length in px and width ratio) |
+| `motion.gradient_fill`, `motion.gradient_stroke` | The corresponding paint fields with `gradient: Gradient` in place of colour. A gradient has kind (linear or radial), start and end `Point`, and ordered stops of position ratio and tagged colour. |
+| `motion.trim` | `from: Ratio`, `to: Ratio` (normalized arc length), `phase: Angle` (a turn wraps one path length), `grouping: TrimGrouping` (each path or all as one) |
+| `motion.repeat` | `copies: u32` (count), `offset: f64` (copies), fixed `transform` (per-copy plane transform) |
+| `motion.merge` | `rule: Boolean` (union, intersection, difference, exclusive-or), with the earlier input as the minuend for difference |
+
+`InputScope` is either `Preceding` or `Explicit(Vec<NodeId>)`. Preceding takes eligible earlier siblings in
+that group. Merge consumes geometry. Repeat takes prior geometry and paint. Trim uses either each path's arc
+length or the concatenated input lengths in evaluation order. Explicit names the eligible inputs in evaluation
+order. Refuse any move that changes the ordered inputs of an affected operator unless the same draft sets a
+valid explicit scope or explicitly reaffirms preceding scope. To preserve its inputs, capture their ids
+before moving and write that exact list. Reject cross-group, forward or missing inputs. When splitting a layer,
+copy enclosing transforms and dependent paint and operators in order. Resolve links before removing originals.
+
+`ContourValue` uses the f64 cubic contour layout of §7.4. Expose its immutable buffer, space and topology
+revision. A contour has an ordered list of anchors, each with its kind and two handles as offsets from that
+anchor, and an explicit closed flag. The first vertex is the first anchor. Key `motion.path.geometry` or
+`motion.mask.geometry` with this same value. Morph by ordered contour and anchor correspondence. Require hold
+across incompatible counts, closure, shape kinds or discrete values. Rotate the anchor list to change the first
+vertex. Remap segment references and feather samples in the same draft. Refuse ambiguous correspondence.
+
+| Layer slots and kind | Fields |
+|---|---|
+| `masks` · `motion.mask` | Keyable `geometry: ContourValue`, `feather: Size2` (horizontal and vertical px), `opacity: Ratio`, `expansion: Length` (signed px) and `edge_feather: Vec<FeatherPoint>`. Static `mode: MaskMode` (off, add, subtract, intersect, lighten, darken, difference), `invert: bool`, `locked: bool`, `auto_curve: bool`, `falloff: FeatherFalloff` (linear or smooth). |
+| `tracks` · `motion.track` with ordered `points` · `motion.track_point` | `position: Point` and `confidence: Ratio` are tracked curves in source-image px and unit ratio. `position` is keyable, `confidence` is read-only. |
+| `deformation` · `motion.pin_group` with ordered `pins` · `motion.pin` | Group `mesh: MeshRevision` read-only. Pin `rest: Point`, `attachment: MeshAttachment` (mesh element and local weights), `weight: Ratio`, keyable `position: Point` and offered `turn: Angle`. Positions are layer-local pixels. |
+| `styles` · host-offered style kinds including `motion.shadow` | Keyable `colour: Colour`, `opacity: Ratio`, `offset: Delta` and `radius: Length` for shadow. Style activation uses `common.enabled`. |
+| `effects` · registered effect kinds | Each `TypeId` names one effect type. Publish ordered parameter groups and a `PropSpec` per declared parameter. Effect fields include `masks: Vec<NodeId>` (masks on this layer, in evaluation order) and `common.enabled`. |
+
+`FeatherPoint` names a closed contour, segment ordinal, fraction along that segment, signed radius in px
+and the topology revision. List points by segment, then fraction. Reject stale, open or out-of-range targets.
+Automatic curves recalculate relative handles. Explicit handle edits require manual mode in the resulting draft.
+Mask tracking yields mask keys. Point tracking yields source-space point curves. A pin needs an admitted
+attachment on the native deformation mesh. A track point may drive a pin after a space conversion. It is
+never itself a pin. Reject ambiguous attachment after remeshing. The host owns the deformation.
+
+`doc.catalogue(&[CatalogueKind::Effect])` yields offered effect types, stable type ids, category ids and display
+titles. Check availability with `child_slot` before creating the chosen type. A controls entry is a
+`raster.effect` with grouped parameters whose `plan` returns `Graph::passthrough()`. The host retains its
+parameters and removes the pass from rendering. A reference-valued parameter declares target kinds, including
+layer or mask, and nullability in its `PropSpec`. Read with `Node::get` and resolve with `doc.node`.
+Use `tx.link` for a draft reference and `tx.set` to store or clear a nullable existing reference.
+
+The effect schema distinguishes a typed parameter from an opaque one. An opaque field uses a read-only
+`OpaqueValue` descriptor containing the codec id, version and an inert sealed value reference. Compatible
+instances can adopt that exact value with `tx.set_value` if the codec offers replacement. The receiving host
+validates it and checks ownership and scope. Unknown codecs preserve the saved bytes on round trip and give
+entries no decoder or setter. An editable menu advertises a `menu_items: Vec<MenuItem>` field with ordered
+stable option keys and editable labels. The value is an option key. Reject removal of a still-used key unless the
+draft supplies replacement values for all its uses.
+
+| Role child kind | Fields |
+|---|---|
+| `motion.text` in `text` | `layout: TextLayout` (point or a box of width and height in local px, horizontal or vertical), `source: text::Fragment` (static or hold keys), `text_path: Option<TextPath>` (mask id, direction, start/end offsets in px, alignment), `character_depth: bool` (space mode required), ordered `animators` |
+| `motion.text_animator` | Ordered `selectors`. Keyable `position: Delta` (2D or 3D px per character), `scale: Scale`, `opacity: Ratio`, `fill: Colour` |
+| `motion.text_range`, `motion.text_variation`, `motion.text_expression` | Range has keyable `from: Ratio`, `to: Ratio`, `shift: Ratio` and `amount: Ratio`. Variation has keyable `amount: Ratio`, static `seed: u64`. Expression has keyable and expression-backed `amount: Ratio`. |
+| `motion.optics` in `optics` | Keyable `aim: Point` (world px), `zoom: Length` (projection px), `aperture: Length` (optical mm), `focus: Length` (world px), `depth_of_field: bool` |
+| `motion.light` in `light` | `kind: LightKind` (ambient, parallel, point or spot), keyable `intensity: Ratio`, `colour: Colour`, `cone: Angle`, `cone_softness: Ratio`, `falloff_start: Length`, `falloff_distance: Length` (world px), `shadow: bool`, `shadow_strength: Ratio`, `shadow_softness: Length` (world px) |
+| `motion.material` in fixed `material` on supported space layers | `casts_shadow: bool`, `receives_shadow: bool`, `receives_light: bool`, keyable `diffuse: Ratio`, `specular: Ratio`, `roughness: Ratio` |
+| `motion.extrusion` in fixed `geometry` on supported space shape or text layers | `bevel: BevelKind` (none, flat, round), keyable `bevel_depth: Length`, `depth: Length` and `hole_bevel_depth: Length` (local px) |
+
+Use the styled fragment contract in §7.5 for text and character ranges. A text key holds the entire fragment,
+including an explicit empty cue. Set character and paragraph styles by range, separately from native layout.
+A camera initializer takes a world centre in px. A light initializer takes a world centre and offered light kind.
+`active_camera(comp, instance, at)` returns the permitted `Option<LayerId>` at composition time. It is
+`None` for the default view if no explicit camera contributes.
+
+On `motion.layer`, read `has_sound: bool` and set `sound: bool`. Key `level: Vec<Gain>` in linear amplitude
+ratio by the source's channel order. `audible(layer, instance, at)` checks source presence, mute, solo and the
+layer span at composition time, before gain. `cx.media().samples` reads waveform data under §10. Use the same
+sample clock and channel order when reducing peaks or creating amplitude keys.
 
 #### Expressions
 
@@ -813,9 +1019,12 @@ pub struct ExpressionPlan {
     pub enabled: bool,
 }
 pub enum Binding {
-    Input { name: Symbol, property: PropertyRef<Value>, clock: ClockId, samples: Vec<Time>, authored: bool },
+    Input { name: Symbol, property: PropertyRef<Value>, clock: ClockId, samples: Vec<Time>, sample: CurveSample },
+    ColourSample { name: Symbol, layer: Target, instance: InstancePath, offset: Time, region: Rect, alpha: AlphaMode },
+    SpaceMap { name: Symbol, from: SpaceInput, to: SpaceInput, offset: Time },
     Function { name: Symbol, package: PackageId, entry: EntryId, version: Version },
 }
+pub enum CurveSample { Value { authored: bool }, Velocity, NearestKey }
 pub struct Diagnostic {
     pub code: Symbol, pub message: Text, pub range: Option<Range<usize>>,
     pub binding: Option<Symbol>, pub time: Option<Time>, pub revision: Revision,
@@ -855,6 +1064,11 @@ handles, ordinals or a string search for a layer name.
 targets. Keep their names and types with unresolved link diagnostics. Withhold an out-of-scope binding and
 refuse to round-trip an incomplete plan. The authored base must be static or animated.
 
+Check `PropSpec::expression` for eligibility before creating a plan. Read the project grammar and each saved
+plan's grammar version separately. A plan with inactive text, a failed evaluation and a current sample have
+distinct states. Saved links resolve again through stable keys after rename or reorder. Copy remapping below
+decides which copied links use new keys.
+
 `source` is UTF-8 in the host expression grammar whose id and version the slot publishes and the host saves.
 Each unique binding supplies a named argument or pure `expr.function` with a checked signature. Each sample is a
 signed offset from evaluation time in the named clock. Zero requests the current value. Resolve through the
@@ -862,6 +1076,20 @@ declared time map. Reject unknown names, type or unit mismatches, out-of-scope d
 undeclared times, cycles and work beyond the host budget. An authored input reads the underlying static value or
 curve. It can therefore read the target's own pose keys. An evaluated self-edge is a cycle. The host gathers the
 inputs. A function receives values only and cannot query the document. Validate even a disabled plan.
+
+The grammar profile publishes named operations for inspecting the admitted samples and path values. An input
+binding can request value, velocity (value units/s on the authored segment, unavailable at a discontinuity), or
+nearest key (its time and typed value, earlier key wins a tie). Each request uses the declared offsets and the
+same authority as a corresponding session read. A colour-sample binding names the layer, instance, time
+offset, half-open local-pixel rectangle and alpha mode. The host supplies a tagged average colour and alpha
+from that region under `media.read`. Charge the render and reduction. It cannot sample the consuming output.
+Each `SpaceInput` names a layer, instance and space role. A `SpaceMap` binding supplies the admitted map at
+the declared composition offset. Use `map_point(map, point)` and `map_direction(map, delta)` in the grammar.
+They follow the same affine and projection rules as the session calls.
+The profile's `path_parts(path)` returns ordered anchors and relative handles. Its `path_sample(path, contour,
+fraction)` gives a point and unit tangent by normalized arc length. Its `path_build(space, contours)` checks
+closure and coordinates and returns a `ContourValue`. A zero-length contour has no tangent. Keep value
+type and topology explicit. A missing snapshot capability fails binding.
 
 | Read or edit | Contract |
 |---|---|
@@ -874,16 +1102,18 @@ If a bound function's package is missing, keep the plan and return the last bake
 missing-function diagnostic. Without a bake return `Missing` with that diagnostic. Never substitute zero, relink by
 name or run a disabled package. Opening shows saved results. Re-evaluation waits for an admitted demand. A bake
 command checks every sample for diagnostics and fallback, then writes keys and disables the expression together.
-Keep the original keys in the stored fragment for a reversible bake. In a Job, pin the original input for the
-whole sampling run. Do not let output from an earlier unit become input to a later one.
+Keep the original keys and enabled state in a private fragment beside the property. In a Job, pin the original
+input for the whole sampling run. Do not let output from an earlier unit become input to a later one.
+Use the bake and restore bindings in §8 for the stored provenance and a checked restore.
 
 For example, the following part of a rig command targets a new layer before it has a live id. The host checks the
-typed `rotation` key on the new layer. `bindings` supplies the declared controller inputs to `source`.
+typed `turn` key on the new layer's transform. `bindings` supplies the declared controller inputs to `source`.
 
 ```rust
+let bone = tx.motion()?.layer(comp, LayerInit::null("Bone"))?;
+let transform = tx.child(bone.into(), transform_slot, transform_kind)?;
+let target = PropertyRef::Created(transform.property(turn)?);
 let mut motion = tx.motion()?;
-let bone = motion.layer(comp, LayerInit::null("Bone"))?;
-let target = PropertyRef::Created(bone.property(rotation)?);
 motion.set_expression(target, ExpressionPlan { source, bindings, enabled: true })?;
 ```
 
@@ -894,7 +1124,7 @@ impl<E: Entry> Tx<'_, E> {
     pub fn apply_fragment(&mut self, fragment: FragmentRef, remap: FragmentRemap) -> Result<()>;
     pub fn duplicate_tree(&mut self, roots: &[NodeId], mode: CopyMode) -> Result<IdMap>;
     pub fn relink(&mut self, asset: AssetId, input: FileRef, expected: Digest) -> Result<()>;
-    pub fn enqueue(&mut self, request: RenderRequest) -> Result<()>;
+    pub fn enqueue(&mut self, request: RenderRequest) -> Result<Made<QueueId>>;
 }
 ```
 
@@ -904,25 +1134,49 @@ effects, shape groups, keys, markers, expressions, exposed controls and protecte
 or document fragment. For each destination layer specify insertion order, destination span, offset or fit and key
 collision mode. Fit scales only unprotected intervals and adjusts ease speeds. Reject a span shorter than the fixed
 parts. Resolve all slots, clocks, units, asset digests and dependency edges before applying. Keep native edits and
-links editable on reopen. A missing mandatory mapping or incompatible property rejects the whole fragment.
+links editable on reopen. A missing mandatory mapping or incompatible property rejects the whole fragment. §8 defines
+how an entry captures a reusable fragment from explicit selected properties and an owner span.
 
-`tx.duplicate_tree(roots, CopyMode)` returns an `IdMap` from source identities to typed draft results. The mode
-chooses which nested composition and footage edges to follow, optional depth and whether to retain or reject outside
-links. Include owned children. Allocate destinations once per distinct source, then rebuild in dependency order.
-Rewrite parents, mattes, controls, pin attachments and expression bindings through the same map. Reject cycles,
+`tx.duplicate_tree(roots, CopyMode)` returns an `IdMap` from source identities to typed draft results. All
+modes include owned children. `CopyMode::Local` keeps outside source links. `CopyMode::Linked` keeps the app's
+linked-item relation where available. `CopyMode::Deep(CopyOptions)` takes booleans `nested` and `footage`,
+optional `depth` counted in traversed reference edges, `outside` (keep or reject) and `expressions`
+(rewrite or keep). Allocate destinations once per distinct source, then rebuild in dependency order.
+Place the top-level copies after their originals in the owning slot. Keep selected roots in their source order.
+Rewrite parents, mattes, controls and pin attachments through the same map. `CopyMode` also selects whether a
+copied plan follows the map or retains its original admitted input bindings. Reject cycles,
 ambiguous name-only references and blocked destinations. Never redirect the originals. `tx.relink` (§10) replaces
 a source across its checked uses without copying the tree.
+
+A composition owns one `motion.template` in its fixed `template` slot. It has `common.name` and
+`instructions: String`. Ordered `controls` contain `motion.template_group` (with the same child slot) and
+`motion.template_control`. Each published control has a stable id, `common.name`, read-only
+`origin: ControlOrigin` (field reference or replaceable media layer), typed `default` plus its bounds,
+and `font_choices: Vec<FontId>` where the control accepts fonts. `expose` publishes a value field with
+`TemplateSlot` carrying name, destination group and position. The stage check validates its type and range.
+For a read before insertion, use `doc.motion()?.can_expose(comp, origin)`. Check existence, scope, type,
+changeability and composition ownership. Media publishing additionally requires a replaceable source.
+Use `app.effectcraft.template.publish-media` in §8 for those sources.
+
+Each nested layer owns ordered `overrides` of kind `motion.override`. Each has `origin: ControlOrigin` and
+`control: NodeId` (read-only links to master property or source layer and its published control), plus
+`value`, typed from that control's schema. The media case is an optional admitted media or composition link.
+`doc.motion()?.can_override(override_id, value)` checks type, dimensions, layout and source graph cycles at
+the snapshot. Set `value` on the override alone. Clear or promote it through §8. Promotion changes the
+master and revalidates all dependent instances. Preview and review its expanded diff before changing any.
 
 #### Render queue
 
 `doc.motion()?.queue()` pages immutable rows under document read scope. A row binds queue id, submitting revision,
-composition snapshot, span, output choice, status, progress and any permitted receipt. The destination is a display
-label. A new read observes a new queue snapshot. An entry cannot edit a running row or acquire its destination.
+composition snapshot, span, settings revision, enabled bit, ordered outputs, status, elapsed running time and
+progress. A new read observes a new queue snapshot. It cannot acquire a destination grant.
+Persist row and output identity through settings edits, undo and reopen. Reissue live handles on reopen.
+The authorized receipt projection provides comparable stamps across calls. A stamp cannot act as a file handle.
 
 ```rust
 pub struct RenderRequest {
     pub composition: CompId, pub range: Span, pub output: RenderOutput,
-    pub destination: Location, pub name: String,
+    pub destination: Location, pub name: String, pub batch_row: Option<Symbol>,
 }
 pub enum RenderOutput {
     Preset(PresetId), Exporter { entry: EntryId, settings: Value },
@@ -930,12 +1184,35 @@ pub enum RenderOutput {
 pub enum RenderEvent { Started, Progress, Finished(Receipt), Failed }
 ```
 
+| Queue projection | Fields and order |
+|---|---|
+| Row | `QueueId`, `QueueVersion`, composition id, pinned revision, half-open composition-clock range, render preset id, render settings, frame skip count, enabled, status, elapsed `Duration`, progress ratio and optional `RenderStamp`. Order by insertion. |
+| Output | Stable `OutputId` under its row, preset id or bound exporter and typed settings, destination label, safe relative name where permitted, post action, status and optional receipt. Order by list position. |
+| `RenderStamp` | Row id, run id, frozen queue version and composition revision, optional opaque batch row token supplied by the entry. Emit it on every run event and receipt. Match files by output id plus the receipt's file entry. |
+
+Status is waiting, missing destination, running, paused, stopped, failed or complete. Missing destination means
+the broker cannot resolve a required target. Elapsed time is cumulative running time, excluding pauses.
+Frame skip is the number of frames omitted between emitted frames, starting at the first frame in range.
+A render preset governs frame production. An output preset governs encoding or file layout. The registry
+publishes their separate ids, revisions and settings schemas, including units, defaults and editable fields.
+
+Use §8 queue commands to stage changes to rows without an active run by id and expected queue version.
+Read snapshots stay immutable (D72). The command creates a new row version and never changes a running snapshot.
+Wait for a paused run to finish or stop before editing that row. Preserve every prior run and its receipts.
+Use one typed settings patch and one ordered output patch. Match existing outputs by id and issue new ids
+for inserts. Check render and output presets separately. Reject unsupported fields, stale versions, invalid
+skip counts or unapproved post actions. A completed run stays immutable. A copy makes fresh row and output ids,
+keeps the pinned composition and requires independent destination bindings.
+
 `tx.enqueue(RenderRequest)` stages a queue intent against the resulting composition. Validate its range, preset or
 bound exporter and settings schema, relative output name and location grant. Pin the resolved revision at commit.
-A failed draft creates no row. The host starts only after user confirmation or within the exact reviewed `batch@1`
-run. Recheck grants before start and publication. A later edit cannot change the queued output. Undo of a document
+A failed draft creates no row. A successful enqueue leaves a waiting row. Start with `queue.start`. The host
+confirms or uses the exact reviewed `batch@1` run. Recheck grants before start and publication.
+A later edit cannot change the queued output. Undo of a document
 edit cannot recall published files. Deliver events with row id, progress fraction or failure reason in the event
-envelope. A terminal receipt identifies publication and file outcomes (§5). Reconcile by row id after reconnect.
+envelope. A terminal receipt identifies publication and file outcomes (§5). Reconcile by render stamp after
+reconnect. A pause and resume keep that stamp. Stop cancels unfinished work and reports already published files.
+Neither action lets the entry control a worker directly.
 
 An exporter may take `Streams` with picture and sound in presentation order, or return `MuxPlan` with encoded
 packets for the host container writer. Preserve stream ids, clocks and timestamps from import. `sound@1` supplies
@@ -1112,6 +1389,7 @@ references a story interval. A `TextRange` has a story, two directed positions, 
 impl Read<'_> {
     pub fn selection(&self) -> Result<Page<TextRange>>;
     pub fn stories(&self) -> Result<Page<Story>>;
+    pub fn layout(&self, owner: NodeId, at: Time) -> Result<TextLayoutRead>;
     pub fn windows(&self, range: TextRange, context: ContextSize) -> Result<Page<TextWindow>>;
     pub fn runs(&self, range: TextRange) -> Result<Page<Run>>;
     pub fn anchor(&self, range: TextRange, bias: BiasPair) -> Result<TextAnchor>;
@@ -1157,6 +1435,23 @@ live change ids. Field updates go through typed sources, never executable text o
 affected stories and verify references before publication. A plugin cannot see IME preedit. Defer checks for composing
 ranges until native commit, invalidate on cancellation and reject intersecting edits as `Busy`. End the typing group
 before acceptance. Never consume a pending IME undo join.
+
+`text::Fragment` contains UTF-8 text, ordered paragraphs and styled runs by half-open byte range at legal
+caret boundaries. Runs hold the requested `FontId`, size in typographic points, tracking and pair kerning in
+em, tagged fill and stroke colours, and stroke width in points. Paragraph fields include start, centre, end
+or justified alignment and explicit leading in points or automatic leading. Preserve runs and paragraphs in
+`Node::get`, `tx.set` and hold keys on `motion.text.source`. The host resolves the displayed fonts; a read
+retains the requested id even if the displayed face differs. For range edits use the range's snapshot anchor
+and `tx.text()?.style(anchor, patch)`. Return mixed attributes as separate runs. Omitted style patch fields
+keep their existing values on every affected run.
+
+`doc.text()?.layout(owner, at)` gives `TextLayoutRead` with layout revision, committed box and overflow flag,
+overset range when admitted, and `lines: Page<ComposedLine>` in reading order. A line has a half-open text range
+and baseline endpoints in owner-local coordinates. Motion uses local px. Read at composition time and check
+the layout revision before using a result to make edits. `cx.fonts()` pages installed faces and resolves a
+saved `FontId` as exact, missing or substituted with the actual face id. Use `installed()` to browse and
+`resolve(id)` for a specific face. The descriptor includes family and style names and an id per face.
+Equal names do not imply equal faces. Local resolution cannot download a font.
 
 #### Placeholders, computed labels and fields
 
@@ -1570,10 +1865,10 @@ resolution before a single native import. Leave unrelated terms intact.
 
 Extend the app's existing registry. Keep the native handler private. Follow the kit's operation proposal in
 `plugins-craft-extensions/docs/ARCHITECTURE.md` §§6–7 with API 4 binary messages and the [permissions](permissions.md)
-principal. A document operation has one of three kinds. External publication belongs to the broker.
+principal. A document operation declares its phase. External publication belongs to the broker.
 
 ```rust
-pub enum OpKind { Query, Edit, Job }
+pub enum OpKind { Query, Edit, Job, Action }
 pub enum Mark { Normal, Management, Core, Internal }
 pub enum Interaction { None, Optional, Required }
 pub struct Descriptor<A, R> {
@@ -1614,7 +1909,9 @@ Keep provenance through replies, journal, undo, jobs and events. Exclude plugin 
 learning.
 
 Queries run on immutable projections. Edits stage against the outer draft. Jobs consume bounded inputs and return a
-ticket, then submit independently checked results. A command with several behaviors declares a discriminated operation
+ticket, then submit independently checked results. Actions change host view state or request an explicitly
+admitted host flow outside a document draft. They return a typed outcome or Job ticket. A command with several
+behaviors declares a discriminated operation
 per branch. A query cannot turn into an edit. `None` needs no prompt. `Optional` needs a defined noninteractive branch.
 `Required` needs a current eligible user interaction. Collect input before opening the draft, then revalidate.
 
@@ -1645,8 +1942,8 @@ headless answer fails `AnswerMissing`. Recorded answers carry no authority to ac
 Count questions against the invocation's call and wait budgets. Check authority and snapshot freshness on resume.
 
 1. Resolve the exact id, version, alias and caller exposure. Only Normal is eligible for guests.
-   Management covers installation, approval and recovery. Core covers open/save, history, shell,
-   script execution, raw export and preferences. Internal covers private messages.
+   Management covers installation, approval and recovery. Core covers raw open/save, history, shell,
+   script execution, raw export and arbitrary preferences. Internal covers private messages.
 2. Decode strict typed args. Resolve defaults against the captured context. Expanding a selector
    that needs document data requires an admitted read first. Compute `requires` on resolved args,
    including nested commands, indirect targets, file roles and returned fields. Check the complete
@@ -1666,12 +1963,69 @@ pub struct NewNullResult { pub layer: Made<LayerId> }
 pub fn new_null<E: Entry>(tx: &mut Tx<'_, E>, args: NewNull) -> Result<NewNullResult>;
 ```
 
-Generate `craft::app::effectcraft::layer::*` from `offers/effectcraft.json`. The operation record joins the registry id
-`layer.newNull`, app namespace, version, closed args/result schemas, mark, caller set, interaction, effect ceiling and
+Generate `craft::app::effectcraft::layer::*` from the target's `offers/effectcraft.<target>.json`.
+The operation record joins the registry id `layer.newNull`, app namespace, version, closed args/result schemas,
+mark, caller set, interaction, effect ceiling and
 policy fingerprint. The host keeps the resolver. Use serde and schemars on app DTOs with explicit handle annotations.
 Map into wire schema types during export. A wrapper records its exact import for `craft-ext pack`. No runtime string
 escape. At bind, a missing required import reports “Not hosted here · EffectCraft layer.newNull@1 missing” for that
 entry. An optional import yields `None`. A retired registry generation invalidates work.
+
+#### Motion host operations
+
+The following are proposed EffectCraft offers. Each name takes the prefix `app.effectcraft.` and major version
+`@1`. Use `cx.app::<effectcraft::App>()` and its generated binding. An Edit takes `tx`. Other bindings take
+the session context. A document Query uses its captured `Doc`. A Job returns a typed `JobTicket<T>`.
+In a later call, `ticket.status(cx)` returns pending, ready with the declared result, cancelled or failed.
+Only the submitting package and entry can inspect a ticket, under live grants. A handle grants no scope.
+Resolve ids through
+the bound operation table. `doc.catalogue(&[CatalogueKind::Command])` lists admitted command ids, versions,
+titles and argument schemas. A menu title can identify a candidate to show the user. Only a declared,
+negotiated binding can invoke it. Display order and localized titles confer no authority.
+
+| Id and phase | Arguments and result |
+|---|---|
+| `layer.replaceSource` · Edit | Layer id, admitted item id and repair policy (keep existing links or remap uniquely matched compatible fields). Return updated layer id and unresolved bindings. Preserve unaffected uses, reject cycles or failed mandatory repair. |
+| `layer.precompose` · Edit | Composition, explicit layer ids, new name and placement of attributes (move into child or leave on the outer layer where legal). Return the new composition and outer layer as draft results and moved-id map. Preserve stack order, exact times and external references, or report conflicts before commit. |
+| `viewer.open` · Action | Composition id. Open or focus that viewer. Return its admitted view id or refusal. |
+| `viewer.seek` · Action | Captured view id, composition id and time in that clock. Return accepted time, respecting the viewer's legal range. A stale capture fails. Read current time in §9. |
+| `shape.vertices` · Query | Shape or mask id and topology revision. Return selected contour and vertex ordinals in contour order. |
+| `shape.select-vertices` · Action | Same path plus selection epoch, replace/add/remove and contour/vertex ordinals. Return new epoch. Reject stale topology or focus. |
+| `shape.convert-vector` · Edit | Imported vector layer and target position. Return new shape layer and original-to-new contour map where defined, with any conversion losses for review. |
+| `style.insert` · Edit | Layer, offered style kind and position. Return new style id in the draft. Delete the style node through §5. |
+| `mask.track` · Job | Mask id, half-open composition span and direction (forward or backward). Return a ticket. On success, report the target, committed revision and covered span. Results are the `geometry` keys. Discard stale source or topology. |
+| `audio.to-keys` · Job | Explicit layer or composition mix, composition work span, output field and channel reduction (channel or mix; peak or RMS). Sample at frame intervals. Return a ticket and the committed key field, revision and span. Gain values are linear. |
+| `animation.capture` · Query | Ordered property targets, source span and exposed slots. Return a checked inert `FragmentRef` plus unresolved dependencies. Persist it as a local template or through an approved file sink. |
+| `animation.bake` · Job | Property targets and explicit composition sample times. Return a ticket and bake record id on success. The record tracks the prior plan, keys and newly written ids. Publish only when all samples are valid and none are fallbacks. |
+| `animation.restore` · Edit | Bake record id. Restore the original keys and enabled bit and remove only the bake's new keys. Reject any conflicting edit to the record's evidence. Return affected properties. |
+| `template.publish-media` · Edit | Composition, media layer and template slot. Return the made control id. Use the same eligibility check as `expose`. |
+| `template.restore`, `template.promote` · Edit | Override id and expected instance and master revisions. Reset only that override or stage a master change for review in a bound page. Only OK commits the promotion. Return the affected control and changed instance ids. Grouping, instructions and fonts use the template nodes. |
+| `template.export` · Job | Composition id, pinned revision and brokered output. Return a ticket and a publication receipt for the inert template, with any reported incompatible dependencies. |
+| `text.replace-face` · Edit | Source and replacement `FontId`, explicit project target and inclusion of keyed fragments. Return changed targets and unavailable matches. Preserve other run attributes. |
+| `project.import-items` · Edit | Destination folder and brokered project file. Choose the root items to import or all items. Return draft item ids and remap. Reuse no original saved identity. Read inert saved data on import as in D24. |
+| `project.clean-media` · Edit | Project and unused-removal or equivalent-source consolidation mode. Return removed ids and any redirected uses. Compare source digest, interpretation and proxy bindings. Count uses from nested layers and expressions. |
+| `project.deliver-copy` · Job | Project revision, chosen roots, include media and include proxies flags, and approved output. Return ticket and receipts for reduced project and any chosen assets. With both flags off, publish only the reduced project. Report unresolved external dependencies before review. |
+| `project.save-copy` · Job | Project revision and picked output. Return ticket and saved copy receipt. Preserve the source project and its current save target. |
+| `project.open`, `project.close` · Action | Picked project input or explicit open document and proposed dirty-state policy (ask, save, discard or cancel). Host confirms destructive or publishing consequences. Return opened, closed, cancelled or a checked failure. Save uses host-approved output and opening runs no code. |
+| `settings.read` · Query | Offered preference key. Return typed current value, bounds and scope. Offer renderer and preview defaults only. |
+| `settings.change` · Action | Offered preference key and typed value. Show the change in host UI and return the accepted value or cancellation. It cannot edit grants, process settings or installation state. |
+| `media.replace-sequence` · Edit | Asset id, expected digest and brokered sequence input with explicit order (§10). Lower to relink. Return the same asset id and interpretation diagnostics. |
+| `media.read-swatches` · Query | Admitted file and offered swatch codec. Page ordered names and tagged `Colour` values with their source models. Report unsupported models without silently converting. |
+| `queue.presets` · Query | Render or output class. Page the matching §7.1 preset ids, titles, versions and schemas. |
+| `queue.patch` · Edit | Row id and version, optional range, skip, enabled and render preset, typed render patch and ordered output edits (add, move, patch, remove). A patch can select an output preset, edit writable settings or set a brokered destination and relative name. Post action is none or import to an explicit project folder. Return new version and output ids. |
+| `queue.copy`, `queue.remove` · Edit | Explicit row id and version. Refuse running or paused rows. Copy takes fresh brokered destinations. Return new row and output draft ids, or the removed row id. A removed row leaves its prior run receipts available. |
+| `queue.save-preset` · Action | Render or output class, name and validated settings snapshot. Confirm the new preset in host UI. Return its preset id. Save no ticket, file grant or source. |
+| `queue.start`, `queue.pause`, `queue.resume`, `queue.stop` · Action | Start takes enabled row ids and versions. The host confirms unless the exact reviewed batch covers them. The other actions take a live render stamp. Return affected stamps and observe transitions and publication through §7.1. |
+| `queue.encoders` · Query | Page offered encoding targets by stable `EncoderId`, display title and supported media formats. Include install availability and whether the target allows an approved start. |
+| `queue.send-to-encoder` · Action | Row ids and versions, offered `EncoderId`, separately approved destinations and start policy (queue only or request start). Return a ticket for each accepted hand-off, its render stamp and state. Unsupported start policy fails before hand-off. |
+
+A project copy never deletes live items. A re-import after render begins only after the matching file receipt,
+through a separately admitted project edit. The host offers an encoding target only for an installed
+`io.exporter` or an app-owned, reviewed encoder integration. For an external encoder, the host alone
+hands off frozen media through approved stages. The review names the encoder, outputs and start policy.
+The host maps acceptance, failure and completion back to the ticket and stamp. Refuse targets that cannot
+report these outcomes. The entry supplies an offered id, never a process name, arguments, socket, native
+file path or working directory.
 
 ### Classification at suite scale
 
@@ -1713,6 +2067,7 @@ classifying private handlers.
 pub struct Context<'c, E: Entry> {
     pub doc: Option<Doc<'c, E>>,
     pub source: SourceSurface,
+    pub view: Option<ViewId>,
     pub focus: FocusRole,
     pub target: Option<SelectionPart>,
     pub selection: Option<Selection<'c>>,
@@ -1720,21 +2075,49 @@ pub struct Context<'c, E: Entry> {
     pub time: Option<Time>,
     pub modifiers: Modifiers,
 }
+pub enum SelectionDomain { Project, LayerStack(CompId), Properties(CompId), Keys(CompId) }
+pub enum SelectionEdit { Replace, Add, Remove }
+pub enum SelectionTarget { Object(Target), Property(PropertyRef<Value>), Key(KeyId) }
 ```
 
-A command captures the originating view, selection epoch, active container, clicked target and clock together. A
+A command captures the originating view id, selection epoch, active container, clicked target and clock together.
+`cx.invocation()` returns this capture, including the current `time` in the displayed composition clock. A
 right-click outside selection leaves selection untouched. A target outside scope is withheld. No raw window handle,
 keystroke stream, unrelated focused text or clipboard. Text editors, IME and modal dialogs get first refusal on
 shortcuts.
+
+`doc.selection_in(domain)` returns the named captured selection. Project items are in project preorder.
+Layers are in stack order. Properties are in layer order, then group preorder, then schema field order.
+Keys are in that property order and increasing local time. Filter without changing the relative order. This
+order is independent of click order. A primary part is recorded separately. A mixed view selection uses the
+captured part order. Preserve its independently captured project, layer, field and key parts.
+
+`tx.select(domain, edit, targets)` replaces, adds or removes explicit targets in that domain. The empty
+replacement clears it. It uses the captured selection epoch, rechecks each target and refuses a replace that
+would clear withheld parts. It does not change other domains. Accept draft objects and draft properties for
+replace or add once resolved. A change in focus never substitutes a new target. Select a newly keyed value in a
+fresh snapshot by its time and typed field. Read and edit native path vertex selection through §8.
 
 A panel event adds the mount, widget id, event sequence and displayed revision. Validate a click against that view's
 target before issuing a new `Doc`. A tool event adds capture id, pointer samples, pressure, snap, transform generation
 and phase. Reproject safe camera changes. Cancel on lost target. An event with no document has no implicit fallback tab.
 A synthetic invocation carries explicit inputs and no physical gesture.
 
-A user button binds an exposed command id, version and validated arguments. Recheck the current binding, grants
-and target on activation. Disable the button on schema drift. A panel may request a viewer seek in the captured
-clock through a host view action. It neither edits the document nor implies sample access.
+A user button stores an exposed command id, version and validated arguments in the host profile between
+sessions. The entry can read bindings for its own buttons. Store checked symbolic selectors or saved links for
+targets. Recheck the current binding, grants and target on activation. Disable the button on schema drift.
+A panel's `cx.seek(time)` requests the same admitted viewer seek as `app.effectcraft.viewer.seek` (§8).
+It neither edits the document nor implies sample access.
+
+Use the [UI chapter](ui.md) for panel and dialog surfaces. Register a docked `ui.panel@1` with its view entry.
+Build controls in `View::ui`. A bound choice or edit returns the committed value. Use
+`ui.button(label).clicked()` to read activation. A custom curve view uses
+`ui.canvas` with paths and hit regions. Handle `CanvasEvent` drag records in canvas-local logical points
+with captured modifiers. A focused canvas can declare `CanvasEvent::Key` interest and handle its owned keys
+with modifiers. Use `ui.shortcut(command)` for a command bound in the host keymap. The host owns focus and
+routes only the eligible control or command its action.
+Open a `ui.page@1` in the dialog slot via `cx.open_page(page, bind)`. Handle host OK and Cancel in the
+page's next turn. Closing or Escape is Cancel. The pending draft follows §5.
 
 ## 10. Assets and media
 
@@ -1744,12 +2127,37 @@ representations only as authorised. Page a picked library through `FolderRef::li
 (1,000 entries per page). Still imports and exports preserve admitted metadata, profile, orientation and typed
 auxiliary items such as depth and alpha with their grid and main-image association. Report unsupported items.
 
+Use the following fields on `motion.media`. Read source presence and metadata without decoding media.
+
+| Field | Type and rule |
+|---|---|
+| `availability`, `source_name`, `relative_source` | Read-only `MediaAvailability` (ready, pending or missing), display `String`, and optional broker-approved relative location and path. Relative paths need a grant to the matching folder. The display name gives no file authority. |
+| `size`, `aspect`, `native_rate`, `duration`, `source_clock`, `streams` | `PixelSize` (px), `Rate` (pixel width/height), optional `Rate` (frames/s), `Time` (source ticks, length), `ClockId` and ordered read-only stream descriptors with id, kind, clock and channel layout. These are read-only for imported sources. |
+| `placeholder` | `bool` set at creation by common create on `motion.media` in an `items` slot. Set size, aspect, native rate and duration in the same draft. A placeholder acquires a source clock at commit. |
+| `proxy`, `use_proxy` | Optional admitted `motion.media` reference and `bool`. Import a file or sequence before assigning its id as a proxy. Set or clear both within one draft. Reject incompatible or cyclic proxies and use without a usable proxy. |
+| `alpha`, `invert_alpha`, `matte_colour` | `AlphaInterpretation` (ignore, straight, premultiplied), `bool` and `Colour` in the source colour space. Matte colour applies to premultiplied sources. |
+| `conformed_rate` | Optional `Rate` (frames/s), separate from the read-only native rate. `None` uses the native rate. |
+| `fields`, `pulldown`, `loops` | `FieldOrder` (progressive, first or second field first), offered cadence/phase `Pulldown` or none, positive `u32` repeats. Refuse unsupported source formats. |
+
+To find compositions using a source, page admitted layer source links and get each layer's owner composition.
+Deduplicate owner ids and preserve composition project order. Traverse the same typed links for indirect uses.
+Deletion rejects any surviving required reference to an item or its owned descendants unless the same draft
+removes or repairs that use. The app rechecks hidden uses without exposing their identities.
+
 | Need | Operation and gate |
 |---|---|
 | Own input frames | Declare `common::OwnFrames` in `type Access`. `cx.media().frame(media, time, size)` needs no `media.read` for inputs bound to the calling package's placement in the same installation. Check binding and requested source interval on every call. An analysis Job can page the entire bound clip in order. |
 | Other media | `media.read` gates other frames, `cx.media().samples(media, span)`, evaluated renders, statistics and their dependencies. A bound Processor receives only declared inputs. |
 | Original file | `FileRef::read(range)` under `files`. Check identity, size and modification stamp. Return `FileError::Changed` on mismatch. `FileRef::snapshot()` explicitly requests a stable copy. Neither document nor media access grants original bytes. |
 | Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
+
+`cx.media().samples(media, span)` returns `ReadState` with the ordered planar `f32` sample buffer, actual
+half-open sample span, channel ids and sample clock. Use source time for media and layer or composition time
+for an offered evaluated mix target. Split a read by `span.bytes` (64 MiB by default) and call budget.
+A plugin computes waveform peaks per interval from those samples. The host can audition a sound item or scrub
+a movie in `ui.preview` with `PreviewSource::Item`. The host widget offers play, pause and seek in the item's
+source clock. It uses an admitted item id and gives no samples to the view. For library browsing, query admitted
+item projections or list a granted folder.
 
 #### Evaluated pixels and statistics
 
@@ -1786,11 +2194,28 @@ Charge retained tiles to managed document storage and only descriptors to draft 
 needed and available. Abort, stale revision, revoke or incomplete output releases scratch. Commit retains native
 tiles while the image or history needs them.
 
-`tx.add_asset(folder, input, mode)` stages a managed copy or supported host link from a `FileRef`.
+`tx.add_asset(folder, input, mode)` returns a made media id for a managed copy or supported host link.
+`MediaInput` is a brokered `FileRef` or an ordered sequence of brokered `FileRef` values, plus import
+options. Options include the offered decoder, numbering order (ascending numeric, sorted name or as given),
+frame rate and missing-frame policy (refuse or transparent placeholder). Reject duplicate indices and
+ambiguity. Stable sorting uses supplied list order for ties. In the sequence case, validate every source grant.
 `tx.relink(asset, input, expected)` takes the old digest from the admitted asset record. Recheck the old identity,
 replacement stamp, interpretation, stream mapping, duration, layout and all affected uses. Refuse a stale digest
-or incompatible replacement before changing any reference. Invalidate proxies, waveforms and analysis (§5).
+or incompatible replacement before changing any reference. Keep interpretation and proxy settings. Report an
+incompatible alpha interpretation before commit and require explicit reinterpretation. Invalidate proxy
+renditions, waveforms and analysis (§5).
 Undo restores the original link. Retain managed bytes while history needs them.
+
+For general entries use the [file broker](permissions.md#6-files-and-private-data). `cx.files().pick_open(filter)`,
+`pick_save(filter, name)` and `pick_folder(filter)` return scoped file or folder refs, or `None` on cancel.
+Read with `FileRef::read(range)`. List and filter a granted folder with `FolderRef::list(page)`. The grant
+controls recursion under `folder.depth` (32 levels). A save pick supplies a brokered output target. Use
+`cx.files().create(&file)` for its staged writer. For an approved output location,
+`cx.files().stage_folder(location, relative)` stages a new relative directory. Its `create(relative)` returns
+a staged writer for a child file. Finish the writers before submitting the folder. Copy by streaming a permitted
+input to a permitted output. Review and publish through §5, under `file.read`, `output.review` and
+`disk.reserve`. No absolute path argument, open
+outside a grant, or raw directory mutation reaches the app.
 
 ## 11. A second document and another app
 
@@ -1873,10 +2298,10 @@ every request.
 | `doc.watch`, `events.subscribe` | Bound filter → subscription and base |
 | `doc.batch` | Ordered read requests with unique local tags → tagged typed results |
 | `tx.validate`, `tx.preview`, `tx.submit` | Base, evidence, label, ordered ops → validation, preview or sealed submission |
-| `tx.create`, `tx.set`, `tx.link`, `tx.move`, `tx.delete`, `tx.duplicate`, `tx.select`, `tx.set_data` | Typed draft steps → declared result slots |
+| `tx.create`, `tx.child`, `tx.set`, `tx.link`, `tx.move`, `tx.delete`, `tx.duplicate`, `tx.select`, `tx.set_data` | Typed draft steps → declared result slots |
 | `tx.set_placement_data`, `tx.placement_blob` | Checked value or sealed blob reference and placement → draft step |
 | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.move_rows`, `tx.items_patch` | Typed list → one draft step |
-| `tx.enqueue` | Render request → staged queue intent |
+| `tx.enqueue` | Render request → staged queue intent and typed draft row id |
 | `motion.layers.create`, `motion.ease`, `timeline.trim`, `text.selection`, `table.fill`, `audio.notes`, `catalog.items` | Family arguments → typed read or draft step |
 | `app.effectcraft.layer.newNull`, `findings.submit` | Bound command or findings → declared result |
 | `media.frames`, `media.samples`, `media.pixels` | Item, clock, region, layout → read state with a buffer descriptor when ready |
@@ -2092,6 +2517,8 @@ dirty state, events, peer diff and receipts.
 | Placement data | Use own data and bound frames with only their markers. Refuse another installation and unbound frames. Share a blob on split. Race unrelated edits, retime and relink against commit. Reopen with the package missing. |
 | Expressions | Drive a new pin from a new controller. Reject a forward reference and evaluated cycle. Compare sampled values and errors with single reads. Remove the function with and without a bake. |
 | Motion copies | Copy a shared composition once. Rename controls, fit protected spans, reopen and verify all bindings. Preserve originals. Reverse an ease on unequal intervals. Reject colliding shifted keys. |
+| Motion schema and selection | Walk fixed and extensible groups in order. Add an effect and edit the original by id. Enable remap and key its fixed child in the draft. Change focus and keep the captured selection. Reject a hidden or stale edit target. |
+| Motion paths and text | Reorder a shape operator with its prior scope, rotate a feathered contour and edit mixed text styles. Reject a broken dependency, mismatched topology and unintended font substitution. |
 | Queue | Fail after enqueue before commit. Expect no row. Change the document after acceptance and check pinned output, ordered events and receipts. |
 | Raster and statistics | Compare isolated and composited crops with reference reductions. Change selection epoch, omit one tile and revoke before adoption. |
 | Page and CAD | Reject an ambiguous split snap, changed stock, stale imposition and an unverified redaction. Refuse silent signing. |
