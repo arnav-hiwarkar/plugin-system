@@ -1073,6 +1073,15 @@ navigation or blanking. Show navigation keys stay with the host. Document edits 
 DeckCraft shows are the first case ([apps/deckcraft.md](apps/deckcraft.md)): presenter and audience overlays bind as
 different slots, and its conformance cases send a private note canary through every public path.
 
+**Private review surfaces.** Ignore stale widget keys after an account, notebook,
+document, visit or check-round change. Retire tooltips, accessible relations, queued
+announcements, capture and focus return targets together with the old mount. Restore
+focus to an admitted native target only. A restored panel position carries no content.
+In MailCraft keep warning details and the real envelope exclusively in native chrome.
+In NoteCraft clear snippets on relock. In Craft Anything render check provenance and
+missing evidence outside the replaceable body. Verify keyboard and assistive routes
+after a switch, a trap and Restore, including when the old selection ID is reused.
+
 ## 7. Extending and replacing built-in panels
 
 ### 7.1 Extension points

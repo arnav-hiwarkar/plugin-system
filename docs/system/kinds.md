@@ -1933,7 +1933,7 @@ the core; **Not covered** with the reason.
 | K106 | Report, statistics, inventory | `job` + `io.exporter` + `ui.panel` | Covered |
 | K107 | Catalogue and collection action | `command` + `batch@1` | Covered |
 | K108 | Message-context action | `command` + `ui.panel` | Loss: no plugin network for CRM and ticket services (D67) |
-| K109 | Mail rule, auto-reply, calendar | `asset.preset` rules the host evaluates; `hook.event` | Loss: no plugin network for meeting services (D67) |
+| K109 | Mail rule, auto-reply, calendar | `asset.preset` for local classification, `hook.event` for an admitted trigger | Loss. Only detached local effects. No invitation, automatic reply, sync or remote meeting service (D149) |
 | K110 | Dock panel | `ui.panel` | Covered |
 | K111 | Inspector and property section | `ui.inspector` | Covered |
 | K112 | Viewport tool | `tool.pointer` | Covered |

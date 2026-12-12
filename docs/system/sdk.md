@@ -3635,6 +3635,17 @@ field against its own copy before considering edits. Supply a sparse list of
 returns the staged word count. [Recognition and release](apps/pdfcraft.md#recognition-and-release)
 specifies refusal and review. No editable page reconstruction is implied.
 
+With `app-mailcraft`, use `craft::app::mailcraft::drafts` from an explicit command.
+`drafts::Preview { template, snapshot, keys, address, slots }` takes the local template
+reference, a sealed `SourceSnapshot` from `cx.pick_source()?`, ordered row keys,
+one column key and typed subject or paragraph slot mappings. With `PreviewOp`,
+`drafts::preview(doc, args)?` prepares a private native proof and returns a scoped
+proof reference. With `CreateOp`, `drafts::create(tx, drafts::Create { proof })?`
+stages those same [local drafts](apps/mailcraft.md#local-drafts-and-sync) as one list
+edit. The host requires current review before commit. No recipient override, raw
+headers, send or queue argument. Count the expanded content against `draft.bytes`.
+Reject an oversized set intact. Only a new reviewed selection can narrow the run.
+
 ### 7.6 Typed access
 
 `Entry::Access` is a tuple of operation types. An operation type is a zero-sized marker, one per operation in the

@@ -3,7 +3,8 @@
 Revision 2 · 12 December 2026 · D19, D24, D56–D58, D63–D68, D76, D78, D95, D97, D99, D102 and D105.
 
 Design for Outlook workflows. Nothing described in this chapter is built yet.
-App facts and source locations are **from study, not verified** in this workspace.
+[Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) verifies selected source paths.
+Other paths below are from the study.
 [Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
 [permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md) · [Office Add-ins prior art](../research/prior-art.md#office-add-ins)
@@ -82,7 +83,7 @@ Apply ordered draft/item list edits in native undo, rechecking the account and f
 |---|---|
 | Folder or query result | Selected owner and display label; no implied mailbox traversal |
 | Message | Subject, sender and visible header fields, received time, admitted display blocks, attachment descriptors, user-selected flags |
-| Draft | Independent draft ID, format, subject, sent-by-user status, visible body ranges and only opted-in recipient fields |
+| Draft | Account-local identity, format, subject, admitted body ranges and separately approved visible recipient fields |
 | Calendar event or occurrence | Local or UTC interval, time zone, busy status, recurrence scope, initially no attendee data |
 | Task | Title, due time, chosen link, category and completion state |
 | Rule | Named condition and reversible local action description |
@@ -144,19 +145,53 @@ other folders, thread bodies, attachments and quoted remote content by default.
 Bcc stays unavailable to guests in the first offer, including metadata and counts.
 Project explicitly approved To/Cc values only for allowed preview with a bounded
 selector. Selection and grant intersections apply before counting.
-Safety warnings can return host-approved category summaries without recipient data.
+Show native warnings in trusted UI only. Even a warning category can depend on Bcc.
 
 Compose proofing reuses the portable `text.checker` driver. Select committed
 paragraph windows from `RichBody`, with language, style and quote boundaries.
 Capture draft ID, account, revision, expected range and quote/edit scope.
-Suppress during IME preedit at `compose/editor.rs:866`. Use an off-thread local
+Suppress during IME preedit at `compose/editor.rs:1332–1358` on the UI pin. Use an off-thread local
 worker and one current foreground request. The host paints underline geometry in
 `spelling.rs:846` and a suggestion card. Accept enters one reversible native
-`RichBody` edit with an expected text check. A completion ghost also expires on
+`RichBody` edit on the local copy. Apply D145 to the exact run slices, quote boundaries and expected text. A completion ghost also expires on
 caret movement, compose closure or a switch to a different forwarded message.
 Foreground proofing and completion use the [Provider, per keystroke](../limits.md#3-one-call-by-shape) row
 with `call.work` (20 ms) and `call.elapsed` (50 ms). Use the kit's local inference for admitted content,
 and send longer work to an explicit Job. Hosted writing and translation wait for the network phase (D67).
+
+### Local drafts and sync
+
+At L2 use a pure peek on the already selected local snapshot. Do not select, mark read,
+download or generate a receipt to satisfy a query. A protected, partial or unloaded field
+stays unavailable. Run the same query twice on an unread message with sync paused. Compare
+the mailbox, outgoing operations, undo stack and eventual sync payload with a control that
+never ran the query. Project only field-scoped opaque generations. A hidden-only change
+neither triggers a guest event nor changes a guest-visible count, stamp, warning or cache
+result. Revalidate the full envelope privately in native Send, even when guest advice is unchanged.
+
+Separate the connected mailbox from the local working copy. Offer local labels and reminders
+in an app-owned overlay. For text edits require an already detached local draft or the
+user's explicit native creation of one from permitted fields. Never clone an undisclosed
+recipient list into it. Keep working copies, rules, undo and recovered records out of every
+sync diff, queue, scheduled action, remote search, invitation and automatic reply path.
+`local_only` on one provider is insufficient evidence. Withhold a mutation where exclusion
+cannot be enforced. The user may later move visible reviewed content into native compose
+through a distinct host action. Recheck account, current target and recipients there.
+
+For MA015 use the [generated draft operations](../sdk.md#75-app-commands). Seal the current
+account, permitted local subject and rich body template, typed slot-to-column map, one
+address column, pull generation and ordered unique row keys. No template-supplied recipients,
+header controls, remote images, active links, file expansion, signatures with external
+references or attachments. Resolve one valid mailbox per key in the host. Reject missing or
+ambiguous fields and duplicate destinations before staging. Substitute text as inert runs.
+Review the resulting addresses, subject and body per key in native chrome, including any
+identical display names. A different order, grant, source, account or template expires review.
+
+Commit the bounded list to one local collection as a single undo step or keep none. Key
+adoption by host review identity and row key. Replay reports existing outcomes without
+recreating drafts, even after a crash or undo. No automatic resume. Keep only materialized
+local content and host recovery identities. No saved table, live binding or recipient data
+in package settings. Sending, campaign history and tracking are absent.
 
 ### Calendar, rules and native Send
 
@@ -231,7 +266,7 @@ Keep grants, pane selection and connection settings in the user profile.
 Clear transient advisory replies and raw recipients on close or revoke. Retire pending Job handles. Durable
 checkpoints stay in the scoped store under the shared pause, Resume and revocation rules.
 
-Audit unknown mailbox metadata today at the current pin. The new native backup/share
+Gate unknown mailbox metadata before legacy migration, repair, auto-save and index rebuild. The new native backup/share
 format must preserve unknown framed records and check the reader version before
 editable open. If a portable native container cannot retain them, export static
 standard MIME/calendar content and report omissions. Joining an old local backup
@@ -298,7 +333,11 @@ compose identity, sync state and native Send.
 
 The inventory tests whether the same user workflow can be built. Native send, remote
 folder publication and tracking remain separate from the plugin offer.
-[100-case inventory](../../redesign/apps/mailcraft.tsv)
+[100-case inventory](../../redesign/apps/mailcraft.tsv) · [Individual checks](../needs/checks/mailcraft-workflows.md)
+
+All contacts require named scopes. Require scoped reads for every checker, completion,
+panel projection and draft check, plus `document.propose` for findings and suggestions.
+References to network or local services below identify excluded dependencies.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
@@ -309,7 +348,7 @@ folder publication and tracking remain separate from the plugin offer.
 | MA011 Yesware for Outlook | `doc.checker`, `ui.panel` | Family | `document.read` on chosen message; no tracking authority | Partial · Local copy readiness and tracking-free analytics. |
 | MA012 Outreach Sales Engagement Outlook Add-In | `data.connector`, `job`, `ui.panel` | App command | `document.read` and `document.edit` for draft assembly; `network` only for reviewed service data | Partial · No outreach send or queue authority. |
 | MA014 Mailbutler for Outlook | `text.checker`, `command`, `ui.panel` | Family | `document.propose` for selected drafts; `document.edit` for explicit draft edit; `network` for reviewed service requests | Partial · Local text, snippets and task preparation. |
-| MA015 Mailmeteor for Outlook | `data.connector`, `command`, `job` | Family | `files` for picked table, `document.edit` for draft proposals; `network` for optional reviewed dataset fetch | Partial · No bulk send or recipient leak. |
+| MA015 Mailmeteor for Outlook | `data.connector`, `command`, `job` | Family | Picked pull, scoped template and contact read, `document.edit` including contacts for local drafts | Partial · No bulk send or recipient leak. |
 | MA016 Clio Outlook add-in | `data.connector`, `command` | Common | `document.read` for selected matter mail; `files` for chosen export; `network` for approved case upload | Partial · Offline staged case artifact. |
 | MA019 Zendesk for Microsoft Outlook | `data.connector`, `command` | Common | `document.read` on selected headers/body; `network` for a reviewed ticket update | Partial · Local draft with selected fields. |
 | MA022 Zoom for Outlook | `data.connector`, `command` | App command | `document.read` for busy intervals; `document.edit` for local event; `network` for approved meeting credential-free request | Blocked · Local slot proposals cannot provision the meeting. |
@@ -333,14 +372,14 @@ folder publication and tracking remain separate from the plugin offer.
 | MA065 KnowBe4 Phish Alert Button | `doc.checker`, `job` | Common | `document.read` for permitted evidence; `files` for staged report; `network` for exact reviewed upload | Partial · No auto-forward or deletion. |
 | MA067 Microsoft Report Message add-in | `doc.checker`, `job` | Common | `document.read` for selected metadata; `network` for approved report upload | Partial · Produce a local inert report. |
 | MA073 Virtru for Outlook | `doc.checker`, `io.exporter` | App command | `document.read` and `files` for chosen artifact; `network` for qualified external service | Blocked · Protected delivery and remote key operations wait for the network phase. |
-| MA075 Proofpoint Adaptive Email DLP | `doc.checker`, `hook.check` | Family | `document.propose` for advice; `document.read` for extra selected context; `network` only for deliberate remote analysis | Partial · Local advisory cannot authorize sending. |
+| MA075 Proofpoint Adaptive Email DLP | `doc.checker`, `hook.check` | Family | `document.read` for local input and `document.propose` for checker findings | Partial · Local advisory cannot authorize sending. |
 | MA077 Send Later for Thunderbird | `command`, `ui.panel` | App command | None for local UI | Blocked · Native user must schedule/deliver the draft. |
 | MA078 Quicktext for Thunderbird | `asset.snippet`, `command` | Family | `document.edit` for draft insertion; `files` for optional requested template | L2 · Offline snippets. |
 | MA080 Sieve mail filtering language | `doc.checker`, `hook.event`, `command` | App command | `document.read`/`document.edit` for local rules, `background` only for admitted unattended trigger | L2 · Categorization and safe conditions. |
-| MA082 iTIP calendar scheduling | `io.importer`, `io.exporter`, `command` | App command | `files` for picked calendar bytes; `document.read`/`document.edit` for local appointment; `network` only for reviewed remote service | Partial · Interchange draft, no outbound invites. |
-| MA084 MailCraft send warnings | `doc.checker`, `hook.check` | App command | `document.propose` for advice; `document.read` for additional admissible data | L2 · Host warning remains authoritative. |
+| MA082 iTIP calendar scheduling | `io.importer`, `io.exporter`, `command` | App command | Picked importer bytes, `document.read`/`document.edit` for a separate local appointment and `files` for export | Partial · Interchange draft, no outbound invites. |
+| MA084 MailCraft send warnings | `doc.checker`, `hook.check` | App command | `document.read` for local advice and `document.propose` for checker findings | L2 · Host warning remains authoritative. |
 | MA092 MailCraft digital signature check | `doc.checker`, `ui.panel` | Common | `document.read` for signature status | L2 · Native verification, no trust-store access. |
-| MA094 MailCraft PST import | `io.importer`, `job` | App command | `files` for picked data and `document.edit` for native staged import | L2 · Archive import with explicit scope. |
+| MA094 MailCraft PST import | `io.importer`, `job` | App command | Picked importer bytes and confirmed construction, separate grants for additional Job inputs and edits | L2 · Archive import with explicit scope. |
 | MA100 MailCraft MCP server | `command` | App command | `document.read`/`document.edit` where approved for exact invocation | Partial · Typed CLI/MCP parity versus guest transport. |
 
 ### Checked product coverage
@@ -351,7 +390,7 @@ The checked baseline has the same counts. See the [study](../needs/office-notes.
 
 | Rows | Verdict | Revision 2 basis |
 |---|---|---|
-| M3 Mailmeteor | With loss | The core personalizes native drafts from a picked table. Dispatch and tracking wait for the network phase and separately authorized host-owned delivery. |
+| M3 Mailmeteor | With loss | D149 stages detached, recipient-bound local drafts from a picked table. Dispatch and tracking wait for the network phase and separately authorized host-owned delivery. |
 | M1 HubSpot, M2 Calendly, M4 Virtru, M5 Zoom, M6 Copilot | Blocked | CRM logging, remote booking, key and access service, meeting provisioning and cloud triage wait for D67. Local contact views, draft review and inference are different workflows. Continuous triage and tracking need separate decisions. |
 
 ### Recommended inventory additions
