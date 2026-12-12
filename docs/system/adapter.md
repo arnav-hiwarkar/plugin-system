@@ -675,7 +675,7 @@ time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per
    question expires at `job.parked` (5 minutes). Close interrupts the run. Resume is a user action. Recheck
    the eligible local cursor, pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()` once at
    entry. A changed source needs a restart or discard. Document open never resumes work.
-4. The kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. The
+4. For an [admitted synthetic fixture](permissions.md#diagnostics-and-replay) the kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. The
    headless runner uses the same adapter for `run --from-unit`.
 
 At L2 the kit admits unattended triggers only at the approved `background` events and rates. The app stops

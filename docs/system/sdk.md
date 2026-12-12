@@ -4254,9 +4254,10 @@ A panic is not an error value. The engine traps it, ends the call, and the host 
 code should not panic; `craft-ext check` warns on `unwrap`, `expect` and indexing in Processor code.
 
 `cx.report(Report::info(text))`, `Report::warning` and `Report::error` show a message to the user in the host's
-own place. `log!("tracked {} frames", count)` writes a developer line: visible in `craft-ext dev` and in the
-package's log, never shown to users, at most `log.rate` (200 lines a second per entry). In a Processor it costs no
-host call. In `Audio::process` it writes nothing.
+own place, attributed to the entry and visible only to the authorized audience.
+`log!("tracked {} frames", count)` produces a developer line only for an admitted
+[synthetic fixture](permissions.md#diagnostics-and-replay). Apply `log.rate` (200 lines a second
+per entry). In a Processor it costs no host call. In `Audio::process` it writes nothing.
 
 ### 8.2 Cancellation and budgets
 

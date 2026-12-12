@@ -998,7 +998,7 @@ Use a separate signed development identity where required. Debug runs cannot qua
 The switch grants no files, network, device access, helper path override or exemption from containment.
 
 Keep bounded structured host logs of launch phase, target, digest, policy, call id, elapsed time,
-resource peak, termination reason and OS exit status. Escape and cap guest diagnostics separately.
+resource peak, termination reason and OS exit status. Allow bounded guest text only in an [isolated synthetic fixture](permissions.md#diagnostics-and-replay).
 Keep guest text out of the trusted activity log. No document contents, paths, handles or tokens.
 Default crash records exclude memory dumps. Store module build ids and module-relative offsets when available.
 Match ELF build id and DWARF, Mach-O UUID and dSYM, or PE CodeView GUID plus age and PDB.

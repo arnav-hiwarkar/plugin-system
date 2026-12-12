@@ -657,6 +657,26 @@ publication, recheck live authorities and the dependencies already encoded in th
 the relevant ordering in §8. A new target or branch requires a fresh check, not a new proof
 around an old result. The first unsupported effect refuses the whole operation.
 
+### Denial visible to the caller
+
+Choose the response from facts the caller may know. A trusted local activity record can
+distinguish policy checks but must use the field restrictions in §12. Never serialize the
+resolver's internal error as a guest reply.
+
+| Condition | Public result |
+|---|---|
+| Required standing access withheld | No activation or guest entry. Explain the missing decision in the trusted host. |
+| Declared optional action refused, or known operation outside the caller's scope regardless of target | `Denied`. No effect from that action. Independent admitted work can continue. A failed draft step invalidates the draft. |
+| Required gesture absent or picker dismissed | SDK `NeedsUser` when interaction is required. A dismissed optional picker returns `Ok(None)`. Neither case grants access. |
+| Opaque selector absent, expired, inaccessible or of another kind in an otherwise valid request | Identical `StaleHandle` including fields and length. No name, owner or lookup details. |
+| Live admitted read of a changed file | Discard bytes. Return `FileError::Changed` only while the caller may still observe the source. |
+| Retirement or cancellation before delivery | No late payload. The host ends the call with `Retired` or `Cancelled` as applicable. Preserve earlier committed outcomes. |
+| Outcome cannot be established after handoff | `OutcomeUnknown` for the authorized observer. Reconcile by the host's receipt identity before further action. |
+
+A hidden dependency cannot change a caller-visible success into a more informative failure.
+Build a complete allowed projection first or withhold the operation uniformly. Require this
+for counts, sort order, page boundaries, revision stamps, review warnings and accessibility.
+
 ### Commands and batches
 
 The app's registry assigns every command one explicit origin class. Use the census discipline
@@ -1436,6 +1456,30 @@ unpublished bytes as delivered. Apply `activity.age` (30 days) and `activity.rec
 Keep this log apart from diagnostic text and settings. It is clearable by the user.
 Pre-reserve a receipt for sensitive publication. If reservation fails, refuse the
 publication and show the reason. Expose dropped-event counts. No logging on the audio thread.
+
+### Diagnostics and replay
+
+Separate three destinations. A user-facing report is attributed guest content, subject to
+the same authority and audience as a view. A host journal or crash report contains only
+approved structured fields, bounded host codes and counters. A replay capture includes input
+and therefore requires separate admission. A trap, developer switch or subscription is never
+that admission.
+
+Use the exact app profile, session and entry authority for live diagnostics. Redact **before**
+queueing, formatting JSON, logging, indexing, copying a report or streaming to a tool. Keep
+guest strings, panic locations, widget values, arguments, cursor bytes, thumbnails and
+document or file hashes out of ordinary diagnostics. Host symbol offsets and code digests
+can identify a build. A guest-visible count covers only authorized rows. Suppress retired
+subscriptions, including their queued bytes. A profile change cannot redirect an old report.
+
+For full replay, raw developer logs or debugger attachment use an explicitly selected,
+isolated synthetic fixture session. Enforce this at source admission. The test host supplies
+the fixture and simulated replies, with no production documents, real grants, trusted input
+or live broker resources. A filename or guest assertion cannot classify data as synthetic.
+Use fixture-local identifiers throughout. Refuse mixed or unknown inputs before recording,
+including a later Job unit. No partial trace is a valid replay. Real-document failures
+get the redacted host report only. Never promise that arbitrary guest bytes can be scrubbed
+into a faithful, shareable reproduction.
 
 ## 13. Resource limits
 

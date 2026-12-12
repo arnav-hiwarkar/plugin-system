@@ -1425,8 +1425,9 @@ host download must enter the same verifier. Guests have no network access.
 
 **Developer mode** uses a separate development profile with no production grants. It supports unpacked dev builds
 from a folder, reload and file
-watching, the view-tree inspector (keys, kinds, props, host state, interest, call sites, rejections), turn traces
-with replay against synthetic projections, redacted logs, and a host-drawn performance overlay per mount (turns/s,
+watching, redacted logs and a host-drawn performance overlay per authorized mount. Reserve
+the full view-tree inspector and turn replay for [isolated synthetic fixtures](permissions.md#diagnostics-and-replay).
+The overlay reports performance (turns/s,
 turn time,
 bytes, nodes, skipped frames). A reload stages the new digest beside the running one, re-checks access and swaps
 only on success. [Start fresh](engine.md#44-hot-reload-in-developer-mode) even for identical widget

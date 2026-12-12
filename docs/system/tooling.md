@@ -861,8 +861,8 @@ user gesture, input access or debugging rights over other sessions.
 | `stage { package }` | `staged { content, entries, binding, permission_diff, needs_diff }` |
 | `swap { content }` | `swapped { pinned_placements, reset_views, state }` or `pending_consent` |
 | `subscribe { logs, calls, traps, jobs }` | stream of `log`, `call`, `trap` and `job` events |
-| `capture { entry, next_calls }`, `offer`, `unstage { content }` | `captured { path }`, the live offer, `unstaged` |
-| `job { run, action: pause \| resume \| capture }` | `job { run, state, unit, cursor_bytes }`; `capture` records every later unit of that run |
+| `capture { entry, next_calls }`, `offer`, `unstage { content }` | `captured { path }` for an admitted fixture or `unavailable`, the live offer, `unstaged` |
+| `job { run, action: pause \| resume \| capture }` | `job { run, state, unit }` for an authorized observer. Actions request host handling. Resume needs the user and capture needs an isolated fixture |
 
 The app runs a staged package through the same verifier and installer as a file from disk. The protocol has no
 message that skips a check, grants a permission or raises a need.
@@ -898,14 +898,14 @@ for staged packages only. The switch does not exist outside developer mode.
 
 ### Errors while developing
 
-The last good build stays active, marked stale.
+An independently authorized last good build stays available, marked stale. Keep source paths and build text in the local author tool.
 
 | Failure | In the app | In the terminal |
 |---|---|---|
-| Rust compile error | Overlay on the entry's placements and views: "Build failed, showing last good build" and the first error with file:line | Cargo diagnostics |
-| Descriptor or `check` error | The same overlay with the diagnostic code and the builder call's file:line | The `check` report |
-| Shader error | Overlay with the naga message on the author's line; the last good shader keeps rendering | Same, with a caret |
-| Trap or panic | The placement's failure state (spine "Nothing silent") with the message and source frames | Same, and the capture path with `--capture-on-trap` |
+| Rust compile error | Host failure code and last eligible build status | Cargo diagnostics |
+| Descriptor or `check` error | The same overlay with the diagnostic code | The `check` report |
+| Shader error | Host shader diagnostic code and eligible prior shader | Source diagnostic with a caret |
+| Trap or panic | Placement failure badge and redacted host code | Redacted failure. Only an admitted fixture can produce a trap capture |
 | Budget exceeded | The budget that was hit, its limits.md name and the measured value | Same |
 | Need refused at admission | The bytes asked and the bytes free, and the limit's name | Same |
 
@@ -1037,9 +1037,17 @@ fn add_rig_refuses_a_deleted_composition() -> Result<()> {
 }
 ```
 
-`denials(entry).each` runs the call once with each required permission denied alone and once with all denied.
-`assert_clean` checks that no case trapped or panicked, that the document is unchanged where an edit was denied,
-that the error is `Denied` naming the family, and that no host call followed a denied required call.
+For C7701 run an approved control first and prove the intended effect occurred. Then run
+`denials(entry).each` with each required decision withheld and all withheld. Include optional
+refusal, dismissed picker, missing gesture, stale selector and withdrawal between check and
+delivery. Match the [public outcome](permissions.md#denial-visible-to-the-caller). A missing
+required standing grant must prevent entry. Do not call the guest to obtain that refusal.
+
+`assert_clean` compares document, undo, files, store, events, projections and logs to the
+appropriate baseline. Fail on a trap, partial draft, unapproved effect, private diagnostic
+or any further service on a terminated call. Optional refusal may leave independent
+authorized work intact. Repeat with only hidden data changed. Require the same visible
+results, including counts and the bytes of a stale-selector reply.
 
 ### Example: a command that asks questions
 
@@ -1244,16 +1252,19 @@ Kit CI runs the self-test on every change.
 
 ## 7. Debugging
 
-**Logs.** `craft_plugin::log!` (kept from `sdk/lib.rs:50-64`) and the `log` crate facade, so library crates log too.
-Lines carry entry, call id and session. Apply `log.rate` (200 lines per second per entry) and count dropped lines.
-`log.journal` retains 512 lines or 64 KiB per entry, up to 4 KiB each. The audio thread emits no logs.
-`dev` streams the journal and the Plugins window shows it per entry.
+Apply [diagnostic admission](permissions.md#diagnostics-and-replay) before collecting data
+for any tool in §§7–8. In ordinary sessions stream only authorized redacted host events.
+A subscription cannot authorize capture or transfer its scope to another session.
 
-**Panics.** The SDK writes a `Panic` record with the message and location into the current call's reply and
-traps ([engine.md section 7.6](engine.md#76-errors-panics-and-traps)). The message fits `panic.message`
-(1 KiB). This needs no host call. The placement shows
-`panicked at src/grain.rs:42:9: index out of bounds: the len is 4 but the index is 4`. `build.panic-messages = false`
-strips the text and keeps the location.
+**Logs and panics.** The SDK accepts `craft_plugin::log!` and the `log` facade. Apply
+`log.rate` (200 lines per second per entry) and `log.journal` (512 lines or 64 KiB per
+entry, up to 4 KiB each). Never log on the audio thread. The Plugins window shows the
+host journal. Keep raw guest lines in an explicitly admitted fixture session only.
+
+The SDK can supply a [panic record](engine.md#76-errors-panics-and-traps) under
+`panic.message` (1 KiB). Treat message and location as untrusted fixture diagnostics.
+An ordinary placement shows a host failure code. `build.panic-messages = false` strips
+the text at build time.
 
 **Traps mapped to source.** Release modules ship without DWARF (O5: debug symbols are a separate file). `build`
 writes it to `target/craft/<name>.debug.wasm` and copies it to the symbol store
@@ -1273,18 +1284,17 @@ $ lldb -- craft-ext run --capture target/craft/captures/soft-light-0042.crec --r
 (lldb) run
 ```
 
-For a bug that needs the app, `dev --debug-info` makes the app compile that entry with debug info, and the author
-attaches to the app process. For the native helper, `dev --native-wait` makes the helper report its process id over
-the dev link and wait up to `dev.native_wait` (60 s) before loading the library, for `lldb -p <pid>` or Visual
-Studio. Containment is unchanged; only the wait is added, in the development profile only.
+Use a dedicated synthetic development process for `dev --debug-info` or the
+[native debugger wait](native.md#10-development-and-diagnostics). Do not attach to a
+process holding real documents or another profile's memory.
 
-**Captures.** A `.crec` file is a capture: a ZIP with one call's receipt (the per-call record, D50), the package
-content identity, entry, phase, binary request, input buffers, every host-call reply in order, budget, clock, seed
-and offer. The developer tools capture one on request ("Capture next call") or on each trap with
-`--capture-on-trap`. Captures hold document content, so they are written only on an explicit developer action, into
-`target/craft/captures/`, and never sent anywhere. `run --capture` replays the call against its digest; `--rebuild`
-replays it against the current source to confirm a fix. A different host call stops replay:
-`diverged at host call 7: expected motion.layers.read@1, got doc.selection@1`.
+**Captures.** In that isolated fixture session, explicitly request a call or arm
+`--capture-on-trap` for the selected fixture and entry. A local `.crec` contains the
+receipt, package identity, offer, phase, request, input buffers, ordered fixture replies,
+budget, clock and seed. Check all dependencies before recording. Stop on a scope change,
+discard incomplete output and close the channel. There is no automatic upload.
+`run --capture` replays against the exact digest. `--rebuild` compares with the current
+source. A different request stops replay at the first differing operation.
 
 **Job captures (D101, D106).** “Capture this run” or `job { run, action: capture }` writes a folder at
 `target/craft/captures/<entry>-<run>/`. Each recorded unit gets one numbered `.crec` with its receipt, budget,
@@ -1302,14 +1312,14 @@ A divergence names the unit and host call, for example `unit 12, host call 3, ex
 ## 8. Profiling and in-app developer tools
 
 The developer tools are a tab of the Plugins window, present only in developer mode. They read the host's counters;
-the plugin cannot see or change them.
+the plugin cannot see or change them. The table describes synthetic fixture sessions. On real inputs omit raw inspection, captures, sample exports and any unapproved fields.
 
 | Tool | Shows |
 |---|---|
 | Calls | Per entry and phase: count, p50, p99, max wall time, guest time, host-call time, peak memory, budget use in percent of the limits.md budget or the declared need. Capture next call. |
 | Plan | The processor's compute graph for the current frame: host kernels, shader passes, Wasm and native kernels, inference nodes; edges with sizes, formats and layouts; fused groups; cache hits; region of interest per node; time per pass; a CPU or GPU badge per pass with the reason for any CPU fallback or layout conversion. |
 | Views | The view tree inspector: keys, incarnations, interest flags, host state per node, turns per second, idle calls, reply sizes, the duplicate-occurrence warning of [ui.md](ui.md). Selecting a node highlights it in the app. |
-| Host calls | Every host call: operation, argument summary (paths and content redacted), gate decision (allowed, denied with the missing grant, prompted), handle issued, time. |
+| Host calls | Every host call: operation, argument summary (paths and content redacted), gate decision, issued handle kind without identifier, time. |
 | Buffers | Bytes copied per call, by direction, buffer and layout, counted as [engine.md](engine.md) defines a copy (D7). The target for shared buffers is 0; each copy shows its reason (layout conversion, readback, oversize). |
 | Jobs | State, completed units, usage against `job.unit` (256 MiB, 30 s work, 60 s elapsed, 256 host calls), time including waits against `job.elapsed` (10 minutes between checkpoints), cursor against `job.cursor` (1 MiB), undo group. Pause, Resume, Capture this run. |
 | Data | Placement data and blobs by type, size and `DataState`. Compare `data.document` (1 GiB per package per document), `store.cache` (1 GiB per package within 5 % of free disk), `store.index` (256 MiB per library or project) and `store.index.user` (256 MiB per app profile). |

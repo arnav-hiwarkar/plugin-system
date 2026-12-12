@@ -944,8 +944,8 @@ removes the "encoding" switch P§4.1 proposed.
 
 **JSON is a host-side mirror, never a transport.** `wire::json` converts any message to and from JSON using its
 `TypeSchema`: field names as in Rust, unions as `{ "variant": { … } }`, 64-bit integers as decimal strings,
-handles as 32 hex digits, `bytes` as base64, a `buf` as `{ "slot": n }`. Logs, captures, `craft-ext run` and the
-developer tools show JSON. A guest only ever receives and sends the binary form, in every build.
+handles as 32 hex digits, `bytes` as base64, a `buf` as `{ "slot": n }`. Use this lossless form only inside the host or in synthetic replay. Apply
+[diagnostic filtering](permissions.md#diagnostics-and-replay) before any other JSON output. A guest only ever receives and sends the binary form, in every build.
 
 ### 7.6 Errors, panics and traps
 
@@ -958,7 +958,7 @@ pub struct Panic { pub message: String, pub file: String, pub line: u32 }
 |---|---|---|
 | Success | `craft_call` returns 0, reply `status` 0 | Kept |
 | Application error | `craft_call` returns 0, reply `status` 1, an `Error` within `wire.error` (message ≤ 1,024 bytes, ≤ 8 fields) | Kept |
-| Panic | The SDK builds with `panic=abort`. Its panic hook writes reply `status` 2 with a `Panic` record and `reply_len` into the current descriptor, then executes `unreachable`. The host sees a trap, finds the record and reports `Panicked` with the text | Dropped |
+| Panic | The SDK builds with `panic=abort`. Its panic hook writes reply `status` 2 with a `Panic` record and `reply_len` into the current descriptor, then executes `unreachable`. Report `Panicked`. Restrict the untrusted record to admitted fixture diagnostics (§14) | Dropped |
 | Trap | Wasmtime returns a `Trap`: unreachable, out-of-bounds memory or table, stack overflow, bad indirect call, integer divide by zero or overflow, bad float conversion | Dropped |
 | Stop | Trap `Interrupt` (epoch) on desktop Wasm, worker termination on web, process kill for the helper | Dropped |
 | Protocol fault | `craft_call` returned 1 to 3 or an unknown status, or the reply fails to decode | Dropped |
@@ -970,7 +970,7 @@ Engine error codes are 1 to 63 in `ERRORS`. Kinds and operations use 64 and up.
 | 1 | `BadMessage`: a message failed to decode | No | 11 | `OutOfMemory`: the instance's cap or the plugin memory pool, with the bytes asked and the bytes free | After freeing, or after a raise |
 | 2 | `BadBuffer`: a span or layout is out of bounds or inconsistent | No | 12 | `OverBudget`: output size or host-call count exceeded | No |
 | 3 | `Unsupported`: unknown entry, phase or operation index | No | 13 | `Trapped`: guest trap, with the trap kind | No |
-| 4 | `Forbidden`: host call in a phase that has none | No | 14 | `Panicked`: guest panic, with message and location | No |
+| 4 | `Forbidden`: host call in a phase that has none | No | 14 | `Panicked`: guest panic, host code only outside fixtures | No |
 | 5 | `Denied`: the gate refused | After a grant | 15 | `BadOutput`: output failed validation (section 8.6) | No |
 | 6 | `StaleHandle`: handle missing, expired or not this caller's | With a fresh handle | 16 | `NotReady`: module still compiling | When ready |
 | 7 | `Unavailable`: optional operation not offered here | No | 17 | `Retired`: the authority was retired | No |
@@ -1680,7 +1680,7 @@ What happens at a checkpoint:
 | Interrupted | A trap, stop, retirement, close or crash discards uncommitted work. The last still-authorized durable cursor determines Resume even if the guest never received the commit acknowledgement. Without a cursor only an explicit restart is possible |
 | Resume | A user action starts a fresh segment with a new instance, binding and handles. Recheck grants, input stamps and dependencies. Read `cx.cursor::<T>()` once at entry from the saved input span, or `None` for a new run. Keep the same undo group. Opening a document resumes nothing (D24) |
 | Lanes | `job.lanes` (4) threads per app. At most `job.concurrent` (2) Jobs run per installation; more wait in the queue, and a resumed run queues like a new one |
-| Captures | One folder per run, one numbered `.crec` per unit, including the last return or failure. Preserve segment boundaries. Any unit can start a replay from its starting cursor (D101, section 14) |
+| Captures | For admitted synthetic fixtures only, one folder per run, one numbered `.crec` per unit, including the last return or failure. Preserve segment boundaries. Any unit can start a replay from its starting cursor (D101, section 14) |
 
 ### 11.6 Live audio timing
 
@@ -1946,8 +1946,8 @@ pub struct Receipt {
 
 | Item | Rule |
 |---|---|
-| Capture | Only on explicit developer action, write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
-| Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. All lines go to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), now one journal per entry. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
+| Capture | Only for an explicitly admitted [synthetic fixture](permissions.md#diagnostics-and-replay), write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
+| Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. Discard guest lines before queueing outside fixture mode. Write only redacted host fields to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), partitioned by profile, session and entry authority. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
 | Audio replay | Reconstruct the ordered authorized input prefix from reset, including splits and stream supply. A midstream receipt alone is diagnostic only. Report incomplete replay if any required input is unavailable. Never checkpoint instance memory or capture on the callback. |
 | Crash capture | Capture a redacted outcome, trap code, entry, phase, module digest, buffer layout classes and Wasm function offsets. Exclude request bytes, contents, credentials and guest-supplied panic text. Retain bounded records in memory. Save only a user-reviewed report. Never re-enter the guest for diagnostics. |
 | Counters | `K/crates/plugin-host/src/measure.rs::Counters`, kept and extended: calls, failures by code, instances created, reused and dropped, bytes copied in and out, bytes lent, compile time, cache hits and misses, queue wait by priority, park time, epoch ticks, memory in use and idle. `Engine::counters()` returns a snapshot. Tests assert on counters, never on timings |
@@ -2103,7 +2103,7 @@ Each failure discards open work and yields a receipt and a redacted journal line
 
 | Failure | Detected by | Engine action | Instance | User sees | Retry |
 |---|---|---|---|---|---|
-| Trap or panic | Wasmtime trap, including stack overflow and `unreachable`; reply status 2 | `Trapped` with trap code, or `Panicked` with message and location; memo; count toward quarantine | Dropped | Failure badge where the entry is used; row in the Plugins window | Same inputs: no (memo). New inputs: yes |
+| Trap or panic | Wasmtime trap, including stack overflow and `unreachable`; reply status 2 | `Trapped` with trap code, or `Panicked` under §14; memo; count toward quarantine | Dropped | Failure badge where the entry is used; row in the Plugins window | Same inputs: no (memo). New inputs: yes |
 | Timeout | Epoch deadline or work sample | Stop ladder (section 10.5); `Timeout`; counted as a budget overrun | Dropped | "Stopped: took longer than …" with the limit | Yes; third in a row suspends |
 | Out of memory, instance cap | Limiter refuses `memory.grow`; the guest returns an error or traps | `OutOfMemory` naming the cap; memo; counts as a budget overrun | Dropped | "Needs more than its 512 MiB limit" and the action to raise it, a prompt that states the size | After a raise |
 | Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory` with the bytes asked, the bytes free and the pool size. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
