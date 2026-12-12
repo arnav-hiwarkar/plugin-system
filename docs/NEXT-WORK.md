@@ -1,9 +1,11 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 08 on FilmCraft and AniCraft. Carry forward
-[the transition and replay checks](system/needs/checks/motion-contract.md#building-one-effect).
-Follow the latest [decisions](system/decisions.md), including D115–130. Check [each plugin workflow](system/needs/workflows.md)
+[design programme](system/work-plan.md). Continue with pass 09 on Figma operations. Check for a recovered
+census before adding 200 or more distinct sourced user tasks. Test shared objects, ownership, offline
+collaboration, widgets and authoring against [FigCraft](system/apps/figcraft.md). Preserve individual
+operation IDs for pass 10's independent review. Follow the latest [decisions](system/decisions.md),
+including D115–133. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before

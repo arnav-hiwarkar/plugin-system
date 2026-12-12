@@ -6,9 +6,9 @@
   implementation dependencies and the [review programme](docs/system/work-plan.md) for remaining design work.
   This is local architecture work in `plugins-home`. The product repositories remain at their snapshots.
 - Recovered the interrupted runtime and video host revisions, plus [Photoshop](docs/system/needs/photo-ops.md)
-  and [Office](docs/system/needs/office-ops.md) studies. The [host index](docs/system/apps/README.md) recounts
-  322 of 332 product rows against the revised plans. The initial count is 114 buildable on paper, 153 with
-  loss and 55 blocked. AniCraft still needs ten reassessments. [Source checks](docs/system/apps/provenance.md)
+  and [Office](docs/system/needs/office-ops.md) studies. The initial [host index](docs/system/apps/README.md) covered
+  322 of 332 product rows, with 114 buildable on paper, 153 with loss and 55 blocked. Pass 08 includes
+  the ten remaining AniCraft rows. [Source checks](docs/system/apps/provenance.md)
   cover selected symbols in nine more hosts. LoopCraft lacks a local checkout.
 - The [independent motion check](docs/system/needs/checks/motion-recount.md) found 176 of 234 operations
   consistent across two API chapters at the reviewed revision. Seventeen have SDK disagreements, 36 lack a
@@ -42,8 +42,14 @@
   keyed edits, retries, a nested builder, preset import and feedback with bounded calculations.
   The [100 EffectCraft checks](docs/system/needs/checks/effectcraft-workflows.md) identify missing
   projections. Nine of 56 product verdicts move to Loss. The [suite count](docs/system/apps/README.md#checked-product-workflows)
-  is now 102 buildable on paper, 167 with loss and 53 blocked across 322 rows. No runtime proofs.
-  Next are FilmCraft and AniCraft.
+  was 102 buildable on paper, 167 with loss and 53 blocked across 322 rows.
+- Pass 08 applied D131–133. The [video review](docs/system/needs/checks/video-contract.md) checks
+  three source pins, the paired effect measurements, transitions, retime, ripple edits, symbol clocks
+  and player replies. [FilmCraft](docs/system/apps/filmcraft.md#checked-product-rows-after-revision-2)
+  and [AniCraft](docs/system/apps/anicraft.md#product-workflows) add 200 individual workflow checks
+  and reassess 40 product cases. The suite now has 103 buildable on paper, 176 with loss and 53
+  blocked across 332 rows. Live proofs and full Test Movie replacement remain open.
+  Pass 09 covers Figma operations.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
