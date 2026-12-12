@@ -14,7 +14,7 @@ A signature, an administrative policy and a developer switch cannot make an exce
 
 An author chooses a path per pass. Start with the data already in the host.
 A blur between two GPU passes should stay there. Compiling the blur for the local CPU adds a readback.
-A model supported by the inference service needs only a model asset and a plan.
+For supported models use the declared host inference route and its verified dependencies.
 
 | Need | Path | Reason to choose it |
 |---|---|---|
@@ -522,11 +522,12 @@ a driver. If an offer is missing, use the declared fallback or report why the en
 
 ### Inference
 
-With `inference@1`, a Processor adds `inference.infer(g, model, inputs)` (`Op::Infer`) to its graph. A session entry
-uses the inference service. The host runs the validated `craft-nn-1` model on its GPU with a CPU fallback.
-It schedules tiles and overlap for large inputs. Weights come from `asset.model` or a user-installed
-`.craftmodel` pack. The plugin cannot download a model or load a driver for it. See [compute](compute.md).
-Live audio uses `craft::dsp`. Run inference outside `process` and supply prepared results as data.
+A qualified raster plan adds `inference.infer(g, &model, inputs)` (`Op::Infer`). Only eligible
+session entries can submit `cx.services().infer(&model, inputs)`. The [host](compute.md#inference-service)
+validates dependencies, schedules CPU or GPU work and tiles only where equivalent. A native variant
+cannot override model refusal, read weight members, download a model or load a driver.
+Live audio uses `craft::dsp`. Supply prepared results from a separate authorized Job.
+No inference service in audio prepare or process, even offline.
 
 ## 7. Containment and qualification
 

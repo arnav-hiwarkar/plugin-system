@@ -163,7 +163,7 @@ the app, in this order:
 |---|---|---|
 | 1 | Same kind id and major. Slot minor ≥ entry minor | `KindNotOffered`, `KindVersion` |
 | 2 | Every `requires` extension offered at the same major with minor ≥, and not reserved | `ExtensionMissing(name)` |
-| 3 | Every required operation in the app's document and command offer (session kinds) | `OperationMissing(op)` |
+| 3 | Every required operation in the slot offer, including document, command and declared service calls | `OperationMissing(op)` |
 | 4 | Every required permission family available in this app and build. `network`, `local-service` and `devices` are refused in the core (D67, D69) | `PermissionUnavailable(family)` |
 | 5 | Every compute path the entry needs is available: shader needs a wgpu device or the software device; native needs a qualified helper and the `native` grant | `ComputePath(path)` |
 | 6 | Declared needs (`memory_max`, `span.bytes`, device memory, `vector.segments`) fit the slot's limits and the ceilings of [limits.md](limits.md) | `Limit(name)` |
@@ -174,6 +174,10 @@ Filter menu, Smart Filters and plugin adjustment layers at once. The Plugins win
 ("Needs frames from other times, which PhotoCraft's filters do not offer"). Binding is recomputed per call only for
 dynamic availability (a device lost, a grant revoked); the result can narrow, never widen. Memory is admitted at run
 time against `memory.pool` with a refusal that states the bytes asked and free (D62).
+
+For models check profile and helper revisions per slot. A static match still requires the [local
+dependencies](engine.md#24-binding-capability-negotiation) to be ready before activation.
+Asset entries bind as data. No asset supplies an executable variant.
 
 ### 1.6 State classes and placement data
 
@@ -295,7 +299,7 @@ stamp and probe answers.
 
 | Path | Plan node | Runs | Note |
 |---|---|---|---|
-| Graph | Host kernel library nodes; a family may publish its own node library (`cad` modelling nodes for `cad.feature`) | Host CPU and GPU twins, fused and tiled; global operations (blur pyramids, glow, flow) tiled by the host (D62) | [compute.md §4](compute.md#4-host-kernel-library). Inference is `plan.infer(model, inputs)` under `inference@1` |
+| Graph | Host kernel library nodes; a family may publish its own node library (`cad` modelling nodes for `cad.feature`) | Host CPU and GPU twins, fused and tiled; global operations (blur pyramids, glow, flow) tiled by the host (D62) | [compute.md §4](compute.md#4-host-kernel-library). Inference is `inference.infer(g, &model, inputs)` under `inference@1` |
 | Shader | A plan shader node naming `shaders/name.wgsl` | Host-owned wgpu pass, naga-validated. **Core profile: full-screen fragment passes only** (D39). `gpu-compute@1` adds compute passes, storage buffers and `Op::Sort`, `Op::Bin`, `Op::Scan`; `draw@1` adds draws of host-owned vertex, index and instance buffers with a depth attachment | Each shader names an interface (D23, D54, D96): `image` (pixels in a plan), `canvas` (drawing in a view) or `surface` (material shading in a lit viewport), [compute.md §5](compute.md#5-plugin-shaders). A software device runs the core profile where no GPU exists |
 | Kernel | A plan kernel node naming a registered kernel and its reach | Entry's Wasm function per tile, SIMD on, under guarded execution | Measure against `bench.guarded` and the optimization goal `bench.simd` in [compute](compute.md). |
 | Native | A plan native node | Same kernel built for the host triple, in the helper over shared memory | Needs the `native` grant |
@@ -420,7 +424,7 @@ type, never memory.
   needs both sides refuses a transition without handles before render.
 - **Author.** `.transition("lens-dissolve", LensDissolve)` with `impl Raster<Inputs = FromTo>`,
   [sdk.md §5.2](sdk.md#52-rastergenerator-rastertransition-rasterblend).
-- **Extensions.** `temporal@1`, `layers@1`, `outputs@1`, `gpu-compute@1`, `nest@1`, `anim@1`.
+- **Extensions.** `temporal@1`, `layers@1`, `outputs@1`, `gpu-compute@1`, `inference@1`, `nest@1`, `anim@1`.
 - **State.** None.
 - **Saved.** L. Fallback: saved segment or a native hard cut at the edit point; rendition or block.
 - **Permissions.** None.
@@ -915,7 +919,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   All is the host's reviewed union of alternatives (D57). The entry never commits a fix and needs no edit grant (D30).
 - **Author.** `.doc_checker("a11y", Accessibility::default)` with `impl DocChecker`, typically
   `type Access = (common::Structure,)`, [sdk.md §5.11](sdk.md#511-providers).
-- **Extensions.** `live@1` · `workspace@1` (several documents, compare).
+- **Extensions.** `live@1` · `workspace@1` (several documents, compare) · `inference@1` on admitted projections.
 - **State.** Session; Cached projection digests.
 - **Saved.** N, or a report file. Fallback: native checks stay; plugin checks show unavailable; Block only when a
   delivery policy requires the result.
@@ -1188,7 +1192,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Author.** `.command("stagger", Stagger)` with `impl Command`,
   [sdk.md §5.10](sdk.md#510-session-entries-and-command).
 - **Extensions.** `preview@1` (staged live preview while a dialog, page or question is open; Cancel restores) ·
-  `prompts@1` (point, distance and angle) · `batch@1` · `scripts@1` (runs a user script) · `workspace@1`.
+  `prompts@1` (point, distance and angle) · `batch@1` · `scripts@1` (runs a user script) · `workspace@1` · `inference@1`.
 - **State.** Session.
 - **Saved.** B. Fallback: accepted edits remain; a macro step naming the command is reported unavailable.
 - **Permissions.** Derived from `type Access`: usually `document.read` and `document.edit` with selection scope.
@@ -1599,7 +1603,7 @@ The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 | `asset.dictionary` | Word lists, term rules, hyphenation, with language tags; keyword vocabularies with a vocabulary profile and merge rules (D73) | EC, FC, VC, FG, AC, LC, WC, DC, DK, CC, SO, MA, NC, CA | D |
 | `asset.snippet` | Text, rich text, expression text, graph fragments, block libraries, user scripts with a language tag | EC, FC, FG, AC, MC, TC, WC, DC, GC, DK, CC, SO, ST, MA, NC, CA | D, inserted |
 | `asset.macro` | A typed list of command steps with saved arguments, typed stops and conditions (D94), replayed by the host. Script programs are not macros | EC, FC, PC, VC, FG, AC, TC, SC, WC, DC, GC, DK, PD, CC, ST, MA, NC, CA | D |
-| `asset.model` | Inference weights for `inference@1` only (D83): a model in the `craft-nn-1` profile with input and output tensor schema and licence, validated at check and install with its memory stated (D66) | EC, FC, FG, AC, LC, MC, TC, SC, WC, DC, DK, PD, SO, ST, MA, NC, CA at L0; PC at L1 | D |
+| `asset.model` | Graph and weights for `inference@1` only (D83, D123). A model in the `craft-nn-1` profile with input and output tensor schema and licence, validated at check and install with its memory stated (D66) | EC, FC, FG, AC, LC, MC, TC, SC, LP, WC, DC, DK, SO, ST, MA, NC, CA at L0 and PC at L1 | D |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences (D83) | EC, MC, TC, SO (new in revision 2; the app plans add the rows) | D |
 | `asset.bank` | A [version 1 preset index](persistence.md#bank-index-version-1) for instruments and effects | SC, LP (new) | D |
 | `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, PC, VC, FG, AC, WC, DC, GC, DK, PD, NC (new) | D, embedded where the format allows |
@@ -1669,7 +1673,7 @@ never conditional (D95).
 | `gpu-compute@1` | Raster kinds, `mesh.effect`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, MC, TC | Particle sims, histograms |
 | `draw@1` | `raster.effect`, `raster.generator` | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
 | `rays@1` | Raster kinds | Reserved: ray queries against host acceleration structures (D83). No host offers it | None | Path tracers, ambient occlusion |
-| `inference@1` | Raster kinds, text and doc providers, `audio.effect`, `job` | `plan.infer(model, inputs)` (`Op::Infer`) or a service call with a `craft-nn-1` model from `asset.model` or a `.craftmodel` pack, tiled with host overlap, within the `nn.*` limits (D66) | Any app with a compute context may offer it (D66); the app plans that build on it: EC, FC, PC, FG, AC, LC, WC, DC, DK, NC, SO | Upscale, segmentation, speech, local grammar models |
+| `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` plans only. `command`, `job`, `text.checker`, `text.completion`, `doc.checker` in permitted session phases | `inference.infer(g, &model, inputs)` emits `Op::Infer`. `cx.services().infer(&model, inputs)` submits a gated call. Require declared assets and helpers within `nn.*` (D123) | [Per-host routes](needs/checks/model-contract.md#workflow-checks). No blend, audio block, view or unoffered provider call | Use a separate Job for speech and separation |
 | `nest@1` | Raster kinds | `Op::Entry`: an entry of the same package or a host built-in effect as a plan node, at most `nest.depth` (4) deep; `Published` inner parameters with stable ids in placement data, shown as the placement's own (D84) | EC, FC, PC | S_Effect builder, Looks |
 | `anim@1` | Every kind with parameters | Keyframes and automation on the entry's parameters; the host owns the keyframe button and curves (D43) | EC, FC, FG, AC, DK, SC, LP | Any animatable effect |
 | `sound@1` | Pixel Processors | `plan.sound(source, window)`: a window of audio samples as a buffer input (D72) | EC, FC | Audio spectrum, beat-driven effects |
@@ -1784,7 +1788,7 @@ the core; **Not covered** with the reason.
 | K10 | Particles and simulation | `raster.effect` or `raster.generator` + `feedback@1`, `scene@1`, `layers@1`, `geometry@1`, `gpu-compute@1` (with `Op::Sort/Bin/Scan`), `draw@1`; Newton-class as `job` + `command` | Loss: instanced mesh draws need `draw@1`, offered only by EC; elsewhere sprites and points through compute |
 | K11 | 3D and camera-aware effect | `raster.generator` or `raster.effect` + `scene@1`, `geometry@1`, `outputs@1`, `draw@1`; `asset.mesh` geometry | Loss: vertex draws and depth need `draw@1`, offered only by EC; ray queries wait for the reserved `rays@1` (D83) |
 | K12 | Deep, AOV, Cryptomatte | `raster.effect` + `aux-channels@1` | Covered |
-| K13 | Restoration, denoise, upscale, inpaint | `raster.effect` + `temporal@1`, `inference@1` with an `asset.model` or `.craftmodel` pack; `job` for profiles; upscale as a `command` making a derivative or `extent@1` in export-only slots | Loss: models outside the `craft-nn-1` profile need `native` (D66) |
+| K13 | Restoration, denoise, upscale, inpaint | `raster.effect` + `temporal@1`, `inference@1` with an `asset.model` or `.craftmodel` pack; `job` for profiles; upscale as a `command` making a derivative or `extent@1` in export-only slots | Loss: refuse outside-profile graphs and unproved tile joins (D123) |
 | K14 | Compound effect builder | `raster.effect` + `nest@1` (`Op::Entry` over entries of the same package and host built-ins, `Published` inner parameters, D84); `ui.page` workspace with `NodeGraph` and `Preview` | Loss: children come only from the same package or the host's built-ins |
 | K15 | Adjustment layer, smart filter | `raster.effect` bound to the host stack slots | Covered |
 | K16 | Selection and mask generator | Live: `raster.effect` with a coverage-only output and `Coverage::{Selection, Mask}` inputs (D80); baked: `command` (image family masks and channels) + `ui.panel`; `asset.macro` | Covered |
@@ -1795,7 +1799,7 @@ the core; **Not covered** with the reason.
 | K21 | Rig and controller | `command` + `expr.function` (`ExpressionPlan`, D70) + `motion.modifier` + `tool.pointer` | Loss: expression parts only in hosts of `expr.function` (EC, FG, AC, MC, CC, SO) |
 | K22 | Shape and text animator | `motion.modifier` + `geometry@1` | Covered |
 | K23 | Title and motion template | `asset.template` + optional `raster.generator`, `motion.modifier` | Covered |
-| K24 | Caption, subtitle, transcript | `io.importer`, `io.exporter`, `job` + `inference@1` with a speech model in `craft-nn-1` (D66), `ui.panel`, `command` | Covered where `inference@1` is offered (D66, D91) |
+| K24 | Caption, subtitle, transcript | `io.importer`, `io.exporter`, `job` + `inference@1` with a speech model in `craft-nn-1` (D66), `ui.panel`, `command` | Loss: existing captions can be edited. Fresh speech requires a qualified front end, split decoding and time alignment |
 | K25 | Timeline edit tool | `command` (timeline family) + `tool.pointer` + `job` | Covered |
 | K26 | Marker, cue, audio-driven timing | `job` analysis + `command` mapping to markers, keys or steps | Covered |
 | K27 | Frame, exposure, symbol tool | `command` + `ui.panel` | Covered |
@@ -1846,7 +1850,7 @@ the core; **Not covered** with the reason.
 | K72 | Accessibility checker and aid | `doc.checker` + `live@1` + `common::Structure` and contrast as `cx.stats` (D90); `color.transform` vision simulation | Covered |
 | K73 | Data merge, variable publishing | `data.connector` + `element.field` + `job` + `batch@1`; `TextRange` with `DataLink` (D88) | Loss: database servers need `native`; no plugin network (D67) |
 | K74 | Find and replace engine | `command` + `asset.preset` saved queries + `ui.panel` | Covered |
-| K75 | OCR and handwriting | `cx.recognise(raster)` host service where the host has a recognition model (PD); elsewhere `job` + `inference@1` + `asset.model` (D91) | Covered where either is offered (D91, X-066) |
+| K75 | OCR and handwriting | `cx.recognise(raster)` host service where the host has a recognition model (PD); elsewhere `job` + `inference@1` + `asset.model` (D91) | Loss: raster words do not recognize stroke order or produce editable math |
 | K76 | Signing, encryption, rights | Not a kind (§7); a `command` starts `cx.host_flow(Flow::Sign)` and reads `page.signing_state()` (D90) | Not covered as plugin code, by decision |
 | K77 | Formula function | `table.function` + `async@1` | Loss: no plugin network for market data (D67) |
 | K78 | Data connector and query | `data.connector` (`Connector { schema, pull }`) | Loss: database servers need `native`; no plugin network (D67) |
@@ -1906,7 +1910,7 @@ the core; **Not covered** with the reason.
 | K132 | Hardware device I/O | Not a kind (§7) | Not covered: devices belong to the host |
 | K133 | Companion and remote app | Not a kind (§7) | Not covered: host-owned remote protocol |
 | K134 | External service connector | `data.connector`, `asset.source`, `command` with `network` | Not covered: the broker contract is fixed and refused until the owner opens it (D67) |
-| K135 | AI and ML model runner | `asset.model` + `inference@1` (`craft-nn-1`) | Loss: models outside the profile need `native`; real-time audio inference is not in the profile |
+| K135 | AI and ML model runner | `asset.model` + `inference@1` (`craft-nn-1`) | Loss: no generic model runner, native bypass or audio insert service |
 | K136 | Agent, MCP, scripting bridge | Host-owned (§7); every `command` appears there with its descriptor | Covered by the host |
 | K137 | Pipeline and vault integration | `hook.event`, `hook.check`, `command`, `io.exporter` | Loss: no plugin network for server check-in (D67) |
 | K138 | Foreign plugin host | — | Not covered: no old-plugin compatibility (owner) |
@@ -1914,10 +1918,9 @@ the core; **Not covered** with the reason.
 | K140 | Language tooling, code generation | `text.checker`, `text.completion` + `workspace@1`; `command` multi-file edits | Covered |
 | K141 | Plugin developer tooling | `craft-plugin-test`, `craft-ext` | Not a kind: SDK requirement |
 
-Totals: 98 covered (K93 by composition, K136 by the host, K24 and K75 where their service is offered), 35 covered
-with a named loss, 1 after core (K131, devices, D69), 6 not covered (K76, K132, K133, K134, K138, K139) and 1 not a
-kind (K141). Fourteen of the 35 losses are the refused plugin network (D67); five need `native` (K13, K73, K78,
-K123, K135). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
+[D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The totals are **96 covered** including
+K93 by composition and K136 by the host, **37 with a named loss**, 1 after core (K131), 6 not covered
+(K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
 re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions that now define them.
 
 ## 6. Cross-app portability
@@ -1999,7 +2002,7 @@ The host owns these. A plugin may ask for them through a host flow or see their 
 | Foreign plugin hosting (VST, AU, OFX, 8bf) | Owner non-goal; needs unrestricted native code (D86) | None |
 | Agent and automation bridge, companion remote protocol | One host-owned bridge for the suite | Commands appear with their typed descriptors |
 | Collaboration sync and presence | A host service shared by all documents | Read-only presence; `shared@1` merges per author |
-| Colour management engine, text recognition, inference runtime, text shaping | Host services with native speed (D66, D91) | Graph nodes and service calls (`plan.infer`, `cx.recognise`, `cx.fonts()`); speech recognition is a plugin model on `inference@1` |
+| Colour management engine, text recognition, inference runtime, text shaping | Host services (D91, D123) | Graph nodes and service calls (`inference.infer`, `cx.recognise`, `cx.fonts()`); speech recognition is a plugin model on `inference@1` |
 | Scheduling, threads, GPU devices | One scheduling authority | Plans and declared budgets |
 | Replacing the main canvas, viewer or timeline | The editor's core surface must stay the host's | `ui.page` workspaces, `ui.panel` viewers, a panel may seek the main viewer (D98) |
 

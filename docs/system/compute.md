@@ -3,7 +3,7 @@
 12 December 2026 · API 4 design · [System spine](00-spine.md) §§4–5
 
 **Revision 2 · 12 December 2026.** Applies D37–D39, D51, D53–D54, D56, D58–D62, D65–D67, D72, D74,
-D77–D80, D82–D86, D91, D93, D96–D99, D106, D108–D110 and D114. Qualification and measurements are still due.
+D77–D80, D82–D86, D91, D93, D96–D99, D106, D108–D110, D114 and D123. Qualification and measurements are still due.
 [Limits](limits.md) owns numeric budgets. [The SDK](sdk.md) owns the author API.
 
 ## 1. Compute in one page
@@ -363,6 +363,8 @@ Check `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels of messa
 Apply `plan.repeat` (1–64 iterations per node). Bound fan-out, nesting and repeats together by
 `plan.steps` (1,024 expanded logical steps before tiling). Count transitive needs, child visits and host
 subpasses as steps. Stop expansion as soon as the bound is exceeded. Use checked products before allocating.
+Count one `Op::Infer` per occurrence here. Its sealed internal graph has its own `nn.nodes` check.
+Charge the work, scratch and transfers of every internal operation on every invocation.
 Tiling cannot multiply the parent deadline. Time-independent plans receive no changing clock or seed.
 
 ### Memory admission
@@ -533,7 +535,7 @@ or overflow invalidates the step. Empty input gives empty records and zero count
 Use the previous `feedback@1` array for neighbour reads and write the next array once per item (§7).
 `asset.mesh` holds validated §8 geometry or a timed sequence. Resolve by tick on the declared clock.
 Hold the preceding sample within its interval. Interpolate only when declared and topology and attributes match.
-Include asset digest, time and sample revisions in the key. `asset.model` is reserved for inference weights.
+Include asset digest, time and sample revisions in the key. `asset.model` is reserved for inference graphs and weights.
 `rays@1` is reserved. No plugin ray queries are offered.
 
 ### Revisions
@@ -996,9 +998,9 @@ The costs below exclude output storage. N counts samples, K taps, G glyphs, E ed
 | `shape(text, runs, fonts, language)`, `raster(glyphs, transform, grid)` | CPU shaper, CPU/GPU masks, work in runs, glyphs and coverage | Pin fonts, variations, direction, fallback order, features and shaper. Return clusters and advances. Cap G and font work. |
 | `boolean(a,b,op,tolerance)`, `offset(paths,d,join)` | CPU, O((E+J) log E) sweep plus curve subdivision | Adaptive exact orientation, bounded intersections, canonical winding and stable remaps. Fail unresolved degeneracy. |
 | `flow(a, b)` | CPU/GPU, §4 pyramid | Cache ordered frame pair, grid and solver settings. Confidence travels with motion. |
-| `inference.infer(g, model, inputs)` or `cx.services().infer(model, inputs)` | CPU SIMD or wgpu, sum of admitted tensor operations | Fixed local model, named layouts and checked output shapes. |
+| `inference.infer(g, &model, inputs)` or `cx.services().infer(&model, inputs)` | CPU SIMD or wgpu, sum of admitted tensor operations | Fixed local model, named layouts and checked output shapes. |
 | `random(seed, stream, index)` | Inline CPU/WGSL O(1) | Pure counter sampling. No advancing shared generator. |
-| `cx.recognise(&raster) -> Result<Vec<Word>>` | Session, only where a local recognition model is offered | Return words in reading order with boxes on the raster grid and confidence. Pin model, language and source revision. Split requests above `nn.tensor` (1 GiB per tensor) into regions. |
+| `cx.recognise(&raster) -> Result<Vec<Word>>` | Session, only where a local recognition model is offered | Return words in reading order with boxes on the raster grid and confidence. Pin model, language and source revision. Return `TooLarge` for an oversized request. The caller may submit smaller authorized crops and reconcile order across them. |
 | `cx.fonts()` | Session font resolver | Resolve and match faces. Return handles, metrics and glyph outlines. Register validated `asset.font` faces for this session. Pin face digest, variation axes and fallback order. Math layout stays with the plugin. |
 | `cx.render(graph) -> Result<RasterSource>` | Session, validated Processor graph | The closure builds an image from sources the entry already holds. Use the same scheduler, input grants, precision and failure rules as a placement. |
 | `cx.pixels(target, RenderSpec { region, scale, isolate, trim })` | Session, `media.read` under `media::Pixels` | Return `Result<ReadState<RasterSource>>`. Read ready tiles under `span.bytes` (64 MiB per span by default). Preserve source coordinates after cropping. |
@@ -1032,36 +1034,41 @@ followed by pure buffer work.
 
 ### Inference service
 
-Any app with a compute context may offer `inference@1`. The contract is `nn.profile` (`craft-nn-1`) and its
-fixtures. `inference.infer(g, &model, inputs)` takes the SDK's `&[Image]` and emits `Op::Infer`. The node carries
-the pinned model digest, profile, ordered references to named tensor inputs and declared results. An author can
-request host tiling with `.tile(size, overlap)`, select a tensor with `.output(name)` or use `.run()` for the first
-result. Pack and unpack declared axes, channels and types explicitly. Preserve the §2 grid rule at the sink.
-A session entry can use `cx.services().infer(model, inputs)` under the same offer and gate. Wire inputs resolve to
-typed tensors. Both paths use the kit's scheduler and validator, outside live audio. A speech plugin supplies
-its model, vocabulary and decoding policy.
+The adapter advertises `inference@1` per target and [slot](kinds.md#32-additions-and-the-extension-list).
+The [SDK](sdk.md#66-host-services) exposes two routes. A raster plan describes `Op::Infer` with
+`inference.infer(g, &model, inputs)` for image ports. Preserve the §2 grid rule at the sink. Commands,
+Jobs and listed providers may call `cx.services().infer(&model, inputs)` on typed ports at the gate.
+No calls in audio processors, including offline blocks. Use an authorized Job for clip analysis.
+A model consumes already admitted data. It grants no read, publication or broker access.
 
-`asset.model` names a licence, input and output schemas, dimension bounds and a graph with weights.
-For `nn.weights` allow `package.member` (256 MiB for an embedded file) or `model.pack` (4 GiB for the
-entire separate `.craftmodel`). Use `Model::asset(&asset_ref)` or `Model::pack(id)`. The `.craftmodel` ZIP carries
-`model.json` with id, version, profile, tensor schema, licence, converted node count, weight bytes and memory estimate.
-The user installs a pack like a plugin. Match its content digest, schema, licence and profile to the package's
-declaration. Recompute the count, bytes and estimate at install. A missing pack leaves the consumer unavailable
-with a local install action. The network, local-service and device brokers are refused (D67).
+One `asset.model` identifies one graph. Its ordered schema names each input and result, type and
+dimension bounds. The consumer declares axis meanings, conversions and preprocessing. An embedded graph
+is self-contained. A separate [pack](engine.md#31-archive-layout)
+carries `model.json` with id, version, profile, schema, licence identity, graph member, member index,
+converted node count, decoded weight bytes and portable estimate. A pipeline declares each asset and edge
+on its consumer. Verify **all** required assets independently and budget their simultaneous live set.
+A local id selects only that declaration. Match the pack content digest and metadata before use.
 
-Accept standard-domain [ONNX](https://onnx.ai/onnx/repo-docs/IR.html) graphs from opsets 7 to 19 (D114).
-Convert them with the source opset's semantics before running the profile. An embedded `.onnx` is self-contained.
-A pack may carry a graph and indexed weight members. Restrict
-[external data](https://onnx.ai/onnx/repo-docs/ExternalData.html) to exact indexed member names inside that verified
-pack. Require offset, length, element alignment, exact byte count and digest. Resolve from sealed ranges only.
-Reject paths, aliases, overlapping slices, URLs and unlisted bytes.
+Import is a partial translation of the [ONNX IR](https://onnx.ai/onnx/repo-docs/IR.html). Require a
+supported IR version, a single standard default-domain opset in 7–19 and source-valid nodes, types,
+attributes and defaults at that version. Refuse unknown semantics, local functions, custom imports,
+overridable initializers and control flow **before** folding, even on a dead branch. Enforce `nn.graph`
+on the serialized message before decoding. For [external tensors](https://onnx.ai/onnx/repo-docs/ExternalData.html)
+Craft requires an indexed sibling filename, explicit decimal offset and length, element alignment, exact
+shape byte count and verified member digest. Use checked ends into sealed bytes. Reject conflicting inline
+data, alternate paths, overlapping ranges and unaccounted payload. Only explicitly declared zero padding
+may separate ranges. A missing optional ONNX range can make an otherwise valid export unsuitable for Craft.
 
 The session and Job service can retain attention caches, recurrent state, latents and embeddings as opaque
-device tensor handles. Bind each handle to its owner, grant, model, tensor schema and device generation. Reserve
+host tensor handles on CPU or device. Bind each to the same D117 owner, effective scope, input revisions,
+source asset digest, named output, tensor schema and backend generation. Reuse only at a declared edge,
+including self-recurrence. Validate the destination digest and input port, actual extents and valid count. Reserve
 retained bytes against that session or Job across calls. Check ownership, shape and type on reuse. Release the
-reservation when the owner releases the handle or ends, or the device generation is lost. A failed call publishes
-no replacement state. A resumed Job starts with a fresh owner and must reconstruct its state from saved data or
-from an authorized replay. Persist or retain data derived about people only through the scoped store of §10.
+reservation when the owner releases the handle or ends, or on revocation, source change, pack removal or backend loss.
+A failed call publishes no replacement state. A resumed Job starts with a fresh owner and must reconstruct its state from saved data or
+from an authorized replay. Charge old and replacement state until the swap succeeds. Device work
+already submitted retains its reservation until completion even after cancellation. People-derived
+scratch expires with the operation. Persist such data only through the scoped store of §10.
 
 Under D114 the host can preprocess inputs using a descriptor for resize, padding to a declared multiple,
 normalisation and layout. Resolve the input and output grids, padding, filter, channel order, mean and scale
@@ -1076,9 +1083,12 @@ in the scoped index (§10).
 
 Use the [operator schemas](https://onnx.ai/onnx/operators/) effective at the imported opset, restricted below.
 Convert legacy attributes and inputs to the same typed representation with the source defaults explicit. Lower
-legacy `Upsample` to `Resize` only when its grid and rounding agree. Fold constant subgraphs, drop aliases
-introduced by `Identity`, lower supported `Einsum` contractions and expanded normalisation, and fuse the attention
-pattern. Use the operations below and count only the remaining compute nodes.
+legacy `Upsample` to `Resize` only when its grid and rounding agree.
+Use one versioned portable conversion for check, pack and install. Replace literal `Constant` nodes
+with immutable values, eliminate `Identity` aliases and fold only bounded, exact constant shape arithmetic.
+Lower supported `Einsum` into explicit operations and count each emitted operation, including shape work
+left at runtime. Count expanded normalization and attention as source primitives even if the scheduler
+later fuses them. Backend choice cannot change `nn.nodes`. No model execution during verification.
 Optional attributes outside the admitted subset must have their source schema defaults.
 An omitted optional axis uses the schema default. Normalize negative axes against the relevant rank, reject
 out-of-range or repeated axes and require permutations to cover the rank. Use dense row-major tensors with fixed
@@ -1100,13 +1110,15 @@ arithmetic, including truncation toward zero for division. A scalar has one elem
 scalar shape metadata. A data-dependent output axis must have a declared maximum in the tensor schema and
 return its actual count. Reserve and charge the maximum before dispatch. A consumer can read only the counted
 prefix and must preserve its valid extent. Fail when a count exceeds the declared maximum. An empty counted
-prefix is valid. Require shape proofs over the entire declared domain, including bounds on every intermediate
+prefix is valid. For a rank-r `NonZero` result of shape [r,N] this means **N columns in each row**,
+never the first r×N cells of a padded allocation. Forbid a counted value as an allocation size,
+crop boundary or dynamic k. Refuse consumers without a count-preserving implementation. Require shape proofs over the entire declared domain, including bounds on every intermediate
 and state tensor. Narrow the schema if divisibility or equality cannot be proved. Check actual dimensions again
 before allocation and validate counts at each producer before use.
 
-For example, a speech encoder can declare input [batch,80,T] with T from 160 to 3,200 samples in
-steps of 160 samples. A stride-two convolution with three taps and one sample of padding at each end
-yields T/2 positions. Reject an input of 161 samples before binding. These are example model dimensions.
+For example, a speech encoder can declare input [batch,80,T] with T from 160 to 3,200 mel frames in
+steps of 160 frames. A stride-two convolution with three taps and one frame of padding at each end
+yields T/2 positions. Reject an input of 161 frames before binding. These are example model dimensions.
 
 `X` means batch, channels, then one signal axis or two image axes. Apply spatial formulae per axis.
 For extent n, kernel k, dilation d, stride s and explicit nonnegative pads l and r, let
@@ -1136,7 +1148,7 @@ Normalize with `(x − mean) / sqrt(variance + epsilon)` before scale and bias. 
 | `Pad` | F X, constant nonnegative spatial pads, sides n+l+r. Constant scalar, edge or reflect without repeating the edge. Reflection pads smaller than n. | Distinguish reflection from replication on a ramp at both ends. |
 | `MatMul` | F[…,M,K] and F[…,K,N] → F[…,M,N] with B on batch prefixes. | Broadcast a singleton head against distinct batches and verify every dot product. |
 | `Gemm` | F matrices, optional transpose per operand, aligned inner dimension, optional F bias broadcast into result. Apply finite alpha and beta. | A transposed rectangular weight and row bias give the scaled affine result. |
-| `Softmax` | F of positive rank along one axis. Subtract the slice maximum before exponentiation. | Large equal logits give equal probabilities and each slice sums to unity. |
+| `Softmax` | F of positive rank. Apply the versioned axis rule below and subtract the slice maximum before exponentiation. | Large equal logits give equal probabilities and each slice sums to unity. |
 | `Add` | F or I pair with B. | A channel bias changes only its channel across two batches. |
 | `Sub` | F or I pair with B, left minus right. | A scalar left operand preserves subtraction order. |
 | `Mul` | F or I pair with B. | A singleton spatial mask scales every matching channel. |
@@ -1175,7 +1187,7 @@ Normalize with `(x − mean) / sqrt(variance + epsilon)` before scale and bias. 
 | `ReduceProd` | F or I over fixed nonempty axes. Drop axes or retain as ones. Check integer products. | Reduce disjoint axes with negative factors and zero. Reject an integer overflow. |
 | `ReduceL2` | F over fixed nonempty axes. Take the square root of the sum of squares in f32. | Check the norm of a signed pair and of a zero row, with both shape modes. |
 | `ReduceSumSquare` | F over fixed nonempty axes. Sum squares in f32. | Opposite signs contribute equally to the sum and a zero row gives zero. |
-| `LogSoftmax` | F on a fixed axis, using a max-shifted log of the sum of exponentials. | Check large tied logits and verify that their exponentials sum to one. |
+| `LogSoftmax` | F with the same versioned axis rule, using a max-shifted log of the sum of exponentials. | Check large tied logits and verify that their exponentials sum to one. |
 | `Constant` | One dense D literal from the TensorProto `value` attribute. Validate bytes like an initializer. | Decode a stored f16 weight and refuse a declared shape inconsistent with its byte count. |
 | `ConstantOfShape` | i64 shape argument → D of that shape, filled with the scalar attribute. Default f32 zero. | Fill two bound sizes with a signed i64 value. An empty shape vector gives a scalar. |
 | `Identity` | D unchanged, eligible to share the same storage. | Preserve a quantized tensor's shape and bits through an alias with two consumers. |
@@ -1197,8 +1209,8 @@ Normalize with `(x − mean) / sqrt(variance + epsilon)` before scale and bias. 
 | `GatherElements` | D and I of matching rank. The index selects along the declared axis and other coordinates come from its position. Output has the index shape. | Gather different columns in two rows, including a negative index. Reject an oversized non-gather axis. |
 | `ScatterND` | D data, i64 index tuples and D updates of the corresponding element or slice shape. Copy the data and scatter by tuple. Apply the ordered scatter rule below. | Replace rows, including a negative index, and compare a duplicate-destination reduction with an ordered scalar loop. |
 | `ScatterElements` | D data, I indices and D updates of the index shape. Use the declared axis for the destination index and the source position for the other axes. Apply the ordered scatter rule below. | Scatter two updates to one column in one row and confirm that another row is independent. |
-| `TopK` | F or I along a declared axis with constant positive k in range. Return values and i64 indices of the first k in the requested largest or smallest order. Break ties by lower axis index. | Split a tie at the kth value and check the order for both largest and smallest. Reject k beyond the shortest admitted axis. |
-| `NonZero` | D → i64 coordinate columns in row-major order, with one counted axis bounded by the schema. | Check the order of mixed nonzero coordinates, zero matches and a count overflow. |
+| `TopK` | F or I where the source schema permits, sorted only, with constant positive k in range. Return values and i64 indices of the first k in the requested largest or smallest order. Break ties by lower axis index. | Split a tie at the kth value and check the order for both largest and smallest. Reject k beyond the shortest admitted axis. |
+| `NonZero` | Positive-rank D → i64 coordinate columns in row-major order, with one counted axis bounded by the schema. | Check the order of mixed nonzero coordinates, zero matches and a count overflow. |
 | `CumSum` | F or I along one fixed axis. Honor exclusive and reverse flags. Use a fixed scan order with checked integer sums. | Scan a signed odd-length row in both directions, with inclusive and exclusive endpoints. |
 | `EyeLike` | Rank-two input metadata → D matrix with ones on the declared diagonal and zeros elsewhere. | Check an offset diagonal in a rectangular matrix. |
 | `OneHot` | I indices, a shape-derived positive depth and two fixed D values, off and on. Insert the declared class axis. | Move the class axis, encode the last class with −1 and check an out-of-range class is all off. |
@@ -1208,17 +1220,24 @@ Normalize with `(x − mean) / sqrt(variance + epsilon)` before scale and bias. 
 | `DynamicQuantizeLinear` | f32 → u8, f32 scale and u8 zero point. Find the tensor range including zero and derive the scale and zero point before nearest-even quantization. Use unit scale for a zero range. | Compare signed and all-zero input to a scalar reference. Check the scale, zero point and output independently. |
 | `MatMulInteger` | Q inputs with the `MatMul` shape and broadcast rules, independent signedness and source-schema zero points. Return i32 sums of centred products. | Use u8 activations, i8 weights and nonzero zero points. Check signed sums and refusal when the accumulator bound overflows. |
 | `ConvInteger` | Q inputs with `Conv` shape rules and source-schema zero points. Return i32 sums of centred products. Pad with the input zero point. | Check a padded corner and a nonzero zero point for each operand against a hand calculation. |
-| `ArgMax` | F of positive rank → i64 indices along one axis. Drop it or keep as one. First maximum wins. | A tied logit row selects the lowest index on both paths. |
+| `ArgMax` | F or I of positive rank → i64 indices along one axis. Drop it or keep as one. First maximum wins. | A tied logit row selects the lowest index on both paths. |
 | `LSTM` | F sequence `[T,B,C]`, fixed input and hidden dimensions, constant gate weights, optional bias and explicit initial and final state. Use ONNX layout 0, default activations and no peepholes. Forward, reverse or bidirectional. | Compare the sequence, hidden and cell states to a hand-calculated recurrence with unequal timesteps and nonzero initial state. Exercise both directions, a shorter sequence in the batch and refusal of incompatible state dimensions. |
 | `GRU` | F sequence and explicit hidden state with the same time and batch axes as `LSTM`. Use ONNX gate order and default activations. Respect `linear_before_reset`. Forward, reverse or bidirectional. | Compare each reset mode with a nonzero starting state and a nontrivial recurrent bias, checking the final state as well as the sequence. |
+
+For [Softmax](https://onnx.ai/onnx/operators/onnx__Softmax.html) and
+[LogSoftmax](https://onnx.ai/onnx/operators/onnx__LogSoftmax.html) before opset 13, flatten from the
+axis through the last dimension, default axis 1, then restore shape. From 13 normalize on just the
+specified axis, default −1. Four equal logits [1,2,2] at axis 1 give ¼ before 13 and ½ from 13.
+Honor the imported [TopK](https://onnx.ai/onnx/operators/onnx__TopK.html) form and mode. A fixed k
+may come from an attribute or constant input. Reject a computed k that depends on input data.
 
 Quantization uses positive finite f32 scales and zero points of the quantized type. Static scales are constants
 and dynamic ones come from the graph. Scalars or per-axis vectors must match the source schema. Bound integer
 accumulation before dispatch and use explicit scale and dequantization before floating arithmetic. Rescale dynamic
 integer sums with the activation and weight scales. `Constant` values and initializers use the same byte account.
 
-For indexed scatter normalize negative indices and validate all destinations before writing. For `none` require
-unique destinations. For admitted reductions group updates by destination and apply each group in row-major
+For [indexed scatter](https://onnx.ai/onnx/operators/onnx__ScatterND.html) normalize negative indices and validate all destinations before writing. For `none` require
+unique destinations even for equivalent signed indices. For admitted reductions start with the original value once, group updates by destination and apply each group in row-major
 update order, with checked integer arithmetic and the stored precision rules. GPU writes obey the same order.
 Reject subgraphs, graph branches and loops, nonstandard domains, training records and in-graph signal transforms.
 
@@ -1246,19 +1265,19 @@ and the order and precision of the output. Residuals, layer normalization and a 
 error-function activation complete the layer. Pass masks and positions as inputs. A Job owns bounded decoding
 steps and explicit key and value tensors between calls. Check the cost of growing context at each step.
 
-The following operators from [the model study's group (c)](needs/models.md#4-operator-set) stay outside
+The following operators discussed in [the model study](needs/models.md#4-operator-set) stay outside
 `craft-nn-1`. The losses apply to the named exports or graph features.
 
 | Excluded operators | Products affected |
 |---|---|
-| `If` | Merged speech decoders and branching voice or speaker models. Split Whisper decoding and the fixed-rate Silero graph can be selected by session code. |
-| `STFT` | Parakeet's speech feature graph uses the host signal front end outside the model. |
+| `If` | Merged speech decoders and branching voice or speaker models. Requalify separate decoders or a fixed-rate graph from their own bytes. |
+| `STFT` | Reject the Parakeet mel graph. A replacement needs a matching host front end with numerical fixtures. |
 | `DeformConv` | The native opset 19 BiRefNet export needs a decomposition into admitted sampling, indexing and convolution. The study measured the decomposed variant. |
 
-Custom 4-bit kernels and nonstandard operators remain outside the profile. A model above `model.pack` (4 GiB)
-cannot ship as one pack. That affects large full-precision speech models and larger image generators. A
-512 × 512 px generative fill uses the f16 model pack in a GPU Job. The Job owns the denoising loop and uses
-device-resident latents between calls. The model study supplies representative fixtures for qualification.
+Also refuse `Loop`, `DFT`, `MelWeightMatrix`, nonstandard 4-bit kernels and f64 inputs. A computed
+Fourier decomposition is tested as its actual primitives. A 512 × 512 f16 fill Job is a qualification
+target. Neither the [sixteen cases](needs/checks/model-contract.md) nor a pack size proves it can run.
+A barred graph cannot request a native exception, local service or download.
 
 ### Model validation and admission
 
@@ -1266,9 +1285,9 @@ device-resident latents between calls. The model study supplies representative f
    actual bytes. Verify the content index, schema, licence declaration, version, sizes and digests before
    decoding arrays. Check a separate pack as its own artifact. Checking the referring plugin alone verifies
    only the reference and declared interface. Report the dependency as unresolved until the pack passes.
-2. Require unique producers, initialized reads, acyclic order, reachable outputs and known attributes. After
-   conversion, apply `nn.nodes` (16,384 compute nodes per graph) to the result after folding constants and
-   dropping identities (D114). Check exact types and every shape rule above. Bound decoded counts from remaining
+2. Require unique producers, initialized reads, acyclic order, reachable outputs and known attributes. Apply
+   `nn.nodes` (16,384 compute nodes per graph) after portable conversion (D123). Check exact types
+   and every shape rule above. Bound decoded counts from remaining
    input before allocation. Reject malformed lengths, duplicate fields, sparse data, overflow and shape proofs
    with unbounded data-dependent axes. Stream the weight check, including `Constant` payloads, folded weights
    and verified external ranges. Preflight rank and shape metadata against available validation memory. Use
@@ -1283,8 +1302,9 @@ device-resident latents between calls. The model study supplies representative f
    correlation. Derive work from extents, reductions, taps and batches. Refuse any remaining oversized tensor
    with its node, shape and byte count.
 4. Compute the `craft-ext check` estimate as weight bytes plus peak live non-weight tensor bytes. Use a stable
-   topological order, breaking ties by graph order. Bind the model's largest declared input size, or the offered
-   host tile size including overlap for a tiled model. Multiply each resolved tensor shape by its element size.
+   topological order, breaking ties by graph order. Use the converted, unfused graph. Bind every symbol
+   to its largest legal value in the declared domain. Count logical intermediates even when the backend
+   can avoid materializing them. Multiply each resolved tensor shape by its element size.
    Print the converted compute node count and estimate for that size. Charge inputs from the start and results
    from production through their last read. At a node count its live reads
    and newly produced outputs together. Retain graph outputs through return and count required aliases once.
@@ -1293,19 +1313,29 @@ device-resident latents between calls. The model study supplies representative f
    simultaneous packed and expanded weights, alignment, padding, overlap, scratch, conversions, validation,
    copies and pending submissions in the respective account. Report C4106 when the workspace has no bound.
    Install repeats the same static checks and gives the same report for the same offer. Neither runs the model.
-   Record the shape and schedule assumptions with the estimate in `model.json` when packing a separate model.
+   Keep only the portable estimate and its canonical shape assumptions in `model.json`.
+   Separately bound the full domain for admission, including both tile interiors and overlap. The largest input
+   alone can miss the largest temporary (extent 1025−n peaks at n=1). Include folding scratch and verify `nn.weights` at both stages. A range
+   is one backing for its tensor, never a second copy just because it was external. Stop conversion before
+   expanding beyond a proven memory or work bound.
 5. For admission, recompute the peak for the actual backend, shapes and concurrency. Charge weights and tensors
-   to the host and device budgets under §3. `needs.memory_max` limits the guest's linear memory. If a full pass
+   to the host and device budgets under §3. Apply `device.step.alloc` to new allocations across the
+   placement step or session request including all tiles. Retained allocations still consume the device
+   budget. Do not assume resident weights for a cold run. Check actual adapter buffer and binding limits
+   independently of `nn.tensor`. `needs.memory_max` limits the guest's linear memory. If a full pass
    cannot fit, try legal tiles, then the permitted CPU path. Refuse with required and free bytes when neither fits.
    `nn.time` uses the caller's `call.elapsed` (250 ms for preview, 15 s for offline Processors, 5 s for ordinary
    Providers or Commands, 50 ms for per-keystroke Providers and 60 s per Job unit). Include queue-independent
-   staging and validation. A slow preview returns pending or offers a Job. No tile resets a deadline.
+   staging and validation. A preview may show pending while within budget. Stop at expiry and
+   offer a separately admitted Job if present. No tile resets a deadline. Parked compute and device
+   waits count toward elapsed time, unlike user and app-queue waits.
    Check cancellation between tiles and decoding steps. Publish only complete validated results.
 
 ### Tiling and agreement
 
 Declare tensor axis meanings, range, channel order, colour conversion, padding, output scale and coordinate
-origin in the model schema. The host walks backwards from disjoint output interiors. For a convolution interval
+origin in the consumer mapping for each image port. Validate it against the graph schema.
+The host walks backwards from disjoint output interiors. For a convolution interval
 `[a,b)` request `[as−l,(b−1)s−l+e)`. Compose these dependencies through strides, dilation, transposed kernels,
 resampling and branches. Union skips, align starts to the full grid's stride and shuffle phase, and extend only
 at real boundaries. The host fetches overlap, preserves global positional indices and discards halo outputs.
@@ -1313,11 +1343,13 @@ For example, two successive unit-stride three-tap convolutions with centred padd
 on each side. Require the same result for odd edge tiles and a single full call.
 
 A global statistic requires a shared reduction. Tile fused attention by query and key blocks while keeping the
-whole key axis in each query's softmax. For each query visit key blocks in order. Carry the running maximum, the
-sum of exponentials and the weighted sum of values. When the maximum rises, rescale both sums before accumulating
-the next block. Divide once after all keys. Preserve global positions and mask indexing across blocks. Preserve
-the source graph's treatment of an entirely masked query or refuse that fusion. The fixture compares full and
-sliced attention on a ragged tail and a mask that crosses block edges. Oversized attention must use a proven
+whole key axis in each query's softmax. For each query find the maximum, then sum the shifted exponentials
+over all keys, then form probabilities and multiply by values. Recompute bounded blocks as needed,
+charging every pass. Preserve source node rounding and the reference reduction order. For f16 logits
+[0,0,0] and values [5,0,0], rounding each probability gives 1.666015625 after the product. Dividing
+the weighted sum once gives 1.6669921875. A strict comparison to the former flips. Refuse that fusion.
+Require global positions, mask indexing and the source graph’s treatment of an entirely masked query.
+The fixture compares full and sliced attention on a ragged tail and a mask that crosses block edges. Oversized attention must use a proven
 sliced schedule or fail admission. Windowing a long recording is legal only when the declared model semantics
 specify those windows and how to join the results.
 
@@ -1333,8 +1365,8 @@ Each admitted operator requires a versioned, independently calculated fixture wi
 expected type, dimensions and values or refusal. Exercise each allowed precision and mode, both dynamic ends and
 an invalid shape. Run through import, CPU, GPU and every legal tiled path. An operator added after this profile is
 sealed needs a new profile and fixtures. For an app offer, also require an end-to-end model on the app's real inputs.
-Include one representative model for each of the sixteen classes in the kit corpus. Include its preprocessing,
-model and postprocessing. Check masks and token IDs as well as intermediate float outputs. Qualify every offered
+Track one end-to-end target for each of the sixteen classes in the kit corpus. Mark a missing
+or unsuitable candidate as unqualified. Include preprocessing, model and postprocessing. Check masks and token IDs as well as intermediate float outputs. Qualify every offered
 path independently. Record export conversion or licence constraints from the model study with the case.
 
 Leave the tensor execution library to the build. Compare candidate libraries and kit kernels on the same
@@ -1546,7 +1578,7 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
 16. Apply every §9 fixture at each advertised precision. Reject a cyclic graph, oversized tensor, bad pack
     digest and an external location outside the pack at both gates. Compare predicted and observed peaks.
     Force a CPU admission, a refusal on both paths and a lost device mid-tile. Check that no partial tensor
-    or stale statistics escape.
+    or stale statistics escape. Run the [import and lifetime cases](needs/checks/model-contract.md#acceptance-tests) through the same public routes.
 
 ## 16. Eight worked entries
 

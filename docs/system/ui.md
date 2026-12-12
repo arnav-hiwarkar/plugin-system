@@ -1471,7 +1471,11 @@ Model packs (D66) are listed in the window's left column. Each row shows name, v
 (`craft-nn-1`), the memory it needs on the GPU and on the CPU, and the packages that use it, with Remove. Install
 from file accepts a `.craftmodel` of at most `model.pack` (4 GiB) and validates it against the profile without
 running plugin code; a pack that fails names the operator or tensor at fault. An entry that needs a missing pack is in
-state "Needs model pack 'Depth Large'" with Install from file. Plugins never download a pack.
+state "Needs model pack 'Depth Large'" with Install from file. Show the expected version and digest.
+A different digest under that name cannot repair the binding. Distinguish a disabled asset, unsupported
+operator or helper, and insufficient memory with required and free bytes. Before removal identify
+dependent features. Invalidate their outstanding work and preserve placements. An optional dependency
+disables only its feature. Plugins never download a pack.
 
 ### 9.5 Licence
 

@@ -78,7 +78,7 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 
 | Name | Default | Ceiling and who | O |
 |---|---|---|---|
-| `device.step.alloc` | 256 MiB of new allocations per placement step | Author declares up to 2 GiB, admitted against half the adapter's memory budget | O8 |
+| `device.step.alloc` | 256 MiB of new allocations per placement step or session inference request | Author declares up to 2 GiB, admitted against half the adapter's memory budget | O8 |
 | `device.array` | 64 MiB per storage array | Author declares up to 1 GiB | O8 |
 | `device.texels` | 268,435,456 input texels per step | Fixed; larger work is tiled by the host |  |
 | `device.instances` | 1,048,576 instances per draw step | Fixed |  |
@@ -155,17 +155,18 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 | `disk.reserve` | the host refuses a write that would leave less than 5 GiB or 5 % free, whichever is smaller |  |
 | `transfer.value` | 64 MiB, consumed once; larger hand-offs are files moved by the host |  |
 | `package.member` | 256 MiB per file in a package |  |
-| `model.pack` | 4 GiB per model pack | O11 |
+| `model.pack` | 4 GiB each for the complete archive and the sum of expanded files including `model.json`. Every ZIP size and offset must fit its non-sentinel field ([engine §3.1](engine.md#31-archive-layout)) | O11 |
 
 ## 11. Inference
 
 | Name | Value | O |
 |---|---|---|
 | `nn.profile` | `craft-nn-1`, defined in compute.md |  |
-| `nn.nodes` | 16,384 compute nodes per graph, counted after `check` folds constants and drops identities (D114) |  |
-| `nn.tensor` | 1 GiB per tensor, admitted against `memory.pool` or the device budget, never under `device.array`; the host slices attention that would pass it | O8 |
-| `nn.weights` | `package.member` in a package; `model.pack` as a pack | O11 |
-| `nn.time` | the calling shape's `call.elapsed`; a model too slow for a preview runs as a Job or returns a pending result |  |
+| `nn.graph` | Serialized graph strictly below 2 GiB ([protobuf encoding](https://protobuf.dev/programming-guides/proto-limits/)). External bytes count separately within the same pack |  |
+| `nn.nodes` | 16,384 compute nodes per graph after portable conversion, before scheduling ([compute §9](compute.md#inference-service), D123) |  |
+| `nn.tensor` | 1 GiB per tensor, admitted against `memory.pool` or the device budget, never under `device.array`; require proven slicing or refuse oversized attention | O8 |
+| `nn.weights` | Decoded constant bytes per graph before and after folding, each ≤ `package.member` embedded or `model.pack` separate. Count aliases once per backing allocation | O11 |
+| `nn.time` | the calling shape's `call.elapsed`; no deadline reset per node or tile. Explicitly launch a separately bound Job for longer work |  |
 
 ## 12. Audio
 
@@ -328,7 +329,7 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `wire.string` | 4,096 bytes | A string field with no declared maximum | Nobody: framing |
 | `package.archive` | 512 MiB | A package archive, and its unpacked total | Nobody |
 | `package.members` | 4,096 members | One archive | Nobody |
-| `package.manifest` | 1 MiB | `plugin.json` | Nobody |
+| `package.manifest` | 1 MiB | `plugin.json` or `model.json` | Nobody |
 | `package.module` | 64 MiB | The Wasm module | Nobody |
 | `package.shaders` | 256 files of 1 MiB | Shaders in one package | Nobody |
 | `package.path` | 240 bytes, 8 levels, 64 bytes a segment | A member path | Nobody |

@@ -135,6 +135,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `cx.tap(spec)` | `taps@1` and `media.read` for the exact viewer or bus with `media::Frames` or `media::Samples`. Check at subscription and every delivery. Exclude private drafts, chrome and overlays. |
 | `frames`, `frame`, `samples` | `common::OwnFrames` for bound picture or audio input. Otherwise `media.read` with `media::Frames` for pictures or `media::Samples` for sound. |
 | `cx.pixels`, `cx.stats`, `Layers` | `media.read` with `media::Pixels`, `media::Stats` or `Layers` respectively. Statistics return only the approved reductions. |
+| `Op::Infer`, `cx.services().infer`, `transform`, result reads and retained edges | Local compute on admitted inputs only. Require an offered phase, declared dependency and valid owner at submission and delivery. Inherit the full input restrictions. No new family or right to publish. |
 | `cx.render`, `g.source`, `cx.recognise`, raster `size`, `layout`, `read` | Inherit the caller's live source rights and revision. No new family. No screen, preview or unbound graph input. |
 | `cx.raster_writer`, `write_tile`, `finish` | No family for private tiles made by the caller. Check complete, finite, non-overlapping coverage. Publishing requires the destination operation. |
 | `tx.enqueue`, `doc.motion()?.queue()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots need `document.read`. |
@@ -196,7 +197,7 @@ Other document edits need `document.edit`. Reading other document media needs `m
 operations on already admitted sources retain their original scope. The host resolves every item of a list or
 nested command against the same operation and scope. An entry with only these markers can compute from its bound frames
 and commit its own declared placement data and parameters. The gate gives it no read or write route to unrelated nodes
-or media, another package's placements, files, the clipboard, a service or any other privileged sink. Private data and
+or media, another package's placements, files, the clipboard, an external service or any other privileged sink. Private data and
 any derived result still pass the storage and output checks in §§6 and 12. Sharing an instance within a package grants
 no call or publication authority from a sibling entry.
 
@@ -861,6 +862,10 @@ user stops the action. General process launch and directory watches remain unava
 Read declared package resources by resource id and index digest from the verified immutable package.
 Use a bounded decoder for the resource kind. Package members and user-installed `.craftmodel` packs follow
 `package.member` (256 MiB per file) and `model.pack` (4 GiB per pack). Only the host can install a model pack.
+Reserve model members for the [inference service](compute.md#inference-service). Refuse raw reads and
+resource aliases. Verify the active consumer, asset, pack identity and each helper at the gate. Never
+resolve an external tensor through a file grant or a network request. Retained tensors cannot cross
+entries or enter a cursor. Clear invalidates outstanding derived results and index queries in that scope.
 
 Private settings use logical keys and typed preferences and need no separate permission family. Use
 `settings.get` in registered phases. Only trusted preference controls commit the exact user-selected field
@@ -891,6 +896,8 @@ arbitrary bytes derived from private document or clipboard input.
 An entry that makes face signatures, embeddings or other people data from pixels declares
 `.derives(Derived::People)`. The declaration grants no access to pixels or personal fields.
 The host labels the operation's outputs as sensitive and allows retention only in the scoped cache or index.
+That includes embeddings, their searchable vector columns, distances and returned row identities.
+Permit transient scratch for the current operation only, with no retained handle across operations.
 Changing a field or key cannot move that data into settings, parameters, placement data, blobs, bags or Job
 cursors. Clear removes it with the chosen store data. Release requires both the destination grant and an
 explicit host review that names the people data. A pixel read or document edit grant cannot supply that review.

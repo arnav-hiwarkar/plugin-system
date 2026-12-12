@@ -13,7 +13,7 @@ pages, section 6.6). Contradiction rows fixed: X-012, X-026, X-079, X-081, X-090
 
 **Alignment pass, 12 December 2026.** D101 and D106 define capture and resume at Job boundaries.
 D105 qualifies offers by build target. D109 and D110 govern live audio, events and sample streaming.
-D114 extends inference and model verification. Sections 7.1, 15 and 17 follow the descriptor diagnostics
+D123 refines D114 inference and model verification. Sections 7.1, 15 and 17 follow the descriptor diagnostics
 in [tooling.md](tooling.md) section 2.
 Section numbers are unchanged.
 
@@ -145,7 +145,8 @@ make (API, layouts, code variants, the web's blocking worker).
 ```rust
 pub fn bind(entry: &EntryDescriptor, package: &PackageFacts, offer: &Offer) -> Result<Binding, NotHosted>;
 
-pub struct Binding { pub bound: Vec<Bound>, pub variant: Variant, pub operations: Vec<BoundOp>, pub generation: u32 }
+pub enum BoundImplementation { Asset, Code(Variant) }
+pub struct Binding { pub bound: Vec<Bound>, pub implementation: BoundImplementation, pub operations: Vec<BoundOp>, pub generation: u32 }
 pub struct Bound { pub slot: SlotId, pub unavailable_optional: Vec<ExtId> }
 pub struct BoundOp { pub op: OpRef, pub available: bool }
 
@@ -167,7 +168,7 @@ Rules:
    missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
    `unavailable_optional`.
 3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
-4. At least one code variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `needs.memory_max` is
+4. For an Asset, bind data only with no executable variant. For code, at least one variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `needs.memory_max` is
    within the `memory.declared` ceiling of its shape, or a native triple matches and is qualified
    ([native.md](native.md) section 2). Wasm wins when both are. Else `NoVariant`. A declaration larger than the
    machine can give today still binds: memory is admitted when it is asked for (section 11.4).
@@ -180,6 +181,12 @@ operations first, then optional ones. A host call names an operation by its inde
 no string is hashed at run time and a guest cannot name an operation its manifest did not declare. An unavailable
 optional operation returns `Unavailable` when called. There is no run-time negotiation message: binding reads only
 the manifest and the offer, so it runs at install, at app start and in `craft-ext`, never in guest code.
+
+For D123, compare the requested profile, ports and helpers with the slot at static binding.
+Keep dependency readiness separate. A matching slot cannot execute until every required asset is
+enabled and each external pin resolves in this installation. An optional miss hides that feature.
+Report missing, disabled and invalid dependencies separately from an unsupported slot. No guest call
+or implicit enablement to check readiness. Re-evaluate on store generation changes and at use.
 
 ### 2.5 `no_std` rules
 
@@ -202,7 +209,7 @@ paper.craftplugin                 a ZIP
   wasm/paper.wasm                 at most one Wasm module in format 1
   native/<triple>/<library>       optional native variants (native.md)
   shaders/*.wgsl                  plugin shaders
-  assets/**                       data the entries read as package resources, model weights included
+  assets/**                       declared resources, with model assets reserved for host inference
   presets/<entry>/*.craftpreset   checked parameter presets
   locales/<tag>.toml              messages
 ```
@@ -227,13 +234,21 @@ The archive is deterministic and deliberately narrow. The verifier accepts only 
 | File types | Regular files only. Directory records, links and special files are refused (the old unpacker allowed directories) |
 | Index | Every member except `plugin.json` appears in `members[]` with its size and SHA-256, and every `members[]` row has a member |
 
-**Model packs (D66).** Weights that fit a package are `asset.model` members under `assets/`, within `package.member`
-(256 MiB). Larger weights ship as a model pack: a `.craftmodel` file the user installs like a plugin. A pack uses the
-same archive grammar, read by the same verifier under the same rules, with two differences. It holds a manifest and
-model files and no code: no `wasm/`, no `native/`, no `shaders/`. Its size limit is `model.pack` (4 GiB) for the
-archive and for one member, which is also the most this grammar holds without ZIP64. What a pack's manifest says and
-how a model is checked against the profile `craft-nn-1` belong to [compute.md](compute.md) section 9. Nothing in a pack
-runs, and a plugin never downloads one.
+**Model packs (D123).** An embedded model is one self-contained member under `assets/`. Count it
+against both `package.member` and the package totals. For one separate graph use a data-only
+`.craftmodel` with the same verifier and these substitutions.
+
+- Replace `plugin.json` with `model.json` throughout indexing, §3.4 and open. Keep `package.manifest`,
+  `package.members`, path, ordering and method rules. Allow only that manifest, its single graph and
+  indexed external tensor data. Use §3.3 with domain `craftmodel/1`, including the manifest itself.
+- Replace `package.archive` and the per-file package cap by the two aggregate `model.pack` checks.
+  Count header and directory bytes in the archive, every emitted byte in the expanded total. Use checked
+  wide sums. Refuse ZIP64 and its sentinel sizes and offsets. A single 4 GiB member cannot be encoded.
+  Use smaller data members split **between** tensors. See [ZIP §§4.4–4.5](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT).
+- Validate each member and the graph under [compute §9](compute.md#inference-service). During verification
+  and execution read only private immutable snapshots verified against the pinned index. The ordinary
+  lazy member handle in §3.5 cannot prevent changes to a weight range after hashing. Seal or copy before
+  checking, charge the snapshot and retain its lease through the last read. Fail if stability cannot be proved.
 
 ### 3.2 `plugin.json`
 
@@ -279,12 +294,13 @@ Each entry:
 | `needs` | Optional. Declared needs above a default, in bytes or counts, each up to its ceiling in [limits.md](limits.md): `memory_max` (the most linear memory the entry needs, up to the `memory.declared` ceiling of its shape, D62), `span_bytes`, `device_step_alloc`, `device_array`, `vector_segments`. Absent means the defaults; for memory, the shape's `call.memory`. A value above a default is shown at consent with its size and applies once the user grants it. The table is in [tooling.md](tooling.md) section 2 |
 | `layouts` | The colour layouts the entry accepts, in order of preference: `rgba32f`, `cmyka32f`, `lab32f`, `gray32f`, `spot:<n>` (D93). Absent means `["rgba32f"]`. The host converts the document's layout to one the entry accepts, or refuses with the reason and an offer to convert; each layout has a format code (section 8.1) |
 | `derives` | Optional. The kinds of data derived from pixels about people that a session entry declares (D97). Shown at consent |
+| `models[]` | Per consumer, distinct same-package `asset.model` entry IDs with required or optional status and named input/output mappings. Record allowed retained edges as source ID and port → destination ID and port, and helper descriptors. Check both endpoints at build and bind. Reject dangling IDs, undeclared calls and inconsistent requirements. No global pack lookup. |
 | `model` | An embedded `asset.model` declares `{ profile, schema, licence, operators, weights, estimate }`. The author supplies the ordered input and output tensor schema with types and dimension bounds and the exact licence identity. Check the graph against this declaration. Record `craft-nn-1`, the compute node count after conversion, weight bytes and memory estimate from `craft-ext check` ([compute.md](compute.md) section 9) |
-| `pack` | An external `asset.model` declares `{ id, content, profile, schema, licence, estimate }` in place of a member. Copy the interface and licence from the checked pack at build. Its content digest covers the manifest and all indexed members. The referring package declares the expected interface even when the pack is absent (section 12.4) |
+| `pack` | An external `asset.model` declares `{ id, version, content, profile, schema, licence, estimate }` in place of a member. Copy the interface and licence from the checked pack at build. Its content digest covers the manifest and all indexed members. The referring package declares the expected interface even when the pack is absent (section 12.4) |
 | `stream` | For an entry that requires `streaming@1`: one record per stream set the entry declares with `AudioLayout::streams`, `{ id, slots, preload, fade }`. Positive `slots` across sets sum to at most `stream.slots` (1,024). `preload` counts positive source frames per region under `stream.preload` (8,192 default, up to 65,536). `fade` counts positive output frames (section 6.6) |
 | `slots[]` | Slots the entry wants, by slot class and preference. Absent means every slot of its kind |
 | `shaders[]` | `{ id, path, stage, inputs, targets }` for shaders the entry's plans may name |
-| `assets[]`, `presets[]`, `file` | Member paths the entry may read as package resources; presets under `presets/<entry>/`; for an Asset kind, the member that is the asset |
+| `assets[]`, `presets[]`, `file` | Member paths the entry may read as package resources, excluding model members and aliases; presets under `presets/<entry>/`; for an Asset kind, the member that is the asset |
 | `fallback` | What a document shows without the plugin |
 | `proposed[]` | Proposed operations used. Non-empty means development only |
 
@@ -398,9 +414,9 @@ lease is live.
 |---|---|---|---|
 | Installed → Not hosted | `bind` returns `NotHosted` at install, app start or offer change | Host lifecycle | Nothing. The reason is stored for the Plugins window |
 | Installed → Eligible | `bind` returns a `Binding` | Host lifecycle | Nothing. No code is read |
-| Eligible or Off → Active | User turns the entry on and approves what it requires. An entry with no permissions needs no sheet | Host lifecycle | `prepare`: compile the entry's variant for the configurations its phases use, in the background, or load them from the cache. No instance is created |
+| Eligible or Off → Active | Dependencies ready. User turns the entry on and approves what it requires. An entry with no permissions needs no sheet | Host lifecycle | Assets become available as verified data only. For code, `prepare`: compile the entry's variant for the configurations its phases use, in the background, or load them from the cache. No instance is created |
 | Active, first call | A kind driver sends a call | Kind driver | Wait for the module if it is still compiling. Create the instance. Run the call |
-| Active → Suspended | The engine reports a quarantine (section 10.6), a required module that cannot load, or loss of the last eligible variant under section 10.6. The host may also withdraw a required grant | Engine reports, host records | `retire` the entry's authority context: close admission, cancel queued calls, stop running calls, drop instances |
+| Active → Suspended | A required model dependency is withdrawn or the engine reports a quarantine (section 10.6), a required module that cannot load, or loss of the last eligible variant under section 10.6. The host may also withdraw a required grant | Engine reports, host records | `retire` the entry's authority context: close admission, cancel queued calls, stop running calls, drop instances |
 | Active → Active, native process lost outside audio | First failed helper generation | Supervisor | Invalidate all leases on that process. Count it once, wait for reaping and apply the preview-only retry rule of section 10.6. Never switch variants implicitly. |
 | Suspended → Active | User presses Retry or grants again | Host lifecycle | A new generation. Fresh instances |
 | Active → Off | User turns the entry off | Host lifecycle | `retire`. The module is dropped when no other entry uses it. The cache entry stays |
@@ -1852,24 +1868,27 @@ them is a runtime of this chapter (D66).
 | Shader pass | The app's GPU device, driven by `craft-plugin-compute` | None. A buffer that crosses to or from a guest is lent (section 8.3) |
 | `inference@1` | The kit's compute service on a qualified GPU or its CPU fallback | Reserve host memory, gate session access and lend only the inputs and results that cross the guest boundary |
 
-**Calling the service (D66, D114).** The Processor declares `inference.infer(g, &model, inputs)` in the graph.
-The host schedules `Op::Infer` outside the guest. Processor calls cannot make host calls. A session entry or
-Job may use `cx.services().infer(model, inputs)` through the gate, subject to the entry's offer, input authority
-and budget. Park a long service operation through section 9.2. Keep both paths out of live audio.
+**Calling the service (D123).** A supported raster Processor declares `inference.infer(g, &model, inputs)` in the graph.
+The host schedules `Op::Infer` outside the guest. Processor calls cannot make host calls. Only the [listed session kinds](kinds.md#32-additions-and-the-extension-list)
+may use `cx.services().infer(&model, inputs)` through the gate, subject to the entry's offer, input authority
+and budget. Park a long service operation through section 9.2. No inference service in audio prepare, process or offline block rendering. Use an independently bound analysis Job.
 Use the same scheduler, preprocessing rules and validated tensor interface on both paths.
 
 **Verification.** Before any model is available, validate the referring declaration in section 3.2 against
 the profile and the consumer's interface. An absent pack leaves the dependency unresolved. The host offers
 local installation. At install, independently validate the actual graph, indexed weights and `model.json`
-against [compute.md section 9](compute.md#9-host-services). Compare pack id and content digest, ordered
+against [compute.md section 9](compute.md#9-host-services). Compare pack id, version and content digest, ordered
 tensor schema including bounds, licence identity, profile and estimate to the reference. Recompute the
 converted node count, weight bytes and estimate. Check embedded declarations against the same rules.
-Reject mismatches before execution. Model weights stay outside the guest.
+Reject mismatches before execution. Expose no raw model member to guests. Recheck the consumer, enabled
+asset, pinned pack, bound inputs and permitted edge at dispatch and delivery. Missing required dependencies block only
+their consumers. Omit missing optional capabilities. On removal invalidate outstanding work for that
+dependency, discard provisional data and retire the lease after completion. Preserve saved pins.
 
 **Memory and lifetime.** Charge CPU tensors to `memory.pool` through `Engine::reserve` and GPU tensors
 to the device budget. Apply `nn.tensor` (1 GiB) to each tensor after planning attention slices. Charge
-retained device state across calls to its owning session or Job. Recheck grant, owner, model, schema and
-device generation on reuse. Release on owner retirement, revocation or device loss. A failed operation
+retained device state across calls to its owning session or Job. Recheck authority, owner, declared source and destination, schema and
+backend generation on reuse. Release on owner retirement, revocation or device loss. A failed operation
 cannot replace committed state. A resumed Job reconstructs required state from authorised durable inputs.
 A tensor passed to a guest kernel follows section 8.7. Host preprocessing, helpers, scoped vector search,
 tiling, `nn.time` and the sixteen model classes are specified in [compute.md](compute.md) sections 9 and 10.
@@ -2098,7 +2117,7 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Job replay | Capture multiple uninterrupted units then pause, resume and fail. Cancel on each side of publication. Replay the folder and start independently at every unit. Corrupt the digest, remove a unit and alter a reply | One receipt and file per unit. Cursor and edit commit together. A saved pause or cancel grants no further service. Replays match cursors and results without duplicate edits. Reject digest or numbering errors before execution and identify divergence by unit and request |
 | Sample streaming | Exercise onset, offset, fractional rate, seek, stop, first random request, out-of-range page, request cap, cold loader, change and revoke. Test a short preload and admission of 129 independent stereo streams at rate 1 with 1,024 frames per block beyond the onset table | Check exact frame positions and copy counts. The first 128 streams fill 1 MiB. Refuse the excess reservation before sounding it. Preserve active voices. Pin heads and signal a disk miss with at least one fade remaining. No wait on callback. Offline matches resident playback or reports a source or admission failure |
 | Helper failure | Crash a process serving several workers twice across documents. Delay reaping. Crash a Job just after a commit. Repeat with a preview and an export | Count one failure per process. Disable the variant after two. Never restart the Job or export. Only an eligible idempotent preview may retry once after reaping. Resume preserves the prior committed unit |
-| Inference | Bind an embedded model and a missing then installed pack. Vary digest, schema bounds, licence and estimate independently. Exercise graph and session routes and retained state across grants, owners, resume and device loss | Unresolved until actual verification. Reject each mismatch. Charge live state once across calls and release on invalidation. No cross-owner reuse, model bytes in the guest or live audio inference. Run the profile and sixteen model fixtures in compute §9 |
+| Inference | Bind an embedded model and a missing then installed pack. Vary digest, schema bounds, licence and estimate independently. Exercise graph and session routes and retained state across grants, owners, resume and device loss | Unresolved until actual verification. Reject each mismatch. Charge live state once across calls and release on invalidation. No cross-owner reuse, model bytes in the guest or live audio inference. Run profile fixtures and record explicit gaps for missing class fixtures under compute §9 |
 | Blob ranges | A plan that binds two ranges of a 1 GiB blob; the same range on later calls; a blob rewritten between calls; a range past the end | One copy on first use and none after, from the counters. The rewritten blob is copied again because its identity changed. The range past the end is refused before any guest code runs |
 | Decoder | Property tests: encode then decode is identity; every single-byte mutation and every truncation of a valid message is refused or decodes to a valid value; depth and length bombs | No panic, no allocation over the frame cap |
 | Stopping | Exercise compute with and without data traffic, bounded bulk work, host wait, helper termination and web worklet metering. Cancel repeatedly across different package digests. | Terminal failure is delivered once. No post-stop publication, leaked reservation or change in pool cardinality. Verify a later valid call and progress of unrelated packages. |

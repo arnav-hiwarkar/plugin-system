@@ -86,7 +86,7 @@ no host call served, and `craft-ext pack` writes the result into `plugin.json`. 
 never runs code to learn what a package contains, and it refuses any call, entry, parameter or permission the
 manifest does not list. A package with no code (presets, LUTs, templates, brushes, palettes, shaders with a declared
 interface) is a first-class plugin. Two more files install the same way and carry no code: a model pack
-(`name.craftmodel`, large model weights) and a licence file (`name.craftlicence`, checked offline by the host).
+(`name.craftmodel`, one graph and its weights) and a licence file (`name.craftlicence`, checked offline by the host).
 
 ### Entry, kind, slot
 
@@ -116,7 +116,7 @@ kind costs a schema and a driver, not a new mechanism.
 |---|---|---|---|---|
 | **Processor** | A pure function over buffers the host schedules | `raster.effect`, `raster.generator`, `raster.transition`, `audio.effect`, `audio.instrument`, `note.effect`, `material.node`, `paint.brush`, `vector.effect`, `table.function`, `expr.function` | Compute pool or audio thread | None |
 | **Command** | Something the user or automation invokes; reads and edits the document in one transaction | menu commands, keyframe assistants, batch actions, macros, CAD commands | Plugin session | Yes |
-| **Provider** | The host asks, the plugin answers | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec` | Plugin session or compute pool | Declared reads only. A propose-only provider returns findings and fixes in its reply and gains no call rights |
+| **Provider** | The host asks, the plugin answers | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec` | Plugin session or compute pool | Declared reads and explicitly offered local computation on authorized inputs. A proposal alone grants no calls or edits |
 | **View** | UI the host renders from a tree the plugin describes | `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `ui.status`, `ui.overlay`, `ui.lane` | Plugin session | Yes |
 | **Tool** | An interactive tool in a viewport: pointer stream in, overlay and edits out | `tool.pointer` for drawing, selection, gizmo and timeline tools | Plugin session | Yes |
 | **Job** | Long background work with progress and cancel | trackers, analysis, bakes, batch export | Job lane | Yes |
@@ -252,8 +252,8 @@ Rules that keep it fast and honest:
   offsets, declared latency and tail.
 - Host **services** give Wasm plugins native-speed building blocks: FFT, resampling, colour transforms, image and
   audio decode, text shaping, a font resolver, text recognition, geometry booleans, and tensor inference on the
-  operator profile `craft-nn-1` with a model from the package or from an installed model pack. They are plan nodes
-  or session calls. An audio processor cannot call out, so its FFT, resampling and oversampling come from
+  operator profile `craft-nn-1`. Bind each model by declared asset and digest. The [inference contract](compute.md#inference-service)
+  admits raster plan nodes and specific session calls per slot. Analyze audio in a separate Job (D123). An audio processor cannot call out, so its FFT, resampling and oversampling come from
   `craft::dsp`, a library linked into its module.
 - The Graph path is not only for pixels. A family may publish its own node library, so a `cad.feature` plans exact
   modelling operations and a `material.node` plans host graph nodes the same way.
@@ -419,7 +419,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Unit | One budgeted step of a Job, ending at a checkpoint |
 | Location | A folder grant the user saved by name for one package |
 | Store | A package's private cache and index, with a quota |
-| Model pack | A separately installed file of model weights |
+| Model pack | A separately installed, verified graph and its weights |
 | Publication | One export: staged files moved into place together, with receipts |
 | Limit | A named number in limits.md |
 
@@ -490,7 +490,7 @@ Notes on the less obvious ones:
   profile, track data or a synth program reaches a pure Processor. Large data goes in named blobs beside it.
 - An effect whose plan is a pass-through is a **controls** entry: parameters a rig or expression reads, at no render
   cost.
-- `asset.model` is model weights for inference; `asset.mesh` is 3D geometry, with timed sequences.
+- `asset.model` pins an inference graph and its weights, embedded or separately installed; `asset.mesh` is 3D geometry, with timed sequences.
 - `ui.page` is a view in a frame the host owns: import, export and preferences pages, welcome cards, modal dialogs
   and full-window workspaces. `ui.panel` is a view the user docks. There is no separate dialog kind.
 - The extensions of each kind are listed in [kinds.md](kinds.md) section 3.2. A kind or extension missing from this

@@ -91,6 +91,16 @@ instance identity are local. A release can keep its entry state version while ch
 algorithm. It still gets a distinct package digest. API version is package metadata and is
 checked from the exact package before use.
 
+**Model dependencies (D123).** The package digest pins the consumer's declared graphs, pack digests,
+helper descriptors and edges. In `refs` record each selected external model as `SavedRef::External`
+keyed by local asset ID with its exact pack digest and model role. Validate against that manifest.
+Pin optional selection as well. Never save a path, a tensor handle, approval or the pack bytes.
+Include the selected set, transforms and source revision in rendition and Job input fingerprints.
+A removed pack or changed selection invalidates dependent work. Keep references and fallback on open
+and save. Offer local restoration of the exact dependency. Upgrading a pack needs a matching new
+package pin and explicit placement upgrade. On transfer recheck eligibility in the destination.
+A completed native layer, caption or other baked edit remains usable independently of its generator.
+
 ### Rust shape
 
 The shared format crate holds the framed record. The kit projects a known record into

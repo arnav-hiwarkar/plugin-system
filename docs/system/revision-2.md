@@ -42,7 +42,7 @@ and list it in your report.
 | Blobs | `tx.placement_blob(placement, name) -> BlobWriter` (`write_page`, `finish`); `cx.blob(name) -> Blob` (`read(range)`, `len`); in `plan`, `plan.blob(name, range)` is a buffer input |
 | Files | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()`, `FolderRef::list(page)`, saved `Location`, `cx.location(name)` |
 | Store | `cx.store(Scope::{User, Library, Project})`, then `.cache()` or `.index()` |
-| Inference | extension `inference@1`, plan node `plan.infer(model, inputs)` (`Op::Infer`), profile `craft-nn-1`, weights `asset.model`, model pack file `.craftmodel` |
+| Inference | extension `inference@1`, plan node `inference.infer(g, &model, inputs)` (`Op::Infer`), profile `craft-nn-1`, weights `asset.model`, model pack file `.craftmodel` |
 | Licence | `cx.entitlement() -> Entitlement::{Licensed { features, until }, Trial { until }, None}`, file `.craftlicence` |
 | Expressions | `ExpressionPlan { source, bindings, enabled }`, `expr.authored()`, `expr.evaluated(time)`, `expr.sample(times)`, `DraftRef`, kind `expr.function` |
 | Motion | `Key { id, time, value, ease_in, ease_out, interpolation, roving, label }`, `tx.apply_fragment`, `tx.relink`, `tx.duplicate_tree(roots, CopyMode) -> IdMap`. A controls entry is a `raster.effect` whose `plan` returns `Graph::passthrough()`; the host takes it out of the render |
