@@ -28,7 +28,11 @@
   and bound clip analysis. The [audio check](docs/system/needs/checks/audio-contract.md) moves three
   workflows to partial coverage. Across 322 assessed product rows, 111 are buildable on paper, 156 have
   losses and 55 are blocked. [Workflow checks](docs/system/needs/workflows.md) track the separate 2,300
-  inventory IDs. Group coverage still needs individual review. Next is model qualification.
+  inventory IDs. Group coverage still needs individual review.
+- Pass 05 applied D123 to local inference. The [model review](docs/system/needs/checks/model-contract.md)
+  found 42 export links and insufficient evidence to reproduce the reported 57 graphs. It checks 69
+  workflow IDs and the sixteen model classes. K24 and K75 now have losses. Product totals are unchanged.
+  No graph or host is qualified. Next is geometry and fabrication.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
