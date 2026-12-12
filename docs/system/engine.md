@@ -1862,7 +1862,7 @@ Web builds have no Wasmtime. Guest code runs in the browser's own engine, in wor
 | Workers | One session worker per session actor. Compute workers: `hardwareConcurrency − 1`, at most 4, each holding one pool per module it was sent. Audio: the app's `AudioWorkletGlobalScope`, one pinned instance per armed stream |
 | Module compile | Static validation (section 5.2) runs first, in Rust. `WebAssembly.compile(bytes)` runs once, asynchronously, when the entry becomes Active, and the module object is posted to each worker that needs it. There is no code cache under the kit's control. `wasm-unsafe-eval` is already required by the app itself (P§6.2). The bridge's export list is the closed `RuntimeExport` set of section 7.1, so it never reaches `craft_descriptor` |
 | Lent buffers | A Wasm memory cannot be transferred, and sharing it needs a shared-memory module, which the profile refuses. The engine fills `Region` staging buffers; the bridge posts them as transferable `ArrayBuffer`s, one message per batch of calls (all the tiles of one node for one worker, because a message costs far more than 30 ns). The worker glue keeps the reservation table of section 8.3, calls `craft_alloc` between calls, copies inputs in with `Uint8Array.set`, writes the descriptor, calls `craft_call`, reads `reply_len`, and transfers the reply and outputs back in fresh buffers. It re-creates its views after every guest entry, because `memory.grow` detaches `memory.buffer`. The engine validates reply and outputs exactly as on desktop (section 8.6) |
-| Stopping | `worker.terminate()`. Every instance in that worker is lost; in-flight calls of other plugins on a shared compute worker are re-sent to a new worker and are not counted as failures. There is no guarded configuration: the portable promise is "an overrun destroys the instance", never "a trap at a given point" (P§6.2) |
+| Stopping | Close delivery and terminate the worker. Every instance there is lost. Charge no fault to unrelated entries. Retry only independent pure compute with fresh admission, current inputs and the remaining budget. Never automatically replay a Job, a host action or an uncertain publication. An overrun destroys the instance. The interruption point is unspecified (P§6.2) |
 | Budgets | `memory`: the module's declared maximum, which must not exceed the budget (else the entry binds as `Limit`). The pool is `memory.pool.web` (1 GiB), fixed by the platform, so no instance can grow past it. `elapsed`: a timer on the app side. `work`: not available; `elapsed` is used for both |
 | Audio | One armed instance in the worklet, no host calls. Events and the scheduled sample payload arrive by isolated ring or worklet port between quanta. Use only an install-time metered module (D9, D108). Section 11.6 governs live qualification |
 | Metered module | A static Rust rewrite at install instruments every function entry and loop header with a debit from a private work allowance. Only the bridge can reset it before a quantum. Trap on exhaustion and validate the rewritten module against `craft-wasm-1`. Check the warm-up calibration on a worker and qualify actual worklet cost independently. A trap substitutes the prepared signal and counts under `audio.traps`. Calibration and measurement remain open |
@@ -1877,7 +1877,12 @@ be blocked. The bridge picks one mechanism per page load:
 | 3 | None | — | Entries whose phases make host calls bind as Not hosted (`HostCallsUnavailable`, section 2.4; D48), with the reason "this browser cannot pause a plugin while the app answers". Processors, shaders, Assets and views without host calls still run |
 
 `Atomics.wait` is first because it needs no change to how the module is compiled or entered. On the app side
-`serve` runs inside the pump, the only thread; `Later` replies are sent when their slot is fulfilled.
+`serve` runs inside the pump. Bind each parked slot to the worker generation, authority and call.
+Order the first shared reply write or transfer with [revocation](permissions.md#8-revocation-and-publication).
+Check the same identity on return to guest memory. A timeout or lost worker closes the old slot.
+A new worker requesting the same slot number cannot receive the old `Later` reply. Resolve completed
+effects through their host receipts. Require [Job recovery](permissions.md#job-units-pause-and-resume)
+for interrupted runs.
 
 ### 12.4 Beside the runtimes: host kernels, shaders and `inference@1`
 

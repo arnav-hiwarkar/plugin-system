@@ -799,7 +799,13 @@ The host sets the generation, sample position and maximum counts. Encode the 32-
 `Midi`, and frame counts on `NoteExpression` and `Modulation` ramps. Bound event storage by `audio.events`
 (4,096 per direction across all spans). Consume instrument completions at the host. Reserve separate input spans for audio frames and output spans for stream
 commands and page requests when `streaming@1` is offered.
-Publish input by filling the slot then release-storing its sequence. The helper acquire-loads before processing.
+The bridge orders the first shared write of each bounded block with [retirement](permissions.md#8-revocation-and-publication).
+Match the live authority, placement, transport and block. If retirement wins, write nothing.
+If the write wins, account for exposure of the whole admitted block. Require a new decision for
+the next one. Filling the slot then release-storing its sequence schedules processing. The helper
+acquire-loads before processing. The sequence cannot hide a partially filled slot from its reader.
+Check output independently at device handoff. Keep coordination off the callback and decline
+live operation if these boundaries cannot be proved.
 Publish output in the same order. The bridge accepts only its exact expected tuple.
 Read a bounded private snapshot, recheck sequence and validate counts, events, sample offsets and all samples.
 A second sequence read detects ordinary races. It cannot prove a hostile producer stopped writing.
@@ -1094,6 +1100,8 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Finish after `audio.deadline` with the presentation slot still open → keep the result, mark overload, keep playing.
 - Delay one block past presentation → one aligned substitute and one missed slot, with no device wait or bypass.
 - Delay a worker by preempting it → no CPU-time stop. Run past `audio.stop` on the worker → retire as a trap.
+- Revoke between private queue and first shared write → no input in the ring. Revoke after the
+  first write → count one exposed block, no next input and no retired device output.
 - Seek or revoke with queued audio → no old generation reaches the next device handoff.
 - Trap during `process` → the engine's trap fallback, bypass and notification apply.
 - Delay sample loading → report pending with the fade headroom, count a disk miss and leave the placement enabled.
