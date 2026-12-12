@@ -1383,7 +1383,7 @@ An index is never a required asset for opening or saving the native document.
   alone cannot reattach it. After pause or interruption show **Resume** for an
   eligible checkpoint. If retention expires remove the cursor and its dependent recovery data.
   Reopening shows the committed result and runs no Job. Resume is a user action. Re-admit the exact entry and
-  target, obtain fresh handles and read the saved cursor through `cx.cursor::<T>() -> Option<T>`. Continue in the
+  target, obtain fresh handles and read the saved cursor through `cx.cursor::<T>() -> Result<Option<T>>`. Continue in the
   same undo group. Source-dependent analysis still uses the run's original stamp at commit.
   A run without a saved cursor starts again only on an explicit request. On cancel the host offers to keep
   the last checkpoint's result or undo the run's group. `JobEnd::{Done, DoneWith(report), Partial(result)}` records how

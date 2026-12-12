@@ -129,7 +129,7 @@ hierarchy and VC093 needs surface mapping beyond this offer. No browser endpoint
 |---|---|---|---|
 | `geometry@1` | Withhold other objects' paths and glyph outlines until typed bindings exist. Core vector inputs remain separate | L1 | Same |
 | `interact@1` | `vector.effect`, `vector.generator`, `raster.effect`: session-side handles on the canvas (D42, X-103) | L1 | Same |
-| `reactor@1` | `hook.event`: runs inside the triggering transaction in declared order, with a loop guard | L2 | Same |
+| `reactor@1` | `hook.event` target withheld pending a typed draft callback | L2 | Same |
 | `preview@1` | `command` with a bound page or question | L2 | Same |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | Same |
 
@@ -419,7 +419,7 @@ art keeps its children. Nothing from the old system runs. Top-level unknown keys
 | V9 | `exposure` on every `CommandSpec`; schema required for `edit`; plugin commands in CLI and MCP | `crates/engine/src/cmd.rs:143,304,438` | M | `command` | Same refusal from UI, CLI and MCP |
 | V10 | `tool.pointer` with hover, ticks, part hits and app-state topics; `geometry.snap` per view region and revision | `crates/tools/src/{lib,input,context}.rs`, `crates/doc/src/hit.rs`, `guides/snap.rs`, `canvas/tool_adapter.rs` | L | Precision tools | Rotated view: anchors land in document space; hover between clicks draws a rubber band with no transaction; pointer motion over a cached region makes no provider call; cancel restores |
 | V11 | Panels, inspectors, bound pages, host preview, passive overlays, handles, status through the kit; Libraries sources; remove the legacy panel renderer | `panel_docking.rs`, `panels/{appearance,properties,libraries}.rs`, `canvas/plugin_overlays.rs`, `dialogs.rs` | L | All View kinds | Mixed selection keeps rows; a designer page's OK commits one undo step; handles follow zoom and rotation |
-| V12 | Hooks and Jobs on the kit (units, checkpoints, Resume); `reactor@1`; preflight `doc.checker` and `hook.check` | `plugin_events.rs` (replaced), `cmd/preflight.rs`, `panels/preflight.rs`, `cmd/fileio/action_batch.rs` | M | Observers, preflight, batches | A save veto blocks save from menu, shortcut, CLI and autosave; a paused batch resumes at its cursor |
+| V12 | Hooks and Jobs on the kit (units, checkpoints, Resume); reject required `reactor@1` before activation, preflight `doc.checker` and `hook.check` | `plugin_events.rs` (replaced), `cmd/preflight.rs`, `panels/preflight.rs`, `cmd/fileio/action_batch.rs` | M | Observers, preflight, batches | A save veto blocks save from menu, shortcut, CLI and autosave; a paused batch resumes at its cursor |
 | V13 | Importer and exporter registry through the kit with staged writes, one publication, receipts and warnings | `cmd/fileio/{importer,export,encode,screens,svg}.rs` | L | File formats | Cancel of an all-or-none export into an existing folder leaves it as it was; an import with one undeclared object is refused whole |
 | V14 | `element.object`, `element.field`, `element.chart` with stored-art fallback; chart file links refresh on Refresh (D88) | `crates/doc/src/node/{extras,attributes}.rs`, `cmd/graph.rs`, renderer, exporters | L | Plugin objects | Missing provider draws stored art; export uses it only by the rendition rule |
 | V15 | Format version 4, placement records and blobs, legacy records read as missing | `crates/doc/src/{limits,appearance/layers,generated,plugin_data}.rs`, `crates/format` | M | Persistence | v3 file with `plugin.<id>` rows opens, saves, and keeps the rows; v4 file is refused by an old build |

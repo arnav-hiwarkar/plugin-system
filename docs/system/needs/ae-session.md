@@ -286,7 +286,7 @@ host's ease model · a curve widget · preset files.
 | Entries | `command` ×3 (apply, read curve from selection, apply as function); `expr.function` ×1 (cubic ease); `ui.panel`; `asset.preset` ×25 | `kinds.md` §2.7, §2.4, §2.13 |
 | Extensions | `preview@1` for live apply while dragging | `kinds.md` §3.2 |
 | Permissions | `document.read`, `document.edit` with selection scope; `files` only for library import and export | `permissions.md` §2, §6 |
-| Document API | Level 2 `motion.selected_keys`, `keys`, `ease(key, side, ease)`; worked example B is this product's core | `document-api.md` §7.1, §16 B |
+| Document API | Level 2 `motion.selected_keys`, `keys`, `ease_many(&[(key, side, ease)])`. Worked example B is this product's core | `document-api.md` §7.1, §16 B |
 | UI | Dock panel with the `CurveEditor` host widget and a `TileGrid` of presets | `ui.md` §3.5, §3.4 |
 | Saved state and fallback | Native eases; nothing to fall back from. Presets in private settings (1,024 keys, 1 MiB per value) | `permissions.md` §6 |
 

@@ -253,11 +253,10 @@ Remote signing, local signing services and pad access remain refused by the core
 | Batch, direct save and headless | Check every input, callback and publication path against a scoped sink. An interactive-only approval is reported as unavailable in unattended runs. |
 
 The file broker pages saved folders and reads `FileRef::read(range)`, with `FileError::Changed` on a changed
-file. A saved `Location` can be used by a recipe the user starts in the current session. Jobs write one
-checkpoint per unit with `cx.checkpoint(&cursor)`. Resume uses `cx.cursor::<T>()` and fresh handles after a user
-action. Group document edits by run. On cancel the host can offer `JobEnd::Partial(result)` at the last
-checkpoint. The `Publication` is separate from the edit.
-Default `Publish::AllOrNone` rolls back a failed set in an existing folder and restores reviewed overwrites.
+file. A saved `Location` can be used by a recipe the user starts in the current session. Jobs checkpoint nonfinal units
+with `cx.checkpoint(&cursor)`. Resume uses `cx.cursor::<T>()?` and fresh handles after a user
+action. Group document edits by run. On cancel offer Keep or undo the group. A partial report identifies prior commits only. The `Publication` is separate from the edit.
+Default `Publish::AllOrNone` requires [guarded recovery](../permissions.md#output). Block uncertain destinations pending reconciliation.
 `Publish::PerItem` keeps successful items only when the exporter declares it in `const PUBLISH: Publish`.
 Return a `Receipt` for each file and reconcile it before retrying the Job.
 

@@ -707,7 +707,7 @@ impl Entry for Track {
 
 impl Job for Track {
     fn run(&mut self, cx: &mut JobCx<'_, Self>, _args: &()) -> Result<JobEnd> {
-        let mut saved = cx.cursor::<TrackData>();
+        let mut saved = cx.cursor::<TrackData>()?;
         loop {
             let placement = cx.target().ok_or_else(|| Error::user(t!("track.no-layer")))?;
             let region = placement.params::<StabiliseParams>()?.region;

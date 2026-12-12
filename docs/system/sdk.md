@@ -777,7 +777,8 @@ Examples named with a letter are the worked designs in [sdk-examples.md](sdk-exa
 | Provider | `io.importer`, `io.exporter` | `Importer`, `Exporter` | `ProviderCx` | Palette file 5.11 |
 | Provider | `io.codec`, `io.preview` | `Codec`, `FilePreview` | `ProviderCx` to open, `RunCx` for buffers | 5.11 |
 | View | `ui.panel`, `ui.inspector`, `ui.page`, `ui.status` | `View` | `ViewCx` | Measurements (i), Designer (k) |
-| View | `ui.param`, `ui.overlay`, `ui.lane` | `ParamEditor`, `Overlay`, `Lane` | `ViewCx` | 5.12 |
+| View | `ui.param` | `ParamEditor` | `Ui` and a value `Draft` | 5.12 |
+| View | `ui.overlay`, `ui.lane` | `Overlay`, `Lane` | `ViewCx` and `Marks` | 5.12 |
 | Tool | `tool.pointer` | `Tool` | `ToolCx` | Ruler (i) |
 | Job | `job` | `Job` | `JobCx` | Track (h) |
 | Hook | `hook.event`, `hook.timer`, `hook.check` | `EventHook<Ev>`, `TimerHook`, `CheckHook` | `HookCx` | Loop section 5.15 |
@@ -2169,12 +2170,12 @@ A command with a designer window opens a page bound to its pending edit (D78, `p
 
 ```rust
 impl LivePreview {
-    pub fn begin(&self, label: impl Into<Text>) -> Result<EditDraft>;
+    pub fn begin<'c, E: Entry>(&self, cx: &CommandCx<'c, E>, label: impl Into<Text>) -> Result<EditDraft<'c, E>>;
 }
 
-impl EditDraft {
+impl<E: Entry> EditDraft<'_, E> {
     pub fn id(&self) -> DraftId;
-    pub fn restate<E: Entry>(&mut self, build: impl FnOnce(&mut Tx<'_, E>) -> Result<()>) -> Result<()>;
+    pub fn restate(&mut self, build: impl FnOnce(&mut Tx<'_, E>) -> Result<()>) -> Result<()>;
 }
 
 pub enum Bind { Draft(DraftId), Placement(PlacementId) }
@@ -2192,7 +2193,7 @@ pub enum FlowState { Completed, Cancelled, Pending }
 
 | Call | Does | Needs | Errors |
 |---|---|---|---|
-| `preview.begin(label)` | Starts the command's one pending edit. The canvas shows it; nothing is committed | `Req<LivePreview>` | `Unsupported` |
+| `cx.require::<LivePreview>().begin(cx, label)` | Starts the command's one pending edit. The canvas shows it; nothing is committed | `Req<LivePreview>` | `Unsupported` |
 | `cx.open_page(page, Bind::Draft(id))` | Opens a `ui.page` of this package on that edit, as the command's last act: a command cannot wait on its page, because the session runs one call at a time (D102). The host holds the pending edit. The page gets it from `cx.bound()` and restates the whole change after each control change, as a tool does. OK commits once; Cancel restores | `preview@1` | `NeedsUser` in a headless run; `Busy` when the command makes another host call after it |
 | `cx.open_page(page, Bind::Placement(id))` | Opens a page on a placement of this package: page and canvas show the same staged parameter values until OK | none | `StaleHandle` |
 | `cx.edit_in(file_type, mode)` | Request the [host round trip](permissions.md#edit-in) for the command target (D92). Success means accepted for launch. Import once after confirmed, verified return. PhotoCraft and LightCraft allow only `Rendered`, a copy with adjustments applied. Other hosts may offer `Copy` for a plain copy or `Original` for the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
@@ -2318,12 +2319,14 @@ building it makes no host call.
 
 ```rust
 impl<E: Entry> ProviderCx<'_, E> {
-    pub fn fix(&mut self, label: impl Into<Text>, build: impl FnOnce(&mut Tx<'_, E>) -> Result<()>) -> Result<Fix>;
+    pub fn fix(&mut self, label: impl Into<Text>, build: impl FnOnce(&mut Tx<'_, Proposing<E>>) -> Result<()>) -> Result<Fix>;
 }
 ```
 
-Inside `fix`, a transaction method compiles when `Access` holds the operation plainly or as `Propose<Op>`. An
-entry that lists only `Propose<…>` operations needs `document.propose`, never `document.edit`. One fix alternative
+Inside `fix`, the sealed SDK entry marker `Proposing<E>` exposes only operations declared as
+`Propose<Op>` by `E`. Require `document.propose`. A plain edit declaration cannot authorize a proposal.
+The same generated transaction methods stage the steps. The host independently checks the
+proposal envelope and each step against the actual sending entry. Only the host can apply a reviewed fix. One fix alternative
 holds at most `fix.edits` (32) steps, and a list edit (section 7.3) is one step; a page of findings holds at most
 `fix.findings` (128). Apply All is the host's reviewed union of alternatives; no entry call builds it (D57).
 
@@ -2479,9 +2482,10 @@ Only the host sees its PDF bytes. `out.read_back` applies to the exporter's own 
 
 The host validates a plan, previews it (`PreviewSource::Plan`, section 5.12) and commits it; the entry never holds
 the destination. An export is one `Publication` (D76). Everything is staged on the destination volume and then
-moved into place. A single file or a new folder lands atomically. A set of files into an existing folder lands all
-or none under `Publish::AllOrNone`: if a move fails the host removes what it placed and restores any reviewed
-overwrite from its backup. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
+moved into place. Use only [qualified destinations](permissions.md#output).
+Default `Publish::AllOrNone` requires guarded recovery for the entire set. Never remove an
+external replacement. Reconcile uncertain outcomes by publication ID and staged identity
+before retry. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
 item instead, for long batches. The result is one `Receipt` per file. Read this entry's [authorized rows](permissions.md#who-can-observe-a-result)
 with `cx.receipts(filter)`. The destination is a display label. Show in folder is a host control. Before
 writing, the review states the file count and estimated bytes (`output.review`) and the host checks free space
@@ -2537,8 +2541,15 @@ orientation. Neither operation exposes another entry's stage or automatically re
 | `Decorations` | `decorate(items: &[NodeId])` | `Vec<Decoration>`: badge, tint or note per item (D33) |
 | `Library<K>` | `search(query: &Search)`, `fetch(item: &ItemId)` | A page of items; one item's content. `K` is `Cite` or `Asset` |
 
-Lanes and budgets (D99, X-017). An import or export the user started runs in the Job lane with the Job unit row of
-section 5.0, as does a connector pull. Format probes, thumbnails, checks, snaps, decorations and library searches
+Return final completions only. Snap supplies points only. The host owns hit priority and
+revalidates referenced nodes. `Library<Cite>` supplies a record with provenance per ID in a
+snapshot. The host owns locators, formatting and refresh. `Library<Asset>` supplies a typed
+drop. Thumbnails come from host decoding or a placeholder.
+
+Bind mutable provider state to one entry and effective authority (D117). Start a fresh instance
+for each separately authorized import. User-started imports, exports, connector pulls, long
+audits and explicit long rewrites use Job unit budgets (D99). Scheduling grants neither
+`JobCx` nor a resumable cursor. Probes, thumbnails, short checks, snaps, decorations and library searches
 run in the Provider lane with the Provider row. A text provider called on each keystroke has the per-keystroke row
 (20 ms of work, 50 ms elapsed) and sees one paragraph per call; a newer edit discards a stale reply.
 
@@ -2598,8 +2609,11 @@ is one undo step: `begin` at press, `set` while moving, `commit` at release.
 
 `cx.instance::<P>()` gives an inspector or a page the placement it was opened for: `get()` returns its parameters
 as `P`, `set(id, value)` changes one through the host, and `data::<T>()` reads its placement data. `cx.bound()`
-tells a page what it was opened on: `Bound::Draft(&mut EditDraft)`, `Bound::Placement(instance)` or `Bound::None`
-(section 5.10). Use `cx.shared::<T>()` and `cx.shared_mut::<T>()` for a value inside this instance only.
+tells a page what it was opened on: `Bound::Draft(&mut EditDraft<'_, E>)`, `Bound::Placement(instance)` or `Bound::None`
+(section 5.10). The command context fixes the original entry type. On handoff the host
+lends a draft typed for the receiving page `E`. Intersect both entries' grants and captured
+scope at handoff, each restatement and commit (D119). Neither entry can choose a different
+transaction principal. Use `cx.shared::<T>()` and `cx.shared_mut::<T>()` for a value inside this instance only.
 Here `T: Default + 'static`. A separate entry, Job or document gets no view of that value. Jobs reach
 authorized panels through scoped progress and store deliveries (section 5.14).
 
@@ -2764,8 +2778,8 @@ pub struct SurfaceHit {
 
 `Params` are the tool options, shown in the app's options bar. A `Gesture` has a `phase()` (`Begin`, `Update`,
 `Commit`, `Cancel`), the `event()` that caused the call, the pointer samples in the tool's space, `start()`, `latest()`,
-`hit()`, `target()` and the modifier keys. On every update the tool restates its whole change from the gesture's
-base; the host replaces the previous preview, so a dropped update cannot leave a half-applied edit. At `Commit`
+`hit()`, `target()` and the modifier keys. For an ordinary gesture the tool restates its whole change from base on each update.
+For ordered stroke chunks follow the append rule below. In either case the host replaces the previous preview, so a dropped update cannot leave a half-applied edit. At `Commit`
 the last restated change becomes one undo step. `GestureTx` has the transaction methods of section 7.3, limited to
 `E::Access`. `Viewport` gives the zoom, the visible rectangle and `map(from, to)` between spaces.
 
@@ -2810,7 +2824,7 @@ pub enum JobEnd { Done, DoneWith(Report), Partial(PartialResult) }
 impl<E: Job> JobCx<'_, E> {
     pub fn progress(&mut self, fraction: f32, text: impl Into<Text>);
     pub fn checkpoint<T: Data>(&mut self, cursor: &T) -> Result<()>;
-    pub fn cursor<T: Data>(&self) -> Option<T>;
+    pub fn cursor<T: Data>(&self) -> Result<Option<T>>;
     pub fn target(&self) -> Option<Placement>;
 }
 ```
@@ -2824,7 +2838,7 @@ A direct host action such as a verified `Button` with `action = "job-id"` can st
 approved run. A request needing that action returns `NeedsUser`. The handle confers no extra access.
 
 A Job is
-a sequence of units (D58). A checkpoint closes a unit. Returning `Done` closes the final unit, including
+a sequence of units (D58). A checkpoint closes a unit. Returning `Done` or `DoneWith(report)` closes the final unit, including
 its transaction if any. For a [trial adoption](document-api.md#private-formula-trials),
 `Done` ends guest work and hands the final transaction to the host for review before
 publication. A read-only checkpoint may save a cursor without publishing placement data.
@@ -2836,11 +2850,11 @@ before a guest cursor can persist. A one-time read alone cannot support a resuma
 |---|---|---|---|
 | Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | `job.unit`: 256 MiB, 30 s of work, 60 s elapsed, 256 host calls, `draft.bytes` (64 MiB in a Job unit) | `OverBudget` |
 | `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `Denied` for ineligible retention, `TooLarge`, `Cancelled`, `Paused`, `Conflict` when the source stamp changed |
-| `cx.cursor::<T>()` | Read once, at the start of `run`. `None` on a first run. On a resume, the cursor of the last checkpoint. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
+| `cx.cursor::<T>()` | Read once, at the start of `run`. `Ok(None)` only on a first run. Resume yields `Ok(Some(cursor))` from the last checkpoint. A decode failure invalidates the segment before any new effects. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
 | `cx.progress(fraction, text)` | Updates the host's progress row. Free: not a host call | Call it at least once a unit | none |
 | Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) is the wall time allowed from one checkpoint to the next, waits included | `job.concurrent` (2) Jobs run per installation; more wait in the queue | `OverBudget` |
 | Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
-| End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` states what was finished. On cancel the host offers to keep the result of the last checkpoint or discard the run | none | none |
+| End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` identifies prior committed results only. On cancel offer Keep or undo the group. No further publication or resume | none | none |
 
 A running Job has its own instance, so the package's panels stay live. A panel can observe an
 admitted run through `Topic::Job(handle)` (§7.4) or a separately authorized store partition
@@ -2849,7 +2863,7 @@ admitted run through `Topic::Job(handle)` (§7.4) or a separately authorized sto
 ```rust
 impl Job for Analyse {
     fn run(&mut self, cx: &mut JobCx<'_, Self>, _args: &()) -> Result<JobEnd> {
-        let mut next = cx.cursor::<u64>().unwrap_or(0);
+        let mut next = cx.cursor::<u64>()?.unwrap_or(0);
         loop {
             let clip = cx.target().ok_or_else(|| Error::user(t!("analyse.no-target")))?;
             let frames = clip.frame_count();
@@ -3098,7 +3112,9 @@ impl Element for Callout {
 `ElementCx` gives `scale()`, `audience()`, `target()` and `resolved(&node_ref)`, the bounds and anchors of a
 referenced node. `edit` turns a grip drag or a text edit into new properties; the host commits them as one undo
 step. `element.chart` uses `Chart`, whose `render` also receives the `Series` with their stable roles; the host
-keeps the last good data when a source is unavailable. Errors: `Error::invalid` shows the measured fallback with a
+keeps the last good data when a source is unavailable. Bind through a host placement.
+`Chart` has no guest `edit` or insert operation. Only a validated native mark mapping can
+carry host overrides through refresh. Errors: `Error::invalid` shows the measured fallback with a
 badge.
 
 ```rust
@@ -3174,7 +3190,7 @@ kinds. Each file is at most `package.member` (256 MiB).
 | `asset.template` | The app's own document file | `asset.macro` | `.toml` recorded steps |
 | `asset.model` | Inference graph and weights in the `craft-nn-1` profile | `asset.locale` | `.toml` messages |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences | `asset.bank` | [Versioned TOML index](persistence.md#bank-index-version-1) of instrument or effect presets |
-| `asset.font` | A font file, registered for the session through `cx.fonts()` | | |
+| `asset.font` | A font file registered by the host for the session. Code resolves it through `cx.fonts()` | | |
 
 ```toml
 [[asset]]
@@ -3714,7 +3730,8 @@ if cx.watch(Topic::Selection).changed() {
 | `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
 | `Pending` | The panel's private candidate changed or was discarded while the mount stayed admitted |
 | `Shared` | An instance-local `shared_mut` value changed |
-| `Record(id)` | An authorized named session record changed (D117) |
+| `Record(id)` | `SessionRecord::id()` supplies the opaque `RecordId`. An authorized named session record changed (D117) |
+| `App(topic)` | An admitted app-specific notification |
 | `AppState(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | An observed run reported progress, paused or ended. Recheck the [observation right](permissions.md#who-can-observe-a-result) on notification and on `cx.job(handle)`. Control requires separate approval |
 | `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
@@ -4577,7 +4594,7 @@ fn glow_does_not_depend_on_tiling() -> Result<()> {
 | Processor | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function` | Same output for any tiling and for two runs; scale invariance within tolerance; `plan` makes no host call; every declared layout gives finite output |
 | Audio | `host.audio(id)` | Same output across equivalent splits with the same control schedule and supply; no allocation in `process`; `reset` equals a fresh instance; a `pending` stream read fades and never traps |
 | Command | `host.command(id)` | One undo step; replay with recorded answers gives the same document; a headless run asks nothing |
-| Provider | `host.checker(id)`, `importer`, `exporter`, `connector`, `codec`, `source` | A stale reply is dropped; every fix applies to the revision it was made for; a failed `AllOrNone` export leaves nothing |
+| Provider | `host.checker(id)`, `importer`, `exporter`, `connector`, `codec`, `source` | A stale reply is dropped; every fix applies to the revision it was made for; refuse unsafe `AllOrNone` destinations and preserve external replacements during recovery |
 | View, Tool | `host.view(id).mount()`, `host.tool(id)` | An idle view takes no turns; every control has a name; cancel restores the base; hover makes no edit |
 | Job | `host.job(id)` | Cancel is honoured within `cancel.latency` (100 ms); an eligible run interrupted at any checkpoint and resumed from `cx.cursor` gives the same result as an uninterrupted run |
 | Hook | `host.hook(id)` | A repeated event changes nothing; a check answers inside `hook.check.each` (250 ms) |
@@ -4611,12 +4628,12 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
 | `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
-| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
+| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
 | `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `VisitId`, `RevealId`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
-| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
+| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `Proposing`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |

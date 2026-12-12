@@ -315,7 +315,7 @@ workflow samples. The [individual checks](../needs/checks/deckcraft-workflows.md
 
 | Checked product | Revision 2 verdict | Shared contract and remaining loss |
 |---|---|---|
-| K1 think-cell | With loss | D20 and D88 back keyed chart overrides and `DataLink` refresh. D68 allows offline entitlement. Automatic native text-box layout, edit-anyway reconciliation and enterprise seat management remain outside the offer. |
+| K1 think-cell | With loss | Native keyed overrides and `DataLink` refresh require validated mappings. Guest edits to individual chart marks remain unavailable. D68 allows offline entitlement. Automatic native text-box layout, edit-anyway reconciliation and enterprise seat management remain outside the offer. |
 | K2 PPT Productivity / BrightSlide | With loss → Buildable → With loss | The ribbon, shortcuts and shape edits fit. Applying a supplied fragment does not provide capture, storage and later reuse of a personal animation sequence. See [show identity and reuse](#show-identity-and-reuse). |
 | K3 Templafy | Blocked | Local brand kits can supply reusable assets and checks. D67 keeps the tenant, directory and managed library closed. D68 supplies no seat rollout or forced policy. |
 | K4 Mentimeter / Slido | Blocked | D134 allows one public choice per verified editor. A presenter cannot write audience records. Audience phones and live vote collection still need the refused network or local-service broker (D67). |

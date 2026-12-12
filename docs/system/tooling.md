@@ -1465,7 +1465,7 @@ call ids so replay can distinguish a checkpoint from a new entry into the guest.
 At `cx.checkpoint(&cursor)` compare the saved bytes and reset the unit budget. Apply the recorded winning outcome. A pause needs a saved checkpoint. Cancellation
 can win before publication and never yields a resumable cursor. At each recorded resume, use a fresh instance and handles.
 `--from-unit <n>` starts as a resume at the selected unit, reading its starting cursor once through
-`cx.cursor::<T>()` (`None` at the start of a new Job). Reject gaps or a mismatched digest before replay.
+`cx.cursor::<T>()` (`Ok(None)` for a new Job, `WrongType` for an incompatible cursor). Reject gaps or a mismatched digest before replay.
 A divergence names the unit and host call, for example `unit 12, host call 3, expected 418 cursor bytes, got 0`.
 
 ## 8. Profiling and in-app developer tools

@@ -191,7 +191,7 @@ Asset entries bind as data. No asset supplies an executable variant.
 | None | Nothing survives a call | — | Every Processor by default, Assets |
 | Stream | Carried between ordered calls of one placement | Host. Raster effects and generators: up to `feedback.history` (8) previous outputs and declared state buffers, checkpointed by the host and restored on seek. Audio: the instance memory, never checkpointed | `feedback@1` effects, simulations, audio DSP, codecs |
 | Cached | Derived data the host may drop and recompute | Host, keyed by content: package digest, entry, parameters, input identities, time, region, quality | Optical flow, analysis, thumbnails, snap sets |
-| Session | The plugin's actor state for one app session, plus private settings and the package store | Plugin | Views, providers, commands, hooks, tools |
+| Session | One entry instance under its exact authority. Settings and store have separate lifetimes | Plugin | Views, providers, commands, hooks, tools |
 
 A package's actor dispatches to separate session instances under D117. Every Job segment has its own
 instance. Buffer and message handoffs go through the host.
@@ -267,7 +267,7 @@ identity mapping. Without one, keep the old pin and preserve it inert if necessa
 | `EffectSpec` (id, params, `time_dependent`, `reads`, `shader`, `designer`) | The generated entry descriptor. `reads` becomes `Ext` and `Access`; `time_dependent` becomes `temporal@1`/`feedback@1`; `shader` becomes a plan shader node or `asset.shader`; `designer` becomes a sibling `ui.page` bound to the placement |
 | `Layout` and `Plan`/`PlanPass`, 21 `HostKernel`s, pointwise fusion | Kept as the graph path. `PlanImage::SourceAt` becomes `temporal@1`, `Layer` becomes `layers@1`; the kernel library grows ([compute.md §4](compute.md#4-host-kernel-library)) |
 | `Pixel = [f32; 4]` premultiplied | Kept as the default layout, `Layout::Rgba32f`; other layouts are declared (D93) |
-| `Panel`, `Ui` builder | `View::ui(&mut self, ui, cx)` for the seven View kinds (`ui.decorations` is a Provider) |
+| `Panel`, `Ui` builder | `View::ui` for four widget surfaces, `ParamEditor::ui` for one value, `Overlay::draw` and `Lane::draw` for marks (§2.8) |
 | `Tool` | `tool.pointer` with the `Tool` trait of [ui.md §5.4](ui.md#54-tools-toolpointer1) |
 | `command`, `command_on` | `command` with typed args and a typed access set; `command_on` becomes `.when(..)` |
 | `Task` | `job` |
@@ -924,9 +924,8 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Hosts.** WC caret and Rewrite Selection · MA · DK · NC · DC Story Editor · FG · GC text cells · CA · EC text
   layers · FC titles and captions · AC. All at L2.
 - **Contract.** Request `Rewrite { selection, context, intent }` in core and `Inline { caret, before, after }` with `inline@1`.
-  Reply: up to `fix.alternatives` (8) proposals, each a list of text edits shown as a diff or ghost text; partial
-  proposals may stream as inert previews. Only final anchored changes may be accepted.
-  Preserve language tags unless a separate language change is offered and reviewed. Provider lane, or the Job lane for long requests.
+  Return one final list of up to `fix.alternatives` (8) anchored proposals for diff or ghost display.
+  There is no partial stream. Preserve language tags unless a separate language change is offered and reviewed. Provider lane, or the Job lane for long requests.
 - **Author.** `.text_completion("rewrite", Rewriter::default)` with `impl TextCompletion`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** `inline@1` · `workspace@1` · `inference@1`.
@@ -934,9 +933,9 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Saved.** N; accepted text is native. Fallback: no new suggestions.
 - **Permissions.** `document.read` (selection) and `document.propose`.
 - **UI.** Host diff card, ghost text, accept and reject.
-- **Performance.** O streamed; K for `inline@1` (first token ≤ 150 ms or nothing shown).
+- **Performance.** O for explicit long requests. K for `inline@1` within the keystroke budget.
 - **Obligations.** Host: drop a proposal whose caret or selection moved. Plugin: proposals only inside the request.
-- **Conformance.** Caret moved before reply drops it · partial stream then cancel leaves no text.
+- **Conformance.** Caret moved before reply drops it · cancel before acceptance leaves no text.
 
 #### `doc.checker@1`
 
@@ -971,13 +970,13 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 
 #### `geometry.snap@1`
 
-- **Purpose.** Adds snap targets and pick filters: custom object snaps, smart guides, point-cloud snaps, dimension
+- **Purpose.** Adds snap targets including custom object snaps, smart guides, point-cloud snaps, dimension
   anchors, isometric grids (CAD object snaps, Nifty Dogbone picks, VectorScribe smart points, CloudWorx snaps).
 - **Hosts.** CC, SO, ST, VC, FG, DC, DK, AC, EC composition guides, FC monitor guides. All at L2.
 - **Contract.** The host asks for candidates per view region and document revision, never per pointer move (D99,
-  X-107): `candidates(query)` returns points (end, mid, centre, intersection, quadrant, custom label), lines and curves
-  with priorities, at most `snap.items` (4,096) per query. The host caches them and hit-tests every pointer sample
-  itself.
+  X-107). `candidates(query)` returns up to `snap.items` (4,096) points with position,
+  label and referenced nodes. The host caches points, ranks hits and rechecks references on
+  acceptance. Guest pick filters, priorities and continuous curve targets remain unsupported.
 - **Author.** `.snap("iso-grid", IsoGrid::default)` with `impl Snap`, [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** `view3d@1` (3D candidates).
 - **State.** Session; Cached sets per revision and region.
@@ -991,23 +990,23 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 
 #### `cite.source@1`
 
-- **Purpose.** Supplies citation items and formats citations and bibliographies (Zotero, EndNote, Citavi, Paperpile,
+- **Purpose.** Supplies local source records for citations and bibliographies (Zotero, EndNote, Citavi, Paperpile,
   Pandoc citeproc).
 - **Hosts.** WC References · DC references and index · DK · NC. All at L2.
-- **Contract.** `search(query)` returns a page of items; `fetch(ids)` returns CSL-JSON-shaped records; formatting takes
-  ordered clusters, a style (an `asset.preset` holding a CSL style) and locale, and returns formatted cluster text and
-  bibliography entries. The host writes clusters as `element.field` placements and refreshes all of them in one
-  transaction.
+- **Contract.** `Library<Cite>::search` pages item identities. `fetch(item: &ItemId)` returns
+  one typed record with provenance for that library snapshot. L2 lookup alone promises no
+  insertion. Where supported, the host owns occurrence order, per-citation locators, style,
+  locale, formatting and reviewed refresh of clusters and bibliography. A separate L3 field
+  needs its own placement and fallback contract. Never infer it from library access.
 - **Author.** `.cite_source("zotero-file", ZoteroFile::default)` with `impl Library<Cite>`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None.
 - **State.** Session (open library index); a kept index in the package store.
-- **Saved.** OO via `element.field` clusters with plain-text fallback.
+- **Saved.** N for the lookup. Keep accepted records and rendered text with the host document.
 - **Permissions.** `files` (the picked library file or folder, read by range). `network` is refused in the core (D67).
 - **UI.** Host citation search dialog; optional `ui.panel`.
 - **Performance.** I to insert, O to refresh.
-- **Obligations.** Host: stable cluster ids and locators; renumbering is one undo step. Plugin: deterministic
-  formatting for the same items and style.
+- **Obligations.** Keep item identities stable. Refresh once under host review, preserving distinct locators.
 - **Conformance.** Refresh twice gives the same text · missing provider keeps saved text.
 
 #### `asset.source@1`
@@ -1017,8 +1016,8 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   block libraries).
 - **Hosts.** Every app with an asset browser, at L2 (D95): all except PC and PD. VC, LC, SC and LP offer it although
   their plans gave network as the reason not to; a local source needs no network.
-- **Contract.** `search(query)` returns a page of items with name, tags, type and size; a thumbnail request fills an
-  image; `fetch(item)` returns a typed drop (image, audio, path set, mesh, material graph, template, text). The host
+- **Contract.** `search(query)` returns a page of items with name, tags, type and size. The host derives
+  thumbnails from admitted content or uses a placeholder. `fetch(item)` returns a typed drop (image, audio, path set, mesh, material graph, template, text). The host
   imports the drop through its native import path. Sources are the package's own content, a picked folder read as a
   content root (`FolderRef::list(page)`), or a saved location (D64).
 - **Author.** `.asset_source("icons", IconShelf::default)` with `impl Library<Asset>`,
@@ -1102,10 +1101,10 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   post-processor is an exporter that takes a toolpath and writes the machine's text: the plugin is the post), or
   `FamilyPlan::Placement(vector::Placement)` with explicit unplaced quantities for the cut writer. The host previews a
   plan (`PreviewSource::Plan`) and validates it before its writer runs. An exporter may write web files as data; the
-  host runs none of them (D98). **Publication (D76):** an export is one `Publication`, staged on the destination
-  volume and then moved into place. A single file or a new folder lands atomically; a set of files into an existing
-  folder lands all or none, and on a failed move the host removes what it placed and restores any reviewed overwrite
-  from its backup. An exporter that declares `const PUBLISH: Publish = Publish::PerItem` gets a per-item outcome
+  host runs none of them (D98). **Publication (D76, D161, D169).** Use one
+  [qualified publication](permissions.md#output) on the destination volume. Default to
+  `Publish::AllOrNone`. Recover only attributable, unchanged objects under guarded mutation.
+  Leave uncertain outcomes blocked for reconciliation. `Publish::PerItem` gives a per-item outcome
   instead, for long batches. The result is a `Receipt` per file (item, version, digest, destination, time), readable
   by the publishing entry under the [receipt policy](permissions.md#who-can-observe-a-result). The review states file count and estimated bytes (`output.review`); the host keeps
   `disk.reserve` free. The entry never holds the destination. Job lane.
@@ -1119,7 +1118,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Performance.** O.
 - **Obligations.** Host: publish by the rule above; validate and execute a family plan with its own writer; cancel
   leaves nothing. Plugin: writes only to the staged writer or the plan.
-- **Conformance.** Cancel at 50 % publishes nothing · a failed move in an all-or-none set leaves the folder as it was
+- **Conformance.** Cancel during staging publishes nothing · an external replacement survives failed recovery
   · a `PerItem` exporter reports each item · report lists every dropped feature · an invalid family plan is refused
   before the writer runs · unplaced quantities in a placement plan are reported, never dropped.
 
@@ -1146,7 +1145,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   state and decodes forward from the chosen point. Never deliver held pre-seek frames.
   A changed source, failed decode, cancellation or stale generation invalidates the stage and
   outstanding buffers. A thumbnail proves nothing about full decode.
-- **Author.** `.codec("braw", Braw::default)` with `impl Codec`, [sdk.md §5.11](sdk.md#511-providers).
+- **Author.** `.codec("braw", Braw)` with `impl Codec`, [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None; native code goes through the `native` path.
 - **State.** Stream per open stream.
 - **Saved.** N. Fallback: valid saved rendition or unavailable source; Block a missing encoder.
@@ -1164,10 +1163,10 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   staged output.
 - **Hosts.** EC, FC, PC, VC, FG, AC, LC, MC, TC, DC, DK, CC, SO, ST. All at L2. ST uses it for its virtual sheet and
   fold proofs.
-- **Contract.** `preview(src, size)` fills an image no larger than `size`. The source is a file's byte source or a
+- **Contract.** `preview(cx, setup, src, size, out)` fills an image no larger than `size`. The source is a file's byte source or a
   host-staged item (an export or a sheet staged for review), so a proof viewer is the same contract (D99, X-053).
   Session setup and pure buffer work, as `io.codec`. Provider lane.
-- **Author.** `.preview("blend-thumbs", BlendThumbs::default)` with `impl FilePreview`,
+- **Author.** `.preview("blend-thumbs", BlendThumbs)` with `impl FilePreview`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None.
 - **State.** None; Cached by the host.
@@ -1262,14 +1261,16 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 
 ### 2.8 Views
 
-All seven view kinds use the `View` trait and runtime of [ui.md §1](ui.md#1-model-in-one-page) and
-[sdk.md §5.12](sdk.md#512-views): the plugin describes a tree, the host draws it, an idle view costs no calls. They
-differ in slot, projection and size. Common fields: **State** Session (view struct) plus host presentation state ·
-**Permissions** none to draw; reads and edits go through declared access · **Performance** I, at most one turn per
-display frame, within the View row of limits.md §3 · **Obligations** host never waits on a turn; plugin keeps keys
-stable. **Previews (D78).** Any view may show a host-rendered `ui.preview(..)` of `Preview { source, overrides,
-region, scale }` with `PreviewSource::{Placement, Entry, Stack, Item, Plan}`; the pixels go to the screen, not to the
-plugin, and need no permission. A panel's staged preview lives until it is committed, cancelled or the document
+The [UI runtime](ui.md#1-model-in-one-page) schedules seven surfaces on demand. Follow the
+[SDK traits](sdk.md#512-views). Panels, inspectors, pages and status items implement `View::ui`.
+A `ParamEditor` receives widgets and one value draft with no session context. Overlays and lanes
+draw retained marks through `ViewCx`. They have no widget builder. Each surface has session state
+and host presentation state. Keep keys stable. The host never waits on a turn and schedules at
+most one per display frame within the View budget. Document operations require declared access.
+
+**Previews (D78).** Only a widget slot admitting `Preview` can show `ui.preview(..)`.
+The host draws pixels directly to the screen. Display grants no pixel read. Use `Child` only
+on a page bound to the containing placement. A panel's staged preview lives until it is committed, cancelled or the document
 changes. Use `cx.stage`, `cx.commit_pending` and `cx.cancel_pending` (SDK §5.12). The command
 extension `preview@1` applies only to command drafts.
 
@@ -1367,13 +1368,13 @@ extension `preview@1` applies only to command drafts.
 - **Purpose.** A row in a timeline, track list or layer list: analysis curves, beat markers, transcript rows, clip
   editors docked under a clip, lip-sync poses.
 - **Hosts.** EC, FC, FG Motion, AC, TC, SC, DC (layers and Track Changes rows), DK. All at L2.
-- **Contract.** A `View` in timeline space with the row's time span and zoom; host draws header, height, collapse,
-  solo and mute. With `clip@1` the lane mounts in the host's `clip-editor` slot under one clip and edits the clip
-  effect's placement data.
+- **Contract.** `Lane::draw` receives a `LaneSpan` and `Marks`. The host projects the row in
+  time and owns its header, height, collapse, solo and mute. With `clip@1` marks follow the
+  bound clip. Use a bound page for interactive note editing.
 - **Author.** `.lane("beats", BeatLane::default)` with `impl Lane`.
 - **Extensions.** `taps@1` · `clip@1`.
 - **Saved.** N. Fallback: native lane or inert row.
-- **UI.** Widget set plus `TimelineStrip`, `Waveform`, `PianoRoll`.
+- **UI.** Retained marks in timeline space.
 - **Conformance.** Scroll and zoom make no calls · lane follows clip moves.
 
 ### 2.9 Tool
@@ -1401,7 +1402,7 @@ extension `preview@1` applies only to command drafts.
 - **UI.** Tool palette, options bar, cursor, handles.
 - **Performance.** I at input rate: an update turn ≤ 8 ms.
 - **Obligations.** Host: one undo step per gesture; cancel restores; hover and ticks never open a transaction.
-  Plugin: stage the full delta from base on every update.
+  Restate each update from base except an ordered stroke, which appends only the next admitted samples to the host prefix (D126).
 - **Conformance.** Cancel leaves nothing · 240 samples per second processed without dropping the end · snap results
   come from the host · hover makes no edit · a hit on a handle names `HandleIn` or `HandleOut`.
 
@@ -1413,16 +1414,16 @@ extension `preview@1` applies only to command drafts.
   nesting, batch runs, report builders, library scans (Mocha analysis, Neat profile, sbsbaker, Deepnest, HDR merge,
   Mixed In Key, Excire).
 - **Hosts.** All 22 apps at L2.
-- **Contract (D58).** A Job is a sequence of **units**. Each unit runs within `job.unit` (the Job row of limits.md
-  §3), ends with `cx.checkpoint(&cursor)` (the cursor at most `job.cursor`, 1 MiB) and commits its own transaction into
-  the run's undo group, so one run is one undo step. A Job that keeps checkpointing has no total call or time cap; one
-  that never checkpoints keeps `job.elapsed` (10 minutes). At most `job.concurrent` (2) Jobs run per installation;
-  more wait in the queue. The user sees progress and can pause or cancel at any unit. A paused or interrupted Job with an
-  [eligible local cursor](permissions.md#job-units-pause-and-resume) is listed with Resume, resume is a user action, gets fresh handles and starts from `cx.cursor::<T>()`. Reopening a
-  document never resumes one (D24). A running Job has **its own instance** with its own scoped authority, so the
-  package's panels stay live; it talks to them through progress events and the store. The run ends with
-  `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`: on cancel the host offers to keep the last
-  checkpoint's result. **Inputs:** frozen snapshot reads, paged; the frames of the inputs bound to its own placement,
+- **Contract (D58, D106).** Each run has one undo group. Each segment has its own instance
+  and authority, so panels stay live. Apply `job.unit` and `job.elapsed` between boundaries.
+  Limit active runs to `job.concurrent`. At each nonfinal boundary, `cx.checkpoint(&cursor)`
+  commits the unit and eligible cursor together within `job.cursor`. Release leases and
+  reacquire the target even on continuation. `Done` or `DoneWith(report)` ends the final
+  unit without a cursor, subject to any required review. Pause takes effect at a checkpoint.
+  Only a paused or interrupted run with an [eligible cursor](permissions.md#job-units-pause-and-resume)
+  can resume on user action. Recheck grants and stamps, start a fresh instance and read
+  `cx.cursor::<T>()?` once. Opening a document starts nothing.
+  **Inputs:** frozen snapshot reads, paged; the frames of the inputs bound to its own placement,
   in order, under `common::OwnFrames` (D60, D82); placement data and blobs of its own package under `common::OwnData`;
   files by range (`FileRef`) and folders by page (`FolderRef`), or a saved `Location` from `cx.location(name)` (D63,
   D64); the package store (D65); pixels on request under `media.read` (`cx.pixels`, `cx.stats`, D79); a
@@ -1443,10 +1444,11 @@ extension `preview@1` applies only to command drafts.
 - **UI.** Host job list with progress, Pause, Resume and Cancel; job progress in views.
 - **Performance.** O.
 - **Obligations.** Host: never block the UI; drop results for closed documents; refuse a commit whose stamp changed.
-  Plugin: check cancel between steps; checkpoint at least once per unit.
-- **Conformance.** Cancel within the O target · document closed mid-run drops the result · a unit that ends without a
-  checkpoint fails the unit · resume after restart starts at the cursor with fresh handles · cancel then Keep commits
-  the `Partial` result · an edit elsewhere does not block a commit; a relink of the source does.
+  Check cancellation and report progress each unit. Propagate a failed checkpoint.
+- **Conformance.** Finish a single unit without a checkpoint. Cancel first drops the open unit.
+  Commit first preserves it even if the acknowledgement is lost. Offer Keep or undo the group.
+  `JobEnd::Partial(result)` can name only already committed work. Cancel ends recovery.
+  Test resume after interruption with fresh handles and a refused commit after relink.
 
 ### 2.11 Hooks
 
@@ -1458,11 +1460,11 @@ Hook traits are in [sdk.md §5.15](sdk.md#515-hooks). One entry listens to one e
   added, recalculation settled, asset or font missing, show started, player steps, render queue events (Snapshot on
   Export, TinyPNG on export, InCatalog triggers, Folder Watch, frame scripts).
 - **Hosts.** All 22 apps at L2.
-- **Contract.** `on(cx, event)` after the event commits, with a typed payload, within the Hook notify row of limits.md
-  §3. It may read, propose, start a job or edit in its own transaction. Events come from a closed list in the
+- **Contract.** `on(cx, event, reply)` after the event commits, with a typed payload, within the Hook notify row of limits.md
+  §3. It may read or edit in its own admitted transaction. Neither event nor timer hooks can build checker fixes or start delegated Jobs (D152). Events come from a closed list in the
   registry; coalesced for change events, never for ordered ones. **Opened (D99, X-011):** opening runs nothing (D24),
   so the Opened event of a document arrives at the first admitted demand of the session for an entry already on, never
-  as part of the open. With `reactor@1`, a hook runs inside the triggering transaction (§3.2). **Replies (D19):** an
+  as part of the open. Withhold `reactor@1` until a typed draft phase exists (§3.2). **Replies (D19):** an
   event may define a typed, bounded reply: an ordered list of actions from that event's own vocabulary (an AniCraft
   player step offers go to frame, play, stop and set a loop variable), at most the event's declared count. The host validates and
   applies the list in order; if the step that raised the event is cancelled first, the host drops the reply. An event
@@ -1472,8 +1474,8 @@ Hook traits are in [sdk.md §5.15](sdk.md#515-hooks). One entry listens to one e
   No reactor, generic session edits or host calls. Count hook budgets across the entire operation.
   A miss stops that operation with a diagnostic. Persist the document binding separately from the
   subscription. Discard pending replies on restart, seek, rebind or revoke.
-- **Author.** `.on("relink", Event::AssetMissing, Relink::default)`; a second event is a second entry.
-- **Extensions.** `reactor@1` · `scripts@1`.
+- **Author.** `.on("relink", events::AssetMissing, Relink::default)`; a second event is a second entry.
+- **Extensions.** `reactor@1` withheld and `scripts@1` deferred.
 - **State.** Session.
 - **Saved.** N. Fallback: report unavailable subscription.
 - **Permissions.** Access set; `background` to run with no view open.
@@ -1626,11 +1628,11 @@ the host re-renders when they change. Element paint carries ink names (D93).
   as charts (think-cell, Mekko Graphics, Zebra BI, Peltier charts).
 - **Hosts.** EC data graphic layer, FC data graphic, VC, FG, AC, WC, DC, GC, DK, CC, SO. All at L3.
 - **Contract.** Data holds a dataset binding (a table range, a connector snapshot, a `DataLink`, or embedded rows),
-  chart parameters and three things the kind owns (D20). **Stable series roles:** each series has a stable id and a
-  role (category, value, stack, x, y, size, label), kept through reorder, insert and rename in the source. **Editable
-  marks:** labels and marks are editable in place through events; an edit is saved as an override keyed by series id
-  and point key, so it survives a refresh. **Last-good data:** the data keeps the last dataset that rendered without
-  error; a missing, pending or failing source renders from it, marked stale. Render returns marks, labels and grips.
+  chart parameters, stable series IDs and roles and the last good dataset (D20). Keep roles
+  through reorder, insertion and rename. Render stale data with a warning when the source fails.
+  `Chart::render` draws a host-bound chart. Only native mappings with stable series and point
+  keys can retain host label edits. Withhold guest mark editing and arbitrary chart creation
+  until the SDK defines keyed edits and insertion. Never retarget an override by position.
   The host refreshes on source change. A link to a sibling app's range is refreshed by the host with no plugin code;
   the `transfer` value is consume-once and never refreshes (D88).
 - **Author.** `.chart("waterfall", Waterfall)` with `impl Chart`.
@@ -1638,20 +1640,19 @@ the host re-renders when they change. Element paint carries ink names (D93).
 - **State.** Data; Cached render.
 - **Saved.** OO. Fallback: saved drawing with the last-good data.
 - **Permissions.** None: the binding is resolved by the host.
-- **UI.** Inspector from parameters; in-place handles.
+- **UI.** Inspector from parameters. Native handles only where mapped.
 - **Performance.** I: render ≤ 16 ms for 10,000 points.
 - **Obligations.** Host: resolve bindings, keep series ids and roles, keep the last-good data. Plugin: deterministic
   layout.
-- **Conformance.** Source edit re-renders · series reorder keeps per-series styling and roles · a label edit survives
-  a refresh · a deleted source renders the last-good data marked stale.
+- **Conformance.** Source edit re-renders · series reorder keeps styling and roles · reject ambiguous native label remaps · a deleted source renders the last-good data marked stale.
 
 ### 2.13 Assets
 
-Assets have no code. They install with no prompt, bind to slots like any entry, and are applied through the host's
-normal edit path. Each file is at most `package.member` (256 MiB); larger weights are a model pack (`.craftmodel`, up
+Assets have no code. They bind to slots as data. Installation grants no authority to a consumer.
+Apply each through the host's normal checks, including review of a macro's underlying operations. Each file is at most `package.member` (256 MiB); larger weights are a model pack (`.craftmodel`, up
 to `model.pack`) and large sample content a sound pack or content root (D66, D86). Common fields: **State** none ·
 **Permissions** none · **Performance** none · **Obligations** host validates schema and size, refuses active content ·
-**Conformance** malformed file rejected at install; apply twice is idempotent; missing asset follows its fallback row
+**Conformance** malformed file rejected at install; deduplicate repeated delivery of one action, preserve two intentional snippet inserts with fresh IDs. Missing assets follow their fallback row
 in [persistence.md §4](persistence.md#4-fallbacks-by-kind). Hosts are from the app plans, all at L0 unless marked.
 The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 
@@ -1696,14 +1697,14 @@ Each need the requirements study left without a contract gets the smallest fitti
 | Scripting (K101, H30, H38) | `scripts@1` after the core on `command` and `hook.event`: the entry is an interpreter, the user script is an `asset.snippet` or document text with a language tag. Macros are typed steps apart from scripts (D94) | Extension | A language runtime is an ordinary sandboxed entry; the user's script can do only what the entry was granted |
 | Compound effects that nest other effects (K14, H02) | `nest@1`: `Op::Entry` places an entry of the same package or a host built-in effect as a plan node, with `Published` inner parameters; raster kinds only (D84). Audio racks are host chains (K60) | Extension | The host stays the composer; no plugin calls another plugin |
 | Batch and per-item receipts (K73, K94, K102, H14, H37) | `batch@1` on `io.importer`, `io.exporter`, `command` and `job` (D99, X-005); `Receipt` per item (D76) | Extension and document API | Batching is a way of running existing kinds |
-| Scene and geometry reads (R08–R13; H01, H03–H05, H11) | `scene@1`, `geometry@1`, `layers@1`, `aux-channels@1` for Processors; the `scene` and `vector` families for session kinds; `asset.mesh` for 3D geometry (D83) | Extensions | Each is an input a plan requests; offering it is the app's choice |
+| Scene and geometry reads (R08–R13; H01, H03–H05, H11) | `scene@1`, `geometry@1`, `layers@1`, `aux-channels@1` for Processors; the `scene` and `vector` families for session kinds; `asset.mesh` for 3D geometry (D83) | Extensions | Withhold scene and geometry inputs while bindings are missing. Session reads cannot substitute in a processor plan |
 | Named outputs (W02; H10, H08) | `outputs@1`: typed extra outputs (coverage, ids, depth, motion) taken by reference; a mask generator may output coverage only (D11) | Extension | A keyer's matte and a tracker's mask are more outputs of the same processor |
 | Animatable parameters (D43) | `anim@1`: a slot offers it when its parameters can be keyframed or automated | Extension | ui.md's keyframe button relies on it |
 | Audio-driven pictures (D72) | `sound@1`: a window of audio samples as a buffer input to a pixel Processor | Extension | Audio-reactive effects read sound without a session |
 | Modulators and audio-driven parameters (K59, B16) | Control ports on audio kinds (D10), routed with `control-out@1`; `modulation@1` to receive host offsets | Port type and extensions | The host owns links, depth and display; a next-block rule keeps render order out of the result |
 | Meters and analysers (K57, K09) | `telemetry@1` for a processor's own data; `taps@1` for viewer and bus taps | Extensions | Never delays audio or playback |
 | RAW develop stages (K17) | `raster.effect` + `raw@1` at qualified LC and PC points. Ordinary LC scene transforms bind separately; camera raw decode is an `io.codec` emitting `mosaic16` (D80) | Extension and slots | A develop stage is a slot, not a kind (D16) |
-| Constraints and reactors (K87, H38) | `hook.event` + `reactor@1` | Extension | Same event model, but inside the triggering transaction |
+| Constraints and reactors (K87, H38) | `hook.event` + `reactor@1` | Withheld extension | Needs a typed draft phase. A postcommit edit cannot share the triggering undo step |
 | Command questions (K84, U21) | `command` core questions (choice, node, text, number) + `prompts@1` (point, distance, angle, keyword options), answers recorded (D18, D45, D81) | Core and extension | Every command host can ask a choice and a node pick; geometric picks need a canvas |
 | 3D picks for painting and tools (D81) | `pick3d@1`: the host answers a surface query under the pointer | Extension | Painting on a mesh needs the hit surface, not the screen |
 | Exporter filters (D75) | `chain@1`: an exporter takes another exporter's staged output | Extension | Watermark, metadata policy and resize steps stay separate entries |
@@ -1734,9 +1735,9 @@ A target in this table alone cannot support an author claim.
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | Reads of the bound input at other times: at most `temporal.samples` (32) samples per plan inside `temporal.window` (±10 s), plus up to `temporal.anchors` (4) `temporal.anchor(g, input, time)` reads; shutter interval and samples; `time_map`; `Op::LayerAtlas` of up to `temporal.atlas` (32) frames (D82) | EC, FC, AC | Twixtor, echo, deflicker, RSMB |
 | `feedback@1` | `raster.effect`, `raster.generator` | Causal stream state: a state buffer and persistent shader targets carried frame to frame, at most `feedback.history` (8) frames; advance once per complete step before host mix, seek by replay from a verified checkpoint or origin (D83, D130) | EC, FC, AC | Particular, Feedback, Plexus growth |
 | `layers@1` | Raster kinds | `NodeRef<kind::Layer>` parameters resolved under `media.read` at a time, with the choice of source, masks or effects applied | EC, FC, AC, PC | Displacement maps, Set Matte |
-| `geometry@1` | Raster and vector kinds, `motion.modifier` | Mask paths and coverage, shape paths, glyph outlines with glyph ids, `asset.mesh` geometry, of the bound and referenced layers at a time | EC, FC, AC, VC, FG | Plexus, 3D text extrusion, mask-aware glows |
+| `geometry@1` | Raster and vector kinds, `motion.modifier` | Withheld. Mask paths and coverage, shape paths, glyph outlines with glyph ids, `asset.mesh` geometry, of the bound and referenced layers at a time | EC, FC, AC, VC, FG | Plexus, 3D text extrusion, mask-aware glows |
 | `aux-channels@1` | Raster kinds | Typed non-colour planes: depth, motion vectors, normals, position, object id, `IdMatte` with coverage; colour management off | EC, PC | Cryptomatte, Lenscare depth |
-| `scene@1` | `raster.effect`, `raster.generator` | Camera, lights and 3D layer transforms at each sample time; a depth output the host composites with its own 3D | EC | Element 3D, Particular, Real Lens Flares |
+| `scene@1` | `raster.effect`, `raster.generator` | Withheld. Camera, lights and 3D layer transforms at each sample time and a depth output the host composites with its own 3D | EC | Element 3D, Particular, Real Lens Flares |
 | `outputs@1` | Raster kinds | Typed outputs beyond `main` (D11), at most `outputs.count` (16): coverage, ids, depth, motion. The slot picks the stack output; another placement takes one by reference | EC, FC, PC, MC | Keyers, trackers, AOV splitters |
 | `extent@1` | `raster.effect` | An output grid that differs from the requested grid, in export-only slots (D12) | LC, FC (export stages) | Upscalers at export, lens reprojection |
 | `raw@1` | `raster.effect` | [Sensor or camera point](compute.md#raw-stages) with exact input and output interpretation. Ordinary scene stages need no RAW extension | LC, PC | Sensor denoise before host demosaic, camera-space correction |
@@ -1769,7 +1770,7 @@ A target in this table alone cannot support an author claim.
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, eligible checkpoint recovery, inert answers, current approval for headless runs | All 22 | Templater, PitStop Server, Image Processor |
 | `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC, DC | Watermark, metadata policy, resize |
 | `scripts@1` | `command`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | None in core | Scripter, LISP consoles |
-| `reactor@1` | `hook.event` | Runs inside the triggering transaction in declared order with a loop guard; staged edits merge into the same undo step | SO, VC | Associative text, parametric rules |
+| `reactor@1` | `hook.event` | Withheld. Requires a typed draft with declared order, loop guard and one undo step | SO, VC | Associative text, parametric rules |
 | `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | `cx.tap(spec)` on viewer output and audio buses at a reduced rate; needs `media.read` | EC, FC, PC, LC, SC | Scopes, vectorscopes |
 | `view3d@1` | `tool.pointer`, `ui.overlay`, `geometry.snap`, `element.object`, `ui.panel`, `ui.page` | 3D view space: rays, picks on faces, edges and vertices, 3D handles | MC, TC, SO, CC, EC | Gizmos, UV tools |
 | `entity@1` | `element.object` | Display representations per view and scale, explode to native geometry, style tables, ids with a generation; block insertions map grips, snaps and plot lists with no entry call | CC, SO | Walls, doors, ARCTEXT |
@@ -1781,7 +1782,7 @@ A target in this table alone cannot support an author claim.
 
 | Widget | What it shows | Plugin calls |
 |---|---|---|
-| `Preview` | `ui.preview(&Preview { source, overrides, region, scale })` with `PreviewSource::{Placement, Entry, Stack, Item, Plan}`, on the GPU, with before and after split (D78) | None while playing; a turn on parameter change |
+| `Preview` | `ui.preview(&Preview { source, overrides, region, scale })` with `PreviewSource::{Placement, Entry, Stack, Item, Plan, Child}`, on the GPU, with before and after split (D78) | None while playing; a turn on parameter change |
 | `FrameViewer` | Frames of a clip with a host transport, zoom and pan; tools scoped to it | Gestures only |
 | `Viewer3d` | Meshes, paths and points in 3D with host orbit, lights and picking | Picks only |
 | `Spectrogram` | Time-frequency view of audio with selection by brush, lasso and box | Selection commits |
@@ -1823,16 +1824,16 @@ the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N nativ
 | 19 | Design-token manager (Tokens Studio) | `ui.panel`; `command` apply set and swap mode; `io.importer` and `io.exporter` token JSON; `doc.checker` unused and broken aliases | `workspace@1` | Values | `document.read`, `document.edit`, `document.propose` |
 | 20 | Accessibility checker (axe, PAC) | `doc.checker` with `common::Structure` and host contrast statistics; `color.transform` vision simulation; `ui.panel` report; `hook.check` before export | `live@1`, `workspace@1` | Values + G | `document.read`, `document.propose` |
 | 21 | Writing assistant (Grammarly) | `text.checker`; `text.completion` tone rewrite; `ui.panel` side cards; `asset.dictionary`; `asset.model` | `inference@1`, `inline@1` | Host inference | `document.read`, `document.propose` |
-| 22 | Reference manager (Zotero) | `cite.source`; `element.field` clusters and bibliography; `command` refresh and unlink; `ui.page` search; `asset.preset` CSL styles ×10 | — | Values | `files` (library), `document.edit` |
+| 22 | Reference manager (Zotero) | `cite.source` lookup with host insertion, formatting and refresh where offered | — | Values | `files` for picked library. No grant to edit clusters |
 | 23 | Equation editor (MathType) | `element.object` equation; `element.field` inline equation; `ui.page` editor; `command` insert; `asset.font` math font | `baseline@1` | Values (layout in render through `cx.fonts()`) | `document.edit` for insert |
 | 24 | Data connector with functions (Power Query plus XLL functions) | `data.connector` folder and file sources; `table.function` ×25; `ui.page` step editor with preview grid | `async@1` | Values | `files` |
-| 25 | Chart pack (think-cell) | `element.chart` ×12; `ui.inspector`; `command` insert from selection | `show@1` | Values | `document.edit` for insert |
+| 25 | Chart pack (think-cell) | `element.chart` ×12 with native placement and parameter inspector | `show@1` | Values | Bound series only. Guest insertion and mark edits missing |
 | 26 | Preflight suite (PitStop) | `doc.checker` with staged fixes the app applies; `hook.check` before export; `asset.preset` profiles ×20; `command` batch fixes; `job` report | `live@1`, `batch@1` (command, job) | Values | `document.read`, `document.propose`, `document.edit` (batch fix command) |
 | 27 | Parametric EQ (Pro-Q) | `audio.effect` EQ; `ui.inspector` editor with `Spectrum` and curve canvas | `sidechain@1`, `telemetry@1`, `modulation@1`, `anim@1` | K (SIMD in the callback) | None |
 | 28 | Wavetable synth (Serum) | `audio.instrument`; `ui.page` in `instrument-window`; `command` import wavetable into placement data; `asset.bank` | `note-expression@1`, `multi-out@1`, `modulation@1`, `telemetry@1` | K | `document.edit` for the import command; the wavetable is the user's pick |
 | 29 | Sampler with a large library (Kontakt) | `audio.instrument`, `ui.page` editor and `asset.bank`. Neither audio host offers instrument scripts | `streaming@1`, `multi-out@1`, `note-expression@1` | K | `files` (a content root or saved `Location`) |
-| 30 | Pitch-correction clip editor (Melodyne) | `audio.effect` render; `job` note analysis into placement data; `ui.lane` in `clip-editor` with `PianoRoll`; `command` correct to scale | `clip@1`, `telemetry@1` | K + host FFT | `common::OwnFrames` and `common::OwnData` for the job (X-068) |
-| 31 | CAD toolset (Express Tools) | `command` ×40; `element.object` entities; `geometry.snap`; `hook.event` reactors where `reactor@1` is offered (SO); `asset.snippet` block library | `prompts@1`, `entity@1`, `reactor@1` | Values | `document.read`, `document.edit` |
+| 30 | Pitch-correction clip editor (Melodyne) | `audio.effect` render; `job` note analysis into placement data; bound `ui.page` with `PianoRoll` and optional `ui.lane` marks; `command` correct to scale | `clip@1`, `telemetry@1` | K + host FFT | `common::OwnFrames` and `common::OwnData` for the job (X-068) |
+| 31 | CAD toolset (Express Tools) | `command` ×40; `element.object` entities; `geometry.snap`; explicit rebuild command while reactors are withheld; `asset.snippet` block library | `prompts@1`, `entity@1` | Values | `document.read`, `document.edit` |
 | 32 | Material node pack (Dete Node Pack) | `material.node` ×10; `asset.snippet` graph fragments; `asset.preset` | `mesh-maps@1` | G + S | None |
 | 33 | Texture baker (sbsbaker) | `job` over scoped meshes, `ui.page` settings, `io.exporter` map set | `batch@1` | Bounded guest computation or classified TC `bake.run` | `document.read`, `document.edit` for map adoption, `files` outside the slot |
 | 34 | Gear generator (FMGears, Helical Gear) | `cad.feature` gear; `command` insert, asking node picks for the axis and seat face; `ui.inspector` gear table; `asset.preset` standard modules | — | K (tooth profile) + G (`cad` modelling nodes) | None for the feature; `document.edit` for the insert command |
@@ -1911,7 +1912,7 @@ the core; **Not covered** with the reason.
 | K62 | Slicer and sample tool | `job` + `command` + `ui.panel` with `Waveform`; zone maps into instrument placement data | Covered |
 | K63 | Text checker | `text.checker` | Covered |
 | K64 | Rewrite, translate, generate | `text.completion` + `inference@1` | Loss: no plugin network for cloud models (D67) |
-| K65 | Citation and reference manager | `cite.source` + `element.field` + `command` | Loss: no live link to a desktop reference app (`local-service`, D67) |
+| K65 | Citation and reference manager | `cite.source` with host references | Loss. No guest cluster formatter or desktop library link (D67) |
 | K66 | Field, live object, equation, form | `element.field`, `element.object` + `baseline@1`; math fonts as `asset.font` through `cx.fonts()` (D91) | Covered |
 | K67 | Template, snippet, content library | `asset.template`, `asset.snippet`, `asset.source` | Covered |
 | K68 | Structure builder | `command` + `element.field` generated ranges | Covered |
@@ -1925,21 +1926,21 @@ the core; **Not covered** with the reason.
 | K76 | Signing, encryption, rights | Not a kind (§7); a `command` starts `cx.host_flow(Flow::Sign)` and reads `page.signing_state()` (D90) | Not covered as plugin code, by decision |
 | K77 | Formula function | `table.function` + `async@1` | Loss: no plugin network for market data (D67) |
 | K78 | Data connector and query | `data.connector` (`Connector { schema, pull }`) | Loss: database servers need `native`; no plugin network (D67) |
-| K79 | Chart type | `element.chart` | Covered |
+| K79 | Chart type | `element.chart` | Loss. Host-bound rendering without guest mark edits |
 | K80 | Solver, simulation, statistics | `job` + `table.fork` + `table::Trials` (D144) | Loss: private native trials exclude dynamic dependencies, iterative models and other entries |
 | K81 | Audit and dependency trace | `doc.checker` + `ui.overlay` | Covered |
 | K82 | Range and table utility | `command` + `batch@1` | Covered |
 | K83 | Metadata, attribute, keyword | `command` + `ui.inspector` + `batch@1` | Covered |
 | K84 | CAD command | `command` questions + `prompts@1`, answers recorded | Covered |
-| K85 | Object snap, pick filter, grip | `geometry.snap`; grips and named snap points of elements | Covered |
+| K85 | Object snap, pick filter, grip | `geometry.snap` and element grips | Loss. No guest pick filters |
 | K86 | Custom entity | `element.object` + `entity@1` | Covered |
-| K87 | Constraint, rule, reactor | `hook.event` + `reactor@1` | Covered |
+| K87 | Constraint, rule, reactor | Native constraint or explicit rebuild | Loss. No guest draft reactor |
 | K88 | Feature generator, standard parts | `cad.feature` (named topology in, exact host operations out) + `command` insert with node picks | Covered |
-| K89 | Nesting and sheet layout | `job` returning `JobEnd::Partial(result)` on cancel; `io.exporter` returning `FamilyPlan::Placement` with unplaced quantities (D75) | Covered |
+| K89 | Nesting and sheet layout | `job` with committed checkpoints and Keep on cancellation, `io.exporter` returning `FamilyPlan::Placement` with unplaced quantities (D75) | Covered |
 | K90 | CAM, toolpath, cut plan | `job` prepares candidates. An `io.exporter` returns `FamilyPlan::Toolpath` or `FamilyPlan::Placement`. A post consumes the reviewed `cad::Toolpath` and stages bytes (D75) | Loss: machine connection is host-only |
 | K91 | BOM, schedule, extraction | `command` + `element.object` table + `io.exporter` | Covered |
 | K92 | Point cloud and scan | `element.object` + `entity@1` + `FileRef::read(range)` (D63) | Loss: level-of-detail streaming runs in the plugin; no host point-cloud engine |
-| K93 | Discipline toolset | A package of `command`, `element.object`, `hook.event`, `doc.checker` and assets | Covered by composition |
+| K93 | Discipline toolset | A package of `command`, `element.object`, `hook.event`, `doc.checker` and assets | Loss. Composition inherits K87 and K127 |
 | K94 | Design automation, configurator | `job` + `batch@1` + `ui.page` | Covered |
 | K95 | Preflight rule and profile | `doc.checker` + `hook.check` + `asset.preset` | Covered |
 | K96 | Imposition | `io.exporter` returning `FamilyPlan::Imposition`, previewed as `PreviewSource::Plan` (D148) | Loss. Native sheet output only. No editable imposed document follows from the plan |
@@ -1947,9 +1948,9 @@ the core; **Not covered** with the reason.
 | K98 | Plot, print, RIP | `asset.preset` page setups and plot styles; element plot display lists; `command` starts the host print | Loss: devices are host-only |
 | K99 | Colour management, profiles | `command` + `color.transform` + `asset.palette` | Loss: measuring devices are host-only |
 | K100 | Command and action | `command` | Covered |
-| K101 | Macro, recorder, script runner | `asset.macro` typed steps (D94); `command` + `scripts@1` | Covered |
+| K101 | Macro, recorder, script runner | `asset.macro` typed steps (D94) | Loss. Script execution deferred under O4 |
 | K102 | Batch and headless run | `batch@1` on importers, exporters, commands and Jobs | Covered |
-| K103 | Event hook, reactor, scheduled task | `hook.event`, `hook.timer`, `hook.check` | Covered |
+| K103 | Event hook, reactor, scheduled task | `hook.event`, `hook.timer`, `hook.check` | Loss. No in-draft rules or delegated Job starts |
 | K104 | Organiser | `command` + `job` + `batch@1` | Covered |
 | K105 | Search, select similar, duplicates | `command` + `ui.panel`; indexes in the package store (`cx.store(..).index()`, D65) | Covered |
 | K106 | Report, statistics, inventory | `job` + `io.exporter` + `ui.panel` | Covered |
@@ -1992,7 +1993,8 @@ the core; **Not covered** with the reason.
 [D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
 and K48 to Loss. Count the stated limits on K09, K72 and K118 as losses too.
 D144 moves K80 to Loss. D180 narrows K12, K22, K52 and K55. Count K96 as a loss because the requested new document is missing.
-The totals are **80 covered** including K93 by composition and K136 by the host, **53 with a named loss**, 1 after core (K131), 6 not covered
+D181–182 narrow K79, K85, K87, K93, K101 and K103. Count a composition's required losses too.
+The totals are **74 covered** including K136 by the host, **59 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
 re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions that now define them.
 

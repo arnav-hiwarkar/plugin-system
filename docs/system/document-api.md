@@ -443,6 +443,7 @@ pub enum Topic {
     Selection, Document, Structure, Property, Time, ActiveDocument, Tool, Render,
     Text, Layout, Recalculated, Media, App(TopicId),
     Node(NodeId), Prop(NodeId, PropertyKey), Instance, Shared, AppState(AppState),
+    Pending, Record(RecordId), Job(JobHandle), Store(Scope),
 }
 pub struct Watch {
     pub topics: Vec<Topic>,
@@ -464,6 +465,11 @@ pub enum Change {
     Selection(SelectionEpoch), Invalidated(Topic), Recalculated(CalcStamp),
 }
 ```
+
+Route `Pending`, `Record`, `Job` and `Store` through their mount, named record, observed run
+or authorized partition respectively. Check the audience before queuing and again on delivery.
+They invalidate readers independently of document revisions and create no document delta.
+See [SDK topics](sdk.md#74-watching).
 
 `cx.watch(topic).changed()` reports an invalidation once. `cx.changes()` gives the delta. App state topics include
 `AppState::{Foreground, Background, Brush}`. For sheets, coalesce to the last settled
@@ -586,7 +592,8 @@ Each running Job has its own instance. Its units share one entry into the guest 
 `cx.checkpoint(&cursor)` commits the unit's validated transaction and cursor together, releases its leased handles
 and starts a unit with fresh budgets and clocks (D106). A failed unit advances neither. The cursor carries
 plain data within `job.cursor` (1 MiB). Finish with
-`JobEnd::{Done, DoneWith(report), Partial(result)}`. The last successful unit closes the same undo group. All
+`Done` or `DoneWith(report)` to submit the last unit without a checkpoint.
+`Partial(result)` identifies only prior committed work. Close the same undo group. All
 committed units of one run form one native undo step per destination. Track the run's changes without holding a
 write lock between units. Preserve intervening unrelated edits. Refuse an overlapping unit that cannot be grouped
 safely. Undo of unfinished work first stops the run and invalidates its cursor.
@@ -596,7 +603,7 @@ has no cumulative time or call cap. `job.elapsed` (10 minutes) measures wall tim
 waits. Show progress and allow pause or cancel at each unit. A checkpoint can save the unit and then return
 `Paused` or `Cancelled`. On cancel discard any open unit and offer to keep the last checkpoint or undo the group.
 Only a paused or interrupted run with an [eligible checkpoint](permissions.md#job-units-pause-and-resume) can resume by user action with a new instance, fresh grants, snapshot and handles. Read `cx.cursor::<T>()` once at
-the start of the run. It returns `Option<T>`. Reopening a document never resumes it.
+the start of the run. It returns `Result<Option<T>>`. Decode failure stops the segment. Reopening a document never resumes it.
 
 For ordinary work check the base revision or prove the same dependencies, including negative results, order,
 constraints, targets and authority, before adopting a result. Revalidate the intended diff against the new base.
@@ -654,9 +661,11 @@ A mixed transaction must also validate its other steps.
 #### Publication and preview
 
 Stage files on the destination volume before committing any associated edit. Discard stages on draft failure.
-After commit, recheck authority and publish as one `Publication`. A single file or new folder moves atomically.
-For `Publish::AllOrNone` (default), roll back a failed set in an existing folder and restore reviewed overwrites
-from backup. `Publish::PerItem` explicitly permits separate outcomes. Return a `Receipt` per file including skipped
+After commit, recheck authority and publish as one `Publication`. Require a
+[qualified destination](permissions.md#output). For `Publish::AllOrNone` (default), guard
+each switch and recovery against external replacement. Only restore known unchanged targets.
+If attribution is uncertain, preserve the object and block retries pending reconciliation.
+`Publish::PerItem` explicitly permits separate outcomes. Return a `Receipt` per file including skipped
 or restored files. Project the publishing entry's permitted item, version, digest, destination label and time. Reconcile
 before retry. Publication failure leaves the document in history. Undo changes only the document.
 
@@ -664,7 +673,8 @@ before retry. Publication failure leaves the document in history. Undo changes o
 placement. A Command opens its bound page as its last act (D102). The host holds the draft until OK or Cancel.
 Intersect the command and page authorities at handoff and publication. Keep preview caches separate.
 A panel preview ends at acceptance, cancellation, scope loss, document switch or any committed edit.
-Each gesture update replaces the previous preview from its base. Drop late replies. OK or release submits the final
+Restate ordinary gestures from base. For ordered strokes append each new admitted sample once to
+the host prefix (D126). Drop late replies. OK or release submits the final
 change once. Escape, lost capture, closure, revoke or trap discards it. Preview has no history, autosave, peer,
 export or watch effects. Never hold a native lock across events.
 
@@ -675,7 +685,8 @@ severity, message, primary evidence anchor, related evidence and labelled altern
 entry, digest, rule version, language, source revision, projection digest and finding id. Related evidence grants
 no extra rights.
 
-`cx.fix(label, |tx| ..)` builds a staged transaction locally in `ProviderCx`. Use `Propose<Op>` in `type Access`
+`cx.fix(label, |tx| ..)` builds a local `Tx<'_, Proposing<E>>` in `ProviderCx`. The sealed
+marker filters the ordinary transaction methods to declared proposals. Use `Propose<Op>` in `type Access`
 and `document.propose` for that operation. Additional projections need `document.read`. A proposed edit can
 restructure a tag tree or move native children. The checker cannot commit it. The host checks all anchors, locks,
 tracked changes, role, protected content, indirect changes and actual diff. Refuse executable fields, command
@@ -1828,7 +1839,7 @@ traversal. A displayed value gives no access to formulas, notes, neighbouring te
 | Structure | Insert or delete rows and columns, remapping references. `move_rows` moves whole rows in given order before a stationary row in the same sheet. Move styles, heights, notes and validation with values. Reject duplicates, split merges and partial spills. |
 | Sheets | Create, rename or reorder within the workbook. Preserve key-based references. Reject protected moves, illegal names and collisions under native name comparison. |
 | Tables | Create from headers, bounds and style. Sort by typed keys or filter by typed predicates within an admitted table. Keep row associations. Define workbook or sheet names, set validation, format or attach comments on checked ranges. |
-| Objects | Move a chart anchor and replace checked series with typed range references. Invalidate affected calculations, pivots and charts. |
+| Objects | Move an existing chart anchor and replace checked series with typed range references. Neither operation creates a chart or edits individual marks. Invalidate affected calculations, pivots and charts. |
 
 `table.fork` is a Job-only snapshot of declared ranges. Pin workbook, structure and calculation generations, inputs,
 formulas, formats, merges, spills and dependencies. Copy only permitted fields. Page blocks for private computation.
@@ -2595,7 +2606,7 @@ removes or repairs that use. The app rechecks hidden uses without exposing their
 | Own input frames | Declare `common::OwnFrames` in `type Access`. `cx.media().frame(&input, time, size)` and ordered `cx.media().samples(&input, span)` need no `media.read` for inputs bound to the calling package's placement in the same installation. Check exact package digest, live target generation, binding and requested source interval on every delivery. An analysis Job can page the entire bound clip in order. |
 | Other media | `media.read` gates other frames and samples, evaluated renders, statistics and their dependencies. A bound Processor receives only declared inputs. |
 | Original file | `FileRef::read(range)` under `files`. Check identity, size and modification stamp. Return `FileError::Changed` on mismatch. `FileRef::snapshot()` explicitly requests a stable copy. Neither document nor media access grants original bytes. |
-| Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
+| Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, active child on its bound page, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
 
 `cx.media().samples(&media, span)` returns `ReadState` with the ordered planar `f32` sample buffer, actual
 half-open sample span, channel ids and sample clock. Use source time for media and layer or composition time

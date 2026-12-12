@@ -93,7 +93,7 @@ Work grades describe the size of the native changes, from local (S) to several s
 | `workspace@1.0` | `command@1.0`, `job@1.0`, `doc.checker@1.0`, `text.checker@1.0` | L2 | Read-only assembly references and configurations |
 | `view3d@1.0` | `geometry.snap@1.0`, `tool.pointer@1.0`, `ui.overlay@1.0` | L2 | Host rays, picks and projected marks |
 | `inference@1.0` | `job@1.0` | L2 | Local `craft-nn-1` feature recognition |
-| `reactor@1.0` | `hook.event@1.0` | L2 | Ordered parameter rules inside a design edit |
+| `reactor@1.0` | `hook.event@1.0` | L2 | Withheld pending a typed draft callback |
 | `view3d@1.0` | `element.object@1.0` | L3 | Setup markers |
 | `entity@1.0` | `element.object@1.0` | L3 | Named grips and snaps, generations, saved representations and native explode |
 
@@ -224,9 +224,9 @@ Keep worker results private until validated. A job may optimize a recipe but can
 Key exact results by input shape, upstream feature IDs, parameters, tolerances, kernel version, pin and configuration.
 Key tessellation separately by chord and angular error. Include occurrence transforms in world-space results.
 Use the host viewport for stress display. A heatmap cannot certify a fit.
-A `hook.event` entry names one event. Parameter rules with `reactor@1` run in declared order inside the
-triggering draft. Check their scope and dependencies. A loop or invalid change rejects the draft.
-Merge valid changes into the same undo step. Ordinary design and link notifications follow adoption.
+A `hook.event` entry names one event. Withhold `reactor@1` until a typed draft callback can
+check dependencies and scope, reject loops and merge the result into one undo step.
+Use native rules or an explicit edit. Postcommit notifications cannot enforce draft invariants.
 
 ### Persistent names and assembly edits
 
@@ -528,7 +528,7 @@ Prove the vendored UI binding and exact kernel separately.
    Change tooth count and compare pitch radius, downstream names and saved exact geometry. Reject a split
    face and a new rebuild failure. Verify a missing entry blocks dependent regeneration and exact export.
 3. **BOM and edits at L2.** Compare SO005 CSV across repeated and promoted occurrences. For SO001 reject
-   cyclic values and undo a grouped mixed-unit edit once. Trap a reactor and require zero adoption.
+   cyclic values and undo a grouped mixed-unit edit once. Reject a required reactor before activation.
    Change a linked part during SO040 and reject the entire fastener stack.
 4. **Analysis and output at L2.** Interrupt a cantilever solve. Resume with fresh handles, then split a
    loaded face and reject its field. Verify SO003 grain and clearance, then fail the final SO009 move.

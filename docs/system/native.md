@@ -276,8 +276,8 @@ See [engine section 11.5](engine.md#115-jobs-units-checkpoints-pause-and-resume)
 4. After pause or interruption offer **Resume** for eligible checkpoints only. Drop uncommitted work even if the helper died
    before acknowledging a commit. The host's last committed cursor decides where to continue. Only the user
    can resume. Reopening a document runs nothing. Recheck the binding, grants, input stamp and referenced
-   state, then admit a fresh instance with fresh handles. Read `cx.cursor::<T>() -> Option<T>` once at the start of
-   `run`. A new run gets `None`. If saved inputs or state no longer match, report the conflict.
+   state, then admit a fresh instance with fresh handles. Read `cx.cursor::<T>() -> Result<Option<T>>` once at the start of
+   `run`. A new run gets `Ok(None)`. A decode failure ends the segment. If saved inputs or state no longer match, report the conflict.
 
 ### Supervisor
 

@@ -509,9 +509,9 @@ Open a placement editor from the entry menu, stack double-click or inspector. Fo
 With `preview@1`, a command may call `cx.open_page(page, Bind::Draft(id))` as its **last act**. The kit holds
 the draft after the command returns. A further host call from the command fails with `Busy`. A headless request
 returns `NeedsUser`. A placement page uses `Bind::Placement(id)`. The page reads `cx.bound()` as
-`Bound::Draft(&mut EditDraft)`, `Bound::Placement(instance)` or `Bound::None`. A binding adds no authority.
+`Bound::Draft(&mut EditDraft<'_, E>)`, `Bound::Placement(instance)` or `Bound::None`. A binding adds no authority.
 
-Admit a command draft only within the intersection of the page and command scopes. Recheck both at OK.
+Admit a command draft only within the intersection of the page and command scopes. Recheck both on each restatement and at OK.
 The page restates the whole change against its base. The inspector, handles and pending canvas band share that
 private state. Undo stays local. OK rechecks the target, revision and grants and publishes once. Cancel, close,
 an outside edit to the target or lost authority drops everything, including a proposed new placement. A panel's
@@ -674,12 +674,13 @@ time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per
    partial result and undo key. A refusal advances neither. Release leased handles after success.
 2. A saved checkpoint can return `Paused` or `Cancelled`. Otherwise the same instance continues. A cancelled
    open unit or interruption loses only uncommitted work. Finish with
-   `JobEnd::{Done, DoneWith(report), Partial(result)}`. On cancel offer Keep or Discard for the committed work.
+   `Done` or `DoneWith(report)` for a final unit without a cursor. `Partial(result)` only names prior
+   commits. On cancel offer Keep or undo the committed group.
    `UndoGroup` joins all units per destination, preserving intervening edits. Refuse unsafe overlap. Undo of an
    unfinished run stops it and invalidates its cursor.
 3. The kit posts progress and completion to the Jobs list and the package's separate session actor. A parked
    question expires at `job.parked` (5 minutes). Close interrupts the run. Resume is a user action. Recheck
-   the eligible local cursor, pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()` once at
+   the eligible local cursor, pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()?` once at
    entry. A changed source needs a restart or discard. Document open never resumes work.
 4. For an [admitted synthetic fixture](permissions.md#diagnostics-and-replay) the kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. The
    headless runner uses the same adapter for `run --from-unit`.

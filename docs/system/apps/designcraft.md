@@ -345,7 +345,7 @@ Use the final artifact's page map for page-number links and consistent error nav
 | Properties and Preflight | Append scoped frame sizing and categorized findings at `crates/ui-egui/src/panels/properties.rs:120` and `panels/properties/links.rs:439`. Keep the native preflight count identifiable. |
 | Menus and tools | Project entries into menu, canvas context, Quick Apply and toolbar from one catalog (`crates/ui-egui/src/menus/bar.rs:138`, `menus/context.rs:154`, `menus/quick_apply.rs:36`, `toolbar.rs:104,182`). |
 | Overlay and tools | Clip read-only highlights and clear stale ranges (`crates/ui-egui/src/canvas.rs:29,152,279`). `tool.pointer` owns editable points, hover and hit parts. Convert display points into spread, page and frame space. |
-| Element | Double-click focuses the equation/field editor or chart marks session. Native fallback stays readable without the package. Pointer events in this surface belong to a placement and revision. |
+| Element | Double-click focuses the equation/field editor or native chart marks session where stable mappings exist. Native fallback stays readable without the package. Pointer events in this surface belong to a placement and revision. |
 | Status and rows | Use `crates/ui-egui/src/chrome/status_bar.rs:21`, Layer badges and Track Changes as review rows (`panels/layers.rs:124`, `panels/interactive.rs:647`). No timeline slot is needed. |
 | Preferences and export | Add bounded options in Preferences and export pages (`crates/ui-egui/src/dialogs/preferences.rs:171`, `export_batch_dialog.rs:318`). Consent, final output confirmation and native color/print authority stay in host chrome. |
 
@@ -512,4 +512,4 @@ headless runner and output receipt fixtures when they qualify.
    own output, then inject a file-set failure and
    verify overwrite recovery and receipts. Refuse delivery when a required check has gone unavailable.
 5. **Inline equation and chart, L3.** Prove the measured fallback after a font change, copy and reopen without
-   the package. Check line breaks, accessible output, named inks and chart override remapping.
+   the package. Check line breaks, accessible output, named inks and native chart override remapping. Reject a guest mark edit.
