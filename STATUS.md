@@ -89,6 +89,14 @@
   covers 22 hosts with 2,000 individual checks, 34 direct audio tags and 266 grouped audio IDs.
   Two locked PdfCraft UI sources were unavailable locally. No host ran. Pass 14 reviews authority and isolation.
 
+- Pass 14 applied [D152–158](docs/system/decisions.md). The [isolation review](docs/system/research/authority-review.md)
+  follows delegation through publication, cancellation, recovery and observation. Recheck every
+  intermediate scope, move a destination once and bind helper input to live authority. Separate
+  profile state and store keys. Keep raw debugging in admitted synthetic fixtures. Ten bounded
+  calculations and [eleven new conformance cases](docs/system/permissions.md#14-negative-relations-required-in-ci)
+  expose remaining risks including observable contention. Host counts and verdicts are unchanged.
+  No host or helper ran. Pass 15 checks which platforms can enforce these rules.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

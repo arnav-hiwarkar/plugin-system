@@ -1,15 +1,20 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 14 on authority and isolation.
-Use benign conformance cases to check delegation, helper authority, nested operations,
-profile changes, revocation, cancellation and redaction. Trace the [pass 13 cases](system/needs/checks/publishing-contract.md)
-through the shared gate, especially hidden recipient changes, public projection,
-locked note sections, stale evidence and native delivery. The [host index](system/apps/README.md)
-accounts for all 22 hosts. The current count is 79 buildable on paper, 200 with loss and
-53 blocked across 332 product rows. Keep grouped audio evidence visible.
-Follow the latest [decisions](system/decisions.md), including D115–151. Check [each plugin workflow](system/needs/workflows.md)
-against its required app and API changes. Keep the design calculations separate from runtime proofs.
+[design programme](system/work-plan.md). Continue with pass 15 on platform qualification.
+Use the [isolation review](system/research/authority-review.md) and [decisions](system/decisions.md)
+through D158. Check Linux, macOS, Windows, browser workers and mobile against primary platform
+documentation. Distinguish enforceable offers, offline alternatives and unavailable operations.
+Trace first input exposure, worker loss, live audio handoff, native and foreign-format retirement,
+file publication and recovery. Include profile changes, disconnected peers and capacity isolation.
+Carry unmeasured costs to pass 16. Keep design calculations separate from runtime evidence.
+
+The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
+with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)
+covers 2,300 IDs with 2,000 individual tests on paper, 34 direct audio tags and 266 grouped audio IDs.
+Keep checking each workflow against the app and API changes it needs. Revisit affected verdicts
+when a platform cannot provide a required capability.
+
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
 consent, private drafts before editing, and a real changed frame before accepting package identity as evidence.
