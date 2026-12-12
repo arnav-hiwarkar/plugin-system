@@ -220,6 +220,7 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `dev.native_wait` | 60 s for a developer to attach to a native helper |
 | `shader.workgroup` | 256 invocations per compute workgroup |
 | `cancel.latency` | a cancelled call stops within 100 ms |
+| `adapter.lines` | 2,500 handwritten non-test lines in an app adapter, counted as the spine section 10 defines |
 
 ## 16. What changed from revision 1
 
