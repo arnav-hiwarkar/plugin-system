@@ -99,7 +99,7 @@ interface) is a first-class plugin. Two more files install the same way and carr
   `audio.instrument@1`, `text.checker@1`, `ui.panel@1`.
 - **Slot**: a place in an app that hosts a kind. EffectCraft's layer effect stack is a slot for `raster.effect`.
   PhotoCraft's smart filters are another slot for the same kind. An app publishes its slots as its **offer**
-  (`offers/<app>.json`, generated from its adapter).
+  (`offers/<app>.<target>.json`, one per build target, generated from its adapter).
 - **Binding**: an entry matched to a slot in one app. Binding is per entry, so an app can run a package's effect and
   ignore its timeline panel.
 
