@@ -35,9 +35,9 @@ Notes on the table.
 
 - Four checks did not print a "before" row (photo, vector-fig, design-deck-pdf, material-texture-ani). Their "before"
   numbers are derived from the after totals and the listed moves.
-- The office-notes check prints 2/22/12 in its totals table. Its own row-level changes (W4 to Blocked; G3 and G5 off
-  Blocked; W6, G4 and N4 off Buildable) give 2/23/11. This file uses the row-level figure. With the printed figure the
-  totals are 46/196/90.
+- The [office-notes check](checks/office-notes.md#43-corrected-verdict-table) originally printed 2/22/12.
+  W4 moves to Blocked, G3 and G5 leave Blocked and W6, G4 and N4 leave Buildable. This file uses
+  the resulting 2/23/11. Pass 20 aligned the check's summary with those rows.
 - The material-texture-ani check gives two fact counts: "17 of 22" in its summary and "26 checked, 20 confirmed" under
   its table. The table count is used.
 - Outdated facts are counted apart: 15 across the eleven files. The film check also lists 3 facts needing correction and
@@ -856,7 +856,7 @@ Things no checker could verify, and that a decision would rest on.
    measures this design. The store quota in T-09 rests on it.
 8. **Checks that disagree.** ae-render calls the 64-against-32 sample count a contradiction; film says it is not,
    because the tighter limit wins. Three checks call the Opened hook a conflict with D24; light says the adapter already
-   defers it. The office-notes check prints two different totals. The material-texture-ani check prints two fact counts.
+   defers it. Pass 20 corrected the office-notes arithmetic. The material-texture-ani check prints two fact counts.
 9. **Items a check did not retest.** G-AUD-15 (multi-clip edits), cad-fab R6, and G-MTA-14, whose evidence (F16) is
    unsupported.
 10. **Owner flags.** The checks' owner flags are wider than the classes used here. If the owner wants every new public

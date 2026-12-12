@@ -28,7 +28,7 @@ take the last letter after the arrows. Use the following exceptions and checks.
   contains all 30. Read both EffectCraft After columns, one per study.
 - In the [three-host check](material-texture-ani.md) keep the unbroken grades and apply the
   two rescues T3 and A9. For [Office and notes](office-notes.md) use the results of §4.1–2,
-  including W4, W6, G3–5 and N4. They yield 2/23/11. Its §4.3 summary says 2/22/12.
+  including W4, W6, G3–5 and N4. They yield 2/23/11. Its §4.3 summary originally said 2/22/12.
   In grouped app rows take every leading ID separated by comma and space. Do not split a
   family such as K4 by vendor. Craft Anything has no product key.
 - Compare [SoundCraft](../../apps/soundcraft.md) and [LoopCraft](../../apps/loopcraft.md)

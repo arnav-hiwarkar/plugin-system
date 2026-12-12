@@ -12,8 +12,8 @@
    one was outdated and one was incomplete.
 4. Read the build sheets with care. Five sheets declare more authority than the kind needs, so a plugin built from
    them would ask for edit or file rights the contract never requires (§3.3).
-5. Six verdicts change: two move to Blocked, two move from Blocked to Buildable with a named loss, three move from
-   Buildable to Buildable with a named loss. Net counts become 2 / 22 / 12.
+5. Six verdicts change. One moves to Blocked, two move from Blocked to a named loss and three move from
+   Buildable to a named loss. The corrected check totals are 2 / 23 / 11.
 6. G-OFN-02 is real but misframed: the design already promises `table.fork`; the gap is a missing contract, not a
    missing idea. It also needs batching, because the job call budget cannot carry one host call per trial.
 7. G-OFN-05 is overstated: a plugin can keep its own notebook index through the document watch. Only an inline,
@@ -227,8 +227,12 @@ has one final transaction (kinds.md:1528); a second open copy gives one write de
 | | File | Corrected |
 |---|---:|---:|
 | Buildable | 5 | 2 (N5, N8) |
-| Buildable with a named loss | 19 | 22 |
-| Blocked | 12 | 12 |
+| Buildable with a named loss | 19 | 23 |
+| Blocked | 12 | 11 |
+
+The [pass 20 recount](coverage.md#product-join) corrects the earlier 2/22/12 summary.
+Only W4 moves to Blocked. The six individual findings stand. These are the original check's
+grades. See the [app index](../../apps/README.md#checked-product-workflows) for later changes.
 
 Changes: toward Blocked 1 (W4); from Blocked to Buildable with loss 2 (G3, G5); from Buildable to Buildable with
 loss 3 (W6, G4, N4). Six verdicts changed.
