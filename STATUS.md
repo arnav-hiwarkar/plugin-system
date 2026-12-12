@@ -1,5 +1,22 @@
 # Status
 
+## 2026-12-12 · One system design in `docs/system/`, revision 2
+
+- **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve
+  chapters (SDK, kinds, engine, compute, UI, permissions, native, document API, persistence, adapter, tooling,
+  migration), 22 [app plans](docs/system/apps/README.md), the [decision log](docs/system/decisions.md) (D1 to D99,
+  owner questions O1 to O17) and one [limits table](docs/system/limits.md). Paper only: nothing is built, no test or
+  measurement stands behind it. Branch `plugin-system` of plugins-home, local, not pushed.
+- **Checked against real plugins.** Eleven studies of the source products' plugin ecosystems
+  ([needs/](docs/system/needs/README.md)), each corrected by an independent check: of 332 product rows, 46 buildable
+  as designed, 197 with a stated loss, 89 blocked. The merged gaps (43 themes) and 108 contradictions between
+  chapters are in [GAPS.md](docs/system/needs/GAPS.md) and [CONTRADICTIONS.md](docs/system/needs/CONTRADICTIONS.md).
+- **Decision (lead, owner to confirm O6 to O17).** D56 to D99 decide every theme: limits in one table and relative
+  to the machine, resumable Jobs, placement blobs, range file reads, saved folder locations, a plugin store, a host
+  inference service with model packs, offline licence files, the motion family and expressions specified first,
+  one audio timing rule. Network, local services and devices stay refused. Revision 2 of every chapter applies them
+  ([brief](docs/system/revision-2.md)).
+
 ## 2026-12-12 · SDK, panels and host implementation plans
 
 - [Start here](docs/redesign/pair/README.md) for the proposed SDK and host plan. [Author reference](docs/redesign/pair/author-api.md), [panel decisions](docs/redesign/pair/panels.md), [Craft UI bindings](docs/redesign/pair/framework.md) and [drawing](docs/redesign/pair/drawing.md) cover generated controls, custom views, append slots, user-selected replacement and recovery. All 22 apps have adapter notes. The [work queue](docs/redesign/pair/queue.md) starts with EffectCraft and FilmCraft, then WordCraft and DesignCraft.
