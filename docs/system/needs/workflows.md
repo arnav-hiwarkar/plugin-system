@@ -39,6 +39,19 @@ the inventory. See the [Office review](checks/office-contract.md) for the separa
 operation recount, manual sample and product grades. Typed trials, rewrite pieces,
 review decisions and keyed letters remain proposals.
 
+Pass 13 adds [DeckCraft](checks/deckcraft-workflows.md), [PdfCraft](checks/pdfcraft-workflows.md),
+[MailCraft](checks/mailcraft-workflows.md), [NoteCraft](checks/notecraft-workflows.md)
+and [Craft Anything](checks/craft-anything-workflows.md). The [review](checks/publishing-contract.md)
+checks 500 more IDs, names and tasks. Reuse the DesignCraft table for publishing.
+
+**Current coverage.** Count IDs at the start of individual rows and bold list entries in
+`checks/*-workflows.md`. These identify 2,000 distinct checks in 20 inventories. Expand
+the [audio study](audio.md) §3 heading tags and §4 ranges for another 34 direct and 266
+grouped IDs. The union matches all 2,300 IDs exactly once across 23 inventories for 22
+hosts. Check both SoundCraft tables. A direct audio tag need not be a dedicated test.
+Manual sampling and runtime qualification remain separate. The earlier plan join above
+describes the historical evidence only.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct
@@ -95,6 +108,6 @@ checks model requirements for 69 IDs. The [geometry review](checks/geometry-cont
 proposed check for each of the 600 VC, CC, SO, ST, MC and TC IDs. The [EffectCraft checks](checks/effectcraft-workflows.md)
 cover EC001–100. The [worked examples](checks/motion-contract.md) exercise a subset. Model needs
 overlap several reviews.
-Do not add the counts. Host proofs remain open. The other inventories need equivalent checks. Include CA in
-the workflow audit even though it lacks its own product study. Revisit missing API operations in pass 19,
-recount in pass 20 and carry unverified IDs into the final review.
+Do not sum overlapping reviews. Host proofs remain open. Revisit missing API operations in
+pass 19. Recount in pass 20 and carry grouped audio evidence, unchecked manual claims and
+other unverified IDs into the final review.

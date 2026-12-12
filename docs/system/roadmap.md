@@ -108,6 +108,12 @@ source claims in [the revision ledger](apps/provenance.md).
 | Audio | [SoundCraft](apps/soundcraft.md) and [LoopCraft](apps/loopcraft.md) run the same gain and note cases. Require a full block schedule, latency alignment, late-block retention, overload and disk reporting, bounded arm and offline equivalence before adding instruments. |
 | Project tools | [Craft Anything](apps/craft-anything.md) checks local analysis and reviewed generation. An unexecuted check must remain visibly unexecuted. |
 
+Use the [pass 13 checks](needs/checks/publishing-contract.md) before exposing the remaining
+document slots. Prove old deck refusal, audience separation, matched booklet sides and
+verified scan output. Compare planned sync payloads before and after local draft edits.
+Preserve a competing external notebook generation. Require a complete project check roster
+even when a required entry cannot load.
+
 ### Design host dependencies
 
 Use the [pass 10 fixtures](needs/checks/design-contract.md) in this order. At L2 prove isolated

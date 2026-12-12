@@ -32,7 +32,8 @@ shared library changes. The gate refuses network, local services and device acce
 
 **Local** means the chapter's app revision matches a checkout here. **Study** marks plans first based on earlier
 source observations. [The source audit](provenance.md) checks selected symbols for nine of the ten study hosts.
-LoopCraft remains unverified. Recheck paths, pins, readers and writers on the intended implementation revision. WordCraft is read-only. Revisions identify the evidence for the plan, never a tested build.
+LoopCraft remains unverified. The [pass 13 audit](../needs/checks/publishing-contract.md#pinned-source-checks)
+rechecks six publishing and local tool hosts. Check pins, readers and writers again before implementation. WordCraft is read-only. Revisions identify the evidence for the plan, never a tested build.
 
 Levels below refer to §2 of each chapter. The third column gives representative bindings. Each proof requires
 the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
@@ -75,10 +76,10 @@ Test a missed helper block, a trap and a stop separately. Measure stream misses 
 |---|---|---|---|
 | [DesignCraft](designcraft.md) · Local `3352c3c78dcb` | L0–L3 | Object `raster.effect`, story `text.checker`, `io.exporter` | Preserve v5/v6 records and isolate failing edits before reflow. Compare glow on screen and in PDF, then test the WordCraft checker across threaded frames. |
 | [WordCraft](wordcraft.md) · Local `286aa1442625` | L0, L2, L3 | `text.checker`, `text.completion`, `element.field` | Use a writable fork. Preserve unknown parts and range identities. Run the same checker bytes in DesignCraft, dismiss without change, accept one tracked correction and undo it. Refuse stale completion. |
-| [DeckCraft](deckcraft.md) · Study `720c81d951b5` | L0–L3 | Slide `raster.effect`, `raster.transition`, `element.chart` | Verify native and retained presentation parts. Compare glow across editor, show and export. Keep presenter notes private on projected frames. |
-| [PdfCraft](pdfcraft.md) · Study `4ba163843b92` | L0, L2, L3 | `doc.checker`, `job`, `element.object` | Bind sidecars to the right document without altering signed bytes. Reject an invalid last bookmark with zero edits. Compare the booklet entry with DesignCraft. |
+| [DeckCraft](deckcraft.md) · Study `720c81d951b5` | L0–L3 | Slide `raster.effect`, `raster.transition`, `element.chart` | Prove the old reader refuses the new container. Compare glow across editor, show and export. Blank and revisit without disclosing presenter notes. |
+| [PdfCraft](pdfcraft.md) · Study `4ba163843b92` | L0, L2, L3 | `doc.checker`, `job`, `element.object` | Bind sidecars to the right document without altering signed bytes. Reject an invalid last bookmark with zero edits. Compare sheet sides, explicit blanks and protection with DesignCraft. |
 | [GridCraft](gridcraft.md) · Study `a13d6261ae65` | L0–L3 | `table.function`, `data.connector`, `element.chart` | Keep cached formulas inert on open. Wire the calculation graph and test mixed blanks, errors, a blocked spill and an obsolete asynchronous reply. |
-| [MailCraft](mailcraft.md) · Study `14cad0f656b3` (UI), `81be7e70` (domain) | L0, L2, L3 | `text.checker`, `hook.check`, `ui.panel` | Qualify Craft UI and isolate accounts. Reuse the local checker on a draft. Keep hidden recipients private and prove that every plugin route to Send is refused. |
+| [MailCraft](mailcraft.md) · Study `14cad0f656b3` (UI), `81be7e70` (domain) | L0, L2, L3 | `text.checker`, `hook.check`, `ui.panel` | Qualify Craft UI. Prove that local proofing never changes a sync payload. Keep hidden recipients private. Refuse Send. |
 | [NoteCraft](notecraft.md) · Study `ca0ba582abab` | L0, L2, L3 | `text.checker`, `io.importer`, `element.field` | Recover a multi-file edit without overwriting a sync client's third version. Reuse the checker on HTML and Markdown and reject stale findings after external edits. |
 | [Craft Anything](craft-anything.md) · Study `46ed8278a5bf` | L0, L2, L3 | `doc.checker`, `hook.check`, `ui.panel` | Keep project tools' authority separate. Compare a README check across desktop, headless and rebuild. Missing or truncated evidence must never pass. Test rollback of staged files separately from document undo. |
 
@@ -119,17 +120,17 @@ no revision 2 verdict. IDs are local to each study.
 | [AniCraft](../needs/checks/material-texture-ani.md) | A1–A10 | 10 | 5 | 5 | 0 |
 | [SoundCraft and LoopCraft](../needs/checks/audio-contract.md) | 01–30 shared | 30 | 8 | 17 | 5 |
 | [DesignCraft](../needs/checks/design-contract.md#designcraft-products) | D1–D12 | 12 | 0 | 11 | 1 |
-| [DeckCraft](../needs/checks/design-deck-pdf.md) | K1–K9 | 9 | 1 | 3 | 5 |
-| [PdfCraft](../needs/checks/design-deck-pdf.md) | P1–P8 | 8 | 0 | 8 | 0 |
+| [DeckCraft](../needs/checks/publishing-contract.md) | K1–K9 | 9 | 0 | 4 | 5 |
+| [PdfCraft](../needs/checks/publishing-contract.md) | P1–P8 | 8 | 0 | 8 | 0 |
 | [WordCraft](../needs/checks/office-contract.md) | W1–W10 | 10 | 1 | 4 | 5 |
 | [GridCraft](../needs/checks/office-contract.md) | G1–G10 | 10 | 0 | 9 | 1 |
-| [MailCraft](../needs/checks/office-notes.md) | M1–M6 | 6 | 0 | 1 | 5 |
-| [NoteCraft](../needs/checks/office-notes.md) | N1–N10 | 10 | 2 | 8 | 0 |
-| [Craft Anything](../needs/checks/office-notes.md) | No dedicated study rows | 0 | — | — | — |
+| [MailCraft](../needs/checks/publishing-contract.md) | M1–M6 | 6 | 0 | 1 | 5 |
+| [NoteCraft](../needs/checks/publishing-contract.md) | N1–N10 | 10 | 2 | 8 | 0 |
+| [Craft Anything](../needs/checks/publishing-contract.md#project-tools) | No original study rows | 0 | — | — | — |
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct current rows** | | **332** | **80** | **199** | **53** |
+| **Distinct current rows** | | **332** | **79** | **200** | **53** |
 
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
@@ -144,6 +145,10 @@ Keep the 361 editor operations and 200 inventory tests separate from these 56 ro
 The [Office review](../needs/checks/office-contract.md) moves G4 to loss. Numeric output on a new
 sheet lacks the plot and rerun route. W6 retains the bounded local check. Count the 20 product
 rows separately from 243 operations and the two 100-task inventories.
+
+[Pass 13](../needs/checks/publishing-contract.md) moves K2 to loss for missing animation
+capture and library reuse. Count N5 and N8 using their specific D150 operations.
+CA001 and CA100 are comparisons outside the product denominator.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
@@ -161,7 +166,8 @@ Do not extrapolate a suite success rate from those inventories.
   legacy Test Movie actions in AniCraft before claiming those replacements.
 - For [design hosts](../needs/checks/design-contract.md) qualify disconnected recovery, public votes,
   inline flow preview, the six directed transfers, pressure profiles and keyed range refresh.
-- **Craft Anything** needs an independent set of product rows. The note workflows belong to NoteCraft.
+- **Craft Anything** has [two limited comparisons](../needs/checks/publishing-contract.md#project-tools).
+  A dedicated graded product study remains open. The note workflows belong to NoteCraft.
 - The [geometry review](../needs/checks/geometry-contract.md) applies D111–113 and D124–126 to 68 rows.
   VectorCraft T03 and T04 retain losses. SolidCraft S08 and S09 gain partial routes for scoped sensitivity
   and static bodies. A qualified decoder is still required for any named format.

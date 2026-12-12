@@ -6,6 +6,11 @@
 those hosts resolved in the read-only `work/main` checkouts. LoopCraft was absent. This check narrows the
 "from study" qualifications in the app plans only for the symbols below. Other study claims remain unverified.
 
+[Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) checks further paths at
+the recorded DeckCraft, PdfCraft, MailCraft, NoteCraft and Craft Anything revisions and compares
+them with DesignCraft. Its [later comparison](../needs/checks/publishing-contract.md#ui-and-revision-boundaries)
+updates local HEAD observations for the selected files. Keep the original pins below.
+
 ## Revision ledger
 
 The middle column gives the full commit behind each study pin. Where two snapshots appear, the source references

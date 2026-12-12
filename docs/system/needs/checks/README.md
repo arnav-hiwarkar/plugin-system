@@ -28,6 +28,10 @@ It links individual checks for 600 workflows and the limits of the arithmetic an
 The [model review](model-contract.md) traces D123 to the retained graph observations and targeted
 workflow checks. Each graph and execution target still needs qualification.
 
+The [publishing and local tools review](publishing-contract.md) traces 33 further product
+rows, revisits the 12 DesignCraft cases and adds 500 proposed workflow tests. It separates
+the two Craft Anything comparisons from the original product counts.
+
 ## The brief every checker follows
 
 Each checker is given the file to check and an output file, which fill the `{{...}}` fields below.

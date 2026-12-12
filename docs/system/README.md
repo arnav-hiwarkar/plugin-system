@@ -86,7 +86,10 @@ does not fit this offline contract.
   for PhotoCraft and LightCraft. The [Office review](needs/checks/office-contract.md)
   distinguishes native trials from workbook edits, formatting-preserving fixes from
   decisions on tracked changes, and linked text from recipient slots. It covers 243
-  operations, 20 product cases and 200 proposed tests.
+  operations, 20 product cases and 200 proposed tests. The [publishing and local tools review](needs/checks/publishing-contract.md)
+  checks six hosts, including shared booklet output, and adds 500 workflow tests. The
+  [workflow join](needs/workflows.md) now identifies 2,000 individual checks, 34 direct
+  audio tags and 266 grouped audio IDs across all 22 hosts.
 - The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
   isolated components. Production requires guarded execution, actual editor workloads, output comparison,
   cancellation and resource accounting. One fast kernel cannot qualify an app.
