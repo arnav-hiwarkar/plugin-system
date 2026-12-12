@@ -1251,6 +1251,8 @@ Emit a four-segment dot with `let dot = out.painted(ink);`, write its closed con
 Include identity explicitly for a copy at the source. Ordinary pieces draw once in path order before
 the transform list. For interleaving use explicit identity transforms.
 Copies share paint. For different sampled colours use distinct painted pieces and pay for each source.
+The SDK writes the [paint table](engine.md) from `painted` in output path order. Its indices have no
+document identity. Overflow of that table fails the result even when the transforms fit.
 Every copy occupies a record under [the instance limit](limits.md) and consumes render work.
 
 ```rust
