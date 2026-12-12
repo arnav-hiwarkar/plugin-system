@@ -78,6 +78,9 @@ does not fit this offline contract.
   ask a different question. Can an author construct every argument, identify a target and observe the result
   using the public surface? The [motion recount](needs/checks/motion-recount.md) and
   [worked motion examples](needs/checks/motion-contract.md) show why those distinctions matter.
+  The [Figma and FigJam census](needs/figma-ops.md) separates 311 user tasks from the
+  [100 FigCraft workflow checks](needs/checks/figcraft-workflows.md). Check both before assuming
+  that a native command can be invoked by a plugin.
 - The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
   isolated components. Production requires guarded execution, actual editor workloads, output comparison,
   cancellation and resource accounting. One fast kernel cannot qualify an app.

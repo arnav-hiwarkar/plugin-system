@@ -10,6 +10,8 @@ retests the 53 disagreements and partial routes, then exercises key edits, retry
 and history. The [EffectCraft checks](effectcraft-workflows.md) cover all 100 inventory IDs.
 The [video checks](video-contract.md) compare three pinned hosts and test the paired roadmap.
 See [FilmCraft](filmcraft-workflows.md) and [AniCraft](anicraft-workflows.md) for 200 more cases.
+The [FigCraft checks](figcraft-workflows.md) trace 100 inventory tasks. The separate
+[Figma and FigJam census](../figma-ops.md) awaits an independent recount in pass 10.
 Every verdict describes a design. No app has passed it.
 
 The [geometry review](geometry-contract.md) reconciles 68 product rows with D111–113 and D124–126.

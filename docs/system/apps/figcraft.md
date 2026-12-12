@@ -224,6 +224,9 @@ and check the live ID census for desktop and web before publishing the offer. Un
 | `file.export` | I/O scope and destination independently checked | `file.rs:129` |
 
 Use `select.area` as a typed query over the same geometry helper because its native handler can change selection.
+Keep `layout.suggest` read-only too. Its native handler can wrap layers, update sizing and change selection.
+The [source check](../needs/figma-ops.md#authoring-failures-at-the-native-boundary) also covers grid track
+indices, nearest-variant substitution and unoffered prototype operations. Check those before binding commands.
 Treat `instance.swapAt` (`component.rs:258`) as an editor action backed by the same swap mutator. A plugin targets a
 previously resolved instance and expected definition. Keep version restore and branch merge in native UI. Opening a
 document, receiving remote updates and previewing branches run no plugin code; the Opened event arrives at the first
@@ -274,9 +277,13 @@ An `element.widget` is a host frame with keyed materialized parts and a placemen
 with **one sub-record per author**, merged by author under `shared@1`; it is not event replay. A click on a part calls
 the entry once, on the acting editor's machine, and the entry may change only that author's sub-record; the host
 validates view, geometry, focus order and changed child layers together and commits one small edit. Peers apply the
-host-authored edit with zero entry calls. Render reads the merged records, so public totals are derived after merge,
-and two editors voting at once both count. Authors are document-local keys the host assigns; the entry never sees
-account identities.
+host-authored edit with zero entry calls. An admitted render reads the merged records and must count both editors.
+Authors are document-local keys assigned by the host. The entry never sees account identities.
+
+**Proof still needed.** Two offline edits can each carry a one-vote picture. Merging the records leaves no
+two-vote picture for an inert peer. Test the
+[saved rendition and accessible summary](../needs/figma-ops.md#one-vote-each-two-different-pictures)
+independently of the next admitted render. A viewer must be able to distinguish an old result from a current one.
 
 Anyone who opens the document sees the saved fallback: native shape and text children with an inert semantic
 summary. The widget runs only where its package is installed and on, for editors with edit rights; opening runs
@@ -375,6 +382,11 @@ inverse on authorship and expected values. Branch merge includes owner and place
 structural diff. Peers on older protocols get a native fallback view only where the negotiated mode keeps opaque
 records; writes that would drop them need a current client. Neither branch switch nor join runs an entry.
 
+Check the [offline and transfer cases](../needs/figma-ops.md#disconnection-and-transfer) before offering
+shared editing. A client number identifies a sender for batch retries. It does not prove who owns a saved
+author record across sessions. Resolve the difference between refusing a stale draft here and ordering
+already accepted opaque writes in persistence §13. Test a lost acknowledgement and a change of role separately.
+
 ## 7. Required changes
 
 Sizes estimate handwritten code: S under 200, M under 800, L under 2,500 and XL 2,500 lines or more. Order each group
@@ -471,6 +483,11 @@ queue (D72), `catalog` (D73), `cad` (D74), raster inputs (D80), temporal reads a
 
 ## 8. Coverage
 
+Use the [311 operations](../needs/figma-ops.md) and [100 individual checks](../needs/checks/figcraft-workflows.md)
+to challenge the revision 2 estimates below. The levels describe intended delivery. In particular, FG019 and
+FG027 need safe override handling, FG049 and FG079 lack a complete player route, FG090 lacks a group clock
+and FG092 still needs the merged fallback proof. Keep the 17 assessed product rows separate pending pass 10.
+
 ### 8.1 Reference plugins
 
 Levels are the first adapter level that can reproduce the sampled workflow. "With loss" names what is missing.
@@ -531,8 +548,8 @@ layout and proposes a draft (R + P, E on accept). A hosted assistant needs netwo
 
 The counts below cover the 17 Figma rows (T19–T35) of [needs/vector-fig.md](../needs/vector-fig.md) §3 as retested
 in [needs/checks/vector-fig.md](../needs/checks/vector-fig.md) §4. The Illustrator rows are counted in
-[vectorcraft.md](vectorcraft.md). The earlier table that grouped all 100 inventory rows is withdrawn: those rows were
-never retested one by one.
+[vectorcraft.md](vectorcraft.md). The earlier grouped table is withdrawn. Pass 09 supplies individual
+proposed checks for all 100 inventory tasks.
 
 | | Buildable | With a stated loss | Blocked |
 |---|---:|---:|---:|

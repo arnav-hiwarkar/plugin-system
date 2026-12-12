@@ -20,6 +20,10 @@ Pass 08 adds [individual FilmCraft](checks/filmcraft-workflows.md) and
 [AniCraft](checks/anicraft-workflows.md) checks. Use the [video review](checks/video-contract.md)
 for pins and arithmetic. Each inventory remains distinct from its product grades.
 
+Pass 09 adds [individual FigCraft checks](checks/figcraft-workflows.md). Their 195 references reach
+100 distinct [Figma and FigJam operations](figma-ops.md). The census also covers 211 other editor tasks.
+Pass 10 should independently review the census and the 17 FigCraft product rows.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct
