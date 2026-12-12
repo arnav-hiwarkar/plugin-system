@@ -16,6 +16,10 @@
 - [Decisions](docs/system/decisions.md) D115–117 require guarded desktop execution, authenticated immutable
   compiled snapshots and separate mutable guest state per effective authority. A shared package mailbox and
   explicit session records retain coordinated UI. The old unguarded measurements cannot qualify this runtime.
+- Pass 02 aligned the [twelve author examples](docs/system/sdk-examples.md) under D118. Diffusion shows a
+  placement editor with private preset previews. Bells separates bank selection and folder access from
+  live sample playback. The [review record](docs/system/work-plan.md) lists the static checks and remaining
+  proof. The bank index still needs exact TOML keys. Next comes the Craft UI review.
 
 ## Earlier revision 2 baseline on 2026-12-12
 

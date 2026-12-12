@@ -22,6 +22,7 @@ completed even when part of a brief moved to a later pass.
 | Pass | Evidence and outcome | Remaining work |
 |---|---|---|
 | 01 | Recovered nine revised chapters and two operation studies. [Host index](apps/README.md), [source checks](apps/provenance.md), [motion recount](needs/checks/motion-recount.md), [interruption review](research/interrupt-audit.md). Verified 604 operation IDs and verdict totals. Adopted D115–117, including [entry isolation](research/entry-isolation.md) and scoped Ruler measurements. | Check SDK examples first. Reassess motion identity and the ten AniCraft rows. Test all proposed contracts in real hosts during implementation. |
+| 02 | `19eac49` reviewed [all twelve examples](sdk-examples.md) against [SDK §11](sdk.md#11-twelve-examples) and applied [D118](decisions.md). Three independent reviews covered raster, session and audio calls. Checked 17 Rust registrations, names and links. Parsed 11 Rust blocks with rustfmt and four TOML fragments. Checked both shader parameter lists, checkpoint arithmetic for nine lengths and all 65 splits of the 64-frame fade. | Pass 03 should check the remaining UI examples and staged panel methods. Passes 04 and 18 should settle the bank index keys and verify loader refusals. Rust type checking, shader validation and live host proofs remain open. |
 
 ## Design and review assignments
 
@@ -32,7 +33,9 @@ contracts and the order of the first proofs. Build an entry point across the des
 
 ### 02 · Author examples · 13:18 UTC
 
-Complete the missing sdk-examples.md alignment against sdk.md per revision-2 §8. Review every example and add the required designer and streaming instrument cases. Cross-check all names against sdk.md and correct mismatches.
+Review every example against [revision 2 §8](revision-2.md#8-alignment-pass) and the SDK.
+Exercise a [placement designer](sdk-examples.md#k-diffusion-filter-with-a-placement-bound-designer)
+and a [streaming instrument](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
 
 ### 03 · Craft UI · 13:48 UTC
 
