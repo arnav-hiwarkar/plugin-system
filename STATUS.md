@@ -73,6 +73,15 @@
   brush timing, sensor phase, codec drains and catalogue recovery. Manual checks were sampled.
   No host, codec or model ran.
 
+- Pass 12 applied [D144–146](docs/system/decisions.md). The [Office review](docs/system/needs/checks/office-contract.md)
+  regraded 243 operations. The design now covers 98 on paper, with 94 partial, 40 missing and 11 excluded.
+  Primary sources cover parts of 70 operations. [GridCraft](docs/system/needs/checks/gridcraft-workflows.md)
+  and [WordCraft](docs/system/needs/checks/wordcraft-workflows.md) add 200 proposed workflow tests.
+  Bounded checks covered private native trials, pending results, anchored style preservation, coupled
+  review decisions and recipient order. XLSTAT moves to loss for chart creation and rerun. The
+  [suite](docs/system/apps/README.md#checked-product-workflows) now has 80 buildable on paper,
+  199 with loss and 53 blocked. No host ran. Pass 13 checks the remaining host plans.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

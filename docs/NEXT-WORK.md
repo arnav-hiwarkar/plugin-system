@@ -1,16 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 12. Independently regrade the
-[Office census](system/needs/office-ops.md) against public user manuals. Check 131 spreadsheet
-and 112 word processing operations against [GridCraft](system/apps/gridcraft.md),
-[WordCraft](system/apps/wordcraft.md), the SDK and the document API. Work through native
-formula trials, formatting-preserving anchored edits, tracked review and data bindings.
-Keep inventory checks separate from product verdicts. Carry forward the [photo review](system/needs/checks/photo-contract.md)
-rules for source identity, private edits and delivery. The pass 11 count is 81 buildable on paper,
-198 with loss and 53 blocked across 332 product rows.
-Follow the latest [decisions](system/decisions.md),
-including D115–143. Check [each plugin workflow](system/needs/workflows.md)
+[design programme](system/work-plan.md). Continue with pass 13. Check DeckCraft, PdfCraft,
+MailCraft, NoteCraft, Craft Anything and publishing tools against their studies and pinned
+sources. Trace privacy, preservation, UI and specialized operations through the
+[host index](system/apps/README.md) and account for all 22 hosts. Keep missing source
+evidence visible. Carry the [Office review](system/needs/checks/office-contract.md) rules
+for anchored edits, recipient identity and private trials into related hosts. The pass 12 count
+is 80 buildable on paper, 199 with loss and 53 blocked across 332 product rows.
+Follow the latest [decisions](system/decisions.md), including D115–146. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
