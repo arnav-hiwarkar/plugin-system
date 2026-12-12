@@ -1,16 +1,16 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 11. Independently check the
-[recovered Photoshop census](system/needs/photo-ops.md) against public user manuals and the
-[PhotoCraft](system/apps/photocraft.md) and [LightCraft](system/apps/lightcraft.md) offers.
-Trace the two inventories separately from the product studies. Test private conversions,
-editable contents, masks, tools, file flows, codecs and model admission. Carry forward the
-[design review](system/needs/checks/design-contract.md) controls for source identity, reviewed
-transfer, image framing and publication. Use the pass 10 count of 97 buildable on paper,
-182 with loss and 53 blocked across 332 product rows.
+[design programme](system/work-plan.md). Continue with pass 12. Independently regrade the
+[Office census](system/needs/office-ops.md) against public user manuals. Check 131 spreadsheet
+and 112 word processing operations against [GridCraft](system/apps/gridcraft.md),
+[WordCraft](system/apps/wordcraft.md), the SDK and the document API. Work through native
+formula trials, formatting-preserving anchored edits, tracked review and data bindings.
+Keep inventory checks separate from product verdicts. Carry forward the [photo review](system/needs/checks/photo-contract.md)
+rules for source identity, private edits and delivery. The pass 11 count is 81 buildable on paper,
+198 with loss and 53 blocked across 332 product rows.
 Follow the latest [decisions](system/decisions.md),
-including D115–139. Check [each plugin workflow](system/needs/workflows.md)
+including D115–143. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before

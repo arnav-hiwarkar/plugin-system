@@ -64,6 +64,15 @@
   adds 100 inventory checks. No host ran. Public choice, ordered recovery, placement, local playback,
   path exchange and keyed refresh still require implementation proof.
 
+- Pass 11 applied [D140–143](docs/system/decisions.md). The [photo review](docs/system/needs/checks/photo-contract.md)
+  traces all 361 operations. The revised design covers 196 on paper, with 88 partial, 61 missing and
+  16 excluded. [PhotoCraft](docs/system/needs/checks/photocraft-workflows.md) and
+  [LightCraft](docs/system/needs/checks/lightcraft-workflows.md) add 200 proposed tests.
+  Sixteen of 56 product rows move to loss. The [suite](docs/system/apps/README.md#checked-product-workflows)
+  now has 81 buildable on paper, 198 with loss and 53 blocked. Bounded calculations checked masks,
+  brush timing, sensor phase, codec drains and catalogue recovery. Manual checks were sampled.
+  No host, codec or model ran.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve
