@@ -117,6 +117,12 @@
   and record transfer adoption with the edit. The [24 host cases](docs/system/research/persistence-review.md#acceptance-matrix)
   remain open. No product grade changes. Pass 18 follows an author's workflow.
 
+- Pass 18 applied [D173–177](docs/system/decisions.md). The [Diffusion walkthrough](docs/system/research/author-workflow.md)
+  follows a filter and its editor through binding, failed calls, reload, diagnosis and a user-approved
+  upgrade. The archived watcher missed lockfile and same-size edits. Order changes before building and
+  verify the build inputs by content. Two archive fixtures and bounded checks passed with inert Wasm.
+  API 4 compilation and host tests remain open. No grade changes. Pass 19 reviews API scope.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

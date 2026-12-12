@@ -1,14 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 18 on the author workflow.
-Start with [decisions](system/decisions.md) through D172, [SDK](system/sdk.md),
-[examples](system/sdk-examples.md), [tooling](system/tooling.md), [engine](system/engine.md)
-and [permissions](system/permissions.md). Check one multi-entry package from author input
-to generated descriptor, ABI, CLI, failure reporting, debugging and reload. Verify
-[direct migration rows](system/tooling.md#saved-schema-inputs), versioned private channels,
-exact old digest and fixture refusals against the [saved data cases](system/research/persistence-review.md#acceptance-matrix).
-Keep developer reload separate from an explicit placement upgrade.
+[design programme](system/work-plan.md). Continue with pass 19 on public API scope.
+Read [decisions](system/decisions.md) through D177. Compare [kinds](system/kinds.md),
+[SDK](system/sdk.md) and [document operations](system/document-api.md) for every family.
+Consolidate duplicate operations and explain how authors request a missing capability.
+Test the proposed boundary against difficult plugin classes and specific user workflows.
+Identify what still cannot be built. Keep distinct entry IDs and stable operation positions
+when implementations share code. The [Diffusion example](system/research/author-workflow.md)
+checks the effect and editor separately.
 
 The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
 with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)

@@ -72,6 +72,10 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [Diffusion walkthrough](research/author-workflow.md) follows an effect and its editor
+  from Rust and TOML to a complete manifest, per-host bindings, debugging and a placement
+  upgrade. Reproduce both archive identities with its inert module. The host tests require
+  a real build.
 - The [saved data review](research/persistence-review.md) compares archived and current readers,
   backup retention and two different results after a failed folder flush. Use its
   [acceptance matrix](research/persistence-review.md#acceptance-matrix) for old files, upgrades,
