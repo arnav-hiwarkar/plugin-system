@@ -675,7 +675,7 @@ time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per
 1. At `cx.checkpoint(&cursor)`, the kit checks [all retained inputs](permissions.md#job-units-pause-and-resume) and `job.cursor` (1 MiB) under the commit guard. The app commits the edit and local
    recovery record together through `DocumentPort::publish`. Keep the pin, target, original stamp, cursor,
    partial result and undo key. A refusal advances neither. Release leased handles after success.
-2. A saved checkpoint can return `Paused` or `Cancelled`. Otherwise the same instance continues. A cancelled
+2. After saving, check retirement, cancellation and pause in that order. Only continuation keeps the instance. A cancelled
    open unit or interruption loses only uncommitted work. Finish with
    `Done` or `DoneWith(report)` for a final unit without a cursor. `Partial(result)` only names prior
    commits. On cancel offer Keep or undo the committed group.
@@ -685,8 +685,9 @@ time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per
    question expires at `job.parked` (5 minutes). Close interrupts the run. Resume is a user action. Recheck
    the eligible local cursor, pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()?` once at
    entry. A changed source needs a restart or discard. Document open never resumes work.
-4. For an [admitted synthetic fixture](permissions.md#diagnostics-and-replay) the kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. The
-   headless runner uses the same adapter for `run --from-unit`.
+4. For an [admitted synthetic fixture](permissions.md#diagnostics-and-replay) the kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. Use
+   [fixture replay](tooling.md#7-debugging) to reconstruct the invocation containing
+   the selected unit. The replay runs on recorded answers outside the app.
 
 At L2 the kit admits unattended triggers only at the approved `background` events and rates. The app stops
 reporting document events at close. Defer Opened until the session's first admitted demand. A timer carries

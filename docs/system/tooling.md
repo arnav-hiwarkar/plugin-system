@@ -836,8 +836,8 @@ One invocation on the fake host, outside any app. An invocation can include seve
 chosen invocation. Supplying arbitrary files disables raw diagnostics and fixture replay capture. It replaces `render`: an effect renders to `--out` in its default or a
 declared `--layout`, a command runs on `--doc` and writes the result, a provider prints its answer, a Job runs unit
 by unit and prints each checkpoint's cursor size against `job.cursor` (1 MiB). `--window` is the playground
-(section 9). `--capture` replays a captured call, or every unit of a captured Job in order, from unit `n` with
-`--from-unit` (section 7). Exits 0, 1 (the call failed), 2, 3.
+(section 9). `--capture` replays a captured call, or every unit of a captured Job in order, reporting from
+unit `n` with `--from-unit` after reconstructing its segment (section 7). Exits 0, 1 (the call failed), 2, 3.
 
 ### `bench`
 
@@ -1474,14 +1474,25 @@ or timing qualification. Run native fixtures separately under helper containment
 **Job captures (D101, D106).** “Capture this run” or `job { run, action: capture }` writes a folder at
 `target/craft/captures/<entry>-<run>/`. Each recorded unit gets one numbered `.crec` with its receipt, budget,
 inputs, ordered host replies, starting cursor and end marker. A checkpoint records its saved cursor and whether
-execution continued, paused or was cancelled. A final return or failure records the outcome. Preserve unit and
+the recorded result was retirement, cancellation, pause or continuation, in that priority
+order. Preserve whether an acknowledgement arrived. A final return or failure records the outcome. Preserve unit and
 call ids so replay can distinguish a checkpoint from a new entry into the guest.
 
 `craft-ext run --capture <folder>` replays recorded units in order. Uninterrupted units share one guest call.
 At `cx.checkpoint(&cursor)` compare the saved bytes and reset the unit budget. Apply the recorded winning outcome. A pause needs a saved checkpoint. Cancellation
 can win before publication and never yields a resumable cursor. At each recorded resume, use a fresh instance and handles.
-`--from-unit <n>` starts as a resume at the selected unit, reading its starting cursor once through
-`cx.cursor::<T>()` (`Ok(None)` for a new Job, `WrongType` for an incompatible cursor). Reject gaps or a mismatched digest before replay.
+Verify the folder, segment boundaries, dependencies and digest before replay. Reject a
+missing unit, a changed prefix or a continuation after a stop. Retirement cannot extend
+the segment. Resume requires its own recorded admission. An incomplete capture after
+scope loss cannot be replayed.
+
+`--from-unit <n>` selects the first reported unit. Reconstruct from the containing
+segment's actual entry, reading `cx.cursor::<T>()` once there (`Ok(None)` on a new Job,
+`WrongType` on an incompatible cursor). Suppress successful earlier output only.
+Meter and compare every required prefix exchange. For example, a Job may read two
+endpoints once and interpolate a series across checkpoints. Forcing a fresh instance
+mid-loop invents another read. Use a separately interrupted fixture for C7605 to
+compare final results and undo grouping even when the resumed request sequence differs.
 A divergence names the unit and host call, for example `unit 12, host call 3, expected 418 cursor bytes, got 0`.
 
 ## 8. Profiling and in-app developer tools

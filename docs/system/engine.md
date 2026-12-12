@@ -2178,13 +2178,17 @@ pub struct Receipt {
 **Job capture and replay (D101, D106).** Write one numbered `.crec` per recorded unit under
 `target/craft/captures/<entry>-<run>/`. Record the starting cursor, call and unit identities, and an end
 marker for checkpoint, final return or failure. At a saved checkpoint record the exact cursor and whether
-the call continued, paused or was cancelled. A failed checkpoint creates no boundary.
+the winning result was retirement, cancellation, pause or continuation, in that priority order.
+Distinguish a committed checkpoint from its acknowledgement. A failed checkpoint creates no boundary.
 
 `craft-ext run --capture <folder>` verifies the package digest and unit continuity before executing.
 Replay consecutive units of a segment in one guest invocation. Compare the saved bytes at each checkpoint,
 reset clocks, counters and sequence and apply recorded outcomes. At each resume use a fresh instance and
-fresh replay handles. `--from-unit <n>` starts as a resume at that unit, reading its starting cursor once.
-Use `None` only for the start of the run. Resolve recorded handles against the replay environment and
+fresh replay handles. `--from-unit <n>` starts reporting at that unit. First reconstruct
+its containing guest invocation from the recorded start or actual admitted resume,
+including every earlier unit in that segment. Read the cursor once at entry. Use `None`
+only for the start of the run. Reject an unavailable prefix or a fabricated resume.
+Budget and compare all prefix work. Never skip a prefix divergence. Resolve recorded handles against the replay environment and
 serve recorded replies without publishing edits. On divergence report the unit and host request number.
 Use [tooling §7](tooling.md#7-debugging) for admission, ordered comparisons and debugging.
 The separate `--rebuild` mode tests a source change explicitly.
