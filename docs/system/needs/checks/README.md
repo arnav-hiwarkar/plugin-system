@@ -18,6 +18,10 @@ The [photo review](photo-contract.md) traces 361 operation grades and 56 product
 The [PhotoCraft](photocraft-workflows.md) and [LightCraft](lightcraft-workflows.md) inventories
 have 100 proposed checks each. Every verdict describes a design. No app has passed it.
 
+The [Office review](office-contract.md) reconciles 243 operations and 20 product rows.
+The [GridCraft](gridcraft-workflows.md) and [WordCraft](wordcraft-workflows.md) tables
+trace 200 inventory tasks separately.
+
 The [geometry review](geometry-contract.md) reconciles 68 product rows with D111–113 and D124–126.
 It links individual checks for 600 workflows and the limits of the arithmetic and topology tests.
 

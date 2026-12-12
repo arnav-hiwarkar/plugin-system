@@ -80,9 +80,11 @@ output. See the [path checks](../redesign/pair/checks.md) and [format study](../
 - **Second editor.** If the author needs an application branch for the glow math, inspect the typed input
   and grid definitions before extending the SDK. An editor's choice of effect position remains local.
 - **Second domain.** After E8 and the draft gate, step 39 can proceed alongside FilmCraft.
-  Require both the video and text comparisons before generalizing. Use the same repeated-word checker in WordCraft and DesignCraft. Require unchanged
-  formatting, target verification after edits, trusted review, dismissal and a single undo. Run it across
-  story boundaries, split styles and protected text. Keep findings out of the wrong document on a switch.
+  Require both the video and text comparisons before generalizing. Run the same
+  [repeated-word checker](sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix)
+  in WordCraft and DesignCraft. Verify retained runs, exact anchors, trusted review, dismissal and a
+  single undo. Exercise story boundaries, split styles and protected text. Switch documents before
+  acceptance. Test a coupled tracked move separately from the proposed spelling fix.
 - **Second audience.** Mount the same UI on the editor and a projected display. Deny private input in the
   public binding. Drop a pending response after rebind and recover the original panel after a crash.
 - **Second implementation.** Before adding another kind, try a different combination of existing operations,
@@ -99,8 +101,8 @@ source claims in [the revision ledger](apps/provenance.md).
 |---|---|
 | Time, expression evaluation and sampled state | [EffectCraft](apps/effectcraft.md) proves cold seek versus sequential history. [FilmCraft](apps/filmcraft.md) checks retiming and both sides of a cut. [AniCraft](apps/anicraft.md) checks symbol instances, undo and published playback separately. |
 | Raster and raw inputs | [PhotoCraft](apps/photocraft.md) proves editable content. [LightCraft](apps/lightcraft.md) checks the same glow at a declared develop stage and a batch that fails halfway. |
-| Text and publishing | [WordCraft](apps/wordcraft.md) and [DesignCraft](apps/designcraft.md) lead. [MailCraft](apps/mailcraft.md) forbids sending and hidden recipients. [NoteCraft](apps/notecraft.md) invalidates stale findings on a sync edit. [PdfCraft](apps/pdfcraft.md) proves signed-byte preservation, sidecar detachment and sanitized release. |
-| Data, graphics and presentation | [GridCraft](apps/gridcraft.md) checks formula recalculation, spills and delayed replies. [DeckCraft](apps/deckcraft.md) takes the shared chart only when series bindings match. [FigCraft](apps/figcraft.md) shares the icon picker and public poll with DeckCraft. Qualify private and public state separately. |
+| Text and publishing | [WordCraft](apps/wordcraft.md) and [DesignCraft](apps/designcraft.md) lead. Reverse the recipient order and check each [letter](apps/wordcraft.md#one-letter-per-record) against its frozen row, including the header. [MailCraft](apps/mailcraft.md) forbids sending and hidden recipients. [NoteCraft](apps/notecraft.md) invalidates stale findings on a sync edit. [PdfCraft](apps/pdfcraft.md) proves signed-byte preservation, sidecar detachment and sanitized release. |
+| Data, graphics and presentation | [GridCraft](apps/gridcraft.md) checks formula recalculation, spills and delayed replies. Replay [private trials](document-api.md#private-formula-trials) in manual mode and verify that only approved variables change. [DeckCraft](apps/deckcraft.md) takes the shared chart only when series bindings match. [FigCraft](apps/figcraft.md) shares the icon picker and public poll with DeckCraft. Qualify private and public state separately. |
 | Curves and production | [VectorCraft](apps/vectorcraft.md) proves path edits and live painted effects. [CADCraft](apps/cadcraft.md) checks exact units and snap generations. [SolidCraft](apps/solidcraft.md) validates imported solids. [StencilCraft](apps/stencilcraft.md) compares the nesting plan with a native preview. Hardware dispatch remains with the host. |
 | Graphs, texture and tools | [MaterialCraft](apps/materialcraft.md) checks deterministic node output and invalidation. [TextureCraft](apps/texturecraft.md) reuses a node, then proves tile seams, preemption and brush cancellation. |
 | Audio | [SoundCraft](apps/soundcraft.md) and [LoopCraft](apps/loopcraft.md) run the same gain and note cases. Require a full block schedule, latency alignment, late-block retention, overload and disk reporting, bounded arm and offline equivalence before adding instruments. |

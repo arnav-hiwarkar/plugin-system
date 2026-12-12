@@ -126,13 +126,15 @@ Initialize and count the active registry on every target. Use Query, Edit and Jo
 and Normal, Management, Core and Internal marks. Keep native view actions and
 broker-mediated effects separate. Check typed resolved effects.
 Imports, external writes, macros, trust, print and account actions keep native controls.
-The study gives exact IDs for a subset. Other rows below are intended mappings to
+A priority or a domain requirement below is not a public call. Use the
+[SDK](../sdk.md#77-family-calls) and [operation review](../needs/checks/office-contract.md)
+to distinguish typed routes from work still needed. The study gives exact IDs for a subset. Other rows below are intended mappings to
 discover from the registry, with stable IDs chosen only after inspection.
 
 | Priority | Native command or workflow | Plugin form |
 |---:|---|---|
 | 1 | Read selection | Captured cell range parts |
-| 2 | Go To range/name | User-visible scoped navigation |
+| 2 | Go To range/name | Host navigation only. No guest selection setter for cell ranges |
 | 3 | Set cell value | Typed literal edit |
 | 4 | Enter formula | Parsed validated formula |
 | 5 | Fill | Range transaction with relative references |
@@ -242,8 +244,9 @@ Offline `data.connector` uses `Connector { schema, pull }`. A paged pull over pi
 another supported file captures its revision and honors cancellation. A saved `Location` supports repeated
 folder pulls after the user starts the recipe or watch in the session. A changed file gives `FileError::Changed` . A
 typed table carries source digests, stable header and type schema,
-null, errors, locale and date system. Expose a bounded deterministic transform plan
-for filter, project, join and group. Keep step preview and explicit refresh in Data.
+null, errors, locale and date system. A recorded join still needs a typed multi-source
+plan for filter, project, join and group. Bind each input revision and require permission
+to combine them. Keep step preview and explicit refresh in Data.
 Validate destination range, overlap, resize, formulas, protection and pivots.
 Prepare a private workbook with a staged table update and recalc.
 Only after user approval publish the rows, connector revision and all dependent effects.
@@ -438,29 +441,31 @@ Domain features such as refresh and dynamic arrays have their own work estimates
 
 ## 8. Reference plugins
 
-Each outcome covers the behavior sampled in the inventory, with licensed data and
-service dependencies called out. A Partial row has a useful core path.
+These examples identify intended seams. The [100 workflow checks](../needs/checks/gridcraft-workflows.md)
+give the full task and counterexample per ID. The [operation grades](../needs/checks/office-contract.md)
+control any completeness claim. Chart examples require a host placement action until
+a typed author insertion exists. A Partial row has a useful core path.
 Live refresh cannot run at any core adapter level. See [inventory](../../redesign/apps/gridcraft.tsv).
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
 | GC001 Analysis ToolPak (Microsoft) | `table.function`, `command`, `job` | Family | `document.read` on chosen inputs and `document.edit` on output table; pure formula calls use no grant | L2 · Statistics, regression and histograms. |
 | GC002 Solver (Microsoft and Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` on model range and `document.edit` on approved decisions | With loss · D144 native trials on an admitted scalar graph only. |
-| GC003 Power Query (Get and Transform) | `data.connector`, `ui.panel`, `job` | Family | `files` for picked exports; `document.edit` to update a table; `network` for approved cloud or DB HTTPS requests | Partial · Local query preview, joins and refresh in core. |
+| GC003 Power Query (Get and Transform) | `data.connector`, `ui.panel`, `job` | Family | `files` for picked exports; `document.edit` to update a table; `network` for approved cloud or DB HTTPS requests | Partial · A picked pull can refresh. Recorded joins need a multi-source plan. No database folding or guest connection. |
 | GC004 Power Pivot data model | `data.connector`, `ui.panel`, `job` | Family | `files` for source data and `document.edit` for materialization; `network` for approved OLAP lookup | Partial · Local transforms; full model needs app-owned relations and measure engine. |
 | GC005 Spreadsheet Inquire | `doc.checker`, `ui.panel`, `ui.overlay` | Family | `document.read` for formula text and graph subset; `document.propose` for repairs | L2 · Explain only admitted precedents. |
-| GC006 Spreadsheet Compare | `doc.checker`, `job`, `ui.panel` | Family | `files` for a second workbook; `document.read` and `document.propose` for compare | L2 · Private comparison with typed differences. |
+| GC006 Spreadsheet Compare | `doc.checker`, `job`, `ui.panel` | Family | `files` for a second workbook; `document.read` and `document.propose` for compare | Partial · Compare picked data. A second workbook binding and inert macro comparison remain open. |
 | GC007 Python in Excel | `table.function` | Family | None for pure inputs | Blocked · Arbitrary Python runtime and cloud service excluded. Publish original Rust functions. |
 | GC009 Macro recorder and VBA editor | `asset.macro`, `command` | App command | `document.read` and `document.edit` for typed replay; `files` for picked recipe | L2 · Record admissible operations. VBA remains inert. |
 | GC011 Linked data types (Stocks, Geography) | `data.connector`, `element.widget` | Family | `files` for a picked table, `document.edit` for imported data, `network` for named lookup | Partial · Snapshot-based offline linked values. |
 | GC012 Euro Currency Tools | `table.function` | Family | None for formula arguments | L1 · Pure currency conversion using supplied fixed rates. |
-| GC016 Excel Labs (advanced formula environment) | `ui.panel`, `command` | App command | `document.read` for selected formula and `document.edit` for edit | L2 · Named LAMBDA and formula tooling. |
+| GC016 Excel Labs (advanced formula environment) | `ui.panel`, `command` | App command | `document.read` for selected formula and `document.edit` for edit | Partial · Read admitted formulas. Name mutation, folding and grammar diagnostics remain open. |
 | GC019 Lumivero @RISK | `table.function`, `job`, `ui.panel` | Family | `document.read` on distribution input and `document.edit` to materialize result | With loss · Seeded trials over the admitted fork. Native evaluation excludes volatile functions and plugin distributions. |
 | GC020 PrecisionTree (Lumivero) | `job`, `element.chart`, `ui.panel` | Family | `document.read` for selected scenarios and `document.edit` to insert | L3 · Editable decision tree chart fallback. |
 | GC022 Evolver and RISKOptimizer (DecisionTools Suite) | `job`, `command` | App command | `document.read` for bounded model and `document.edit` to commit | L2 · Compare independent trial results. |
-| GC026 Analytic Solver (Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` and `document.edit`; `files` for optional selected model artifact | L2 · Bounded optimization and result reports. |
-| GC027 OpenSolver | `job`, `command` | App command | `document.read` and `document.edit` | L2 · Local solver with reviewed constraints. |
-| GC031 XLSTAT (Lumivero) | `table.function`, `job`, `ui.panel` | Family | None for bound formula input; `document.read` and `document.edit` for analysis action | L2 · Local statistics and a report on a new sheet. |
+| GC026 Analytic Solver (Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` and `document.edit`; `files` for optional selected model artifact | Partial · Bounded optimization. A report cannot join the sparse trial adoption. |
+| GC027 OpenSolver | `job`, `command` | App command | `document.read` and `document.edit` | Partial · Local constraints. Large sparse and dynamic models may fail admission. |
+| GC031 XLSTAT (Lumivero) | `table.function`, `job`, `ui.panel` | Family | None for bound formula input; `document.read` and `document.edit` for analysis action | Partial · Local statistics on a new sheet. No checked plot insertion into the draft. |
 | GC034 NumXL | `table.function` | Family | None for typed numeric arguments | L1 · Local time-series function library. |
 | GC036 QI Macros | `job`, `element.chart` | Family | `document.read` and `document.edit` for chart output | L3 · Control charts with editable data. |
 | GC039 Bloomberg Excel Add-in (BDP, BDH, BDS) | `data.connector`, `table.function` | Family | D67 for account-backed pulls, O1 for streams | Blocked · An imported, licensed snapshot is a different workflow. |
@@ -470,14 +475,14 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | GC056 Devart Excel Add-in for PostgreSQL | `data.connector`, `ui.panel` | Family | `files` for picked exports; local-service for a qualified local endpoint or `network` for named HTTPS proxy | Partial · Import typed database snapshot. |
 | GC062 QueryStorm | `command`, `job`, `data.connector` | Family | `document.read` and `document.edit`; `files` for picked inputs | L2 · Local data manipulation compiled to Rust. |
 | GC069 Kutools for Excel | `command`, `ui.panel`, `asset.macro` | App command | `document.read` and `document.edit` in approved ranges; `files` for batch files | L2 · Typed suite of reorder, split and cleanup actions. |
-| GC070 Ablebits Ultimate Suite | `command`, `ui.panel` | Family | `document.read` and `document.edit` | L2 · Find duplicates and repair selected values. |
+| GC070 Ablebits Ultimate Suite | `command`, `ui.panel` | Family | `document.read` and `document.edit` | Partial · Find duplicates and repair values. No scoped duplicate-row removal preserving adjacent cells. |
 | GC072 Professor Excel Tools | `command`, `ui.panel` | App command | `document.read` and `document.edit` | L2 · Patterned operations and scoped bulk edits. |
 | GC076 Macabacus | `command`, `element.chart` | App command | `document.read` and `document.edit`; `transfer` for reviewed cross-app chart handoff | L3 · Build styled finance reports and native chart fallback. |
-| GC078 FastExcel (Decision Models) | `doc.checker`, `ui.panel` | Family | `document.read` for chosen calculation timings and graph metadata | L2 · Timing of native staged recalc, no unrelated cells. |
+| GC078 FastExcel (Decision Models) | `doc.checker`, `ui.panel` | Family | `document.read` for chosen calculation timings and graph metadata | Gap · No per-formula timing projection. A settlement event describes completion only. |
 | GC080 RefTreeAnalyser (JKP) | `doc.checker`, `ui.panel`, `ui.overlay` | Family | `document.read` for formula graph | L2 · Clipped precedent arrows and explicit unknown edges. |
 | GC082 PerfectXL | `doc.checker`, `ui.panel` | Family | `document.read` and `document.propose` for spreadsheet risk checks | L2 · Flag outliers and ambiguous references locally. |
-| GC086 Synkronizer | `doc.checker`, `job`, `command` | Family | `document.read` and `document.propose`; `files` for selected comparison input; `document.edit` for approved sync | L2 · Compare workbooks with scoped grouped update. |
-| GC088 DataSnipper | `doc.checker`, `ui.panel` | Family | `files` for picked offline evidence and `document.read`/`document.propose` for matches | L2 · Document-to-table evidence and exact claims. |
+| GC086 Synkronizer | `doc.checker`, `job`, `command` | Family | `document.read` and `document.propose`; `files` for selected comparison input; `document.edit` for approved sync | Partial · Compare picked snapshots. No second native workbook binding or complete merge contract. |
+| GC088 DataSnipper | `doc.checker`, `ui.panel` | Family | `files` for picked offline evidence and `document.read`/`document.propose` for matches | Gap · No persistent cell-to-evidence anchor with verified page geometry. |
 | GC089 Zebra BI for Excel | `element.chart`, `ui.panel` | Family | `document.read` for series and `document.edit` for placement | L3 · Visual variance and native PDF fallback. |
 | GC090 think-cell | `element.chart`, `command`, `ui.panel` | Family | `document.read` and `document.edit`; host-owned sibling link | With loss · Native editable chart and linked Craft data. Foreign refresh is outside the offer. |
 | GC094 UpSlide | `element.chart`, `data.connector` | Family | `files` for data pick, `document.read` and `document.edit`; `transfer` in a supported target; `network` for hosted linked content | Partial · Static report assembly without live Office sync. |
@@ -486,13 +491,13 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 
 ### Checked product coverage
 
-**1 buildable · 8 buildable with a stated loss · 1 blocked** across 10 checked Grid product rows.
+**0 buildable · 9 buildable with a stated loss · 1 blocked** across 10 checked Grid product rows.
 The checked baseline is 0 / 9 / 1. See the [study](../needs/office-notes.md#3-teardowns) and its
 [independent check](../needs/checks/office-notes.md#4-verdicts-retested).
 
-| Rows | Verdict | Revision 2 basis |
+| Rows | Verdict | Basis after pass 12 |
 |---|---|---|
-| G4 XLSTAT | Buildable, up from loss | D89 and [Document API §7.6](../document-api.md#76-table) let a Job create a worksheet and write its local statistics report in the same draft. Numeric and format proofs are still owed. |
+| G4 XLSTAT | With loss, down from buildable | D89 supplies numeric results on a new worksheet. G4 also needs a plot bound to that draft data and an identified rerun target. See the [procedure check](../needs/checks/office-contract.md#workflow-and-product-checks). |
 | G1 Kutools, G2 ASAP Utilities | With loss | D89 adds sheet and row operations. The broader toolbars still need desktop shell or window actions outside the typed offer. |
 | G3 Solver, G5 @RISK | With loss | D89 defines the private snapshot and writeback. D144 evaluates closed scalar models privately. Other packages’ functions, volatility, iterative models and dynamic dependencies remain outside it. |
 | G7 Power Query with SQL Server | With loss | D64 allows repeated local folder queries. SQL, source folding and remote write-back wait for D67 and a qualified service operation. |

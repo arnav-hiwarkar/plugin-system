@@ -1688,7 +1688,7 @@ same insertion boundary fail together. Drop no protected match from a reviewed b
 #### Deciding tracked changes
 
 `changes(range)` returns admitted occurrences with opaque revision-bound `ChangeId`,
-kind, native extent, group membership and only separately admitted author or deleted
+kind, projected extent, admitted group membership and only separately admitted author or deleted
 content. A change spanning several runs has one identity. The host retains the full
 relationship graph privately. A partial projection cannot reveal the other endpoint
 of a move. `tracking(range)` reports the current effective recording policy, lock and
@@ -1700,7 +1700,8 @@ cover every member of coupled changes, including both ends of a move, and author
 over their full effects. No expansion by selection, visibility filter, user name or
 shared revision index. Recheck role, tracking lock, document and review generations,
 structure, references and exact diff. Only the reviewed host action can commit the
-isolated draft. Do not toggle tracking. Keep existing attribution and unrelated
+isolated draft after the command returns. Discard it on refusal or revocation.
+Do not toggle tracking. Keep existing attribution and unrelated
 changes. Retire all old IDs on decision, undo, redo or reopen.
 
 A suggestion can add new tracked insertions and deletions under the native author.
@@ -1713,6 +1714,9 @@ Maintain it through ordinary edits inside it. This does not preserve an old evid
 split or a crossed protection boundary requires resolution. Expose linked ranges and internal destinations with
 runs. `TextWindow` also gives computed list labels and folios with the owning paragraph or page and layout revision.
 They occupy no editable bytes. Change their numbering or page source through a native edit.
+A filtered destination lookup cannot distinguish an absent reference target from
+a withheld one. Only the host can certify [whole-document coverage](apps/wordcraft.md)
+for a negative finding.
 
 ```rust
 pub enum DataLink {
@@ -1784,6 +1788,7 @@ impl Read<'_> {
     pub fn selection(&self) -> Result<Page<CellRange>>;
     pub fn cells(&self, range: CellRange, fields: CellFields) -> Result<Page<CellBlock>>;
     pub fn active_cell(&self) -> Result<Option<Cell>>;
+    pub fn range(&self, sheet: SheetId, rows: core::ops::Range<u32>, columns: core::ops::Range<u32>) -> Result<CellRange>;
     pub fn dependencies(&self, cell: Cell, direction: EdgeDirection) -> Result<Page<CellRange>>;
     pub fn spill(&self, cell: Cell) -> Result<Option<CellRange>>;
 }
@@ -1882,8 +1887,10 @@ variable can expose another cell through a branch, an error or the objective its
 5. A checkpoint can keep the optimizer cursor, seed, input stamp and best vector. Release
    leases, reacquire the identical source and evaluate that vector again after Resume.
    To adopt, bind one successful result to its exact vector and model. Re-evaluate it
-   privately and compare all typed outputs before presenting the variable diff and
-   calculated evidence. Recheck the displayed decision, source stamp, expected literals,
+   privately and compare all typed outputs. At the final Job return, seal the variable
+   diff and calculated evidence for host review and release the guest leases. No user
+   interaction takes place inside an edit closure. Cancellation, expiry or refusal
+   discards the draft. Recheck the displayed decision, source stamp, expected literals,
    locks, authority and expanded native effects at commit. Consume once. Change just the
    disjoint variable cells as one list in one otherwise empty draft. Preserve their
    formatting and intervening cells. Invalidate once under the live mode. Manual results

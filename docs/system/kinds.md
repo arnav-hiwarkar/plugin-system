@@ -903,7 +903,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   completion (Writefull, DeepL, Copilot-class assistants, rust-analyzer completion).
 - **Hosts.** WC caret and Rewrite Selection · MA · DK · NC · DC Story Editor · FG · GC text cells · CA · EC text
   layers · FC titles and captions · AC. All at L2.
-- **Contract.** Request `Rewrite { selection, context, intent }` in core; `Inline { before, after }` with `inline@1`.
+- **Contract.** Request `Rewrite { selection, context, intent }` in core and `Inline { caret, before, after }` with `inline@1`.
   Reply: up to `fix.alternatives` (8) proposals, each a list of text edits shown as a diff or ghost text; partial
   proposals may stream as inert previews. Only final anchored changes may be accepted.
   Preserve language tags unless a separate language change is offered and reviewed. Provider lane, or the Job lane for long requests.

@@ -121,15 +121,15 @@ no revision 2 verdict. IDs are local to each study.
 | [DesignCraft](../needs/checks/design-contract.md#designcraft-products) | D1–D12 | 12 | 0 | 11 | 1 |
 | [DeckCraft](../needs/checks/design-deck-pdf.md) | K1–K9 | 9 | 1 | 3 | 5 |
 | [PdfCraft](../needs/checks/design-deck-pdf.md) | P1–P8 | 8 | 0 | 8 | 0 |
-| [WordCraft](../needs/checks/office-notes.md) | W1–W10 | 10 | 1 | 4 | 5 |
-| [GridCraft](../needs/checks/office-notes.md) | G1–G10 | 10 | 1 | 8 | 1 |
+| [WordCraft](../needs/checks/office-contract.md) | W1–W10 | 10 | 1 | 4 | 5 |
+| [GridCraft](../needs/checks/office-contract.md) | G1–G10 | 10 | 0 | 9 | 1 |
 | [MailCraft](../needs/checks/office-notes.md) | M1–M6 | 6 | 0 | 1 | 5 |
 | [NoteCraft](../needs/checks/office-notes.md) | N1–N10 | 10 | 2 | 8 | 0 |
 | [Craft Anything](../needs/checks/office-notes.md) | No dedicated study rows | 0 | — | — | — |
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct current rows** | | **332** | **81** | **198** | **53** |
+| **Distinct current rows** | | **332** | **80** | **199** | **53** |
 
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
@@ -140,6 +140,10 @@ moves T08, T16, T24–26 and T30 from buildable to loss. DesignCraft keeps all t
 For [PhotoCraft](photocraft.md#82-the-checked-rows) and [LightCraft](lightcraft.md#82-the-checked-rows),
 count the last arrow per row. Pass 11 moves nine and seven respectively from buildable to loss.
 Keep the 361 editor operations and 200 inventory tests separate from these 56 rows.
+
+The [Office review](../needs/checks/office-contract.md) moves G4 to loss. Numeric output on a new
+sheet lacks the plot and rerun route. W6 retains the bounded local check. Count the 20 product
+rows separately from 243 operations and the two 100-task inventories.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).

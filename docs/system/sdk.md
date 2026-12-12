@@ -2264,7 +2264,8 @@ A subrange must lie inside the admitted evidence. See example (f) and [document 
 **Completion.** Match `CompletionRequest::Rewrite { selection, context, intent }`
 in core. The selection supplies admitted paragraph windows, anchors and style evidence.
 Context is read-only. An explicit translation intent carries the target language tag.
-`Inline { before, after }` requires `inline@1` and carries an anchored caret. Return
+`Inline { caret, before, after }` requires `inline@1`. Bind the caret explicitly even
+when both context windows are empty. Return
 only fixes within the captured selection or at that caret. Preview fragments are inert.
 A final proposal needs the original selection epoch, evidence and fresh acceptance.
 
@@ -2682,7 +2683,9 @@ impl<E: Job> JobCx<'_, E> {
 
 A job is started by a command, a view (`cx.start_job`), or a `Button` parameter with `action = "job-id"`. A Job is
 a sequence of units (D58). A checkpoint closes a unit. Returning `Done` closes the final unit, including
-its transaction if any. A read-only checkpoint may save a cursor without publishing placement data.
+its transaction if any. For a [trial adoption](document-api.md#private-formula-trials),
+`Done` ends guest work and hands the final transaction to the host for review before
+publication. A read-only checkpoint may save a cursor without publishing placement data.
 Acquire the target again after every checkpoint, including in an uninterrupted run (D106).
 
 | Part | Rule | Limit | Error |
@@ -3423,6 +3426,16 @@ under the same operation and scope ([document API §9](document-api.md#9-selecti
 Family reads return pages the same way: `doc.motion()?.selected_keys()?`, `doc.text()?.runs(range)?`,
 `doc.page()?.print_facts()?`.
 
+For a setting that must travel with a workbook or document, declare
+`common::ReadData` and `common::SetData` separately. Construct a logical
+`DataKey::new("report-options")?` within `wire.key`. Read `doc.data(None, key)?`
+as `ReadState<Bytes>`. Stage `tx.set_data(None, key, Some(bytes))?` in the edit
+that creates the report. A missing value argument deletes the key. For a node,
+supply its admitted handle as owner instead. The host derives the entry and
+digest namespace and applies [bag quotas and copy rules](persistence.md#10-plugin-owned-data-on-nodes-and-documents)
+before commit. Preserve data on undo and reopen. A new digest cannot read a
+previous version's values by guessing the key. Save no handles or grants.
+
 ### 7.3 Transactions
 
 All edits go through one transaction. It is atomic, validated by the app, and one undo step with the given label.
@@ -3734,7 +3747,8 @@ stay untouched per run. For admitted context use `window.labels()` and
 `finding.related(anchor)` on a `TextFinding` attaches other evidence, never edit scope.
 
 With `text::ReadChanges`, use `doc.text()?.tracking(range)?` and `changes(range)?`.
-Collect the admitted `row.id()` values within their lease. A command declaring
+Collect the admitted `row.id()` values within their lease. Use `page.pin_change(row)?`
+before advancing if the decision needs more than one page. Pins expire with the call. A command declaring
 `text::Review` can stage `tx.text()?.review(&ids, text::ReviewChoice::Reject)?`
 or the corresponding `Accept` choice. The host requires a separate
 [review decision](document-api.md#deciding-tracked-changes). No proposal or macro
@@ -3788,8 +3802,16 @@ For `document-rows@1`, read `doc.table()?.rows(table_id)?` with `table::ReadRows
 `tx.move_rows(&rows, before)?` with `table::MoveRows` under the [document table rules](document-api.md#76-table).
 The destination key remains stationary. Sheet creation, `rows_write` and `fork` need sheet offers.
 
-**GridCraft worksheet operations.** Use `doc.table()?.selection()?` for the ordered
-parts and `active_cell()?` for the separately admitted cell. `range.cell(row, column)?`
+**GridCraft worksheet operations.** Declare `table::ReadSelection`, `ReadActiveCell`,
+`ReadRange`, `ReadCells`, `ReadDependencies` and `ReadSpill` as needed under
+`document.read`. Each check includes the requested fields and region. A rectangle
+or dependency edge cannot extend the grant. Use `table::Format`, `Fill` and
+`Recalculate` under `document.edit` on the resolved effects.
+
+Use `doc.table()?.selection()?` for the ordered
+parts and `active_cell()?` for the separately admitted cell. Resolve an explicit
+rectangle with `range(sheet, rows, columns)?` on the table reader using half-open,
+zero-based bounds and an admitted sheet ID. `range.cell(row, column)?`
 takes zero-based offsets within a captured rectangle. `cells(range, fields)?` pages
 `CellBlock` projections including input, calculated status, display, number format,
 merge and spill owners when declared. `dependencies(cell, direction)?` pages admitted
@@ -3811,14 +3833,17 @@ let fork = sheet.fork(&ranges)?;
 let trials = fork.trials(&model)?;
 let batch = trials.evaluate(&candidates)?;
 let chosen = batch.select(key)?;
-doc.edit(t!("solve.keep"), |tx| tx.table()?.adopt_trial(chosen))
+doc.edit(t!("solve.keep"), |tx| tx.table()?.adopt_trial(chosen))?;
+Ok(JobEnd::Done)
 ```
 
 Inspect `batch.rows()` for the key, typed objective and ordered constraint operand
 pairs before choosing. `select` returns a host-checked single candidate from this batch.
 `table::AdoptTrial` requires a separate document edit grant and host review. It takes
-no caller-provided results. The final edit must fit one Job unit. A read-only optimizer
-can omit this operation entirely. No trial handles survive a checkpoint.
+no caller-provided results. Stage it alone in the final unit. Return `Done` to hand
+the sealed result to the host. Only approval and revalidation complete that unit.
+A checkpoint cannot publish this draft. A read-only optimizer can omit adoption
+entirely. No trial handles survive a checkpoint.
 
 **Page** (`doc.page()?`) (D90).
 

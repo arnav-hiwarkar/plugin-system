@@ -2,7 +2,10 @@
 
 12 December 2026
 
-This is research for the design, not a plan of record. See [the spine](../00-spine.md).
+This is the recovered research baseline. Use the [independent Office review](checks/office-contract.md)
+for current grades, primary manual checks and changes under D144–146.
+The original counts and gaps below predate native trials and keyed recipient slots.
+The lowercase `a` in W091 is an out-of-family tag. Ignore it in the class mapping.
 
 The design covers much of the routine path from a selected range to a reviewed edit. It leaves holes where a tool
 needs to change native workbook rules or preserve a Word document's structure during a rewrite. A private spreadsheet

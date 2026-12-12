@@ -33,6 +33,12 @@ Pass 11 checks [100 PhotoCraft](checks/photocraft-workflows.md) and
 [photo review](checks/photo-contract.md) separately reconciles 361 Photoshop operations
 and 56 product rows. Its manual sample covers only selected claims.
 
+Pass 12 checks [100 GridCraft](checks/gridcraft-workflows.md) and
+[100 WordCraft](checks/wordcraft-workflows.md) tasks. Each ID, name and task matches
+the inventory. See the [Office review](checks/office-contract.md) for the separate
+operation recount, manual sample and product grades. Typed trials, rewrite pieces,
+review decisions and keyed letters remain proposals.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct

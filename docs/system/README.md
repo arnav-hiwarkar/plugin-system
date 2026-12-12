@@ -83,7 +83,10 @@ does not fit this offline contract.
   records the independent recount, 47 product verdicts and transfer checks. Check the SDK before assuming
   that a native command can be invoked by a plugin. The [photo review](needs/checks/photo-contract.md)
   separates 361 Photoshop operations, 56 product decisions and 200 proposed workflow tests
-  for PhotoCraft and LightCraft.
+  for PhotoCraft and LightCraft. The [Office review](needs/checks/office-contract.md)
+  distinguishes native trials from workbook edits, formatting-preserving fixes from
+  decisions on tracked changes, and linked text from recipient slots. It covers 243
+  operations, 20 product cases and 200 proposed tests.
 - The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
   isolated components. Production requires guarded execution, actual editor workloads, output comparison,
   cancellation and resource accounting. One fast kernel cannot qualify an app.

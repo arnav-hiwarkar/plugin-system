@@ -144,9 +144,11 @@ For a bounded local contract check, read admitted paragraphs, internal destinati
 and computed labels under whole-document scope. Index definitions in `doc.checker`.
 Attach a warning to the source paragraph with the definition node as related evidence.
 Bind a proposed text repair to the exact offending bytes. Review navigates the
-finding in the host. Limit negative conclusions to the checked projection. Report
-an incomplete check on omitted stories or exhausted budgets. Never assert that a
-term is undefined from a selection alone.
+finding in the host. A checker reports only what it found in its projection. Only
+the host can label the scan complete after checking coverage of every required
+story and field at that revision. Withhold document-wide absence claims on partial
+grants or exhausted budgets. An omitted appendix and an absent one must give the
+same guest observations, including destinations, counts and diagnostic status.
 
 ### Typed operations to expose
 
@@ -675,7 +677,10 @@ Craft implementation of that behavior. The package does not run the reference pl
 L0 covers Assets, L1 Processors, L2 session work and L3 Elements or deeper UI/transfer.
 Partial means a usable subworkflow exists in core. Blocked means the defining behavior
 requires missing authority, infrastructure or semantics.
-[WordCraft workload inventory](../../redesign/apps/wordcraft.tsv)
+Use the [100 individual checks](../needs/checks/wordcraft-workflows.md) for the
+[WordCraft inventory](../../redesign/apps/wordcraft.tsv). The [operation grades](../needs/checks/office-contract.md)
+distinguish proposed seams from callable edits. A citation provider can supply source
+records independently of the missing cluster and bibliography edit bindings.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
@@ -695,21 +700,21 @@ requires missing authority, infrastructure or semantics.
 | WC022 Mendeley Cite | `cite.source`, `element.field`, `ui.panel` | App command | `network` for the account library in the later phase | Blocked · A picked export supports an independent citation source. |
 | WC023 EndNote Cite While You Write | `cite.source`, `element.field`, `ui.panel` | App command | `files` for a picked export and `document.edit` on insert; local-service for a named local library if qualified; `network` for hosted sync or lookup | Partial · Preserve foreign field results independently. |
 | WC025 Paperpile for Word | `cite.source`, `element.field`, `ui.panel` | Family | `files` for local metadata; `document.edit` for source insertion; `network` for library search | Partial · Snapshot and local references before broker. |
-| WC029 Litera Best Authority | `doc.checker`, `element.field`, `ui.panel` | App command | `document.read` for authorities and page layout; `document.propose` and `document.edit` for reviewed marks and table insertion | L3 · Resolve page numbers after layout and store authority data. |
+| WC029 Litera Best Authority | `doc.checker`, `element.field`, `ui.panel` | App command | `document.read` for authorities and page layout; `document.propose` and `document.edit` for reviewed marks and table insertion | Partial · Read folios. Generating a native authorities table still needs an insertion operation. |
 | WC031 Lexis for Microsoft Office | `cite.source`, `doc.checker`, `ui.panel` | Family | `document.read` and `document.propose`; `network` for exact approved legal lookup | Partial · Local checks cannot replace licensed case search. |
 | WC032 Thomson Reuters Drafting Assistant | `doc.checker`, `cite.source`, `ui.panel` | Family | `document.read` and `document.propose`; `network` for named licensed lookup | Partial · Offer local structure and citation hygiene first. |
 | WC037 Word Coauthoring | `hook.event`, `ui.panel` | Common | `document.read` for future scoped committed deltas | Blocked · Requires native synchronized identities and inverse operations. |
-| WC038 Word Track Changes | `text.checker`, `command` | App command | `document.propose` for suggestions; `document.edit` for separately exposed review edits | L2 · Track accepted suggestions using native review state. |
-| WC042 Word Document Inspector | `doc.checker`, `job` | Common | `document.read` for selected metadata categories; `document.propose`; `files` for release copy | L2 · Verify exact derivative and report unknown coverage. |
+| WC038 Word Track Changes | `text.checker`, `command` | App command | `document.read`, `document.propose` for suggestions and separate `text::Review` under `document.edit` | L2 · Track accepted suggestions. Decide existing changes separately under native rights. |
+| WC042 Word Document Inspector | `doc.checker`, `job` | Common | `document.read` for selected metadata categories; `document.propose`; `files` for release copy | Partial · Check admitted categories only. Withhold a clean verdict without complete artifact inspection. |
 | WC048 Draftable for Office | `job`, `ui.panel` | Family | `files` for a second document; `document.read` and `document.propose` for comparisons | L2 · Produce matched diffs and reviewed native operations. |
-| WC051 RedactPro | `doc.checker`, `job`, `io.exporter` | Family | `document.read` and `document.propose`; `files` for derivative | L2 · Remove matching content and verify independent output bytes. |
-| WC053 Contract Companion | `doc.checker`, `text.checker`, `ui.panel` | Family | `document.read` for chosen clauses and `document.propose` for precise repairs | L2 · Local defined-term and cross-reference rule pack. |
+| WC051 RedactPro | `doc.checker`, `job`, `io.exporter` | Family | `document.read` and `document.propose`; `files` for derivative | Partial · Locate admitted matches. A sanitized native copy and independent verification remain open. |
+| WC053 Contract Companion | `doc.checker`, `text.checker`, `ui.panel` | Family | `document.read` for the admitted document and `document.propose` for precise repairs | L2 · Local defined-term and cross-reference rule pack. |
 | WC056 Docusign for Word | `job`, `io.exporter`, `ui.panel` | App command | `files` for chosen output; `document.read` for selected content; `network` for authorized signing request upload | Blocked · Local preparation can stage and hash a copy. The signature request waits for D67. |
 | WC061 officeatwork — Template Chooser | `asset.template`, `asset.source`, `ui.panel` | Common | `files` for selected packs; `network` for hosted tenant template search; `document.edit` for native insert | Partial · Local gallery and detached templates in core. |
-| WC067 SmartDocs | `asset.template`, `element.widget`, `command` | App command | `document.read` for selected schema; `document.edit` for assembly; `files` for optional local data | L3 · Use typed controls and generated local documents. |
+| WC067 SmartDocs | `asset.template`, `element.widget`, `command` | App command | `document.read` for selected schema; `document.edit` for assembly; `files` for optional local data | Partial · Use an approved template. Control creation and conditional assembly need typed bindings. |
 | WC068 DocXtools Companion Numbering | `doc.checker`, `command` | App command | `document.read` and `document.propose` to preview list repairs; `document.edit` for explicitly invoked batch | L2 · Validate style and numbering remap in preview. |
-| WC075 Word Mail Merge | `data.connector`, `command`, `job` | App command | `files` for selected recipients and output; `document.read` for template and `document.edit` for field insertion | L2 · Produce local letters. No guest mail dispatch. |
-| WC076 Excel-to-Word Document Automation | `data.connector`, `element.field`, `command` | Family | `files` for picked table; `document.edit` for bound fields; host-owned sibling link | L3 · Refresh a bound native range. A transfer is consume-once. |
+| WC075 Word Mail Merge | `data.connector`, `command`, `job` | App command | `files` for picked data, `document.read` for template and approved fields, `document.edit` for slot insertion and new document | L2 · Produce local letters. No guest mail dispatch. |
+| WC076 Excel-to-Word Document Automation | `data.connector`, `element.field`, `command` | Family | `files` for picked table; `document.edit` for bound fields; host-owned sibling link | Partial · Refresh existing keyed occurrences. No table resize or inherited file authority. |
 | WC083 Word Accessibility Checker | `doc.checker`, `ui.panel` | Family | `document.read` for accessible nodes and `document.propose` for repairs | L2 · Check structure on the exact visual and semantic projection. |
 | WC084 Grackle Office | `doc.checker`, `io.exporter`, `ui.panel` | Family | `document.read` and `document.propose`; `files` for staged delivery | L2 · Local semantic checker and independently verified export. |
 | WC085 axesWord | `doc.checker`, `io.exporter` | Family | `document.read` for tagged structure and `files` for staged output | L2 · Verify required tag, order and alt-text relations. |
@@ -724,9 +729,9 @@ requires missing authority, infrastructure or semantics.
 The checked baseline is 0 / 5 / 5. See the [study](../needs/office-notes.md#3-teardowns) and its
 [independent check](../needs/checks/office-notes.md#4-verdicts-retested). Verdicts are design assessments.
 
-| Rows | Verdict | Revision 2 basis |
+| Rows | Verdict | Basis after pass 12 |
 |---|---|---|
-| W6 Litera Contract Companion | Buildable, up from loss | D88 and [Document API §7.5](../document-api.md#75-text) add computed list labels and folios to the authorized text projection. The checker can compare native labels and propose anchored repairs. |
+| W6 Litera Contract Companion | Buildable for the local check | D88 and D145 let the checker compare admitted definitions, destinations, list labels and folios and propose anchored repairs. Use host navigation. Withhold document-wide conclusions on partial input. [Related documents and field repair](../needs/checks/office-contract.md#workflow-and-product-checks) exceed this single-document check. |
 | W2 LanguageTool | With loss | Local basic rules. Hosted premium checks and local servers wait for D67. The local peer must also authenticate. |
 | W3 Zotero | With loss | Picked sources and native fields. D88 adds reviewed foreign-field conversion. Live library lookup waits for D67 and an authenticated peer. |
 | W5 MathType and ChemType | With loss | D91 supplies declared fonts, metrics and outlines. The port still implements math layout, and vendor format and activation parity are outside the offer. |
