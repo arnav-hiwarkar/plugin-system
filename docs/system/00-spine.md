@@ -300,9 +300,11 @@ undo. Large pixels never pass through a transaction: session code gets a host-ow
 or writing tiles, and image edits take it by reference. Session code can ask the host for the evaluated pixels or
 statistics of a node, item or region.
 
-The `motion` family is the first to ship and is specified furthest: ordered shape contents, keys with ease and stable
-ids, expressions that can be written, read back and sampled, markers, pins, stored animation fragments, relink, deep
-duplicate and the render queue. The `cad` family carries exact curves (`curves64`), not cubic approximations.
+The [roadmap](roadmap.md#other-work-in-the-first-hosts) targets `motion` as the first full family.
+It covers ordered shape contents, keys with ease and stable IDs, expression reads, writes and samples,
+markers, pins, stored animation fragments, relink, deep duplicate and the render queue. The narrow
+text pair can proceed after FilmCraft without waiting for that entire family. The `cad` family
+carries exact curves (`curves64`).
 
 ## 7. Plugin UI
 
@@ -462,7 +464,7 @@ build will open files a newer one wrote.
 
 | Level | The app hosts | Typical cost |
 |---|---|---|
-| L0 | The Plugins window, install from file, Asset kinds (presets, LUTs, palettes, themes, templates) | Days. No engine work |
+| L0 | The Plugins window, install from file, Asset kinds (presets, LUTs, palettes, themes, templates) | Package verification and host UI. No guest execution |
 | L1 | Processor kinds through its render, audio or evaluation pipeline, with generated parameter UI and saved placements, and the headless runner that `craft-ext test --app` and `validate --app` drive. Every output path (preview, export, thumbnails, proxies, print) goes through the same driver | The main adapter work |
 | L2 | Session kinds: commands, panels, tools, jobs, hooks, providers, through the document API and UI slots | Grows with the command registry |
 | L3 | Elements, panel extension points and replacement, cross-app transfer | Per app, by demand |

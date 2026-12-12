@@ -496,8 +496,9 @@ and source-specific limits.
 
 ## 9. First five proofs
 
-EffectCraft comes first in the suite. Reuse its package, install and revocation path, guarded driver,
-headless runner and output receipt fixtures when they qualify.
+After FilmCraft F5, follow the [text comparison](../roadmap.md#the-text-pair).
+Reuse the frozen coverage artifact in step 2. Step 3's checker proof stands on its own.
+The catalogue, resumed Job and model cases each require additional evidence.
 
 1. **Records and install.** Preserve unknown records and fallback assets through v5/v6, recovery and native
    copy. Verify install-off, palette placement, removal and inert reopen. Check an old reader refuses unsafe writes.

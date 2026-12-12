@@ -578,9 +578,9 @@ machinery, Job units, the conformance suite, and the `lumen-glow` package as its
 
 | # | Package | Closing proof |
 |---|---|---|
-| 1 | C1, V1, V2: path conversion, adapter crate, L0 assets | Offer snapshots per target; the exact round trip property test; a code-free package appears in every library |
-| 2 | V4, V5 with `lumen-glow` as a painted effect | Same bytes as in EffectCraft; 72 and 300 ppi agree after scaling; a CMYK document hands `Cmyka32f` |
-| 3 | V3, V15: live offset (VC022) and a stipple with instanced output | Missing provider passes through with a badge; a legacy `plugin.<id>` row in the same file is kept; an old build refuses v4 |
+| 1 | V15 preservation and prior-reader tests before L0, then C1, V1, V2 | Old builds refuse v4. Preserve v3 legacy rows. Check path round trips, offers per target and code-free assets in each library |
+| 2 | V4, V5 with `lumen-glow` as a painted effect | Use the port's EC bytes at 72 and 300 ppi and compare after scaling. Test `Cmyka32f` with a compatible entry. Refuse an RGBA-only entry without an approved conversion |
+| 3 | V3 and the V15 live record tests for offset (VC022) and a stipple with instanced output | Missing provider passes through with a badge; a legacy `plugin.<id>` row in the same file is kept; an old build refuses v4 |
 | 4 | V6, V14: barcode generator (VC057) | Parameters regenerate; stored art is the fallback; export blocks or substitutes by the rendition rule |
 | 5 | V10: tangent arc tool (VC011) with a snap provider, and a pen with hover (T07) | No provider call while the pointer moves over a cached region; hover draws a preview with no transaction; one undo step per gesture |
 | 6 | V8, V12: packaging preflight with white underprint (VC062, VC065) | Apply All over 3,000 objects is one undo step; a save veto holds across every save entry point |

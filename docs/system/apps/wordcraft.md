@@ -800,7 +800,9 @@ and dictionaries are absent from the reviewed payload, and that a changed grant 
 
 ## 9. First work packages and closing proofs
 
-EffectCraft closes the first adapter proofs for the suite. Reuse its qualified kit paths in the order below.
+After FilmCraft F5, follow the [text comparison](../roadmap.md#the-text-pair).
+Prove the checker independently of completion and the separate mixed-style rewrite.
+Require fresh review on every document revision in the first release.
 
 1. **L0 · Records and binding.** In a writable fork, reuse EffectCraft's local package lifecycle, target offers,
    version gate and recovery harness. Close with an installed-but-off package and exact unknown records through

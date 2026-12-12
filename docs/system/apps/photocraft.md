@@ -681,15 +681,18 @@ is a manual frequency separation, not inference; Nik Collection is now version 9
 
 ## 9. First work packages
 
-Ordered. Each closes with the proof named. EffectCraft's adapter comes first in the suite; PhotoCraft reuses its
-`raster.effect` driver path, `ParamBridge`, the kit's `Guarded` sinks and publication journal, the conformance
-suite, the bound-page and `Preview` machinery, and the `lumen-glow` package as its first fixture.
+Follow the [two paired proofs](../roadmap.md#first-dependency-graph). Reuse EffectCraft's
+`raster.effect` driver, `ParamBridge`, the kit's `Guarded` sinks, publication journal and
+conformance suite. Before L0 complete the record and prior-reader tests in package 1.
+Bring forward the native writer guards from P13 before any final filter output.
+Use separate binaries for invert comparisons. Defer P19 removal until the replacement
+matrix includes smart-filter sinks, legacy v1 missing records, resave and blocked export.
 
 | # | Package | Closing proof |
 |---|---|---|
-| 1 | P1, C1, C2, P15: adapter crate, offers per target, manifest v2 with records and blobs | Offer snapshot tests for desktop and web; a `.pcraft` with unknown records round-trips byte-equal; a v1 reader refuses v2 |
-| 2 | P3, P4, P19: destructive filter dispatch, pixel boundary, legacy removal | Ported invert equals legacy on every mode and depth, across tile seams, on Lock Transparency, alpha channel and Quick Mask; a CMYK refusal states the reason |
-| 3 | P5 with `lumen-glow` from EffectCraft | One package renders the same in both apps within `compute.agreement`; removal keeps the record; export uses a matching rendition with a warning or blocks |
+| 1 | P1, C1, C2, P15, then P2 for local install and assets. Adapter crate, target offers and manifest v2 with records and blobs | Offer snapshot tests for desktop and web; a `.pcraft` with unknown records round-trips byte-equal; a v1 reader refuses v2 |
+| 2 | P3, P4 and the P19 invert port. Destructive filter dispatch and pixel boundary | Ported invert equals legacy on every mode and depth, across tile seams, on Lock Transparency, alpha channel and Quick Mask; a CMYK refusal states the reason |
+| 3 | P5 with the frozen E8 coverage file. Separately repeat with the Lumen port | Compare each supported effect plane with its own EC reference within `compute.agreement`. Removal keeps the record. Export uses a matching rendition with a warning or blocks |
 | 4 | P11, P12, P10: `image` family, panels, bound pages, commands | A luminosity-mask panel (PC052 shape) writes a channel and a mask from `RasterSource` in one undo step, with a staged panel preview, and replays from an action |
 | 5 | P9 brush stages | Replay a stabiliser and timed dab emitter with different wakeups at rest. Compare pickup before each stamp. Record dab rate against the built-in brush |
 | 6 | P13, P14: publication, Jobs, hooks | Image Processor keeps complete items with one receipt per file. Interrupt recovery during a grouped export. Preserve a third version and block retry. Resume a paused Job as one undo step |

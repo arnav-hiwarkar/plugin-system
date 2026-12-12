@@ -1,42 +1,99 @@
-# Getting the first package through two editors
+# Delivering API 4 across the Craft suite
 
-This is the implementation order for API 4. All gates are pending. The [migration ledger](migration.md)
-lists files and tests by step number. Those numbers identify work. The dependencies below decide what
-can start in parallel and what has to pass first. Within an app use its [host plan](apps/README.md).
-A step is complete only for the targets and paths named in its evidence.
+**No implementation gate has passed.** First make a wrong EffectCraft frame fail the test.
+Then prove one installed effect in EffectCraft and FilmCraft, followed by one offline checker
+in WordCraft and DesignCraft. Expand to the other 18 hosts by shared behavior. The
+[migration ledger](migration.md#10-ordered-migration-steps) gives file owners and tests.
+Its numbers identify work, while the dependencies here set the order. The
+[review programme](work-plan.md) measures design work separately.
 
 ## Who owns each change
 
-| Owner | Build once | Boundary an independent checker exercises |
+| Repository | Responsibility | Independent review |
 |---|---|---|
-| Kit in `plugins-craft-extensions` | Wire registry, Rust SDK, descriptor extraction, loader, engines, authority gate, typed drivers, parameter model, host UI, compute and tools | A new kind cannot require a new package reader, permission bypass, raw app command tunnel or UI toolkit dependency in a guest |
-| Shared library in `plugins-craft-libs` | Generic record preservation and format gates, trusted input origin, Craft UI slots and lifecycle, generic gestures and accessibility | Two apps with different dependency pins use one source. Verify the resolved types in each dependency graph and require the old reader to refuse unsafe writes |
-| Each writable app mirror | Adapter, actual document semantics, undo, source identity, render or evaluation graph, native writers, shell and headless driver | The same package, operation and failure use the same gate on every app path. A new native domain operation belongs to that app |
-| Reference author and independent verifier | Port examples from the [archive](../redesign/BASELINES.md), derive expected outputs independently and record exceptions | Install the exact artifact in clean profiles. Deliberately route one consumer around the driver and require the check to detect it |
-| Planning repository | Decisions, studies, coverage, dependencies, acceptance criteria and evidence pointers | Reconcile every changed contract across wire, SDK, drivers, offers, fixtures and user-visible errors |
+| K · `plugins-craft-extensions` | Wire, SDK, engines, gate, kind drivers, compute, shared plugin UI and local store. Own the author CLI, conformance subjects, shared package sources and synthetic fixtures. | A second implementer compiles a consumer and a rejected example. A boundary reviewer tests denial below the SDK. Check that the dependency closure excludes distribution. |
+| L · shared craft-libs changes | Generic carriers, format gates, origin tracking, gestures, accessible UI and ownership primitives in [adapter §9](adapter.md#9-shared-changes-made-once-in-craft-libs). No kit dependency. | A format reviewer runs old and new readers. A UI reviewer uses each consuming frontend. Verify the actual resolved sources. |
+| Each app | Its adapter, native model and edits, undo, presentation, clocks, writers, startup, headless driver and target offers. EC owns the [17 new ports](migration.md#6-port-the-17-reference-packages). | A domain reviewer supplies independent expectations. An operator checks the installed file in the packaged app, including a deliberate fault. |
+| `plugins-home` | Decisions, workflow IDs, proof requirements, status and links to exact evidence | An independent reviewer compares the claims with the recorded candidates, including refusals and exclusions. |
 
-Keep the catalogue and signing work separate. Host download feeds the same verifier as Install file.
-Local development needs only file install. Replace existing host download behavior before retiring it. Use only writable project branches for implementation.
-WordCraft's current checkout is a read-only reference. Its adapter needs a writable fork before changes.
+The eleven app mirrors use `plugins-<app>` in [BASELINES](../redesign/BASELINES.md).
+For L, identify the authorized library worktree and destination before editing. The local
+`plugins-craft-libs` snapshot is evidence, not a dependency override. A shared change must
+land before consuming apps move their tracked library pins. Use only registered writable
+project branches. WordCraft and the ten [study hosts](apps/provenance.md#revision-ledger)
+need separately authorized writable targets. A missing target blocks that app and any
+pair claim needing it. Continue independent preparation. The launcher and catalogue own
+no core work.
+
+### Work allocation
+
+One writer carries a kit change through EffectCraft at the exact kit revision, with an
+independent reviewer and a proof operator. Keep the two changes in one unit under
+[Rules 23–24](../../RULES.md#agents-and-process). Repeat the affected EC proof when
+another app needs a kit change. Keep app-specific behavior in that app. If EC cannot
+exercise a new kit feature, record its missing proof and leave the feature open.
+During E0 the reader and FilmCraft reviews can proceed read-only. Give a second writer
+a separate project and disjoint paths only when there is
+review and machine capacity. Serialize shared registry, format, generated files and lock
+changes. Keep one writer per candidate and at most three active writers including anyone
+editing during integration. Reserve the interactive slot for one app at a time and run
+benchmarks on a quiet machine. Follow [machine limits](../../RULES.md#checks-and-machines).
+A blocked hardware case remains open.
+
+For each unit record the workflow and disputed invariant, writable paths, candidate bases,
+failing control, available reviewer and proof destination before starting. Require a second
+independent specialty review for authority, unsafe boundaries, recovery or real-time changes.
+Review the actual integration trees, including conflict resolutions. Do not queue more
+changes behind a failed shared contract. Reproduce the failure in its first consumer.
 
 ## First dependency graph
 
-| Gate | Depends on | Work and exit test |
-|---|---|---|
-| Baselines | Captured [revisions](../redesign/BASELINES.md) | Record resolved app, library and UI revisions. Inventory every existing loader, automatic activation path, saved field and output consumer. Build a known-good native-only reference and an intentionally wrong result for each proof. Record pre-existing failures. |
-| Wire and package | Baselines | Kit steps 1–8. From one typed descriptor generate wire, SDK and inspector data. Pack twice, compare content identities, inspect with zero execution, refuse an invalid member and run a bounded guarded guest. Prove cancellation during initialization and cleanup. Retain charges through unwind and recover pool capacity. Exercise authenticated immutable cache hits, changes during load and the no-disk-reuse path (D115–116). |
-| Reader safety | Baselines | Start step 15 and each host's §9 reader prerequisites immediately. Preserve an unknown placement through unrelated edits, undo, recovery and all writers. Run [R01–R08 and applicable save cuts](research/persistence-review.md#acceptance-matrix) including old cleanup and recovery. A failed gate blocks even L0. |
-| Attachment | Driver controls E0, reader investigation D-read and FilmCraft route inventory R alongside one another | Step 13 (A) attaches a private Rust operation to an EC layer, FC clip and FC adjustment before running a guest in either app. Fail on unchanged pixels, a skipped tile, stale output, wrong mask position and missing dependencies. Check over black and white. |
-| Trust and UI foundation | Baselines | Exercise trusted actions, keyboard and assistive input on the exact framework revisions. Exclude injected app automation. Demonstrate a persistent dock key, safe detach, built-in recovery and a private preview. This precedes exposing an approval action. |
-| Local installation | Wire and package, reader safety, attachment, trust and UI foundation | Steps 9–12 and the install/consent portion of step 23. Install off, reopen, enable the pure entry separately, deny the panel and verify an unsupported sibling remains inert. Change authority between request and completion. Prove that no pending result then publishes. Repeat across sibling entries, documents, projections and grant generations. A private marker must never appear in a weaker context, even with one package mailbox (D117). |
-| Editable placement | Attachment and reader safety per host | Prove typed writers D-write and private generated-inspector drafts B5-core before the first edit. Cancel leaves autosave and history unchanged. Prove state-only undo, complete lane conversion and failure rollback with U01–U05 before offering upgrade. B0 renderer and B1 trusted input precede any approval. |
-| EffectCraft | Local installation and editable placement | [EffectCraft §9](apps/effectcraft.md) packages 1–4, steps 14–17 and the paired fixture in 19. Exercise E1–E8. Qualify acceleration (18) separately. Withhold L1 until all applicable sinks pass. Freeze the E8 bytes and expected vectors. |
-| Motion and custom UI | EffectCraft | Steps 20–23. Add a rig, keys and an expression, then a bound custom page. Reject a bad last edit with zero partial writes. Cancel the page during autosave. Restore a replaced panel after a failure. Exercise a tool and panel using separate authorities and one scoped record. |
-| FilmCraft | E8 and FilmCraft's own reader, draft, writer and trust gates | Step 24 first half, F0–F5. Verify [FilmCraft §9](apps/filmcraft.md) packages 1–4 including flat and folder history, a second placement and independent grants. Custom pages and motion can proceed independently. Qualify the first transition separately after F5. |
-| PhotoCraft | FilmCraft | Step 24 second half. Reuse the glow on a masked smart filter. Check tile halos and non-RGB refusal or a declared compatible path. Missing code must not silently flatten a document or change export. |
-| Further author proofs | Shared features qualified in the first pair | Steps 25–35 cover guarded shader work, tools, the other archived packages, author fixtures, browser and native qualification. Run browser and helper checks by target. A platform failure withdraws only affected offers. |
-| Host download | Local installation | Step 36. Check failure and cancellation on host-owned downloads, compare file and download verification, and prove no guest obtains a network capability. Required before replacing the existing library. |
-| Cutover | App-specific replacement evidence and step 36 where replacing a download route | Steps 37–38 and 40. Prove parity for each replaced behavior, disable the old dispatch at the source, remove obsolete activation and rescan paths and reopen historical projects. Preserve non-plugin scripting and inert records. No dual live system. |
+The table names delivery gates. Codes E0–E8 and F0–F5 refer to the
+[paired fixtures](../redesign/pair/queue.md). Use the current [contracts](README.md#find-the-right-contract)
+and the order below where that study differs. In proof records qualify the test name,
+for example delivery E1 for package inspection and [adapter E1](adapter.md#7-conformance)
+for element fallback. Run host prerequisites separately. A reader
+investigation can start before a format change exists. It cannot pass preservation on its own.
+Bring the step 33 runner to each host before its first code proof, including E3 and F0.
+Extending that runner to every output is a separate L1 requirement.
+
+| Gate | Requires | Writer → independent check | Exit and failure control |
+|---|---|---|---|
+| Base | — | Integrator → build reviewer | Match [clean and archive refs](research/delivery-review.md#which-tree-is-being-tested). Record every workspace, actual lock, feature, loader, writer and sink. Save a native control and existing failures, including any GPU skip or EXR race. |
+| E0 | Base | EC driver → app operator | In a private profile save, close and reopen a native project with a fresh result. Wrong pixels, reused output, absent control and unavailable claimed device must each fail. Test ordinary recovery outside control mode, including a missing effect. |
+| D-read | Base | L and host format owner → recovery reviewer | Trace save, copy, repair, autosave, history, cleanup and prior readers. Reproduce same-schema field loss in EC and FC. Reserve versions only against the actual implementation pins. |
+| R | Base | FC adapter → render reviewer | Identify every stack consumer including direct byte output, quick exports, frame writers and sidecars. Exercise a built-in on a clip and below an adjustment. Account for source-only paths. |
+| A | E0, D-read, R | EC and FC render owners → imaging reviewer | Step 13. Before an app guest runs, drive one private Rust operation through an EC layer, FC clip and FC adjustment. Detect pass-through, skipped tile, stale result, misplaced mask and missing input over black and white. |
+| Kit | Base | K with EC fixture → SDK and runtime reviewers | Steps 1–8 and the pin, build and inspection tools from 33. Generate bindings and inspector data from wire. Reject a wrong phase, invalid span or member. Stop initialization and execution, retain charges through unwind, recover capacity. Exercise authenticated immutable cache hits, changed bytes during load and no disk reuse. |
+| Preserve | D-read | L and app → prior-reader operator | Step 15 per host. Pass C9 and applicable [R01–R08 and save cuts](research/persistence-review.md#acceptance-matrix) before L0. Keep unknown closure through unrelated edits. Refuse unsafe old writes and isolate new backups from old cleanup. |
+| Trust | Base | L, K UI and app → accessibility reviewer | Resolve [pin conflicts](research/delivery-review.md#host-lock-inventory). B0 renderer and B1 verified input precede approval. Exercise D3 including assistive activation, injected events, layout reruns and a stale sheet. Restore a missing mount without reviving authority. |
+| Draft | A, Preserve, Trust | K and each video app → history reviewer | D-write and B5-core before placement edits. Test typed writers and private generated controls. Cancel leaves history intact. Autosave, observers and export see the committed base. Exercise state-only undo. Require U01–U05 before upgrades. |
+| E1 | A, Kit | K and EC → package reviewer | Include a code-free preset, spatial plan, custom kernel and an understood history entry outside the first offer. Pack identical locked inputs twice. Compare the content index and archive. Inspect with zero execution. Refuse duplicate keys and changed bytes without disturbing the prior installation. |
+| E2 | E1, Preserve, Trust | K and EC → authority reviewer | Steps 9–12 and local window actions from 23. Use [exclusive startup](research/delivery-review.md#which-old-behavior-needs-a-new-test). Install off. Enable only the preset at L0. Explain withheld code, cancel another activation, reopen offline and remove without restart. Reinstall off before E3. |
+| E3 | E2 | K and EC → runtime reviewer | In a private candidate separately enable a pure entry. Prove guarded sample execution, denied siblings and independent mutable state across entries, documents, projections and grant generations (D117). Seed a private marker and verify it never appears under weaker authority. Revoke during a wait. Discard the result and retire the instance. |
+| E4 | E3 | K compute and EC → imaging reviewer | Step 14 and the coverage part of 19. Record independent plan and custom kernel dispatches, references and output planes. Reject invalid footprints before allocation. |
+| E5 | E3, Draft | EC adapter → project reviewer | Steps 15–16. Apply twice, duplicate, reorder, key, undo and redo. Save, reopen absent, resave and restore. Reject retargeting a neighboring placement. |
+| E6 | E4, E5 | EC render owner → compositor reviewer | Exercise all stack members. Change the second placement, source bytes at equal size and time, mask and grant with warm caches. Compare to cold output. |
+| E7 | E6 | EC writers → output reviewer | Step 17. Extend the headless runner to every sink. Preflight nested inputs. Exercise viewer, CLI, still, queue, direct encode and forced decline. Detect skipped output and revoke before switch. No new file, sidecar, success or import. |
+| E8 | E7 | EC integrator → app operator | Close [EC packages 1–4](apps/effectcraft.md#9-first-work-packages), including stamps and blobs. Repeat from an empty profile through UI and headless paths. Verify decoded output, denial, missing digest and recovery. Freeze the handoff below. |
+| F0 | E8, R, Preserve, Trust | FC adapter → authority reviewer | Step 24, FC part. Recheck native driver controls. Install the unchanged file off. Exercise the preset at L0 before separate FC code approval. Verify unsupported siblings remain inert and revocation in one app leaves the other unchanged. |
+| F1 | F0, Draft | FC project owner → recovery reviewer | Prove independent placement identity and typed saves in flat and folder forms. Include historical items and detached checkpoints. Reject unsafe recovery and old writes. |
+| F2 | F1 | FC clip owner → imaging reviewer | Test scale, reverse, speed, origin, two placements and Hold Filters. Refuse growth. Keep duration and audio unchanged. |
+| F3 | F2 | FC compositor → timeline reviewer | Test the adjustment, mask and sentinel below. An external entry with no built-in definition must execute or visibly refuse. Compare cached and forced CPU paths. |
+| F4 | F3 | FC writers → output reviewer | Exercise the R inventory. Export full resolution with proxies enabled. Break one tile, revoke and fail a sidecar separately. Reconcile any interrupted switch. |
+| F5 | F4 | Pair integrator → independent operator | Close [FC packages 1–4](apps/filmcraft.md#9-first-work-packages). Repeat E8 and F0–F4 on the same candidate kit and unchanged guest. Demand positive cold dispatch and decoded results in each host. |
+| Text | F5 | K and both writing apps → text and history reviewers | Step 39. Run the [second comparison](#the-text-pair) with the host prerequisites below. A successful video pair cannot qualify a Provider. |
+| Suite | Text | Each consuming app → [named specialist](#expand-by-reusable-behavior) | Step 40 and the PhotoCraft portion of 24. Admit one workflow at a time. Repeat local qualification and replacement tests for every target. |
+
+**Candidate versus usable feature.** Apply [adapter conformance](adapter.md#8-levels-l0-to-l3)
+at every level. Generate candidate offers in isolated test builds. Never give an ordinary
+installation access to unqualified rows. Run major-zero experiments only in development.
+For [shared promotion](tooling.md#11-versioning-and-compatibility-for-authors) require equivalent
+positive, denial and recovery cases in both hosts, subject to the recorded D100 exception.
+Build the stable release candidate once. Repeat both hosts on that file after any identity change.
+Require clean pins, the signed-off reviews below and the installed, non-development runs
+before counting a usable feature. Neither a developer switch nor a test grant may enter that proof.
+Keep earlier placements pinned.
 
 ### What the video comparison must show
 
@@ -53,21 +110,30 @@ alpha unchanged, with fuel and no SIMD. Retest both paths with D115 guards. Requ
 numerical and timing receipts. Neither those trials nor the [SIMD kernel](research/engine-perf.md)
 qualify editor latency. See the [recount and source pins](needs/checks/video-contract.md).
 
-Use the same `.craftplugin`, module and entry schema in both apps. Freeze archive, content and module
+Use the same `.craftplugin`, module and entry schemas in both apps. Keep an optional panel in a separate file.
+At L0 verify the preset in the native library. For a preset pinned to the disabled
+effect, show the missing target and refuse application. At L1 enable the exact target
+separately and prove [application and undo](persistence.md#9-presets) after Draft.
+
+Freeze archive, content and module
 digests, pins, settings, layouts, denials and reference planes after E8. For the first test fix radius
 to a one-sample box at every delivered scale, zero outside, fixed output extent and a tagged linear
 Rec.709 D65 working grid. Refuse emission at admission. Over opaque white the lit neighbor becomes
 `(1,0.5,0.5,1)`. Place an unaffected sentinel above the FC adjustment and two moving sources below.
 Compare effect planes directly and each decoded export to its own color and codec oracle. Reopen the
-affected EC proof and repeat both consumers after a kit change. A host-specific rebuild fails F5. Test [preset exchange](research/persistence-review.md#a-preset-in-the-second-host)
+affected EC proof and repeat both consumers after a kit change. A host-specific rebuild fails F5.
+Test [preset exchange](research/persistence-review.md#a-preset-in-the-second-host)
 separately once both hosts offer animated presets. The paired glow alone proves no project interchange.
 
-Match the delivered grid, premultiplied
-linear color, sample time, mask and edge condition. Keep a distinct exercise for the app's ordinary color
+Match the delivered grid, premultiplied linear color, sample time, mask and edge condition.
+Keep a distinct exercise for the app's ordinary color
 and quantization rules. An incompatible delivery must produce the declared conversion or refusal.
 At threshold 1, radius one delivered sample and strength 0.5, the central red impulse `(10,0,0,1)` in a
 clear surround must give `(10.5,0,0,1)` at the center and `(0.5,0,0,0.5)` in the adjacent sample.
-Check this against an independent oracle. A matching file hash establishes identity only.
+Add the [partial-coverage controls](needs/checks/video-contract.md#first-effect).
+Associated red 2 at alpha 0.5 gives excess 1. A black neighbor at alpha 0.25 receiving
+0.5 light ends at alpha 0.625. The opaque impulse alone misses wrong extraction and mixing.
+Check these against an independent oracle. A matching file hash establishes identity only.
 
 Run a distinct custom SIMD entry against the same oracle before measuring. Exercise EffectCraft preview, CLI, still, render
 queue and direct encode. Exercise FilmCraft clips, adjustments, proxies, nested and multicam sources,
@@ -81,44 +147,91 @@ available sink. Keep a matched direct reference, a validated plan and a custom k
 Compare fresh authority, steady use and pressure. Require the [paired evidence](compute.md#comparison-protocol)
 before reporting a regression. Kernel studies alone confer no host qualification.
 
+### The text pair
+
+After F5 use one [DoubledWords](sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix)
+build, selected text and `Propose<text::ReplaceRange>`. This is a narrow test of the
+suggestion and review path behind WC001 and WC002. It cannot establish grammar quality.
+Reapply Preserve, Trust and local installation in each host. Prove a private native draft
+before any edit. Bind the runner at the first code level. The EC driver check cannot
+replace either editor. Use the same author inputs and compare canonical findings and
+[UTF-8 ranges](research/delivery-review.md#what-the-second-pair-should-report).
+Do not compare process-local handles across hosts.
+
+| Gate | Ownership and dependency | Independent observation |
+|---|---|---|
+| Common provider | K and EC alongside the writing apps after F5. Exercise the shared driver through the [EC text-layer slot](apps/effectcraft.md#2-kinds-hosted-and-slots) with its L2 prerequisites. Supply scoped paragraph projection, exact evidence anchors, proposal validation and the V1/V2 test subject. | SDK reviewer checks “the the”, “été été”, a tab, punctuation and a protected range. Authorize neither edit nor broad read. No delivery outside the selected scope. |
+| [WordCraft](apps/wordcraft.md#9-first-work-packages-and-closing-proofs) | Writable fork, common provider and L0. Supply L2 with headless proof. Protect the native ZIP, retained parts and desktop recovery. Never use the transient paragraph cache counter as durable identity. | Review specialist selects “the the the”. Dismiss without mutation. Accept one tracked deletion, expire the other, undo once, redo and reopen. Compare styles, protected parts, history and final PDF. |
+| [DesignCraft](apps/designcraft.md#9-first-five-proofs) | L0, v5/v6 retention and its own L1 object test with the frozen effect through screen, still and PDF. Then use the same checker across a threaded story in L2. | Layout reviewer compares composed lines, overset and tracked history. Inject an error after the first native change before reflow completes. No partial story, selection, redo loss, event or journal entry. Reopen with the provider absent. |
+| Pair acceptance | Both host runs on the same checker and kit. Repeat through UI and the headless drivers with independent app grants. | Change only the first word, then try a disjoint edit, a new tab, a protected field, changed grant and a pending composition separately. Expire old acceptance. Reproject and review before applying once. Compare retained text and the exact deletion, including the space. |
+
+Use mixed styles, RTL, emoji and a moved cell where supported. Keep an explicit missing
+case for unsupported projections. A second checker using `RewriteRange` must preserve
+styled pieces. Qualify completion, decisions on existing tracked moves, catalogue
+merge Jobs and local inference separately. Reverse the recipient list and compare each
+[letter](apps/wordcraft.md#one-letter-per-record), including its header, with the frozen row.
+None of those results follows from a deletion.
+
 ### How to decide whether the first design generalizes
 
-- **Second editor.** If the author needs an application branch for the glow math, inspect the typed input
-  and grid definitions before extending the SDK. An editor's choice of effect position remains local.
-- **Second domain.** After E8 and the draft gate, step 39 can proceed alongside FilmCraft.
-  Require both the video and text comparisons before generalizing. Run the same
-  [repeated-word checker](sdk-examples.md#f-doubled-words-a-textchecker-with-a-fix)
-  in WordCraft and DesignCraft. Verify retained runs, exact anchors, trusted review, dismissal and a
-  single undo. Exercise story boundaries, split styles and protected text. Switch documents before
-  acceptance. Test a coupled tracked move separately from the proposed spelling fix.
-- **Second audience.** Mount the same UI on the editor and a projected display. Deny private input in the
-  public binding. Drop a pending response after rebind and recover the original panel after a crash.
-- **Second implementation.** Before adding another kind, try a different combination of existing operations,
-  extension offers and slots. If the semantic invariant is genuinely new, state the author input, target,
-  output, refusal, persistence and two host proofs. Record any single-host exception in the decision log.
+If the guest branches on editor name, first compare the supplied grid, color and time
+or the text projection and boundary rules. The host still chooses placement and review UI.
+For an audience view, bind the same UI under public authority. Deny private input, reject
+a pending response after rebinding and restore the native panel after a crash.
+
+Before adding a kind try an existing operation, extension or slot. A
+[capability request](sdk.md#requesting-a-capability) should show the missing behavior
+with inputs, target, expected result, refusal and persistence across two hosts.
+Record any single-host exception in the decision log.
+
+### Other work in the first hosts
+
+| Steps | Start when | Writer → reviewer and stopping case |
+|---|---|---|
+| 20–23 beyond install | E8. Independent of F0–F5. Motion remains the first full document family. | K and EC → edit reviewer. Read selected keys, create a rig and bind expressions. Fail the final edit with zero writes. UI reviewer cancels a bound page during autosave, revokes either principal and restores the built-in panel on failure. Qualify a tool and a panel with independent authorities. |
+| 18, remainder of 19, 25–29 | E8 for the separate Lumen port and GPU work. Prove each advanced input and shader before its consumer. FC transitions follow F5 and the two-input driver. | EC author and K compute → graphics reviewer. Check Lumen's own pyramid and padding. Exercise fragment, compute and draw separately. Compare masked, stretched and checkpointed results on actual devices. Refuse unsupported dispatch. FC reviewer checks both cut endpoints and missing handles. |
+| 30–32 | Qualified EC views, native transactions, source stamps and Job units as applicable | EC authors → history and media reviewers. Port one package at a time. Test a retargeted key, nested copy, changed media and interrupted analysis. Restore the correct prior state and refuse a stale resume. |
+| 33 | Tools as needed from Kit onward. Close the author loop on installed candidates. | K → independent author. Rebuild from locked inputs. Compare descriptor, archive and installed dispatch. Check a failed import, overtaken reload, stale symbols, an unsupported migration source and a working undo after upgrade. Use the [author walkthrough](research/author-workflow.md). |
+| 34–35 | Stable wire and applicable real host fixture | K and target app → platform and isolation reviewers. Run [worker loss and offline cases](research/platform-review.md). Qualify native exit, containment and disposal per OS. No evidence transfers from desktop to browser, replay to live execution or offline to live audio. |
+| 36 | After local install. Independent of the two local pairs. | K and EC → installer reviewer. Only a host-directed download may reuse file verification. Cancel, replace bytes and compare decisions with file install. No guest network capability, automatic activation or pre-install execution. |
+| 37–38, 40 | Per affected app after [replacement evidence](#retirement-and-deferrals) | App owner → independent regression operator. Exercise all old ingress points against the removal candidate, preserve explicit host automation and inert data, and demonstrate one live system. |
 
 ## Expand by reusable behavior
 
-Begin repository inspection and format checks independently. Bind an entry only after its own host prerequisites
-pass. Each row links to the changes, examples and negative cases for that host. Explicitly recheck study-only
-source claims in [the revision ledger](apps/provenance.md).
+Use the [app index](apps/README.md#host-dependencies-and-proofs-still-owed) for revisions
+and levels. Each row starts after Text for rollout. Earlier source checks, baseline tests
+and format investigation can run independently. **Mirror** means the matching local
+`plugins-<app>` repository. **Study** requires a writable project first. The app owns
+the listed test. Apply Base, Preserve, Trust, installation and the relevant conformance
+cases locally before credit. Cross-host dependencies below concern the named features
+only. Reuse fixture bytes when the full typed contract matches. Never inherit a grant.
 
-| Shared work | Hosts and the independent second check |
-|---|---|
-| Time, expression evaluation and sampled state | [EffectCraft](apps/effectcraft.md) proves cold seek versus sequential history. [FilmCraft](apps/filmcraft.md) checks retiming and both sides of a cut. [AniCraft](apps/anicraft.md) checks symbol instances, undo and published playback separately. |
-| Raster and raw inputs | [PhotoCraft](apps/photocraft.md) proves editable content. [LightCraft](apps/lightcraft.md) checks the same glow at a declared develop stage and a batch that fails halfway. |
-| Text and publishing | [WordCraft](apps/wordcraft.md) and [DesignCraft](apps/designcraft.md) lead. Reverse the recipient order and check each [letter](apps/wordcraft.md#one-letter-per-record) against its frozen row, including the header. [MailCraft](apps/mailcraft.md) forbids sending and hidden recipients. [NoteCraft](apps/notecraft.md) invalidates stale findings on a sync edit. [PdfCraft](apps/pdfcraft.md) proves signed-byte preservation, sidecar detachment and sanitized release. |
-| Data, graphics and presentation | [GridCraft](apps/gridcraft.md) checks formula recalculation, spills and delayed replies. Replay [private trials](document-api.md#private-formula-trials) in manual mode and verify that only approved variables change. [DeckCraft](apps/deckcraft.md) takes the shared chart only when series bindings match. [FigCraft](apps/figcraft.md) shares the icon picker and public poll with DeckCraft. Qualify private and public state separately. |
-| Curves and production | [VectorCraft](apps/vectorcraft.md) proves path edits and live painted effects. [CADCraft](apps/cadcraft.md) checks exact units and snap generations. [SolidCraft](apps/solidcraft.md) validates imported solids. [StencilCraft](apps/stencilcraft.md) compares the nesting plan with a native preview. Hardware dispatch remains with the host. |
-| Graphs, texture and tools | [MaterialCraft](apps/materialcraft.md) checks deterministic node output and invalidation. [TextureCraft](apps/texturecraft.md) reuses a node, then proves tile seams, preemption and brush cancellation. |
-| Audio | [SoundCraft](apps/soundcraft.md) and [LoopCraft](apps/loopcraft.md) run the same gain and note cases. Require a full block schedule, latency alignment, late-block retention, overload and disk reporting, bounded arm and offline equivalence before adding instruments. Gate foreign retirement on [inert round trips and prior readers](research/platform-review.md#foreign-records). Keep the excluded workflows visible. |
-| Project tools | [Craft Anything](apps/craft-anything.md) checks local analysis and reviewed generation. An unexecuted check must remain visibly unexecuted. |
+| App and repository | Dependency and first useful result | Independent reviewer, refusal and recovery |
+|---|---|---|
+| [AniCraft](apps/anicraft.md) · Mirror | Version 7 and sampled ease. Compare AC075 inbetweens after removal and restore. | Animation reviewer changes one exposure and checks the sibling clock. Reject stale player replies. Keep Test Movie retirement open. |
+| [PhotoCraft](apps/photocraft.md) · Mirror | Manifest v2, invert control, then step 24 with the fixed E8 file on a masked smart filter. Test the Lumen port separately. | Imaging reviewer breaks a halo tile and checks missing-filter resave. Restore the right digest. Refuse unsupported ink layouts and silent flattening. |
+| [LightCraft](apps/lightcraft.md) · Mirror | Unify four pins, gate format 18, journal and XMP, then exercise the scene-stage Lumen port and atomic catalogue edits. | RAW reviewer fails a middle edit and checks unchanged versions. Reconcile a delivered but unattached derivative once. |
+| [VectorCraft](apps/vectorcraft.md) · Mirror | Protect v4, qualify the path bridge and painted Lumen at two resolutions, then a live offset. | Print reviewer verifies declared ink conversions or refusal. Reopen legacy data inert, restore the missing offset. |
+| [FigCraft](apps/figcraft.md) · Mirror | Protect root and branches, then test the layer port and VectorCraft path bridge. Independently qualify browser delivery. | Collaboration reviewer merges offline votes in both orders, checks stale art on an inert peer and restores an accurate tally. No blind ballot. |
+| [MaterialCraft](apps/materialcraft.md#11-first-work-packages) · Mirror | Layout 2, separate recovery and verified GPU dependencies. Cook one seeded node at two parent sizes. | Graph reviewer corrupts one branch. Require UI, CLI and export refusal there, then recover without losing a backup. |
+| [TextureCraft](apps/texturecraft.md#11-first-work-packages) · Mirror | Gate v5. Replay stitches across unequal tiles. Reuse MaterialCraft's node after its proof. | Paint reviewer revokes on release. Compare unchanged pixels and a clean retry across batch sizes. |
+| [SoundCraft](apps/soundcraft.md) · Mirror | S15 before S2. Gate session and bundle readers. Align a keyed EQ on track, clip and master before adding instruments. | Audio reviewer detects a wrong sample, distinguishes valid late output from a stop and compares a fresh offline bounce including tails. |
+| [LoopCraft](apps/loopcraft.md) · Study | Source unverified. Check the pin, A1 UI and A11 before L0 and A3. Repeat SoundCraft fixtures on rack, patterns and mixer. | Audio reviewer checks built-in fingerprints, held notes and revoked stream pages. Reopen foreign records inert. No live claim from offline results. |
+| [GridCraft](apps/gridcraft.md) · Study | Preserve cached formulas. Exercise a vector statistic and blocked spill before [private native trials](document-api.md#private-formula-trials) in manual mode. | Calculation reviewer changes the source while pending. Reject the reply, rerun and adopt only approved variables. |
+| [DeckCraft](apps/deckcraft.md) · Study | New container, old-reader refusal and distinct show visits. Compare editor, audience and export. Pair linked waterfall with GridCraft and public poll with FigCraft later. | Presentation reviewer blanks and revisits a slide. Reject prior-visit replies and verify restored audience output contains no private notes. |
+| [PdfCraft](apps/pdfcraft.md) · Study | Bind signed input and sidecar. L2 bookmarks precede OCR and the DesignCraft booklet. | Document reviewer invalidates the last child, checks zero mutation, then reopens the valid result with signed bytes intact. |
+| [MailCraft](apps/mailcraft.md) · Study | Qualify the UI bridge, both stores and the same text checker in local compose. | Privacy reviewer compares sync payloads, denies Send and hidden recipients, switches accounts and rejects old fixes. Undo locally. |
+| [NoteCraft](apps/notecraft.md) · Study | Verify UI and coordinated body, ink and metadata writes. Reuse the checker on HTML and Markdown. | Sync reviewer inserts a third generation during recovery. Preserve it and reproject before review. |
+| [Craft Anything](apps/craft-anything.md) · Study | Preserve project records and separate tool authority. Compare a README check through desktop, headless and rebuild. | Tools reviewer omits a required check, then supplies stale evidence. Neither passes. Restore a complete run and test file rollback separately. |
+| [CADCraft](apps/cadcraft.md#11-first-adapter-work-packages) · Study | Gate drawing writers including DXF recovery. Remove a hatch pack and compare retained geometry in plot and preview. | Drafting reviewer changes a snap generation before replay. Reject and pick again. Keep solid features unavailable. |
+| [SolidCraft](apps/solidcraft.md#11-first-adapter-work-packages) · Study | Verify vendored UI, new-file handling and exclusive activation. Rebuild an exact gear under D100. | Kernel reviewer invalidates a face. Block dependent regeneration and exact export, then reopen with the named topology restored. |
+| [StencilCraft](apps/stencilcraft.md#11-first-adapter-work-packages) · Study | Resolve duplicate library sources and shared readers. Reuse VectorCraft offset and SolidCraft planar nesting where compatible. | Fabrication reviewer checks winding, units and marks through CLI and preview. Fail sheet delivery, confirm no device handoff and reopen the previous plan. |
 
-Use the [pass 13 checks](needs/checks/publishing-contract.md) before exposing the remaining
-document slots. Prove old deck refusal, audience separation, matched booklet sides and
-verified scan output. Compare planned sync payloads before and after local draft edits.
-Preserve a competing external notebook generation. Require a complete project check roster
-even when a required entry cannot load.
+Apply the [publishing checks](needs/checks/publishing-contract.md) to audience isolation,
+matched sheet sides and verified scan output. Run the [audio tests](needs/audio-proof.md#5-the-proof-set)
+for latency, overload and disk reporting, bounded arm, voice identity and offline parity.
+Keep the [geometry checks](needs/checks/geometry-contract.md) for exact bodies, painted
+paths, nesting and brush batches. An available decoder or model needs its own evidence.
 
 ### Design host dependencies
 
@@ -143,10 +256,70 @@ one import. Keep an unattached file visible when the catalogue commit fails.
 
 ## Evidence required to advance
 
-For each feature, attach the exact app, library and kit revisions, resolved offer and target, package and
-entry identities, fixture inputs, runtime and device, reference outputs and tolerances, observed outputs,
-negative control, resource and latency data, recovery state and outstanding exclusions. Record the failing
-stage when a test cannot run. Distinguish **planned**, **source checked**, **component exercised**, **app
-verified** and **qualified on a named target**. A test of a same-named built-in or a skipped backend earns no
-plugin evidence. A second reviewer should be able to change the expected pixel, grant or saved ID and see
-the gate fail for the right reason.
+Keep one proof record per candidate, target, entry, slot, implementation, operation and
+intent. Link the applicable sink cases. The operator records observations outside the
+guest. The reviewer checks the exact trees and repeats a failing control. Store sanitized
+evidence with its owning test and link it from [status](../../STATUS.md). A delivery
+proof record is distinct from the broker's per-file `Receipt`.
+
+| Required field group | What an independent reviewer must be able to recover |
+|---|---|
+| Claim and attempt | Gate, workflow ID and exact subset, predecessor record IDs, case, operator, reviewer, date, exclusions, disposition and first failed stage. A retry has its own ID. |
+| Build | Base and candidate commit and tree per repository, dependency and lock digests per workspace, target features, toolchain, command, test output and packaged binary digest. Label local overrides. Record clean resolution separately. |
+| Binding | Package, content and member digests, entry and schema versions, wire and registry, static offer hash, local qualification revision, selected slot and variant, OS and architecture or browser policy, runtime, device and destination mode. Record sanitized grant scope and lifecycle changes. |
+| Observable result | Synthetic input and saved fixture identity, route and dispatch trace, independent oracle with tolerance set before running, actual decoded result, comparison and failing control. Capture both UI and headless outcomes where required. |
+| Cost and recovery | Reservation, high water, crossings, deadlines, unwind and release, matched timing series where claimed. Save, publication and adoption outcomes separately, including no-file failures. Include restart state, retained edits, undo and restored availability. |
+
+Record **planned**, **source checked**, **component exercised**, **app verified** and
+**qualified on a named target** separately. Mark blocked, failed or skipped cases with a
+reason. Only actual installed runs can establish app verification. Qualification also
+requires the [level cases](adapter.md#8-levels-l0-to-l3), [offer checks](adapter.md#63-how-ci-fails-on-a-breaking-change),
+[negative relations](permissions.md#14-negative-relations-required-in-ci), applicable
+[reader and recovery cases](research/persistence-review.md#acceptance-matrix) and
+[performance protocol](compute.md#comparison-protocol) on that build. Run the
+[targeted build and test gates](migration.md#10-ordered-migration-steps) on the integrated
+trees. Record unavailable CI separately. A green component, a built-in fallback or an
+unavailable backend cannot close a host case.
+
+### Cases the caller must exercise
+
+The [contract review](research/contract-review.md) supplies counterexamples. Carry them
+through the consuming boundary when the route is introduced. An L1 writer test does
+not require exposing an L2 queue operation.
+
+| Owner and reviewer | Successful control | Change one condition and check the caller |
+|---|---|---|
+| K session and app UI → access reviewer, D183 | A visible committed edit wakes its scoped watch once. A current bound page commits once. | Edit hidden data, then switch focus. No wake or redirected draft. Revoke either principal after handoff. The host closes the draft even without another guest turn. |
+| K and Provider host → budget reviewer, D184 | For a per-keystroke Provider with one ticket spent, batch 15 independent reads. Keep ordinary denials in their original positions. | Submit 16 instead. No prefix reaches the service. Delay a check in the mailbox through event expiry. No late approval. Count validation and waits through the final Job unit even without a checkpoint. |
+| K runtime and host driver → resource reviewer, D185 and D189 | Seal spans and maximum reply before checkout. Charge draft blob submissions cumulatively. An offline Processor capped at 8 seconds work gets 5 by default and 8 with Larger offline. | Add one byte beyond the applicable bound, including a separately decoded shader. Refuse before use. Reselect the allowance. The cap stays 8, waits do not restart the request and a full pool stays full. |
+| K broker and each writer → recovery reviewer, D186 | Confirm a verified set, then separately deliver two declared whole items. Page the publisher's authorized outcomes. | Trap after sealing, cancel after the first whole item, lose the reply or interrupt after switch. Preserve completed items. An identical outside replacement is never rolled back by hash. Block uncertain destinations until reconciled. |
+| App shell and K binder → target reviewer, D187 | Match a qualified preview and mandatory final sink. Track the [effective offer](adapter.md#61-what-an-app-publishes) in the window, runner and binder. | Lose final evidence while keeping the offer bytes. Retire that slot, recompute counts and level, keep independent assets. Reject a proof from another build. Restore only after the matching route passes again. |
+| EC and FC queue owners → output reviewer, D186 and D188 | Require `motion::Enqueue`, `files::Location`, edit authority and a current saved write grant. Pin a render preset separately from the output preset or exporter. Confirm the start or use a reviewed batch. | Omit either marker at compile time and at the wire gate. Swap classes, change a revision or revoke before commit. No row. Fail after start before any file. Keep a terminal stamp, zero files and a distinct retry stamp. Queue read, notices and publisher receipts confer no rights on one another. |
+
+Invalidate dependent evidence on changed code, pins, policy, package, fixture or target.
+Walk the predecessor links and rerun each affected consumer. A lost mandatory sink removes
+the slot immediately. Restore from the last independently verified combination only if its
+reader can safely handle current data. Otherwise keep the placement inert and protect the
+newer files and recovery roots. Retain the failed attempt.
+
+## Retirement and deferrals
+
+Keep a row per legacy entry point with source revision, trigger, saved state, replacement,
+positive and denied runs, recovery test and removal-candidate result. Compare separate old
+and candidate binaries. Rerun after deleting registration, startup, rescan and indirect
+calls. Compare against the original workflow for capability, speed and author effort. A missing behavior keeps cutover open. A documented exclusion records loss. It
+cannot certify equivalent behavior.
+
+- **EC retirement** depends on [the current loader and library](migration.md#7-effectcraft-adapter-and-cutover),
+  download parity, the helper split, script roles and ordinary startup recovery. Retain
+  non-plugin media and user-run automation. Keep pre-install preview and discovery gaps
+  explicit. A later host download is independent of the first usable local install.
+- **Other hosts** need their own old documents and registration inventories. Preserve
+  [foreign audio records](research/platform-review.md#foreign-records) before repair.
+  No discovery or execution of those plugins. Block unproved replacements, including
+  missing player actions, codecs, live web DSP and unqualified native helpers.
+- **Outside this rollout** are marketplace, catalogue, signing, launcher changes, guest
+  network, local services, devices and a core script tier. The [18 product defaults](decisions.md#left-for-the-owner)
+  remain proposals. Keep the [266 grouped audio IDs](needs/workflows.md), missing LoopCraft
+  checkout and absent Craft Anything product study visible. No receipt closes a workflow
+  beyond its measured subset.

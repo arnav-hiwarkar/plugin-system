@@ -1722,7 +1722,7 @@ sources for individual libraries. The following are requirements for the candida
 
 | # | Rule | Detail |
 |---|---|---|
-| 1 | Names, not revisions | Kit crates name `egui`, `wgpu` and every craft-libs crate by version only. The archived kit used version requirements for `egui` and `wgpu`. The clean kit has neither. The app's workspace `[patch.crates-io]` points each name at the app's own pin. The app's lockfile then holds one source per crate and the types are the same types |
+| 1 | Root selects the source | Kit crates request shared libraries by version. Supply the reviewed sources for those names at each [workspace root](research/delivery-review.md#which-root-supplies-the-patch), including standalone kit checks. Align direct Git dependencies with the selected sources. A registry patch alone cannot establish agreement. Verify each resolved edge |
 | 2 | One type universe, checked | [`craft-ext pin --check`](tooling.md#pin) fails when an app's lockfile holds two sources for `egui`, `wgpu` or any one craft-libs crate. Verify package IDs and features again at each consuming seam |
 | 3 | Per-pin features | `craft-plugin-ui` has one cargo feature per Craft UI capability that not every pin has: `dock-command-scope`, `dock-float-resize`, `grid-columns`, `canvas-parts`. The app enables what its pin provides. Enabling one the pin lacks does not compile. Leaving one off removes the slots that need it from the offer, so the offer always tells the truth about the build |
 | 4 | A floor per level | Change 1 precedes all levels. Use 2, 8 and the trusted root and origin of 10 from L0. L2 adds 3, 4 and 5 even when it skips L1. Qualify the shared widgets and frames in [UI §13.1](ui.md#131-craft-ui-craft-libs) before offering views. An app adopts a level after its pin includes them, by the suite rule "bump the pin only after the craft-libs pull request merges" |
@@ -1732,18 +1732,19 @@ sources for individual libraries. The following are requirements for the candida
 
 | # | Do | Proof before the next step |
 |---|---|---|
-| 1 | Preserve unknown records before L0 (C9). Add the kit crates at one revision and the `[patch.crates-io]` names. Write an `AppHost` with an empty offer | `craft-ext pin --check` passes. `cargo tree -d` shows one source for `egui`, `wgpu` and craft-libs |
-| 2 | Reach L0: asset slots, `SlotTable` routes into the app's libraries, a menu item for the Plugins window | A1, A2. A fixture file with an unknown record saves byte-equal |
+| 1 | Preserve unknown records before L0 (C9). Add the kit crates at one revision and the `[patch.crates-io]` names. Write an `AppHost` with an empty offer | `craft-ext pin --check` passes. Locked metadata shows the expected package ID per shared crate in the host and kit. Use `cargo tree -d` to diagnose duplicates |
+| 2 | Prepare L0 asset slots, `SlotTable` routes into the app's libraries and the Plugins window | D3 before approval. A1, A2. A fixture file with an unknown record saves byte-equal |
 | 3 | Turn each registry that will take plugin rows into a `Catalog`. Replace every "skip unknown definition" with the `Missing` state | The app's own tests pass unchanged. P4 with an asset entry |
-| 4 | Commit the offer and add `xtask export-offer --check` to CI | `craft-ext check --offer <app>` binds the probe package |
-| 5 | Implement `ParamBridge`. Mount the kit's generated inspector at the app's inspector anchor | P8 |
+| 4 | Verify the L0 candidate and commit the qualified offer with `xtask export-offer --check` | Run C7 on all actual registrations and sinks. `craft-ext check --offer <app>` supplies the static comparison only |
+| 5 | Implement `ParamBridge`. Mount the generated inspector and stage private drafts. Qualify typed writers before edits | P8, cancel without history and unchanged autosave during preview |
 | 6 | Add the headless runner. Move rendering off the UI thread where needed. Host the first Processor slot on the main preview path: `Medium`, `ProcessorHost`, the call site, the fingerprint in the cache key | P5, P6, P7, P9, P10 on that sink |
 | 7 | Implement `PlacementHost`. Show the open report and the unavailable row | C3, P3 |
 | 8 | List every sink. Route every render path through the driver and every write through `Guarded` | P1, P2 and applicable P12, P13, C4 for every sink. The sink rows of the broken-adapter list go red |
 | 9 | Reach L2: an exposure class on every command, then `DocumentPort`, `CommandHost`, `ShellHost`, `MediaHost` | `Census::undecided` is empty. C1, C2, C6, D1 to D3 |
-| 10 | Remove the app's old plugin system in the same change set. Prove it in the running app | The reference package installed through the Plugins window, used, saved, reopened and exported, recorded with `cargo xtask proof`. No reference to the old loader remains |
+| 10 | After [replacement evidence](roadmap.md#retirement-and-deferrals), remove the superseded paths together. Repeat proofs in the packaged app | The reference package installed through the Plugins window, used, saved, reopened and exported, recorded with `cargo xtask proof`. No reference to the old loader remains |
 
-Steps 1 to 4 need no engine work and run no plugin code. Each applicable step from 5 to 9 ends with named
+Steps 1 to 4 verify packages and run no guest code. Use [candidate builds](roadmap.md#first-dependency-graph)
+for the later steps. Recheck the static and effective offers at each level. Each applicable step from 5 to 9 ends with named
 conformance cases green on CI at an exact commit. Step 8 must cover every sink before publishing an L1 offer.
 An app with no Processor slots goes straight to step 9, adding its headless runner and any needed placement and
 output ports there.

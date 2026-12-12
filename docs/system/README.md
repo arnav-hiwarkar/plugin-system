@@ -5,6 +5,12 @@ file in several apps and know which parts each app can run. The first test is on
 EffectCraft and FilmCraft. A text checker in WordCraft and DesignCraft tests whether the same approach
 works for documents, edits and review. No host has passed those tests yet.
 
+**Start implementation with [E0](roadmap.md#first-dependency-graph).** Prove that the
+EffectCraft driver catches wrong output and stale files. Inspect prior readers and FilmCraft
+sinks alongside it. The [roadmap](roadmap.md) sets the sequence through both pairs and the
+[other 18 hosts](roadmap.md#expand-by-reusable-behavior). The [migration ledger](migration.md#10-ordered-migration-steps)
+maps that work to 40 steps. Use [work-plan](work-plan.md) for the separate design reviews.
+
 ## Find the right contract
 
 | If you need to… | Start here | Check against |
@@ -16,6 +22,8 @@ works for documents, edits and review. No host has passed those tests yet.
 | Read a selection or change a project | [Document API](document-api.md), [SDK §7](sdk.md) | [Permissions](permissions.md), [save, recovery and interchange](persistence.md) |
 | Extend a render, audio, geometry or inference pipeline | [Compute](compute.md), [engine](engine.md), [native helper](native.md) | [Performance review](research/performance-review.md), [interruption review](research/interrupt-audit.md), [audio cases](needs/audio-proof.md), [models](needs/models.md), [qualification checks](needs/checks/model-contract.md), [geometry review](needs/checks/geometry-contract.md) |
 | Implement or review an app binding | [Host plans](apps/README.md), [source audit](apps/provenance.md) | [Rollout and proof dependencies](roadmap.md), [migration steps](migration.md), [pinned baselines](../redesign/BASELINES.md) |
+| Resolve a build or review a port | [Owners and allocation](roadmap.md#who-owns-each-change), [archive and actual pins](research/delivery-review.md) | [Per-consumer checks](tooling.md#pin), [reference ports](migration.md#6-port-the-17-reference-packages), [retirement](roadmap.md#retirement-and-deferrals) |
+| Decide whether to expose a slot | [Effective offer](adapter.md#61-what-an-app-publishes), [host conformance](adapter.md#7-conformance) | [Proof record](roadmap.md#evidence-required-to-advance), [caller tests](roadmap.md#cases-the-caller-must-exercise), [platform limits](research/platform-review.md) |
 | Check a real workflow or challenge a coverage claim | [Studies](needs/README.md), [independent checks](needs/checks/README.md) | [Gaps](needs/GAPS.md), [original conflicts](needs/CONTRADICTIONS.md), [current design work](work-plan.md) |
 
 For conflicts use the newest applicable decision, then the system outline, then the chapter that owns the
@@ -25,10 +33,32 @@ author claim until a complete supported call is shown. Examples and study verdic
 operations or slots. The older [pair study](../redesign/pair/README.md) remains evidence for fixtures and
 source behavior. Use the current design for package syntax, runtime and grants.
 
+### Where the boundaries are
+
+The [six architecture layers](00-spine.md#2-layers) describe dependencies. The
+[four adapter levels](00-spine.md#13-adapter-levels) describe what a qualified host
+can do. L0 in a layer diagram means wire types. L0 in the Plugins window means
+verified local install and code-free assets after reader protection and trusted input.
+Five hosts skip the Processor level and first run code at L2.
+
+- The **kit** generates schemas and bindings from [one registry](engine.md#21-one-registry).
+  The engine admits bounded calls. Kind drivers apply the contract, authority and
+  output rules. A shared mailbox can schedule [isolated instances](engine.md#62-authority-contexts).
+  Revoking a grant also retires pending delivery and mutable state in that scope.
+- **Craft libraries** own generic format protection and UI primitives. The kit provides
+  the Plugins window, permissions and plugin views. The app supplies document meaning,
+  native transactions, clocks, output routes and recovery. The [dependency rules](adapter.md#9-shared-changes-made-once-in-craft-libs)
+  keep plugin types out of the libraries.
+- The **app** publishes a target ceiling. Local evidence can narrow it. Binding selects
+  eligible implementations per slot. Each use still requires live authority and resource
+  admission. A queue event, a brokered file outcome and adoption by a document each have
+  [different evidence](research/contract-review.md#findings-and-dispositions).
+
 ## One package from source to screen
 
-1. **Declare entries.** Register each contribution with the `Plugin` builder. Use typed parameters, stable IDs
-   and the narrowest access an entry needs. A package may contain code-free assets only. Treat a preset, an
+1. **Declare entries.** Register Rust entries with the `Plugin` builder. List code-free assets
+   in `Craft.toml`. Reserve `[[static_entry]]` for descriptor-free Wasm and native-only entries.
+   Use typed parameters, stable IDs and the narrowest access each needs. Treat a preset, an
    effect and an editor as separately bindable entries. The editor being unavailable must leave an effect
    usable through generated controls if its own requirements are met.
 2. **Build on the author's machine.** `craft-ext` compiles and validates the descriptor. Pack a deterministic
@@ -37,10 +67,11 @@ source behavior. Use the current design for package syntax, runtime and grants.
    variants and require a qualified helper and explicit authorization.
 3. **Resolve per target.** Every adapter generates `offers/<app>.<target>.json`. Match kind and version, slot,
    extensions, operations, layouts, resource needs and eligible implementations per slot. Record
-   why each rejected slot or implementation failed. Recheck dynamic requirements at use. A desktop match gives no browser capability.
+   why each rejected slot or implementation failed. Recheck dynamic requirements at use. Losing
+   a mandatory output withdraws the slot even if the file is unchanged.
 4. **Install locally.** The host checks bytes without executing them, stores the package and leaves entries
    off. The Plugins window explains availability, grants and dependencies. Enable each entry separately.
-   A pure effect needs no permission sheet. The host owns any future file download and feeds the same
+   A pure Wasm effect needs no permission sheet. The host owns any future file download and feeds the same
    verifier. Guest networking, local services, device access and a marketplace are outside this core.
 5. **Run by kind.** A processor receives explicit inputs and produces a plan or bounded outputs. A session
    entry can ask for typed snapshots and propose a draft. A long Job checkpoints work in units. A view
@@ -62,9 +93,11 @@ inspector in place. Check the same digest, expected changed pixels, source space
 reopen behavior and output failures independently in each app. The [paired checks](needs/checks/video-contract.md#first-effect)
 separate the measured emission benchmark from the proposed coverage graph. Use partial alpha to
 distinguish them. The [roadmap](roadmap.md#first-dependency-graph) requires the common inspector
-first. After EffectCraft, FilmCraft and the custom designer can proceed independently.
+first. After E8, FilmCraft and the custom designer can proceed independently. The paired
+file stays unchanged through F5. The multiscale Lumen Glow port has its own oracle.
 
-**Offline writing assistance.** A `text.checker` receives admitted text and stable anchors. It returns findings
+**Offline writing assistance.** After F5, run the [same checker](roadmap.md#the-text-pair)
+in both editors. A `text.checker` receives admitted text and stable anchors. It returns findings
 and suggested changes. The host owns presentation, target verification, tracked edits and acceptance. Test a
 concurrent insertion, changed quoted text, a mixed-style run, a protected range and a stale fix. A suggestion
 must never become an unrestricted write. [WordCraft](apps/wordcraft.md) owns tracked review and preserved
@@ -73,19 +106,23 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [delivery review](research/delivery-review.md) checks the archived pin tool,
+  the 14 clean mirrors and 24 app lockfiles across 21 hosts. It recovers selected UI
+  files for LightCraft and PdfCraft. LoopCraft still lacks a source check. WordCraft
+  remains read-only. Craft Anything has inventory tasks and no graded product study.
 - The [contract review](research/contract-review.md) follows the disputed calls through D189.
   It distinguishes permission markers from live grants, submission from file delivery, and
   offer compatibility from [local qualification](adapter.md#61-what-an-app-publishes). The bounded
   checks preserve the product grades below. The [owner defaults](decisions.md#left-for-the-owner)
   remain proposals.
 - The [coverage audit](needs/checks/coverage.md) matches 332 product cases to 22 plans.
-  Through D182, 72 are buildable on paper, 207 have a named loss and 53 are blocked.
-  It [recounts editor operations](needs/checks/coverage.md#operation-recount) separately
+  At D182, 72 were buildable on paper, 207 had a named loss and 53 were blocked.
+  Grades are unchanged through D189. It [recounts 1,149 editor operations](needs/checks/coverage.md#operation-recount) separately
   and lists the 266 audio inventory IDs still covered only in groups.
 - The [API review](research/api-scope.md) compares two example requests and reviews all
-  nine entry shapes. It traces user tasks through all twelve document families.
-  Its [recount](research/api-scope.md#checks-run) separates kind requirements, host
-  targets, workflow evidence and product verdicts.
+  nine entry shapes, 65 kinds, 45 shared extensions and twelve document families.
+  The [141 requirements](research/api-scope.md#checks-run) include 74 covered on paper,
+  59 with loss, one after core, six unsupported and one outside the kind list.
 - The [Diffusion walkthrough](research/author-workflow.md) follows an effect and its editor
   from Rust and TOML to a complete manifest, per-host bindings, debugging and a placement
   upgrade. Reproduce both archive identities with its inert module. The host tests require

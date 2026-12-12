@@ -902,6 +902,8 @@ of [adapter.md](../adapter.md) section 12. Its estimate is 250 lines at L0, 1,11
 22. **L · E/system/library.rs, E/cmd/effect.rs:35–193, E/menus.rs:1038, settings and automation/confine.rs.**
     Remove Plug-in Library, catalog fetch, folder install, startup scan and load commands together.
     Move offline listing, compatibility, approved previews, update, uninstall and missing lookup to the kit.
+    Recheck [pre-install preview and discovery](../research/delivery-review.md#which-old-behavior-needs-a-new-test).
+    Keep cutover open while parity is missing. Never run code during inspection.
     Verify management cannot run through MCP, scripts, menu automation or a guest. No network dependency.
 23. **XL · E/cmd/scripts.rs, E/scriptui.rs, crates/script, U/panels/scriptui_view.rs and apps/effectcraft*.**
     Remove installed script discovery, restored executable panels, lifecycle scripts and unattended extension
@@ -1157,28 +1159,30 @@ The inventories under `docs/redesign/` are not edited here. These rows come from
 ## 9. First work packages
 
 Section 9 was "First five plugins to prove". The five plugins remain as the proofs of packages 2, 5, 6, 10 and 11.
-The packages run in this order. Each closes only on its proof. FilmCraft and AniCraft reuse packages 1 to 4 and
-the kit pieces they prove.
+Complete packages 1–4 in order for the FilmCraft handoff. The later packages use the
+[rollout dependencies](../roadmap.md#other-work-in-the-first-hosts). Each closes only on
+its own proof. AniCraft can reuse the qualified kit pieces after the text pair.
 
 Before package 1, qualify the schema and placement reader from package 4 against [persistence §14](../persistence.md).
 Round-trip opaque records through every writer, including templates and recovery, and prove the old reader refuses
 new files. Before the first save in package 2, enable the typed placement writer for that tested envelope. Package
-4 completes blob and source-stamp support. Withhold the public L1 offer until packages 2 to 4 pass together.
+4 completes blob and source-stamp support. Keep packages 2–4 private until [both hosts and the target](../roadmap.md#first-dependency-graph) qualify.
 
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/effectcraft.desktop.json` from §2. Mount the
-   Plugins window. Exercise the [migration](../migration.md) blur fixture as the install smoke test.
-   *Proof:* generate only proven §2 rows for that target. Account for each withheld row. One local package installs and enables
-   with no prompt. A two-entry package enables its pure effect alone with its panel denied, and that survives an
-   offline restart.
+   Plugins window. Exercise the [migration](../migration.md) blur fixture as an inert install smoke test.
+   *Proof:* account for every withheld row. Install off. Enable a supported code-free preset by a
+   verified action. The effect stays unavailable at L0. Restart offline and check both states.
 2. **First graph on a layer (L1).** `ParamBridge`, `Medium` and `ProcessorHost` for `raster.effect` on a masked
-   32-bpc layer, change items 3, 4 and 6. Test the EC006 coverage fixture in distinct graph and custom
+   32-bpc layer, change items 3, 4 and 6. Enable the pure effect separately in an isolated L1
+   candidate. Test the EC006 coverage fixture in distinct graph and custom
    entries. Keep the full Lumen Glow port separate. Prove the [draft gate](../roadmap.md#first-dependency-graph) before editing.
    Use the [paired reference](../../redesign/pair/README.md) with threshold 1 and a one-delivered-sample box
    radius. *Proof:* at strength 0.5 a transparent surround and center (10,0,0,1) yield center (10.5,0,0,1) and
    neighbor (0.5,0,0,0.5). Key strength, undo, save, reopen, disable and compare a warm cache with cold output.
 3. **Every route and every sink (L1).** The route table of §4 and `Guarded` sinks with `Publication`: change items
    7, 8 and 9. *Proof:* break one tile deliberately and detect the fault in viewer, CLI, still and queue. Revoke
-   between frames on each writer: no destination, sidecar or stale success appears and each file has a `Receipt`.
+   between frames before the first switch. No destination, sidecar or stale success appears.
+   Check [file outcomes and recovery](../roadmap.md#cases-the-caller-must-exercise) separately after a switch.
    Exercise `X/pipeline.rs:889–944` separately with a progressive 8-bit sentinel at matching dimensions,
    no crop, resize or deferred work. Require actual direct YUV dispatch and forced decline. An HDR frame
    skips this path. Reject old frames left by `X/lib.rs:388` skip-existing behavior.
@@ -1219,7 +1223,8 @@ new files. Before the first save in package 2, enable the typed placement writer
     command. Delete or relink the source before completion and prove zero writes. Cancel after a checkpoint and
     verify only committed work remains. In a separate run pause, resume by user action and undo once.
 11. **Pages, preview and 3D (L2).** Bound pages, `ui.preview(..)`, `interact@1` and `view3d@1`: change items 17
-    and 18. Plugin: Flare designer, EC004. *Proof:* a `workspace` page bound to the placement and the viewer show
+    and 18. Deny an eligible panel and verify the enabled effect still works after restart.
+    *Flare designer proof, EC004.* A `workspace` page bound to the placement and the viewer show
     the same pending state. Drag a handle through a half-resolution nested view, cancel once, then commit one undo.
     The entry holds no `media.read` and receives no pixels. An orbit in the page leaves the composition camera
     unchanged. Revoke while the page is open.
@@ -1228,7 +1233,8 @@ new files. Before the first save in package 2, enable the typed placement writer
     composition after enqueue. Check the output against the pinned revision in its run stamp. An exporter
     receives picture and sound in presentation order. Cancel after staging file two and expect no publication. Repeat during a switch
     with an outside replacement and require [guarded recovery](../permissions.md#output).
-13. **Retire the old systems.** Change items 21, 22 and 23. *Proof:* a legacy profile opens with no startup code
+13. **Retire the old systems.** Change items 21, 22 and 23 after
+    [replacement checks](../roadmap.md#retirement-and-deferrals). *Proof:* a legacy profile opens with no startup plugin code
     run. Old binaries, helper search paths and installed scripts are inert. A management call from a guest, script
     or MCP is denied.
 
@@ -1245,7 +1251,7 @@ new files. Before the first save in package 2, enable the typed placement writer
 5. **Compatibility.** Round-trip every writer with missing entries and unknown segments, then open with the old
    reader. A successful lossy rewrite blocks schema rollout.
 6. **Legacy retirement.** Compare the replacement capability matrix against the archive and current upstream
-   separately. No admission until each displaced behavior has a passing proof or an explicit scope decision.
+   separately. Require passing replacement evidence for each displaced behavior. Record exclusions as gaps.
 7. **Adapter growth.** Report handwritten adapter lines separately from domain, deletion and test changes.
    The estimate leaves 50 lines under `adapter.lines` at L3. The motion and expression mappings in `document.rs`
    carry the most uncertainty. Move repeated projection, checkpoint or view code into the kit before FilmCraft

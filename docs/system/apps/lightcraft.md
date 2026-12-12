@@ -629,9 +629,9 @@ machinery, Job units and the conformance suite, and the `lumen-glow` package as 
 
 | # | Package | Closing proof |
 |---|---|---|
-| 1 | C1, L1, L3: one craft-libs rev, adapter crate, atomic `Op::Batch` | Offer snapshots per target; an injected failure in op 3 of 5 leaves the catalogue unchanged |
-| 2 | L4, L6, L8 with `lumen-glow` at the scene point | Same bytes as in EffectCraft; 400 px and full-size agree after scaling; a package change regenerates thumbnails |
-| 3 | L14, L9: format 18, XMP namespace, export point, rendition or block | Journal, compaction and XMP round trip; an older LightCraft refuses format 18; a missing stage exports only with a matching rendition |
+| 1 | C1, L1, L3 and L14 preservation before L0, then L2 local install and assets | Unify pins. Verify old-reader refusal for format 18, journal recovery, compaction and XMP. Fail op 3 of 5 with no change. Check target offers and install off |
+| 2 | L4, L6, L8 with the separate `lumen-glow` port at the scene point. Withhold the slot until package 3 proves the sinks | Same bytes as in EffectCraft; 400 px and full-size agree after scaling; a package change regenerates thumbnails |
+| 3 | L14 typed records and L9 delivery across all consumers | Journal, compaction and XMP round trip; an older LightCraft refuses format 18; a missing stage exports only with a matching rendition |
 | 4 | L10, L12: `catalog` family, panels, search and replace in captions (LC038) | For 10,000 small caption changes within the byte cap, resolve saved links under one revision. Commit one `tx.items_patch` durably before acknowledgment. Refuse an oversized atomic list |
 | 5 | L13, L2 store: a duplicate finder Job (LC078) | A 100,000-photo projection scan pauses, resumes at its cursor with fresh handles and keeps its index in `Scope::Library` |
 | 6 | L9 chains and L15: Collection Publisher (LC001) with a `chain@1` watermark | Group each photo and sidecar. Check receipts per file. Replace only unchanged ledger members. Reconcile uncertain switches after cancellation |

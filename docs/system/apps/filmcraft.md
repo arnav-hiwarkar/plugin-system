@@ -1061,18 +1061,20 @@ The inventories under `docs/redesign/` are not edited here. These rows come from
 ## 9. First work packages
 
 Section 9 was "First five plugins to prove". The five plugins remain as the proofs of packages 2, 5, 6, 8 and 10.
-FilmCraft starts after EffectCraft closes its packages 1 to 4. It reuses the kit pieces they prove: the offer
+Inventory and private Rust attachment start alongside EffectCraft. FilmCraft's package work starts
+after [E8](../roadmap.md#first-dependency-graph) closes EffectCraft packages 1 to 4. It reuses the kit pieces they prove: the offer
 generator, the Plugins window, `Driver<M>`, `Sampled<A>`, `Guarded<A>`, `PlacementTable`, the blob page store,
 `StableIds` and the page frames. Each package closes only on its proof.
 
 Before package 1, take the reader and preservation tests from package 4 through flat files, folders, history
 and recovery. Check unknown bytes and old-reader refusal under [persistence §14](../persistence.md). Enable the
 typed placement writer before the first reopen proof in package 2. Complete stamps and editing in package 4.
-Withhold the public L1 offer until packages 2 to 4 pass together.
+Withhold public L1 until packages 2–4, the F5 repeat in both hosts and target qualification pass.
 
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/filmcraft.desktop.json` from §2: change items 1
    and 2. *Proof:* every offered row has a target proof. Explain each withheld §2 row. The package EffectCraft handed
-   over installs with the same package and module digests and none of EffectCraft's grants.
+   over installs off with the same package and module digests and none of EffectCraft's grants.
+   Activate the preset alone, disable it and reopen offline. Check that no code ran.
 2. **Same glow, second host (L1).** `ParamBridge`, `Medium` and `ProcessorHost` on clips and adjustments: change
    items 3 and 6. Plugin: Float glow, FC064. *Proof:* threshold 1, box radius one delivered sample, strength 0.5. A
    center of (10,0,0,1) gives (10.5,0,0,1) and a clear neighbor gives (0.5,0,0,0.5). Exercise clip and adjustment,
@@ -1080,7 +1082,8 @@ Withhold the public L1 offer until packages 2 to 4 pass together.
    placement's dependency in a negative fixture with distinct pins. Reject stale previews.
 3. **Planner, routes and sinks (L1).** Every branch and consumer of §4 with `Guarded` sinks and `Publication`:
    change items 7, 8 and 13. *Proof:* an intentionally incomplete result is rejected in every sink. Revoke after
-   queue admission and again before publication: zero partial or replaced outputs, one `Receipt` per file.
+   queue admission and again before the first switch. No partial or replaced outputs.
+   Check [file outcomes and recovery](../roadmap.md#cases-the-caller-must-exercise) separately after a switch.
 4. **Placement ids, data and stamps (L1).** Schema 23, folder layout 3, placement data, blobs and the validity
    table of §6: craft-libs item 1 and change items 4 and 5. *Proof:* split, trim, slip, move, speed change, relink
    and proxy toggle each give the state in the table. A v22 reader refuses the project. Unknown bytes in sequence B

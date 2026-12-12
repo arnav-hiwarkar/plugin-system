@@ -1,9 +1,12 @@
 # App plans
 
-12 December 2026 · Review through D182 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
+12 December 2026 · Delivery review through D189 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
 
 **22 planned hosts. None has passed an in-app proof of this design.** Start with
-[EffectCraft](effectcraft.md) and take the same glow package to [FilmCraft](filmcraft.md). For each host, §1
+[EffectCraft](effectcraft.md) and take the same coverage package to [FilmCraft](filmcraft.md).
+Then prove the [text pair](../roadmap.md#the-text-pair) in WordCraft and DesignCraft.
+The [remaining 18 hosts](../roadmap.md#expand-by-reusable-behavior) each have a first
+test, reviewer and recovery check. For each host, §1
 identifies the source snapshot, §2 lists planned bindings and the final work packages describe the proofs still owed.
 The [study index](../needs/README.md) maps hosts to their reference ecosystems. The launcher is outside this count.
 
@@ -38,7 +41,10 @@ shared library changes. The gate refuses network, local services and device acce
 [pass 20 comparison](provenance.md#pass-20-source-comparison) verifies 12 study commits across
 nine of those hosts. LoopCraft remains unverified. The [publishing review](../needs/checks/publishing-contract.md#pinned-source-checks)
 checks six hosts in detail. Check pins, readers and writers again before implementation.
-WordCraft is read-only. Revisions identify source evidence only.
+WordCraft is read-only. The [lock review](../research/delivery-review.md#host-lock-inventory)
+covers 24 snapshots for 21 hosts and recovers selected LightCraft and PdfCraft UI files.
+Use the [effective target](../adapter.md#61-what-an-app-publishes) for every displayed level.
+No source revision or lock proves a working slot.
 
 Levels below refer to §2 of each chapter. The third column gives representative bindings. Each proof requires
 the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
@@ -55,8 +61,8 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 
 | Plan and revision | Levels | Example bindings | Dependency and first proof |
 |---|---|---|---|
-| [PhotoCraft](photocraft.md) · Local `6f2c920b2f23` | L0–L3 | Smart-filter `raster.effect`, `paint.brush` | Gate the v2 manifest. Compare ported invert with the existing filter across modes, masks and tile edges before removal. After FilmCraft, reuse the glow and test missing-filter export. |
-| [LightCraft](lightcraft.md) · Local `97d2fe48064c` | L0–L3 | Develop `raster.effect`, `color.transform`, `io.exporter` | Resolve the two craft-libs pins. Make `Op::Batch` atomic and fail its middle operation. Compare scene-stage glow at preview and full size. |
+| [PhotoCraft](photocraft.md) · Local `6f2c920b2f23` | L0–L3 | Smart-filter `raster.effect`, `paint.brush` | Gate the v2 manifest. Compare ported invert with the existing filter across modes, masks and tile edges before removal. After the text pair, reuse E8 and test missing-filter export separately from the Lumen port. |
+| [LightCraft](lightcraft.md) · Local `97d2fe48064c` | L0–L3 | Develop `raster.effect`, `color.transform`, `io.exporter` | Unify four craft-libs pins and protect format 18 before L0. Make `Op::Batch` atomic and fail its middle operation. Compare scene-stage glow at preview and full size. |
 | [VectorCraft](vectorcraft.md) · Local `98524ed58d7e` | L0–L3 | `vector.effect`, `vector.generator`, painted `raster.effect` | Round-trip the path representation shared with FigCraft and EffectCraft. Check painted glow at two resolutions, v4 record retention and live offset fallback. Prove example parity before loader removal. |
 | [FigCraft](figcraft.md) · Local `3edf3755897f` | L0–L3 | Layer `raster.effect`, `doc.checker`, `element.widget` | Preserve v1 and v2 data. Compare desktop and browser glow. Merge two votes and show an accurate host tally or visibly stale custom art to an inert peer. Exclude private simultaneous reveal (D112). |
 | [MaterialCraft](materialcraft.md) · Local `66008fcf601f` | L0–L3 | `material.node`, `expr.function`, `mesh.effect` | Qualify a single UI type identity and gate archive layout 2. Run a seeded node in two child graphs. Corrupt one output and require UI, CLI and export to reject that branch. |
@@ -102,7 +108,7 @@ The [needs studies](../needs/README.md) examined 332 product rows. A row can des
 family or part of a product. The [independent checks](../needs/GAPS.md) assessed the earlier design and found
 46 buildable, 197 with a stated loss and 89 blocked. The [pass 20 audit](../needs/checks/coverage.md) matched
 **all 332 study IDs** to the plans. Seven earlier buildable claims lose part of the studied workflow.
-The following grades apply through D182. No host has demonstrated them in a running app.
+The following grades were counted at D182 and remain unchanged through D189. No host has demonstrated them in a running app.
 
 - **Buildable** means the plan names contracts for the studied workflow.
 - **Loss** means the chapter identifies a missing part of that workflow.
