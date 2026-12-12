@@ -175,7 +175,13 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `audio.agreement` | engines agree within −120 dBFS; the same engine is bit-identical |
 | `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory |
 
-## 13. Saved records
+## 13. Later phases
+
+The network, local-service and device brokers are refused in the core. Their limits are set when the owner opens the
+phase (D67, O12): per grant, declared by the package and shown at consent, with streamed bodies. The earlier figures
+(256 KiB out, 2 MiB in, 15 s, 10 requests a minute) are withdrawn.
+
+## 14. Saved records
 
 What one placement record and one document may hold. [persistence.md](persistence.md) says what each field is.
 
@@ -200,12 +206,6 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `store.index.user` | 256 MiB per package per app profile; raised like `store.index` |
 | `preset.amount` | a factor from 0 to 2 |
 | `migration.memory` / `migration.fuel` / `migration.elapsed` | 64 MiB / 10 million units / 1 s for one saved-state migration |
-
-## 14. Later phases
-
-The network, local-service and device brokers are refused in the core. Their limits are set when the owner opens the
-phase (D67, O12): per grant, declared by the package and shown at consent, with streamed bodies. The earlier figures
-(256 KiB out, 2 MiB in, 15 s, 10 requests a minute) are withdrawn.
 
 ## 15. What changed from revision 1
 
