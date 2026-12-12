@@ -1,13 +1,13 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 15 on platform qualification.
-Use the [isolation review](system/research/authority-review.md) and [decisions](system/decisions.md)
-through D158. Check Linux, macOS, Windows, browser workers and mobile against primary platform
-documentation. Distinguish enforceable offers, offline alternatives and unavailable operations.
-Trace first input exposure, worker loss, live audio handoff, native and foreign-format retirement,
-file publication and recovery. Include profile changes, disconnected peers and capacity isolation.
-Carry unmeasured costs to pass 16. Keep design calculations separate from runtime evidence.
+[design programme](system/work-plan.md). Continue with pass 16 on performance and compute.
+Start with the [platform review](system/research/platform-review.md), [engine measurements](system/research/engine-perf.md)
+and [decisions](system/decisions.md) through D164. Reconcile the guarded desktop path with the
+earlier probes. Design reproducible comparisons for high-resolution CPU and GPU transfers, memory
+pressure, UI response and real-time deadlines. Include fresh authority contexts, simultaneous web
+staging, outstanding worker charges and confirmed helper disposal. Keep the live worklet and
+native qualification gaps visible. Separate measured results, calculations and proposed thresholds.
 
 The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
 with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)

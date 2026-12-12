@@ -35,8 +35,8 @@ source behavior. Use the current design for package syntax, runtime and grants.
    grants, caches and precompiled Wasm out of the package. Declared native libraries are separate
    variants and require a qualified helper and explicit authorization.
 3. **Resolve per target.** Every adapter generates `offers/<app>.<target>.json`. Match kind and version, slot,
-   extensions, operations, layouts, resource needs and execution variant. Record a reason on each unmatched
-   entry. Recheck dynamic requirements at use. A desktop match gives no browser capability.
+   extensions, operations, layouts, resource needs and eligible implementations per slot. Record
+   why each rejected slot or implementation failed. Recheck dynamic requirements at use. A desktop match gives no browser capability.
 4. **Install locally.** The host checks bytes without executing them, stores the package and leaves entries
    off. The Plugins window explains availability, grants and dependencies. Enable each entry separately.
    A pure effect needs no permission sheet. The host owns any future file download and feeds the same
@@ -71,6 +71,11 @@ foreign parts. [DesignCraft](apps/designcraft.md) owns stories, reflow and overs
 does not fit this offline contract.
 
 ## What the evidence supports
+
+- The [platform review](research/platform-review.md) follows one package across desktop, browser
+  and mobile deployments. It tests the design against unavailable runtimes, suspended workers,
+  offline recovery and retired audio formats. Platform documentation identifies requirements.
+  Each shipped host must still demonstrate them.
 
 - The [isolation and consent review](research/authority-review.md) follows a two-page export
   from verified choice through delegation, cancellation, recovery and observation. It pairs

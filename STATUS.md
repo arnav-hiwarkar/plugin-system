@@ -97,6 +97,12 @@
   expose remaining risks including observable contention. Host counts and verdicts are unchanged.
   No host or helper ran. Pass 15 checks which platforms can enforce these rules.
 
+- Pass 15 applied [D159–164](docs/system/decisions.md). The [platform review](docs/system/research/platform-review.md)
+  separates desktop execution, browser workers and foreground mobile web. Keep runtime choices per
+  slot. Withhold live web DSP and native helpers pending independent evidence. A download requests
+  a copy. Preserve retired audio records without scanning or loading foreign plugins. Rechecked
+  the inventory and retained the 79/200/53 split. No runtime qualification. Pass 16 reviews costs.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve
