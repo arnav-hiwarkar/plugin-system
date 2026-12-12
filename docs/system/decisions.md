@@ -62,7 +62,10 @@ says "aligned", the named chapter may still show the older form.
 | D54 | Shader entry functions and presets. | `asset.shader` functions are `effect`, `generate`, `transition`, each built on a per-pixel `craft_pixel` helper where the author wants one. Presets are written as TOML and packed as `.craftpreset`. Path buffers are f64 (D22) in engine.md too. | sdk.md requests 21 to 23. | sdk.md | engine.md, kinds.md |
 | D55 | Shape of sdk.md. | The ten complete plugins move to `sdk-examples.md`; sdk.md keeps the reference. | The chapter is 3,195 lines. | sdk.md Open | sdk.md |
 
-## Pending small fixes (applied with the review fix pass)
+## Pending small fixes (applied in revision 2)
+
+Revision 2 is one pass per chapter after the needs research in `needs/` has been checked. It applies D51 (every
+chapter uses sdk.md's names), the fixes below and the gap decisions that come out of `needs/`.
 
 | File | Fix |
 |---|---|
