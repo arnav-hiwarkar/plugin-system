@@ -392,6 +392,7 @@ Withhold those offers until the binding exists. Session reads cannot substitute.
 | `View3d` | `view3d@1` | Host scene picks and projected controls. A custom graph also needs `Draw` | 5.12 |
 | `MeshMaps` | `mesh-maps@1` | Declared baked inputs for material, mesh and offered raster slots | 5.5 |
 | `Pick3d` | `pick3d@1` | The host's surface query under the pointer, for 3D brushes | 5.13 |
+| `Workspace` | `workspace@1` | One sealed selection of permitted sources for a text or document provider, Command or Job | 7.5 |
 | `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
 | `Entity` | `entity@1` | Entity ids with a generation; saved references that resolve or dangle | 5.16 |
 
@@ -3663,6 +3664,26 @@ matching document edit. A foreground Action requires fresh user input. Use the
 | `ink::strokes(doc, Strokes)` | Selected group and cursor to completed stroke IDs and bounded page-point samples with pressure, optional relative ticks, time base and authorized recording anchors. Preserve the group stamp across pages. |
 | `ink::replace(tx, Replace)` | Expected group, ordered selected IDs and corrected text or an offered shape with resolved endpoints to one provisional replacement. Reject unsupported shape classes. |
 | `ink::seek(cx, Seek)` | Foreground Action on the selected timed stroke and recording stamp. Requires media authority. Return the resolved recording tick or `Unavailable`. |
+
+Declare `Req<Workspace>` or `Opt<Workspace>`. In an admitted session call
+`cx.workspace()?`, then `members(cursor)?` for a page of member keys, revisions, types
+and permitted display fields. Use `project(key, fields, cursor)?` for a scoped value page.
+For a selected UTF-8 member the projection supplies exact byte ranges, content digest
+and source stamp. Missing workspace support returns `Unsupported`. This is unrelated to
+a `PageSlot::Workspace` editor. See [workspace inputs](document-api.md#workspace-inputs).
+
+With `app-craft-anything`, a Command or Job uses the generated
+`craft::app::craft_anything::patch::stage(cx, patch::Stage { snapshot, files })?`
+under `patch::StageOp`. Here `snapshot` is the admitted workspace stamp from
+`workspace.stamp()`. Each file is `Replace { member, expected_digest, edits }`
+or `Create { root, relative, bytes }`. Use ordered disjoint UTF-8 byte ranges and
+replacement text against the original member. Coalesce insertions at the same offset.
+A create needs an approved output root and expected absence. A replacement needs its
+own exact target approval. Count all inline values against `draft.bytes`. Return a
+provisional publication handle to the current invocation. The host submits the set for
+review, discards it on draft failure and publishes only after any associated document
+commit. Read outcomes through `cx.receipts`. A missing receipt cannot justify a retry.
+No file operation is available on a checker context.
 
 ### 7.6 Typed access
 

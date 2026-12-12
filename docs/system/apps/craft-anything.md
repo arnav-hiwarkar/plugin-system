@@ -5,7 +5,8 @@ Revision 2 · 12 December 2026 · D24, D26, D56–D58, D63–D68, D76, D78, D94�
 Design for project analysis, local tooling and evidence review. The reference set
 comes from developer tools, accessibility tools and automation workflows.
 Nothing described in this chapter is built yet.
-App facts and source locations are **from study, not verified** in this workspace.
+[Pass 13](../needs/checks/publishing-contract.md#pinned-source-checks) verifies selected paths.
+Other observations below are from the study.
 [Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
 [permissions](../permissions.md) ·
 [UI](../ui.md) · [persistence](../persistence.md)
@@ -75,14 +76,14 @@ scoped files. Do not include prompts, account data, VCS credentials or hidden pa
 Never follow a symlink or reference out of the grant.
 
 The common document transaction edits the project manifest, check recipes, provenance and scoped evidence.
-File changes are staged separately. A text replacement carries an exact UTF-8 range and expected old digest.
+File changes use the [patch operation](../sdk.md#75-app-commands). A text replacement carries an exact UTF-8 range and expected old digest.
 A generated file carries a checked relative destination and expected absence. Require the exact picker authority
 for every target. File renames and deletes stay in native project tools.
 
 Stage every file on the destination volume, review the patch and commit any associated document transaction.
 Then recheck authority and publish the file set as one `Publication` (D26 and D76). Use `Publish::AllOrNone`
-for a coherent patch or generated project. Each file has a `Receipt`. On failure the broker restores reviewed
-overwrites. Any committed document changes remain in history, with the file outcome visible alongside them.
+for a coherent patch or generated project. Each file has a `Receipt`. On failure the broker restores reviewed overwrites only while the exact installed versions
+still match. Preserve third versions, fence unresolved targets and report incomplete rollback. Any committed document changes remain in history, with the file outcome visible alongside them.
 Document Undo affects document state. A separate reviewed file restoration may use retained versions and
 requires fresh target checks and publication. Retry reconciles the original receipts first.
 
@@ -111,8 +112,8 @@ authorized evidence through their own existing policy.
 2. Resolve the enabled entry from owned descriptors in the same registry generation used
    by desktop, CLI and inbound MCP. Preserve `Engine::availability`, modality and
    Clean Room policy. Gate admission, read, response and publication separately.
-3. Use the same checked dispatch in `PluginJudge`. The study reports that
-   `plugin_check.rs:61` currently records a pass when evaluation could not run.
+3. Use the same checked dispatch in `PluginJudge`. The pinned
+   `plugin_check.rs:61` records a pass when evaluation could not run.
    Use existing outcome types where possible and represent failed, inconclusive,
    unavailable and canceled separately. Do not mark a failed execution or truncated
    input as passing. Preserve which required evidence was unavailable.
@@ -144,6 +145,42 @@ second quotation cannot turn that report into an independent check. A package re
 previously captured local evidence, selected files and owned settings. Remote report and hosted schema reads
 wait for D67. Remote agent actions and external MCP servers remain outside the package API.
 
+### Check coverage and reuse
+
+Before resolving plugins, the host freezes each required rule, variant, version, settings,
+target and evidence requirement from the selected policy. Preserve missing rules in the
+roster. Optional diagnostics cannot replace them. An empty required roster means **no
+checks requested**. Never display it as a successful evaluation.
+
+- Capture only admitted dependencies. Exclude private requests, host records and hidden
+  entries before collecting names, sizes, counts or hashes for the guest. An unreadable
+  required directory, skipped depth, undecodable required file, partial capture or exhausted
+  budget makes coverage incomplete. Keep the undisclosed reason host-side. A project
+  opening at the application root must still omit the host manifest and private records.
+- Bind every result to its unique required slot, package and module digests, entry, schema,
+  execution policy, modality, source identity, admitted content digests, observation origins,
+  field masks, grant epochs and candidate. A host stamp proves dispatch and completeness
+  of the requested evidence. It cannot prove a guest's assertion is true. Keep a reported
+  pass distinct from independent confirmation under the policy. Two references to one
+  observation supply one witness. Missing, duplicate or unexpected required results prevent
+  a pass. Preserve actual failures alongside incomplete coverage and cancellation.
+- Check the same snapshot before accepting or reusing results. A change during evaluation
+  makes the result stale. Never key it to a later scan. Cache only complete policy-satisfying
+  results with a closed dependency set under current authority. For directory membership
+  record ordered membership as well as contents. Handle generated outputs separately as
+  verified products of that run. Require fresh execution when dependencies or attribution
+  cannot be proved. Preserve the original round and show **reused** with its round number.
+  A new rule under an old name, a replaced capture with the same size and time or an old
+  boolean-only result cannot qualify. Check by digest once per frozen input, share immutable
+  bytes and charge the scan to the Job. Never rescan the workspace per finding or repaint.
+
+For a patch, stage edits against the frozen sources, including every ancestor setting that
+contributed to formatting. Reject incomplete lookup, non-boundary offsets and collisions
+before review. Show each exact old and new file in the native diff. A recipe may propose this
+same operation but cannot preapprove it. Recheck at installation under conditional replacement
+or exclusive writer coordination. Where neither is available offer a separate new folder.
+Never rebuild, preview executable content or run a task as a side effect of publishing a patch.
+
 ## 5. UI integration
 
 Use a DockArea for the existing workbench inspector and console. Add evidence
@@ -165,8 +202,9 @@ per-check evidence under the host store. Retain exact package/entry/digest, para
 reviewed source identity and bounded authored recipe data through the common codec.
 Fallback is stored report text and structured evidence visibly marked by age, coverage
 and provenance. No instruction in a saved artifact enables an entry.
-Keep approved profile state local. Unknown plugin record retention today is unverified.
-Add a native version gate for old writers that would drop records, including exportable
+Keep approved profile state local. The pinned manifest is v10. Reserve v11 for required recipe and evidence links on this baseline.
+Recheck on-disk generation under the existing lock. Refuse unreadable or newer data. Verify
+unknown nested bytes on same-version writes and gate old writers, including exportable
 workspace/viewer bundles and recovery. Foreign SARIF, coverage, tokens and trace
 formats carry accepted data and provenance when possible. Report any schema loss.
 Unsupported editor extensions remain inactive data. Never serialize raw guest
@@ -222,19 +260,20 @@ shared output policy and widgets. CA owns project selection, provenance and chec
 ## 8. Reference plugins
 
 [100-case inventory](../../redesign/apps/craft-anything.tsv).
-CA offers local scoped checks and staged changes. Foreign IDEs, runtimes and cloud
-services have their own authority and compatibility boundaries.
+All checker findings require scoped read and propose. Require `files::Save` with reviewed
+targets for every patch below. A document edit covers only native project state. Mentions
+of networks and services name excluded dependencies.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
-| CA001 EditorConfig for VS Code | `doc.checker`, `command` | Family | `files` for chosen files/config, `document.read` and `document.edit` for reviewed changes | L2 · Scoped settings and exact formatting patch. |
-| CA002 Prettier - Code formatter | `text.checker`, `command` | Family | `files` for picked files and `document.read`/`document.edit` for changes | L2 · Pure bundled formatter with full diff. |
+| CA001 EditorConfig for VS Code | `doc.checker`, `command` | Family | Admitted files and ancestor settings, reviewed file patch | L2 · Scoped settings and exact formatting patch. |
+| CA002 Prettier - Code formatter | `text.checker`, `command` | Family | Picked input and separate replacement approval | L2 · Pure bundled formatter with full diff. |
 | CA003 ESLint - Microsoft | `doc.checker`, `command`, `ui.panel` | Family | `files` for owned source and `document.read`/`document.propose` for scoped diagnostics | L2 · Bundled static rules; no shell or config evaluation. |
 | CA004 Stylelint | `doc.checker`, `text.checker` | Family | `files` for input and `document.propose` for findings | L2 · Local CSS linting. |
-| CA005 Biome | `doc.checker`, `text.checker`, `command` | Family | `files` for picked input and `document.read`/`document.propose` for analysis; `document.edit` for explicit edit | L2 · Local formatting and proposed repair. |
-| CA007 Ruff - Astral | `doc.checker`, `text.checker`, `command` | Family | `files` for chosen files; `document.read`/`document.propose` for findings; `document.edit` for accepted batch | L2 · Local analysis on original Rust port or implementation. |
+| CA005 Biome | `doc.checker`, `text.checker`, `command` | Family | `files` for picked input and `document.read`/`document.propose` for analysis; Reviewed file patch | L2 · Local formatting and proposed repair. |
+| CA007 Ruff - Astral | `doc.checker`, `text.checker`, `command` | Family | `files` for chosen files; `document.read`/`document.propose` for findings; Reviewed file patch | L2 · Local analysis on original Rust port or implementation. |
 | CA009 Pylance | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for chosen source; local-service only if a separate broker supports a named LS protocol | Partial · Offline static subset without full live LSP. |
-| CA010 rust-analyzer | `doc.checker`, `command`, `ui.panel` | Family | `files` and `document.read` for selected project slices; local-service only if approved LSP is offered | Partial · Static diagnostics; no build daemon or live editor. |
+| CA010 rust-analyzer | `doc.checker`, `command`, `ui.panel` | Family | Scoped workspace, approved file set for rename | Partial · Require closed symbol references for a rename. No build daemon or live editor. |
 | CA012 clangd | `doc.checker`, `ui.panel` | Family | `files` and `document.read` for scoped source and compile database | Partial · Read imported diagnostics or use packaged parser; native tool launch closed. |
 | CA017 Even Better TOML | `doc.checker`, `command` | Family | `files` for picked TOML and `document.read`/`document.propose` for analysis | L2 · Schema-backed check and typed proposal. |
 | CA019 XML - Red Hat | `doc.checker`, `ui.panel` | Family | `files` for picked XML and schema; `network` only for a reviewed hosted schema lookup | L2 · Local parsing with external resolution disabled. |
@@ -242,7 +281,7 @@ services have their own authority and compatibility boundaries.
 | CA021 Git Graph - mhutchie | `ui.panel`, `command` | Common | `files` for a picked history report and `document.read` for authorized evidence | L2 · Display local commit graph without invoking VCS. |
 | CA024 Code Spell Checker - Street Side Software | `text.checker`, `ui.panel` | Family | `files` for selected text and `document.propose` for findings | L2 · Shared offline dictionary checker. |
 | CA027 Markdown Preview Enhanced | `doc.checker`, `ui.panel` | Family | `files` for selected document and assets; `network` only for explicitly reviewed remote fetch if supported | Partial · Local read-only rendering subset with no active page. |
-| CA028 Markdown PDF - yzane | `io.exporter`, `job` | Family | `files` for chosen input/output and `document.read` for selected text | L2 · Local PDF review artifact through a qualified exporter. |
+| CA028 Markdown PDF - yzane | `io.exporter`, `job` | Family | `files` for chosen input/output and `document.read` for selected text | Partial · A byte exporter needs its own layout and verification. No native handout plan. |
 | CA033 Markdown Preview Mermaid Support | `ui.panel`, `doc.checker` | Common | `files` for chosen Markdown and `document.read` for authorized text | L2 · Bounded offline diagram and findings. |
 | CA035 Draw.io Integration - Henning Dieterichs | `io.importer`, `ui.panel` | Common | `files` for picked native artifact | Partial · Static parse and display. The foreign editor is outside the offer. |
 | CA036 Graphviz Interactive Preview | `ui.panel`, `job` | Common | `files` for chosen graph description and `document.read` for admitted data | L2 · Bounded local graph. |
@@ -263,8 +302,8 @@ services have their own authority and compatibility boundaries.
 | CA083 Playwright Trace Viewer | `io.importer`, `ui.panel` | Common | `files` for chosen trace and screenshots | Partial · Read-only trace viewer without replay. |
 | CA089 Cookiecutter | `asset.template`, `job`, `command` | Family | `files` for picked template/destination and `document.edit` for generated project changes | L2 · Deterministic staged artifact group. |
 | CA091 Penpot Design Tokens | `data.connector`, `job` | Common | `files` for chosen tokens; `document.edit` for approved materialized files; `transfer` when another Craft app offers the schema | L2 · Local token export and alias checks. |
-| CA094 GraphQL Code Generator | `data.connector`, `command`, `job` | Family | `files` for approved schema and output; `document.edit` for staged changes; `network` only for a separately reviewed hosted schema | L2 · Offline generated types and reviewed diffs. |
-| CA100 Apple Shortcuts | `asset.macro`, `command` | App command | None for inert recipe assets | Blocked · OS-wide automation and handoffs stay outside the package. |
+| CA094 GraphQL Code Generator | `data.connector`, `command`, `job` | Family | Approved schema and output root, reviewed file patch | L2 · Offline generated types and reviewed diffs. |
+| CA100 Apple Shortcuts | `asset.macro`, `command` | App command | Inert assets need none. Recheck every active step. | Partial · Ordered local commands exist. Typed intermediate previews are missing. OS automation stays closed. |
 
 ### Checked product coverage
 
@@ -272,14 +311,15 @@ services have their own authority and compatibility boundaries.
 The [office and notes study](../needs/office-notes.md#3-teardowns) and
 [its check](../needs/checks/office-notes.md#4-verdicts-retested)
 assign the note teardowns to NoteCraft. Craft Anything appears in inventory comparisons and has no separate checked
-teardown. The local evidence and read-only source views above are design examples. Hosted lookups and model-server
+teardown. See the [100 individual checks](../needs/checks/craft-anything-workflows.md) and [two additional comparisons](../needs/checks/publishing-contract.md#project-tools).
+They remain separate from the original study denominator. Hosted lookups and model-server
 connections wait for D67. Browser control, devices and scripts remain outside the core.
 
 ### Recommended inventory additions
 
 | Add | Change or flag |
 |---|---|
-| The ten note teardown workflows, including Excalidraw; native Bases; Notion databases and views; Sync and Publish; theme tokens versus CSS | Use these as comparisons for selected-file and evidence workflows. Keep CA033–CA035 as diagram comparisons. |
+| Source policy and task composition | Keep CA001 and CA100 as distinct comparisons. Test lookup beyond the admitted root and cancellation after a preview. Leave notebook studies with NoteCraft. |
 
 <a id="10-risks-and-open-questions"></a>
 

@@ -2676,6 +2676,18 @@ losses.
 A command or Job may select a new-document destination. Validate type, dimensions, units and colour mode first.
 Build the initial native content privately. Publish only on success, with one undo group and no implicit disk save.
 
+#### Workspace inputs
+
+`workspace@1` is an offered input scope for a bounded set of sources. It does not expand
+the single write destination. Freeze the authorized members and field masks at admission.
+Page plain summaries, then resolve a permitted source within the same snapshot. Bind each
+response, finding and anchor to its member and revision. The host determines whether the
+authorized results cover the question. Give no count or skip reason for out-of-scope items.
+Invalidate aggregates on changes to membership or any dependency, including absent optional
+configuration that appears before commit. Restrict providers to their projections. A book
+can own a native edit across its members only through an explicitly offered document operation.
+Separate file outputs use the broker. See the [project checks](apps/craft-anything.md#check-coverage-and-reuse).
+
 #### Private image work
 
 A PhotoCraft command or Job chooses **one** destination. Open a blank image, fork an approved

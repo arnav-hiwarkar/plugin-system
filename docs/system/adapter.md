@@ -1586,6 +1586,20 @@ each one in its CI. An app may run the same list against itself.
 | Latency is reported and not compensated | U2 |
 | The offer lists an input the port answers with `NotOffered` | C7 |
 
+### Cross-host checks for publishing and local data
+
+Use the [pinned fixtures](needs/checks/publishing-contract.md) when generating offers.
+Fail a binding if an advertised route has only a native command name or an unchecked
+serializer. Verify the same scoped operation on every offered interactive and headless path.
+
+| Driver | Required negative control |
+|---|---|
+| Show | Reconnect to the same slide with a stale private frame and a delayed reveal. Clear public pixels and accessibility until a current frame arrives. |
+| Sheet writer | Give DesignCraft and PdfCraft the same six selected occurrences. Lose one padding slot or printable appearance. Reject before release. |
+| Mail | Add one hidden recipient and run proofing twice. Compare guest traces and the native sync diff, including after undo and reopen. |
+| Notes | Replace only an ink companion. Refuse a stale joint edit before history. Recover without selecting a similar paragraph. |
+| Project checks | Withhold one required rule from discovery, then change a capture while keeping size and time. Neither round may pass or reuse a prior result. |
+
 ## 8. Levels L0 to L3
 
 The offer is the source of truth. The kit computes the level from the highest class of slot present.

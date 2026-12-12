@@ -1741,7 +1741,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `async@1` | `table.function` | Pending state, completion by generation, cancellation | GC | Monte Carlo functions |
 | `inline@1` | `text.completion` | Ghost text at the caret while typing | WC, MA, CA | Code completion |
 | `live@1` | `doc.checker` | Incremental checks on committed changes in a watched scope | DC, FG, WC, GC | Live preflight, design lint |
-| `workspace@1` | Text and doc providers, `command`, `job` | Several documents or a folder as one scope, with multi-document edits | WC, CA, DC, GC | Compare, book-wide checks |
+| `workspace@1` | Text and doc providers, `command`, `job` | Frozen, authorized members as one input. One native write destination, separate reviewed files (D151) | Per host offer | Compare, book-wide checks |
 | `preview@1` | `command` | Staged live preview while its dialog, page or question is open; Cancel restores; OK commits once | All 22 | Filter dialogs |
 | `prompts@1` | `command` | Point, distance and angle questions with frame and snap references, keyword options up to `prompt.keywords` (8) (D45, D81) | CC, SO, ST | Express Tools, Lee Mac |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, resume from checkpoint, recorded answers, grants given ahead, headless runner | All 22 | Templater, PitStop Server, Image Processor |
@@ -1964,7 +1964,7 @@ the core; **Not covered** with the reason.
 | K137 | Pipeline and vault integration | `hook.event`, `hook.check`, `command`, `io.exporter` | Loss: no plugin network for server check-in (D67) |
 | K138 | Foreign plugin host | — | Not covered: no old-plugin compatibility (owner) |
 | K139 | Network sync, co-authoring | Not a kind (§7) | Not covered: host service |
-| K140 | Language tooling, code generation | `text.checker`, `text.completion` + `workspace@1`; `command` multi-file edits | Covered |
+| K140 | Language tooling, code generation | `text.checker`, `text.completion` + `workspace@1`, reviewed project patch | Loss. No general source editor, external language process or unreviewed writes |
 | K141 | Plugin developer tooling | `craft-plugin-test`, `craft-ext` | Not a kind: SDK requirement |
 
 [D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
