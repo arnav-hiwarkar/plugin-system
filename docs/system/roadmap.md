@@ -106,6 +106,16 @@ source claims in [the revision ledger](apps/provenance.md).
 | Audio | [SoundCraft](apps/soundcraft.md) and [LoopCraft](apps/loopcraft.md) run the same gain and note cases. Require a full block schedule, latency alignment, late-block retention, overload and disk reporting, bounded arm and offline equivalence before adding instruments. |
 | Project tools | [Craft Anything](apps/craft-anything.md) checks local analysis and reviewed generation. An unexecuted check must remain visibly unexecuted. |
 
+### Design host dependencies
+
+Use the [pass 10 fixtures](needs/checks/design-contract.md) in this order. At L2 prove isolated
+FigCraft drafts and player state, VectorCraft part selection and width preservation, and DesignCraft
+story and row identities. Prove a failed last record leaves the previous edition intact. At L3
+test public choice only after verified editor continuity, ordered recovery and stale fallback handling
+work on a peer without the package. Keep private voting excluded. For static paths verify each
+direction separately after both native readers preserve closure and both hosts can confirm one
+release. File exchange, a working clipboard and a receiver screenshot cannot qualify that route.
+
 ## Evidence required to advance
 
 For each feature, attach the exact app, library and kit revisions, resolved offer and target, package and

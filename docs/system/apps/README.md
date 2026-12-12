@@ -52,7 +52,7 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 | [PhotoCraft](photocraft.md) · Local `6f2c920b2f23` | L0–L3 | Smart-filter `raster.effect`, `paint.brush` | Gate the v2 manifest. Compare ported invert with the existing filter across modes, masks and tile edges before removal. After FilmCraft, reuse the glow and test missing-filter export. |
 | [LightCraft](lightcraft.md) · Local `97d2fe48064c` | L0–L3 | Develop `raster.effect`, `color.transform`, `io.exporter` | Resolve the two craft-libs pins. Make `Op::Batch` atomic and fail its middle operation. Compare scene-stage glow at preview and full size. |
 | [VectorCraft](vectorcraft.md) · Local `98524ed58d7e` | L0–L3 | `vector.effect`, `vector.generator`, painted `raster.effect` | Round-trip the path representation shared with FigCraft and EffectCraft. Check painted glow at two resolutions, v4 record retention and live offset fallback. Prove example parity before loader removal. |
-| [FigCraft](figcraft.md) · Local `3edf3755897f` | L0–L3 | Layer `raster.effect`, `doc.checker`, `element.widget` | Preserve v1 and v2 data. Compare glow across desktop and browser, then merge two votes and show the fallback to a peer without the package. Exclude private simultaneous reveal (D112). |
+| [FigCraft](figcraft.md) · Local `3edf3755897f` | L0–L3 | Layer `raster.effect`, `doc.checker`, `element.widget` | Preserve v1 and v2 data. Compare desktop and browser glow. Merge two votes and show an accurate host tally or visibly stale custom art to an inert peer. Exclude private simultaneous reveal (D112). |
 | [MaterialCraft](materialcraft.md) · Local `66008fcf601f` | L0–L3 | `material.node`, `expr.function`, `mesh.effect` | Qualify a single UI type identity and gate archive layout 2. Run a seeded node in two child graphs. Corrupt one output and require UI, CLI and export to reject that branch. |
 | [TextureCraft](texturecraft.md) · Local `9db7c11ba5a5` | L0–L3 | `paint.brush`, `material.node`, `raster.blend` | Detect v5 before recovery. Replay a stitch across unequal tiles, revoke before release and check cancellation leaves pixels unchanged. Reuse MaterialCraft's first node package. |
 
@@ -118,7 +118,7 @@ no revision 2 verdict. IDs are local to each study.
 | [TextureCraft](../needs/checks/material-texture-ani.md) | T1–T10 | 10 | 5 | 3 | 2 |
 | [AniCraft](../needs/checks/material-texture-ani.md) | A1–A10 | 10 | 5 | 5 | 0 |
 | [SoundCraft and LoopCraft](../needs/checks/audio-contract.md) | 01–30 shared | 30 | 8 | 17 | 5 |
-| [DesignCraft](../needs/checks/design-deck-pdf.md) | D1–D12 | 12 | 0 | 11 | 1 |
+| [DesignCraft](../needs/checks/design-contract.md#designcraft-products) | D1–D12 | 12 | 0 | 11 | 1 |
 | [DeckCraft](../needs/checks/design-deck-pdf.md) | K1–K9 | 9 | 1 | 3 | 5 |
 | [PdfCraft](../needs/checks/design-deck-pdf.md) | P1–P8 | 8 | 0 | 8 | 0 |
 | [WordCraft](../needs/checks/office-notes.md) | W1–W10 | 10 | 1 | 4 | 5 |
@@ -134,6 +134,8 @@ no revision 2 verdict. IDs are local to each study.
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)
 separate. For FilmCraft include the four unchanged rows P08, P09, P11 and P27 alongside the 26 table entries.
+For VectorCraft and FigCraft use the last arrow on each row. [Pass 10](../needs/checks/design-contract.md)
+moves T08, T16, T24–26 and T30 from buildable to loss. DesignCraft keeps all twelve verdicts.
 
 Both audio chapters assess the same 30 IDs. The [audio study](../needs/audio.md) tags 19 for SoundCraft
 (4 buildable, 14 with loss, 1 blocked) and 13 for LoopCraft (3, 8, 2). Nine have both tags (1, 8, 0).
@@ -149,6 +151,8 @@ Do not extrapolate a suite success rate from those inventories.
 - The [video checks](../needs/checks/video-contract.md) give discriminating fixtures for the three
   hosts. Verify the same graph in both editors, audio-edge transitions in FilmCraft and the missing
   legacy Test Movie actions in AniCraft before claiming those replacements.
+- For [design hosts](../needs/checks/design-contract.md) qualify disconnected recovery, public votes,
+  inline flow preview, the six directed transfers, pressure profiles and keyed range refresh.
 - **Craft Anything** needs an independent set of product rows. The note workflows belong to NoteCraft.
 - The [geometry review](../needs/checks/geometry-contract.md) applies D111–113 and D124–126 to 68 rows.
   VectorCraft T03 and T04 retain losses. SolidCraft S08 and S09 gain partial routes for scoped sensitivity

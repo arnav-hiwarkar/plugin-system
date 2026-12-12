@@ -22,7 +22,11 @@ for pins and arithmetic. Each inventory remains distinct from its product grades
 
 Pass 09 adds [individual FigCraft checks](checks/figcraft-workflows.md). Their 195 references reach
 100 distinct [Figma and FigJam operations](figma-ops.md). The census also covers 211 other editor tasks.
-Pass 10 should independently review the census and the 17 FigCraft product rows.
+Pass 10 [recounts all 311 operations](checks/design-contract.md), reassesses 47 product rows,
+revisits the [100 VectorCraft checks](checks/vector-workflows.md) from pass 06 and adds
+[100 DesignCraft checks](checks/designcraft-workflows.md). The three inventories have 300
+distinct IDs. VectorCraft task labels paraphrase the inventory. FigCraft and DesignCraft retain
+its task text. None of the three counts supplies an implementation result.
 
 ## Evidence to keep with each review
 

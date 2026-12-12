@@ -56,6 +56,14 @@
   tasks has a complete author route. Pass 10 independently checks these findings and the design-suite
   product rows. The 332 product verdicts remain unchanged.
 
+- Pass 10 applied [D134–139](docs/system/decisions.md). The [independent design review](docs/system/needs/checks/design-contract.md)
+  found four overclaims in the original census. With the proposed changes, 109 of 311 editor tasks
+  have complete routes on paper, 84 partial, 64 missing and 54 excluded. Six of 47 product rows
+  move to loss. [Suite totals](docs/system/apps/README.md#checked-product-workflows) are 97 buildable
+  on paper, 182 with loss and 53 blocked. [DesignCraft](docs/system/needs/checks/designcraft-workflows.md)
+  adds 100 inventory checks. No host ran. Public choice, ordered recovery, placement, local playback,
+  path exchange and keyed refresh still require implementation proof.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve
