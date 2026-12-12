@@ -11,6 +11,12 @@ admission, sections 10.2 and 11.4), D66 (where inference sits, section 12.4), D7
 pages, section 6.6). Contradiction rows fixed: X-012, X-026, X-079, X-081, X-090, X-091, X-092, X-095. Sections 6.6,
 8.8, 11.5, 11.6 and 12.4 are new and are appended to their parents, so no earlier section number changed.
 
+**Alignment pass, 12 December 2026.** D101 and D106 define capture and resume at Job boundaries.
+D105 qualifies offers by build target. D109 and D110 govern live audio, events and sample streaming.
+D114 extends inference and model verification. Sections 7.1, 15 and 17 follow the descriptor diagnostics
+in [tooling.md](tooling.md) section 2.
+Section numbers are unchanged.
+
 This chapter specifies `craft-plugin-wire` (L0), the three runtimes (L1) and `craft-plugin-engine` (L2). Inputs:
 [engine and performance research](research/engine-perf.md) (cited as P§n), the [kit audit](research/kit-audit.md)
 (K§n), [permissions.md](permissions.md), [native.md](native.md), [tooling.md](tooling.md) and
@@ -57,9 +63,10 @@ The engine does not know:
 - **Models and devices.** A trained model never runs in an instance, and no GPU is reached through the engine.
   Shader passes and `inference@1` are host work beside the engine (section 12.4).
 
-What it guarantees: a call ends inside its budget or is stopped; a failed call publishes nothing; a late live-audio
-block is replaced by the dry signal (section 11.6); an instance never serves two authority contexts; the app's UI
-thread never waits on guest code; the same request bytes mean the same thing on all three runtimes.
+What it guarantees: a call ends inside its budget or is stopped; a failed call publishes nothing; a live-audio block
+that has no output is replaced by the dry signal or silence, and a late one keeps its output (section 11.6); an
+instance never serves two authority contexts; the app's UI thread never waits on guest code; the same request bytes
+mean the same thing on all three runtimes.
 
 ## 2. L0: `craft-plugin-wire`
 
@@ -105,7 +112,7 @@ product reads the constants. Nothing is written twice.
 | SDK bindings | The wire types themselves, plus one zero-sized marker type per phase and operation that implements `Phase` or `Operation` with associated `Request` and `Reply` types | `craft-plugin` |
 | Host validators | `decode` is the validator: bounds, UTF-8, finite floats, zero padding, canonical form | Engine, gate, drivers |
 | Manifest schema | `emit::json_schema(Manifest::SCHEMA)` | `craft-ext doc --schema manifest`, `pack`, `inspect` |
-| Offers | The `Offer` type. An adapter builds its offer from the kinds and operations it registers; `craft-ext offers` writes `offers/<app>.json` | `check --against`, binding |
+| Offers | The `Offer` type, one per app per build target (D105). An adapter builds its offer from the kinds and operations it registers; `craft-ext offers` writes `offers/<app>.<target>.json` (`desktop`, `web`), the default target included | `check --against`, binding |
 | C headers | `emit::c_header`: `craft_abi.h` (call descriptor, spans, layouts, error and format codes) and `craft_wire.h` with `craft_wire.c` (codec) | Other languages ([tooling.md](tooling.md) section 12) |
 | Reference docs | `emit::reference`: one page per kind, operation, layout and error | `craft-ext doc` |
 | Native shims | The same call descriptor and message types with pointer-width fields ([native.md](native.md) section 3) | `craft-plugin-helper` |
@@ -161,7 +168,7 @@ Rules:
    missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
    `unavailable_optional`.
 3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
-4. At least one code variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `memory_max` is
+4. At least one code variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `needs.memory_max` is
    within the `memory.declared` ceiling of its shape, or a native triple matches and is qualified
    ([native.md](native.md) section 2). Wasm wins when both are. Else `NoVariant`. A declaration larger than the
    machine can give today still binds: memory is admitted when it is asked for (section 11.4).
@@ -248,8 +255,10 @@ numbers.
 | `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories` | text | Shown in the Plugins window |
 | `apps` | map of app id to semver range, optional | Kept from API 3. Narrows where entries may bind |
 | `locales` | `{ default, available[] }` | From `locales/` |
-| `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `memory_max` of its entries |
-| `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure ([native.md](native.md) section 2) |
+| `licence` | `{ key, features[] }`, optional | The publisher's Ed25519 public key and the feature names a licence file may grant (D68). The host verifies a `.craftlicence` against it offline |
+| `store` | `{ index_expected }`, optional | The expected size in bytes of the package's `index` store (D65), checked against `store.index` (256 MiB) |
+| `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `needs.memory_max` of its entries |
+| `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
 | `members[]` | `{ path, size, sha256 }` | The content index, minus the manifest itself |
 
@@ -258,17 +267,21 @@ Each entry:
 | Field | Meaning |
 |---|---|
 | `id` | Stable within the package. The full id is `<package id>/<id>` |
-| `kind` | `family.role@major` |
+| `kind` | `family.role@major.minor` |
 | `version` | Integer entry version. A document placement pins it |
 | `name`, `category`, `icon`, `help` | Display |
 | `variants` | Which code variants hold the entry: `"wasm"`, native triples. Empty for Asset kinds |
 | `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
 | `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. An optional operation is one the entry can do without when the app does not offer it |
-| `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason ≤ 240 scalar values |
+| `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason within `consent.reason` (240 Unicode scalar values) |
 | `params[]` | `{ id, type, default, range, unit, animate, name, group, when }` with stable ids; `params_hash` is the layout hash of the packed block (section 8.2) |
 | `state` | `{ version, max_bytes }` for a stateful entry |
-| `memory_max` | Optional. The most linear memory the entry needs, in bytes, up to the `memory.declared` ceiling of its shape (D62). Absent means the shape's `call.memory`. A value above that default is shown at consent with its size and applies once the user grants it |
-| `stream` | For an entry that requires `streaming@1`: `{ slots, window }`, the number of stream slots and the size of its page window in pages (section 6.6) |
+| `needs` | Optional. Declared needs above a default, in bytes or counts, each up to its ceiling in [limits.md](limits.md): `memory_max` (the most linear memory the entry needs, up to the `memory.declared` ceiling of its shape, D62), `span_bytes`, `device_step_alloc`, `device_array`, `vector_segments`. Absent means the defaults; for memory, the shape's `call.memory`. A value above a default is shown at consent with its size and applies once the user grants it. The table is in [tooling.md](tooling.md) section 2 |
+| `layouts` | The colour layouts the entry accepts, in order of preference: `rgba32f`, `cmyka32f`, `lab32f`, `gray32f`, `spot:<n>` (D93). Absent means `["rgba32f"]`. The host converts the document's layout to one the entry accepts, or refuses with the reason and an offer to convert; each layout has a format code (section 8.1) |
+| `derives` | Optional. The kinds of data derived from pixels about people that a session entry declares (D97). Shown at consent |
+| `model` | An embedded `asset.model` declares `{ profile, schema, licence, operators, weights, estimate }`. The author supplies the ordered input and output tensor schema with types and dimension bounds and the exact licence identity. Check the graph against this declaration. Record `craft-nn-1`, the compute node count after conversion, weight bytes and memory estimate from `craft-ext check` ([compute.md](compute.md) section 9) |
+| `pack` | An external `asset.model` declares `{ id, content, profile, schema, licence, estimate }` in place of a member. Copy the interface and licence from the checked pack at build. Its content digest covers the manifest and all indexed members. The referring package declares the expected interface even when the pack is absent (section 12.4) |
+| `stream` | For an entry that requires `streaming@1`: one record per stream set the entry declares with `AudioLayout::streams`, `{ id, slots, preload, fade }`. `slots` is within `stream.slots` (1,024); `preload` is the frames of each region held before arm, within `stream.preload` (8,192 by default, up to 65,536); `fade` is the frames an entry fades a voice over on a miss (section 6.6) |
 | `slots[]` | Slots the entry wants, by slot class and preference. Absent means every slot of its kind |
 | `shaders[]` | `{ id, path, stage, inputs, targets }` for shaders the entry's plans may name |
 | `assets[]`, `presets[]`, `file` | Member paths the entry may read as package resources; presets under `presets/<entry>/`; for an Asset kind, the member that is the asset |
@@ -278,8 +291,9 @@ Each entry:
 The verifier never runs code to check the manifest. It checks the manifest against itself and the registry: every
 kind, extension, operation and layout it names is known at `wire_min` or later, each `params_hash` matches the hash
 computed from `params` (section 8.2), every member path it names exists, and `proposed[]` is empty outside developer
-mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext pack` re-runs the
-descriptor export and compares ([tooling.md](tooling.md) section 3). A hand-edited manifest gains nothing at run
+mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext build` produces the
+descriptor, and `craft-ext pack` runs the export twice more only to prove that it returns the same bytes (C0430;
+[tooling.md](tooling.md) section 3). A hand-edited manifest gains nothing at run
 time, because the manifest is the contract the host enforces: the user consents to what it lists, the gate refuses
 every operation, permission and entry it does not list, and a guest names operations only by index into the table
 it declares (section 2.4).
@@ -551,7 +565,7 @@ linear memory: one, 32-bit, not shared, base address fixed, at most budget.memor
     request area     grows to the largest request seen, at most wire.frame (256 KiB)
     reply area       the largest reply_max of the phases called, at most wire.frame
     lent buffers     one reservation per buffer role and size, reused across calls
-    page window      streaming@1 only: the declared number of pages (section 6.6)
+    stream areas     streaming@1 only: the onset table and the staging area (section 6.6)
   inside the heap, owned by the guest:
     its state; one host-reply scratch of wire.frame bytes (session context only)
 ```
@@ -637,7 +651,7 @@ For a pooled Processor, state that must outlive one call is owned by the host an
 |---|---|---|---|
 | **Cached** (a LUT, a kernel table, a resampled impulse response) | The kind's `prepare` phase returns it as a bytes output | The host's content cache, keyed by digest, entry and the hash of the prepare request | A read-only input buffer on every `run`. The engine remembers which identity is in each instance's reservation and skips the copy when it is already there |
 | **Feedback history** (simulation, feedback; D83) | In the plan, under `feedback@1`: an array of previous outputs with a declared layout, at most `feedback.history` (8) deep. The contract is `history_array` in [compute.md](compute.md) section 7; the state class is Stream ([kinds.md](kinds.md) section 1.6) | The host, per placement. It checkpoints completed steps: `replay.interactive` (32) steps are kept while the user works, `replay.offline` (4,096) for offline work, and older checkpoints go to the package store | Read-only input spans for the previous states and an output span for the next one, lent to whichever pooled instance runs the step. Nothing is advanced in place, so a failed step leaves the history as it was. On the GPU path the history stays on the device and never enters an instance |
-| **Plugin data on the placement** (D32, D59) | `cx.data::<T>()` for the typed value; `plan.blob(name, range)` in `plan` for a range of a named blob | The document's managed store. Only session code of the same package writes it | A read-only input buffer (section 8.8) |
+| **Plugin data on the placement** (D32, D59) | `cx.data::<T>()` for the typed value; `g.blob(name, range)` in `plan` for a range of a named blob | The document's managed store. Only session code of the same package writes it | A read-only input buffer (section 8.8) |
 
 A `Stream` is the pinned form: a pool of one that is never shared, one per audio placement. Its rules differ from a
 pool's because the audio thread cannot wait, allocate or call out:
@@ -646,9 +660,9 @@ pool's because the audio thread cannot wait, allocate or call out:
 |---|---|
 | Signal state | Lives in the instance's own memory: filter histories, delay lines, voices. The host never copies it on the audio thread and never resets it between blocks |
 | Saved state | None in the instance. What must survive a save is placement data, declared and host-owned, written by the package's session entries and read by the stream as an input at block boundaries ([kinds.md](kinds.md) sections 1.6 and 2.5). The instance is never checkpointed and never serialises itself on the audio thread |
-| Arming | `Stream::arm` grows memory to the declared need, makes every reservation, touches every page and runs one warm-up call, off the audio thread. After that `memory.grow` is refused until `disarm` (P§7) |
-| Timing | Live: the block deadline, the late rule and the bypass rule of section 11.6. Offline: no deadline. `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
-| Sample pages | Under `streaming@1` the stream has a page window in its own memory, filled from a host pool outside it (section 6.6) |
+| Arming | Off the audio thread, reserve the declared memory, touch the committed pages and preload heads and keep them resident under `audio.resident`. Check scheduling and stop support, warm up and restore the initial signal state before enabling playback. Refuse live arm with a reason if qualification or reservation fails. Disallow `memory.grow` until disarm |
+| Timing | Live: the deadline, the stop and the trap rule of section 11.6. A late call keeps its output. Offline: no deadline. `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
+| Sample streams | Under `streaming@1` the instance holds an onset table and a staging area; the sample frames come from a host pool outside it (section 6.6) |
 | Configuration | Guarded on the app's audio thread when live. Offline audio runs the same stream on a kit-owned worker and may use fast |
 
 ### 6.5 Retirement
@@ -661,40 +675,62 @@ Retirement never calls into the guest. There is no shutdown callback to hang in.
 ### 6.6 Stream pages (`streaming@1`)
 
 A sampled instrument plays from files far larger than an instance may hold, and its `process` call can neither wait
-for a disk nor make a host call. D86 settles the shape: the bytes live in a host pool outside instance memory, the
-entry asks for pages without waiting, and a page that is not there yet is `Pending`. This section is the engine's
-half. The author's half (`StreamSlot`, `block.request(slot, page)`, `PageState::{Ready, Pending}`) is in
-[sdk.md](sdk.md) section 5.9, and the extension is in [kinds.md](kinds.md) section 3.2.
+for a disk nor make a host call. D86 and D110 settle the shape: the samples live, decoded, in a host pool outside
+instance memory; the head of every region is loaded before arm; a playing stream is read ahead by a host loader; and
+before each block the host copies into the instance only the frames each stream will consume in that block. Nothing
+is mapped. This section is the engine's half. The author's half (`StreamSpec`, `StreamSlot`, `block.start`,
+`block.seek`, `block.stop`, `block.read` with `StreamFrames { samples, pending }`, and `block.request(slot, page)` with
+`PageState::{Ready, Pending}`) is in [sdk.md](sdk.md) section 5.9.2, and the extension is in [kinds.md](kinds.md)
+section 3.2.
 
 | Part | Where it lives | Rule |
 |---|---|---|
-| **Stream slot** | Declared by the entry; bound at `arm` | A slot names one file in a content root or a sound pack the package may read. The kind driver resolves it through the gate at `arm`, off the audio thread, and hands the engine a `PageSource` that reads one page by index. The engine never sees a path or a grant |
-| **Page** | — | `stream.page` (64 KiB) of the file's bytes at a fixed offset. The last page of a file is zero-filled past its end |
-| **Page pool** | Host memory, outside every instance | `stream.pool` (one quarter of RAM, at most 8 GiB) for the app. A page is keyed by authority, file identity and page index, so streams of one package share a page and no other package can reach it. The page least recently asked for is evicted first. Pool bytes are charged to no instance and not to `memory.pool` |
-| **Page window** | The stream's own linear memory, reserved at `arm` | The pages the guest can read. Its size in pages is `window` in the entry's `stream` record in the manifest (section 3.2), and it counts in the instance's `memory`. Each window slot holds one page or is empty |
-| **Page table** | An input span on every `process` call | One record per window slot: stream slot and page index, or empty. The SDK looks a request up here |
-| **Request list** | An output span on every `process` call | At most `stream.requests` (64) records of stream slot and page index, written by the SDK. A request past the cap is not recorded and is answered `Pending` |
+| **Slot** | Declared by the entry; bound by session code with `tx.bind_streams`; resolved at `arm` | One region of sampled audio: one file in a content root, a saved location or an installed sound pack. A placement has at most `stream.slots` (1,024) slots. At `arm` the kind driver resolves each through the gate, off the audio thread, and hands the engine a `SampleSource` that decodes frames by index. The engine never sees a path or a grant |
+| **Page** | The pool | `stream.page` (4,096 frames) of one region, decoded to interleaved `f32` in the region's channel order. A stereo page is 32 KiB. The last page of a region is zero-filled past its end |
+| **Pool** | Host memory, outside every instance | `stream.pool`: one quarter of RAM by default, beside `memory.pool`; the two together never pass three quarters of RAM, and the user raises it when prompted. A page is keyed by authority, file identity and page index, so streams of one package share a page and no other package can reach it. Pages that are not pinned are evicted least recently used first. Pool bytes are charged to no instance and not to `memory.pool` |
+| **Preload head** | The pool, pinned | The first `preload` frames of every bound region, within `stream.preload` (8,192 frames by default, up to 65,536). Loaded at `arm`, before the stream may play, pinned, counted against `stream.pool` and kept resident (`audio.resident`). If the pool cannot hold every head, `arm` fails with `OutOfMemory` stating the bytes asked and free, and the user is offered a raise |
+| **Onset table** | Instance memory, filled once before arm | The first `min(preload, 2 × max_frames, region length)` frames of each slot. This copy lets a newly started voice sound during the starting call. At 1,024 stereo slots and 1,024 frames per block the upper bound is 16 MiB. Count it separately from playback staging |
+| **Staging area** | The instance's own memory, reserved at `arm` | Where the frames of each playing stream are copied before a block, at most `stream.fill` (1 MiB) per block per placement. It counts in the instance's `memory` |
+| **Stream table** | An input span on every `process` call | One record per playing stream: slot, play head, frames staged, where they lie in the onset table or the staging area, and the `pending` flag. At most `stream.slots` (1,024) streams play at once. The SDK answers `read` from it |
+| **Request list** | An output span on every `process` call | The SDK writes starts, seeks, stops and page requests in order into a fixed list bounded by `stream.requests` (64 per block). It mirrors the remaining capacity before accepting each operation. On exhaustion report a miss, leave existing positions unchanged and issue no request. An unaccepted start reads no samples and a refused page request returns `Pending` |
 
-The path of a page, with the thread that does each step:
+The path of one block, with the thread that does each step:
 
 | Step | Thread | What happens |
 |---:|---|---|
-| 1 | Audio | Before `process`: take finished pages from the loader's completion ring, at most `stream.fill` (1 MiB) per block, and copy each into a window slot: an empty one, else the one least recently asked for that is not pinned. Update the page table |
-| 2 | Audio, in the guest | `block.request(slot, page)` looks in the page table. Found: `Ready`, and the page is readable in the window for the rest of this call. Not found: `Pending`, and the voice fades or holds as the entry decides. Both hits and misses are appended to the request list, so the engine knows which pages are in use |
-| 3 | Audio | After `process`: check the list (count within the cap, slot declared, page inside the file), note the hits as recently used, and push the misses onto the request ring. If the ring is full the request is dropped and the guest asks again in the next block |
-| 4 | Loader | Take a request. If the page is in the pool, post it to the completion ring. Otherwise read it through the slot's `PageSource` into a pool page, then post it. Requests are served oldest block first |
+| 1 | Audio | Stage each admitted stream's scheduled source interval for this block and admitted random pages. Refer directly to the onset table where available. Write the stream table. The admission rule below guarantees the complete live batch fits `stream.fill` |
+| 2 | Audio, in the guest | `block.read(stream, frames)` exposes interleaved samples from the reservation and advances the cursor. A start inside the onset table can sound immediately under the rule below. Queue other starts and seeks for the next block. `block.request(slot, page)` returns `Ready` for an already staged page. A first request returns `Pending` |
+| 3 | Audio | Validate the request list, issued stream identities and consumption counts against the reservations. Commit cursor advances, starts, seeks and stops in order. Tag loader work with source and stream generations. A full work ring leaves the request due for the next block. Never reuse stale results after a seek, stop, rebind or revocation |
+| 4 | Loader | Read ahead at the admitted rate. Prioritise streams with the least playable time left. Maintain at least the next two blocks plus the fade reserve while the source permits. Decode whole pages in the pool, serve requested pages and post completions to the audio thread's ring |
+
+**Live admission.** A stream consumes source frames at its finite positive rate. Carry the fractional source
+position across blocks so splitting a block does not round twice. For a block of `n` output frames and rate
+`r`, reserve at most `ceil(n × r) × channels × 4` bytes using checked arithmetic. Charge only the scheduled
+source interval actually staged. The guest keeps interpolation history across calls. No extra interpolation
+frames cross the boundary. The current call can use a shorter prefix on a stop or seek. Report actual cursor
+movement separately from copied bytes. A new start commits to its schedule before sounding.
+
+Reserve against the maximum armed block size. Protect existing voices first. Admit a start or seek only
+when its schedule, including any voice still fading, fits in the remaining staging space and has a playable
+head. A random page needs room for its complete payload too. The SDK mirrors the reservations in the input
+table so it cannot start an immediate voice that would have to go silent in the next block. A refused start
+stays silent, a refused seek leaves the old stream playing and a deferred page remains `Pending`. Report
+capacity pressure separately from disk misses. A stream cannot lose its reservation to another voice.
+The loader keeps a reserved tail for each sounding voice, long enough to fade at the declared rate.
+When a region ends naturally, stop at its last frame.
 
 | Rule | Detail |
 |---|---|
-| Nothing waits | Both rings are fixed-size, single-producer and single-consumer, and reserved at `arm`. The audio thread takes no lock, allocates nothing and makes no system call for a page. `Pending` is an answer, not an error: it counts toward no late block, trap or quarantine |
-| One writer | Only the thread that runs the instance writes its memory, so the copy from pool to window happens on the audio thread, bounded by `stream.fill`. A loader that wrote into the window while the guest ran would be a second writer. The copy is the one copy a page pays (section 8.7). Its cost is not measured |
-| Preload | The entry may list pages to hold from the start. `arm` reads them, copies them into the window and pins them: a pinned page is never evicted. A sound that must start without a fade needs its first pages preloaded |
-| Asking ahead | A page first asked for in the block that needs it is `Pending` in that block. An entry asks for the next pages of a playing voice while it still reads the current ones |
-| Offline | Between two blocks the worker waits until the loader has delivered every outstanding request, for at most the block's `call.elapsed`, and `stream.fill` does not apply. A page asked for in one block is therefore `Ready` in the next, at any render speed, so an entry that asks one block ahead bounces with no `Pending` at all |
-| A file that changed | The `PageSource` answers `Changed` (the stamp rule of D63). The pool drops that file's pages, further requests for it are `Pending`, and the kind driver tells the package's session side, which binds the slot again at the next `arm` |
-| Memory | The window is instance memory under the entry's `memory_max`. The pool is its own account under `stream.pool`; when it is full, pages are evicted, never refused. On the web the pool lives on the app side of the bridge and is counted in `memory.pool.web` |
-| Native helper | The helper is a 64-bit process and maps pool pages read-only instead of copying them into a window ([native.md](native.md) section 8). The request records are the same |
-| Web | Finished pages reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta. The window copy happens in the worklet |
+| Nothing waits | Both rings are fixed-size, single-producer and single-consumer, and reserved at `arm`. The audio thread takes no lock, allocates nothing and makes no system call for a stream. The only copy it makes is step 1, bounded by `stream.fill` |
+| No mapping | The loader owns the pool and never writes into the guest. Only the thread running the instance writes its staging area. Section 8.7 counts the copies |
+| A miss | Before spending the fade reserve, set `pending` if the contiguous playable supply cannot cover this block, the next and the declared fade. Protect the remaining frames from eviction while the voice fades. The entry fades to silence over `fade` frames. Thereafter reads return silence until data is available. Show a disk miss on the placement meter. It adds no trap, bypass or quarantine count |
+| Starting at once | `block.start(slot, offset, rate)` can sound immediately if admitted and the onset table covers the rest of this block, with the required reserve available in the pinned head. Otherwise request the source interval and begin on the first subsequent block that has the required supply. Before the voice sounds, reads have no samples |
+| Offline | Wait between blocks for every scheduled interval, up to `call.elapsed`. Subdivide the work before processing if the staging area would overflow. Preserve the device timeline, event offsets and source positions. If no legal subdivision fits or the source fails, fail the render with a reason. Sequential reads never fade or report `pending`. A newly requested random page still returns `PageState::Pending` in the requesting block, then must be ready for the next one |
+| A file that changed | `SampleSource` reports `Changed` under D63. Discard work from the old stamp. Live playback may finish its armed head and fade from the previously reserved tail, then reports `pending` until the session rebinds the slot. Notify the session with `FileError::Changed`. Offline fails. Revocation closes the route and invalidates even pinned data |
+| Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. A region in another format plays only through an entry's native variant, whose helper decodes it ([native.md](native.md) section 8) |
+| Memory | Charge onset and staging storage to the instance under `needs.memory_max`. Charge preload heads, fade reserves and read-ahead to `stream.pool`. Evict only unprotected pages. Check space for pinned pages and the live reservations before playback. The web pool counts inside `memory.pool.web` |
+| Native helper | The host copies the frames a block consumes into the helper's prepared region for that block, as it copies them into an instance; nothing is mapped (D110). One helper serves one package in one document (`helper.count`), so its cost is per helper, not per placement. Its audio workers run with real-time scheduling and join the device's audio workgroup where the system has one; a profile that cannot grant that runs the native variant offline only ([native.md](native.md) section 8) |
+| Web | The pool and the loader live on the app side. The frames of step 1 reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta, and are copied into the instance in the worklet |
 
 ## 7. The ABI
 
@@ -735,11 +771,12 @@ Rust SDK emits all five exports from `craft_plugin::export!(plugin)`, where `plu
 
 | Rule | Detail |
 |---|---|
-| Who | `craft-ext build` once per build; `craft-ext pack` twice, each in a fresh instance, and fails with C0430 unless both results equal the descriptor `build` wrote, byte for byte. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
+| Who | `craft-ext build`, once per build: the descriptor it returns there is the one `pack` writes into `plugin.json` (D1, D40). `craft-ext pack` runs it twice more, each in a fresh instance, only to prove it deterministic, and fails with C0430 unless both results equal the descriptor `build` wrote, byte for byte. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
 | Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (section 5.2) and `_initialize`, as the first call into a new instance |
 | Host calls | `craft.host_call` is linked to a function that traps. A descriptor that logs, reads a file or asks the app anything fails with C0120 |
 | Limits | `describe.elapsed` (1 s) and `describe.memory` (64 MiB of linear memory) ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
-| Result | The length and bytes must lie inside linear memory, the length must be at most `wire.descriptor` (1 MiB), and the bytes must decode with the wire codec. Otherwise C0122 |
+| Traps | A descriptor that traps or panics fails with C0123, with the panic message and location when the module carries them |
+| Result | The length and bytes must lie inside linear memory and the bytes must decode with the wire codec; otherwise C0122. A length over `wire.descriptor` (1 MiB) fails with C0124 |
 | Without it | A module that does not export it supplies its entries as `[[entry]]` rows in `Craft.toml`. A module with both is refused (C0110) |
 
 **How a host is kept from calling it.** Two mechanisms, each tested:
@@ -835,7 +872,7 @@ typedef struct { uint16_t status; uint16_t reserved; uint32_t body_len; } CraftH
 | Field or rule | Meaning |
 |---|---|
 | `op` | Index into the entry's operation table (section 2.4). An index past the table is `Unsupported` |
-| `sequence` | Starts at 1 on each entry into `craft_call` and rises by one. A gap or repeat is a protocol fault. This lets a capture replay a call exactly ([tooling.md](tooling.md) section 7). A Job segment is one entry into `craft_call`, so its host calls are numbered across its units (section 11.5) |
+| `sequence` | Starts at 1 and increases by one for every request. Reject a gap or repeat. A saved checkpoint ends the unit and resets the sequence to 1 for the next unit in the same `craft_call`. Identify each request by segment call id, unit index and sequence in captures and helper traffic (D101, section 11.5) |
 | `flags` bit 0 `BATCH` | The body is a list of up to `wire.batch` (64) items `{ op: u16, reserved: u16, body_len: u32, body }` padded to 8 bytes; the reply is a list of `{ status, reserved, body_len, body }` in the same order. Each item is gated on its own and counts against the host-call limit. A batch crosses to the app once (section 9.3) |
 | `flags` bit 1 `STOP_ON_ERROR` | Skips the items after the first failure |
 | Bulk data | Goes in spans, never in the body. The guest names ranges of its own memory: access 1 for bytes the host reads, access 2 for a range the host fills. The reply reports how many bytes were filled, as `read` does, so no call is repeated to learn a size. On the native helper a span must lie inside a prepared region ([native.md](native.md) section 5); the SDK's `cx.scratch(len)` returns a suitable range on both |
@@ -1000,7 +1037,7 @@ registry. Format codes are never reused.
 | Raster | 5 | `rgba16`: straight alpha, unsigned normalised. For codecs | 8 bytes |
 | Raster | 6 | `r32uint`: one unsigned 32-bit value a pixel, for labels and object ids (D96). Never filtered or blended; every bit is kept | 4 bytes |
 | Audio | 16 | `f32` planar: one plane per channel | 4 bytes a frame per channel |
-| Audio | 17 | Events: fixed-size records of the one generated event layout ([sdk.md](sdk.md) section 5.9; D85, X-081), sorted by sample offset | The size of the registry's `Event` record |
+| Audio | 17 | Events: `CraftEvent` records, the one event layout (D85, D109, X-081), sorted by sample offset and kind | 32 bytes |
 | Text | 32 | UTF-8 text followed by a run table | Bytes, then 16-byte runs |
 | Geometry | 48 | `path segments`: paths, contours and f64 cubic anchors (D22, D54) | 24-byte paths, 16-byte contours, 56-byte anchors |
 | Geometry | 49 | Mesh: vertices of a declared stride, then `u32` indices | Stride, 4 bytes |
@@ -1021,6 +1058,8 @@ typedef struct { uint32_t slot; uint16_t format; uint16_t flags; uint32_t width;
 typedef struct { uint32_t slot; uint16_t format; uint16_t channels; uint32_t frames;
                  uint32_t channel_stride; uint32_t rate; } CraftAudio;
 typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t count; } CraftEvents;
+typedef struct { uint32_t offset; uint16_t kind; uint16_t small; uint32_t note; uint32_t id; float value;
+                 uint32_t frames; double wide; } CraftEvent;
 typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t text_bytes; uint32_t run_count; } CraftText;
 typedef struct { uint32_t start; uint32_t len; uint16_t kind; uint16_t flags; uint32_t value; } CraftRun;
 typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t path_count; uint32_t contour_count;
@@ -1048,11 +1087,34 @@ typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t len
 | Raster | Rows run top to bottom. `row_bytes ≥ width × element` and is a multiple of 16; the span holds `row_bytes × height` bytes. `origin` is in output pixels at the call's scale. `flags` bit 0 `IN_PLACE` marks an output that is also input 0 |
 | `r32uint` | Laid out as any raster, with a 4-byte element. Sampled nearest only. Every bit pattern is a valid id, so it is exempt from the finite check and the canary of section 8.6 |
 | Audio | Channel `c` starts at `c × channel_stride` bytes; `channel_stride ≥ frames × 4`, a multiple of 64 |
-| Events | `count` records in order of sample offset, every offset inside the block. The fields, and the order of events at the same offset, are those of the generated layout in [sdk.md](sdk.md) section 5.9; this chapter fixes only that the records have one size and one order |
+| Events | Up to `audio.events` (4,096) records per block per placement. Each `offset` is inside the block. Sort by offset then kind, preserving send order within a kind. Generate the [SDK event enum](sdk.md) and both codecs from the table below |
 | Text | `text_bytes` of UTF-8, zero padding to 8, then `run_count` runs sorted by `start` then `kind`, each on character boundaries. The meaning of `kind` and `value` belongs to the text family |
 | `path segments` | The span holds `path_count` path records, then `contour_count` contour records, then `anchor_count` anchors, each table on an 8-byte boundary. A path owns a run of contours and a contour a run of anchors; the runs are in order, do not overlap and cover their tables. An anchor is a point with its in and out handles, in the document space the path names; `kind` is 0 corner, 1 smooth, 2 symmetric. `closed` is 0 or 1. `fill_rule` is 0 non-zero, 1 even-odd. `id` is the stable path id and `topology` the topology revision of the handle the paths were read from. The host converts lines and quadratics to cubics before it lends. What `space` means belongs to [kinds.md](kinds.md) section 2.1 |
 | `curves64` | The span holds the curve records, the face records, the loop records, then `value_count` f64 values. A curve's `kind` is 0 line (two points), 1 circular arc (centre, radius, start angle and sweep in radians; in three dimensions also a unit normal and a reference direction), 2 conic (three control points and one weight), 3 rational spline (`point_count` control points, each followed by its weight, then `knot_count` knots, where `knot_count = point_count + degree + 1`). `dimension` is 2 or 3. A face is a rational spline surface: a net of `count_u × count_v` weighted control points, then its two knot vectors, trimmed by `loop_count` loops of two-dimensional curves in the face's parameter space; the first loop is the outer boundary. `entity` and `generation` are the `entity@1` id of the source ([document-api.md](document-api.md) section 7.11). Tessellation to a tolerance is a host operation that returns a mesh, not part of the layout |
 | Bytes, and geometry outputs | For a bytes output `len` is the capacity and the reply carries the used length. For a path or curves output the counts in the request are capacities, set by the kind within `vector.segments`, and the reply carries the counts used |
+
+**Event payloads (D109).** Format 17 uses the 32-byte `CraftEvent` above. In this table `note` is a nonzero
+note identifier unless marked optional, where zero means none. Parameter indices use `id`. Write unused fields
+and bits as zero and reject unknown values, non-finite numbers, invalid indices or noncanonical padding.
+The low byte comes first in each packed pair. The registry assigns these codes in delivery order.
+
+| Kind | SDK event | Payload |
+|---:|---|---|
+| 1 | `Transport` | `small` selects tempo (1, positive `wide`), signature (2, numerator and denominator in the low two bytes of `id`), playing (3, `id` is 0 or 1) or jump (4) |
+| 2 | `Tuning` | Optional `note`, cents in `value`, ramp length in `frames` |
+| 3 | `Param` | `id`, `value` |
+| 4 | `ParamRamp` | `id`, target in `value`, length in `frames` |
+| 5 | `Modulation` | `id`, optional `note`, amount in `value`, length in `frames` |
+| 6 | `Choke` | `note` |
+| 7 | `NoteOff` | `note`, velocity in `value` |
+| 8 | `NoteOn` | `note`, key and channel in `small`, velocity in `value` |
+| 9 | `Pressure` | Optional `note`, `value` |
+| 10 | `NoteExpression` | `note`, expression in `small` (1 volume, 2 pan, 3 brightness, 4 vibrato, 5 timbre), `value` and `frames` |
+| 11 | `Midi` | Three bytes in bits 0–7, 8–15 and 16–23 of `id` in message order. Requires a declared note port |
+| 12 | `NoteEnd` | `note`. Instrument output only, when the voice finishes |
+
+For a ramp, zero frames means a step. Keep the target and remaining length across block boundaries.
+The control update interval is `audio.quantum` (16 samples). Retain distinct identifiers for notes sharing a key.
 
 ### 8.2 The parameter block
 
@@ -1155,7 +1217,7 @@ not a timing.
 | Same cached state, later calls | 1 | 0 | 0 |
 | Placement data or a blob range → guest input, first use in this instance (section 8.8) | — | 1 | 1 |
 | Same data or range, later calls | — | 0 | 0 |
-| Stream page, pool → page window, once while it stays in the window (section 6.6) | — | 1 | 2 |
+| Stream payload from pool → onset once at arm, or → staging for one block (section 6.6) | — | 1 | 2 |
 | Guest output → host kernel, encoder or blend | 1 | 0 | 2 |
 | Guest output → GPU upload | 1 | 0 | 1 |
 | Guest output → cache or app-owned image | 1 | 1 | 2 |
@@ -1246,7 +1308,7 @@ A call has two clocks, work and elapsed (section 10.2). Every park has a deadlin
 | Waiting in the app queue | Not charged: the elapsed clock stops when the request is queued and starts when the pump begins it, so a busy app does not make a plugin fail its budget. The wait is capped at `call.queue_wait` (2 s); then the import returns `Busy`, the request is withdrawn and the guest decides |
 | Waiting for the user (picker, form, consent at first use) | A `Later` marked as a user wait. The elapsed clock stops. It expires after `job.parked` (5 minutes) with `Timeout` |
 | Cancel of a queued call | Removed; completes as `Cancelled` |
-| Cancel of a running call | The cancel flag is set. A park ends and the import returns `Cancelled`; every later host call of that call returns `Cancelled` at once. A guest that propagates the error and returns keeps its instance. For a Job every host call is a cancel point, `cx.progress` included, as in API 3 (`K/crates/plugin-host/src/runtime/tasks.rs`); only a checkpoint is a pause point (section 11.5) |
+| Cancel of a running call | Set the cancel flag and end pending waits. Imports return `Cancelled` until the guest unwinds. A cooperative session can retain its instance. A Job always drops its instance at the end of the segment. Order cancellation against checkpoint commit as in section 11.5 |
 | Cancel ignored for `call.cancel_grace` (500 ms) | The grace kept from `tasks.rs:11-13`. The engine stops the call (section 10.5) and drops the instance. A session instance loses its state; its mounts remount on a fresh instance and the Plugins window records the stop |
 | Operation already begun by the pump | Runs to its end. Its reply is discarded. A committed edit stays committed and undoable |
 | App busy (a long frame, a blocking save) | The queue is not pumped. Parked calls wait up to `call.queue_wait`, then get `Busy`. Views show their last tree |
@@ -1311,17 +1373,17 @@ pub struct Budget { pub memory: u64, pub work: Duration, pub elapsed: Duration, 
 
 | Field | Limit | Counts | Enforced by |
 |---|---|---|---|
-| `memory` | `call.memory`, or the entry's declared `memory_max` up to `memory.declared` | Linear memory of the instance, lent buffers included | The store's limiter: `memory.grow` returns −1 at the cap, or when the pool cannot give the bytes (section 11.4). On the web, the module's declared maximum |
+| `memory` | `call.memory`, or the entry's declared `needs.memory_max` up to `memory.declared` | Linear memory of the instance, lent buffers included | The store limiter refuses growth past the cap or pool reservation. On the web check the module's declared maximum |
 | `work` | `call.work` | CPU time of the calling thread inside the guest | The clock thread samples the thread's CPU clock every 10 ms for calls older than 10 ms |
 | `elapsed` | `call.elapsed` | Wall time from admission to validated reply, minus app-queue and user waits | Epoch deadline on guarded; watchdog on fast |
 | `output` | `call.output` | Sum of output span lengths plus the reply | Checked at `begin`, before any guest code runs |
-| `host_calls` | `call.host_calls` | Host calls made, batch items counted one by one, refused ones included | Counted at the import |
+| `host_calls` | `call.host_calls` | Count each batch item and each refused call. Job progress updates are free | Counted at the import |
 
 The engine holds no table of budgets. The kind driver works out the five numbers for a call and passes them in its
 `CallSpec`; the engine enforces what it is given. The driver starts from the shape's row in limits.md and applies, in
 this order, the rules of limits.md section 1:
 
-1. **The author** declares `memory_max` per entry in the manifest, up to the `memory.declared` ceiling of the shape. A
+1. **The author** declares `needs.memory_max` per entry up to the shape's `memory.declared` ceiling. A
    value above the default applies once the user has granted it at consent, where its size is shown.
 2. **The app** may lower any default for its slots in its offer (`offer.limits`), and may raise `call.work` and
    `call.elapsed` for offline Processors and Job units.
@@ -1337,7 +1399,7 @@ Nobody raises a framing limit.
 | Hook checks (X-012) | Each check call has `hook.check.each` (250 ms) and all the checks of one event share `hook.check.total` (2 s). The driver runs the checks of an event in order and gives each call the smaller of its own allowance and what is left of the event's. A check that finds nothing left is not called and is reported as timed out. A notify hook has its own row |
 | Provider, per keystroke | Its own row in limits.md (X-108) |
 | Job | The budget is per unit, `job.unit`. A run has no total (section 11.5) |
-| Live audio | `work` and `elapsed` are the block deadline. A miss is a late block, not a stop (section 11.6). `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
+| Live audio | Section 11.6 replaces ordinary time limits with an advisory device deadline and a separate CPU-time stop. `memory` is fixed at arm, `output` is the block and `host_calls` is 0 |
 
 **Memory (D62).** Three numbers bound plugin memory, and each has one job.
 
@@ -1368,7 +1430,7 @@ sleeps until the next deadline it holds (fast calls' elapsed limits, parks, canc
 
 | Guarded mode | Used for | Setting | Effect |
 |---|---|---|---|
-| Deadline trap | Live audio blocks | `epoch_deadline_trap`, set at `audio.stop` (2 block periods) rounded up to whole ticks, plus one tick | Only a call that reaches the stop traps, within two ticks of that time. A call that ends between its deadline and the stop is late, not stopped (section 11.6). No callback runs on the audio thread (P§7 measured that a per-tick callback raised p99.9 from 1.0 to 3.3 µs) |
+| Audio stop | Live Wasm audio | A guarded epoch callback checks an atomic stop flag for this call generation. Only the trusted CPU-time monitor may set it (section 11.6) | Continue across ordinary ticks and elapsed deadlines. Trap at the next check after the flag is set. Qualify monitoring cost and overshoot under load. P§7 measured a per-tick callback raising p99.9 from 1.0 to 3.3 µs |
 | Poll | Every other guarded call | `epoch_deadline_callback` every 10 ticks | The callback reads the cancel flag, the elapsed deadline and the work flag, then continues or traps. A guarded call is stopped within 10 ms plus one tick of the decision |
 
 ### 10.4 Stopping a stuck call on the fast configuration
@@ -1414,8 +1476,8 @@ machine only.
 | Running, guarded | Cancel flag: host calls return `Cancelled` | After `call.cancel_grace` (500 ms), or at once at a deadline: epoch trap | 10 ms + 1 tick after the decision |
 | Running, fast | Not interrupted for cancel; a call is one tile | At the elapsed deadline: memory protection; a loop that touches no memory parks its worker (section 10.4) | 1 ms target, 57 to 66 µs measured on one Linux x86-64 machine, when the loop touches memory |
 | Running in a browser worker | Cancel flag as above | `worker.terminate()` | Not measured |
-| Running live on the audio thread | Not interrupted for cancel or for a missed deadline: a late block ends by itself (section 11.6) | At `audio.stop`: epoch trap | Within two ticks of the stop |
-| Running in the audio worklet | — | The metered module traps when its allowance for the quantum, which stands for `audio.stop`, runs out (section 12.3) | Not measured |
+| Running live on the audio thread | Finish the current block. A missed device deadline marks overload | Trap on the `audio.stop` CPU-time signal | Qualify detection and trap latency on each target |
+| Running in the audio worklet | — | Trap on exhausted metered work allowance (section 12.3) | CPU-time equivalence unproved |
 | Running in the helper | `Cancel` frame | Kill and reap ([native.md](native.md) section 4) | Per OS |
 
 After any step 2 the instance is gone and nothing it wrote is published. The user never sees a frozen app. A
@@ -1443,8 +1505,8 @@ entry to Suspended. A success resets a run of consecutive failures, not the sess
 | Trap, panic, bad output, protocol fault | `call.traps`: 3 within 60 s, or 8 in one session |
 | Stop by memory protection on fast | Counted as a budget overrun, above. The offer is "Run in guarded mode" |
 | Parked worker on fast (section 10.4) | 1: the package's entries go Off at once. A second moves the package to guarded for good |
-| Live audio: a late block or a trap | Not quarantine counts. `audio.late` and `audio.traps` bypass the placement, and the third trap of a session turns the plugin off (section 11.6) |
-| Helper failure | 2 ([native.md](native.md) section 4) |
+| Live audio | Apply `audio.traps` separately under section 11.6. Neither overloads nor missed helper slots nor disk misses count toward quarantine |
+| Non-audio helper failure | Under `helper.failures`, 2 failed processes for one variant in the app session disable that variant. Count once per process across documents by installation, digest and target. Success never clears the count. Retry requires fresh eligibility ([native.md](native.md) section 4) |
 
 ## 11. Scheduling
 
@@ -1494,7 +1556,7 @@ pub enum Priority { Interactive, Preview, Background }
 | Thread | Rule |
 |---|---|
 | Live audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. Measured overhead 30 ns a call. Each audio placement has its own pinned stream (D9), so tracks processed in parallel share no store. The deadline, late blocks, the stop, bypass and flush-to-zero are defined once, in section 11.6 |
-| Native audio processor | A node in the app's audio graph with exactly one block of added latency: block n goes to the helper and its result plays as block n + 1, so the audio callback never waits on another process. The host reports the block in the placement's latency ([native.md](native.md) owns the transport). A reply that is not back in time is a late block (section 11.6) |
+| Native audio processor | One block of additional latency per node. Block n is scheduled for n + 1. The callback never waits. A missed presentation slot uses the prepared substitute once and leaves the placement active (section 11.6). [native.md](native.md) owns transport |
 | Stream loader | One kit thread per app while a `streaming@1` stream is armed. It reads pages into the pool (section 6.6) and never runs guest code |
 | Job lanes | A lane thread runs one segment of one Job on the Job's own instance, guarded, with host calls. User-started imports and exports run on the same lanes (D99, X-017). Units, checkpoints, pause and resume are in section 11.5 |
 
@@ -1553,104 +1615,84 @@ What happens at a checkpoint:
 | Step | Who | What |
 |---:|---|---|
 | 1 | Guest | `cx.checkpoint(&cursor)`: one host call. The cursor travels as an input span |
-| 2 | Gate | Checks the cursor against `job.cursor`. Commits the unit's transaction into the run's undo group through the app queue and records the cursor with that commit, so neither exists without the other. Answers with `seam` set (section 9.2). If the commit is refused it answers with an ordinary error and no seam: the unit goes on |
-| 3 | Engine | Closes the unit: stops its clocks, writes its `Receipt` and posts a `UnitDone` |
-| 4 | Engine | Decides, in this order. The authority was retired: `Retired`. Cancel was asked: `Cancelled`. Pause was asked: `Paused`. Otherwise: go on |
-| 5 | Engine, go on | Opens the next unit: unit index plus one, the clocks and counters of `job.unit` from zero. The import returns status 0 and the guest continues its loop. `memory` is not reset, because the instance is the same |
-| 5 | Engine, stop | The import returns the error. The checkpoint itself was saved. The guest returns from `run`, its reply is taken if it is a valid `JobEnd`, and the instance is dropped: at once when the guest returns, otherwise after `call.cancel_grace` (500 ms) |
+| 2 | Gate | Validate the source stamp, authorisation and cursor under `job.cursor`. Commit edits and cursor atomically to the run's undo group. Set `seam` and release unit leases on success. A refusal saves neither, returns an error and leaves the current counters in force |
+| 3 | Engine | Close the unit and stop its clocks |
+| 4 | Engine | After saving, check retirement first, then cancellation, then pause. Record `Retired`, `Cancelled`, `Paused` or continuation with the saved cursor. Write the unit's receipt and post one `UnitDone` |
+| 5 | Engine, continue | Admit the next unit in the same guest invocation. Advance the unit index, reset the host request sequence to 1 and give the unit fresh clocks and counters. Return success from the import. Existing memory still counts toward admission |
+| 5 | Engine, stop | Return the recorded status from the checkpoint. Every later import returns the same status without service. No new unit begins. Propagate the status out of `run` and drop the instance. Enforce `call.cancel_grace` (500 ms) if the guest ignores the signal |
 
 | Topic | Rule |
 |---|---|
 | Budget of a unit | `job.unit`, the Job row of limits.md section 3: `call.memory`, `call.work`, `call.elapsed`, `call.output` per chunk and `call.host_calls`. "Larger offline" doubles the two times. App-queue and user waits stop the elapsed clock, as for any session call (section 9.4) |
 | No total | A run that keeps checkpointing has no total time and no total call count (`job.calls`). `job.elapsed` (10 minutes) bounds the wall time from one seam to the next, waits included. A Job that never checkpoints is one unit, so it ends inside its unit budget and inside `job.elapsed` |
 | A unit over its budget | Stopped like any guarded call (section 10.5). The open unit's transaction is dropped and the instance with it. Units already committed stay. The run is listed as interrupted, with Resume at its last cursor. It counts toward `call.overruns` |
-| Between two units of one segment | The same instance, parked inside the checkpoint import. Its stack, heap and reservations are as the guest left them. This is the only state a Job keeps in memory from unit to unit |
+| Between two units of one segment | Keep the same instance, stack and heap. Release leased handles at each successful checkpoint. Durable state must also suffice for a fresh resume. A device tensor retained by a Job belongs to that running owner (section 12.4) |
 | Between two segments | No instance. It was dropped when the segment ended, and its lane and memory were freed. Nothing in guest memory survives. What the Job needs afterwards must be in the cursor, in placement data or blobs it committed, or in the package store |
-| The package's panels | They run on the session instance, which is a different instance (section 6.3). `cx.progress` is a host call that the host posts to the package's actor as a Latest message keyed by the run, so a panel shows progress without polling. The end of a run is posted like any session completion and also delivered to the actor |
-| Pause | A user action on the run's row. It takes effect at the next checkpoint, not sooner: a unit's transaction is all or nothing, and stopping inside it would throw away work that is one checkpoint from being kept. The row shows "Pausing" meanwhile, for at most one unit's `call.elapsed`. Then the segment ends with `Paused` and the run is listed as paused, with Resume. A paused run holds no lane and no instance, and does not count toward `job.concurrent` |
-| Cancel | Takes effect at the next host call of the open unit: every host call returns `Cancelled` (section 9.4), `cx.progress` included. The open unit's transaction is dropped. The guest may return `JobEnd::Partial(result)` within `call.cancel_grace`. The host then offers to keep what the committed units did, as D58 says; undoing the group removes all of it |
-| Interrupted | A trap, a stop, a retired authority, a closed app or a crash ends the segment without a checkpoint. The open unit is lost. The run is listed with Resume at its last cursor; a run with no cursor starts from the beginning |
-| Resume | A user action, never automatic: opening a document resumes nothing (D24). The host calls `Engine::job` with the stored cursor. That is a new segment on a new instance. The cursor reaches the guest as an input span of the `run` request, where `cx.cursor::<T>()` reads it. Nothing else carries over: no handle, no token and no grant of the earlier segment. Whether a handle outlives a checkpoint inside a segment is the document API's rule ([document-api.md](document-api.md) section 3); across segments none does |
+| The package's panels | The session instance stays available. Report `cx.progress` at least once per unit. The host coalesces these updates by run for the actor, without charging `call.host_calls`. Send the final completion to the actor too |
+| Pause | Show Pausing until the next successful checkpoint. Save first and return `Paused`. The paused run releases its lane and instance, leaves `job.concurrent` and offers Resume |
+| Cancel | A cancellation observed outside checkpoint publication drops uncommitted work. At a saving checkpoint finish the atomic commit and return `Cancelled` after saving. A cancelled guest can report `JobEnd::Partial(result)` while unwinding. Offer to keep the last committed result or undo the entire group |
+| Interrupted | A trap, stop, retirement, close or crash discards uncommitted work. The last durable cursor determines Resume even if the guest never received the commit acknowledgement. Without a cursor only an explicit restart is possible |
+| Resume | A user action starts a fresh segment with a new instance, binding and handles. Recheck grants, input stamps and dependencies. Read `cx.cursor::<T>()` once at entry from the saved input span, or `None` for a new run. Keep the same undo group. Opening a document resumes nothing (D24) |
 | Lanes | `job.lanes` (4) threads per app. At most `job.concurrent` (2) Jobs run per installation; more wait in the queue, and a resumed run queues like a new one |
-| Captures | A capture of a Job covers one segment, with its seams marked. Units after the first cannot be replayed alone, because they start from the memory the earlier units left |
+| Captures | One folder per run, one numbered `.crec` per unit, including the last return or failure. Preserve segment boundaries. Any unit can start a replay from its starting cursor (D101, section 14) |
 
 ### 11.6 Live audio timing
 
-This section is the one definition of live-audio timing in the design (D85). [kinds.md](kinds.md),
-[compute.md](compute.md), [sdk.md](sdk.md), [native.md](native.md) and the SoundCraft and LoopCraft plans cite it and
-restate none of it. The values are in [limits.md](limits.md) section 12. It replaces the overrun count, the suspend
-policies and the 25 % rule of revision 1 (X-090).
+D109 supersedes the late rules in D85 and D107. The values come from [limits.md](limits.md) section 12.
+The following contract governs `Stream::process`, the adapter and the helper.
 
-| Term | Definition |
+| Term | Rule |
 |---|---|
-| **Live** | A `process` call whose output goes to an audio device as it is made. Everything else is offline: bounce, export, freeze, analysis |
-| **Block period** | The frames of the device block the stream was armed for, divided by the sample rate. A host that splits a device block, at a seek or a loop end, gives each part the whole period: the deadline is a ceiling for one call, not a share |
-| **Deadline** | `audio.deadline`: one block period, counted from the moment the engine enters the guest for that `process` call |
-| **Late block** | A live `process` call that returns after its deadline |
-| **Stop** | `audio.stop`: a live call still running 2 block periods after it began is ended by a trap. The epoch clock ticks every 1 ms, so the trap comes within two ticks of that time (section 10.3) |
-| **Trap** | Any end of a live `process` call that is not a return with a valid output: a guest trap or panic, the stop, an output that fails validation, a lost helper |
-| **Dry signal** | What the placement gives with the plugin out of the path. For an effect: its main input, delayed by the latency the placement reports. For an instrument: silence. For a note effect: its input events unchanged. The kind driver prepares it for every block and the engine writes it |
-| **Bypass** | The placement stays in the graph and gives its dry signal. `process` is not called |
+| Live | The path supplies a device as it runs. Bounce, freeze, export and analysis use the offline Processor budget and never substitute a live fallback |
+| Deadline | `audio.deadline` is the device period of the placement's path, the device block size divided by the sample rate. Splitting a block at a loop or seek preserves the full period for each call |
+| Late | Measure elapsed time from call entry to completion. A valid result after the deadline still advances the signal state and supplies the output. Count and show an overload, even if preemption caused it |
+| Stop | End a live call still running at `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. A stop counts as a trap |
+| Trap | A guest trap, panic, stop, invalid output or lost helper leaves no valid result. Never expose a partial buffer |
+| Substitute | Prepare the effect input delayed by reported latency, silence for an instrument or the unchanged events for a note effect. The driver supplies this as `dry`. Validate shape and reserve storage before arm |
 
-| Case | What plays for that block | What happens next |
+| Outcome | Output | State |
 |---|---|---|
-| On time | The plugin's output | Nothing |
-| Late | The dry signal. The plugin's output is discarded, although it is complete | The instance is kept: its signal state has moved on by one block. One late block is counted |
-| `audio.late`: 3 late blocks within 1 s | The dry signal | The placement is bypassed and the user is told |
-| `audio.traps`: 1 trap | The dry signal | The instance is dropped. The placement is bypassed and the user is told |
-| The package's third trap in one app session | The dry signal | The plugin is turned off: every entry of the package goes Off (section 4.2) |
-| Bypassed | The dry signal | Until the user turns the placement on again. The stream is then armed again off the audio thread: after late blocks the same instance with its signal state reset, after a trap a new instance |
+| `OnTime` or `Late` | Complete validated output | Continue with the same instance. Lateness never bypasses |
+| `MissedSlot` | Substitute for the missed helper slot only | Keep enabled. Discard any result for the closed slot. Never move it to a later block |
+| `Trapped` | Substitute | Under `audio.traps`, one trap bypasses the placement. Mark the stream failed and release the instance off the callback. The package's third trap in one session turns it off and reports `AudioOff` |
+| `Bypassed` | Substitute without invoking the guest | Resume only after user action and successful rearm with fresh state |
 
-A late block is discarded so that the rule is the same on every path. On the helper path the block was owed to the
-device before the output existed, so there is nothing to play it into. On the in-line path the device callback has
-already lost the time when the call returns. Discarding does not give that time back, but it makes a late block sound
-the same in every engine and gives the tests one relation to check.
+The helper schedules block n for presentation at n + 1. At the boundary take any validated result ready for
+that slot, even if its call was late. Otherwise report a missed slot unless a trap is already known.
+A subsequently detected trap is counted once. Do not count the earlier miss as a second fault.
+Recheck transport generation on handoff and discard stale completions as [native.md](native.md) section 8
+requires. A disk miss follows section 6.6 independently.
 
-**How it is enforced on the audio thread.** Nothing below takes a lock, allocates, logs or makes a system call.
+**Stop enforcement.** Before arming, register the processing thread with a trusted monitor and verify a
+bounded way to obtain the call's starting thread CPU time. Publish the baseline and identity of each active
+call in preallocated storage. The monitor checks the thread clock against that baseline, rechecks the active
+generation and signals only that call. A guarded Wasm epoch callback checks the matching signal. An elapsed
+tick alone cannot end the call. For native audio the host monitors the helper worker from outside the process
+and retires and reaps it on a stop. A profile must demonstrate independent interruption of a spinning guest,
+safe generation changes and a real-time-safe callback before offering this path. Otherwise offer offline only.
 
-| Step | Cost |
-|---|---|
-| Before the call the engine reads the monotonic clock and arms the epoch deadline for the stop (section 10.3) | One clock read. No callback runs during the call |
-| After the return it reads the clock again. Past the deadline: it copies the dry signal over the output, adds one to the late counter and notes the block index in a ring of three | One clock read; one copy of a block, only when late |
-| The third late block within 1 s, counted in blocks, sets the bypass flag | One atomic store |
-| A trap: it writes the dry signal and marks the stream failed | One atomic store. Nothing is freed on the audio thread; a kit thread drops the instance |
-| While bypassed: it writes the dry signal and returns | One copy of a block |
+**Meter and residency.** Touch committed memory and armed preload pages before playback and keep them
+resident (`audio.resident`). The audio thread makes no system call, allocation or blocking wait. Use
+preallocated counters and a histogram to report `audio.meter` peak and 99th percentile share of the path
+period and mark each late completion. Publish helper misses separately and show stream misses on the disk
+meter. A kit thread drains reports, releases failed instances and notifies the host outside the callback.
 
-`Stream::process` takes the dry signal as an argument and guarantees that, whenever it returns anything but "on time",
-the output holds exactly the dry signal. A kind driver therefore cannot pass on late or partial output by mistake. The
-clock thread reads each armed stream's flags every 10 ms and posts a report (section 15); the host badges the
-placement ("Bypassed: missed its deadline 3 times in 1 s") and lists it in the Plugins window with Turn on.
+**Denormals and agreement.** At `prepare`, `cx.flushes_denormals()` reports the actual processing mode.
+On qualified desktop Wasm paths the engine sets flush-to-zero and denormals-are-zero around live and
+offline processing and restores the caller's mode on exit, including a trap. The native helper sets the
+mode around its own calls where supported. Where hardware flushing is unavailable, including browser
+and pinned replay, report false and use software flushing in `craft::dsp`.
 
-**The meter is advice.** The stream adds each live call's duration to a fixed histogram reserved at `arm`, with one
-relaxed atomic add. A kit thread reads and clears it. The app's meter shows, per placement, the 99th percentile as a
-share of the block period, and `audio.meter` marks a processor above 25 %. The mark never bypasses, refuses, slows or
-ranks a placement, and nothing at `arm` tests against it. Whether a set of processors fits a block is for the user to
-judge from the meter.
+For identical inputs, settings, signal state and sample availability, successful live and offline calls on
+the same engine agree byte for byte. This includes late completions and both Wasmtime configurations.
+Across engines `audio.agreement` bounds the largest sample difference to −120 dBFS, one millionth of full
+scale. Include a decaying feedback tail in the comparison.
 
-**Flush-to-zero (X-092).** One rule: the host sets it, where the engine can, around every `process` call, live and
-offline, and restores the caller's mode on return. A guest never sets or clears it and has no instruction that could.
-
-| Engine | Subnormal numbers during `process` |
-|---|---|
-| Wasmtime, fast and guarded | Flushed: the engine sets flush-to-zero and denormals-are-zero on entry and restores the caller's mode on return |
-| Native helper | Flushed: the helper sets the same mode around the library's call ([native.md](native.md) section 8) |
-| Browser | Kept, as IEEE 754 defines them. A page cannot change the mode |
-| Replay (wasmi) | Kept |
-
-**Agreement between engines.** `audio.agreement`: the same module, request and input on the same engine give the
-same bytes, live or offline. Wasmtime's fast and guarded configurations count as one engine here: they compile float
-code the same way and run it in the same mode. Two different engines agree within −120 dBFS, which means the largest
-difference between two output samples is at most one millionth of full scale. So a bounce on the machine that played
-equals what played, block for block, wherever no block was late; a replay check of an audio capture and a comparison
-of web with desktop use the tolerance. An entry that needs the same bytes on every engine keeps its own feedback paths
-out of the subnormal range with `craft::dsp`.
-
-| Path | Deadline and late blocks | Stop |
-|---|---|---|
-| Wasmtime, in line on the app's audio thread | As above | Epoch trap at `audio.stop` |
-| Native helper | Block n plays as block n + 1. A reply that is not back when block n + 1 is due is late | No reply at `audio.stop`: the helper is killed and reaped. A lost helper is a trap |
-| Browser worklet | Not applied: the worklet scope has no clock fine enough to time one quantum (not verified in every browser). Only the stop exists there | The metered module's allowance for the quantum stands for `audio.stop`; running out is a trap (section 12.3) |
-| Offline | None. No block is late and nothing is bypassed. Each block is a call under the offline Processor budget | The offline budget. A trap fails the render under the kind's warn-or-stop rule |
+**Web qualification.** D108 requires the install-time rewrite in section 12.3. Its metered allowance is a
+work bound. It does not establish elapsed or thread CPU time. Keep valid late output wherever a measurement
+is available. Qualification still needs evidence for usable clocks, the relation of metered work to the
+stop, residency and the cost of the bridge. Report unavailable measurements honestly. Withhold a live offer
+that cannot meet these requirements.
 
 ## 12. Three runtimes behind one trait
 
@@ -1691,12 +1733,12 @@ runtime; only the carrier differs. The gate cannot tell which runtime a request 
 | | Wasmtime | Native helper ([native.md](native.md) owns it) | Pinned replay |
 |---|---|---|---|
 | Type | `WasmtimeRuntime`: sections 5 and 6 | `HelperRuntime` | `ReplayRuntime`: wasmi pinned to one exact version (2.0.6 today, with its `simd` and `validate` features, as `docs/run-1129/S-SPIKE.md` found necessary) |
-| Used for | Every desktop Wasm call | Native variants | `craft-ext test --replay`, benchmark 16 and the developer tools' "verify this capture". Never a user's render or session path, on desktop or web. It is 9 to 30 times slower than native (measured, P§2.5) and exists as an independent second engine to check determinism |
+| Used for | Every desktop Wasm call | Native variants | `craft-ext run --capture`, benchmark 16 and the developer tools' “verify this capture”. This independent engine checks determinism outside the user's render and session paths (P§2.5 measured 9 to 30 times native cost) |
 | `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` reserves, launches and confines the process and waits for `Ready` (native.md section 4). `Code` is that process generation; `instantiate` makes a logical instance in it | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | The prepared shared regions of native.md section 5 | Reservations in linear memory |
 | `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
 | Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Answered from the capture. A different host request at any `sequence` is a divergence |
-| Stopping | Epoch on guarded; memory protection on fast, and a parked worker for a loop that touches no memory (section 10.4) | Kill and reap. No fast or guarded choice. One process never serves two authority contexts at once | Fuel: 100 billion units a call, a starting value |
+| Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 on fast | Kill and reap before any reuse of the slot. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit |
 | Result check | Section 8.6 | Section 8.6 | Outputs and reply are compared byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
 | Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | The version changes only by a deliberate kit commit that re-blesses the determinism corpus |
 
@@ -1713,8 +1755,8 @@ Web builds have no Wasmtime. Guest code runs in the browser's own engine, in wor
 | Lent buffers | A Wasm memory cannot be transferred, and sharing it needs a shared-memory module, which the profile refuses. The engine fills `Region` staging buffers; the bridge posts them as transferable `ArrayBuffer`s, one message per batch of calls (all the tiles of one node for one worker, because a message costs far more than 30 ns). The worker glue keeps the reservation table of section 8.3, calls `craft_alloc` between calls, copies inputs in with `Uint8Array.set`, writes the descriptor, calls `craft_call`, reads `reply_len`, and transfers the reply and outputs back in fresh buffers. It re-creates its views after every guest entry, because `memory.grow` detaches `memory.buffer`. The engine validates reply and outputs exactly as on desktop (section 8.6) |
 | Stopping | `worker.terminate()`. Every instance in that worker is lost; in-flight calls of other plugins on a shared compute worker are re-sent to a new worker and are not counted as failures. There is no guarded configuration: the portable promise is "an overrun destroys the instance", never "a trap at a given point" (P§6.2) |
 | Budgets | `memory`: the module's declared maximum, which must not exceed the budget (else the entry binds as `Limit`). The pool is `memory.pool.web` (1 GiB), fixed by the platform, so no instance can grow past it. `elapsed`: a timer on the app side. `work`: not available; `elapsed` is used for both |
-| Audio | The stream's instance lives in the worklet scope and is called once per 128-frame quantum, with two copies of a few kilobytes. Events and stream pages arrive through a lock-free ring when the page is cross-origin isolated, else through the worklet port between quanta. No host calls. A worklet cannot be terminated, so it runs a **metered module** (D9), never the plain one. Timing follows section 11.6: the stop exists, the late rule does not |
-| Metered module | Made at install for every package with an audio processor entry, by a static rewrite in Rust (`wasm-encoder`) that runs no guest code: one mutable `i64` global, exported to the bridge, holds the allowance; every function entry and loop header subtracts a fixed cost and traps with `unreachable` when it goes below zero. Before each quantum the worklet sets the allowance that stands for `audio.stop`. The allowance is a count of metered steps, not a time: at `arm` the bridge runs the stream's warm-up calls in an ordinary worker, which has a fine clock, and scales the steps they used to the stop. A call that runs out traps inside the quantum; the worklet catches it, writes the dry signal and marks the stream failed, and that is a trap under `audio.traps` (section 11.6). The rewrite is validated against `craft-wasm-1` like any module. Its speed cost and the accuracy of the scaling are not measured |
+| Audio | One armed instance in the worklet, no host calls. Events and the scheduled sample payload arrive by isolated ring or worklet port between quanta. Use only an install-time metered module (D9, D108). Section 11.6 governs live qualification |
+| Metered module | A static Rust rewrite at install instruments every function entry and loop header with a debit from a private work allowance. Only the bridge can reset it before a quantum. Trap on exhaustion and validate the rewritten module against `craft-wasm-1`. Check the warm-up calibration on a worker and qualify actual worklet cost independently. A trap substitutes the prepared signal and counts under `audio.traps`. Calibration and measurement remain open |
 
 **Synchronous host calls.** The guest must get an answer before the import returns, while the app's thread cannot
 be blocked. The bridge picks one mechanism per page load:
@@ -1737,28 +1779,37 @@ them is a runtime of this chapter (D66).
 |---|---|---|
 | Host kernel | Host code, as a task on a compute worker | Schedules the task in `Engine::scope`. No instance |
 | Shader pass | The app's GPU device, driven by `craft-plugin-compute` | None. A buffer that crosses to or from a guest is lent (section 8.3) |
-| `inference@1` (`plan.infer`, `Op::Infer`) | A kit service in `craft-plugin-compute`: on the GPU, with a CPU fallback that runs as host kernels on compute workers | The three points below |
+| `inference@1` | The kit's compute service on a qualified GPU or its CPU fallback | Reserve host memory, gate session access and lend only the inputs and results that cross the guest boundary |
 
-1. **Weights are data.** An `asset.model` member is hashed like any member and checked against the profile
-   `craft-nn-1` at `verify`; a model pack goes through the same reader (section 3.1). Weights are never copied into an
-   instance, so a model's size counts in no instance's `memory` and a model cannot be reached by guest code as bytes.
-2. **Memory is one account.** CPU tensors are reserved from `memory.pool` through `Engine::reserve`, each within
-   `nn.tensor` (1 GiB). GPU tensors are charged to the device budget by [compute.md](compute.md). A refusal states
-   bytes, as in section 11.4.
-3. **A tensor that meets guest code is a buffer.** An `Op::Infer` node takes plan buffers and gives plan buffers. When
-   the next node is a Wasm kernel its input is lent like any host kernel's output, at the copy counts of section 8.7.
+**Calling the service (D66, D114).** The Processor declares `inference.infer(g, &model, inputs)` in the graph.
+The host schedules `Op::Infer` outside the guest. Processor calls cannot make host calls. A session entry or
+Job may use `cx.services().infer(model, inputs)` through the gate, subject to the entry's offer, input authority
+and budget. Park a long service operation through section 9.2. Keep both paths out of live audio.
+Use the same scheduler, preprocessing rules and validated tensor interface on both paths.
 
-Guest code never calls the service. A Processor makes no host call, and session code reaches a model only by running a
-plan (`cx.render(graph)`), so the gate, the budgets and the cache keys are the plan's. The profile, the operator
-fixtures, tiling of large inputs and the time rule `nn.time` are in [compute.md](compute.md) section 9.
+**Verification.** Before any model is available, validate the referring declaration in section 3.2 against
+the profile and the consumer's interface. An absent pack leaves the dependency unresolved. The host offers
+local installation. At install, independently validate the actual graph, indexed weights and `model.json`
+against [compute.md section 9](compute.md#9-host-services). Compare pack id and content digest, ordered
+tensor schema including bounds, licence identity, profile and estimate to the reference. Recompute the
+converted node count, weight bytes and estimate. Check embedded declarations against the same rules.
+Reject mismatches before execution. Model weights stay outside the guest.
+
+**Memory and lifetime.** Charge CPU tensors to `memory.pool` through `Engine::reserve` and GPU tensors
+to the device budget. Apply `nn.tensor` (1 GiB) to each tensor after planning attention slices. Charge
+retained device state across calls to its owning session or Job. Recheck grant, owner, model, schema and
+device generation on reuse. Release on owner retirement, revocation or device loss. A failed operation
+cannot replace committed state. A resumed Job reconstructs required state from authorised durable inputs.
+A tensor passed to a guest kernel follows section 8.7. Host preprocessing, helpers, scoped vector search,
+tiling, `nn.time` and the sixteen model classes are specified in [compute.md](compute.md) sections 9 and 10.
 
 ## 13. Determinism and reproducibility
 
 | Path | Promise | Basis |
 |---|---|---|
 | Wasm on CPU, any runtime, audio Processors excepted | Bit-exact: same module digest, request and inputs give the same bytes on every machine, OS, thread count, tile layout and instance age | Wasm arithmetic is specified exactly; relaxed SIMD and threads are off (profile `craft-wasm-1`). Target until benchmark 16 passes |
-| Audio Processor, same engine | Bit-identical, live or offline, on fast or guarded | The engine sets flush-to-zero the same way around every `process` call (section 11.6) |
-| Audio Processor, different engines | Within `audio.agreement` (−120 dBFS) | A browser and the replay runtime keep subnormal numbers; Wasmtime and the helper flush them |
+| Audio Processor, same engine | Bit-identical for equivalent successful live and offline processing | Same denormal mode and inputs under section 11.6 |
+| Audio Processor, different engines | Within `audio.agreement` (−120 dBFS) | Check software flushing and the host's reported mode on every path |
 | GPU shader | Tolerance: maximum absolute difference 1e-3, RMS 1e-4 per channel against the CPU reference | Drivers differ. Not measured |
 | Native helper | No promise across machines. Same machine and build: the kind's own tolerance | The code is not ours |
 
@@ -1784,10 +1835,23 @@ pub struct Receipt {
 
 | Item | Rule |
 |---|---|
-| Capture | A `.crec` file ([tooling.md](tooling.md) section 7) is a capture: the call's receipt plus the request, input buffers and every host reply in order. The engine writes one when `EngineOptions.capture` names a folder and a filter. The replay runtime (section 12.2) runs from captures. A Job's capture covers one segment, with its seams marked |
+| Capture | Only on explicit developer action, write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
 | Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. All lines go to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), now one journal per entry. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
 | Crash capture | On a trap or panic the engine keeps: outcome, trap code, panic message and location, module digest, entry, phase, request bytes (up to `wire.frame`), buffer layouts without contents, and on guarded the Wasm backtrace as function indexes and offsets. A trap on fast has no backtrace; under `EngineOptions.dev` the engine re-runs the call once on guarded to get one. Records stay in memory, 16 per entry, and are written to the store's `data/<plugin>/crashes/` only when the user chooses "Save report" |
 | Counters | `K/crates/plugin-host/src/measure.rs::Counters`, kept and extended: calls, failures by code, instances created, reused and dropped, bytes copied in and out, bytes lent, compile time, cache hits and misses, queue wait by priority, park time, epoch ticks, memory in use and idle. `Engine::counters()` returns a snapshot. Tests assert on counters, never on timings |
+
+**Job capture and replay (D101, D106).** Write one numbered `.crec` per recorded unit under
+`target/craft/captures/<entry>-<run>/`. Record the starting cursor, call and unit identities, and an end
+marker for checkpoint, final return or failure. At a saved checkpoint record the exact cursor and whether
+the call continued, paused or was cancelled. A failed checkpoint creates no boundary.
+
+`craft-ext run --capture <folder>` verifies the package digest and unit continuity before executing.
+Replay consecutive units of a segment in one guest invocation. Compare the saved bytes at each checkpoint,
+reset clocks, counters and sequence and apply recorded outcomes. At each resume use a fresh instance and
+fresh replay handles. `--from-unit <n>` starts as a resume at that unit, reading its starting cursor once.
+Use `None` only for the start of the run. Resolve recorded handles against the replay environment and
+serve recorded replies without publishing edits. On divergence report the unit and host request number.
+The separate `--rebuild` mode in tooling tests a source change explicitly.
 
 ## 15. Public Rust API of `craft-plugin-engine`
 
@@ -1817,7 +1881,7 @@ pub enum Report {
     Quarantined { authority: Authority, entry: u16 }, WorkerParked { package: Digest },
     Bypassed { stream: StreamId, cause: Bypass }, AudioOff { package: Digest },
 }
-pub enum Bypass { Late, Trap }
+pub enum Bypass { Trap, Stop }
 pub struct EngineOptions {
     pub store: PathBuf, pub memory_pool: u64, pub stream_pool: u64, pub workers: Option<usize>,
     pub wake: Arc<dyn Fn() + Send + Sync>, pub runtimes: Vec<Arc<dyn Runtime>>, pub capture: Option<Capture>,
@@ -1852,27 +1916,35 @@ impl Pool {
 }
 impl Stream {
     pub fn id(&self) -> StreamId;
-    pub fn arm(&mut self, spec: &CallSpec, block: BlockShape, paging: Option<Paging>) -> Result<(), CallError>;
+    pub fn arm(&mut self, spec: &CallSpec, block: BlockShape, streams: &[StreamSet]) -> Result<(), CallError>;
     pub fn process(&mut self, request: &[u8], input: &[u8], dry: &[u8], output: &mut [u8]) -> Block;
     pub fn meter(&self) -> Meter;
     pub fn disarm(&mut self);
 }
-pub enum Block { OnTime, Late, Trapped, Bypassed }
+pub enum Block { OnTime, Late, MissedSlot, Trapped, Bypassed }
 impl Meter {
     pub fn late(&self) -> u64;
+    pub fn missed_slots(&self) -> u64;
+    pub fn disk_misses(&self) -> u64;
+    pub fn capacity_misses(&self) -> u64;
     pub fn traps(&self) -> u32;
     pub fn bypassed(&self) -> Option<Bypass>;
     pub fn take_load(&self) -> Load;
 }
 impl Load {
+    pub fn peak(&self) -> Duration;
     pub fn percentile(&self, fraction: f32) -> Duration;
 }
-pub struct Paging { pub slots: Vec<Arc<dyn PageSource>>, pub window: u32, pub preload: Vec<(u16, u32)> }
-pub trait PageSource: Send + Sync {
-    fn pages(&self) -> u32;
-    fn read(&self, page: u32, into: &mut [u8]) -> Result<(), PageError>;
+pub struct StreamSet {
+    pub id: String, pub slots: Vec<Arc<dyn SampleSource>>, pub preload: u32, pub fade: u32,
 }
-pub enum PageError { Changed, Unavailable }
+pub trait SampleSource: Send + Sync {
+    fn frames(&self) -> u64;
+    fn channels(&self) -> u8;
+    fn rate(&self) -> f64;
+    fn read(&self, first_frame: u64, interleaved: &mut [f32]) -> Result<(), SampleError>;
+}
+pub enum SampleError { Changed, Revoked, Unavailable }
 impl Job {
     pub fn pause(&self);
     pub fn cancel(&self);
@@ -1894,7 +1966,7 @@ impl Describer {
 #[cfg(feature = "describe")]
 pub struct DescribeLimits { pub elapsed: Duration, pub memory: u64 }
 #[cfg(feature = "describe")]
-pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, OverBudget, BadResult }
+pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, OverBudget, BadResult, TooLong }
 ```
 
 | Rule | Detail |
@@ -1906,10 +1978,10 @@ pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, 
 | Packs | `verify` and `open` read a model pack as they read a package. A pack has no `Module` and nothing to `prepare` |
 | Drop retires | Dropping `Session`, `Pool`, `Stream` or `Job` retires what it owns. `Retiring::wait(timeout)` reports when the last instance of an authority is gone |
 | Reports | `Engine::reports` carries what the host must record: a quarantine, a parked worker with the package digest (section 10.4), a bypassed stream with its cause, and a package's third live-audio trap (section 11.6). The host decides what follows |
-| Live audio cannot leak late output | `Stream::process` returns a `Block`, not a `Result`, and writes `dry` into `output` in every case but `OnTime`. `dry` and `output` have the same shape, checked at `arm` |
+| Live audio | `Stream::process` commits validated output on `OnTime` and `Late`. Only `MissedSlot`, `Trapped` and a previously bypassed stream deliver `dry`. Section 11.6 fixes the substitute by kind |
 | One memory account | `Engine::reserve` charges `memory.pool` for memory that is not an instance's: a helper's, or a CPU tensor of `inference@1`. Dropping the `Reserved` returns the bytes. A refusal is `OutOfMemory` with the bytes asked and free |
-| Stream pages | `Paging` gives the engine one `PageSource` per stream slot, the window size and the pages to preload. The kind driver builds each source through the gate; the engine reads pages and nothing else (section 6.6) |
-| Build time only | `Describer` exists only with the `describe` feature, which only `craft-ext` enables (section 7.1). `describe` validates the module, instantiates it on guarded with every host call trapping, calls `craft_descriptor` once and returns the bytes. `craft-ext` maps `HostCall` to C0120, `OverBudget` to C0121 and `BadResult` to C0122; `pack` calls `describe` twice, each on a fresh instance, and compares the bytes |
+| Sample streams | At arm match each `StreamSet` to the manifest's id, slot count, preload and fade. The driver supplies gated `SampleSource` objects. The loader reads whole interleaved frames off the callback and fills the pool under section 6.6 |
+| Build time only | Only `craft-ext` enables the `describe` feature. Build calls the guarded `Describer` once. Map `HostCall`, `OverBudget`, `BadResult`, `Trapped` and `TooLong` to C0120 through C0124 respectively. Check length against `wire.descriptor` before decoding. Pack repeats the export in two fresh instances for the C0430 comparison |
 
 ## 16. Failure modes
 
@@ -1921,9 +1993,10 @@ In every row nothing the failed call wrote is published, and the failure has a r
 | Timeout | Epoch deadline, watchdog, work sample | Stop ladder (section 10.5); `Timeout`; counted as a budget overrun | Dropped | "Stopped: took longer than …" with the limit | Yes; third in a row suspends |
 | Out of memory, instance cap | Limiter refuses `memory.grow`; the guest returns an error or traps | `OutOfMemory` naming the cap; memo; counts as a budget overrun | Dropped | "Needs more than its 512 MiB limit" and the action to raise it, a prompt that states the size | After a raise |
 | Out of memory, pool | Admission (section 11.4) | The five steps in order; then `OutOfMemory` with the bytes asked, the bytes free and the pool size. No memo, no quarantine count | None made | "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help | Yes, automatic for queued work |
-| Late audio block | The clock, after `process` returns (section 11.6) | Discard the output, write the dry signal, count one late block; at `audio.late`, bypass | Kept | Nothing for one block. At bypass: a badge on the placement with Turn on | The user turns the placement on |
+| Late live call | Elapsed time beyond the device period | Keep valid output and count overload | Kept | Meter shows peak, p99 and overload | Continue |
+| Missed helper slot | No valid output at presentation | Substitute for this slot and reject stale delivery | Kept unless trapped | Miss counter | Continue |
 | Live audio trap | Guest trap, the stop at `audio.stop`, bad output, lost helper | Write the dry signal, bypass the placement, report it; the package's third in a session reports `AudioOff` | Dropped by a kit thread | "Bypassed: stopped while playing"; on the third, the plugin turned off with the reason | The user turns it on |
-| Page not ready | `block.request` finds no page in the window (section 6.6) | Answer `Pending`; queue the read | Kept | Nothing: the voice fades or holds as the entry decides | Automatic, next block |
+| Stream miss | Supply reaches the fade reserve | `pending` while the voice can still fade. A new random request returns `PageState::Pending` independently | Kept | Disk meter | Loader continues |
 | Job unit over budget or trapped | As for any guarded call | Stop; drop the open unit's transaction; keep committed units and the last cursor | Dropped | The run listed as interrupted, with Resume | The user resumes from the last checkpoint |
 | Bad output | Validation (section 8.6): size, structure, canary, non-finite value | `BadOutput` naming span and offset; memo | Dropped | Failure badge; the kind's fallback is drawn | Same inputs: no |
 | Bad message | Decoder on a reply or host request; descriptor checks | `BadMessage` with field path. A bad host request is an `Error` reply to the guest; a bad reply fails the call | Kept for a bad host request, dropped for a bad reply | Row in the Plugins window | Yes |
@@ -1931,7 +2004,7 @@ In every row nothing the failed call wrote is published, and the failure has a r
 | Cache corruption | MAC mismatch, compatibility hash mismatch, `deserialize` error | Delete the artifact, recompile from the verified module, count `cache_rebuilt` | None affected | Nothing; a short `NotReady` | Automatic |
 | Worker loss | A compute worker thread ends | Replace the worker; fail its task with `Internal`; re-queue the scope's untouched tasks | That worker's instance dropped | Nothing | Automatic |
 | Parked worker | A fast call that touches no memory outlives its protection by `fast.park` (section 10.4) | Park the worker at idle priority, replace it, re-queue untouched tasks, report `WorkerParked` | That worker's instance abandoned | The package turned off, with the reason and the idle core it costs until restart; on a second time, "Runs in guarded mode from now on" | User turns it on again; never fast after the second |
-| Helper crash | Channel closed, process exit status ([native.md](native.md) section 4) | Fail in-flight calls with `Trapped`; reap; relaunch once | All in that helper | "Stopped unexpectedly"; second failure suspends | Once, automatic |
+| Non-audio helper crash | Process exit or broken channel | Invalidate outstanding work and reap. Apply `helper.failures` as in section 10.6 | Drop all instances in that generation | Show affected placements and last failure | `helper.retry` permits one automatic retry only of an idempotent preview after confirmed reaping, within budget and while eligible. Never repeat a Job or side effect |
 
 ## 17. Test plan
 
@@ -1943,17 +2016,21 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Hostile package | Every row of the archive rules (section 3.1): path escape, case collision, symlink, bomb, undeclared member, digest mismatch, oversize manifest, duplicate names. A crash injected at each step of install and removal; two processes installing the same package | `verify` refuses each with its own code and leaves nothing in the store; the store reopens consistent and no partial package folder is ever visible |
 | Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, mistyped `craft_descriptor`, too many tables, relaxed SIMD, threads, exceptions, GC, tail calls, multi-memory; `externref` in a function type, a local, a global, a table, an element segment and an instruction | `prepare` refuses each before any code runs. A module using only the profile, `funcref` tables included, passes |
 | Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on Wasmtime fast and guarded and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |
-| Descriptor export at build time | A descriptor that makes a host call, runs past `describe.elapsed` or grows past `describe.memory`, returns a length past memory or past `wire.descriptor`, returns bytes that do not decode, returns different bytes on its second run | C0120, C0121, C0121, C0122, C0122, C0122, C0430 in that order; nothing is written |
+| Descriptor export at build time | Attempt host access, exceed either time or memory, return an invalid span or malformed bytes, trap or panic, and exceed `wire.descriptor` by one byte. Return differing bytes on either pack repeat | C0120 for host access, C0121 for either budget, C0122 for span or decoding, C0123 for trap or panic, C0124 for excess length, C0430 for a mismatch. Nothing written |
 | Hostile module, dynamic | Overwrites the descriptor, lies in `reply_len`, writes outside its spans, returns an unknown status, `craft_alloc` returns 0 or an unaligned or overlapping block, host call with wrong `instance`, `call` or `sequence`, host call from a compute instance, re-entry attempt, 65th batch item | Each fails with the code in section 7.6, the instance is dropped, and the next call on a new instance succeeds |
 | Limits | `limits_match_the_table`: the wire crate's constants against limits.md. One case at each limit and one past it for every framing limit, every row of section 10.1 and every `Budget` field per shape. A module that declares 4 GiB. 100 instances growing in turn; idle trim; the five admission steps | The table and the constants agree. At the limit passes; one past fails with the named code. Plugin memory never exceeds `memory_pool`, the steps run in order, and every memory refusal carries the bytes asked and the bytes free |
 | Job units | A Job that checkpoints 10,000 times; pause asked in the middle of a unit; cancel in the middle of a unit and at a seam; a trap in the third unit; a unit one host call past `call.host_calls`; a cursor one byte past `job.cursor`; resume after each of these; a second Job of the same package while a panel is open | Each unit has its own receipt and its counters start at zero. Pause ends the segment only at a checkpoint and the instance is gone afterwards. A resumed segment runs on a new instance, reads the last saved cursor and holds no handle of the earlier one. Committed units survive every failure. The panel's calls complete while the Job runs |
-| Stream pages | Requests for pages in the window, outside it, past the end of the file and past `stream.requests`; a loader that never answers; a file that changes; a window smaller than the pages in use; the same stream rendered offline | No call on the audio thread waits, allocates or locks (counted). A miss is `Pending` and is `Ready` in a later block. At most `stream.fill` is copied before a live block. Offline, a page asked for in one block is `Ready` in the next. Pool bytes never appear in an instance's memory count |
+| Job replay | Capture multiple uninterrupted units then pause, resume and fail. Cancel on each side of publication. Replay the folder and start independently at every unit. Corrupt the digest, remove a unit and alter a reply | One receipt and file per unit. Cursor and edit commit together. A saved pause or cancel grants no further service. Replays match cursors and results without duplicate edits. Reject digest or numbering errors before execution and identify divergence by unit and request |
+| Sample streaming | Exercise onset, offset, fractional rate, seek, stop, first random request, out-of-range page, request cap, cold loader, change and revoke. Test a short preload and admission of 129 independent stereo streams at rate 1 with 1,024 frames per block beyond the onset table | Check exact frame positions and copy counts. The first 128 streams fill 1 MiB. Refuse the excess reservation before sounding it. Preserve active voices. Pin heads and signal a disk miss with at least one fade remaining. No wait on callback. Offline matches resident playback or reports a source or admission failure |
+| Helper failure | Crash a process serving several workers twice across documents. Delay reaping. Crash a Job just after a commit. Repeat with a preview and an export | Count one failure per process. Disable the variant after two. Never restart the Job or export. Only an eligible idempotent preview may retry once after reaping. Resume preserves the prior committed unit |
+| Inference | Bind an embedded model and a missing then installed pack. Vary digest, schema bounds, licence and estimate independently. Exercise graph and session routes and retained state across grants, owners, resume and device loss | Unresolved until actual verification. Reject each mismatch. Charge live state once across calls and release on invalidation. No cross-owner reuse, model bytes in the guest or live audio inference. Run the profile and sixteen model fixtures in compute §9 |
 | Blob ranges | A plan that binds two ranges of a 1 GiB blob; the same range on later calls; a blob rewritten between calls; a range past the end | One copy on first use and none after, from the counters. The rewritten blob is copied again because its identity changed. The range past the end is refused before any guest code runs |
 | Decoder | Property tests: encode then decode is identity; every single-byte mutation and every truncation of a valid message is refused or decodes to a valid value; depth and length bombs | No panic, no allocation over the frame cap |
 | Stopping | Infinite loop with and without memory access, deep recursion, allocation loop, a host call that never returns; on guarded, fast and helper; a call that never ends in the web audio worklet's metered module | Stopped inside the bounds of section 10.5; other plugins' calls finish; counters show one dropped instance. The register-only loop on fast parks one worker, the pool keeps its size, the package goes Off, and a second loop leaves it on guarded after a restart |
 | Thread rule | A fast pool checked out from a thread the engine did not create | A compile-fail test (`trybuild`) shows it does not compile: `Pool::checkout` needs a `Worker` (section 5.4) |
-| Live audio timing | A stream whose call returns just inside its deadline; one that is late once; one that is late 3 times within 1 s; one late 3 times in 2 s; one that runs past `audio.stop`; one that traps; a package that traps 3 times in a session; the same streams offline | On time: the plugin's output. Every late block: exactly the dry signal, and the instance is kept. The third late block within 1 s bypasses; three in 2 s do not. The call past the stop is trapped within two ticks, the instance is dropped and the placement bypassed. The third trap reports `AudioOff`. Offline, nothing is late or bypassed. No allocation, lock or system call on the audio thread in any case (counted) |
-| Audio agreement | The audio corpus, with inputs that decay into the subnormal range, on Wasmtime fast and guarded, live and offline, and on wasmi and the three browsers | Byte-equal across the four Wasmtime runs. Within `audio.agreement` between any two engines |
+| Live audio timing | Independently advance elapsed and CPU clocks through a split device block, repeated preemption, a CPU spin, a missed helper slot, a stale completion and three traps. Include both sides of the 20 ms floor and offline render | Keep every valid late output. Report peak, p99 and overload. A missed slot substitutes once without bypass. Only the CPU stop or trap bypasses. The third trap reports `AudioOff`. Verify latency-aligned input, unchanged events and instrument silence. Count zero allocations, locks and system calls on the callback |
+| Event ABI | Encode and decode each SDK variant, same-offset retriggers, simultaneous notes on one key, multi-block ramps, MIDI and NoteEnd. Mutate padding, order, offsets, counts and parameter indices | Check independent 32-byte fixtures and stable ordering. Accept 4,096 events, reject one more. Invalid output never reaches the next node |
+| Audio agreement | Run a decaying feedback tail on guarded live, guarded and fast offline, the helper, pinned replay and each qualified browser. Check `cx.flushes_denormals()` and restore the caller's mode after traps | Byte equality on the same engine with identical supply, including late completions. Across engines compare within `audio.agreement`. Verify software flushing where required |
 | Cancellation | Cancel while queued, running, parked on the app, parked on the user; cancel twice; cancel after completion | Exactly one completion per call; no reply delivered after `Cancelled`; no leaked park |
 | Deadlock | Model test of section 9.5 with `loom` on mailbox, park and pump; the lock-depth assertion build; an app thread that never pumps | No schedule blocks forever; every park ends by its deadline |
 | Pool poisoning | A plugin that keeps a static counter; a plugin that corrupts its heap then traps; failure then immediate reuse attempt | The invariance check flags the first; a failed instance is never checked out again |
@@ -1973,7 +2050,7 @@ that runner. A regression of more than 10% fails the build.
 | 6 | New instance | ≤ 50 µs | 7.8 µs (P§2.5) |
 | 7 | Copy counts for each row of section 8.7 | Exact, from counters | API 3: 2 copies and a clear, 38 ms a 4K frame |
 | 8 | Fast stop qualification: 1,000 stuck calls that touch memory, with the app's crash reporter installed; one register-only loop | Every memory-touching call stopped within 1 ms; no crash; memory reusable. The loop parks one worker and the pool keeps its size | 57 to 66 µs, 4 runs, on one Linux x86-64 machine (P§8.3); the loop case not measured |
-| 9 | Guarded stop; the live audio stop | ≤ 11 ms; within two ticks of `audio.stop` | Not measured |
+| 9 | Guarded stop and live CPU-time stop | ≤ 11 ms for ordinary guarded calls. Measure live detection and trap overshoot separately, with no false stop on preemption | Not measured |
 | 10 | Cancel of a 4K render on 8 workers | p95 ≤ 10 ms | Not measured |
 | 11 | Output validation on a 256 × 256 `rgba32f` tile | ≤ 5% of a 2 ms call | Not measured |
 | 12 | Host allocations per warm compute call | 0 | 0 in 100,000 calls (P§2.3) |
@@ -1982,7 +2059,7 @@ that runner. A regression of more than 10% fails the build.
 | 15 | Tiled against full-frame, four-pass glow at 4K | ≥ 1.5× faster | 2.2× (P§8.2) |
 | 16 | Replay parity of the determinism corpus | Byte-equal on every Wasm runtime; audio within `audio.agreement` | Not measured |
 | 17 | Live audio call with timing: two clock reads and the late check around an empty `process` | ≤ 150 ns in all | Not measured |
-| 18 | Stream page fill: `stream.fill` copied into a window before one block | ≤ 5% of a 128-frame block at 48 kHz | Not measured |
+| 18 | Stage `stream.fill` of admitted sample data before one block | ≤ 5% of a 128-frame block at 48 kHz | Not measured |
 
 ## Open
 
@@ -1991,13 +2068,10 @@ that runner. A regression of more than 10% fails the build.
 | 1 | **Fast stop outside Linux.** D48 settles the policy: fast is enabled on a platform only after benchmark 8 passes there. Still unknown is whether macOS and Windows pass. If one fails, compute there runs guarded at 1.3 to 1.9× |
 | 2 | **Cost of the finite scan.** Not measured. If it exceeds 5%, the fallback is a sampled scan in release with a full scan in `craft-ext test` |
 | 3 | **Which Craft web builds are served cross-origin isolated?** D48 settles what happens without a blocking worker (session entries with host calls bind as not hosted); JSPI is confirmed in Chromium only. Each web app must state whether it is isolated |
-| 4 | **Cost and accuracy of the metered audio module.** D9 settles that web audio runs metered. The speed cost of the counters at function entries and loop headers is not measured, and neither is how well a count of steps stands for `audio.stop` |
+| 4 | **Web audio qualification.** Demonstrate clock availability, metered stop accuracy, callback cost and residency per browser before offering live audio |
 | 5 | **Wasm stack on the audio thread.** `module.stack` (256 KiB) of guest stack runs on a thread the app created: each app's audio thread stack size must be checked |
 | 6 | **Signal handlers.** Wasmtime's trap handling beside each app's crash reporter is untested on macOS and Windows |
-| 7 | **A Job that never checkpoints.** limits.md gives a unit 60 s of elapsed time and `job.elapsed` 10 minutes. Section 11.5 reads the second as wall time between two seams, waits included, so such a Job ends at its unit budget. If it should be allowed 10 minutes of work, limits.md needs a budget row for it |
-| 8 | **A clock in the audio worklet.** Section 11.6 does not apply the late rule on the web, because the worklet scope is believed to have no clock that can time one quantum. Not verified per browser. Where one exists, the late rule should apply there too |
-| 9 | **Cost of the page fill.** Copying up to `stream.fill` on the audio thread before a block is not measured (benchmark 18). If it is too slow, the alternative is a loader that writes the window directly, which gives up the one-writer rule of section 6.6 |
-| 10 | **Late blocks caused by the machine.** A block that is late because the system took the audio thread away counts like any other. Telling the two apart needs the thread's CPU time on every block, which costs a system call. Revision 1 excused such traps; D85 has one rule, and this chapter follows it |
+| 9 | **Playback costs.** Measure sample staging (benchmark 18), CPU-clock baselines, monitor accuracy and interruption latency under preemption on each platform. Preserve the single writer and full validation requirements |
 
 ## Spine change requests
 
