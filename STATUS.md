@@ -103,6 +103,13 @@
   a copy. Preserve retired audio records without scanning or loading foreign plugins. Rechecked
   the inventory and retained the 79/200/53 split. No runtime qualification. Pass 16 reviews costs.
 
+- Pass 16 applied [D165–167](docs/system/decisions.md). The [performance review](docs/system/research/performance-review.md)
+  rechecked 126 timing triples and reproduced two different output hashes for one SIMD comparison.
+  The reported tiling speedup reused a single tile. Count staged copies, cumulative device work
+  and outstanding memory. Keep one render deadline across waits. The [test protocol](docs/system/compute.md#comparison-protocol)
+  separates correctness, qualification and regressions. No new runtime measurements or verdict
+  changes. Pass 17 checks saved data, migration and recovery.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

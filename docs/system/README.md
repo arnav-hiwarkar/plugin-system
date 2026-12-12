@@ -13,7 +13,7 @@ works for documents, edits and review. No host has passed those tests yet.
 | Author, debug and package a plugin | [SDK](sdk.md), [worked examples](sdk-examples.md), [tools and diagnostics](tooling.md) | [Build and install protocol](engine.md), app offer in the [host index](apps/README.md) |
 | Add a panel, augment a built-in inspector or supply a replacement | [UI §§1–8](ui.md), [locked Craft UI sources](research/ui-audit.md#settled-input-and-saved-places) | [Trusted prompts](ui.md#10-consent-sheets-and-trusted-ui), [adapter](adapter.md), [consent](permissions.md), the host's §5 |
 | Read a selection or change a project | [Document API](document-api.md), [SDK §7](sdk.md) | [Permissions](permissions.md), [save, recovery and interchange](persistence.md) |
-| Extend a render, audio, geometry or inference pipeline | [Compute](compute.md), [engine](engine.md), [native helper](native.md) | [Performance measurements](research/engine-perf.md), [interruption review](research/interrupt-audit.md), [audio cases](needs/audio-proof.md), [models](needs/models.md), [qualification checks](needs/checks/model-contract.md), [geometry review](needs/checks/geometry-contract.md) |
+| Extend a render, audio, geometry or inference pipeline | [Compute](compute.md), [engine](engine.md), [native helper](native.md) | [Performance review](research/performance-review.md), [interruption review](research/interrupt-audit.md), [audio cases](needs/audio-proof.md), [models](needs/models.md), [qualification checks](needs/checks/model-contract.md), [geometry review](needs/checks/geometry-contract.md) |
 | Implement or review an app binding | [Host plans](apps/README.md), [source audit](apps/provenance.md) | [Rollout and proof dependencies](roadmap.md), [migration steps](migration.md), [pinned baselines](../redesign/BASELINES.md) |
 | Check a real workflow or challenge a coverage claim | [Studies](needs/README.md), [independent checks](needs/checks/README.md) | [Gaps](needs/GAPS.md), [original conflicts](needs/CONTRADICTIONS.md), [current design work](work-plan.md) |
 
@@ -99,9 +99,10 @@ does not fit this offline contract.
   checks six hosts, including shared booklet output, and adds 500 workflow tests. The
   [workflow join](needs/workflows.md) now identifies 2,000 individual checks, 34 direct
   audio tags and 266 grouped audio IDs across all 22 hosts.
-- The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
-  isolated components. Production requires guarded execution, actual editor workloads, output comparison,
-  cancellation and resource accounting. One fast kernel cannot qualify an app.
+- The [performance review](research/performance-review.md) rechecks the [pair probes](../redesign/pair/experiments.md)
+  and [kernel study](research/engine-perf.md). It prices transfers, reservations and queue delays.
+  Use the [comparison protocol](compute.md#comparison-protocol) to test equal results and resource
+  lifetimes before timing guarded builds. No editor has qualified under this protocol.
 - The [kit history](research/kit-audit.md) and [EffectCraft history](research/effectcraft-audit.md) explain
   which mechanisms to recover from the archived branches. API 4 starts at the recorded clean baselines.
   A port must demonstrate the original behavior and pass the new host proofs before retirement.

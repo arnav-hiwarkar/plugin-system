@@ -1,13 +1,13 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 16 on performance and compute.
-Start with the [platform review](system/research/platform-review.md), [engine measurements](system/research/engine-perf.md)
-and [decisions](system/decisions.md) through D164. Reconcile the guarded desktop path with the
-earlier probes. Design reproducible comparisons for high-resolution CPU and GPU transfers, memory
-pressure, UI response and real-time deadlines. Include fresh authority contexts, simultaneous web
-staging, outstanding worker charges and confirmed helper disposal. Keep the live worklet and
-native qualification gaps visible. Separate measured results, calculations and proposed thresholds.
+[design programme](system/work-plan.md). Continue with pass 17 on saved data and migration.
+Start with [decisions](system/decisions.md) through D167, [persistence](system/persistence.md)
+and the [format study](redesign/pair/formats.md). Compare the SDK, runtime, format crates and
+host plans with the archived forks. Trace version changes, undo, collaboration and transfers
+between hosts through partial failure. Include examples of old and new readers and an exact
+acceptance matrix. Carry the [performance review](system/research/performance-review.md)
+into inert open, cancellation and recovery. Check when a result may become durable.
 
 The [host index](system/apps/README.md) still accounts for 22 hosts and 332 product rows,
 with 79 buildable on paper, 200 with loss and 53 blocked. The [workflow inventory](system/needs/workflows.md)
