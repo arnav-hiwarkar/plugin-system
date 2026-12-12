@@ -145,9 +145,9 @@ The engine knows five things.
 |---|---|
 | **Package** | Verified, immutable, addressed by digest. |
 | **Module** | The compiled code of a package for one runtime. Compiled once per digest and cached on disk. |
-| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context. |
+| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context: a package's session entries under one user profile share one session instance, and the gate still checks every call against the entry that made it. |
 | **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
-| **Budget** | Memory, wall time, output size and call count for one call. Exceeding it ends the call, never the app. |
+| **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. |
 
 ### Runtimes
 
@@ -155,8 +155,8 @@ One trait, three implementations, the same wire messages on all three.
 
 | Runtime | Where | Notes |
 |---|---|---|
-| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks) for pixel tiles and offline audio on worker threads the kit owns, and **guarded** (epoch interruption) for everything else, including every thread the kit does not own. A stuck fast call is stopped by protecting its memory. A loop that touches no memory cannot be stopped that way: its worker is parked at idle priority and replaced, the plugin is turned off, and a second such loop moves the package to the guarded engine for good. |
-| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. wasmi is kept only for pinned replay checks. |
+| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks) for pixel tiles and offline audio on worker threads the kit owns, and **guarded** (epoch interruption) for everything else, including every thread the kit does not own. A stuck fast call is stopped by protecting its memory. A loop that touches no memory cannot be stopped that way: its worker is parked at idle priority and replaced, the plugin is turned off, and a second such loop moves the package to the guarded engine for good. The fast configuration is enabled per platform only after the memory-protection stop passes its qualification test there; until then that platform runs guarded. |
+| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. Session entries that make host calls need a worker that can block (a cross-origin isolated page or stack switching); where the page has neither, they bind as not hosted and say why. wasmi is kept only for pinned replay checks. |
 | Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one entry's authority at a time and is retired and reaped before it serves another. There is no in-process native tier. |
 
 Measured on one laptop ([research/engine-perf.md](research/engine-perf.md)): Wasm kernels written with SIMD operations
@@ -167,7 +167,7 @@ become promises only when the CI benchmarks pass on all three desktop systems.
 ### ABI
 
 A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
-`craft_call`, and imports exactly one function, `craft.host_call`. This is the existing API 3 shape. One more
+`craft_call`, and imports exactly one function, `craft.host_call`. API 4 keeps API 3's alloc, free and call pattern. One more
 export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build time, and a host
 never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
@@ -387,7 +387,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Host calls | Synchronous, re-entrant on the caller's thread | No imports, request and resume turns | Synchronous for the author, one import, guest on its own thread, none in processors |
 | Pixels | Copied in and out, JSON control | Arena spans | Shared buffers, binary control |
 | GPU | Host kernels plus guarded passes | Third-party shaders deferred | Plugin WGSL shaders are a first-class path |
-| Web | Not covered | wasmi worker | Browser engine in a worker, wasmi as fallback and for replay |
+| Web | Not covered | wasmi worker | Browser engine in a worker; wasmi for replay only |
 | Native | Helper, partial containment | Deferred until proofs | Designed in full, off until each OS passes its containment tests |
 | Permissions | Five, per plugin | Many, per entry with generations | Thirteen families with scopes, plus none; per entry, one gate |
 | Document access | Motion-shaped `doc_core` | Typed operations per family | Common node model, families, app commands |

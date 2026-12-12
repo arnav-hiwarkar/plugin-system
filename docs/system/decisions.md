@@ -52,13 +52,19 @@ says "aligned", the named chapter may still show the older form.
 | D44 | Where an entry's identity is written. | Decided with sdk.md: the form sdk.md uses is the author surface, and kinds.md, ui.md and tooling.md follow it. | The SDK chapter owns author-facing signatures. | ui/tooling alignment | after sdk.md lands |
 | D45 | Command questions, exact split. | Core for every `command` host: choice (keywords are choices), node pick, text and number. `prompts@1`: point, distance and angle, each recorded with its coordinate frame and snap references so a replay resolves the same place. This refines D18. | CAD commands need angles, keywords and typed values; every app can serve the core. | kinds alignment request 4 | kinds.md, sdk.md |
 | D46 | Reading of D11. | Coverage may be a mask generator's only output; ids, depth and motion stay available through `outputs@1`. `cad.feature` has SolidCraft as first host and CADCraft as planned second host. | Confirms the kinds chapter's reading. | kinds alignment requests 1, 2 | none |
+| D47 | Authority context. | A package's session entries under one user profile share one session instance. The gate checks every call against the entry that made it. | One actor per plugin, permissions still per entry. | engine.md request 1 | spine aligned; permissions.md wording check |
+| D48 | Budget and web limits. | A budget has five quantities: memory, work time, elapsed time, output size, call count. On the web, session entries that make host calls need a worker that can block; otherwise they bind as not hosted. The fast engine is enabled per platform after its stop test passes there (adds to D37). | Engine chapter findings. | engine.md requests 5, 6, 7 | spine aligned |
+| D49 | One call descriptor. | Wasm and native use the same single-pointer call descriptor (`CraftCall`), as engine.md and tooling.md define. | native.md showed six scalar arguments. | engine.md | native.md |
+| D50 | Receipt and capture. | A receipt is the per-call record. A `.crec` file is a capture that contains one. | Two chapters used one word for two things. | engine.md | tooling.md |
 
 ## Pending small fixes (applied with the review fix pass)
 
 | File | Fix |
 |---|---|
 | kinds.md | D39: core shader profile is fragment only; `gpu-compute@1` is compute passes and storage buffers. D43: add `anim@1` to section 3.2. D45: question split. Links to `ui.md#54-tools-toolpointer1`. D44 once sdk.md lands. |
-| engine.md | D37, D40, D41 once the chapter lands. |
+| engine.md | D1 and D40 (no `craft.desc` section; a fifth export `craft_descriptor` called only by `craft-ext`), D37, D41. |
+| native.md | D49. |
+| tooling.md | D50. |
 
 ## Left for the owner
 
