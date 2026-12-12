@@ -3,8 +3,9 @@
 12 December 2026 · Review of research, not a plan of record · Part of `docs/system/needs/`, under
 [the spine](../../00-spine.md)
 
-Each file here is a second reviewer's check of one file in `needs/`. The reviewer is a different model family from
-the researcher. Nothing in the design is built.
+The eleven product studies have independent reviews. The operation studies are tracked separately.
+[The original motion pass](ae-ops.md) was a self-check. [The independent motion recount](motion-recount.md)
+checks both document operations and public SDK routes. Every verdict describes a design. No app has passed it.
 
 ## The brief every checker follows
 

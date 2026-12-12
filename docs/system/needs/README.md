@@ -10,7 +10,7 @@ there, writes a build sheet for each on our kinds, and ranks what is missing. No
 |---|---|---|
 | [ae-render.md](ae-render.md) | After Effects: effects, generators, 3D, particles, trackers, keyers, retimers | EffectCraft |
 | [ae-session.md](ae-session.md) | After Effects: scripts, panels, rigging, expressions, workflow, import and export | EffectCraft |
-| [ae-ops.md](ae-ops.md) | After Effects: 234 script and panel operations, checked against the motion API in `checks/ae-ops.md` | EffectCraft |
+| [ae-ops.md](ae-ops.md) | 234 After Effects script and panel operations with an [independent recount](checks/motion-recount.md) | EffectCraft |
 | [film.md](film.md) | Premiere Pro, DaVinci Resolve, Final Cut | FilmCraft |
 | [photo.md](photo.md) | Photoshop | PhotoCraft |
 | [photo-ops.md](photo-ops.md) | 361 Photoshop operations, including working copies and editable content | PhotoCraft |

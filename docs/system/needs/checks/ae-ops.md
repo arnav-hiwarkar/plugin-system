@@ -2,6 +2,10 @@
 
 12 December 2026
 
+**Historical self-check.** For the [independent recount](motion-recount.md), the reviewer required an author
+to construct the input and recover the same logical target. That leaves 193 document routes, of which 176
+also pass an SDK consistency check. Use the recount when deciding what to build.
+
 This checks all 234 rows in the [operation census](../ae-ops.md#1-operation-census) against the whole
 [document API chapter](../../document-api.md). The before column uses the chapter at `fe36910`. The after
 column uses the edited chapter. This is a check of the paper contract.
