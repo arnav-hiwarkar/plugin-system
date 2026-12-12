@@ -3,7 +3,9 @@
 12 December 2026 · Design specification. Nothing in this chapter has been built yet.
 
 Revision 2 · 12 December 2026 · Applies D24–D26, D32, D51, D54, D56–D61, D64–D65, D67, D71, D73–D77, D82,
-D83, D86–D88, D96–D97 and the persistence fixes in D99.
+D83, D86–D88, D96–D97 and the persistence fixes in D99. Alignment pass, same day: D103, D106, D109 and D110,
+author-facing names as [sdk.md](sdk.md) spells them, the fallback rows [kinds.md](kinds.md) asked for, and limits by
+the names and values of [limits.md](limits.md) section 14.
 
 This chapter specifies [spine §9](00-spine.md#9-documents-that-use-plugins).
 The kind names come from [Appendix A](00-spine.md#appendix-a-kind-names-version-1).
@@ -114,6 +116,7 @@ pub struct PlacementV1 {
     opaque_state: StateBytes,
     placement_data: Option<SavedPlacementData>,
     placement_blobs: BTreeMap<String, SavedPlacementBlob>,
+    author_records: BTreeMap<StoredAuthorKey, StateBytes>,
     fallback: Fallback,
     display: MissingDisplay,
     extensions: BTreeMap<ExtensionId, RecordBytes>,
@@ -175,6 +178,12 @@ pub struct SavedPlacementBlob {
     stale_reason: Option<StaleReason>,
 }
 
+pub enum StaleReason {
+    Relinked,
+    UpstreamChanged,
+    Retimed,
+}
+
 pub struct SourceStamp {
     inputs: BTreeMap<PortId, SourceStampInput>,
 }
@@ -217,15 +226,24 @@ replacement. It never merges bytes within it. Collaboration applies these rules 
 `placement_data` identifies a typed, versioned value subject to `placement.value` (16 MiB per placement).
 The host keeps the value in a native asset outside the frame and includes it in the placement's dependency closure.
 The asset and its type and version survive save when the package is absent or the entry is off or incompatible.
-The Processor reads the committed input with `cx.data::<T>()`. Its plan reads the status with
-`cx.data_state()`, which returns `DataState::{Fresh, Stale(StaleReason), Missing}`.
+The entry declares the type and its blob names at registration with `.data::<T>()` and `.blob(name)`, and adds
+`.source_keyed()` when the data is indexed by source time ([sdk.md §5.14](sdk.md#514-job-and-placement-data)).
+The Processor reads the committed input with `cx.data::<T>()` in `PlanCx`, `PrepareCx` and `RunCx`. A session
+entry reads it with `placement.data::<T>()`. `cx.data_state()` gives the status in `PlanCx`, `PrepareCx` and every
+session context. It returns `DataState::{Fresh, Stale(StaleReason), Missing}`, and `StaleReason` is `Relinked`,
+`UpstreamChanged` or `Retimed`.
 
 A session entry with `common::OwnData` in `type Access` can use `tx.set_placement_data` and write named placement
-blobs. Inline writes with `tx.set_placement_data` also count toward the draft. The entry can edit parameters
-on those placements. The gate checks that the placement belongs to the same
+blobs. Inline writes with `tx.set_placement_data` also count toward the draft. The entry can edit parameter values
+and published parameters on those placements. The gate checks that the placement belongs to the same
 package and installation. These writes need no `document.edit` grant. With `common::OwnFrames` the gate allows
-reads only from inputs bound to an own placement, without `media.read`. The consent sheet describes this access
-in plain language. Other document edits and media reads keep their usual grants.
+reads only from inputs bound to an own placement, without `media.read`: picture frames and audio sample frames, in
+order. The consent sheet describes this access in plain language. Other document edits and media reads keep their
+usual grants.
+
+`author_records` holds the state of an `element.widget`: one sub-record per author, the entry's `Widget::Record`
+value, keyed by the app's stable author key. The host replaces one author's sub-record whole and never reads inside
+it. The map is empty for every other kind. §13 gives the merge rule.
 
 `Fallback` always exists. A null rendition selects the kind's built-in fallback in §4. Inline fields and anchored
 objects carry measured size, baseline, ascent, descent and accessible text as host-readable data. Native layout
@@ -253,7 +271,7 @@ The host exposes opaque entry state only to the exact admitted entry or its auth
 follows its own typed input and migration contracts.
 
 `StoredPlacement.id` is a nonzero u64 allocated by the app, with checked exhaustion.
-`StoredNodeKey`, `StoredAssetKey` and `ClockId` are native identities through a host mapping.
+`StoredNodeKey`, `StoredAssetKey`, `StoredAuthorKey` and `ClockId` are native identities through a host mapping.
 The document API's live `NodeId` handle is issued only after the host resolves a stored key.
 Entry, parameter, choice, ref and port IDs and blob names use lower ASCII identifiers subject to
 `id.name` (1–64 bytes). They start with a letter and continue with letters, digits, underscore, hyphen or dot.
@@ -265,17 +283,19 @@ Runtime indexes, slot positions and resolved handles stay outside the record.
 ### Named placement blobs
 
 A session entry opens `tx.placement_blob(placement, name) -> BlobWriter`, calls `write_page`, and calls
-`finish` to stage the reference. Commit validates the complete blob and publishes the reference with its pages
-as one native edit. Dropping the draft leaves no reachable content. Blob bytes travel by reference in the draft.
-Use a native mask node for painted masks.
+`finish` to stage the reference. The name is one the entry declared with `.blob(name)`. Commit validates the
+complete blob and publishes the reference with its pages as one native edit. A new blob of the same name replaces
+the old reference at commit. Dropping the draft leaves no reachable content. Blob bytes travel by reference in the
+draft. Use a native mask node for painted masks.
 
 Pages are immutable. The host hashes the decoded bytes of each page with SHA-256. A blob's digest hashes its
 manifest, a canonical JSON object (§2) with `length` as a decimal byte count and `pages` as its ordered page
 digests. Equal page digests share one verified page in the managed store, including across blobs. Every page
 except the last has `blob.page` (1 MiB) of bytes. The host checks that page lengths cover the declared length
 exactly. A reader uses the byte offset to find the page and validates any page it reads.
-The entry reads through `cx.blob(name) -> Blob`, using `read(range)` and `len`. A Processor binds a range during
-`plan` with `plan.blob(name, range)`. The host supplies that range as a buffer input.
+A session entry reads through `cx.blob(name) -> Blob`, using `len` and `read(range)`, at most `blob.page` (1 MiB)
+a read. A Processor binds a range during `plan` with `g.blob(name, range)`. The host supplies that range as a
+buffer input of the step, up to `span.bytes` (64 MiB). `PrepareCx` also has `cx.blob(name)`.
 
 Copy or split within a document creates a placement that refers to the same blob digest. Replacing a blob on
 either placement commits a new reference and reuses any equal pages. A copy to a different document imports the
@@ -314,17 +334,19 @@ The stamp is host data and also survives copy, save and undo.
 | Trim | Keep the data valid and restrict lookups to the resulting span. |
 | Slip | Keep the data valid and look up the newly exposed source times. Unanalyzed times have no result. |
 | Move | Keep the data valid. The position changes while the source keys stay the same. |
-| Retime | Keep the data valid when the entry declares source-keyed data. Resolve times through the current map. Otherwise mark it stale. |
-| Relink | Mark it stale. |
-| Upstream change | Mark it stale when an input used for analysis changes. |
+| Retime | Keep the data valid when the entry declared `.source_keyed()`. Resolve times through the current map. Otherwise mark it `Stale(Retimed)`. |
+| Relink | Mark it `Stale(Relinked)`. |
+| Upstream change | Mark it `Stale(UpstreamChanged)` when an input used for analysis changes. |
 
 An uncovered source time is `Missing` for that request. `Stale` retains the original bytes and reports the cause.
-The host badges the placement and preserves stale state on save. A plan can use fresh inputs for a different
-path. If it requires the stale analysis, use the §4 fallback until new analysis commits.
+The host badges the placement and preserves stale state on save. The plan reads the state and decides: use the
+data, pass the input through, or draw a notice. The host does not choose for it. A rendition captured from stale
+or missing data carries that validity in its fingerprint (§4), so it cannot pass as a result of fresh analysis.
 The host compares the current input stamp for a Job result with the one captured at the start of that run,
 for the same target and source request. Compare and commit together. An unchanged stamp admits the result even
-after unrelated edits, subject to the normal target, quota and authority checks. A changed stamp rejects the
-result and the placement keeps its prior data.
+after unrelated edits, subject to the normal target, quota and authority checks. A changed stamp refuses that
+unit's commit with `Conflict`. The run keeps its last checkpoint and the placement keeps the data committed up to
+it.
 
 ### Canonical bytes
 
@@ -383,8 +405,9 @@ This keeps untouched payloads, including future payloads, independent of the out
 | `SavedRef::Unbound` | `type: "unbound"`, `contract`, `label`. Keep the expected node contract or asset role and the last known identity as a display hint. |
 | `SavedIcon` | `{"type":"generic"}` or `type: "rgba8"`, `width`, `height`, `bytes`. RGBA8 uses uncompressed straight-alpha sRGB in row order and exactly `width × height × 4` bytes. |
 | `SavedRendition` | `content`, `coverage`, `inputs_digest`, `quality`. |
-| `SavedPlacementData` | `data_type`, `version`, `asset`, `digest`, `source_stamp`, `stale_reason`. The native asset holds the typed value. A stale reason requires a stamp. |
-| `SavedPlacementBlob` | `digest`, `source_stamp`, `stale_reason`. The digest refers to the ordered manifest in the document's managed store. A stale reason requires a stamp. |
+| `SavedPlacementData` | `data_type`, `version`, `asset`, `digest`, `source_stamp`, `stale_reason`. The native asset holds the typed value. A stale reason is null or one of `relinked`, `upstream_changed`, `retimed`, and requires a stamp. |
+| `author_records` | A map from the author key, in the native format's canonical key form, to that author's sub-record as base64. Each value is replaced whole. |
+| `SavedPlacementBlob` | `digest`, `source_stamp`, `stale_reason`. The digest refers to the ordered manifest in the document's managed store. The stale reason uses the same tags and requires a stamp. |
 | `SourceStamp` | `inputs` keyed by input port. Each input records `rendition`, `source_range` and `time_map`. The host records exact ranges and maps in the declared clock. |
 | `MeasuredFallback` | `size`, `baseline`, `ascent`, `descent`, `accessible_text`. Size, ascent and descent are finite nonnegative lengths and baseline is a finite length in the same layout space. Text uses `placement.fallback.text` (64 KiB of UTF-8). |
 | Rendition `content` | `type` plus `text` for inline text, otherwise `type` plus `assets`, a map from port ID to `{id,digest,role}`. A single-output kind uses port ID `main`. |
@@ -392,7 +415,7 @@ This keeps untouched payloads, including future payloads, independent of the out
 | Coverage `time` | Null for static data, otherwise `clock`, `start`, `end`, `step` in the declared clock. All times use reduced rational pairs and `step` is positive. The interval is `[start,end)`. |
 
 The record version fixes this outer grammar. Kind versions fix vocabulary such as
-node contracts, asset roles, extent coordinates and buffer layouts. Asset and node keys
+node contracts, asset roles, extent coordinates and buffer layouts. Asset, node and author keys
 serialize in their native format's canonical key form with `placement.native_key` (128 bytes each). A parser
 must validate the required type tag and checked ID forms before attempting to bind them.
 An unknown placement's frozen frame header still gives its position and local identity.
@@ -416,25 +439,34 @@ Fallback media uses the native asset table with the host's container limits. A f
 media can carry the kind's pass-through or simple inline fallback where §4 allows it.
 
 Validate the bundle manifest, source digest and owner mappings before applying sidecar records.
-A mismatch is an unresolved attachment. Retain both byte sets for repair. A missing or invalid blob member
+A mismatch is an unresolved attachment. Retain both byte sets for repair. An app-owned document sidecar kept
+outside a bundle (PdfCraft, §14) follows the same rule and is paired by verified document lineage and last saved
+revision. A missing or invalid blob member
 uses the named blob fallback above once the sidecar binding is verified. For a signed PDF the bundle leaves
 the signed bytes intact. A plain PDF export uses the output rules in §6.
 
 ### Validation and limits
 
-| Item | Limit |
-|---|---|
-| Frame payload | `placement.frame` (64 MiB decoded per placement, including encoded subfields, blobs not counted) |
-| Opaque state | `placement.state` (1 MiB decoded per placement) |
-| Typed data | `placement.value` (16 MiB decoded per placement) |
-| Known parameter IDs, active plus retired | `placement.params` (512 IDs per placement) |
-| Tracks and keys | One track per parameter. `placement.track.keys` (262,144 keys per track) and `placement.keys` (1,048,576 keys per placement). |
-| Typed refs and extensions | `placement.refs` (512 refs per placement), `placement.extensions` (64 entries per placement) and `placement.extension.bytes` (256 KiB decoded per extension entry) |
-| Text and icon | `placement.display.name` (256 UTF-8 bytes), `placement.param.text` (64 KiB of UTF-8), `placement.display.icon` (64 × 64 pixels in RGBA8), `placement.fallback.text` (64 KiB of UTF-8) |
-| Placement record count | `placement.records` (16,384 per document or per catalogue item across its saved versions) |
-| Payload nesting | `wire.depth` (32 levels) |
-| Blob and page sizes | `blob.bytes` (4 GiB per blob) and `blob.page` (1 MiB per page). See `data.document` (1 GiB of blobs per package per document) for shared-page accounting. |
-| Inline values in a draft | `draft.bytes` (8 MiB for Command, View and Tool drafts, 64 MiB for one Job unit). Count raster and blob references in the draft and admit their content separately. |
+[limits.md](limits.md) sections 9 and 14 define every limit on a saved record. This chapter defines none. A reader
+and a writer check a placement against them in this order:
+
+- The decoded frame payload fits `placement.frame` (64 MiB per placement record, blobs not counted), encoded
+  subfields included, and nests no deeper than `wire.depth` (32 levels).
+- A document, or one catalogue item across its saved versions, holds at most `placement.records` (16,384 records).
+- Opaque state fits `placement.state` (1 MiB). The typed value fits `placement.value` (16 MiB).
+- Active and retired parameter IDs together fit `placement.params` (512 IDs). A parameter has one track of at
+  most `placement.track.keys` (262,144 keys), and a placement at most `placement.keys` (1,048,576 keys).
+- Typed references fit `placement.refs` (512). Extensions fit `placement.extensions` (64 entries) of
+  `placement.extension.bytes` (256 KiB) each.
+- The saved name fits `placement.display.name` (256 bytes of UTF-8), the icon `placement.display.icon`
+  (64 × 64 pixels, RGBA8), a text parameter `placement.param.text` (64 KiB of UTF-8) and fallback text
+  `placement.fallback.text` (64 KiB of UTF-8).
+- A blob fits `blob.bytes` (4 GiB) in pages of `blob.page` (1 MiB), and a package's blobs fit `data.document`
+  (1 GiB per package per document) as counted above.
+- Inline values in a draft fit `draft.bytes` (8 MiB for a Command, View or Tool draft, 64 MiB for one Job unit).
+  A raster or a blob adds only its reference to the draft. The host admits its content separately.
+- Widget author records fit `placement.author.records` (4,096 authors per placement) of `placement.author.bytes`
+  (64 KiB) each. Both names are proposed here and are not yet in limits.md.
 
 Stream count and length checks before reserving capacity. Count records and pages when decoding a document or
 catalogue item, traversing a nested project and restoring a revision. Validate type, version, asset digest and byte
@@ -560,11 +592,11 @@ placement bypass and Freeze have their own rules below.
 | `vector.effect` | Materialized geometry or original paths with appearance badge | Rendition or block |
 | `vector.generator` | Materialized geometry or bounds with a marker | Rendition or block |
 | `mesh.effect` | Saved mesh or input mesh with badge | Rendition or block |
-| `cad.feature` | Saved last-good exact geometry with named topology and downstream references intact. Mark it stale when inputs differ. A display mesh is preview only. Stop a rebuild that requires the unresolved feature. | Rendition or block for affected geometry. Exact CAD export requires matching exact geometry and topology or a valid native Bake. |
+| `cad.feature` | The last good exact result the host saved, marked stale, with its named topology and downstream references kept. A display mesh is preview only. Block a rebuild that needs the feature, with a named failure. | Rendition or block for affected geometry. Exact CAD export requires matching exact geometry and topology or a valid native Bake. |
 | `material.node` | Saved per-port maps or typed missing-port values | Rendition or block for reachable ports |
 | `paint.brush` | Committed strokes or pixels remain. Live stroke uses its saved output or a marked gap. | Proceed for committed paint. Rendition or block for live strokes. |
 | `motion.modifier` | Saved property samples or unmodified native properties | Rendition or block |
-| `expr.function` | Saved samples or a property evaluation error with its base value for editing | Rendition or block |
+| `expr.function` | The expression keeps its last baked value and shows a diagnostic. The base value stays editable. | Rendition or block |
 | `table.function` | Retained typed values and spill footprint marked stale, else a named function error | Rendition or block for evaluated output. Preserve the formula in native saves. |
 | `audio.effect` | Matching frozen audio or silence on affected output buses | Rendition or block |
 | `audio.instrument` | Matching frozen audio or silence. Keep notes. | Rendition or block for sound. Proceed for unchanged source notes. |
@@ -580,7 +612,7 @@ placement bypass and Freeze have their own rules below.
 | `io.exporter` | Selected exporter displays unavailable. Keep its settings. | Block selected exporter. User can choose another. |
 | `io.codec` | Valid saved media rendition or unavailable source | Rendition or block for a missing decoder. Block the selected missing encoder. |
 | `io.preview` | Native thumbnail if available, else placeholder | Proceed. Warn on an explicit preview request with degraded output. |
-| `ui.decorations` | Native item marks remain. Discard the unavailable provider's transient badges. | Proceed |
+| `ui.decorations` | Native badges stay. The unavailable provider's decorations are absent and its cached answers are dropped. | Proceed |
 | `command` | Accepted edits remain. Unavailable command or recipe step is identified. | Proceed after completed edits. Block a requested recipe that needs the command. |
 | `ui.panel` | Preserve layout and show placeholder or the built-in body | Proceed |
 | `ui.inspector` | Native fields and generic parameter editor | Proceed |
@@ -590,7 +622,7 @@ placement bypass and Freeze have their own rules below.
 | `ui.overlay` | Native adornments. Discard transient guest overlay. | Proceed |
 | `ui.lane` | Native lane or an inert row at the saved location | Proceed for UI. A dependency in the lane uses its own kind policy. |
 | `tool.pointer` | Cancel the gesture. Keep prior committed edits. | Proceed |
-| `job` | Stop pending work. Keep committed results. | Proceed for committed data. Block a requested unavailable job. |
+| `job` | Stop pending work. Keep committed units. A paused run stays listed and its Resume waits for the exact entry. | Proceed for committed data. Block a requested unavailable job. |
 | `hook.event` | Recorded edits stay. Report unavailable subscription when configured. | Proceed. Report any configured delivery notification that did not run. |
 | `hook.timer` | Stop ticks. Keep committed changes. | Proceed |
 | `hook.check` | Show the configured check and its status. No check on open. | Warn for an advisory delivery check. Block if the delivery policy requires a result. |
@@ -612,11 +644,17 @@ placement bypass and Freeze have their own rules below.
 | `asset.shader`, `canvas` interface | Uses the view's required non-shader drawing | Apply the view's own rule |
 | `asset.shader`, `surface` interface | Show a flat material for an unavailable material or paint shader | Committed paint stays. Live dependent output uses the material or paint kind's rule. The flat preview supplies no final rendition. |
 | `asset.dictionary` | Built-in proofing and saved native terms or vocabulary | Proceed for saved content. Warn for an explicitly requested check that is unavailable. |
-| `asset.bank` | Retain the bank entry and its saved selection. Show an unavailable bank at its consumer. | Loaded native results stay. A required live sound uses the consuming audio kind's rule. |
+| `asset.bank` | An applied program stays in its placement as parameters and state. The preset browser lists the bank as unavailable and keeps the saved preset ID and name. | Proceed for applied programs. A sound that needs sample content the bank supplied follows the consuming audio kind's rule. |
 | `asset.snippet` | Inserted native content remains | Proceed |
 | `asset.macro` | Recorded steps remain inert. Identify unavailable steps. | Proceed after prior completed edits. Block requested execution with unresolved steps. |
-| `asset.model` | Materialized media remains. Unavailable model is shown at its consumer. | Proceed for committed results. Block a required evaluation without the model. |
+| `asset.model` | Materialized media remains. An unavailable model or model pack is shown at its consumer. | Proceed for committed results. Block a required evaluation without the model. |
+| `asset.mesh` | Geometry copied into the document stays native. A live reference to an unavailable mesh shows its saved bounds with a marker. | Proceed for copied geometry. A live consumer follows its own kind's rule, so a render that needs the mesh is rendition or block. |
+| `asset.font` | Font data embedded in the document stays, where the format allows it. Otherwise the host resolver substitutes a font, marks the affected text and keeps the saved font name. Saved element renditions and measured fallbacks are unchanged. | Proceed for embedded fonts, outlined text and saved renditions. Warn for substituted text. Block when the output profile requires the exact font. |
 | `asset.locale` | Built-in strings and saved names | Proceed. Authored locale and document text stay as saved. |
+
+The table has a row for each of the 65 kinds in [kinds.md](kinds.md) section 2. `asset.shader` has one row per
+interface, so the table has 67 rows. A kind added later needs its row here before a host may offer it
+(kinds.md §1.8).
 
 Commands, tools, jobs, hooks and views normally leave native edits, local settings or
 workspace pointers. Those records do not create a live content dependency. A chosen output
@@ -647,9 +685,13 @@ draft coverage and cannot satisfy a full-resolution request.
   exporters and export-only slots.
 - Audio fallback is prepared by the mixer off the callback. Maintain bus layout, timing,
   sidechain alignment and declared delay. Preserve authorized frozen stems with sample
-  rate, source range, alignment and tail. On failure silence only affected outputs.
+  rate, source range, alignment and tail. For an unavailable entry silence only affected outputs.
   Remove held notes for that path without cutting unrelated voices. Host bypass of an
-  audio effect is an intentional dry route, distinct from missing-entry silence.
+  audio effect is an intentional dry route, distinct from missing-entry silence. A live call that traps or
+  is stopped is a different case, defined in [engine.md](engine.md#116-live-audio-timing) (D109): the host
+  substitutes the dry signal for an effect and silence for an instrument, and the placement is bypassed under
+  `audio.traps` (1 trap). That bypass is local runtime state. It is not the authored bypass of §5 and is never
+  saved. A call that only finishes late keeps its output and changes no status.
 - Material graph nodes retain stable port IDs, wire order and schemas as host data.
   A missing node can use saved channel-typed maps for exact coverage. Uncovered
   ports propagate a missing dependency. A neutral editor swatch for one port cannot
@@ -759,9 +801,10 @@ Admission and publication both check the relevant document and authority snapsho
 Mid-job failure is an output failure, even if the renderer returns pixels with pass-through.
 One export is one `Publication`. The host stages its files on the destination volume, verifies completion
 and lengths, then publishes the approved set. A dependency block or cancellation before publication leaves no
-new files. The writer streams each file under `output.file` (no per-file cap). The host shows the user the
-review under `output.review` (count, estimated bytes, the first 100 names and a pattern for the rest) and checks
-`disk.reserve` (5 GiB or 5 % free, whichever is smaller).
+new files. The writer streams each file under `output.file` (no per-file cap). An exporter may read back its own
+staged bytes by range with `out.read_back(name, range)` to check them before publication (D103). The host shows
+the user the review under `output.review` (count, estimated bytes, the first 100 names and a pattern for the
+rest) and checks `disk.reserve` (5 GiB or 5 % free, whichever is smaller).
 
 The exporter declares `const PUBLISH: Publish`. The default `Publish::AllOrNone` is one commit boundary for
 the set. The host moves a single file or a new folder into place atomically. For a set going into an existing
@@ -918,25 +961,36 @@ native content at a different resolution. Its result cannot qualify as a live fa
 ## 9. Presets
 
 Use one `.craftpreset` file for user presets and packaged `asset.preset` entries.
-Authors write TOML and `craft-ext pack` writes the canonical file. Port the loader, bounded reads and immutable
-bundled library from `ext-store/src/presets.rs`. A package preset is the same format under
-`presets/<id>.craftpreset`. Author and personal presets enter the same validator.
+The author writes `presets/<entry-id>/<preset-id>.toml` and `craft-ext pack` checks it against the entry's schema
+and writes the canonical `.craftpreset` form into the package under `presets/<entry-id>/`
+([sdk.md §4.6](sdk.md#46-presets)). Port the loader, bounded reads and immutable bundled library from
+`ext-store/src/presets.rs`. Author and personal presets enter the same validator.
 
 The file is canonical JSON using §2 with a fixed `format` of `craft.preset`,
-`version` 1, `name`, `pin`, `entry_state_version` and `semantic_profile`. Use one payload with parameter
-lanes, optional opaque state and optional ordered stages. Null represents omitted state or stages.
-The placement state validation limits apply. Each stage uses the catalogue's published recipe schema.
+`version` 1, `name`, `pin`, `entry_state_version` and `semantic_profile`. It is one payload with three parts,
+named as the SDK names them: `values`, `state` and `stages`. Null represents an omitted `state` or `stages`.
+
+- `values` holds parameter lanes by parameter ID: a base value and, when captured, its animation.
+- `state` holds the entry's saved state as one value, replaced whole: its opaque state, within `placement.state`
+  (1 MiB), or the typed placement data value where the entry declares one, within `placement.value` (16 MiB).
+  Named blobs never travel in a preset.
+- `stages` is an ordered list of further entries, each with its own `values`, for a stack of effects or develop
+  stages. A stage has a stable stage ID. In a catalogue each stage follows the published recipe schema.
+
 Resolve packaged resources by digest. An external reference becomes a named empty slot in `refs`, keyed by
 `RefId`, with its expected contract and display label. The user binds the slot through the host.
 Automation capture is opt-in. Rebase it to zero in the placement's clock and select the anchor time on apply.
 The payload accepts portable values and declared portable private bytes.
 
-| Payload field | `PresetMode::Merge` | `PresetMode::Replace` |
+| Part | `PresetMode::Merge` | `PresetMode::Replace` |
 |---|---|---|
-| Parameter lanes | Apply the included base values. Replace a lane's keys when it carries animation. Keep other values and tracks. | Apply included lanes and initialize omitted lanes from the target defaults. A null animation clears that lane's track. |
-| Optional opaque state | Replace supplied state whole. Keep existing bytes when omitted. | Replace supplied state whole. Reset to the target default when omitted. |
-| Optional recipe stages | Match by stable recipe stage ID. Apply supplied stages and append new stages in payload order. Keep untouched stages and existing order. | Use the supplied stage list in order, or the target default when omitted. |
+| `values` | Set the values the preset names. Replace a lane's keys when it carries animation. Keep other values and tracks. | Set the named values and reset every other parameter to the target default. A null animation clears that lane's track. |
+| `state` | Leave the placement's state as it is, even when the preset carries one. | Replace the state whole. Reset to the target default when the preset omits it. |
+| `stages` | Apply the stages the preset names, matched by stable stage ID, and append new ones in payload order. Leave other stages and the existing order alone. | Use the supplied stage list in order, or the target default when the preset omits it. |
 
+The user applies a preset through the host with no plugin call. The host's menu applies Merge and offers Replace
+when the preset carries state or stages. A session entry applies one with `tx.apply_preset(placement, preset, mode)`
+on placements of its own package under `common::OwnData`. Either mode is one undo step.
 Preview the consequences, validate all slots, keys, stages and resources, then apply as one edit.
 An unavailable preset can be imported into the personal library as bounded data, inspected, renamed and exported again.
 Catalogue presets accept `preset.amount` (a unitless factor from 0 to 2) under the catalogue recipe schema.
@@ -959,9 +1013,12 @@ different parent is a different term. If an alias would resolve to more than one
 term, show the conflict for review. Apply the reviewed merge in one edit. Existing photo assignments keep
 their native term IDs. Removing terms is a separate native edit.
 
-An `asset.bank` indexes its presets by stable preset ID and resolves sample resources by digest.
-The host can browse the index without decoding the samples. A live instrument reads samples through its
-declared `streaming@1` slots as specified in the SDK.
+An `asset.bank` is a `.toml` index of presets, for instruments and effects. It indexes its presets by stable
+preset ID and resolves sample resources by digest. The host can browse the index without decoding the samples.
+Applying a program copies its `values` and `state` into the placement like any preset, so the saved document does
+not depend on the bank. A live instrument reads samples through its declared `streaming@1` slots as
+[sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) specifies. The host copies the frames a stream
+consumes into the instance. Sample pages stay in the host pool and are never part of the document (D110).
 
 ## 10. Plugin-owned data on nodes and documents
 
@@ -1073,12 +1130,16 @@ validate them and commit a native asset with coverage and fingerprint in one tra
 
 ### Plugin store
 
-`cx.store(Scope::{User, Library, Project})` selects a package store. Use `.cache()` for evictable content and
-`.index()` for durable content. The entry marks each index rebuildable or irreplaceable. The Plugins window
-shows each scope's usage, quota and Clear. Apply `store.cache` (1 GiB per package, up to 5 % of free disk) and
-`store.index` (256 MiB per package per library or project). For `Scope::User` apply `store.index.user`
-(256 MiB per package per app profile). The manifest declares the expected index size and a raise prompts with
-the requested size. User settings continue in the local settings store.
+`cx.store(Scope::{User, Library, Project})` selects a package store from session code
+([sdk.md §8.5](sdk.md#85-settings-and-the-store)). It returns `Unsupported` where the app has no library or
+project bound. A Processor has no store. Use `.cache()` for evictable content and `.index()` for durable content.
+The entry marks an index with `rebuildable(true)` when Clear loses time and not work. Keys are logical, at most
+`wire.key` (128 bytes), with no paths. A value is a `Data` value, or bytes written in pages of `blob.page`
+(1 MiB) and read by range. The Plugins window shows usage and quota for each scope and part, with Clear.
+Apply `store.cache` (1 GiB per package, never more than 5 % of free disk) and `store.index` (256 MiB per package
+per library or project). For `Scope::User` apply `store.index.user` (256 MiB per package per app profile).
+`Craft.toml` states the expected index size (`store.index_expected`) and a raise prompts with the requested size.
+User settings continue in the local settings store.
 
 Tie a library or project index to the scope's native identity. For portable index data, the managed index part
 travels with its library or project file. A folder or archive carries the part as a managed member. A flat
@@ -1088,9 +1149,12 @@ user's index stay in the app profile, along with settings, grants, locations and
 validates the index against the attached library or project and its revision before admitting reads.
 
 The store inherits the sensitivity of its inputs. Keep a sensitive index under local protection even when its
-scope is a library or project. A library or project copy carries portable index data only. Declared signatures
-and embeddings about people live only in that scoped store, clear with the store and can leave only through a
-reviewed user action. An index is never a required asset for opening or saving the native document.
+scope is a library or project. A library or project copy carries portable index data only. When the grant the
+data was read under is revoked or expires, the host retires the derived data first. An entry that makes
+signatures or embeddings of people declares it with `.derives(Derived::People)`. Such data lives only in that
+scoped store, clears with the store and can leave only through a reviewed user action. The host refuses to copy
+it into settings, parameters or placement data, so it never enters a placement record, a preset or a fragment.
+An index is never a required asset for opening or saving the native document.
 
 ## 13. Autosave, recovery, collaboration and web
 
@@ -1170,6 +1234,24 @@ must round-trip opaque records before its app offers any plugin level. The offer
 | SoundCraft · `.scraft`, `craft-scraft-format` session up to 3 | Session 4. Tagged native placement at insert, instrument or applicable clip processor. Durable ID instead of slot ordinal for automation. Keep freeze audio as native media. | Typed session risks extra loss. Modeled insert already carries raw state and named processor data. | Refuse newer session before typed write, in both linked and bundled reads. |
 | DesignCraft · `.designcraft`, `craft-designcraft-format` version 5 | Version 6. Item effect stack and story-owned inline anchor for field/object. Persist asset refs before compaction and use the same path in book, snippet and recovery writes. | Typed writer and compaction risk losing nested extras. | Newer document refusal or qualified read-only preview. Check book chapter and snippet readers. |
 | WordCraft · `.wcraft.json`, typed `wordcraft-engine` JSON with no verified version field | Add `.wcraft` ZIP family version 1 with a required manifest and `document.json`. Use stable inline anchors and tracked block IDs. Keep plugin-free JSON readable. DOCX, flat Word XML and ODT remain conversions with explicit fallback or refusal for live semantics. | Typed native JSON can discard keys. Retained DOCX paragraph XML depends on unchanged fingerprints and is omitted in native JSON. | An old JSON decoder defaults fields and could open an empty document from an unfamiliar object. The new ZIP has no Word package parts and old readers must refuse it. |
+
+**Additional document envelopes**
+
+| App | Placement location and change | Unknown data today | Old-reader behavior with new native file |
+|---|---|---|---|
+| [DeckCraft](apps/deckcraft.md) | Version the native deck envelope before adding the placement section. Index by typed owner and local ID. Retain inline metrics, chart links and last good values beside native marks and text. | Foreign chart retention gives no guarantee for nested native placements. | Refuse unsupported envelope before decode, including recovery. If the current header cannot force refusal, allocate a distinct container before enabling writes. |
+| [PdfCraft](apps/pdfcraft.md) | An inert sidecar binds records to the saved PDF lineage and revision. A portable native copy contains both in a versioned envelope. Plain PDF carries standard appearances. | Preservation of private PDF keys on full and incremental writes remains unproved. No placement depends on those keys. | A legacy viewer may read the standalone PDF. Unsupported portable envelopes refuse edit before extraction. Any change to the PDF revision breaks the sidecar binding pending explicit reconciliation. |
+
+For a deck with a future placement on a chart series, edit a different slide, recover, save and reopen with
+the package missing. Require identical opaque bytes, owner, last good values and inline metrics. Duplicate the
+chart and verify independent remapped owners and no copied refresh authority. Try the recovered file in the
+old writer. It must refuse before modifying a byte.
+
+For a signed PDF, add a local recipe, save its sidecar, move the pair and reopen. Verify the signed bytes are
+identical and the record survives a portable round trip without a guest. Swap the PDF for another revision
+at the same name and confirm the sidecar stays detached. Interrupt a save between the two member writes.
+Recover one complete generation or report a conflict. Sanitized release must omit the sidecar and history,
+including through a subsequent save. Reject an unknown envelope version before touching either input.
 
 The EffectCraft and FilmCraft placement variants are initial live-write gates. EffectCraft
 uses the existing group position and uid in `project/src/props.rs`. FilmCraft extends

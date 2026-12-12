@@ -1,8 +1,18 @@
 # EffectCraft
 
+> **Revision 2 (12 December 2026).** Applies D56 to D99 and the lead decisions D100 to D105. The ones that change
+> this plan are D57 and D58 (paged reads, list edits, Job units), D59 to D61 (placement data, blobs, own data and
+> own frames, source stamps), D62 to D66 (memory, range reads, saved locations, the store, inference), D70 to D72
+> (expressions, the motion family, the render queue, joined output, `sound@1`), D76 to D84 (publication,
+> `RasterSource`, bound pages and host preview, render on request, new inputs, tool additions, temporal reads, GPU
+> simulation, nesting), D91, D93, D95, D98, D99 (X-041, X-062, X-063, X-071, X-102, X-103, X-105), D102, D104 and
+> D105. Section 2 now holds the whole offer in two tables. Section 3 uses [needs/ae-ops.md](../needs/ae-ops.md)
+> Part 4. Section 7 says where each new obligation lands. Section 8 recounts the checked product rows. Section 9 is
+> now the ordered work packages. The old "Spine change requests" section is gone: D11, D13, D34 and D46 answered it.
+
 Design against `plugins-effectcraft` at `c365cc90aa69`. Nothing in this proposal is built yet.
-Start with one floating-point glow that cannot disappear between the viewer and output.
-The same package must then survive [FilmCraft](filmcraft.md) without an author change.
+EffectCraft is the first app to adopt the system. Start with one floating-point glow that cannot disappear between
+the viewer and output. The same package must then survive [FilmCraft](filmcraft.md) without an author change.
 
 ## 1. Snapshot
 
@@ -17,34 +27,46 @@ Paths use the following roots under `crates/`. A bare manifest or lockfile is at
 | G | gpu/src | accelerated composition and effect chains |
 | U | ui-egui/src | desktop and browser editor |
 | X | export/src | frames, mix and encoding |
+| K | keyframe/src | keys, eases and typed values |
 
 EffectCraft is a layer compositor with nested compositions, expressions, animated masks and a render queue.
 `apps/effectcraft/src/main.rs:382,576–600` creates the desktop host and starts discovery and recovery.
 `crates/host/src/lib.rs:102,136` constructs interactive and headless sessions.
 `apps/effectcraft-cli/src/main.rs:527,874` covers rendering and MCP.
-`apps/effectcraft-web/src/app.rs:241,275` starts WebRunner.
-Browser frames and long jobs use separate workers in `apps/effectcraft-web/src/frames.rs:91` and `apps/effectcraft-web/src/worker.rs:59`.
+`apps/effectcraft-web/src/app.rs:241,275` starts WebRunner. Browser frames and long jobs use separate workers in
+`apps/effectcraft-web/src/frames.rs:91` and `apps/effectcraft-web/src/worker.rs:59`.
 
 - craft-libs including Craft UI 0.1.0 is pinned to `842aedc3b7fd` (`Cargo.toml:135`, `Cargo.lock:1897`).
-- egui 0.37.0 uses `b9770908e0f3` (`Cargo.toml:263`, `Cargo.lock:3161`). wgpu is 30.0.1 (`Cargo.toml:127`, `Cargo.lock:9117`).
+- egui 0.37.0 uses `b9770908e0f3` (`Cargo.toml:263`, `Cargo.lock:3161`). wgpu is 30.0.1 (`Cargo.toml:127`,
+  `Cargo.lock:9117`).
 - 706 distinct literal command IDs by the [source census](../research/app-seams.md#counting-commands).
-  `E/cmd.rs:105,175–179` collects static specifications once. Live totals depend on generated and conditional entries.
-- `P/lib.rs:60–74`, `P/item.rs:27–30` and `P/props.rs:60,192` give Project, item and layer IDs, Property and GroupKind.
-  Compositions own ordered layers whose property groups carry effect strings. Nested source items form references across the tree.
+  `E/cmd.rs:105,175–179` collects static specifications once. Live totals depend on generated and conditional
+  entries.
+- `P/lib.rs:60–74`, `P/item.rs:27–30` and `P/props.rs:60,171,258` give Project, item and layer IDs, `Property`,
+  `GroupKind` and `PropGroup`. Compositions own ordered layers whose property groups carry effect strings. Nested
+  source items form references across the tree.
+- `K/lib.rs:24,44,67` defines `Interp`, `Ease` and `Keyframe`. A key has two interpolation sides, an ease list per
+  side, spatial tangents, roving and a label. It has no stable identity today. `P/settings.rs:275` defines `Marker`
+  with a duration and a `protected` flag, also without an identity.
 - `.ecproj` is typed JSON with a flattened view. The pin defines schema 2 in `crates/ecproj-format/src/lib.rs:66`.
   `P/item.rs:372–400` checks schema on save and rereads in debug builds.
 - `E/session/edit.rs:12,52–77,164` edits a project draft, synchronizes dependent state and records native undo.
   `E/history.rs:27` supports merging. Editor selection lives separately (`E/doc_state.rs:63`).
 - `E/session/render.rs:10` enters `R/pipeline.rs:624–695`. The compositor selects acceleration, walks layers,
   runs masked sources through effects and blends styled content. Audio mixes separately (`R/audio.rs:50,293`).
+- `P/render_queue.rs:1213,1446,1560` defines `OutputModule`, `RenderStatus` and `RenderQueueItem`.
+  `E/render_queue.rs:110,698,854` holds the `Exporter` trait, `start_render` and `poll_render`.
+- `E/background/jobs.rs:25,120,326` gives `TaskCtl`, `spawn_task` and `collapse_undo` for background work.
+  `E/analysis/models.rs:51` and `crates/segment/src/lib.rs:44,108` hold the app's own tracking and matte models.
 
 ### What the archive changes about this design
 
-The [audit](../research/effectcraft-audit.md) compares `archive/pre-redesign-20261212` at `fd39adc29334` with its own base.
-Its 4,357 adapter Rust lines and 494 policy rows omit 1,538 lines of document projection elsewhere.
+The [audit](../research/effectcraft-audit.md) compares `archive/pre-redesign-20261212` at `fd39adc29334` with its
+own base. Its 4,357 adapter Rust lines and 494 policy rows omit 1,538 lines of document projection elsewhere.
 The broader diff outside the adapter and examples covered 498 files, including unrelated work.
 Count adapter, domain changes, testing and removals separately.
-The 17 packages supplied 22 effects and ten panels. They give test cases, never executable compatibility requirements.
+The 17 packages supplied 22 effects and ten panels. They give test cases, never executable compatibility
+requirements.
 
 | Archived seam | Keep the behavior | Change the owner |
 |---|---|---|
@@ -54,14 +76,20 @@ The 17 packages supplied 22 effects and ten panels. They give test cases, never 
 | `crates/plugin/src/gate.rs:154–232` | inspect parameter-dependent authority | kit gate consumes typed operation metadata, no wildcard command table |
 | `crates/plugin/src/stamp.rs:4–44` | resource invalidation | immutable content identities survive equal size and mtime |
 | `crates/plugin/src/manage.rs:239–246` | detect obsolete state | user accepts a loss report before any migration |
-| `plugins/ember/src/lib.rs:103–141` | seekable simulation | host checkpoints replace package-specific replay machinery |
+| `plugins/ember/src/lib.rs:103–141` | seekable simulation | host checkpoints in the store replace package-specific replay machinery (D83) |
 
 ## 2. Kinds hosted and slots
 
 Use the [spine](../00-spine.md#appendix-a-kind-names-version-1), [kinds](../kinds.md) and [adapter](../adapter.md).
-These are proposed slots in the generated offer. Anchors identify native behavior to mirror or the branch to extend.
-The grade measures integration difficulty. S is a projection, M a mapping, L crosses subsystems and XL changes scheduling or fidelity.
-An asset can install at L0. A dependent processor still needs L1, a macro needs its exposed commands, and a panel body extension needs L3.
+The two tables below are the whole offer. Each row is offered at the level shown or it is not offered (D95).
+The generated files are `offers/effectcraft.desktop.json` and `offers/effectcraft.web.json` (D105). The web file
+carries the same rows without `native` entries, with `memory.pool.web` (1 GiB), and without the queue slots whose
+encoders the browser build lacks. Anchors identify native behavior to mirror or the branch to extend.
+The grade measures integration difficulty. S is a projection, M a mapping, L crosses subsystems and XL changes
+scheduling or fidelity. An asset can install at L0. A dependent processor still needs L1, a macro needs its
+exposed commands, and a panel body extension needs L3.
+
+### 2.1 Kinds
 
 | Kind | User slot | Anchor | Level | Grade and reason |
 |---|---|---|---|---|
@@ -73,33 +101,33 @@ An asset can install at L0. A dependent processor still needs L1, a macro needs 
 | `vector.effect` | Contents, path operator | R/shapes.rs:182,272 | L1 | L · animated copies |
 | `vector.generator` | Contents, new path | R/shapes.rs:190 | L1 | M · typed segments |
 | `motion.modifier` | text animator or shape copies | R/text.rs:142,176 and R/shapes.rs:210 | L1 | L · selection units and ordering |
-| `expr.function` | expression editor function list | crates/expr/src/lib.rs:48,81 | L1 | L · bounded nested evaluation |
+| `expr.function` | expression editor function list | crates/expr/src/lib.rs:84,127 | L1 | L · bounded nested evaluation |
 | `audio.effect` | layer Audio stack | F/audio_fx.rs:192 and R/audio.rs:293 | L1 | XL · preroll, interpolation and tails |
 | `text.checker` | text-layer review | E/cmd/layer.rs:225 | L2 | M · styled ranges |
 | `text.completion` | text editing caret | E/cmd/layer.rs:225 | L2 | M · reject old caret |
 | `doc.checker` | project or queue preflight | E/render_queue.rs:716 | L2 | M · reachable compositions |
 | `geometry.snap` | composition viewer guides | U/panels/viewer/tools.rs:81 | L2 | M · projected distances |
-| `asset.source` | Project import browser | E/cmd/file.rs:453 | L2 | M · paged local items |
+| `asset.source` | Project import browser, local folders and bundled content | E/footage/media_browser.rs:40,150 | L2 | M · paged local items |
 | `data.connector` | template row source | E/cmd/essential.rs:828 | L2 | L · type-check substitutions |
-| `io.importer` | Import as Footage or Composition | E/cmd/file.rs:665,711 | L2 | L · staged graph and media |
-| `io.exporter` | Render Queue output module | X/lib.rs:317 | L2 | L · staged output sets |
+| `io.importer` | Import as Footage or Composition | E/cmd/file.rs:665,711 | L2 | L · staged graph, media and stream identity |
+| `io.exporter` | Render Queue output module | X/lib.rs:317 and E/render_queue.rs:110 | L2 | L · staged output sets, joined picture and sound |
 | `io.codec` | source decoder or encoder | R/pipeline.rs:1373 and X/encode.rs:104 | L2 | XL · seek and streaming |
 | `io.preview` | Project item thumbnail | E/session/render.rs:110 | L2 | M · bounded preview |
-| `command` | menu, palette, context, shortcut | U/menus/bar.rs:33 and U/panels/dialogs.rs:846 | L2 | M · contextual targets |
+| `command` | menu, palette, context, shortcut, user toolbar button | U/menus/bar.rs:33 and U/panels/dialogs.rs:846 | L2 | M · contextual targets |
 | `ui.panel` | Window, floated or docked | U/dock.rs:17,61 and U/dock_ui.rs:341 | L2 | L · saved layout and focus |
 | `ui.inspector` | entry inspector, Properties extension at L3 | U/panels/properties.rs:60 | L2 | M · projection identity |
 | `ui.param` | custom effect row | U/panels/effect_controls/rows.rs:114 | L2 | M · native key buttons |
-| `ui.page` | preferences or render settings | U/panels/settings.rs:1119 and U/panels/render_queue.rs:996 | L2 | M · scoped settings |
+| `ui.page` | `settings`, `export` (output module), `import`, `welcome`, `dialog` and `workspace` | U/panels/settings.rs:1119, U/panels/render_queue.rs:996 and U/panels/dialogs.rs:846 | L2 | L · bound drafts, host preview, full-window frame |
 | `ui.status` | timeline footer | U/panels/timeline.rs:5237 | L2 | S · local status |
-| `ui.overlay` | composition guides | U/panels/viewer_overlays.rs:190 | L2 | L · camera and clipping |
+| `ui.overlay` | passive composition guides | U/panels/viewer_overlays.rs:190 | L2 | L · camera and clipping |
 | `ui.decorations` | layer and key badges | U/panels/timeline.rs:2286 | L2 | S · batch marks for visible rows |
 | `ui.lane` | timing row beneath layer | U/panels/timeline.rs:2099,2286 | L2 | L · virtualized time and keys |
 | `tool.pointer` | tool strip and options | U/header.rs:62,228 | L2 | L · capture and gesture |
-| `job` | tracker, solve, batch progress | E/session/edit.rs:67–77 | L2 | L · cancellation and revalidation |
+| `job` | tracker, solve, batch progress | E/background/jobs.rs:120 and E/analysis/job.rs:29 | L2 | L · units, checkpoints and revalidation |
 | `hook.event` | selection, save and queue notifications | E/session/edit.rs:64 and E/render_queue.rs:122 | L2 | M · deliver after commit |
 | `hook.timer` | periodic project checks | crates/script/src/tasks.rs:30–34 | L2 | M · background scope |
 | `hook.check` | save, close or output review | E/cmd/file.rs:113 and E/render_queue.rs:716 | L2 | M · bounded decision |
-| `element.object` | editable generated layer or rig | P/props.rs:192 | L3 | XL · owned content and bake |
+| `element.object` | editable generated layer or rig | P/props.rs:258 | L3 | XL · owned content and bake |
 | `element.field` | data-bound source text | E/cmd/layer.rs:225 | L3 | L · reversible text fallback |
 | `element.chart` | data graphic layer | R/shapes.rs:259 | L3 | L · static drawing fallback |
 | `asset.preset` | effect and animation presets | F/lib.rs:950 | L0 | M · key alignment |
@@ -107,7 +135,7 @@ An asset can install at L0. A dependent processor still needs L1, a macro needs 
 | `asset.palette` | fill and stroke swatches | R/shapes.rs:131 | L0 | S · color values |
 | `asset.gradient` | gradient fill | R/shapes.rs:569 | L0 | M · stops and alpha |
 | `asset.pattern` | repeating fill source | R/pipeline.rs:980 | L0 | M · bounded tiles |
-| `asset.template` | composition templates | E/cmd/essential.rs:828 | L0 | L · nested references |
+| `asset.template` | composition templates and animation fragments | E/cmd/essential.rs:828 and E/cmd/anim_presets.rs:202 | L0 | L · nested references |
 | `asset.theme` | Appearance | U/theme.rs:49 | L0 | S · semantic colors |
 | `asset.workspace` | Window workspace | U/dock.rs:61 | L0 | M · missing panels |
 | `asset.keymap` | keyboard presets | U/menus/shortcuts.rs:185 | L0 | M · conflicts |
@@ -115,59 +143,221 @@ An asset can install at L0. A dependent processor still needs L1, a macro needs 
 | `asset.dictionary` | text review vocabulary | E/cmd/layer.rs:225 | L0 | S · scoped words |
 | `asset.snippet` | expression insertion | E/cmd/prop.rs:1605 | L0 | S · insert as text |
 | `asset.macro` | Actions menu | E/cmd.rs:175 | L0 | M · check every invocation |
-| `asset.model` | tracking or matte model selector | E/session/edit.rs:67 | L0 | L · inference budget |
+| `asset.model` | inference weights for `inference@1`, shown in the Plugins window | E/analysis/models.rs:51 | L0 | L · model packs and budget |
+| `asset.mesh` | 3D model item, static or a timed sequence | crates/model/src/lib.rs:534 and E/cmd/model3d.rs:426 | L0 | L · topology digest per frame |
+| `asset.font` | font menu of text layers | E/fonts.rs:3,76 | L0 | M · family and style identity |
 | `asset.locale` | language resources | U/panels/settings.rs:1119 | L0 | S · namespace strings |
 
-Exclude `mesh.effect` and `material.node` until there is an editable mesh stack or material graph.
-A mesh drawn by a generator does not require either.
-Exclude `paint.brush` and `asset.brush` from this offer pending a shared dab surface on timed paint strokes.
-Exclude `table.function`, `cite.source` and `element.widget` for lack of a spreadsheet, bibliography or interactive delivery surface.
-`audio.instrument` and `note.effect` need a note stream. Layer audio supplies samples.
+Not offered: `mesh.effect`, `material.node` and `cad.feature` (no editable mesh stack, material graph or solid
+model; a mesh drawn by a generator needs none of them), `paint.brush` and `asset.brush` (no shared dab surface on
+timed paint strokes), `table.function`, `cite.source` and `element.widget` (no spreadsheet, bibliography or
+interactive delivery surface), `audio.instrument`, `note.effect` and `asset.bank` (layer audio supplies samples,
+never a note stream). This matches the host columns of kinds.md.
+
+`ui.page` slots follow [ui.md](../ui.md) section 6. Designers such as a flare, look or particle designer are a
+`ui.page` in `workspace` bound to a placement, never a docked `ui.panel` (X-062). The `import` page and the
+`workspace` frame need the shared Craft UI frames in §7 before the L2 offer is generated.
+
+### 2.2 Extension offers
+
+| Extension | Offered on | Level | Native source and limit |
+|---|---|---|---|
+| `anim@1` | every slot whose entry has parameters | L1 | native `Property` tracks (P/props.rs:60); `placement.track.keys` (262,144), `placement.keys` (1,048,576) |
+| `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/fx_host.rs:112, R/pipeline.rs:1694; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
+| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect` | L1 | R/cache.rs:778 prefix identity, store checkpoints; `feedback.history` (8) |
+| `layers@1` | raster kinds | L1 | R/fx_host.rs:70,170 |
+| `geometry@1` | raster and vector kinds, `motion.modifier` | L1 | R/fx_host.rs:89,187, R/frames.rs:242, `asset.mesh` through crates/model |
+| `aux-channels@1` | raster kinds | L1 | R/fx_host.rs:122, crates/raster/src/channels3d.rs:33; planes depth, motion, normals, position, object id, `IdMatte` |
+| `scene@1` | `raster.effect`, `raster.generator` | L1 | R/fx_host.rs:35–58, R/three_d/camera.rs, R/three_d/light.rs |
+| `outputs@1` | raster kinds | L1 | R/layers.rs:607; `outputs.count` (16) |
+| `gpu-compute@1` | raster kinds | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
+| `draw@1` | `raster.effect`, `raster.generator` | L1 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
+| `inference@1` | raster kinds, `audio.effect`, `job`, text and doc providers | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
+| `nest@1` | raster kinds | L1 | F/lib.rs:950 for host built-ins; `nest.depth` (4) |
+| `sound@1` | pixel Processors | L1 | R/fx_host.rs:100 |
+| `telemetry@1` | raster kinds and `audio.effect` | L1 | drop-oldest records to the entry's own views |
+| `interact@1` | Processor kinds in the composition viewer | L2 | U/panels/effect_controls/viewer.rs:326 |
+| `preview@1` | `command` | L2 | E/session/edit.rs:52 private draft |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | E/cmd/batch.rs:132, E/cmd/watch_folder.rs:57 |
+| `chain@1` | `io.exporter` | L2 | X/lib.rs:317 staged output |
+| `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | L2 | U/frames.rs:2097, U/audio.rs:454 |
+| `view3d@1` | `ui.page` in `workspace` and `dialog`, `ui.panel`, `tool.pointer`, `ui.overlay`, `geometry.snap` | L2 | R/three_d/camera.rs, U/panels/viewer/tools.rs:32 |
+
+Not offered, and why:
+
+- `extent@1`. EffectCraft has no export-only effect slot. An enlargement is a pre-render that a Job writes and the
+  project adopts (§3.2, D77).
+- `rays@1` is reserved (D83). Shadows and occlusion use shadow maps and screen-space passes under `draw@1`.
+- `raw@1`, `canvas-read@1`, `pick3d@1`, `mesh-maps@1`, `entity@1`, `baseline@1`, `shared@1`, `show@1`: no
+  develop pipeline, canvas brush, painted mesh, block model, inline text flow or show mode.
+- The audio extensions other than `telemetry@1` (`sidechain@1`, `multi-out@1`, `note-expression@1`, `spatial@1`,
+  `clip@1`, `control-out@1`, `modulation@1`, `streaming@1`). The layer Audio stack is one stereo insert chain.
+  Modulation links in visual apps are not in version 1 (D103).
+- `scripts@1`, `prompts@1`, `reactor@1`, `workspace@1`, `live@1`, `inline@1`, `async@1`. Plugin entries do not run
+  user scripts here (D94, O4).
+
+Every row above matches the host column of kinds.md section 3.2. This plan refuses nothing kinds.md lists and
+offers nothing it does not.
 
 ## 3. Document API
 
 Use the [document API](../document-api.md). The common model projects containment once.
-Return typed handles for reference edges so following a source never duplicates or recursively expands a composition.
+Return typed handles for reference edges so following a source never duplicates or recursively expands a
+composition. Every list read returns a `Page<T>` through `query.project::<T>()` and `query.page()` within
+`query.page.handles` (512 handles) or `query.page.rows` (4,096 rows or 1 MiB) (D57). No read returns a whole
+composition, key track or queue in one reply.
+
+### 3.1 Projection
 
 | Node | Properties and references | Identity rule |
 |---|---|---|
-| Project, folder, footage | name, parent, dimensions, rate, interpretation, proxy status | ItemId and document generation, no source path |
+| Project, folder, footage | name, parent, kind, dimensions, rate, interpretation, proxy status, stream identities and timestamps | ItemId and document generation, no source path |
 | Composition | dimensions, aspect, duration, rate, work area, background, shutter | ItemId and instance path for evaluated reads |
-| Layer | source, start, in/out, stretch, remap, flags, parent, matte, transform | LayerId independent of stack index |
-| Group, effect, mask | enabled, mode, path, feather, order, placement | persistent full group UID |
-| Property | value type, units, static value, keys, expression, limits | UID with stable parameter ID |
-| Key | time, value, interpolation, speed, influence, spatial tangents | stable key handle through retime |
-| Text and contents | runs, paragraph attributes, selectors, paths, copies | group identity plus revision-bound range |
+| Layer | kind (footage, composition, solid, null, shape, text, camera, light, adjustment, audio), source, start, in and out, stretch, remap, flags, name, comment, label, parent, matte, transform | LayerId independent of stack index |
+| Group, effect, mask | stable kind id, display name, enabled, mode, path, feather, order, placement, the child kinds it accepts | persistent full group UID |
+| Property | stable kind id, value type, dimensions, units, limits, static value, animatable, expression eligible, keys, expression | UID with stable parameter ID |
+| Key | `Key { id, time, value, ease_in, ease_out, interpolation, roving, label }` from `Keyframe` (K/lib.rs:67) | new persisted KeyId, kept through retime, reorder, undo and save |
+| Marker | owner, time, duration, label, cue text, protected range (P/settings.rs:275) | new persisted MarkerId |
+| Text and contents | runs, paragraph attributes, selectors, ordered shape contents, paths, copies | group identity plus revision-bound range |
+| Pin group | source mesh revision, pins with rest and animated position, attachment, weight (E/cmd/puppet.rs:152–562) | pin id inside the group UID |
 | Camera and light | world transform, lens, cone, type, color, intensity | layer and sample time |
-| Queue item | composition, range, module, status | handle to staged settings, no output filename |
+| Template control | exposed property, type, default, range, group, order (P/essential.rs:26,36) | control id, never a display name |
+| Queue row | queue id, submitting revision, composition snapshot, span, output choice, status, progress, receipt | immutable row, destination shown as a label only |
 
-Expose these family operations as typed edits. The names below describe behavior, with signatures owned by the kit.
+Selection reads state their order. `selected_properties` follows the captured property list order.
+`selected_keys` returns keys by curve and then time. Layers return in stack order, top first.
+The stable kind id is the language-independent name of a group or property. The display name is separate and
+editable. A group read lists the child kinds it accepts, so a tool can test an insertion before it stages one.
 
-- **motion** creates layers, duplicates subgraphs, sets parents with compensation, edits animation and samples bounds.
-  Key operations accept an explicit clock. Convert composition to layer ticks once. Keep spatial and temporal interpolation separate.
-  Return the actual inserted handles so a later operation can target a new controller in the same transaction.
-- **timeline** reads layer spans and markers, trims, slips and precomposes. Offer no track ripple semantics.
+### 3.2 Family operations
+
+Expose these family operations as typed edits. Signatures are the kit's ([document-api.md](../document-api.md)
+section 7). The native column names what carries each one.
+
+| Operation | Native carrier in EffectCraft | Rule |
+|---|---|---|
+| `doc.motion()?.layers(comp)`, layer and property pages | E/cmd/query.rs:216–224 (`comp.info`, `layer.tree`) over P/comp.rs:80, P/layer.rs:598 | Page in stack order. A layer names its kind. Follow a source by typed handle |
+| `tx.set_many` on name, comment, label, start, in, out, static values | E/cmd/prop.rs:1584, E/cmd/layer_time.rs | One step per list. Start, in and out move independently, so a stagger never trims the source |
+| `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | K/lib.rs:748 `set_key`, E/cmd/prop.rs:1593, E/cmd/key_transform.rs:156 | Convert composition to layer ticks once. Recompute auto and roving neighbors in the draft (K/lib.rs:471) |
+| `motion.ease(key, side, ease)` | K/lib.rs:44,431 `Ease`, `side_ease` | One side only. The offer publishes the admissible influence interval and precision of `Ease` |
+| `motion.layer`, `motion.parent(.., compensate)` | E/cmd/layer.rs:48–67,145 | Return the made handle. Reject a descendant parent or a singular inverse |
+| Ordered contents: create, duplicate, move, delete at any depth | E/cmd/layer.rs:216, E/cmd/prop_groups.rs:366, R/shapes.rs:182 | Page children in render order. Refuse a split that changes an operator's input set |
+| Path, shape and text keys | K/value.rs:8,303 `ShapePath`, `Value`; K/text_doc.rs:418 `TextDoc` | Hold across incompatible topology, discrete styles and text |
+| `motion.marker`, marker update and delete | E/cmd/markers.rs:357 (`markers.set`, `markers.delete`) | Move a marker independently of keys and layer times |
+| Pins as children of a pin group | E/cmd/puppet.rs:152,444,526 | The host owns deformation. Reject a changed attachment on remesh |
+| `set_expression`, `clear_expression`, `enable_expression` | E/cmd/prop.rs:1605, crates/expr/src/lib.rs:127,246 | §3.3 |
+| `motion.expose(property, slot)` | P/essential.rs:36 `EgControl`, E/cmd/essential.rs:828 | Stable id, type, default, range, group and order. Validate protected spans on export |
+| `tx.apply_fragment(fragment, remap)` | E/cmd/anim_presets.rs:202, E/cmd/edit.rs:359,412 | Resolve every slot, clock and digest before applying. Fit scales only unprotected intervals |
+| `tx.duplicate_tree(roots, CopyMode) -> IdMap` | E/cmd/project_items.rs:282, P/essential.rs:795 | Rule below |
+| `tx.relink(asset, input, expected)`, `tx.add_asset` | E/cmd/relink.rs:188 (`file.relinkFootage`), E/cmd/file.rs:665 | Recheck digest and every use. Mark placement analysis stale (D61) |
+| `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)` | P/render_queue.rs:1560, E/cmd/render_queue.rs:1237, E/render_queue.rs:698 | §3.4 |
+| `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110, crates/expr/src/sample.rs:124 | `media.read`. A pending decode never becomes black pixels |
+| `cx.render(graph)`, `cx.raster_writer(size, layout)` | E/session/render.rs:10, E/cmd/frame_export.rs:45 | `Layout::Rgba32f` only. A Job writes an enlarged pre-render and adopts it with `tx.add_asset` |
+
+The other families keep their earlier scope.
+
+- **timeline** reads layer spans, trims, slips and precomposes. It offers no track ripple.
 - **image** binds effect inputs, masks, mattes and named outputs. Change order using adjacent placement handles.
 - **vector** inserts cubic paths, splits segments with tangent preservation and edits shape groups.
 - **text** replaces ranges at valid boundaries, preserves untouched styles and creates per-word layers.
-- **scene** reads projected cameras and lights and creates solved cameras and nulls. Keep arbitrary mesh mutation out.
+  `cx.fonts()` lists families and styles from `E/fonts.rs:3–25` (D91). Recognition (`cx.recognise`) is not offered.
+- **scene** reads projected cameras, every active light and material reads of 3D layers (D98), and creates solved
+  cameras and nulls. Keep arbitrary mesh mutation out.
 - **audio** exposes bounded layer and mix windows and keyable levels. Separate metadata reads from sample grants.
+
+`tx.rows_write`, `tx.items_patch` and `tx.move_rows` are not offered: EffectCraft has no table or library family.
+`cx.edit_in`, `tx.link_range` and Replace Contents are not offered in this plan.
 
 Duplicate a nested composition in topological order. Allocate all destination IDs first.
 Copy a shared child once, rewrite edges inside the copy, preserve external references by explicit choice.
+Rewrite parents, mattes, controls, pin attachments and expression bindings through the returned `IdMap`.
 Never rewire the source graph temporarily as the archived Organiser did.
-Reject a cycle, locked destination or unresolved internal edge before publishing.
+Reject a cycle, locked destination, name-only reference or unresolved internal edge before publishing.
 
-### Command exposure
+### 3.3 Expressions
+
+The slot publishes grammar id `effectcraft.expr` and its version, taken from `crates/expr` (D70).
+`ExpressionPlan { source, bindings, enabled }` is stored beside the native expression text.
+
+| Contract | Native carrier | EffectCraft rule |
+|---|---|---|
+| `expr.authored()` | P/props.rs:60 `Property`, U/expression_diagnostics.rs | Return base value or curve, saved plan, grammar, status and diagnostics without running it |
+| `expr.evaluated(time)`, `expr.sample(times)` | crates/expr/src/lib.rs:127 `evaluate`, :233 `eval_property` | One pinned revision per batch. Keep each failure beside its sample |
+| Set, clear, enable | E/cmd/prop.rs:1605 (`prop.setExpression`), E/cmd/expr_tools.rs:398 | Validate even when disabled. Preserve base and keys |
+| `PropertyRef::Created(DraftRef)` | E/session/edit.rs:52 private draft | Resolve draft slots, then check both ends. Persist typed links with instance path |
+| Bound inputs | crates/expr/src/host.rs, crates/expr/src/rewrite.rs | A plan set by a plugin compiles in bound mode: only its `bindings` resolve. Layer lookups by name, dynamic lookups and undeclared times are rejected |
+| `expr.function` | crates/expr/src/lib.rs:84 | Pure typed arguments. Charge nested sampling to the host evaluator budget as well as the kit budget |
+| Missing function package | P/props.rs:60 plus the stored fragment | Keep the plan. Return the last baked value with `baked` set, or `Missing`. Never substitute zero |
+| Bake | E/cmd/keys_more.rs:240, E/cmd/expr_tools.rs:398 | Sample, write keys and disable together. Keep the original keys in the stored fragment so unbake restores them |
+
+A property reports whether it accepts an expression. An expression typed by the user in the native editor keeps the
+native language, including name lookups. Only a plan written through the family is held to bound mode. Reading such
+a native expression returns its source and diagnostics with no bindings, and a plugin cannot round-trip it as a
+plan.
+
+### 3.4 Render queue
+
+`doc.motion()?.queue()` pages immutable rows built from `RenderQueueItem`. `tx.enqueue(RenderRequest)` stages a new
+row through the native `renderQueue.add` path against the resulting composition and pins the revision at commit
+(D72). The output is a host preset from `P/render_templates.rs` or an `io.exporter` entry with settings. The
+destination is a saved `Location` with a relative name, checked by `OutputGuard` (`E/output_guard.rs:133`).
+
+- Start stays a host action. `E/render_queue.rs:698` runs only after the user confirms, or inside the exact
+  reviewed `batch@1` run. A later edit cannot change the queued output.
+- `RenderEvent::{Started, Progress, Finished(Receipt), Failed}` come from `ItemUpdate` (`E/render_queue.rs:181`)
+  and `poll_render` (:854). The envelope carries the row id. The receipt names the pinned revision, so a caller
+  matches each file to the composition version and data row it enqueued.
+- An entry cannot edit, enable, disable, duplicate, remove, redirect or cancel an existing row. Those stay user
+  actions in the Render Queue panel. An entry that wants different settings enqueues a new row.
+- Queue access grants no stream reads and no worker control. Post-render import, replacement and proxy actions
+  (`E/render_queue.rs:945`) run only after a successful publication.
+
+### 3.5 What the operation census changes
+
+[needs/ae-ops.md](../needs/ae-ops.md) counts 234 operations that session tools of this ecosystem perform. Its
+Part 4 finds that D57, D70, D71 and D72 cover 26, cover 37 in part and miss 171. Most misses are nouns the shared
+decisions leave to the app: which layers, groups, fields and values exist. This section supplies them. The table
+states who answers each ranked group.
+
+| Census group | Answer in this plan | Status |
+|---|---|---|
+| L01, L02, P01, P02: walk a composition and the project tree with kinds and identities | §3.1 Project, Composition and Layer rows, paged | Supplied by the projection |
+| V01, V02, V07, V08, V09, F04: walk groups, stable kind, type, units, limits, typed static values, enable | §3.1 Group and Property rows, `tx.set_many` | Supplied by the projection |
+| V03, V04, V17: test an insertion, insert a child, reacquire a sibling | accepted child kinds on the group, `Made` handles, UIDs independent of order | Supplied by the projection |
+| V10: capture selected layers and properties in a stated order | §3.1 selection rule | Supplied |
+| L11, L12, L14, L20, L21: names, parent with compensation, transforms, trims, source start | §3.2 `tx.set_many`, `motion.parent` | Supplied |
+| L15: convert a point between layer and composition space | `motion.bounds` and the layer transform read; the conversion runs in the plugin | Supplied as data |
+| C19: read or seek the current time | captured time in every snapshot; `app.effectcraft.viewer.seek` (D98) | Supplied |
+| X01: does a target accept expressions | §3.1 Property row | Supplied |
+| K10 to K15: two-sided interpolation, ease by dimension, auto and continuity flags, spatial tangents, roving | `Interpolation`, `SpatialTangents` and `Ease` map one to one onto `Keyframe` | Supplied; the offer publishes the influence interval |
+| V15, V16, X02 to X08: expressions on new targets, authored and evaluated reads | §3.3 | Covered by D70 |
+| X09, X10: bake and restore | §3.3 Bake row; the bake fragment owns exactly the keys it wrote | Supplied |
+| S05, M09: free paths and pins | §3.2 path keys and pin rows; pin rotation only where the native pin has it | Part: pin fields follow `E/cmd/puppet.rs` |
+| T02: replace source text and keep the styled document | text family range edits over `TextDoc` | Supplied |
+| G04 to G07: template instance overrides | read the override list (`P/essential.rs:294`) and set an override through `tx.set_many`; restore and push-back stay user actions | Part |
+| Q01, Q02, Q13, Q17: read rows, enqueue, start with confirmation, events | §3.4 | Covered by D72 |
+| Q03 to Q08, Q11: edit, enable, duplicate, remove, retemplate or redirect an existing row | refused; enqueue a new row | Not offered |
+| Q16, Q19: row states and version-to-file match | `RenderStatus` (P/render_queue.rs:1446) in the row, pinned revision in the receipt | Supplied |
+| O04, O05: pick files and folders, read and write data files | `files` with host pickers, `FileRef::read(range)`, saved `Location` | Covered by D63, D64 |
+| O08, O09, O10, O11, U07: system commands, sockets, running script files, scheduled script tasks, global key binding | refused (D67, D94) | Never offered |
+
+Three combined cases from the census are proofs in §9: an ease transfer that needs K10 to K15 together, a live limb
+that needs a draft target, pins, path keys, diagnostics and a reversible bake, and a version render whose receipt
+must name the rendered version.
+
+### 3.6 Command exposure
 
 Scan the initialized registry on each target and diff against the 706-ID source list.
 Require explicit classification for generated commands and aliases before publishing the offer.
+An exposed command is named `app.effectcraft.<native id>`.
 A query returns a filtered snapshot under `document.read`. A draft edit requires `document.edit`.
 Sampling another item also requires `media.read`. File-valued operations require picker handles and `files`.
-A queued destination remains a binding to a broker resource. Starting output is a separate host action.
-Deny management, preferences, raw automation, script evaluation, undo, arbitrary batch strings and unclassified operations.
-Classify nested parameter values against the current draft. A property changed to a file slot cannot accept a path string.
-Keep `Session::execute` (`E/session/dispatch.rs:10`) as an app caller. Generate typed wrappers around the admitted operations.
+Deny management, preferences, raw automation, script evaluation, undo, arbitrary batch strings, queue start and
+unclassified operations. Classify nested parameter values against the current draft. A property changed to a file
+slot cannot accept a path string.
+Keep `Session::execute` (`E/session/dispatch.rs:10`) as an app caller. Generate typed wrappers around the admitted
+operations. A user toolbar button stores one exposed command id, its version and validated arguments in the host
+profile (D98). The host rechecks binding, grants and target on each press.
 
 | Priority app command | Registration under E/cmd/ | Restriction or use |
 |---|---|---|
@@ -189,118 +379,169 @@ Keep `Session::execute` (`E/session/dispatch.rs:10`) as an app caller. Generate 
 | `effect.apply` | effect.rs:1305 | resolve exact active binding |
 | `prop.set` | prop.rs:1584 | enforce type, range and lock |
 | `prop.addKey` | prop.rs:1593 | explicit tick |
-| `prop.setExpression` | prop.rs:1605 | host grammar and budget |
-| `renderQueue.add` | render_queue.rs:1237 | staged item, no immediate output |
+| `puppet.addPin` | puppet.rs:152 | pin on the current mesh revision |
+| `viewer.seek` | time.rs, viewer_cmds.rs | captured clock; edits nothing and grants no samples |
+
+`prop.setExpression` and `renderQueue.add` are no longer exposed as app commands. The motion family carries them
+(§3.3, §3.4) with typed bindings and a pinned revision.
+
+### 3.7 One draft, one publication
 
 Capture project generation, revision, selection, clicked target, selected key identities and time together.
-A session can propose multiple changes against that snapshot. Apply to one private draft.
+A session can propose multiple changes against that snapshot. Apply to one private draft within `draft.steps`
+(1,000 steps) and `draft.bytes` (8 MiB, or 64 MiB in a Job unit). A list edit is one step and reports the failing
+index. No prefix commits.
 Validate reply shapes and result references before `E/session/edit.rs:52` publishes.
 Emit one change set, invalidate dependent trackers once, then notify listeners.
-On conflict, grant loss or failure at operation two, leave editor state, revision, history, queue and events unchanged.
-A later undo restores the original graph and key selection. Gesture coalescing never crosses a user edit.
+On conflict, grant loss or failure at operation two, leave editor state, revision, history, queue and events
+unchanged. A later undo restores the original graph and key selection. Gesture coalescing never crosses a user
+edit.
+
+A Job runs in units (D58). `cx.checkpoint(&cursor)` commits the unit's transaction and its cursor together within
+`job.cursor` (1 MiB). All committed units of one run collapse into one native undo step through
+`collapse_undo` (`E/background/jobs.rs:326`). The run holds no write lock between units. A checkpointing Job has no
+total time cap. `job.concurrent` (2) Jobs run per installation. Reopening a project never resumes a Job.
 
 ## 4. Compute integration
 
 Use [compute](../compute.md) for plan validation and [engine](../engine.md) for calls and budgets.
-The host resolves one immutable binding snapshot for a render. Each output carries success or a reason tied to the exact placement.
-Check authorization again before cache use, presentation, side effects and final publication.
+The host resolves one immutable binding snapshot for a render. Each output carries success or a reason tied to the
+exact placement. Check authorization again before cache use, presentation, side effects and final publication.
 
 ### Ordered stack
 
 1. Before collapse, cache lookup or pruning, walk reachable enabled placements and determine declared inputs.
    Preserve an enabled effect as a collapse barrier even if it is an identity or missing.
    A user bypass explicitly changes the stack. A disabled entry with an enabled placement is unavailable.
+   A controls entry is the exception: its `plan` returns `Graph::passthrough()`, so the walk keeps its parameters
+   and drops the pass at no render cost (D71).
 2. In `R/pipeline.rs:788–820,905–916`, replace the static tuple and `filter_map` with ordered, owned descriptors.
    Carry the original group index across audio groups and disabled rows.
    A missing descriptor creates a visible failure at that index.
 3. Enter at `R/pipeline.rs:1469,1650–1674` after source masks and the conversion into effect space.
    Feed each plan its evaluated group and the previous result. Preserve independent effect coverage and mix once.
    Return to the existing style, matte, transform and composite stages in `R/layers.rs:67,121,607,708–736`.
-4. Generate sources inside `source_with` before masking. Give the source its authored dimensions, aspect and duration.
-   Empty input is intentional here. An unavailable generator needs a matching bake or a marked empty fallback.
+4. Generate sources inside `source_with` before masking. Give the source its authored dimensions, aspect and
+   duration. Empty input is intentional here. An unavailable generator needs a matching bake or a marked empty
+   fallback.
 5. Place a transition at an explicit layer pair and interval. Resolve both pre-transition inputs on one comp grid.
+   Progress is (t − start) ÷ duration: 0 on the first frame and never 1 inside the span (kinds.md section 2.2, D98).
    Suppress the paired outgoing contribution only for that pair and interval. Preserve unrelated layers.
-   Require adjacent eligible layers and compatible matte and blend relationships. Refuse double use or ambiguous intervening content.
-6. Blend entries receive a flattened destination at the native blend operation and the transformed foreground with its coverage.
-   Disable opaque-layer elimination when destination reads are declared. Weight opacity exactly once.
+   Require adjacent eligible layers and compatible matte and blend relationships. Refuse double use or ambiguous
+   intervening content. A side is missing only when the entry declares it empty. Nothing is frozen to fill a gap.
+6. Blend entries receive a flattened destination at the native blend operation and the transformed foreground
+   with its coverage. Disable opaque-layer elimination when destination reads are declared. Weight opacity exactly
+   once.
 7. For adjustments use the current backdrop in `R/layers.rs:774–817`.
-   Expand the requested backdrop before the adjustment mask crops it. Keep unrelated layers above out of the input.
-   An adjustment cannot use the ordinary layer's temporal self-read. Reject until prior backdrop replay is offered.
+   Expand the requested backdrop before the adjustment mask crops it. Keep unrelated layers above out of the
+   input. An adjustment cannot use the ordinary layer's temporal self-read. Reject until prior backdrop replay is
+   offered.
 8. For collapsed children carry the full instance path through `R/pipeline.rs:350–453`.
    Respect Essential Property overrides, parent transforms and shutter samples.
    Exercise visible content outside a child canvas with the parent effect active, missing and bypassed.
 9. For 3D cards map layer pixels through `R/three_d.rs:30` and the sampled camera.
-   Classic runs (`R/three_d/compose.rs:501`), advanced runs (`R/three_d/adv.rs:210,340`) and sky (:1167 in compose)
-   must either apply the plan at their supported input or reject the placement.
-   A flat image effect on a rendered precomposition is valid. Never treat an extrusion, glyph mesh or sky as a flat card by default.
+   Classic runs (`R/three_d/compose.rs:501`), advanced runs (`R/three_d/adv.rs:210,340`) and sky (:1167 in
+   compose) must either apply the plan at their supported input or reject the placement.
+   A flat image effect on a rendered precomposition is valid. Never treat an extrusion, glyph mesh or sky as a
+   flat card by default.
+10. A nested entry (`Op::Entry`, D84) is a node of the outer plan. It is an entry of the same package or a host
+    built-in effect found through `F/lib.rs:950`. Resolve it in the same snapshot, at most `nest.depth` (4) deep,
+    and charge it to the outer placement. `Published` inner parameters live in the outer placement's data with
+    stable ids and appear as native properties of the outer group, so they key, link and save like its own.
 
 ### Time, channels and state
 
 `P/layer.rs:715–725` maps comp ticks to layer ticks using (comp time − start) × 100 / effective stretch.
-Use those exact conversion routines in both directions. At 200% two comp frames advance one layer frame at equal rates.
-Source time additionally applies remapping, frame interpretation, field choice and blending.
-Carry rational composition and footage rates, current Tick, layer span, duration, shutter angle, phase and sample index.
-Use `R/frames.rs:9,82,136` for field parity, fractional positions and frame windows.
+Use those exact conversion routines in both directions. At 200% two comp frames advance one layer frame at equal
+rates. Source time additionally applies remapping, frame interpretation, field choice and blending.
+Carry rational composition and footage rates, current Tick, layer span, duration, shutter angle, phase and sample
+index. Use `R/frames.rs:9,82,136` for field parity, fractional positions and frame windows. An interlaced source
+with a progressive interpretation delivers woven rows with field order and field times intact (D98).
 Do not snap to integer viewer frames on a fractional key, reverse, freeze or nested rate change.
-Generate deterministic seeds from placement and requested sample identity. The existing 32-bit seed at `R/pipeline.rs:959` is inadequate for identity.
+Generate deterministic seeds from placement and requested sample identity. The existing 32-bit seed at
+`R/pipeline.rs:959` is inadequate for identity.
 
-| Plan input | Native source | Admission and result |
-|---|---|---|
-| Same layer at another layer time | R/fx_host.rs:112 and R/pipeline.rs:1694 | stop immediately before this group, bound frame count and absolute interval |
-| Other layer at comp time | R/fx_host.rs:70,170 | `media.read`, choose raw or through masks and effects, refuse recursive processed self |
-| Mask or paths | R/fx_host.rs:89,187 and R/frames.rs:242 | distinguish raster mask from cubic control points, preserve inversion, feather and origin |
-| Animated parameters | R/fx_host.rs:126–156 | sample only declared properties, return keys sorted in requested clock |
-| Sound | R/fx_host.rs:100 | bound sample span, rate and channels, require `media.read` outside own input |
-| Auxiliary planes | R/fx_host.rs:122 and crates/raster/src/channels3d.rs:33 | select named planes, aliases and manifests before EXR decode |
-| Camera and lights | R/fx_host.rs:35–58 | extend current projection and first light to sampled transforms and all active lights |
+| Plan input | Contract | Native source | Admission and result |
+|---|---|---|---|
+| Same layer at other times | `temporal@1` samples | R/fx_host.rs:112 and R/pipeline.rs:1694 | Stop immediately before this group. At most `temporal.samples` (32) inside `temporal.window` (±10 s) |
+| Same layer anywhere in the clip | `plan.anchor(input, time)` | R/fx_host.rs:112, R/frames.rs:136 | At most `temporal.anchors` (4) per step, beside the samples. Each anchor is a full source read with its own cache key |
+| One layer at many times | `Op::LayerAtlas` | R/fx_host.rs:70, R/frames.rs:82 | At most `temporal.atlas` (32) times, built by the host, charged once and cached by layer, times and tile size |
+| Retimed source | declared `time_map` | P/layer.rs:715–725 | The host maps each output time to source times before it resolves samples. The window is centred on the mapped source time |
+| Other layer at comp time | `layers@1` | R/fx_host.rs:70,170 | `media.read`, choose raw or through masks and effects, refuse recursive processed self |
+| Mask or paths | `geometry@1`, `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | Distinguish raster mask from cubic control points. Preserve inversion, feather and origin |
+| Input before this stack | `Source::PreEffect` | R/pipeline.rs:1469 | The layer source after masks and before the first effect. Refuse on an adjustment layer |
+| Animated parameters | `anim@1` | R/fx_host.rs:126–156 | Sample only declared properties. Return keys sorted in the requested clock |
+| Sound | `sound@1`, `plan.sound(source, window)` | R/fx_host.rs:100 | A window of samples as a buffer input with rate and channels. `media.read` outside the placement's own layer |
+| Auxiliary planes | `aux-channels@1`, `IdMatte` | R/fx_host.rs:122 and crates/raster/src/channels3d.rs:33 | Select named planes, aliases and manifests before EXR decode. An `IdMatte` parameter keeps the namespace, picked with the host's picker |
+| Camera and lights | `scene@1` | R/fx_host.rs:35–58, R/three_d/light.rs | Sampled transforms and all active lights at each sample time |
+| Meshes | `geometry@1` with `asset.mesh` | crates/model/src/lib.rs:534 | Static mesh or the sequence frame at the sample time, with topology digest. `mesh.vertices` (16,000,000) |
+| Placement data | `cx.data::<T>()`, `plan.blob(name, range)`, `cx.data_state()` | P/props.rs:258 placement record | Supplied input, no host call. The plan sees `DataState::{Fresh, Stale(StaleReason), Missing}` |
+| Model | `plan.infer(model, inputs)` | kit `craft-nn-1` runtime | `Op::Infer` node, tiled with host overlap. A model too slow for preview runs in a Job |
 
-Require `document.read` for external scene or path inspection. Host-supplied own inputs need no grant.
-Resolve the plan against a bounded acyclic graph of placement, input stage, time and instance path.
-Cap unique requests, aggregate pixels and depth as well as the current depth guard of eight (`R/fx_host.rs:61`).
+`Coverage::Selection` is not offered: EffectCraft has no pixel selection. Require `document.read` for external
+scene or path inspection. Host-supplied own inputs need no grant.
+Resolve the plan against a bounded acyclic graph of placement, input stage, time and instance path within
+`plan.graph` (64 inputs, 512 nodes, 2,048 edges, 8 streams). The native depth guard of eight
+(`R/fx_host.rs:61`) stays as an app check under it.
 A transparent sample outside an explicitly empty interval differs from a failed decode.
-Resolve velocity units, direction and time base from the source mapping. Otherwise require graph optical flow or refuse.
-Keep Z units and invalid-depth convention. Preserve Cryptomatte ID bits, rank pairs, coverage and manifest hashes.
-Never color-convert IDs or smooth them like RGB. Sample categorical IDs discretely.
-Expose named matte and depth results to explicitly bound consumers. A consumer cannot request a channel its plan omitted.
+Resolve velocity units, direction and time base from the source mapping. Otherwise require graph optical flow or
+refuse. Keep Z units and invalid-depth convention. Preserve Cryptomatte ID bits, rank pairs, coverage and manifest
+hashes. Never color-convert IDs or smooth them like RGB. Sample categorical IDs discretely.
+Expose named matte and depth results to explicitly bound consumers through `outputs@1` (`outputs.count`, 16).
+A consumer cannot request a channel its plan omitted.
 
 For feedback, simulate from the declared origin on the layer clock.
 The existing `F/util.rs:662–760` SimCache illustrates seeking. The kit owns stream state and memory limits.
-Checkpoint after complete steps only. Fold the prior checkpoint identity with each step's upstream pixels, parameters,
+State travels in `feedback@1` history, at most `feedback.history` (8) frames (D83).
+Checkpoint after complete steps only. The host keeps checkpoints in the store under `store.cache` (1 GiB), where
+the user sees and clears them. Fold the prior checkpoint identity with each step's upstream pixels, parameters,
 camera, auxiliary planes, seed and timing. Include placement, digest, state schema and quality.
-Use `R/cache.rs:778` for prefix identity. If absent, replay within the preroll budget or report unavailable.
+Use `R/cache.rs:778` for prefix identity. If absent, replay within `replay.interactive` (32 steps) for preview and
+`replay.offline` (4,096 steps) for output, or report unavailable.
 Seek to the nearest verified predecessor. Serialize dependent steps and parallelize independent streams.
 An edit before the group at frame five invalidates the suffix. An edit after the group keeps its checkpoints.
-Cold seek, reverse traversal and parallel output must agree with forward playback. A timeout never restarts from empty state.
+Cold seek, reverse traversal and parallel output must agree with forward playback. A timeout never restarts from
+empty state.
+
+GPU simulation uses `gpu-compute@1` (D83). `Op::Sort`, `Op::Bin` and `Op::Scan` are host operations on storage
+buffers, so neighbor search needs no atomics or contested stores. Buffers stay within `device.array` (64 MiB, or up
+to 1 GiB when declared) and one step within `device.step.alloc` (256 MiB, or up to 2 GiB when declared). `draw@1`
+draws host-owned vertex, index and instance buffers with a depth attachment. A plan that needs more than
+`memory.pool` allows is tiled by the host or refused before allocation (D62).
 
 ### Pixels, color and bounds
 
 - `crates/raster/src/lib.rs:3,27,34–52` stores premultiplied floats. The default unmanaged project is 8 bpc
   with working gamma 2.2 (`P/settings.rs:120–127,254–270`). Working encoding need not be linear.
-- Follow `R/color.rs:47–108,293–300`. Distinguish Preserve RGB, source profile, working curve, linear blending and display.
-  Offer the kit linear premultiplied RGBA32F. Decode the selected working curve around the pass when necessary.
+- Follow `R/color.rs:47–108,293–300`. Distinguish Preserve RGB, source profile, working curve, linear blending and
+  display. Offer the kit linear premultiplied `Layout::Rgba32f` and no other layout (D93). Decode the selected
+  working curve around the pass when necessary.
   Transform unassociated RGB with defined zero-alpha handling and restore premultiplication.
   Keep primaries and reference white explicit. Reject uncharacterized input for color-critical plans.
 - Restore host effect encoding and quantize at each native barrier (`R/pipeline.rs:892–902,961–965`).
-  Round alpha first on 255 or 32,768 intervals, then constrain RGB to it. At 32 bpc preserve negatives and superwhite.
-  Validate finite color before rounding. A graph fusion cannot move work past a rounding boundary.
-- Separate logical layer bounds, signed allocation origin, actual sample dimensions, row stride, view crop and pixel aspect.
-  The buffer offset locates layer zero. Translate point controls by scale and offset exactly once.
+  Round alpha first on 255 or 32,768 intervals, then constrain RGB to it. At 32 bpc preserve negatives and
+  superwhite. Validate finite color before rounding. A graph fusion cannot move work past a rounding boundary.
+- Separate logical layer bounds, signed allocation origin, actual sample dimensions, row stride, view crop and
+  pixel aspect. The buffer offset locates layer zero. Translate point controls by scale and offset exactly once.
   At 200% placement a radius of ten layer units on footage reaches twenty composition pixels.
   A shape already evaluated in composition space keeps ten. Apply inverse projection for viewer tools.
 - Walk requested output rectangles backwards. Expand each by its actual read halo and transform outward.
   Disable cropped footage rows (`R/pipeline.rs:1290,1406`) when the source support cannot be bounded.
-  A fixed-output glow may read beyond the tile. An expanding glow also changes the allocation and downstream bounds.
-- Respect cover and padding checks in `F/lib.rs:282–314,350–381,499–514` and `R/pipeline.rs:843–866`.
-  Cover can decline above 16,384. The area ceiling is max(16,777,216, four times input area), side ceiling 30,000.
-  A 1,024-square allocation can grow symmetrically by 1,536 each side under that area limit.
-  Refuse a required 1,537 before allocation. Never advertise the old 4,096 request cap as guaranteed space.
+  A fixed-output glow may read beyond the tile. An expanding glow also changes the allocation and downstream
+  bounds.
+- Respect the app's cover and padding checks in `F/lib.rs:282–314,350–381,499–514` and `R/pipeline.rs:843–866`.
+  These are native facts of the pin, checked beside the kit limits: cover can decline above 16,384 pixels on a
+  side, the area ceiling is the larger of 16,777,216 pixels and four times the input area, and the side ceiling is
+  30,000 pixels. A 1,024-pixel square allocation can grow symmetrically by 1,536 pixels each side under that area
+  ceiling. Refuse a required 1,537 pixels before allocation. Never advertise the old 4,096-pixel request cap as
+  guaranteed space.
 
 ### Execution routes
 
-Use a graph for common operations, shader for custom resident passes and kernel for custom CPU tiles or simulation steps.
-Native remains a contained desktop option after qualification and an explicit `native` grant.
-Accelerated working textures are premultiplied `Rgba32Float` (`G/context.rs:114`). Keep integer-depth barriers in the device chain.
-Graph CPU and GPU implementations share one validated plan. A shader needs real or software wgpu.
+Use a graph for common operations, shader for custom resident passes and kernel for custom CPU tiles or
+simulation steps. Native remains a contained desktop option after qualification and an explicit `native` grant.
+Accelerated working textures are premultiplied `Rgba32Float` (`G/context.rs:114`). Keep integer-depth barriers in
+the device chain. Graph CPU and GPU implementations share one validated plan. A shader needs real or software wgpu.
 A backend decline before execution can replan to a qualified equivalent. A trap is a failed placement.
 Preserve original input until the entire plan and its completion checks succeed.
 
@@ -328,30 +569,45 @@ Preserve original input until the entire plan and its completion checks succeed.
 | E/cmd/timeline.rs:160, E/cmd/lottie.rs:9, E/cmd/blender.rs:60 | report unsupported live features, require explicit bake or cancel |
 | E/cmd/aep.rs:27,104 and E/cmd/file.rs:485 | rekey imported groups, report unsupported placements before AEP output |
 | E/cmd/watch_folder.rs:57,106 | revalidate every project in the polling session and report failure before writing success status |
-| E/cmd/comp_more.rs:294 and E/cmd/edit.rs:359,412 | guard frame copy and remap property placements on paste, require `clipboard` for guest clipboard use |
+| E/cmd/comp_more.rs:294 and E/cmd/edit.rs:359,412 | guard frame copy and remap property placements on paste. Guest clipboard use needs `clipboard` and carries plain text only, within `clipboard.text` (1 MiB) |
 | E/cmd/essential.rs:828 | reusable template includes exact dependencies and fallback, never authority |
+| E/session/render.rs:110 for `ui.preview(..)` | the host preview uses the plan an export would use, with overrides applied to a copy (`P/essential.rs:736`), and gives the entry no pixels |
 
 Before the first output file validate all active dependencies and sink capabilities.
-Stage the full output set including sidecars and sequences. Recheck every result and authorization before publication.
+Stage the full output set including sidecars and sequences on the destination volume. Recheck every result and
+authorization, then publish as one `Publication` (D76). `Publish::AllOrNone` is the default: a failed set in an
+existing folder rolls back and reviewed overwrites are restored. An exporter that declares `Publish::PerItem` gets
+one outcome per file. Return a `Receipt` per file, including skipped and restored files. The host's "show in
+folder" button sits on the receipt (D99).
 On cancellation, revoke, missing frame or encoder error, discard staged output and preserve prior destinations.
-Do not certify a rendered frame merely because an image exists.
+Do not certify a rendered frame merely because an image exists. Output files have no size cap (`output.file`).
+The host keeps `disk.reserve` free.
+
+An exporter takes `Streams`, with picture and sound in presentation order from `X/pipeline.rs:597` and
+`R/audio.rs:293`, or returns a `MuxPlan` of encoded packets for the host container writer (`X/encode.rs:336`,
+`X/out.rs`) (D72). An importer reports stream identities and timestamps, which `Footage` (`P/footage.rs:201`)
+keeps so a later export can preserve them. An exporter may read back its own staged output by range (D103).
 
 ### Other processors
 
-- In `R/shapes.rs:182–210,259–272` insert vector generators into the live path arena and run operators on the declared set.
-  Preserve winding and per-copy transforms. Bound emitted segments before committing to the arena.
+- In `R/shapes.rs:182–210,259–272` insert vector generators into the live path arena and run operators on the
+  declared set. Preserve winding and per-copy transforms. Bound emitted segments by `vector.segments`
+  (1,000,000, or up to 16,000,000 when declared) before committing to the arena.
 - Run motion modifiers at the existing selector evaluation in `R/text.rs:142–186` or the corresponding shape copy.
   Supply glyph cluster and character mapping, normalized selection, stable copy index and sampled motion.
   A ligature must not duplicate edits to the source text.
-- Resolve `expr.function` within `crates/expr/src/lib.rs:48–59,81`. Use pure typed arguments and declare all dependencies.
-  Account recursion and nested sampling against the host evaluator budget as well as the kit budget.
+- Resolve `expr.function` within `crates/expr/src/lib.rs:84,127`. Use pure typed arguments and declare all
+  dependencies. Account recursion and nested sampling against the host evaluator budget as well as the kit budget.
 - Route audio groups separately in `R/audio.rs:85,141–145,293–328`.
-  Convert interleaved stereo to planar f32, preserve sample-rate and sample offsets, map animation on the layer clock.
-  Apply before layer gains. Align nested mixes, preroll, latency and tail with the requested output range.
+  Convert interleaved stereo to planar f32, preserve sample-rate and sample offsets, map animation on the layer
+  clock. Apply before layer gains. Align nested mixes, preroll, latency and tail with the requested output range.
   On web use the browser engine in a worker for picture calls and an AudioWorklet for live blocks.
-  Pre-grow state off the audio thread. No host calls or allocation during a block.
-  Exercise playback and scrub (`U/audio.rs:454,474`), sound-to-keys (`E/cmd/keys_more.rs:85`) and export (`X/encode.rs:336`).
-  A missed deadline yields an indicated preview bypass. Offline rendering must complete or fail.
+  Pre-grow state off the audio thread. A live block makes no host calls, allocates nothing and runs no graph (D9,
+  D85). Spectral work in an `audio.effect` uses the `craft::dsp` transform inside the pinned instance.
+  Exercise playback and scrub (`U/audio.rs:454,474`), sound-to-keys (`E/cmd/keys_more.rs:85`) and export
+  (`X/encode.rs:336`). Keep completed live output even after `audio.deadline`. Show the overload and peak and
+  p99 cost. A helper that misses its slot gives dry audio for that slot. A trap or `audio.stop` bypasses the
+  placement visibly (D109). Verify both cases on nested mixes. Offline rendering must complete or fail.
 
 ### Caches
 
@@ -361,24 +617,33 @@ Do not certify a rendered frame merely because an image exists.
 | R/layers.rs:414–421 | instance path, overrides, sampled camera and lights, nested and motion dependencies |
 | R/pipeline.rs:576,695,759,1650,1705 | clipped region, prefix boundary, halo, full-frame versus partial validity |
 | U/frames.rs:190–220,627–648 | RAM frame equality can ignore revision, so add binding and availability generation |
-| R/disk_cache.rs:2047,2072–2153 | bump renderer version and fold transitive content into persistent frame keys |
+| R/disk_cache.rs:181,2047,2072–2153 | bump renderer version and fold transitive content into persistent frame keys |
 | G/effects.rs:109,183 | shader digest, interface, formats, device and pipeline generation |
+| placement data and blobs | data version, content digests, read ranges and `DataState` |
+| anchors, atlases, sound windows | source rendition fingerprint, the exact times or sample span, tile size |
+| preview with overrides | kept apart from the canvas cache and from every reusable frame cache |
 
-Include working transform, precision, quality, draft, scale, field, shutter, seeds, state and output channel wherever they affect output.
-Cache immutable content separately from permission to show it. A hit still requires a current binding and resource grants.
-Reject stale completions before storing. Keep diagnostic preview images out of reusable successful caches.
+Include working transform, precision, quality, draft, scale, field, shutter, seeds, state and output channel
+wherever they affect output. Cache immutable content separately from permission to show it. A hit still requires a
+current binding and resource grants. Reject stale completions before storing. Keep diagnostic preview images out of
+reusable successful caches.
 
 ## 5. UI integration
 
 Use [UI](../ui.md) for painting, trees, canvas, focus and recovery.
 Mount Plugins from the host menu and Home (`U/menus/entries.rs:19`, `U/panels/home.rs:205`).
 Build Effects & Presets, menu rows, context actions, shortcut lookup and palette from the same active descriptors.
-Show package and version for duplicate display names. Keep missing placements selectable and explain why they cannot run.
+Show package and version for duplicate display names. Keep missing placements selectable and explain why they
+cannot run.
 
-- Generate controls at `U/panels/effect_controls/panel.rs:161,304`. Keep host bypass, reset, stopwatch and expression actions.
-  Reuse the same property UID and stable parameter ID in compact Properties, the graph editor and Essential Properties.
-  Enums store stable choices. Key only animatable types. Show unsupported saved values read-only.
-- A processor's optional `overlay` runs in the session for its own controls. Independent guides use `ui.overlay`.
+- Generate controls at `U/panels/effect_controls/panel.rs:161,304`. Keep host bypass, reset, stopwatch and
+  expression actions. Reuse the same property UID and stable parameter ID in compact Properties, the graph editor
+  and Essential Properties. Enums store stable choices. Key only animatable types. Show unsupported saved values
+  read-only. The group header carries the host's stale-data badge when `cx.data_state()` is `Stale` or `Missing`
+  (ui.md section 8.5).
+- Editable points on the composition belong to a tool or to `interact@1`, never to `ui.overlay` (X-103). A
+  processor that lists `interact@1` draws handles bound to its own parameters. The host moves a bound handle with
+  no plugin call. A passive `ui.overlay` draws guides and tooltip regions only.
   A custom curve row emits a proposed value through the same validated edit as keyboard input.
   One drag has one draft. Escape, lost capture, project change or disable discards it.
   Resolve the property again on release. Compare exactly with `prop.set` for a numeric nudge.
@@ -386,13 +651,32 @@ Show package and version for duplicate display names. Keep missing placements se
   Convert logical UI points through viewport scale, pan, pixel aspect, crop, camera and layer inverse.
   Use the forward transform for drawing and a screen-space hit tolerance. Refuse singular inverses.
   Preserve press, release and cancel order when coalescing move events.
+  A tool registered with `.hover()` receives `PointerEvent::Hover` with the host's `Hit { part }` on mask and
+  shape paths (D81). Stroke targets, rest ticks and `pick3d@1` are not offered: no brush kind is hosted.
 - `U/panels/timeline.rs:2099,2286,4583,5237` hosts virtual lanes, badges, key actions and local status.
-  Send visible time range and target IDs together. A selection change with the same key count invalidates the view.
-- At L2 add keyed dock and floating panels. At L3 extend Effect Controls after each group, Properties below selection,
-  Timeline after a layer and Render Queue inside output settings. Start replacement with Info under `ui.replace`.
-  Offer Effects & Presets and Effect Controls later, once search, missing rows and key navigation pass native parity tests.
-  Keep dock chrome, native warning rows, recovery, consent, Plugins, save prompts and output confirmation host-owned.
+  Send visible time range and target IDs together. A selection change with the same key count invalidates the
+  view. Badges are `ui.decorations` answered as data.
+- A `ui.page` opens in `dialog` or `workspace` unbound, bound to a command's draft with
+  `cx.open_page(page, Bind::Draft(draft))`, or bound to a placement with `Bind::Placement(id)` (D78). The page and
+  the composition viewer show the same pending state. OK, or Done in a workspace, commits once. Cancel, a changed
+  base, revoke or a trap discards it. A command opens its bound page as its last act and the host holds the
+  pending transaction until OK or Cancel (D102).
+- `ui.preview(Preview { source, overrides, region, scale })` shows the host's own render of
+  `PreviewSource::{Placement, Entry, Stack}` inside a page or panel. `Item` and `Plan` sources are not offered: no
+  catalogue and no family plan. The pixels go to the screen and never to the plugin, so a preview needs no
+  permission. A mount shows at most `ui.preview.full` (4) full-scale previews and `ui.preview.thumbs` (64)
+  thumbnails of at most `ui.preview.thumb` (256 lp), which is the budget of a preset grid.
+- `view3d@1` in a `workspace` or `dialog` page: `.orbit()` on a `Placement` or `Entry` preview of a same-package
+  entry that draws with `draw@1` gives a host-owned orbit camera. The host passes it to that plan as the view
+  camera for the preview only. The composition camera is untouched.
+- At L2 add keyed dock and floating panels. At L3 extend Effect Controls after each group, Properties below
+  selection, Timeline after a layer and Render Queue inside output settings. Start replacement with Info under
+  `ui.replace`. Offer Effects & Presets and Effect Controls later, once search, missing rows and key navigation
+  pass native parity tests. Keep dock chrome, native warning rows, recovery, consent, Plugins, save prompts,
+  output confirmation and the render start confirmation host-owned.
   An inactive panel is a placeholder. A hidden idle panel schedules no guest calls.
+- The Plugins window shows, per package, own-data and own-frame use as plain lines at consent (D60), plugin data per
+  project with Clear (`data.document`, 1 GiB), saved locations, store usage, model packs and licence state.
 
 ## 6. Persistence
 
@@ -402,59 +686,96 @@ The current reader checks schema after projection (`P/item.rs:398–400`).
 The session's skipped template identities (`P/lib.rs:74`) cannot identify a saved placement.
 
 1. Introduce schema 3 in craft-libs and check the header before constructing Project.
-   Retain the historic effect-space conversion cutoff at 2. Keep built-in repair in `E/session/edit.rs:249,333–378` away from live records.
-   Write schema 3 for projects containing placements. Older schema-2 apps must refuse the new version or unknown variant.
-2. Store a distinct placement variant at the ordered `PropGroup` position in `P/props.rs:192`.
-   Use the full UID. Put generator ownership on its source, blend on the layer and operator or modifier on its group.
-   Store a transition's partner and interval once on the incoming group. Keep expression dependencies with the expression.
+   Retain the historic effect-space conversion cutoff at 2. Keep built-in repair in
+   `E/session/edit.rs:249,333–378` away from live records. Write schema 3 for projects containing placements, key
+   or marker identities, or expression plans. Older schema-2 apps must refuse the new version or unknown variant.
+2. Store a distinct placement variant at the ordered `PropGroup` position in `P/props.rs:258`.
+   Use the full UID. Put generator ownership on its source, blend on the layer and operator or modifier on its
+   group. Store a transition's partner and interval once on the incoming group. Keep expression dependencies with
+   the expression, as typed links with instance path, never as names or ordinals.
 3. Keep native Property tracks as the only editable values, mapped by stable parameter ID.
-   Keep package and entry IDs, kind version, saved-state version, package version and digest outside editable leaves.
-   Store bounded opaque segments, typed links and fallback with this record.
+   Keep package and entry IDs, kind version, saved-state version, package version and digest outside editable
+   leaves. Store bounded opaque segments, typed links and fallback with this record.
    Preserve unknown segments exactly. Refuse unsafe remaps or unknown outer structures before writing.
-4. Opening resolves data only. Missing, off or changed packages never cause installation, grant restoration or execution.
-   A missing effect permits a labeled preview bypass. A generated layer uses a verified bake or marked absence.
-   Block final output with unresolved required content. Preserve unrelated edits, removal and explicit host bypass.
-5. Migrate a copy under the target grant by a pure conversion. Preview dropped keys and remaps.
-   Commit once on acceptance. Undo restores the old bytes and pin. A late install cannot silently replace the digest.
-6. Use one checked writer for `E/cmd/file.rs:107–143`, autosave in `E/settings/session_settings.rs:369`, collect in
-   `E/cmd/file_more.rs:429`, Essential templates, background offload and queue snapshots.
+4. Placement data is one typed value per placement within `placement.value` (16 MiB), inline in the record (D59).
+   Named blobs live beside the project in the managed store of the checked writer, in `blob.page` (1 MiB) pages up
+   to `blob.bytes` (4 GiB) each, referenced from the record by digest. `data.document` (1 GiB per package per
+   project) bounds the total and `placement.records` (16,384) the count. Only commit switches a named reference.
+   History and autosave keep the bytes they still refer to. Collect Files copies referenced blobs.
+5. Each analysed input carries a host-written source stamp: rendition fingerprint, source range and time map
+   (D61). Samples are keyed by source time.
+
+   | Edit | Effect on stored analysis |
+   |---|---|
+   | Split layer | Copy the placement and share the blob. Each side resolves its own source times |
+   | Trim, slip, move, reorder | Keep covered samples at their source times. A newly exposed time is `Missing` |
+   | Stretch or time remap | Keep when the entry declares source-keyed data. Otherwise `Stale(StaleReason)` |
+   | Relink, reinterpret footage, change an upstream effect or mask | `Stale` with the cause |
+   | Clear data, absent blob | `Missing` |
+   | Duplicate, precompose, copy and paste | Copy the record and share the blob by digest |
+
+   A Job that commits analysis compares the stamp at commit with the stamp at start. A changed stamp rejects the
+   result, whatever else was edited. Unrelated edits do not.
+6. Opening resolves data only. Missing, off or changed packages never cause installation, grant restoration or
+   execution. A missing effect permits a labeled preview bypass. A generated layer uses a verified bake or marked
+   absence. An expression that calls a function of a missing package keeps its plan and shows the last baked value
+   with a diagnostic. Block final output with unresolved required content. Preserve unrelated edits, removal and
+   explicit host bypass. The Opened event reaches a hook at the first admitted demand of a session (D99).
+7. Migrate a copy under the target grant by a pure conversion. Preview dropped keys and remaps.
+   Commit once on acceptance. Undo restores the old bytes and pin. A late install cannot silently replace the
+   digest.
+8. Use one checked writer for `E/cmd/file.rs:107–143`, autosave in `E/settings/session_settings.rs:369`, collect
+   in `E/cmd/file_more.rs:429`, Essential templates, background offload and queue snapshots.
    Reject XML duplicate names before insertion in `crates/interchange/src/xml_project.rs`.
-   Validate encoding, bounded size, nested references and reread in release too. Preserve the previous destination on error.
+   Validate encoding, bounded size, nested references and reread in release too. Preserve the previous destination
+   on error.
+9. Saved locations (`cx.location(name)`, D64) and the store (`cx.store(Scope::User)`, `cx.store(Scope::Project)`,
+   D65) live in the host profile and beside the project. Neither is written into `.ecproj`. `Scope::Library` is
+   not offered. The store holds caches within `store.cache` (1 GiB) and indexes within `store.index` (256 MiB),
+   both disposable.
 
 ## 7. Required changes
 
 Size estimates count handwritten changed lines per item, including the indicated tests.
 S <200, M 200–799, L 800–2,499, XL ≥2,500. These are planning estimates.
-The kit owns package validation, binding, sessions, the gate, UI painting, compute, checkpoints, diagnostics and conformance.
-Keep `crates/plugin-adapter` limited to offer registration and domain conversions.
+The kit owns package validation, binding, sessions, the gate, UI painting, compute, checkpoints, diagnostics and
+conformance. Keep `crates/plugin-adapter` limited to offer registration and domain conversions. Its files are those
+of [adapter.md](../adapter.md) section 12. Its estimate is 250 lines at L0, 1,110 through L1, 2,180 through L2 and
+2,450 through L3, under `adapter.lines` (2,500 lines).
 
 ### Changes to make once in craft-libs
 
-1. **L · format, ecproj-format, doc.** Add bounded opaque records and schema 3 header inspection.
+1. **L · format, ecproj-format, doc.** Add bounded opaque records, schema 3 header inspection, the persisted
+   `StableIds` allocator for keys, markers and template instances, and the blob page store.
    Test unknown bytes through read/edit/write and rejection by the schema-2 reader.
-2. **M · time, timeline and property bridge.** Supply exact clock, key and choice conversions plus persistent node identifiers.
-   Test fractional rates, reversed keys and duplicate labels with distinct IDs.
-3. **L · behavior, ui-panels, ui-contract, menu and keymap.** Own dynamic slot identity, placeholders, body restore and input origin.
+2. **M · time, timeline and property bridge.** Supply exact clock, key and choice conversions plus persistent node
+   identifiers. Test fractional rates, reversed keys and duplicate labels with distinct IDs.
+3. **L · behavior, ui-panels, ui-contract, menu and keymap.** Own dynamic slot identity, placeholders, body restore
+   and input origin. Add the import page frame and the full-window `workspace` frame of ui.md section 13.1.
    Test a missing floating panel, focus restoration and one activation after repeated layout.
 4. **M · command metadata and automation.** Generate typed exposure flags and origin-preserving dispatch.
    Fail the fixture on a new unclassified command or synthesized approval.
-5. **L · frame, gpu, audio and atomic.** Validate signed grids and typed views and stage output sets.
-   Test invalid stride, stale device completion and cancellation after file two. No kit dependency.
+5. **L · frame, gpu, audio and atomic.** Validate signed grids and typed views and stage output sets as one
+   `Publication`. Test invalid stride, stale device completion and cancellation after file two. No kit dependency.
 
 ### Changes in this app
 
 1. **M · Cargo.toml, crates/plugin-adapter, crates/host, apps/effectcraft* and E/session.**
-   Build a per-session offer and install an immutable generation in every renderer before opening projects.
-   Compare desktop, CLI, private profile and web eligibility. A private profile must still exercise consent.
+   Build a per-session offer for each build target and install an immutable generation in every renderer before
+   opening projects. Compare desktop, CLI, private profile and web eligibility. A private profile must still
+   exercise consent.
 2. **M · U/menus, U/panels/home.rs, E/system and settings.**
    Mount the shared Plugins window, file installation, activity, safe mode and missing-entry lookup.
-   Install a two-entry package. Enable the pure effect alone, deny the panel, restart offline and verify independence.
+   Install a two-entry package. Enable the pure effect alone, deny the panel, restart offline and verify
+   independence.
 3. **L · F/lib.rs, F/migrate.rs, E/cmd/effect.rs and U/panels/effect_controls.**
    Replace borrowed process-lifetime specifications with owned descriptors pinned for a job.
-   Apply two equal labels by distinct identity. Reload while rendering and prove old descriptors release after completion.
+   Apply two equal labels by distinct identity. Reload while rendering and prove old descriptors release after
+   completion.
 4. **L · P/lib.rs, P/props.rs, P/item.rs, E/session/edit.rs and E/cmd/prop.rs.**
-   Add placement variants, typed parameter projection and checked copies. Preserve native keys and overrides.
-   Change a locale, reorder choices, duplicate a nested comp and verify every target after undo and reopen.
+   Add placement variants, typed parameter projection, placement data and checked copies. Preserve native keys and
+   overrides. Change a locale, reorder choices, duplicate a nested comp and verify every target after undo and
+   reopen.
 5. **L · E/cmd/file*, E/settings/session_settings.rs, E/background, E/cmd/essential.rs and interchange.**
    Route normal, recovery, XML, worker and template writers through schema checks.
    Inject duplicate fields and a failed write. Verify original bytes, recovery pointer and unknown state.
@@ -465,54 +786,114 @@ Keep `crates/plugin-adapter` limited to offer registration and domain conversion
    Invalidate complete, partial and prefix caches by actual reads and grant generation.
    Warm a nested frame, revoke, restart without purge and reject the old image and a late worker reply.
 8. **XL · G/effects.rs, G/lib.rs, R/accel.rs, U/frames.rs and X/pipeline.rs.**
-   Bridge resident chains, shader and software wgpu execution, display and YUV.
+   Bridge resident chains, shader and software wgpu execution, storage buffers, draws, display and YUV.
    Force each route and device loss. Compare the output before display and after delivery conversion.
-9. **L · E/render_queue.rs, E/cmd/frame_export.rs, E/cmd/comp_more.rs, U/control.rs, X and CLI.**
-   Add admission, staged outputs and final validation for every branch in §4.
+9. **L · E/render_queue.rs, E/output_guard.rs, E/cmd/frame_export.rs, E/cmd/comp_more.rs, U/control.rs, X and CLI.**
+   Add admission, staged outputs, publication, receipts and final validation for every branch in §4.
    Revoke between frames on each writer. No destination, sidecar or stale success may appear.
-10. **L · R/fx_host.rs, R/pipeline.rs, R/cache.rs and F/util.rs.**
-    Map bounded temporal reads and checkpoint history. Prove reverse 200% playback, a feedback seek and prefix invalidation.
-    Refuse a cycle and an over-budget preroll.
-11. **XL · R/layers.rs, R/three_d, R/fx_host.rs, crates/raster/src/channels3d.rs and G.**
-    Add scene, auxiliary and named-output access, adjustment support and projection.
-    Compare a masked halo, two lights, velocity units and multipart Cryptomatte IDs on CPU and GPU with one upload per plane.
+10. **L · R/fx_host.rs, R/pipeline.rs, R/cache.rs, R/frames.rs and F/util.rs.**
+    Map bounded temporal reads, anchors, the layer atlas, declared time maps and checkpoint history. Prove reverse
+    200% playback, a feedback seek and prefix invalidation. Refuse a cycle and an over-budget preroll.
+11. **XL · R/layers.rs, R/three_d, R/fx_host.rs, crates/raster/src/channels3d.rs, crates/model and G.**
+    Add scene, auxiliary, mesh and named-output access, adjustment support and projection.
+    Compare a masked halo, two lights, velocity units and multipart Cryptomatte IDs on CPU and GPU with one upload
+    per plane.
 12. **L · P/layer.rs, R/pipeline.rs and R/layers.rs.**
-    Wire paired transitions, generators and blend modes. Test outgoing suppression, a third layer and clipped backdrop.
+    Wire paired transitions, generators, blend modes, controls entries and nested entries. Test outgoing
+    suppression, a third layer, clipped backdrop and a nested built-in effect with a keyed published parameter.
 13. **L · R/shapes.rs, R/text.rs, crates/expr and U/panels/timeline.rs.**
-    Add vector operators, glyph modifiers and expression functions.
+    Add vector operators, glyph modifiers, expression functions and bound mode for expression plans.
     Compare ligatures, a repeater and a nested expression cycle with independent expected bounds.
 14. **XL · R/audio.rs, F/audio_fx.rs, U/audio.rs and X/encode.rs.**
-    Connect inserts to scrub, playback and offline mix. Compare seeked and continuous impulses plus latency and tail.
-15. **L · E/cmd.rs, E/session/dispatch.rs, E/session/edit.rs and E/doc_state.rs.**
-    Generate command bindings and a single draft transaction for common model, families and app commands.
-    Force a bad second parent edge and an indirect file property. Assert no history, event or file read.
-16. **L · U/dock*, U/panels, U/header.rs, U/menus and U/panels/timeline.rs.**
-    Register session surfaces, parameter widgets, lanes and body switches.
+    Connect inserts to scrub, playback and offline mix, and serve `sound@1` windows to pixel plans. Compare seeked
+    and continuous impulses plus latency and tail.
+15. **L · E/cmd.rs, E/session/dispatch.rs, E/session/edit.rs, E/doc_state.rs and E/cmd/query.rs.**
+    Generate command bindings, paged projections and a single draft transaction for common model, families and app
+    commands. Force a bad second parent edge and an indirect file property. Assert no history, event or file read.
+16. **L · K/lib.rs, P/settings.rs, E/cmd/key_transform.rs, E/cmd/markers.rs, E/cmd/puppet.rs and E/cmd/prop_groups.rs.**
+    Add key and marker identities, list edits, ordered contents and pin children for the motion family.
+    Shift 5,000 keys in one step. Reject a list with one repeated id and prove nothing changed.
+17. **L · U/dock*, U/panels, U/header.rs, U/menus and U/panels/timeline.rs.**
+    Register session surfaces, parameter widgets, lanes, body switches, bound pages and user command buttons.
     Float, hide, replace and revoke with a captured pointer. Verify native recovery by keyboard.
-17. **L · U/panels/viewer*, U/panels/effect_controls and E/background.**
-    Wire tools, tracking jobs and evaluated geometry. Verify half-scale handles, stale selection and cancellation during solve.
-18. **L · E/cmd/file.rs, E/render_queue.rs, X and crates/host.**
-    Offer import, preview, data, codec and export providers plus event and check hooks.
-    Test a failing decoder, refused export, save recovery and a cancelled folder watch with revoked handles.
-19. **L · E/cmd/essential.rs, P, R and U/panels/properties.rs.**
-    Add live objects, fields, charts and typed transfer. Test an imported text rig with an unavailable owner and valid baked fallback.
-20. **XL · crates/plugin, F/plugin.rs, crates/helper-host, crates/host and desktop startup.**
+18. **L · U/panels/viewer*, U/panels/effect_controls, E/session/render.rs and E/background.**
+    Wire tools, `interact@1` handles, host preview with overrides, the orbit camera, tracking Jobs and evaluated
+    geometry. Verify half-scale handles, stale selection and cancellation during solve.
+19. **L · E/cmd/file.rs, E/render_queue.rs, E/footage, X and crates/host.**
+    Offer import, preview, data, codec and export providers plus event and check hooks, range reads, saved
+    locations and stream identities. Test a failing decoder, refused export, save recovery and a cancelled folder
+    watch with revoked handles. A check hook gets `hook.check.each` (250 ms) and all checks of one event share
+    `hook.check.total` (2 s).
+20. **L · E/cmd/essential.rs, P, R and U/panels/properties.rs.**
+    Add live objects, fields, charts and typed transfer. Test an imported text rig with an unavailable owner and
+    valid baked fallback.
+21. **XL · crates/plugin, F/plugin.rs, crates/helper-host, crates/host and desktop startup.**
     Delete ABI 1/2, WAT intake, Rust registration, leaked slots and legacy effect-helper discovery.
     Replace `crates/helper-host/src/lib.rs:137` registration with kit-contained execution for new entries only.
     Separate app-owned hardware media services from arbitrary helper discovery.
     Port temporal, crash, quarantine and retry tests. Old binaries and helper search paths must be inert.
-21. **L · E/system/library.rs, E/cmd/effect.rs:35–193, E/menus.rs:1038, settings and automation/confine.rs.**
+22. **L · E/system/library.rs, E/cmd/effect.rs:35–193, E/menus.rs:1038, settings and automation/confine.rs.**
     Remove Plug-in Library, catalog fetch, folder install, startup scan and load commands together.
     Move offline listing, compatibility, approved previews, update, uninstall and missing lookup to the kit.
     Verify management cannot run through MCP, scripts, menu automation or a guest. No network dependency.
-22. **XL · E/cmd/scripts.rs, E/scriptui.rs, crates/script, U/panels/scriptui_view.rs and apps/effectcraft*.**
-    Remove installed JSX discovery, restored executable panels, lifecycle scripts and unattended extension callbacks.
-    Replace with entries, hooks and host forms. Keep explicit user scripts separate from plugin authority and keep document expressions.
-    Reopen a legacy profile. No startup code runs. Compare an explicit user action and a denied management call.
+23. **XL · E/cmd/scripts.rs, E/scriptui.rs, crates/script, U/panels/scriptui_view.rs and apps/effectcraft*.**
+    Remove installed script discovery, restored executable panels, lifecycle scripts and unattended extension
+    callbacks. Replace with entries, hooks and host forms. Keep explicit user scripts separate from plugin authority
+    and keep document expressions. Reopen a legacy profile. No startup code runs. Compare an explicit user action
+    and a denied management call.
 
-Retire displaced paths together with their proved replacements. No parallel loader, old executable migration or compatibility shell.
-Run the [audit fixtures](../research/effectcraft-audit.md#seventeen-reference-packages) as new SDK behaviors, including
-data-only, denied file inputs and a trapped native helper on a qualified platform.
+Retire displaced paths together with their proved replacements. No parallel loader, old executable migration or
+compatibility shell. Run the [audit fixtures](../research/effectcraft-audit.md#seventeen-reference-packages) as new
+SDK behaviors, including data-only, denied file inputs and a trapped native helper on a qualified platform.
+
+### Where the revision 2 obligations land
+
+One row per obligation. The port is the adapter seam of [adapter.md](../adapter.md) sections 2 to 5. The module or
+type is what carries it in this app. "Change" is the app item above.
+
+| Obligation | Contract | App module or type | Port | Level | Change |
+|---|---|---|---|---|---|
+| Paged reads (D57) | `query.project::<T>()`, `query.page()`, `Page<T>` | E/cmd/query.rs:216–224; P/props.rs:60,258 | `DocumentPort` | L2 | 15 |
+| List edits (D57) | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | E/cmd/prop.rs:1584,1593; E/cmd/key_transform.rs:156; K/lib.rs:748 | `DocumentPort` over `SnapshotDraft` | L2 | 16 |
+| Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd::{Done, DoneWith(report), Partial(result)}` | E/background/jobs.rs:25,120,326 `TaskCtl`, `spawn_task`, `collapse_undo`; E/analysis/job.rs:29 | `DocumentPort`, `ShellHost` | L2 | 15, 18 |
+| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `plan.blob(name, range)` | P/props.rs:258 placement record; checked writer E/cmd/file.rs:107–143; E/system/storage.rs for usage | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 |
+| Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | bound input of the placement at R/fx_host.rs:112; E/analysis/frames_key.rs | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 4, 18 |
+| Source stamps (D61) | `cx.data_state()`, `DataState`, commit when the stamp is unchanged | R/reads.rs `FileStamp` replaced by content identity; P/layer.rs:715–725 time map; E/cmd/relink.rs:188; E/footage/footage_reload.rs | `PlacementHost` and input resolution | L1 | 4, 7 |
+| Memory (D62) | `memory.declared` (up to 4 GiB), `memory.pool` (¼ of RAM) | R/memory.rs:164 `Accountant` | `Medium` | L1 | 7 |
+| Range reads (D63) | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()` | E/footage/media_browser.rs:40 `Browser`; E/footage/availability.rs:157 | `ShellHost::pick`, kit broker | L2 | 19 |
+| Saved locations (D64) | saved `Location`, `cx.location(name)`, `FolderRef::list(page)` | E/output_guard.rs:133 `OutputGuard`; E/footage/media_browser.rs:150 | `ShellHost::pick`, guarded output | L2 | 19 |
+| The store (D65) | `cx.store(Scope::{User, Project})`, `.cache()`, `.index()` | R/disk_cache.rs:181 `DiskIndex` eviction; E/system/storage.rs | session; `Medium` for host checkpoints | L2, L1 for checkpoints | 7, 10 |
+| Inference (D66) | `inference@1`, `plan.infer(model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
+| Licences (D68) | `cx.entitlement()`, `.craftlicence` | Plugins window | `AppHost` | L0 | 2 |
+| Expressions (D70) | `ExpressionPlan`, `expr.authored()`, `expr.evaluated(time)`, `expr.sample(times)`, `DraftRef`, `expr.function` | crates/expr/src/lib.rs:84,127,233,246; crates/expr/src/rewrite.rs; E/cmd/prop.rs:1605; U/expression_diagnostics.rs | value driver and `ParamBridge` at L1, `DocumentPort` at L2 | L1, L2 | 13, 15 |
+| Keys (D71) | `Key { .. }`, `motion.ease` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; new KeyId from `StableIds` | `DocumentPort` | L2 | 16 |
+| Contents, path and text keys (D71) | ordered `contents`, contour and text values | P/props.rs:171 `GroupKind`; E/cmd/layer.rs:216; K/value.rs:8; K/text_doc.rs:418 | `DocumentPort` | L2 | 16 |
+| Markers (D71, D98) | marker id, protected range | P/settings.rs:275 `Marker`; E/cmd/markers.rs:357 | `DocumentPort` | L2 | 16 |
+| Pins (D71) | pin group with pins as children | E/cmd/puppet.rs:152–856 | `DocumentPort` | L2 | 16 |
+| Controls entry (D71) | `raster.effect` whose `plan` returns `Graph::passthrough()` | descriptor walk at R/pipeline.rs:788–820 | `ProcessorHost<M>`, `ParamBridge` | L1 | 12 |
+| Fragments (D71) | `tx.apply_fragment(fragment, remap)` | E/cmd/anim_presets.rs:202; E/cmd/edit.rs:359,412 | `DocumentPort` | L2 | 15 |
+| Relink and deep copy (D71) | `tx.relink`, `tx.duplicate_tree(roots, CopyMode) -> IdMap` | E/cmd/relink.rs:188; E/cmd/project_items.rs:282; P/essential.rs:795 | `DocumentPort` | L2 | 15 |
+| Template slots (D71, D98) | `motion.expose(property, slot)` | P/essential.rs:26,36 `EssentialGraphics`, `EgControl` | `DocumentPort` | L2 | 20 |
+| Render queue (D72) | `doc.motion()?.queue()`, `tx.enqueue(RenderRequest)`, `RenderEvent` | P/render_queue.rs:1560 `RenderQueueItem`; E/cmd/render_queue.rs:1237; E/render_queue.rs:181,698,854 | `DocumentPort`, `OutputHost` | L2 | 9, 15 |
+| Joined output and stream identity (D72) | exporter input `Streams`, result `MuxPlan` | E/render_queue.rs:110 `Exporter`; X/pipeline.rs:597; X/encode.rs:104,336; P/footage.rs:201 | `OutputHost` | L2 | 9, 19 |
+| Sound in pixel plans (D72, X-063) | `sound@1`, `plan.sound(source, window)` | R/fx_host.rs:100 `audio` | `ProcessorHost<M>` | L1 | 14 |
+| Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | E/output_guard.rs:133,895–900; E/render_queue.rs:90 `ExportResult`, :945 | every `Guarded` sink | L1 | 9 |
+| Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | E/session/render.rs:10,110; E/cmd/frame_export.rs:45 | raster driver, `DocumentPort` | L2 | 9, 18 |
+| Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft))`, `Bind::Placement(id)` | U/panels/dialogs.rs:846; craft-libs `workspace` frame; E/session/edit.rs:52 | `ShellHost`, `DocumentPort` | L2 | 17 |
+| Host preview (D78, D104) | `ui.preview(Preview { source, overrides, region, scale })` | E/session/render.rs:110; P/essential.rs:736 `with_overrides`; U/frames.rs:2097 | `ShellHost`, preview render path | L2 | 18 |
+| 3D in pages (D78) | `view3d@1`, `.orbit()` | R/three_d/camera.rs; R/fx_host.rs:35–58; U/panels/viewer/tools.rs:32 | `ShellHost` | L2 | 18 |
+| Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110; crates/expr/src/sample.rs:124 | `MediaHost<M>` | L2 | 18 |
+| New inputs (D80) | `Coverage::Mask`, `Source::PreEffect`, `IdMatte` | R/masks.rs; R/pipeline.rs:1469; crates/raster/src/channels3d.rs:33 | `ProcessorHost<M>`, `Medium`, `ParamBridge` | L1 | 11 |
+| Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/viewer/tools.rs:81; U/panels/viewer_overlays.rs:190 | `ShellHost` | L2 | 18 |
+| Anchors, atlas, time map (D82) | `plan.anchor(input, time)`, `Op::LayerAtlas`, declared `time_map` | R/fx_host.rs:70,112; R/frames.rs:82,136; P/layer.rs:715–725 | `TemporalHost<M>`, `Medium` | L1 | 10 |
+| Whole-clip analysis (D82) | a Job pages the bound clip in order under `common::OwnFrames` | E/analysis/frames_key.rs; E/background/jobs.rs:120 | `MediaHost<M>` | L2 | 18 |
+| GPU simulation (D83) | `Op::Sort`, `Op::Bin`, `Op::Scan`, `feedback@1` history, store checkpoints | G/context.rs:114; G/effects.rs:109; R/cache.rs:778; F/util.rs:662–760 retired | compute driver, `TemporalHost<M>` | L1 | 8, 10 |
+| Meshes (D83) | `asset.mesh`, timed sequences | crates/model/src/lib.rs:320,534 `Mesh`, `Model`; E/cmd/model3d.rs:426 | `AppHost` catalog, `Medium` | L0 install, L1 read | 11 |
+| Nesting (D84) | `Op::Entry`, `Published` | F/lib.rs:950; P/props.rs:258 | `ProcessorHost<M>`, `ParamBridge`, `PlacementHost` | L1 | 12 |
+| Fonts (D91) | `cx.fonts()`, `asset.font` | E/fonts.rs:3–76 | session service | L2, L0 for the asset | 19 |
+| Layouts (D93) | `Layout::Rgba32f` only | crates/raster/src/lib.rs:34–52 | `Medium` | L1 | 6 |
+| Small operations (D98) | user button with arguments, `app.effectcraft.viewer.seek`, protected ranges, woven rows, light and material reads | U/header.rs:62; E/cmd/time.rs; P/settings.rs:275; R/frames.rs:9; R/three_d/light.rs | `ShellHost`, `CommandHost`, `DocumentPort` | L2 | 15, 17 |
+| Offers (D95, D105) | `offers/effectcraft.desktop.json`, `offers/effectcraft.web.json` | crates/plugin-adapter `host.rs` | `AppHost::offer` | L0 | 1 |
 
 ## 8. Reference plugins
 
@@ -521,60 +902,60 @@ Use the [100 workflows](../../redesign/apps/effectcraft.tsv), [paired refusals](
 The Keylight comparison shares EC035's row. Product names do not imply binary support or identical algorithms.
 
 Document columns name the highest needed level. A dash means no document API.
-Grant shorthand is R = `document.read`, E = `document.edit`, M = `media.read`, F = `files`,
-P = `document.propose`, T = `transfer`. Scope R to selection unless the operation crosses the graph.
-Grants listed together are split across entries. Processors receive only host-resolved inputs.
-“Session” and “job” denote control work without a pixel pass.
+Access shorthand is R = `document.read`, E = `document.edit`, M = `media.read`, F = `files`,
+P = `document.propose`, T = `transfer`, OD = `common::OwnData`, OF = `common::OwnFrames`. Scope R to selection
+unless the operation crosses the graph. Access listed together is split across entries. Processors receive only
+host-resolved inputs. “Session” and “job” denote control work without a pixel pass.
 
-| ID and workflow | Kinds | Compute by part | Document | Grants | Earliest complete level or limit |
+| ID and workflow | Kinds and extensions | Compute by part | Document | Access | Earliest complete level or limit |
 |---|---|---|---|---|---|
 | EC001 Sapphire finishing pack | raster.effect, raster.transition, asset.preset | graph glow, shader distortion, graph two-input blend | — | none | L1 |
-| EC002 Sapphire Effect builder | ui.panel, raster.effect | session editor, graph stack | common model | R E | L2 |
-| EC004 Sapphire LensFlare designer | ui.panel, ui.overlay, raster.effect | session design, shader elements | motion | R E | L2 |
+| EC002 Sapphire Effect builder | ui.page (workspace), raster.effect, nest@1 | session node editor, `Op::Entry` chain, published parameters | — | OD | L2 |
+| EC004 Sapphire LensFlare designer | ui.page (workspace), raster.effect, interact@1 | page bound to the placement with host preview, shader elements | — | OD | L2 |
 | EC006 Sapphire Glow | raster.effect | graph threshold, convolution and composite | — | none | L1 |
-| EC008 Sapphire Feedback | raster.effect | graph mix, host history | — | none | L1 |
+| EC008 Sapphire Feedback | raster.effect, feedback@1 | graph mix, host history | — | none | L1 |
 | EC014 Sapphire DissolveGlow | raster.transition | graph glow and progress blend | — | none | L1 |
-| EC024 Mocha subject masking | tool.pointer, job, command | host inference, kernel contour fit, session keys | image | R M E | L2 |
-| EC025 Continuum repair and particles | raster.effect, raster.generator, raster.transition | graph key, kernel simulation, shader sprites | — | none | L1 |
-| EC026 Mocha Pro | ui.panel, tool.pointer, job, command | graph pyramid, kernel planar solve, session corner pins | motion, vector | R M E | L2 |
-| EC028 Silhouette | ui.panel, tool.pointer, raster.effect | session node canvas, kernel strokes, graph key | image | R M E | L2 |
+| EC024 Mocha subject masking | tool.pointer, job, command, inference@1 | job inference with the package's model, kernel contour fit, session keys | image | OF OD E | L2 |
+| EC025 Continuum repair and particles | raster.effect, raster.generator, raster.transition, gpu-compute@1 | graph key, sorted and binned simulation, shader sprites | — | none | L1 |
+| EC026 Mocha Pro | ui.page (workspace), tool.pointer, job, command, raster.effect | graph pyramid, kernel planar solve into a placement blob, session corner pins | motion, vector | OF OD E | L2 |
+| EC028 Silhouette | ui.page (workspace), tool.pointer, raster.effect, nest@1 | session node canvas, kernel strokes, graph key | image | OF OD E | L2 |
 | EC029 SynthEyes | job, command | kernel feature solve, session camera creation | scene | R M E | L2 |
-| EC030 CrumplePop | audio.effect | graph FFT, kernel suppression | — | none | L1 |
-| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect | kernel particle state or model grid, graph audio and displacement, shader instancing | scene, audio | R M F | L1 |
+| EC030 CrumplePop | audio.effect | `craft::dsp` transform and suppression inside the instance | — | none | L1 |
+| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect, ui.page (workspace), feedback@1, gpu-compute@1, draw@1, scene@1, sound@1, asset.mesh | sorted and binned particle state, layer atlas sprites, sound window, instanced draws | — | M F | L1, designer at L2 |
 | EC032 Red Giant Universe | raster.effect, raster.generator, raster.transition | shader stylization, graph transition | — | none | L1 |
-| EC033 Magic Bullet Looks | ui.panel, color.transform | session look designer, graph grade | image | R M E | L2 |
-| EC034 Supercomp | raster.effect | graph layer light wrap and edge mix | — | M | L1 |
-| EC035 Primatte and Keylight-class keyers | raster.effect | host color pick, graph screen difference, kernel spill and matte | — | none | L1 |
-| EC039 Redshift passes | io.importer, raster.effect | kernel EXR unpack, graph composite | image | F E | Partial · no external renderer |
-| EC041 Element 3D | raster.generator, ui.panel, asset.model | kernel tessellation, shader instanced depth and AO | scene, vector | R E F | L2 |
-| EC042 Optical Flares | ui.panel, ui.overlay, raster.effect | session designer, shader occlusion and lens | motion | R E M | L2 |
-| EC043 Saber | raster.effect | kernel path distances, graph glow | vector, text | R | L1 |
+| EC033 Magic Bullet Looks | ui.page (workspace), color.transform, nest@1 | page bound to the placement with host preview, graph grade | — | OD | L2 |
+| EC034 Supercomp | raster.effect, layers@1 | graph layer light wrap and edge mix | — | M | L1 |
+| EC035 Primatte and Keylight-class keyers | raster.effect, outputs@1 | host color pick, graph screen difference, kernel spill and matte | — | none | L1 |
+| EC039 Redshift passes | io.importer, raster.effect, aux-channels@1 | kernel EXR unpack, graph composite | image | F E | Partial · no external renderer |
+| EC041 Element 3D | raster.generator, ui.page (workspace), asset.mesh, io.importer, scene@1, geometry@1, draw@1, view3d@1 | mesh from the asset or a placement blob, shader instanced depth and screen-space occlusion | — | OD F | L2 |
+| EC042 Optical Flares | ui.page (workspace), raster.effect, interact@1, layers@1 | page bound to the placement, shader occlusion and lens | — | OD M | L2 |
+| EC043 Saber | raster.effect, geometry@1 | kernel path distances, graph glow | — | none | L1 |
 | EC044 FX Console | ui.panel, command | session search, host snapshot | app commands | R E M F | L2 |
-| EC047 Twixtor | raster.effect, tool.pointer | graph flow and warp, session guides | motion | R E | L2 |
-| EC048 RSMB | raster.effect | graph motion estimation and integration | — | none | L1 |
-| EC053 Plexus | raster.generator | kernel adjacency, shader facets | scene, vector | R F | L1 |
-| EC054 Stardust | ui.panel, raster.generator | session graph design, kernel state, shader draws | scene | R E M | L2 |
+| EC047 Twixtor | raster.effect, temporal@1, interact@1 | declared time map, graph flow and warp, guide handles | — | none | L1, guides at L2 |
+| EC048 RSMB | raster.effect, temporal@1 | graph motion estimation and integration | — | none | L1 |
+| EC053 Plexus | raster.generator, ui.page (workspace), gpu-compute@1, draw@1, nest@1, asset.mesh | binned adjacency, shader facets, published object parameters | — | F | L1, object editor at L2 |
+| EC054 Stardust | ui.page (workspace), raster.generator, feedback@1, gpu-compute@1, draw@1 | session graph design, sorted state, shader draws | — | OD M | L2 |
 | EC055 Deep Glow | raster.effect | graph multiscale blur and tone, shader dirt | — | none | L1 |
-| EC058 Lenscare | raster.effect | graph depth sampling, shader aperture | — | none | L1 |
-| EC059 Neat Video | ui.param, raster.effect | session profile region, kernel statistics, graph temporal denoise | common model | R E | L2 |
-| EC063 ProEXR Cryptomatte | ui.overlay, raster.effect | session pick, kernel bit match, graph matte | common model | R E | L2 |
-| EC064 Lockdown | tool.pointer, job, raster.effect | kernel tracking mesh, shader pinned warp | motion, vector | R E M | L2 |
-| EC065 Newton | job, command | kernel rigid-body solve, session key bake | motion | R E | L2 |
-| EC069 Duik | command, ui.panel, expr.function | session rig and controllers, kernel IK | app commands | R E | L2 |
-| EC070 Rubberhose | vector.generator, command | kernel bend geometry, session controllers | motion, vector | R E | L2 |
+| EC058 Lenscare | raster.effect, aux-channels@1 | graph depth sampling, shader aperture | — | none | L1 |
+| EC059 Neat Video | raster.effect, job, ui.page (dialog), temporal@1, gpu-compute@1 | job statistics over the bound clip into placement data, page with host preview, graph temporal denoise | — | OF OD | L2 |
+| EC063 ProEXR Cryptomatte | raster.effect, aux-channels@1, outputs@1 | `IdMatte` parameter with the host picker, kernel bit match, graph matte | — | none | L1 |
+| EC064 Lockdown | tool.pointer, job, raster.effect | kernel tracking mesh into a placement blob, shader pinned warp | motion, vector | OF OD E | L2 |
+| EC065 Newton | job, command | kernel rigid-body solve, session key bake by list edits | motion | R E | L2 |
+| EC069 Duik | command, ui.panel, expr.function, motion.modifier, tool.pointer, preview@1 | session rig and controllers on draft targets, pure IK function, sampled bake | motion | R E | L2 |
+| EC070 Rubberhose | vector.generator, command, expr.function | kernel bend geometry, session controllers, path-key bake | motion, vector | R E | L2 |
 | EC071 Overlord | command, asset.source | session typed transfer and mapping | text, vector | T E | L3 |
-| EC075 Motion Studio | ui.panel, command | session align, anchor, nulls and keys | app commands | R E | L2 |
-| EC083 Bodymovin | io.exporter | session translate supported paths and keys | motion, vector | R F | L2 |
-| EC087 Templater | data.connector, job, command | session parse rows, host render per draft | app commands | R E F | L2 |
+| EC075 Motion Studio | ui.panel, command | session align, anchor, nulls, keys and eases by list edits | motion | R E | L2 |
+| EC083 Bodymovin | io.exporter | session translate supported paths and keys, sample unsupported expressions | motion, vector | R F | L2 |
+| EC087 Templater | data.connector, job, command, batch@1 | session parse rows, one `tx.enqueue` per row, receipts by row id | motion | R E F | L2 |
 | EC095 PreFlight | doc.checker, hook.check | session dependency checks and proposed fixes | common model | R P | L2 |
-| EC099 Animation Composer | asset.preset, ui.panel, command | host preview, session key placement | motion | R E | L2 |
-
+| EC099 Animation Composer | asset.template, ui.panel, command | `PreviewSource::Entry` thumbnails, `tx.apply_fragment` with a remap | motion | R E | L2 |
 
 ### All 100 cases
 
-Count each inventory ID once at the first level that supports its stated workflow, including any L0 data.
-These are design estimates assuming all listed attachments pass. Partial means a useful subset.
-Blocked means the defining action remains unavailable. Numbers are EC suffixes.
+Count each inventory ID once at the first level at which its listed kinds attach, including any L0 data.
+These are design estimates assuming all listed attachments pass. The level is not a claim of full product parity:
+for the 56 product rows that the needs studies checked, the verdict in the next section governs.
+Partial means a useful subset. Blocked means the defining action remains unavailable. Numbers are EC suffixes.
 
 | Result | Count | Inventory numbers |
 |---|---:|---|
@@ -584,56 +965,201 @@ Blocked means the defining action remains unavailable. Numbers are EC suffixes.
 | Partial | 10 | 39–40, 62, 76–77, 88–90, 92, 98 |
 | Blocked | 1 | 97 |
 
-Cumulative complete totals are 39, 88 and 89. Count EC031 once for the particle and grid comparison.
+Cumulative complete totals are 39, 88 and 89. Revision 2 changes routes in the rows above and moves no inventory
+row between levels. Count EC031 once for the particle and grid comparison.
 The older scorecard supplies Form (#2) and Keylight (#37) without expanding the denominator.
 EC010 needs a session action to capture a hold level. EC036 needs a lens designer. Both count at L2.
 EC035 uses the host's own color parameter picker. Sampling transparent black leaves the key unchanged.
+EC047 and EC063 keep their L2 count for the guide and picking workflow, though their pixel pass attaches at L1.
 
 - EC039, 040 and 062 can exchange scenes or passes and render a subset locally.
   Proprietary production renderers, live external scene bridges and unrestricted GPU APIs remain unavailable.
-- EC076 and 077 get trusted command buttons and presets. Arbitrary installed scripts are excluded.
-- EC088–090, 092 and 098 can prepare or submit local queue items.
-  Service lifetimes, separate process orchestration, server control and headless startup belong to the host.
-- EC097 requires a remote farm. The current gate refuses remote submission, credentials and external process control.
+- EC076 and 077 get user command buttons with saved arguments (D98) and presets. Installed scripts are excluded.
+- EC088–090, 092 and 098 can enqueue rows and read events and receipts (D72). Start needs the user's confirmation
+  or a reviewed `batch@1` run. Service lifetimes, separate process orchestration, server control and headless
+  startup belong to the host.
+- EC097 requires a remote farm. Plugins get no network (D67), so remote submission and credentials stay refused.
 
-## 9. First five plugins to prove
+### Checked product rows after revision 2
 
-1. **Float glow, EC006.** First exercise the [migration](../migration.md) blur fixture as the install smoke test.
-   Install one local package and enable with no prompt.
-   Expand the same proof into the migrated Lumen Glow package. Use the [paired reference](../../redesign/pair/README.md) with threshold 1 and a one-delivered-sample box radius.
-   At strength 0.5 a transparent surround and center (10,0,0,1) yield center (10.5,0,0,1)
-   and neighbor (0.5,0,0,0.5). Break one tile deliberately. Detect the fault in viewer, CLI, still and queue.
-   Key strength, undo, save, reopen, disable and compare a warm cache with cold output.
-   Hand the exact glow package bytes to FilmCraft before the feedback proof.
-2. **Feedback trail, EC008.** Verify frame 15 sought cold, after sequential play and during parallel export.
-   Change an upstream key at frame five. Prove prefix reuse and suffix rebuild even at negative stretch.
-3. **Flare designer, EC004.** Pair shader and session entries with separate grants.
-   Drag through a half-resolution nested view, cancel once, then commit one undo. Revoke while the panel floats.
-4. **Planar pin, EC026.** Solve a known track from a bounded media window. Return cubic masks and corner keys.
-   Delete the source before completion and prove zero writes. Repeat successfully, undo and reopen.
-5. **Particle field, EC031.** Exercise checkpointed motion, two moving lights, occlusion and shader instancing.
-   Compare cold seeks, reverse playback, a software device and a rejected out-of-budget render.
+The needs studies checked 56 product rows against the design: 28 render products
+([check](../needs/checks/ae-render.md)) and 28 session products ([check](../needs/checks/ae-session.md)).
+A row moves here only where a named contract in a shared chapter now backs it. These are design verdicts. No row
+has been built or run. The session verdicts also depend on §3.1 shipping as written, because the census in §3.5
+shows the shared decisions alone do not supply the projection.
+
+| Study | Rows | Buildable | Buildable with a stated loss | Blocked |
+|---|---:|---:|---:|---:|
+| Render, after the check | 28 | 13 | 13 | 2 |
+| Render, after revision 2 | 28 | 20 | 8 | 0 |
+| Session, after the check | 28 | 0 | 18 | 10 |
+| Session, after revision 2 | 28 | 7 | 16 | 5 |
+
+Render rows that moved or changed their loss. The other 13 stay Buildable; P10 and P12 now reach 8K when the entry
+declares memory under `memory.declared` (up to 4 GiB) and the host tiles global kernels (D62).
+
+| Row | Before | After | Decision and contract | Loss that remains |
+|---|---|---|---|---|
+| P01 Particular (EC031) | Loss | Loss | D82 `Op::LayerAtlas`; D83 `Op::Sort`, `Op::Bin`, store checkpoints | Sprite time sampling stops at `temporal.atlas` (32) frames. `device.instances` (1,048,576) per draw. Motion inside a frame is linear between simulation steps |
+| P02 Form | Loss | Buildable | D83 `asset.mesh` sequences; D82 atlas; D72 `sound@1` | — |
+| P03 Element 3D (EC041) | Loss | Loss | D78 `view3d@1`; D83 `asset.mesh`; D59 blobs | No ray-traced shadows or occlusion (`rays@1` reserved). `shader.bindings` (8 textures) forces atlased materials |
+| P06 Sapphire (EC001, EC002) | Loss | Buildable | D84 `Op::Entry`, `Published` | — |
+| P07 Continuum (EC025) | Loss | Loss | D83 | Same simulation limits as P01. Its learned tools need the package's own models |
+| P11 Twixtor (EC047) | Loss | Loss | D82 declared `time_map`, anchors | Embedded sound does not follow the plugin's retime. Its learned mode needs the package's own model |
+| P13 Neat Video (EC059) | Loss | Buildable | D60 own frames and data; D59; D62 | — |
+| P14 Mocha Pro (EC026) | Loss | Loss | D58 units; D59 blobs; D61 stamps; D78 workspace; D82 whole-clip Job | A live clean-plate reads at most `temporal.anchors` (4) frames outside the window; longer removals are a Job bake |
+| P17 Plexus (EC053) | Loss | Buildable | D83 `Op::Bin`; D84 published parameters | — |
+| P18 Stardust (EC054) | Loss | Loss | D83 store checkpoints | No volumes larger than `device.array` and no volume file import (D22 deferred) |
+| P20 Lockdown (EC064) | Loss | Buildable | D58; D59; D61 | — |
+| P21 Depth Scanner 2 | Blocked | Loss | D66 `inference@1`; D82 whole-clip Job; D59 | Only a model that fits `craft-nn-1` and `model.pack` (4 GiB). The vendor's weights are not carried over |
+| P22 Cryptomatte (EC063) | Loss | Buildable | D80 `IdMatte` | — |
+| P26 Neural Enhancement | Blocked | Loss | D66; D77 `cx.raster_writer`, `tx.add_asset` | Enlargement is a Job pre-render adopted as footage, never a live effect on the original grid. Own model only |
+| P27 AutoFill 2 | Loss | Buildable | D83; D62 | — |
+
+Session rows. Numbers are the check's sheet numbers.
+
+| Row | Before | After | Decision and contract | Loss or block that remains |
+|---|---|---|---|---|
+| 1 Duik (EC069) | Blocked | Loss | D70 draft targets and sampling; D71 | Rigs use bound-mode expressions only. No script execution |
+| 2 RubberHose (EC070) | Loss | Loss | D70; D71 path keys, pins | Unbake restores only rigs baked through the family |
+| 3 Joysticks 'n Sliders | Blocked | Loss | D70 authored inputs | Unbind restores the stored extremes only |
+| 4 Limber | Loss | Loss | D71 pins and contents | Pin fields follow the native pin group |
+| 5 Flow | Loss | Buildable | D71 `Key`, `motion.ease` | — |
+| 6 EaseCopy | Loss | Buildable | D71 | — |
+| 7 Rift | Loss | Buildable | D57 `tx.set_many`; D71 `tx.keys_shift`, markers | — |
+| 8 Motion (EC075) | Loss | Loss | D57; D71 | No download of tools (D67) |
+| 9 KBar (EC076) | Loss | Loss | D98 user button | No script buttons (D94) |
+| 10 Expressionist and iExpressions | Blocked | Loss | D70 | The native expression field is not replaceable. Plans written by a plugin use bound mode |
+| 11 Ray Dynamic Color | Blocked | Loss | D70; D71 controls entry | No palette sync between projects without a user action |
+| 12 Explode Shape Layers | Loss | Buildable | D71 ordered contents | — |
+| 13 True Comp Duplicator | Loss | Buildable | D71 `tx.duplicate_tree`, `IdMap` | — |
+| 14 Project cleaners | Loss | Loss | D57; D63; D64 | Name-only references inside native expressions are not traced |
+| 15 Animation Composer (EC099) | Loss | Loss | D71 `tx.apply_fragment`; D78 thumbnails | No online acquisition (D67) |
+| 16 Font tools | Loss | Loss | D91 `cx.fonts()`, `asset.font` | No system-wide font activation |
+| 17 Overlord (EC071) | Blocked | Blocked | — | Live push needs a local service, refused by D67 |
+| 18 AEUX file route | Loss | Loss | D57; D71 | File route only; the companion exporter runs in another vendor's app |
+| 19 Bodymovin (EC083) | Loss | Loss | D70 sampling; D76 | No upload or hosted preview (D67) |
+| 20 AfterCodecs | Loss | Loss | D72 `Streams`, `MuxPlan`; D63 | No hardware encoder access from a plugin |
+| 21 GifGun | Loss | Buildable | D72 `tx.enqueue`, exporter entry | — |
+| 22 Templater and Bot (EC087) | Loss | Loss | D72; `batch@1` | No network data sources and no unattended daemon |
+| 23 Template authoring | Blocked | Loss | D71 `motion.expose`; D98 protected ranges | A consumer app needs compatible offers. No third-party template format |
+| 24 Automation Blocks | Blocked | Blocked | — | Needs user scripts; `scripts@1` is not offered (D94, O4) |
+| 25 Background render managers | Blocked | Blocked | — | Queue access grants no worker control (D72) |
+| 26 Subtitles | Loss | Buildable | D71 text keys, markers | — |
+| 27 Frame.io | Blocked | Blocked | — | Needs network (D67) |
+| 28 AI assistance | Blocked | Blocked | — | Needs a network service (D67) |
+
+### Recommended inventory additions
+
+The inventories under `docs/redesign/` are not edited here. These rows come from
+[needs/GAPS.md](../needs/GAPS.md) section 6.
+
+| Add or change | Rows | Why |
+|---|---|---|
+| Add (render) | AutoFill 2; Trapcode 3D Stroke; Depth Scanner 2 with a second temporal model fixture; a detail-preserving upscale row | Checked products with no inventory row |
+| Change (render) | Split EC031 into Particular and Form; split EC035 into the color-picker keyer and the trained keyer; expand EC047 and EC048 | One row hides two different contracts |
+| Keep as history (render) | EC057; EC027 as the bundled baseline | Not current products |
+| Add (session) | EC101 Limber 2; EC102 Flow; EC103 AEUX; EC104 Explode Shape Layers 3; EC105 True Comp Duplicator; EC106 Rift; EC107 AfterCodecs; EC108 Font Manager; EC109 Motion Graphics Template authoring; EC110 project cleaners; EC111 Frame.io V4 panel; EC112 AI-assist panels; EC113 subtitle import and export; EC114 Ray Dynamic Color; EC115 AEJuice Pack Manager | Checked products with no inventory row |
+| Flag (session) | The EC075 split is unsupported; MoBar and Kease were not torn down | The check could not confirm them |
+
+## 9. First work packages
+
+Section 9 was "First five plugins to prove". The five plugins remain as the proofs of packages 2, 5, 6, 10 and 11.
+The packages run in this order. Each closes only on its proof. FilmCraft and AniCraft reuse packages 1 to 4 and
+the kit pieces they prove.
+
+Before package 1, qualify the schema and placement reader from package 4 against [persistence §14](../persistence.md).
+Round-trip opaque records through every writer, including templates and recovery, and prove the old reader refuses
+new files. Before the first save in package 2, enable the typed placement writer for that tested envelope. Package
+4 completes blob and source-stamp support. Withhold the public L1 offer until packages 2 to 4 pass together.
+
+1. **Offer and install (L0).** `AppHost::offer` writes `offers/effectcraft.desktop.json` from §2. Mount the
+   Plugins window. Exercise the [migration](../migration.md) blur fixture as the install smoke test.
+   *Proof:* the generated offer equals the two tables of §2 row for row. One local package installs and enables
+   with no prompt. A two-entry package enables its pure effect alone with its panel denied, and that survives an
+   offline restart.
+2. **First graph on a layer (L1).** `ParamBridge`, `Medium` and `ProcessorHost` for `raster.effect` on a masked
+   32-bpc layer: change items 3, 4 and 6. Plugin: Float glow, EC006, expanded into the migrated Lumen Glow package.
+   Use the [paired reference](../../redesign/pair/README.md) with threshold 1 and a one-delivered-sample box
+   radius. *Proof:* at strength 0.5 a transparent surround and center (10,0,0,1) yield center (10.5,0,0,1) and
+   neighbor (0.5,0,0,0.5). Key strength, undo, save, reopen, disable and compare a warm cache with cold output.
+3. **Every route and every sink (L1).** The route table of §4 and `Guarded` sinks with `Publication`: change items
+   7, 8 and 9. *Proof:* break one tile deliberately and detect the fault in viewer, CLI, still and queue. Revoke
+   between frames on each writer: no destination, sidecar or stale success appears and each file has a `Receipt`.
+   Hand the exact glow package bytes to FilmCraft at this point.
+4. **Placement record, data and stamps (L1).** Schema 3, the placement variant, placement data, blobs and source
+   stamps: craft-libs item 1 and change items 4 and 5. *Proof:* unknown bytes survive read, edit and write and the
+   schema-2 reader refuses the file. A blob written in `blob.page` pages reads back by range. Split, trim, stretch
+   and relink give the states of the table in §6 item 5.
+5. **Time and state (L1).** `temporal@1`, anchors, `Op::LayerAtlas`, declared time maps and `feedback@1` with
+   store checkpoints: change item 10. Plugin: Feedback trail, EC008. *Proof:* frame 15 agrees when sought cold,
+   after sequential play and during parallel export. Change an upstream key at frame five: the prefix is reused and
+   the suffix rebuilt, also at negative stretch. A plan at frame 900 reads an anchor at frame 0. A 32-time atlas is
+   charged once.
+6. **Simulation, draws and sound (L1).** `gpu-compute@1` with `Op::Sort`, `Op::Bin` and `Op::Scan`, `draw@1`,
+   `scene@1`, `sound@1` and `asset.mesh`: change items 8, 11 and 14. Plugin: Particle field, EC031. *Proof:*
+   checkpointed motion, two moving lights, occlusion and instancing agree across cold seeks, reverse playback and a
+   software device. A sound window drives emission identically in viewer and export. An out-of-budget render is
+   refused before allocation.
+7. **Nesting and controls (L1).** `Op::Entry`, `Published` and the controls entry: change item 12. *Proof:* a
+   builder entry nests a host built-in blur and a same-package glow. A published parameter keys, saves and reopens.
+   A fifth nesting level is refused. A controls entry adds parameters and no render time.
+8. **Document reads and list edits (L2).** `DocumentPort` over `SnapshotDraft`, paged projections and list edits:
+   change items 15 and 16. *Proof:* a 10,000-key property pages within `query.page.rows`. Shifting 5,000 keys is one
+   step and one undo. A list with one bad row reports its index and changes nothing. Key ids survive retime, undo,
+   save and reopen.
+9. **Motion family and expressions (L2).** §3.2 and §3.3: change items 13, 15 and 16. *Proof:* the four acceptance
+   cases of the session check. One draft creates two controls and a bone and binds an IK expression to the new
+   targets. The authored and evaluated reads differ at one tick, and bake then unbake restores the original keys. A
+   two-effect fragment fits two layer spans with separate remaps. A user button runs a trusted command with saved
+   arguments. Also: an ease copy carries both sides, speed, influence, spatial tangents and roving together.
+10. **Jobs, own frames and blobs (L2).** Job units, `common::OwnFrames`, `common::OwnData` and commit by stamp:
+    change item 18. Plugin: Planar pin, EC026. *Proof:* solve a known track from the bound clip with no
+    `media.read` grant. Write the result as a blob and return cubic masks and corner keys through the apply
+    command. Delete or relink the source before completion and prove zero writes. Cancel after a checkpoint, resume
+    by user action, then undo the whole run as one step.
+11. **Pages, preview and 3D (L2).** Bound pages, `ui.preview(..)`, `interact@1` and `view3d@1`: change items 17
+    and 18. Plugin: Flare designer, EC004. *Proof:* a `workspace` page bound to the placement and the viewer show
+    the same pending state. Drag a handle through a half-resolution nested view, cancel once, then commit one undo.
+    The entry holds no `media.read` and receives no pixels. An orbit in the page leaves the composition camera
+    unchanged. Revoke while the page is open.
+12. **Queue and joined output (L2).** `tx.enqueue`, events, receipts, `Streams` and `MuxPlan`: change items 9 and
+    19. *Proof:* enqueue three rows from a data file under `batch@1`. Nothing starts before confirmation. Edit the
+    composition after enqueue: the output matches the pinned revision and the receipt names it. An exporter
+    receives picture and sound in presentation order. Cancel after file two leaves no partial set.
+13. **Retire the old systems.** Change items 21, 22 and 23. *Proof:* a legacy profile opens with no startup code
+    run. Old binaries, helper search paths and installed scripts are inert. A management call from a guest, script
+    or MCP is denied.
 
 ## 10. Risks and open questions
 
 1. **Render gaps.** Instrument each route in §4 with a placement-specific output sentinel.
    A skipped invocation without a verified cache result fails that route.
-2. **Precision.** Measure maximum channel error before and after each 8/16/32-bpc barrier and compare transformed exports.
-   Require exact integer grid behavior and the compute contract's float tolerance.
-3. **Temporal cost.** Record peak memory and p95 seek time over the same feedback and particle sequence at two scales.
-   Set advertised preroll from the largest bounded pass.
+2. **Precision.** Measure maximum channel error before and after each 8/16/32-bpc barrier and compare transformed
+   exports. Require exact integer grid behavior and the compute contract's float tolerance.
+3. **Temporal cost.** Record peak memory and p95 seek time over the same feedback and particle sequence at two
+   scales. An anchor is a full source decode far from the playhead; record its cost on long-GOP footage.
 4. **Accelerator parity.** Compare graph, software wgpu and device execution on a real HDR and Cryptomatte fixture.
    Require the GPU run to report actual dispatch and plane upload counts.
-5. **Compatibility.** Round-trip every writer with missing entries and unknown segments, then open with the old reader.
-   A successful lossy rewrite blocks schema rollout.
-6. **Legacy retirement.** Compare the replacement capability matrix against the archive and current upstream separately.
-   No admission until each displaced behavior has a passing proof or an explicit scope decision.
+5. **Compatibility.** Round-trip every writer with missing entries and unknown segments, then open with the old
+   reader. A successful lossy rewrite blocks schema rollout.
+6. **Legacy retirement.** Compare the replacement capability matrix against the archive and current upstream
+   separately. No admission until each displaced behavior has a passing proof or an explicit scope decision.
 7. **Adapter growth.** Report handwritten adapter lines separately from domain, deletion and test changes.
-   Move repeated projection, checkpoint or view code into the kit before FilmCraft duplicates it.
+   The estimate leaves 50 lines under `adapter.lines` at L3. The motion and expression mappings in `document.rs`
+   carry the most uncertainty. Move repeated projection, checkpoint or view code into the kit before FilmCraft
+   duplicates it.
+8. **Key and marker identity.** `Keyframe` and `Marker` have no identity today. Adding one touches every key
+   writer, copy and import path. Until it lands, no key list edit can be offered.
+9. **Bound-mode expressions.** A plugin-written plan and a user-typed expression use one evaluator with two lookup
+   rules. Prove that a bound plan cannot reach a layer by name through any library function.
+10. **Projection size.** §3.5 makes this plan supply most of the session nouns. If the projection does not fit the
+    L2 line estimate, the session verdicts of §8 fall back to their checked values.
 
-## Spine change requests
+Still open for the lead:
 
-- Connect named plan outputs to persistent, typed matte consumers across placements, including raw ID planes.
-  EC035 and EC063 need an unambiguous result beyond the main image.
-- Specify indexed geometry, instance buffers and depth attachments for shader passes.
-  EC031 and EC041 need these operations without access to the device.
+- Joined retime. D82's declared `time_map` covers picture. Whether embedded sound follows the same map is not
+  stated in a shared chapter (G-AER-10). P11 carries the loss until it is.
+- Volumes. Dense volume inputs and volume file import stay deferred (D22). P18 carries the loss.
+- Queue row edits. D72 makes rows immutable. Render-manager tools that retarget or reorder existing rows stay
+  partial by design; confirm that this is intended.
