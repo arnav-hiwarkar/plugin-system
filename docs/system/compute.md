@@ -28,7 +28,7 @@ Measure the complete path, including staging, cold starts and interruption (§14
 [engine study](research/engine-perf.md) to choose comparison cases. It supplies no qualification for this design.
 
 Only `craft-ext build` calls `craft_descriptor`, once on the author's machine in the engine with no host calls
-served. Without that export it reads `[[entry]]` rows from `Craft.toml`. The packer writes the static contract to
+served. Without that export it reads `[[static_entry]]` rows from `Craft.toml`. The packer writes the static contract to
 `plugin.json`. Hosts read that manifest. Install, inspection, binding and document open run no package code.
 At the next evaluation only entries already on can run.
 

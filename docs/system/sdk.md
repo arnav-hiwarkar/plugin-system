@@ -77,8 +77,7 @@ The common node model (`craft::doc::common`) needs no feature.
 
 ### 1.3 A complete first plugin
 
-A glow effect. It runs in every app with a `raster.effect@1` slot, on the CPU and the GPU, with no code of its own
-in the pixel loop.
+A glow effect for a qualified `raster.effect@1` graph slot. The host runs the pixel loop.
 
 ```rust
 use craft_plugin::prelude::*;
@@ -156,7 +155,7 @@ craft_plugin::export!(plugin);
 
 On Wasm `export!` generates the four ABI exports and the descriptor export. At build time `craft-ext build` calls the
 descriptor export once, inside the engine, with no host call served. It runs `plugin()`, walks the entries and
-writes their static facts to `plugin.json`: ids, kinds, parameter schemas, access sets, extension sets, port
+returns their static facts to the build tool. `pack` merges the checked result into `plugin.json`, including ids, kinds, parameter schemas, access sets, extension sets, port
 layouts, kernel names, declared inputs and outputs, placements. At run time the host reads `plugin.json` and never
 asks the code to describe itself (D1). A function that takes no `self` and no context, such as `Audio::layout`, is a
 declaration function: only the descriptor export calls it.
@@ -183,7 +182,7 @@ Three rules cover every method:
 | `material_node(id, e)` | `material.node` | `impl MaterialNode` | new |
 | `brush(id, e)` | `paint.brush` | `impl Brush` | new |
 | `modifier(id, e)` | `motion.modifier` | `impl Modifier` | new |
-| `function(id, f)` | `expr.function` and `table.function` | `impl Function<Args>` | new |
+| `expr_function(id, f)`, `table_function(id, f)` | `expr.function`, `table.function` respectively | `impl Function<Args>` | new |
 | `audio_effect(id, make)` | `audio.effect` | `Fn() -> impl Audio` | new |
 | `instrument(id, make)` | `audio.instrument` | `Fn() -> impl Audio` | new |
 | `note_effect(id, make)` | `note.effect` | `Fn() -> impl Audio` | new |
@@ -247,10 +246,13 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `args(names)` | function | Argument names for help and autocomplete |
 | `apps(ids)` | every entry | Narrows the entry to named apps. Rarely needed |
 
-Mistakes the type system cannot catch are build errors. The descriptor export reports them with the file and line
-of the call (`#[track_caller]`), and `craft-ext check` runs on every build: a duplicate id, a modifier on a kind it
-does not apply to, a `menu` path no app offers, a default outside its range, a kernel name used in a plan and never
-registered, an output or input named in a plan and not declared. None of these can reach a user.
+At build, check IDs, modifiers, defaults, paths and declared kernel and port signatures.
+Use the builder location for diagnostics. The export does not execute arbitrary plans.
+The graph path includes its registry-defined core nodes, including `blur`, `highlights`,
+`arithmetic` and `add_light`. No host-call operation is needed for a core node.
+Declare additional capabilities through the kind's typed extensions and operations.
+Validate every returned graph against those declarations and the actual slot before
+scheduling it. A bad name in a branch can first fail when that branch runs.
 
 ### 3.2 Entry ids
 
@@ -279,7 +281,7 @@ parameter type and refuses, at compile time, an operation or extension the entry
 
 ### 3.4 `Craft.toml` in brief
 
-`Craft.toml` holds what is not Rust. The version comes from `Cargo.toml`. Full reference in
+`Craft.toml` holds what is not Rust. For a Rust project the version comes from `Cargo.toml`. Full reference in
 [tooling.md](tooling.md).
 
 ```toml
@@ -334,10 +336,10 @@ user how much was requested and how much is available.
 
 ### 3.5 One package, several apps
 
-An entry binds wherever an app offers a slot for its kind and every extension it requires. Nothing in the code names
-an app. A `raster.effect` binds in EffectCraft, FilmCraft and PhotoCraft from one build. A package may also hold
-entries of different kinds, each binding where it fits; an app shows the entries it can host and lists the others as
-"needs another app". Example (j) in [sdk-examples.md](sdk-examples.md) shows this.
+Apply the [complete binding test](engine.md#24-binding-capability-negotiation) per entry
+and slot. For example, the same effect bytes may bind in EffectCraft and FilmCraft while
+its designer lacks a dialog slot in one target. Show each refusal separately.
+See examples (j) and (k) in [sdk-examples.md](sdk-examples.md).
 
 Three tools cover the cases where apps differ:
 
@@ -365,8 +367,8 @@ impl Entry for Echo {
 | `cx.optional::<X>()` | `Ext` holds `Opt<X>` or `Req<X>` | `Option<&X>`; `None` when the slot does not offer it |
 | `cx.offer()` | always | `&Offer`: `app()`, `slot()`, `kind_version()`, `has::<X>()`, `input(point)`, `layouts()`, `limits()` |
 
-An entry with `Req<X>` binds only in slots that offer `X`. An entry with `Opt<X>` binds everywhere and tests at run
-time. The following markers have proposed bindings. Raster `scene@1` and `geometry@1`
+An entry with `Req<X>` binds only in slots that offer `X`. An `Opt<X>` absence alone does not block binding.
+Test it at run time. The following markers have proposed bindings. Raster `scene@1` and `geometry@1`
 still lack [typed author calls](needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence).
 Withhold those offers until the binding exists. Session reads cannot substitute.
 
@@ -1637,8 +1639,8 @@ and machine.
 
 ### 5.8 `expr.function` and `table.function`
 
-Register a plain Rust function once. Generate only the kinds whose argument and result
-types fit. Shared scalar signatures work in both expression and worksheet languages.
+Use one ID per kind. The builder generates the stateless `Entry` wrapper and checks the
+signature for that kind. A scalar implementation can serve two independent registrations.
 
 ```rust
 fn ease_out_back(t: f64, overshoot: f64) -> f64 {
@@ -1647,7 +1649,11 @@ fn ease_out_back(t: f64, overshoot: f64) -> f64 {
 }
 
 fn plugin() -> Plugin {
-    Plugin::new().function("ease-out-back", ease_out_back).args(&["t", "overshoot"])
+    Plugin::new()
+        .expr_function("ease-out-back", ease_out_back)
+        .args(&["t", "overshoot"])
+        .table_function("ease-back", ease_out_back)
+        .args(&["t", "overshoot"])
 }
 ```
 
@@ -1655,7 +1661,7 @@ fn plugin() -> Plugin {
 `String`, `Colour`, `Point2`, `Point3`, `Time` or `Vec<f64>`, returning one of those or a `Result`
 of one. `Point2` and `Point3` are the two and three component vectors of kinds.md. An author never implements the
 trait by hand. The host calls the function by its id in the spelling of its language: `ease_out_back(t, 1.7)` in an
-expression, `EASE_OUT_BACK(A1, 1.7)` in a formula.
+expression, `EASE_BACK(A1, 1.7)` in a formula.
 
 AniCraft offers a sampled ease slot only. Accept a scalar `f64` progress argument first and a scalar
 `f64` result. Bind any remaining numeric scalar arguments to validated constants at Apply. Run the
@@ -4533,7 +4539,7 @@ The Rust crate is one client of a small ABI (D3). Any language that compiles to 
 | Stability | API 4 compatibility lasts for the support window of O2. Each slot still needs a matching offer, execution profile and limits |
 
 A portable module in another language can export `craft_descriptor` or declare its entries in
-`Craft.toml` under `[[entry]]`, and `craft-ext check` verifies them against the kind schemas. Everything else is
+`Craft.toml` under `[[static_entry]]`, and `craft-ext check` verifies them against the kind schemas. Everything else is
 the same: the same manifest, gate, permissions and conformance tests. The typed guarantees of this chapter are
 Rust-only; other languages get the run-time gate.
 

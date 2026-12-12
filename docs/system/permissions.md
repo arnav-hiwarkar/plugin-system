@@ -429,7 +429,7 @@ per entry. Authors register entries with the existing `Plugin` builder and `craf
 type-checks each registration against its kind trait. `#[derive(Params)]` supplies the parameter schema.
 
 On the author's machine, `craft-ext build` runs the built module's `craft_descriptor` export once in the engine
-with no host call served. A module without the export supplies `[[entry]]` rows in `Craft.toml`. The build runs
+with no host call served. A module without the export supplies `[[static_entry]]` rows in `Craft.toml`. The build runs
 `craft-ext check` and validates the descriptor, including the operation set, permission rows, extensions, parameter
 defaults and entry ids. `craft-ext pack` writes the validated descriptor into `plugin.json`. Hosts, installers and
 `craft-ext inspect` read the packed manifest without executing package code.
@@ -447,11 +447,11 @@ command's argument semantics. This manifest excerpt omits unrelated package and 
   "api": 4,
   "entries": [
     {
-      "id": "com.example.linecheck/grammar",
+      "id": "grammar", "version": 1, "variants": ["wasm"],
       "kind": "text.checker@1.0",
       "requires": [],
       "uses": [],
-      "operations": ["text.selection@1", "findings.submit@1"],
+      "operations": { "required": ["text.selection@1", "findings.submit@1"], "optional": [] },
       "permissions": {
         "required": [
           {
@@ -508,7 +508,7 @@ For SDK builds, passing an operation outside the typed interface fails to compil
 a ceiling below a linked requirement produces an error during `check`. Raw ABI modules must
 supply an explicit bounded entry operation set. Static inspection checks signatures, imports
 and metadata. Arbitrary payloads sent through the one import are checked at runtime.
-The SDK harness makes an exercised undeclared request fail `check` with the same diagnostic,
+The SDK harness makes an exercised undeclared request fail `test` and `validate` with the same diagnostic,
 including for short-circuited scopes and commands. An unexercised forged call still fails at
 the runtime gate. Never run untrusted fixtures with production grants.
 

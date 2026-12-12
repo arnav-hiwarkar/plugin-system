@@ -122,7 +122,7 @@ The offer is a pure function of the adapter type. `offer` takes no `self`. The k
 starting the app (section 6). Neither generating the offer nor binding entries runs package code. Authors register
 entries with the `Plugin` builder and `craft_plugin::export!(plugin)`. Only `craft-ext build` calls
 `craft_descriptor`, once on the author's machine with no host call served. Without that export, it reads
-`[[entry]]` rows from `Craft.toml`. The packer writes the description to `plugin.json`. The host reads it there.
+`[[static_entry]]` rows from `Craft.toml`. The packer writes the description to `plugin.json`. The host reads it there.
 
 The builder returns a typed handle to each registered slot. Only that handle can add an extension and its limits.
 
@@ -1501,7 +1501,8 @@ despite its absence in the offer fails the check. Keep the test at the target wh
 
 ### 6.4 How `craft-ext check --offer` uses it
 
-`craft-ext check --offer <app|file>` compares the manifest with the offer without running the app or package.
+`craft-ext check --offer <app|file>` may first build the author's project and run its descriptor.
+Binding itself runs no app or guest. Use `inspect <file.craftplugin> --offer <app|file>` for a packed file.
 It reads an explicit file, the offer beside an installed app or the copy shipped with the CLI. For each entry
 it lists every eligible slot or the reason none matched. The binder is the same one `Plugins::start` uses.
 

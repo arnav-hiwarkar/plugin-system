@@ -139,20 +139,20 @@ call ([adapter.md §3.2](adapter.md#32-hosting-rastereffect-end-to-end)).
 }
 ```
 
-The entry descriptor carries the matching half. It is never written by hand. `craft-ext build` runs the module's
-descriptor export once, on the author's machine, in the engine with no host call served, and `craft-ext pack` writes
+The following excerpt shows the matching entry fields. For a module with a descriptor export,
+`craft-ext build` calls it once, on the author's machine, in the engine with no host call served, and `craft-ext pack` writes
 the result into `plugin.json` (D1, D40). Hosts, installers and `craft-ext inspect` read only `plugin.json`; they never
 run package code to describe a package, and there is no `describe` phase at run time.
 
 ```json
 {
-  "id": "com.example.motion/retime",
+  "id": "retime", "version": 1, "variants": ["wasm"],
   "kind": "raster.effect@1.0",
   "requires": ["temporal@1.0"],
   "uses": ["aux-channels@1.0"],
   "paths": ["graph", "kernel"],
-  "access": [],
-  "memory_max": 536870912
+  "operations": { "required": [], "optional": [] },
+  "needs": { "memory_max": 536870912 }
 }
 ```
 
@@ -168,6 +168,7 @@ the app, in this order:
 | 5 | Check required paths per candidate. A shader needs a qualified device. Native needs a qualified helper. Check the actual `native` grant separately before use | `ComputePath(path)` |
 | 6 | Declared needs (`memory_max`, `span.bytes`, device memory, `vector.segments`) fit the slot's limits and the ceilings of [limits.md](limits.md) | `Limit(name)` |
 
+Require all mandatory layouts and at least one supported colour alternative for a colour port.
 Keep [candidates, optional extensions and operation availability](engine.md#24-binding-capability-negotiation) per matching slot, or
 `NotHosted` with the reasons when none matches. One entry binds to every matching slot: a `raster.effect` binds to PC's
 Filter menu, Smart Filters and plugin adjustment layers at once. The Plugins window shows each reason in plain words
@@ -269,14 +270,15 @@ object with a fallback, D data only. Hosts are app codes with the adapter level 
 
 All seventeen Processor kinds share these rules. Each kind section states only its differences.
 
-**Phases.** A Processor has at most two phases at run time. Its static description (identity, parameters, ports,
+**Phases.** The ordinary graph path has a plan and an optional kernel phase. Its static description (identity, parameters, ports,
 extensions, kernels, shader interfaces) is in `plugin.json`, produced at build time (D1); no call describes an entry
 at run time, and dynamic choice lists (layers, channels, fonts) are host-supplied sources named in the `Params`
 derive. `plan` is pure: given evaluated parameters, time, requested region, input facts, offered extensions,
 placement data and any probe answers, it builds a `Graph` or answers with a probe. `run` exists only for the entry's
 own CPU kernels: the host calls a named kernel per tile or block with input and output buffers. No phase makes a host
-call (`call.host_calls` is 0). Everything a Processor reads is named in its plan or handed to it as a kind input. The
-audio kinds replace `plan` with `layout` and `prepare` (§2.5); the value kinds have an implicit plan (§2.4).
+call (`call.host_calls` is 0). Everything a Processor reads is named in its plan or handed to it as a kind input. Audio declares `layout` at build and has its own lifecycle (§2.5). Value kinds have an implicit plan (§2.4).
+Private migration is outside evaluation. Plain `raster.effect@1` uses the registry profile `default@1`.
+Materialize this [semantic profile](persistence.md#2-the-placement-record) even when no negotiation is needed.
 
 **Input facts and probes (D8).** `plan` always receives what the host already knows about each input: bounds, pixel
 grid, format, time range and rate. When a plan depends on an input's content (an emitter that needs the alpha
@@ -696,9 +698,9 @@ type, never memory.
   its last valid bake for the requested occurrence and time or reports missing, with a diagnostic.
   The sampled ease slot consumes scalar calls at Apply. The native table survives removal. It cannot
   satisfy a request for an expression grammar or for live reevaluation.
-- **Author.** `.function("ease_out_back", ease_out_back)`: any plain Rust function whose argument and result types
-  implement the value traits, checked at compile time ([sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction)). When
-  every type is a table type the same registration also yields a `table.function`: one function, two kinds.
+- **Author.** `.expr_function("ease-out-back", ease_out_back)`: any plain Rust function whose argument and result types
+  implement the value traits, checked at compile time ([sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction)). A compatible
+  implementation can be registered separately for worksheets under another ID.
 - **Extensions.** None.
 - **State.** None.
 - **Saved.** L: the expression text names the function. Fallback: last baked value with a diagnostic, base value
@@ -721,7 +723,7 @@ type, never memory.
   distinct from empty cells and stamp each result with its own invocation and generation. See
   [apps/gridcraft.md §4](apps/gridcraft.md#4-evaluation-integration). Bulk sheet compute where offered is a `job` on a
   `table.fork` snapshot (D89). DesignCraft offers document rows separately without a workbook fork (D138).
-- **Author.** The same `.function(..)` with table types, [sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction).
+- **Author.** `.table_function("ease-back", ease_out_back)` with table types, [sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction).
 - **Extensions.** `async@1` (`.pending()` requests host scheduling off the calc owner.
   One completion carries the ordinary scalar, rectangle or error. No guest callback).
 - **State.** None.

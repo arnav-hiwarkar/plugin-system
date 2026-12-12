@@ -169,7 +169,7 @@ scheduling, transfers and cancellation enabled on each target.
 ### ABI
 
 The portable variant is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
-`craft_call`, and may import only `craft.host_call`. Import-free modules are valid. API 4 keeps API 3's alloc, free and call
+`craft_call` and one `memory`, and may import only `craft.host_call`. Import-free modules are valid. API 4 keeps API 3's alloc, free and call
 pattern. An optional export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
 time, and a host never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
@@ -208,7 +208,7 @@ together. Group the run's committed edits for undo. A Job that keeps checkpointi
 user can pause or cancel at any unit, and resume is always the user's action, never the result of opening a document.
 Cancel ends the run and offers to keep the last committed result. Only eligible paused or interrupted work can resume.
 
-A processor has up to two phases at run time: **plan** (given parameters, time and output request, return what to
+A graph processor has two ordinary compute phases: **plan** (given parameters, time and output request, return what to
 read and what graph to run; pure, cheap, cached) and **run** (only for custom CPU kernels: fill output buffers from
 input buffers). Its static description (identity, parameters, operations, permissions) is in the manifest and costs
 no call.

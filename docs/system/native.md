@@ -89,7 +89,7 @@ Each file must fit `package.member` (256 MiB per file).
 Where both exist the two variants share one build-time entry descriptor.
 Only `craft-ext build` calls the module's `craft_descriptor` export, once on the author's machine in the engine
 with no host calls served. Apply `describe.elapsed` (1 s), `describe.memory` (64 MiB) and `wire.descriptor` (1 MiB).
-Supply static `[[entry]]` rows in `Craft.toml` for native-only entries and descriptor-free
+Supply static `[[static_entry]]` rows in `Craft.toml` for native-only entries and descriptor-free
 portable modules. The target lists must match [the packed code](tooling.md#the-abi-contract-for-non-rust-guests).
 `craft-ext pack` writes the description to `plugin.json` with the final member metadata.
 Hosts, installers and `craft-ext inspect` learn the entry contract only from `plugin.json`.

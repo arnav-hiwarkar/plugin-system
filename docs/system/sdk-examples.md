@@ -989,9 +989,9 @@ before dispatch. A concurrent write fails the host comparison. Keep the winning 
 notice to the losing writer. Never apply a stale row number to a fresh list. Closing the canvas retires the record.
 Open a second canvas for the same document. It must start empty and ignore the first canvas's events.
 
-### (j) One package, three entries
+### (j) One package, four entries
 
-One build, three entries, each binding where its kind is offered.
+One build shares the easing calculation between two independently bound kinds.
 
 ```rust
 #[derive(Params)]
@@ -1064,7 +1064,9 @@ impl Command for NumberItems {
 fn plugin() -> Plugin {
     Plugin::new()
         .effect("vignette", Vignette)
-        .function("ease-out-back", ease_out_back)
+        .expr_function("ease-out-back", ease_out_back)
+        .args(&["t", "overshoot"])
+        .table_function("ease-back", ease_out_back)
         .args(&["t", "overshoot"])
         .command("number-items", NumberItems)
         .when(Selected::at_least(1))
@@ -1091,10 +1093,11 @@ fn craft_pixel(p: CraftPixel) -> vec4<f32> {
 | Entry | Required offer | Check |
 |---|---|---|
 | `vignette` | `raster.effect` with the image shader path | Compare EffectCraft and FilmCraft on an off-centre crop. Preserve alpha and HDR. |
-| `ease-out-back` | `expr.function` or `table.function` | Test the same arguments in an expression and a GridCraft formula. Both endpoints are exact for overshoot 1. |
+| `ease-out-back` | `expr.function` | Check both endpoints exactly at overshoot 1. |
+| `ease-back` | `table.function` | Compare a GridCraft formula with the same scalar inputs in an expression. |
 | `number-items` | A command with selected names and a writable name field | Rename 513 short names across `query.page.handles` (512 per page). An expired lease or a locked last node leaves all names unchanged. |
 
-A formula-only offer binds just the function. No general node, rename or Edit menu support follows.
+A formula-only offer binds just `ease-back`. Keep its dispatch index 2 even there. No general node, rename or Edit menu support follows.
 Nothing in the code names an app.
 
 ### (k) Diffusion filter with a placement-bound designer

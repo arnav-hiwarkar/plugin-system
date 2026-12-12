@@ -185,10 +185,12 @@ params = [
 | `[[entry.<id>.models]]` | Bind `asset` to a local model ID, `required` to a boolean and `inputs` and `outputs` to ordered port names. For image ports declare axes, channels, colour space, alpha handling, output scale and border in `image`. A shared mapping applies to all raster ports. For distinct mappings key `image` by port. See [Soften](sdk-examples.md#local-model-variant). |
 | `[[asset]]` | A no-code entry with `id`, an `asset.*` kind, name and optional category. Supply `file` for a member or `pack` for a separate model. An embedded model also requires a licence identity and any bounds the graph cannot supply. |
 | `[[shader]]` | An `asset.shader` entry (section 9). |
-| `[[entry]]` | Static description for a descriptor-free Wasm module or native-only entry (§12). One description per ID. |
+| `[[static_entry]]` | Static description for a descriptor-free Wasm module or native-only entry (§12). One description per ID. |
 | `test.tolerance`, `test.apps.<app>.tolerance`, `dev.app` | Default golden tolerances, overall and per app; default app for `craft-ext dev`. |
 
-The version comes from `Cargo.toml` and fits `package.version` (128 bytes). Write sizes with a binary unit
+Use the resolved Cargo package version for Rust. With no Cargo project (including a data pack
+or external module), require `[package].version` in `Craft.toml` instead. Reject competing sources.
+Use semver within `package.version` (128 bytes). Write sizes with a binary unit
 (`"512 MiB"`) in `Craft.toml`. The manifest stores bytes.
 
 ### Declared needs
@@ -258,7 +260,7 @@ impl Raster for SoftLight {
         let settings = cx.params();
         let src = g.read(inputs.source);
         let light = g.blur(g.highlights(src, 1.0 - settings.strength), cx.px(settings.radius));
-        g.output(g.add(src, light))
+        g.output(g.add_light(src, light, settings.strength))
     }
 }
 
@@ -282,6 +284,12 @@ derives signatures or embeddings from pixels registers `.derives(Derived::People
 (D97). The host shows that declaration at consent. The data stays in the scoped store, clears with it and leaves
 only through a reviewed action. The declaration grants no access to pixels.
 
+Reserve `[entry.<id>]` for configuration of generated entries. Use `[[static_entry]]` for a
+complete static description, including its own needs and permission rows. Reject unresolved
+configuration IDs and duplicate descriptions. The separate keys matter in both declaration
+orders under [TOML 1.0](https://toml.io/en/v1.0.0#array-of-tables). Use the
+[manifest order](engine.md#entry-order-and-references) for dispatch.
+
 **Who runs it.** Only `craft-ext build`, once per build on the author's machine (D1, D40). It loads the module in
 `craft-plugin-engine` with no host call served: `craft.host_call` is linked to a function that traps. The call gets
 `describe.elapsed` (1 s) of wall time and `describe.memory` (64 MiB) of linear memory, and its result must fit
@@ -300,7 +308,7 @@ read only `plugin.json` and never run package code. There is no `describe` phase
 **Determinism.** The descriptor has no clock, randomness or host services. It follows builder order.
 Keep the checked descriptor with the digest of the module that produced it. `pack --twice` compares descriptors
 from two independent builds of the same source (C0430 on different bytes). Each build calls the export once if present.
-Packing and validating reuse the result. A module without the export uses the checked `[[entry]]` rows instead.
+Packing and validating reuse the result. A module without the export uses the checked `[[static_entry]]` rows instead.
 
 **Mistakes the types cannot catch.** The builder is ordinary Rust, so these compile: a duplicate entry id (C0105), a
 duplicate parameter id (C3001), an unknown kind or kind version (C1004), a default outside its range (C3002), a soft
@@ -308,8 +316,8 @@ range outside the hard range (C3003), an extension the kind does not take (C1031
 apply to (C1032), a `menu`, `context` or `toolbar` path no bundled offer has (C1011). Each fails `craft-ext check`
 with the builder call's file and line. The same checks run during `build`, before it writes the descriptor.
 `test`, `dev` and `pack` require that checked result. Check declared kernel names (C4030) and input and output
-names (C4031) against the descriptor at build. The same checks apply to each graph a plan produces at run time.
-`test` and `validate` level 3 exercise those paths and report the plan's file and line.
+names (C4031) against the descriptor at build. Validate each returned graph at run time, including names constructed inside a plan.
+`test` and `validate` level 3 check the paths exercised and report the entry and operation.
 
 ### Saved schema inputs
 
@@ -366,16 +374,16 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
   "entries": [
     {
       "id": "soft-light", "kind": "raster.effect@1.0", "version": 1, "name": "@entry.soft-light.name",
-      "category": "light", "variants": ["wasm"],
+      "category": "light", "variants": ["wasm"], "paths": ["graph"],
       "params": [
         { "id": "strength", "type": "float", "default": 0.5, "range": [0.0, 1.0], "animate": true, "name": "@param.strength.name" },
         { "id": "radius", "type": "float", "unit": "px", "default": 18.0, "range": [0.0, 500.0], "animate": true, "name": "@param.radius.name" }
       ],
       "requires": [], "uses": [],
       "needs": {}, "layouts": ["rgba32f"],
-      "operations": { "required": ["raster.plan@1", "raster.kernel.blur@1", "raster.kernel.highlights@1"], "optional": [] },
+      "operations": { "required": [], "optional": [] },
       "permissions": { "required": [], "optional": [] },
-      "presets": ["presets/soft-light/warm.craftpreset"], "fallback": "pass-through", "proposed": []
+      "presets": ["presets/soft-light/warm.craftpreset"], "fallback": "marked-source", "proposed": []
     },
     {
       "id": "grain-match", "kind": "raster.effect@1.0", "version": 1, "variants": ["wasm"],
@@ -410,15 +418,16 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | Field | Source | Notes |
 |---|---|---|
 | `format`, `api` | pack | Package grammar 1; ABI 4, equal to the module's `craft_abi()`. |
-| `wire_min` | descriptor | The oldest registry that defines every kind, extension, operation and layout the package requires ([engine.md](engine.md) section 2.3). |
-| `sdk` | descriptor | `craft-plugin` version that built the module. |
-| `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; `Cargo.toml` | The version is semver. |
+| `wire_min` | pack, after merging all sources | The oldest registry that defines every kind, extension, operation and layout the package requires ([engine.md](engine.md) section 2.3). |
+| `sdk` | descriptor | Include the SDK version only when known. |
+| `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; resolved package version | See the single version source above. |
 | `locales` | pack | From `locales/*.toml`. A missing key fails `check` (C0311). |
 | `licence`, `store` | `Craft.toml` | The publisher key, inlined from the key file, and licence feature names; the expected index size in bytes. |
-| `code.wasm` | pack, descriptor | Present only with a portable implementation. Path is `wasm/<crate>.wasm`. `profile` is the verified feature profile. `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
+| `code.wasm` | pack, descriptor | Present for portable execution or a private converter. Path is `wasm/<crate>.wasm`. `profile` is the verified feature profile. `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
 | `code.native[]` | pack, `Craft.toml` | Variant records of [native.md](native.md) "One package", with `resources` from `[native]`. |
-| `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
+| `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[static_entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
 | `entries[].requires`, `uses` | descriptor | Extensions, `name@major.minor`, from the entry's `Ext` type ([kinds.md](kinds.md) section 1.5). Binding compares them with each slot's offer. |
+| `entries[].editor`, `apps`, `paths`, `contract` | builder and kind registry or static row | Validate [local references and typed modifiers](engine.md#entry-order-and-references) after collecting every entry. |
 | `entries[].needs.memory_max`, other `needs`, `layouts` | `Craft.toml` | Entry memory in bytes, other resource requests and ordered colour layouts as in “Declared needs”. |
 | `entries[].stream` | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` | One `{ id, slots, preload, fade }` record per declared set under `Req<Streaming>`. Check total `slots` against `stream.slots` (1,024 per placement) and `preload` against `stream.preload` (8,192 frames per region by default, up to 65,536). All counts are positive. `preload` uses source frames and `fade` uses output frames. |
 | `entries[].derives` | `.derives(Derived::People)` | The session entry declares derived data about people. The host applies D97 even when the entry requests no sensitive document fields. |
@@ -426,7 +435,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].children`, `entries[].feedback` | raster descriptor | Check declared child ids, exact built-in revisions and typed recipe field roles. Reject missing package children, recursive expansion, ambiguous remap fields, unsupported stream clocks, zero intervals and invalid lag depth. Recheck each placement against the effective offer. |
 | `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
 | `entries[].state`, `placement_data`, `preset_state`, `migrations[]` | descriptor and [saved schema inputs](#saved-schema-inputs) | Opaque schema and `max_bytes` use the entry version. Typed value ID, version and schema are independent. Check the selected portable channel and direct conversion rows. |
-| `entries[].operations`, `fallback` | descriptor | Required and optional operations, `name@major`, and the kind's fallback (spine section 9). |
+| `entries[].operations`, `fallback` | descriptor | Required and optional operations, `name@major`, and the kind's preview fallback. Final output follows [persistence §4](persistence.md#4-fallbacks-by-kind). |
 | `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from `Access` and `Ext`; reasons and narrower scopes from `Craft.toml`. `common::OwnData` and `common::OwnFrames` add no permission row; they add the plain consent line of D60. |
 | `records[]` | descriptor | Each session record has a stable ID, schema version, typed schema, binding class, lifetime, writers and readers. Validate entry references, roles, writer membership in the reader set and size bounds. Show the routes in `inspect`. Records carry no grants (D117). |
 | `entries[].models[]` | entry configuration checked against descriptor | Require `inference@1` on a supported kind. Each `edges` row names this asset's `output`, target `asset` and `input`. Validate types, axes, bounds and both identities. Check each `helpers` row by local id, operation, version, port schemas and parameters. Treat helper IDs as edge endpoints in the same consumer namespace. |
@@ -524,7 +533,7 @@ binds nowhere. Check the following items.
 Neither check nor install evaluates the model. The Paper manifest excerpt shows asset records only
 for the two models. Their presence gives no entry the right to call them. Check the
 [Soften binding](sdk-examples.md#local-model-variant) and the [Track binding](sdk-examples.md#using-a-motion-model-in-a-job)
-separately. For a descriptor-free `[[entry]]` use nested `[[entry.models]]` on that table without
+separately. For a descriptor-free `[[static_entry]]` use nested `[[static_entry.models]]` on that table without
 an ID segment.
 
 For an embedded graph infer tensor names, order, types and fixed dimensions from the verified member. Bind
@@ -650,13 +659,13 @@ with no host call served and calls `craft_descriptor` once (section 2). It decod
 the wire registry, runs `check`'s registry rules on it and writes `target/craft/descriptor.bin` and
 `descriptor.json`. Any failure of section 2's table (C0120 to C0124) or a registry error fails the build and writes
 nothing. Native builds use the declared target features. They supply no executable descriptor.
-For native-only entries use static [entry rows](#the-abi-contract-for-non-rust-guests). If all code
-entries list only native triples, skip the Wasm build. Require the selected native artifacts.
+For native-only entries use static [entry rows](#the-abi-contract-for-non-rust-guests). Skip Wasm only if no entry needs portable
+execution or private conversion. Require the selected native artifacts.
 Missing portable build output for a declared Wasm entry fails packaging. A failed compilation
 cannot convert a package into a native-only one.
 
 **Reproducibility.** `--remap-path-prefix` for the project, Cargo home and rustup home; `CARGO_INCREMENTAL=0`; toolchain
-from `rust-toolchain.toml`; lock file required. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
+from `rust-toolchain.toml`; lock file required for Cargo builds. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
 (section 9). Native variants follow [native.md](native.md): `--native` builds the host triple, `--target` others, each
 in its own target directory; a missing linker or SDK exits 3.
 
@@ -1575,12 +1584,12 @@ a non-Rust author must do to meet it. It must:
 - read and write buffers through the request's span table, and keep no pointer into them after `craft_call`;
 - either export the same descriptor call a Rust module has, `craft_descriptor() -> i32`, returning the offset of a
   u32 length followed by the package descriptor in the binary encoding, computed without any host call, the same on
-  every run and within `wire.descriptor` (1 MiB) (section 2); or supply its entries as `[[entry]]` tables in
-  `Craft.toml`. An `[[entry]]` table has the fields of a manifest entry plus `module`, the path of the built module.
+  every run and within `wire.descriptor` (1 MiB) (section 2); or supply its entries as `[[static_entry]]` tables in
+  `Craft.toml`. An `[[static_entry]]` table has the fields of a manifest entry plus `module`, the path of the built module.
   Refuse both descriptions for the same module (C0110). Either way `build` validates the result against the registry and `pack`
   writes the manifest from it.
 
-For native-only code use a static `[[entry]]` with its exact `variants` list, omitting the Wasm
+For native-only code use a static `[[static_entry]]` with its exact `variants` list, omitting the Wasm
 `module` field. Resolve each triple to its built library. For a dual entry keep one description
 and join its native targets at pack. Reject duplicate IDs even across description sources.
 Check the [variant lists](engine.md#32-pluginjson) in both directions before installation.

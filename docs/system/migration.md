@@ -428,7 +428,7 @@ verification. Reject a mismatched artifact before activation and direct its auth
 The author registers entries through the existing `Plugin` builder and `craft_plugin::export!(plugin)`. Builder
 methods check the entry against its kind trait. `craft-ext build` runs the module's descriptor export once on the
 author's machine, in the engine with no host call served. `craft_descriptor` follows `wire.descriptor` (1 MiB).
-A module without that export supplies `[[entry]]` rows in `Craft.toml`. The build runs `craft-ext check` to validate
+A module without that export supplies `[[static_entry]]` rows in `Craft.toml`. The build runs `craft-ext check` to validate
 metadata against typed operations, permission ceilings and extension declarations. `craft-ext pack` writes the result to
 `plugin.json`. Hosts, installers and `craft-ext inspect` use the packed manifest and never run code to describe it.
 There is no runtime description phase.

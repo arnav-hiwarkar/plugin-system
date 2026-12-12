@@ -111,7 +111,7 @@ product reads the constants. Nothing is written twice.
 | SDK bindings | The wire types themselves, plus one zero-sized marker type per phase and operation that implements `Phase` or `Operation` with associated `Request` and `Reply` types | `craft-plugin` |
 | Host validators | `decode` is the validator: bounds, UTF-8, finite floats, zero padding, canonical form | Engine, gate, drivers |
 | Manifest schema | `emit::json_schema(Manifest::SCHEMA)` | `craft-ext doc --schema manifest`, `pack`, `inspect` |
-| Offers | The `Offer` type, one per app per build target (D105). An adapter builds its offer from the kinds and operations it registers; `craft-ext offers` writes `offers/<app>.<target>.json` (`desktop`, `web`), the default target included | `check --against`, binding |
+| Offers | The `Offer` type, one per app per build target (D105). An adapter builds its offer from the kinds and operations it registers; `craft-ext offers` writes `offers/<app>.<target>.json` (`desktop`, `web`), the default target included | `check --offer`, binding |
 | C headers | `emit::c_header`: `craft_abi.h` (call descriptor, spans, layouts, error and format codes) and `craft_wire.h` with `craft_wire.c` (codec) | Other languages ([tooling.md](tooling.md) section 12) |
 | Reference docs | `emit::reference`: one page per kind, operation, layout and error | `craft-ext doc` |
 | Native shims | The same call descriptor and message types with pointer-width fields ([native.md](native.md) section 3) | `craft-plugin-helper` |
@@ -183,7 +183,8 @@ Rules:
    available for the candidate under test (`ComputePath`), declared minimum limits within the slot's (`Limit`). An optional operation that is
    missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
    `unavailable_optional`.
-3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
+3. Require every mandatory phase layout. For colour alternatives take the first supported
+   choice in entry order. An empty intersection fails `MissingLayout`.
 4. For an Asset, bind data only with no executable variant. For code, check paths and
    variant-specific permission availability independently per candidate.
    A native member alone adds no requirement to a portable binding. If a plan needs
@@ -284,7 +285,7 @@ against both `package.member` and the package totals. For one separate graph use
 ### 3.2 `plugin.json`
 
 `craft-ext pack` writes it from the package descriptor and `Craft.toml` ([tooling.md](tooling.md) section 2). For Wasm
-use the module's build-time export (§7.1) or static `[[entry]]` rows for that module.
+use the module's build-time export (§7.1) or static `[[static_entry]]` rows for that module.
 Merge distinct native-only rows and asset metadata. Check unique IDs across all sources (D164).
 Nobody edits the manifest. A host reads only this file to learn what a package contains. Parsing is strict: UTF-8,
 no duplicate keys, depth within `wire.depth` (32), no unknown key outside `x-` keys, integers in range, no non-finite
@@ -293,9 +294,9 @@ numbers.
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | 1 | Package grammar |
-| `api` | 4 | The ABI the code speaks. Equal to `craft_abi()` |
-| `wire_min` | `"4.0"` | Oldest registry that defines every required kind, operation and layout. This is the minimum API |
-| `sdk` | string | SDK version that built it. Informational |
+| `api` | 4 | Package ABI. Check `craft_abi()` on executing code |
+| `wire_min` | `"4.0"` | Oldest registry that defines every required kind, operation and layout. This is independent of the ABI revision |
+| `sdk` | optional string | SDK version that built it. Informational |
 | `id`, `version` | reverse-DNS id, semver | Author's claim. Identity is the digest |
 | `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories` | text | Shown in the Plugins window |
 | `apps` | map of app id to semver range, optional | Kept from API 3. Narrows where entries may bind |
@@ -313,13 +314,16 @@ Each entry:
 | Field | Meaning |
 |---|---|
 | `id` | Stable within the package. The full id is `<package id>/<id>` |
-| `kind` | `family.role@major.minor` |
+| `kind` | One registered name at `@major.minor`, including single-word names such as `command@1.0` |
 | `version` | Nonzero u32 entry state version, saved as `entry_state_version` even for a parameter-only placement |
 | `name`, `category`, `icon`, `help` | Display |
 | `variants` | Exactly the shipped implementations for this entry. Require a nonempty set of `"wasm"` or exact native triples for code, empty for Assets. Each triple's reverse entry list must agree. No duplicate or unresolved member |
 | `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
 | `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. An optional operation is one the entry can do without when the app does not offer it |
 | `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason within `consent.reason` (240 Unicode scalar values) |
+| `editor`, `apps[]` | Optional local page ID and optional nonempty set of allowed app IDs. Apply both package and entry app filters |
+| `paths[]` | Required compute paths, such as `graph` or `kernel`. Require each on the chosen implementation. Variant availability is separate |
+| `contract` | Kind-specific record generated from the registry for additional declarations such as ports, function signature, command predicate and triggers. Reject unknown fields and modifiers for the wrong kind |
 | `starts_jobs[]`, `render_sources[]` | Optional sets of local entry IDs. Only Commands and Views may name Jobs. Only a Render hook may name queue submitters. Reject duplicates, unknown targets and incompatible kinds. Missing means no such route. Resolve the exact entry and schema in this digest. |
 | `children[]` | For `nest@1`, distinct same-package effect ids or host built-in ids with exact revision digests. Generate the `Compound` field locator from the placement data schema. Validate dynamic lanes separately from the static parameter block (D129). |
 | `feedback` | For image streams, origin, step, positive depth within `feedback.history` and checkpoint interval. The plan names the initial value and single next image (D130). |
@@ -341,7 +345,7 @@ Each entry:
 | `proposed[]` | Proposed operations used. Non-empty means development only |
 
 The verifier never runs code to check the manifest. It checks the manifest against itself and the registry: every
-kind, extension, operation and layout it names is known at `wire_min` or later, each `params_hash` matches the hash
+kind, extension, operation and layout it names is known to the verifying registry, every required item already defined at `wire_min`, each `params_hash` matches the hash
 computed from `params` (section 8.2), every member path it names exists, and `proposed[]` is empty outside developer
 mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext build` produces the
 descriptor. `craft-ext pack --twice` compares independent build results (C0430,
@@ -349,6 +353,31 @@ descriptor. `craft-ext pack --twice` compares independent build results (C0430,
 time, because the manifest is the contract the host enforces: the user consents to what it lists, the gate refuses
 every operation, permission and entry it does not list, and a guest names operations only by index into the table
 it declares (section 2.4).
+
+### Entry order and references
+
+Resolve all local IDs before checking edges. In format 1 emit the Wasm module's dispatch
+rows first, in builder order or in static module declaration order. Include an entry with
+only a Wasm **converter** here, once, without adding Wasm to its ordinary `variants`.
+Append remaining native-only entries and then data entries, each group sorted by ID bytes.
+An exported descriptor and static rows for the same module conflict. Static rows solely
+for other code are legal. No reordering by offer, enabled state or native membership.
+Generate each native dispatch map against the final package order before linking and
+check that map in build evidence. Sorted IDs in the native record prove membership only.
+
+`CraftRequest.entry` is the zero-based index in this array for this digest alone.
+Freeze operation order too (§2.4). Reject duplicate IDs, repeated operations across or
+within lists and indices that cannot fit `u16`. Keep unavailable optional positions.
+Route from the host-selected entry and phase. An operation representing a plan requirement
+or marker does not become callable through the import. Check the registry's phase and
+direction before decoding a call. Resolve saved uses by stable ID and exact pin.
+
+For `.editor(id)` require an editable owner kind and a same-package `ui.page` declaring a
+compatible placement slot. Reject a missing or wrong-kind target at build and verification.
+If the page is valid but unavailable here, keep the effect and its generated controls.
+Resolve the page within the placement's installation and digest. Check both live entries,
+the exact placement generation and [own-placement scope](permissions.md#own-placement-access)
+before handing over values and again at commit. Never follow a new default across digests.
 
 ### 3.3 Content digest
 
@@ -840,7 +869,7 @@ Rust SDK for Wasm emits all five exports from `craft_plugin::export!(plugin)`, w
 | Limits | `describe.elapsed` (1 s) and `describe.memory` (64 MiB of linear memory) ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
 | Traps | A descriptor that traps or panics fails with C0123, with the panic message and location when the module carries them |
 | Result | The length and bytes must lie inside linear memory and the bytes must decode with the wire codec; otherwise C0122. A length over `wire.descriptor` (1 MiB) fails with C0124 |
-| Without it | A module that does not export it supplies its entries as `[[entry]]` rows in `Craft.toml`. A module with both is refused (C0110) |
+| Without it | A module that does not export it supplies its entries as `[[static_entry]]` rows in `Craft.toml`. A module described both ways is refused (C0110) |
 
 **How a host is kept from calling it.** Two mechanisms, each tested:
 
