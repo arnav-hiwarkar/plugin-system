@@ -99,10 +99,13 @@ interface) is a first-class plugin.
 - **Binding**: an entry matched to a slot in one app. Binding is per entry, so an app can run a package's effect and
   ignore its timeline panel.
 
-A kind version is a promise. Anything added to `raster.effect@1` after release is an **optional operation** with its
-own name: an offer lists the ones the app serves, an entry lists the ones it needs and the ones it can use, and
-binding compares the two. A change every entry must follow is a new version (`raster.effect@2`), and an app may host
-both.
+A kind version is a promise. The core of a kind is what every host of that kind must do. Anything only some hosts
+can do, and anything added after release, is an **extension**: a named, versioned addition (`temporal@1` for frames
+at other times, `outputs@1` for extra outputs). A slot lists the extensions it offers, an entry lists the ones it
+requires and the ones it can use, and binding compares the two without running code. An entry that uses no
+extension runs on every host of its kind. A change every entry must follow is a new kind version
+(`raster.effect@2`), and an app may host both. A contract only one app needs starts as `app.<app>.<name>@1` in that
+app's adapter and is promoted to the shared registry when a second app needs it.
 
 ### The nine shapes
 
@@ -216,7 +219,7 @@ An author picks per pass. One effect can mix all four.
 | Path | The plugin supplies | The host runs | Cost against built-in code |
 |---|---|---|---|
 | **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
-| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback |
+| **Shader** | WGSL fragment or compute functions with a declared interface; parameters arrive as uniforms. Draws of geometry are the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback |
 | **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Measured 0.96 to 1.14 times native with SIMD operations; ceiling 1.3 |
 | **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
 
@@ -229,8 +232,9 @@ Rules that keep it fast and honest:
   placement takes one as an input by reference, so mattes and id planes travel without a detour through colour.
 - In a slot the document saves and re-evaluates, a processor keeps the pixel grid the host asked for; its bounds
   may grow by a declared reach. Changing resolution belongs to commands, exporters and export-only slots.
-- Shader passes cover full-screen fragment and compute work, and draws of host-owned vertex, index and instance
-  buffers with a depth attachment. The plugin never holds the device.
+- The core shader profile is full-screen fragment and compute work with no vertex stage and no depth buffer. The
+  `draw@1` extension adds draws of host-owned vertex, index and instance buffers with a depth attachment, for
+  particles and scene-style effects. The plugin never holds the device.
 - Results are cached by content: package digest, entry, parameters, input identities, time, region, quality.
 - Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
   offsets, declared latency and tail.
@@ -274,7 +278,7 @@ The plugin describes; the host draws with Craft UI. Nothing is drawn by guest co
 | **Views** | `fn ui(&mut self, ui: &mut Ui)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An idle panel costs no plugin calls |
 | **Canvas** | A display list (paths, text, images, gradients, clips, hit regions) or a shader, inside a view | Draws it natively; hit-tests without a call |
 | **Viewport** | Overlays, handles and tools in the app's coordinate spaces | Draws over the document view, captures the pointer, snaps |
-| **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, timeline row, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
+| **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, workspace (a full-window page), timeline row, clip editor, instrument window, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
 
 A plugin can **add** to any slot, **extend** a built-in panel through named extension points, and **replace** a
 replaceable built-in panel when the user chooses it in the Plugins window. The built-in stays one click away.
@@ -430,6 +434,13 @@ Notes on the less obvious ones:
 - `ui.decorations` supplies badges and marks on items (layers, clips, cells, rows) as data the host draws.
 - A Processor entry may also carry one session-side function, `overlay`, that draws its on-canvas controls. It is
   the only part of a Processor that runs in the session.
+- A placement can carry **placement data**: a typed, versioned blob of bounded size saved with it. Session entries
+  of the same package write it in a transaction; the Processor reads it as an input. This is how a denoise
+  profile, track data or a synth program reaches a pure Processor.
+- `ui.page` is a view in a frame the host owns: import, export and preferences pages, welcome cards, modal dialogs
+  and full-window workspaces. `ui.panel` is a view the user docks. There is no separate dialog kind.
+- The extensions of each kind are listed in [kinds.md](kinds.md) section 3.2. A kind or extension missing from this
+  appendix or that list cannot be offered.
 - A stateful Processor (simulation, feedback) declares its state; the host owns, checkpoints and restores it.
 - `cad.feature` is a parametric modelling step: named topology in, a plan of exact host modelling operations out.
 - Control outputs (modulation sources) and note ports are port types on processor kinds, not kinds. A control
