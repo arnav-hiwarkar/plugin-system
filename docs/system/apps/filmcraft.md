@@ -587,7 +587,9 @@ A cancelled partial canvas (`R/lib.rs:239–243`) or zero-sized failed allocatio
 | R/lib.rs:792 for `ui.preview(..)` | the host preview uses the plan an export would use, with overrides applied to a private copy, and gives the entry no pixels |
 
 Before publication require complete coverage, current grants, successful codec flush and a staged set of all
-sidecars and outputs. On revoke, error or cancel discard the set. A preexisting delivery remains intact.
+sidecars and outputs. Before handoff, revoke, error or cancel discards the affected set
+and leaves earlier deliveries intact. After handoff, [reconcile](../permissions.md#output)
+the whole winning set including sidecars. Stop later items and block retry on uncertainty.
 A browser pending decoder may resume asynchronously. Do not publish placeholder black frames.
 
 ### Cache and audio paths

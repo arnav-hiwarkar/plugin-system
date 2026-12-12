@@ -1005,7 +1005,11 @@ An item that emits several files uses the all-or-none rule for its own set. Item
 later item fails or the user stops the batch.
 
 Seal a guest submission provisionally under [SDK §5.11](sdk.md#file-outcomes). A trap after sealing but before the unit or invocation commits discards the stage.
-Consume the destination under §8 at publication.
+Consume the destination under §8 at publication. At the handoff durably identify the
+winning set and transfer custody of its stages, backups and recovery record to the host
+broker before the first move. A crash before that decision cannot authorize a move.
+Keep this minimal private record separate from guest data and the clearable activity log.
+Acknowledge no success on a failed barrier. Reconcile an uncertain decision before reuse.
 Record the actual outcome per reviewed file and report refused, failed,
 unattempted or unknown outcomes where appropriate. A published file's receipt records the item and version,
 digest, destination and time. The trusted receipt offers “Show in folder” only for a verified delivery.
@@ -1015,8 +1019,7 @@ An earlier independent completed item remains eligible for its own receipt. The 
 
 When a command also edits a document, stage the files through the broker and publish only after the document
 transaction commits (D26). A failed transaction discards the stages. Record the document commit and publication
-separately. File failure leaves the committed edit undoable. Undo gives no file authority. Cancel discards any
-unpublished stage. A codec or importer that returns private buffers needs no destination. The consuming host
+separately. File failure leaves the committed edit undoable. Undo gives no file authority. Cancel discards stages still awaiting handoff. A codec or importer that returns private buffers needs no destination. The consuming host
 action checks the picker grant before publication or a separate app edit before import.
 
 ### Who can observe a result
@@ -1281,7 +1284,7 @@ Suspended → Eligible after recovery or a new grant
    subscriptions, UI trees, accessibility data, affected store partitions and queued results.
    Retire any instance that could retain bytes from the withdrawn scope. Clear projections
    before displaying new context. Signal cancellation without a call into the guest.
-3. Drop drafts, staged outputs and stale replies. Interrupt Wasm and stop or terminate the
+3. Drop drafts, stages without a winning handoff and stale replies. Interrupt Wasm and stop or terminate the
    worker. Kill and reap the affected scope’s exclusive native helper.
    A separate scope keeps its own leases. Blocking work stays charged until disposal.
    Show “Access stopped · closing worker” while cleanup runs.
@@ -1297,7 +1300,10 @@ If a sink cannot expose an ordered handoff with a reliable unit of outcome, it i
 A committed edit remains undoable. Bytes read earlier or sent to another recipient are not
 erased by revocation. A file already published stays visible. The activity entry records which stage the host
 observed. For an export, order revocation against the whole all-or-none publication or against each admitted item
-in per-item mode. Finish the winning unit and record its outcome. Drop later units if revocation closes admission.
+in per-item mode. Finish or reconcile the winning unit and record its outcome. Drop later
+units if revocation closes admission. [Broker recovery](persistence.md#6-export-and-final-output)
+survives profile changes, uninstall and loss of the Job cursor. Never restore a guest
+grant to complete it.
 
 Cancel a render or Job if a required grant is withdrawn. Drop any derived tile still in
 flight. Replace preview with the kind's visible fallback or bypass and show the reason.
@@ -1764,6 +1770,8 @@ and cannot mint a live handle. Run each named variant in the cases below separat
     Substitute an outside writer's byte-identical file before recovery → preserve it, block disputed
     targets and withhold success. Fail a barrier after a proven switch → show uncertain durability.
     In `Publish::PerItem`, keep earlier items and apply these checks to the whole affected item.
+    Interrupt between image and sidecar, revoke and uninstall. On restart require the broker
+    to account for both members, no guest resumption, no next item and no cleanup of disputed evidence.
 67. Replay a resumed Job's handle, cursor-encoded grant, stale destination review or interpreter state → no access or
     repeated completed commit. Explicit Resume uses a fresh instance and rechecks any saved location before use.
 68. Advance a leased document page and try an unpinned old handle, or forge a node handle from a projection value →

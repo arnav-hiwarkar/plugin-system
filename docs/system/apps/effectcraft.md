@@ -634,7 +634,8 @@ authorization, then publish as one `Publication` (D76). Default to `Publish::All
 [guarded recovery](../permissions.md#output). Only a declared `Publish::PerItem` batch may keep independent
 finished items. Keep each item's sidecars together. Return a `Receipt` per file, including skipped, restored
 and uncertain outcomes. The host's "show in folder" button sits on the receipt (D99).
-On cancellation, revoke, missing frame or encoder error, discard unpublished stages. Reconcile uncertain moves before retry.
+On cancellation, revoke, missing frame or encoder error, discard stages awaiting handoff.
+Preserve an admitted set for broker recovery. Reconcile uncertain moves before retry.
 Do not certify a rendered frame merely because an image exists. Output files have no size cap (`output.file`).
 The host keeps `disk.reserve` free.
 
@@ -857,7 +858,8 @@ of [adapter.md](../adapter.md) section 12. Its estimate is 250 lines at L0, 1,11
    Force each route and device loss. Compare the output before display and after delivery conversion.
 9. **L · E/render_queue.rs, E/output_guard.rs, E/cmd/frame_export.rs, E/cmd/comp_more.rs, U/control.rs, X and CLI.**
    Add admission, staged outputs, publication, receipts and final validation for every branch in §4.
-   Revoke between frames on each writer. No destination, sidecar or stale success may appear.
+   Revoke between frames before first handoff on each writer. No new file, sidecar or success may appear.
+   Repeat after the first move. Reconcile the admitted set and stop later items.
 10. **L · R/fx_host.rs, R/pipeline.rs, R/cache.rs, R/frames.rs and F/util.rs.**
     Map bounded temporal reads, anchors, the layer atlas, declared time maps and checkpoint history. Prove reverse
     200% playback, a feedback seek and prefix invalidation. Refuse a cycle and an over-budget preroll.

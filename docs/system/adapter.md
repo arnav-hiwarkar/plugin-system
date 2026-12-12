@@ -633,7 +633,7 @@ On a proven abort, compensate only unchanged objects attributable to this public
 Preserve competing writes. Reconcile uncertain outcomes before retry. The set can be
 partly visible during recovery. Never promise simultaneous directory visibility.
 `Publish::PerItem` keeps successful items. Each multi-file item still commits as a set. Both modes yield a
-`Receipt` per file. Cancel discards unpublished stages. After a switch report the actual outcome.
+`Receipt` per file. Cancel drops stages awaiting handoff. Reconcile admitted sets and report actual outcomes.
 Commit any document edit before file publication. On retry match the approved inputs, settings and
 destinations against the private journal. Skip confirmed completions even when a guest page is empty.
 

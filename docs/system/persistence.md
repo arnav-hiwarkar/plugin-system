@@ -913,6 +913,14 @@ mode in an existing folder. See the [broker publication rules](permissions.md#ou
 `Publish::PerItem` commits each item separately and reports each outcome. An item that emits several files uses
 the same all-or-none rule within that item.
 
+Before the first move persist the [handoff](permissions.md#output) and the evidence
+needed to reconcile each member, including the reviewed prior object or expected absence.
+On restart restrict the broker to that set under its original guards. Never rerender,
+resume the guest or start the next item. If root access, attribution or durability cannot
+be established, preserve evidence and competing files, block affected targets and show
+the unresolved set in trusted recovery UI. Only release backups and private stages after
+a confirmed outcome. Removing a plugin or clearing its activity cannot release them.
+
 Journal each file by operation, item, version and file identity. Preserve any accepted
 substitution report and confirmed delivery digest, destination and time. Keep the full
 journal private. Expose the [broker projection](sdk.md#file-outcomes) only after checking
