@@ -86,7 +86,7 @@ See [kinds](../kinds.md) for contracts.
 | `element.object@1.0` | Live graph annotation | C/graph.rs:47–51 | L3 | L · retain drawing and anchors |
 
 Install inert shader data at L0. Shading starts at L1.
-At L3 add the panel extensions in section 5 and reviewed material transfer.
+At L3 add the panel extensions in section 5 and reviewed material archive exchange.
 
 ### Extension offers
 
@@ -365,7 +365,7 @@ unit conversion or edge. Never replace the requested graph with a bake without a
 | Control screenshot | `U/control.rs:215,784` identifies preview PNGs. Preserve missing-node warnings in the response. |
 | Queued and browser | `U/export/mod.rs:254,277,390,457` and `U/web_files.rs:160–169` take the immutable export snapshot. Verify the complete archive before offering a host download. Omit group publication without a qualified sink. |
 | Material | `E/material_cmds.rs:12–25,44–54` and `F/material/archive.rs:12,31` publish a root and its closure. Validate every nested dependency. |
-| Transfer | `file.sendToTextureCraft` gets explicit transfer approval. Verify the receiver's material version and semantic support first. |
+| Transfer | Keep `file.sendToTextureCraft` a host action. Review archive export and import separately. No guest material transfer without a bilateral typed profile and [adoption receipt](../persistence.md#11-copy-drag-and-transfer). |
 | Display | `E/display_cmds.rs:13–23,83,114,135` covers 2D copy, rendered pixels and OBJ. Check the captured scene revision and provenance separately. |
 | External callers | CLI, MCP and headless material cooks use the same dependency checks and named failures. No UI override by default. |
 
@@ -428,6 +428,10 @@ here.
 10. Offer explicit bake or conversion on a copy. Keep the previous record for undo. Reject lossy loose SBS saves.
 11. Continue loading legacy ZIP and loose SBS. Upgrade only when needed and test refusal with a previous binary.
 12. Route recovery through `U/autosave.rs:43` and `U/autosave_versions.rs:58` with the same format gate.
+    Use a disjoint layout-2 recovery root. The [legacy pruner](../research/persistence-review.md#reader-examples)
+    checks ZIP footers and can discard a copy its editor cannot decode. Retain the previous
+    complete generation until the new one passes closure and durability checks. Verify
+    interleaved saves of the same named document by both builds with retention set to one.
 
 ## 7. Required changes
 
@@ -489,8 +493,8 @@ non-test Rust lines) for the adapter.
 14. **L · E/material_bake.rs, file_cmds.rs, display_cmds.rs, U/export and web_files.rs.** Share output checks across
     sinks.
     Inject one missing nested node after preview. Every affected sink must report it before publication.
-15. **M · F/material/archive.rs and E/material_cmds.rs.** Freeze portable interfaces and validate TextureCraft transfer.
-    Compare maps on receipt and refuse a missing operator or unsupported version.
+15. **M · F/material/archive.rs and E/material_cmds.rs.** Freeze portable interfaces and validate TextureCraft archive exchange.
+    Compare maps on import and refuse a missing operator or unsupported version.
 16. **M · E/session.rs and U/control.rs.** Route accepted events, checks, jobs and refresh through kit session dispatch.
     Disable between cook and callback. Verify no late publish or second edit.
 17. **M · C/graph.rs and U/graph/canvas.rs.** Bind live annotations and cached graphics.

@@ -85,7 +85,10 @@ Native sites identify integration points. Levels follow the [spine](../00-spine.
 | `element.object@1.0` | Editable surface-attached guide | C/layer.rs:254, U/frame_gizmo.rs:83 | L3 | L · retain anchors |
 
 Install inert shader data at L0. Shading starts at L1. Replay typed macros at L2.
-At L3 add the panel extensions in section 5 and reviewed material transfer.
+At L3 add the panel extensions in section 5. For [MaterialCraft](materialcraft.md) review
+archive export and import separately, validate versions and maps, and adopt as one native
+edit with fresh IDs. A failed import leaves the exported file. Withhold guest transfer
+until both hosts offer the same typed profile and [receipt protocol](../persistence.md#11-copy-drag-and-transfer).
 
 ### Extension offers
 

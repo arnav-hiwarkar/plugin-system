@@ -553,6 +553,12 @@ Typed JSON currently ignores unmodeled data at the tree boundary. Use the
 [versioned native envelope](../persistence.md) with stable node keys and lossless
 retention. Verify refusal in the old reader. Keep explicit plain export for older editors.
 Use recovery's engine routes in `crates/engine/src/recovery.rs:25`, `:64`, `:82`.
+Keep the `.wcraft` ZIP free of Word package entry points, including root relationships
+and `word/document.xml`. Put new snapshots in a separate versioned recovery root with
+matching package and metadata. The [old desktop scan](../research/persistence-review.md#reader-examples)
+can list an earlier JSON generation after rejecting a newer one. Import old recovery
+into a new copy. Never adopt the old pruning slot for live records. Include placements,
+anchors and retained parts in snapshot equality and history joins. Break a join at conversion.
 Unknown well-framed records pass through with intact bytes and references.
 General unknown DOCX paragraph XML is retained when the native fingerprint remains
 unchanged, bounded by `crates/doc/src/kept.rs:16`. It can be lost on edit and is

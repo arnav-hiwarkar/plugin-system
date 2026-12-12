@@ -147,7 +147,8 @@ separate, constrained player cannot be provided. No raw registry dispatch.
 At L3 propose desktop send and receive for [static paths](../document-api.md#static-vector-transfer)
 only. Rebuild explicit vertices and closure. Translate relative handles as vectors and preserve
 distinct coincident endpoints. No implicit region fill, component, interaction, widget or timer.
-Withhold the web endpoint until both reviews and consumption survive worker loss.
+[Commit the adoption receipt](../persistence.md#11-copy-drag-and-transfer) with the native edit.
+Withhold the web endpoint until both reviews, consumption and adoption survive worker loss.
 
 ## 3. Document API
 
@@ -455,17 +456,21 @@ nodes through copy and reopen. A new package starts a new placement unless the u
 Legacy tags never grant permission or activate anything.
 
 Bump the native envelope to v2 for plugin-bearing flat and archive documents, with the v1 writer for documents that
-need no record. Older readers fail before a destructive save, or open a rendition without an edit path. Test flat and
+need no record anywhere in the retained archive. Gate the root even if the only record
+is in a branch, base, retained version or its assets. A failed branch decode must preserve the
+whole branch closure or block editable rewrite. Test [the mixed archive](../research/persistence-review.md#reader-examples).
+Older readers fail before a destructive save, or open a rendition without an edit path. Test flat and
 lazy ZIP readers at the consuming pin. Save recovery, versions, branch copies and templates through the same version
 check. Copying allocates new identities, remaps owners and fallbacks and drops timers. Package upgrades run pure
 migration on a draft and keep the original bytes on error.
 
 `Entry::PluginData` (`crates/collab/src/change.rs:274,277`) already syncs one key at a time. It becomes a placement
-change. Merge parameters by key. Refuse stale drafts before admission. Order accepted opaque state
-writes whole and surface displaced intent on branch conflict. Widget
+change. Recheck the [complete candidate](../persistence.md#undo-and-shared-history) after merging
+independent keys. Keep opaque values whole and surface displaced intent on conflict. Widget
 sub-records merge by author. A committed widget edit carries its materialization, record revision and intent
-identity; retries deduplicate, and changed keys apply in authoritative order. Collaborative undo conditions each
-inverse on authorship and expected values. Branch merge includes owner and placement records with the normal
+identity. Retries deduplicate and changed keys apply in authoritative order. Require verified authorship
+and expected write IDs for the whole inverse or redo. Value equality after reconnect is insufficient.
+Reject a contested group intact, even if an individual target could be reverted. Branch merge includes owner and placement records with the normal
 structural diff. Peers on older protocols get a native fallback view only where the negotiated mode keeps opaque
 records; writes that would drop them need a current client. Neither branch switch nor join runs an entry.
 

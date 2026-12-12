@@ -174,6 +174,9 @@ Apply `asset.preset` parameters, optional state and optional stages in a single 
 `PresetMode::{Merge, Replace}`. An `asset.bank` indexes stable preset IDs and sample digests. Browse the index
 without decoding audio. Resolve the entire program before replacing the playing one. Preserve missing selections
 by identity. Keep larger tables in placement blobs. The editor stages data and resources through a transaction.
+Persist `Audio::State` in the opaque channel and typed placement data in its own managed asset.
+With both present, require the [preset channel](../persistence.md#9-presets) before Replace.
+Undo restores saved values without reconstructing a live voice or reviving an old stream lease.
 A meter frame cannot update a saved program.
 
 ### 3.9 Instruments and voices

@@ -699,11 +699,12 @@ Unknown fields can disappear on rewrite. Neither optional analysis nor an extra 
    Remap copies at `E/commands.rs:4795,4829,4876`. Preserve opaque state through cut and paste.
    Keep one template definition with explicit per-clip overrides. Do not duplicate values in a global placement
    table.
-4. Keep package and entry IDs, kind version, saved-state version, package version and digest with native
-   animation and masks. Store typed links, opaque bytes and fallback with that placement.
+4. Keep package and entry IDs, kind version, saved-state version, package version and digest.
+   Evaluate the frame's single set of keyed lanes through native animation. Keep native masks. Store typed links, opaque bytes and fallback with that placement.
    Protect stable choice IDs across labels and locale changes. Preserve unknown segments unchanged.
    Presets in `E/presets.rs:537,685,744,816` retain pins, map key origins and allocate new placement IDs.
-5. Placement data is one typed value per placement within `placement.value` (16 MiB), inline in the record (D59).
+5. Placement data is one typed value per placement within `placement.value` (16 MiB).
+   Store it as a managed asset. Keep its type, version, asset key, digest and stamp in the frame (D59).
    Named blobs live in the project folder's managed store, in `blob.page` (1 MiB) pages up to `blob.bytes`
    (4 GiB) each, referenced by digest. `data.document` (1 GiB per package per project) bounds the total. Folder
    checkpoints and history keep the bytes they still refer to. The native `StabilizerAnalysis`
@@ -728,7 +729,8 @@ Unknown fields can disappear on rewrite. Neither optional analysis nor an extra 
    | Clear data, absent blob | `Missing` |
 
    A Job that commits analysis compares the stamp at commit with the stamp at start. A changed stamp rejects the
-   result. An unrelated edit elsewhere in the sequence does not, so a long analysis survives ordinary cutting.
+   result. Require the same placement generation, pin and live authority at adoption, even if undo restored
+   the same input. An unrelated edit elsewhere in the sequence can leave these dependencies intact.
 7. `F/project_folder/overlay.rs:12,54` can replace arrays without unique numeric IDs.
    `editor.rs:318` can emit typed records. Make opaque preservation independent of overlays.
    Include placement equality in checkpoint reuse and record transfer. Advance folder layout to 3 at `mod.rs:120`.
@@ -739,7 +741,13 @@ Unknown fields can disappear on rewrite. Neither optional analysis nor an extra 
 9. Replace empty-on-error encoding with checked staged writes for `E/commands.rs:5634,5749`,
    `E/autosave.rs`, `E/project_manager.rs`, `E/project_tools.rs` and folder checkpoints.
    Reject duplicate keys before conversion, over-limit expansion and ID exhaustion. Keep originals on failed
-   validation.
+   validation. Before the first incompatible save preserve a verified source copy. Never
+   let the autosave option to update the original bypass this step. Report the timestamped
+   backup, recovery generation and primary save [independently](../persistence.md#save-outcomes).
+   Put new recovery generations outside the old scanner's tree. Switch one guarded pointer
+   to a verified snapshot and its matching metadata. A checkpoint can be read outside the
+   folder manifest. Gate its index and embedded schema, reject duplicate item IDs before
+   map insertion and resolve a failed publish acknowledgement before reclaiming its spans.
 10. Open inertly. A changed digest remains unavailable pending explicit approval and migration of a copy.
     Preview missing effects with labeled bypass, titles with a matching baked fallback and transitions with a
     marked cut. Never publish those diagnostic substitutes as clean output. Rebind in one undoable transaction.
@@ -861,7 +869,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd` | E/lib.rs:716,830 `Job`, `pump_jobs`; grouped checkpoint E/lib.rs:1283–1356 | `DocumentPort`, `ShellHost` | L2 | 19 | kit Job runner |
 | Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `plan.blob(name, range)` | placement record beside P/effect.rs:106,127; F/project_folder store | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 | `PlacementTable`, blob page store |
 | Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | the clip the placement sits on: R/vfx.rs:44 `FxEnv::source_frame`; E/stabilizer.rs:33 as model | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 4, 19 | gate rule |
-| Analysis validity (D61) | `cx.data_state()`, `DataState`, commit when the stamp is unchanged | P/item.rs:101 `MediaIdentity`; E/relink.rs:35,541; D/lib.rs:95,370 split; E/slip.rs:29; E/trim.rs:38 | `PlacementHost` and input resolution | L1 | 4, 8 | stamp format |
+| Analysis validity (D61) | `cx.data_state()`, `DataState`, recheck stamp, target generation, pin and authority | P/item.rs:101 `MediaIdentity`; E/relink.rs:35,541; D/lib.rs:95,370 split; E/slip.rs:29; E/trim.rs:38 | `PlacementHost` and input resolution | L1 | 4, 8 | stamp format |
 | Memory (D62) | `memory.declared`, `memory.pool` | M/cache.rs:23 `FrameCache` budget | `Medium` | L1 | 8 | — |
 | Range reads (D63) | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()` | M/reader.rs:15,315 `ByteReader`, `read_range`; P/item.rs:112 `FileStamp` | `ShellHost::pick`, kit broker | L2 | 14 | broker |
 | Saved locations (D64) | saved `Location`, `cx.location(name)`, `FolderRef::list(page)` | E/media_watch.rs:177,202; E/media_browser.rs:39,217 | `ShellHost::pick`, guarded output | L2 | 19 | Plugins window page |

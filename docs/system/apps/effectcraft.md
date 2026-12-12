@@ -742,6 +742,13 @@ Unknown JSON members can disappear on typed rewrite. Unknown enum tags can fail 
 The current reader checks schema after projection (`P/item.rs:398–400`).
 The session's skipped template identities (`P/lib.rs:74`) cannot identify a saved placement.
 
+Test both schema-2 lines in the [reader matrix](../research/persistence-review.md#reader-examples).
+Capture archived project and layer `plugin_data` by owner before typed decode, including projects
+with no effects. Retain `plugins`, `plugin_refs`, `plugin_files` and unresolved IDs inertly.
+Never reconstruct them from the installed store or relink their paths. Include every saved byte
+and asset reference in `Project::same_content` or equivalent checked equality. Change only a
+private byte and verify dirty state, undo and autosave. Repeat the same set and expect no edit.
+
 1. Introduce schema 3 in craft-libs and check the header before constructing Project.
    Retain the historic effect-space conversion cutoff at 2. Keep built-in repair in
    `E/session/edit.rs:249,333–378` away from live records. Write schema 3 for projects containing placements, key
@@ -750,11 +757,13 @@ The session's skipped template identities (`P/lib.rs:74`) cannot identify a save
    Use the full UID. Put generator ownership on its source, blend on the layer and operator or modifier on its
    group. Store a transition's partner and interval once on the incoming group. Keep expression dependencies with
    the expression, as typed links with instance path, never as names or ordinals.
-3. Keep native Property tracks as the only editable values, mapped by stable parameter ID.
+3. Project the frame's lanes into native Property tracks by stable parameter ID. Edit through
+   that projection and persist each lane once. Include both easing sides, mute and indexed labels.
    Keep package and entry IDs, kind version, saved-state version, package version and digest outside editable
    leaves. Store bounded opaque segments, typed links and fallback with this record.
    Preserve unknown segments exactly. Refuse unsafe remaps or unknown outer structures before writing.
-4. Placement data is one typed value per placement within `placement.value` (16 MiB), inline in the record (D59).
+4. Placement data is one typed value per placement within `placement.value` (16 MiB).
+   Store it as a managed asset. Keep its type, version, asset key, digest and stamp in the frame (D59).
    Named blobs live beside the project in the managed store of the checked writer, in `blob.page` (1 MiB) pages up
    to `blob.bytes` (4 GiB) each, referenced from the record by digest. `data.document` (1 GiB per package per
    project) bounds the total and `placement.records` (16,384) the count. Only commit switches a named reference.
