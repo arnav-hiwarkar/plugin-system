@@ -13,6 +13,7 @@ there, writes a build sheet for each on our kinds, and ranks what is missing. No
 | [ae-ops.md](ae-ops.md) | After Effects: 234 script and panel operations, checked against the motion API in `checks/ae-ops.md` | EffectCraft |
 | [film.md](film.md) | Premiere Pro, DaVinci Resolve, Final Cut | FilmCraft |
 | [photo.md](photo.md) | Photoshop | PhotoCraft |
+| [photo-ops.md](photo-ops.md) | 361 Photoshop operations, including working copies and editable content | PhotoCraft |
 | [light.md](light.md) | Lightroom, raw developers, photo libraries | LightCraft |
 | [vector-fig.md](vector-fig.md) | Illustrator, Figma | VectorCraft, FigCraft |
 | [design-deck-pdf.md](design-deck-pdf.md) | InDesign, PowerPoint, Acrobat | DesignCraft, DeckCraft, PdfCraft |
@@ -21,9 +22,14 @@ there, writes a build sheet for each on our kinds, and ranks what is missing. No
 | [models.md](models.md) | Published trained models of sixteen classes: operators, sizes and limits | every app that offers inference |
 | [material-texture-ani.md](material-texture-ani.md) | Substance 3D Designer and Painter, Animate | MaterialCraft, TextureCraft, AniCraft |
 | [office-notes.md](office-notes.md) | Word, Excel, Outlook, note apps | WordCraft, GridCraft, MailCraft, NoteCraft, Craft Anything |
+| [office-ops.md](office-ops.md) | 131 spreadsheet and 112 word processing operations, including formula trials and anchored edits | GridCraft, WordCraft |
 | [cad-fab.md](cad-fab.md) | AutoCAD, SolidWorks and Fusion, cutting and laser tools | CADCraft, SolidCraft, StencilCraft |
 
-Checks of each file by a second reviewer go in `checks/`.
+[Independent reviews](checks/README.md) cover the original product studies. The operation tables have their
+own denominators. The 604 Office and Photoshop rows have been checked for unique IDs, grade totals and local
+reference keys. Their proposed coverage still needs independent review. Some rows cite developer reference
+material. Use those rows as research leads only. Derive our design from observed outcomes, public user guides
+and the Craft source, under [the clean-room rule](../../../RULES.md).
 
 ## The brief every researcher follows
 
