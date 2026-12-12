@@ -98,7 +98,7 @@ interface) is a first-class plugin. Two more files install the same way and carr
 - **Slot**: a place in an app that hosts a kind. EffectCraft's layer effect stack is a slot for `raster.effect`.
   PhotoCraft's smart filters are another slot for the same kind. An app publishes its slots as its **offer**
   (`offers/<app>.<target>.json`, one per build target, generated from its adapter).
-- **Binding**: an entry matched to a slot in one app. Keep eligible implementations per entry and slot.
+- **Binding**: an entry matched to a slot in one app. Keep eligible implementations per entry and slot, each with its own [proved capabilities](adapter.md#61-what-an-app-publishes).
   Seal one authorized choice for each use. An effect can keep its generated controls when its editor cannot bind.
 
 A kind version is a promise. The core of a kind is what every host of that kind must do. Anything only some hosts

@@ -1386,7 +1386,8 @@ and navigation. Open it from the app menu (**Plugins…**), the command palette,
 Plugins"), in safe mode and before a document is open. It reads one revisioned snapshot of the install store and
 grants; every change carries an operation id and the expected revision. Plugin names, descriptions and author reasons
 are plain untrusted text. The host draws the entire window. Use one [effective offer revision](adapter.md#61-what-an-app-publishes)
-for this app’s level and bindings. Refresh on qualification changes and recheck before activation.
+for this app’s level and bindings. Show optional capabilities for the selected implementation
+only. Refresh on qualification changes and recheck before activation.
 
 ```text
 ┌ Plugins · EffectCraft ────────────────────────────────────────────────── [Install from file…] [Developer ○] ┐

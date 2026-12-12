@@ -1506,6 +1506,17 @@ when any mandatory operation or sink is lost. Recompute dependent entries and le
 processor alone cannot advertise live playback. Keep the [platform cases](research/platform-review.md)
 alongside the adapter tests. No package flag, grant or developer setting expands the target.
 
+Join proofs on the same build, target, slot, implementation and compatible saved
+execution profile **before** testing coverage of mandatory operations, intents and
+sinks. Derive requirements from the registered contract and independently inventoried
+routes, never from surviving proofs. Each required route must have current evidence
+on its own backend under that combination. Preview and export may have distinct
+settings and devices within that profile. A Wasm preview plus a native-only export
+cannot qualify either variant. Keep optional capabilities only on candidates that
+prove them. Remove failed candidates before counting slots. Losing the last
+complete route withdraws the slot. An individual package mismatch refuses its
+binding without removing a host slot usable by other packages.
+
 Commit one `offers/<app>.<target>.json` per build target, including the default (D105). For example,
 `offers/filmcraft.desktop.json` and `offers/filmcraft.web.json` describe separate builds. An L1 desktop offer
 would record these fields.
@@ -1530,7 +1541,8 @@ The binder can still refuse a particular document or machine at run time.
 - `Offer::of::<A>()` runs `A::offer` on an `OfferBuilder`, adds the command rows from `Census`, computes the
   level and sorts everything. It needs no running app, no document and no GPU.
 - `cargo xtask export-offer` writes the canonical file for its target. The build embeds that file.
-  `Plugins::start` refuses to run if a live offer differs from the embedded offer.
+  `Plugins::start` compares the generated static registrations to the embedded offer and refuses a mismatch.
+  Losing local qualification narrows the effective offer without invalidating an otherwise matching build.
 - A release copies the file beside the app binary. The kit repository keeps each released offer for the CLI.
 - `craft-ext offers table` generates the host columns in [kinds.md](kinds.md) from the canonical offers. Revision 2
   uses the levelled rows in the [app plans](apps/README.md) until those files exist.

@@ -308,6 +308,13 @@ not require exposing an L2 queue operation.
 | App shell and K binder → target reviewer, D187 | Match a qualified preview and mandatory final sink. Track the [effective offer](adapter.md#61-what-an-app-publishes) in the window, runner and binder. | Lose final evidence while keeping the offer bytes. Retire that slot, recompute counts and level, keep independent assets. Reject a proof from another build. Restore only after the matching route passes again. |
 | EC and FC queue owners → output reviewer, D186 and D188 | Require `motion::Enqueue`, `files::Location`, edit authority and a current saved write grant. Pin a render preset separately from the output preset or exporter. Confirm the start or use a reviewed batch. | Omit either marker at compile time and at the wire gate. Swap classes, change a revision or revoke before commit. No row. Fail after start before any file. Keep a terminal stamp, zero files and a distinct retry stamp. Queue read, notices and publisher receipts confer no rights on one another. |
 
+Test D196 with the same static offer. Give one implementation only preview proof
+and the other only final proof. Neither can qualify a placement requiring both.
+Restore the missing proof for one, then substitute a predecessor from an older
+build with identical offer bytes. Reject that chain. Fail missing, cyclic, skipped
+or superseded dependencies. A retry must identify the exact replacement evidence.
+Evaluate only the prerequisites for the claim in question.
+
 Invalidate dependent evidence on changed code, pins, policy, package, fixture or target.
 Walk the predecessor links and rerun each affected consumer. A lost mandatory sink removes
 the slot immediately. Restore from the last independently verified combination only if its

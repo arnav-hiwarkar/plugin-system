@@ -145,7 +145,12 @@ make (API, layouts, code variants, the web's synchronous import route).
 ```rust
 pub fn bind(entry: &EntryDescriptor, package: &PackageFacts, offer: &Offer) -> Result<Binding, NotHosted>;
 
-pub enum Candidates { Asset, Code { first: Variant, others: Vec<Variant> } }
+pub enum Candidates { Asset, Code { first: Candidate, others: Vec<Candidate> } }
+pub struct Candidate {
+    pub variant: Variant,
+    pub operations: Vec<BoundOp>,
+    pub unavailable_optional: Vec<ExtId>,
+}
 pub struct Binding {
     pub first: Bound,
     pub others: Vec<Bound>,
@@ -156,8 +161,6 @@ pub struct Bound {
     pub slot: SlotId,
     pub candidates: Candidates,
     pub excluded: Vec<VariantRefusal>,
-    pub operations: Vec<BoundOp>,
-    pub unavailable_optional: Vec<ExtId>,
 }
 pub struct BoundOp { pub op: OpRef, pub available: bool }
 
@@ -183,7 +186,7 @@ Only known operations and extensions can be absent from a slot as optional featu
    every `requires` extension offered (`ExtensionMissing`); every required operation offered at its major
    (`OperationMissing`); every required permission family available (`PermissionUnavailable`), each mandatory path
    available for the candidate under test (`ComputePath`), declared minimum limits within the slot's (`Limit`). An optional operation that is
-   missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
+   missing binds with `available = false`. A `uses` extension absent for a candidate is listed in that candidate's
    `unavailable_optional`.
 3. Require every mandatory phase layout. For colour alternatives take the first supported
    choice in entry order. An empty intersection fails `MissingLayout`.
@@ -203,14 +206,18 @@ Only known operations and extensions can be absent from a slot as optional featu
    failure for each rejected slot and the excluded variants of each successful slot in offer order.
    `NoMatch` carries all slot failures when none succeeds.
 
-Keep the ordered, duplicate-free candidate set per slot (D164). Static binding stops here.
+Use only [jointly qualified routes](adapter.md#61-what-an-app-publishes) for each
+candidate. Never combine optional availability across candidates. If no implementation
+of one saved profile can reach every required sink, refuse that profile. A missing
+alternative does not disqualify an independent complete candidate. Keep the ordered,
+duplicate-free candidate set per slot (D164). Static binding stops here.
 At use intersect that slot's candidates with the placement profile, explicit variant selection,
 live qualification and current authority. Default to portable for a new use. A saved native-only
 profile with an eligible portable sibling still needs its exact implementation. Require fresh
 approval for a new execution scope. Seal one choice and its generation into the call. Neither
 another slot nor the remaining candidates form a retry list.
 
-`Bound::operations` is the entry's **operation table** for this slot. Its order is the order in the manifest: required
+`Candidate::operations` is the entry's **operation table** for this implementation in this slot. Its order is the order in the manifest: required
 operations first, then optional ones. A host call names an operation by its index in this table (section 7.4), so
 no string is hashed at run time and a guest cannot name an operation its manifest did not declare. An unavailable
 optional operation returns `Unavailable` when called. There is no run-time negotiation message: binding reads only
