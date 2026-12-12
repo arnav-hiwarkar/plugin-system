@@ -117,7 +117,7 @@ kind costs a schema and a driver, not a new mechanism.
 |---|---|---|---|---|
 | **Processor** | A pure function over buffers the host schedules | `raster.effect`, `raster.generator`, `raster.transition`, `audio.effect`, `audio.instrument`, `note.effect`, `material.node`, `paint.brush`, `vector.effect`, `table.function`, `expr.function` | Compute pool or audio thread | None |
 | **Command** | Something the user or automation invokes; reads and edits the document in one transaction | menu commands, keyframe assistants, batch actions, macros, CAD commands | Plugin session | Yes |
-| **Provider** | The host asks, the plugin answers | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec` | Plugin session or compute pool | Declared reads and explicitly offered local computation on authorized inputs. A proposal alone grants no calls or edits |
+| **Provider** | The host asks, the plugin answers | `text.checker`, `text.completion`, `doc.checker`, `geometry.snap`, `cite.source`, `asset.source`, `data.connector`, `io.importer`, `io.exporter`, `io.codec` | Session, Job lane or compute pool by phase | Declared reads and explicitly offered local computation on authorized inputs. A proposal alone grants no calls or edits |
 | **View** | Host-rendered widgets, a value editor or retained marks | `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `ui.status`, `ui.overlay`, `ui.lane` | Plugin session | Within the slot. A parameter editor receives only a value draft and widgets |
 | **Tool** | An interactive tool in a viewport: pointer stream in, overlay and edits out | `tool.pointer` for drawing, selection, gizmo and timeline tools | Plugin session | Yes |
 | **Job** | Long background work with progress and cancel | trackers, analysis, bakes, batch export | Job lane | Yes |
@@ -288,8 +288,8 @@ Plugins that read or change a document use three levels. All three go through th
 3. **App commands.** Use generated bindings for the exact actions the app exposes to guests. Check the
    declared operation, phase and all resolved effects before dispatch.
 
-Propose-only kinds (checkers, preflight, snaps) need no edit grant: they return findings and fixes; the app applies a
-fix when the user accepts it.
+Checkers return findings. Fixes need declared proposal operations and host review before adoption.
+A snap provider returns points. The host ranks them and rechecks the target before use.
 
 Four rules make this scale. Reads are paged, and a projection read returns plain values with no handles, so a scan of
 100,000 rows costs a few dozen calls. Edits take lists (keys, rows, items), so one user action is one step and one

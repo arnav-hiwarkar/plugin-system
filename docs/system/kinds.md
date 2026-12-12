@@ -12,8 +12,8 @@ added. Section numbers are unchanged.
 
 Nothing in this chapter is built yet. It specifies the shared contracts that let one entry run in several Craft apps:
 how a kind is defined, versioned, extended and matched to an app's slots; the contract of each kind; the extensions
-that carry the hard cases; how kinds combine into real products; and the proof that the 141 workflow kinds of
-[requirements.md](research/requirements.md) are covered. It uses the spine's words exactly. Parameters and views come
+that carry the hard cases; how kinds combine into real products; and the [coverage and losses](research/api-scope.md) for 141 workflow
+requirements from [requirements.md](research/requirements.md). It uses the spine's words exactly. Parameters and views come
 from [ui.md](ui.md), documents from [document-api.md](document-api.md), saved records and fallbacks from
 [persistence.md](persistence.md), grants from [permissions.md](permissions.md), host traits from
 [adapter.md](adapter.md), plans and buffers from [compute.md](compute.md), limits from [limits.md](limits.md), and
@@ -54,7 +54,7 @@ no extension still needs a [qualified binding](adapter.md#61-what-an-app-publish
 - Extension: `name@major.minor`, lower-case with hyphens. The registry lists which kinds each extension applies to.
   The same extension name on two kinds means the same thing on both (`temporal@1` on `raster.effect` and
   `raster.transition`).
-- App-specific contract: `app.<app>.<role>@major` for a kind and `app.<app>.<name>@major` for an extension. Only the
+- Write app-specific kinds and extensions as `app.<app>.<name>@major.minor` in manifests and offers. Only the
   named app offers it. §1.8 says how it becomes shared.
 - Entry: `<package id>/<entry id>`, for example `com.example.paper/soft-light`. The entry id is the first argument of
   its builder method and never changes once shipped ([sdk.md §3.2](sdk.md#32-entry-ids)).
@@ -89,7 +89,6 @@ pub struct ExtDef {
     pub adds_phases: &'static [Phase],
     pub adds_operations: &'static [OperationId],
     pub offer_schema: SchemaRef,
-    pub reserved: bool,
 }
 
 pub enum Shape { Processor, Command, Provider, View, Tool, Job, Hook, Element, Asset }
@@ -100,6 +99,11 @@ pub enum StateClass { None, Stream, Cached, Session }
 pub enum SavedAs { Nothing, Baked, Live, Owned, Data }
 pub enum PerfClass { Interactive, Keystroke, Frame, Offline, RealTime, Event }
 ```
+
+Reserve a name without an executable definition until a schema exists. The withheld,
+deferred and reserved names in §3.2 cannot generate a stable author marker or enter a
+release offer. A retired definition keeps its wire identity for old readers. Remove its
+routes through offer policy, leaving the frozen schema untouched.
 
 Declare applicability once on `ExtDef.kinds`. Generate the inverse kind index, SDK bounds,
 driver checks and offer validation from that relation. A particular phase, layout, profile
@@ -160,13 +164,14 @@ run package code to describe a package, and there is no `describe` phase at run 
 }
 ```
 
-Binding runs per entry, per app, at install and at every offer generation. It never runs guest code. For each slot of
+Validate the full descriptor against known schemas before binding, including optional uses.
+A name reservation alone fails this check. Binding runs per entry, per app, at install and at every offer generation. It never runs guest code. For each slot of
 the app, in this order:
 
 | Step | Check | Fails as |
 |---|---|---|
 | 1 | Same kind id and major. Slot minor ≥ entry minor | `KindNotOffered`, `KindVersion` |
-| 2 | Every `requires` extension offered at the same major with minor ≥, and not reserved | `ExtensionMissing(name)` |
+| 2 | Every `requires` extension offered for this kind and slot at the same major with sufficient minor | `ExtensionMissing(name)` |
 | 3 | Every required operation in the slot offer, including document, command and declared service calls | `OperationMissing(op)` |
 | 4 | Every required permission family available in this app and build. `network`, `local-service` and `devices` are refused in the core (D67, D69) | `PermissionUnavailable(family)` |
 | 5 | Check required paths per candidate. A shader needs a qualified device. Native needs a qualified helper. Check the actual `native` grant separately before use | `ComputePath(path)` |
@@ -1244,7 +1249,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **Author.** `.command("stagger", Stagger)` with `impl Command`,
   [sdk.md §5.10](sdk.md#510-session-entries-and-command).
 - **Extensions.** `preview@1` (staged live preview while a dialog, page or question is open; Cancel restores) ·
-  `prompts@1` (point, distance and angle) · `batch@1` · `scripts@1` (runs a user script) · `workspace@1` · `inference@1`.
+  `prompts@1` (point, distance and angle) · `batch@1` · `scripts@1` (deferred under O4) · `workspace@1` · `inference@1`.
 - **State.** Session.
 - **Saved.** B. Fallback: accepted edits remain; a macro step naming the command is reported unavailable.
 - **Permissions.** Derived from `type Access`: usually `document.read` and `document.edit` with selection scope.
@@ -1533,13 +1538,14 @@ every change, so the document opens, lays out, prints and plots without the plug
 renditions show until the next evaluation, and only for entries the user already turned on (D24). The traits are in
 [sdk.md §5.16](sdk.md#516-elements).
 
-The rendition contract is the same for every element kind (D20):
+All elements share the rendition format (D20). Offer interactive parts only where the
+entry has the corresponding event contract. A chart can draw a label without receiving edit events.
 
 | Part | Meaning |
 |---|---|
 | Display list | One list with a target, `Target::{Screen, Print, Plot}` (D99, X-038): the host asks for print or plot when it needs device-precision vectors, line weights and plot styles with no screen-only marks; an element that gives only the screen list is used for all three |
 | Hits | Hit regions for selection and tooltips, tested by the host with no call |
-| Grips | Named handles (id, position, kind). Dragging one sends a grip event; the entry returns new data |
+| Grips | Named handles (id, position, kind). An admitted `Element::edit` receives the grip event and returns new data |
 | Snaps | Named snap points (name, position, kind: end, mid, centre, insertion, custom) that the host's snapping uses with no call |
 | Anchored | Geometry tied to host anchors (a text frame's position after layout, another node's edge). The host re-evaluates it after layout and after remote edits without calling the entry |
 | Measured | The measured fallback: size, ascent, descent, baseline and accessible text, versioned with the data, so the host lays out and reflows the element without running it. Persistence saves all five (D99, X-035) |
@@ -1799,7 +1805,10 @@ A target in this table alone cannot support an author claim.
 ## 4. Composition: building real products
 
 A product is one package of entries that share code, presets, locales and placement data and never call each other;
-the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N native.
+the host composes them. G denotes graph, S shader, K Wasm kernel and N native.
+These rows describe the ingredients a product would need. Apply [availability](#32-additions-and-the-extension-list)
+per entry. Rows 2 and 3 need withheld inputs for their full results. A separate host grant
+cannot supply a missing projection.
 
 | # | Product (reference class) | Entries by kind | Extensions | Path | Permissions |
 |---|---|---|---|---|---|
@@ -1992,7 +2001,7 @@ the core; **Not covered** with the reason.
 
 [D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
 and K48 to Loss. Count the stated limits on K09, K72 and K118 as losses too.
-D144 moves K80 to Loss. D180 narrows K12, K22, K52 and K55. Count K96 as a loss because the requested new document is missing.
+D144 moves K80 to Loss. D180 narrows K12, K22, K52 and K55. Count K96 as a loss for the editable document in [DC019](needs/checks/designcraft-workflows.md).
 D181–182 narrow K79, K85, K87, K93, K101 and K103. Count a composition's required losses too.
 The totals are **74 covered** including K136 by the host, **59 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
@@ -2104,8 +2113,8 @@ prompt and runs no code.
 - Under the [proposed O2 window](tooling.md), retain a kind major for 24 months after its successor
   ships. Keep older placements inert when their exact driver or eligible binding is unavailable.
 - Moving a feature from an extension into the core is a major of the kind. Until then the extension stays.
-- Extension names are never reused for a different meaning. A retired extension keeps its registry row marked
-  retired; a reserved one (`rays@1`) keeps its row marked reserved and binds nothing.
+- Extension names are never reused for a different meaning. Keep retirement status separate from the
+  frozen registry definition. A reserved name such as `rays@1` binds nothing.
 - A kind major never converts saved state implicitly. Use [host lane maps and optional pure private conversion](persistence.md#one-upgrade-plan).
 
 ### 8.2 Conformance suite

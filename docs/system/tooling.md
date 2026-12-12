@@ -615,7 +615,7 @@ grain-match  raster.effect@1.0  requires temporal@1.0  needs memory_max 1 GiB, d
                    help: if the entry can run on one frame, change Req<Temporal> to Opt<Temporal> in its Ext type
 grain-panel  ui.panel@1.0
   effectcraft desktop 2.4  bound  dock
-  photocraft desktop 1.9   not hosted  C2003 operation motion.keys.set@1 not offered
+  photocraft desktop 1.9   not hosted  C2003 operation tx.keys_set@1 not offered
                    src/lib.rs:65:10  .panel("grain-panel", GrainPanel::default)
                    help: move keyframing into its own entry, or keep this one out of photocraft with .apps(..)
 denoise  asset.model@1.0  craft-nn-1
@@ -923,7 +923,8 @@ It never fetches over the network. `list` shows app, target, version, level, kin
 
 `craft-ext offers table` generates the host columns of [kinds.md](kinds.md) from the canonical files.
 `--markdown` formats them for inclusion in the chapter.
-Until files exist, the app plans supply those columns. Group by kind or extension, app and target. Print the
+Until files exist, the app plans supply design targets only. Keep withheld rows labelled in
+the design matrix. Exclude them from generated offer columns and reject any offer claiming one. Group by kind or extension, app and target. Print the
 declared adoption level for each offered route and leave absent cells empty. Never infer a web capability from
 desktop or from the app's summary level. Reject conditional rows (C1040, D95).
 `craft-ext offers table --check kinds.md` compares the generated columns with the checked-in ones. A test with
@@ -1675,6 +1676,7 @@ open and keep their placements (spine section 9).
 | SDK older than every ABI the app loads | C1001 | `effectcraft 5.0 loads api 5 only; upgrade craft-plugin to 5.x` |
 | Engine lacks the package's descriptor revision or registry | C1005 | `photocraft 1.9 serves api 4 revision 1 and wire 4.2; the package needs wire_min 4.3` |
 | Deprecated operation used | C1300 | `<old operation> is deprecated since 4.3, use <replacement>` |
+| Experimental dependency outside development | C1301 | `entry ruler depends on proposed-ui-lane-drag through an optional operation. Remove that dependency before release` |
 
 ## 12. Other languages, macros and the script tier
 

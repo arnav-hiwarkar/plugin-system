@@ -382,8 +382,8 @@ reveal is not offered: per-author records are readable by every editor's host.
 The same Element boundary serves connectors, chart marks and prototype fields. A connector binds endpoint handles
 and bend intent; the host re-evaluates anchored geometry after layout and remote edits with no entry call, and keeps
 a labelled broken-end fallback after deletion. A chart binds stable keyed series to generated marks, keeps its last
-validated data snapshot and edits labels through a typed transaction; it never refreshes through a transfer link
-(D88, check X9). Prototype fields have an accessible text fallback.
+validated data snapshot and permits only native label edits with a checked mark mapping (D182).
+Guest mark edits are unavailable. A transfer link cannot refresh it (D88, check X9). Prototype fields have an accessible text fallback.
 
 ### Output coverage
 
@@ -607,7 +607,7 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG031 Google Sheets Sync | `data.connector`, `job`, `command` | kernel table parse | family table + app | F + R + E · CSV offline | L2 with loss · no live sync |
 | FG032 data.to.design | `data.connector`, `command` | — | family table + app | F + R + E · local rows | L2 with loss · no source refresh |
 | FG034 Table Creator | `element.object`, `ui.inspector` | graph layout | family table, vector + app; native grid children (D98) | R + E | L3 partial, no table structure edits |
-| FG038 Chart | `element.chart`, `data.connector`, `ui.inspector` | kernel layout · graph draw | family table, vector | R + E + F | L3 |
+| FG038 Chart | `element.chart`, `data.connector`, `ui.inspector` | host-bound rendition | family table, vector | R + E + F | L3 with loss for insertion and guest mark edits |
 | FG042 Autoflow | `element.object`, `tool.pointer` | kernel route · graph geometry | family vector | R + E | L3 |
 | FG045 Mermaid in Figma | `io.importer`, `command` | kernel diagram layout | family vector | F + E | L2 |
 | FG047 ProtoPie | `io.exporter`, `job` | — | app | R + F · static bundles | L2 with loss · foreign interaction semantics |

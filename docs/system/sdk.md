@@ -2867,14 +2867,21 @@ impl Job for Analyse {
         loop {
             let clip = cx.target().ok_or_else(|| Error::user(t!("analyse.no-target")))?;
             let frames = clip.frame_count();
-            if next >= frames {
+            if next > frames {
+                return Err(Error::new(ErrorCode::Conflict, t!("analyse.changed")));
+            }
+            if next == frames {
+                cx.progress(1.0, t!("analyse.progress"));
                 return Ok(JobEnd::Done);
             }
-            let end = (next + 64).min(frames);
-            let page = cx.media().frames(&clip.input(), next..end)?;
-            let rows = page.iter().map(|frame| self.measure(&frame)).collect::<Result<Vec<Row>>>()?;
+            let page = match cx.media().frames(&clip.input(), next..frames)? {
+                ReadState::Ready(page) => page,
+                ReadState::Pending => return Err(Error::new(ErrorCode::NotReady, t!("analyse.retry"))),
+                ReadState::Empty | ReadState::Missing => return Err(Error::user(t!("analyse.missing"))),
+            };
+            let rows = page.iter().map(|frame| self.measure(frame)).collect::<Result<Vec<Row>>>()?;
             cx.doc().edit(t!("analyse.label"), |tx| self.append(tx, &clip, next, &rows))?;
-            next = end;
+            next += rows.len() as u64;
             cx.progress(next as f32 / frames as f32, t!("analyse.progress"));
             if next == frames {
                 return Ok(JobEnd::Done);
@@ -4235,10 +4242,12 @@ impl<E: Entry> SessionCx<'_, E> {
 | `cx.files().create(&file)` | `files::Save` | `Writer`: `write`, then `publish()`. The host streams it | `output.file`: no cap; `disk.reserve` is kept free | `Quota` |
 | `cx.location(name)`, `location.folder()` | `files::Location` | The `Location` the user saved under that name for this package in this app profile, or `None`; then its folder | none | `NeedsUser` outside a run the user started |
 | `cx.clipboard().read_text()`, `write_text(&text)` | `clipboard::Read`, `clipboard::Write` | Plain text | `clipboard.text` (1 MiB) per gesture | `Unsupported` for any other format (D99, X-077) |
-| `cx.media().frames(&input, range)`, `frame(&media, time, size)` | `common::OwnFrames` for a bound input, else `media::Frames` | A page of frames; `ReadState<Frame>` | `span.bytes` (64 MiB) a page | `Denied` for an input not bound to the package's placement |
+| `cx.media().frames(&input, range)`, `frame(&media, time, size)` | `common::OwnFrames` for a bound input, else `media::Frames` | `ReadState<Vec<Frame>>` or `ReadState<Frame>` | `span.bytes` (64 MiB) per page | `Denied` outside scope, `TooLarge` when one frame cannot fit |
 | `cx.media().samples(&media, span)` | `common::OwnFrames` for a bound input, else `media::Samples` | `ReadState<AudioSamples>` | `span.bytes` (64 MiB) | `Denied` |
 
-For an admitted placement input, `frame(&input, time, FrameSize::Longest(n))?` returns
+For a scan use `frames(&input, start..end)` with half-open placement frame indices. Advance
+only by the [ready prefix](document-api.md#10-assets-and-media) consumed. Reacquire the input
+after a checkpoint. For an admitted placement input, `frame(&input, time, FrameSize::Longest(n))?` returns
 `ReadState<Frame>` at the requested placement time. Limit the longest edge to `n` pixels. The host
 resolves the actual source tick, available as `frame.source_time()` on the same clock as
 `Input::source_time`. For two ready frames `cx.services().flow(&a, &b)?.mean(region)?` returns

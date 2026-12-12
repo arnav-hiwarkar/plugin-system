@@ -937,11 +937,10 @@ zero duration, incompatible dimensions and unsupported roving. Only interior spa
 Resolve sources before moving any key. Convert to each local clock once, with exact rounding unless a conversion
 was explicitly requested. Check the final set for collisions, including unmoved keys. Recompute auto and roving
 neighbours in the private draft. Reject changes beyond scope. Each ease patch changes just the specified side.
-Use a list of full keys for distinct offsets or many different ease changes. A key list is one step under §5.
+Use a list of full keys for distinct offsets or interpolation changes. A key list is one step under §5.
 `keys_set` returns draft targets in input order including matches. Resolve them only inside the same
 draft. For later use save a link from the committed selection or an admitted read. Use
-`tx.motion()?.ease_many(&patches)` for one list of `(KeyId, Side, Ease)` including a singleton
-for a single side. Reject duplicate sides. These uniform patches require a single independent ease channel,
+`tx.motion()?.ease_many(&patches)` for a list of `(KeyId, Side, Ease)`, even for one side. Reject duplicate sides. These uniform patches require a single independent ease channel,
 manual cubic mode and a valid adjacent segment. Use full records for per-component or mode changes.
 Validate the final neighbourhood again after automatic changes. Never silently linearize, snap or merge.
 
@@ -2608,6 +2607,14 @@ removes or repairs that use. The app rechecks hidden uses without exposing their
 | Original file | `FileRef::read(range)` under `files`. Check identity, size and modification stamp. Return `FileError::Changed` on mismatch. `FileRef::snapshot()` explicitly requests a stable copy. Neither document nor media access grants original bytes. |
 | Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, active child on its bound page, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
 
+`media.frames` has two request forms. A point names a time and size. A scan names a half-open
+range of frame indices on the bound placement clock. Resolve both through the pinned map and
+check every source interval. A ready scan page is a nonempty contiguous prefix from the requested
+start, bounded by the remaining count, `span.bytes` and the offer. Never skip a pending or missing
+frame. Report its state when it is first. Return the ready frames as a bounded vector.
+Continue at the next index with the same media gate. No document query cursor is involved. Return `TooLarge` if even the first frame exceeds the
+byte limit. An empty request returns `Empty`. One point and one scan share the same access checks.
+
 `cx.media().samples(&media, span)` returns `ReadState` with the ordered planar `f32` sample buffer, actual
 half-open sample span, channel ids and sample clock. Use source time for media and layer or composition time
 for an offered evaluated mix target. Split a read by `span.bytes` (64 MiB by default) and call budget.
@@ -2860,6 +2867,7 @@ required and optional positions fixed after descriptor generation (D173).
 | Change one or several manual ease sides | `ease_many` encodes one `motion.ease` list. | Two writes to the same side fail the list. |
 | Watch a committed projection | `cx.watch` uses `events.subscribe` with the authorized topic filter in §4. | A hidden row produces no invalidation. |
 | Read or patch notes | Both author methods are called `notes`. Read uses `audio.notes`. Edit uses `audio.patch_notes`. | A read-only declaration cannot change a shared pattern. |
+| Read one picture or scan frames | `frame` and `frames` select point or range on `media.frames`. | Advance only by the returned count on a short page. A gap cannot become a duplicated frame. |
 | Scan samples from a region or bound clip | `media.samples` returns `ReadState<AudioSamples>`. Preserve the input class, clock and authorized interval. | Substituting a region for a placement input fails the own-input check. |
 | Stage the same edit for review or commit | Share the step schema. Check proposal, restricted import or direct edit authority at the enclosing boundary and on each step. | A provider reply cannot be replayed as a submission. |
 

@@ -137,7 +137,10 @@ A saved, re-evaluated slot keeps the requested pixel grid. Bounds may grow only 
 the slot's margin. Resolution changes belong to commands, exporters and export-only slots. Only an export-only
 `raster.effect` slot may offer `extent@1` for a different output grid. Internal resolution changes stay local.
 Resolve the [output grid](sdk.md#512-the-graph-path) once for the full export before calculating
-output tiles or allocating the sink. Validate dimensions, per-axis filter scales, aspect, layout,
+output tiles or allocating the sink. For `resample` check each positive axis against `kernel.scale`
+with widened integer products. For 32-bit dimensions compare `64 × destination ≥ source` and
+`destination ≤ 64 × source` in 64 bits. [Boundary cases](research/api-scope.md#reproducible-counterexamples)
+include values whose product overflows 32 bits. Validate dimensions, aspect, layout,
 all required planes, working bytes and encoder support. Freeze the result in the plan, downstream
 placements, cache identity and staged output. All tiles and frames of a fixed-size stream must
 agree. Abort the stage on a mismatch. A border changes placement, a resize changes sampling,

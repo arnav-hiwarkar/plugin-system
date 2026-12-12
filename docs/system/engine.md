@@ -173,7 +173,9 @@ pub enum SlotReason {
 }
 ```
 
-Rules:
+Before this per-slot comparison, verify every required and optional schema against the
+package registry floor. Reject an undeclared version or a reserved name without a definition.
+Only known operations and extensions can be absent from a slot as optional features.
 
 1. The package's `api` must be in `offer.apis`. Else `Api`. The manifest's `apps` range must include the app. Else
    `AppRange`.

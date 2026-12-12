@@ -531,7 +531,7 @@ in the three Nik cases also requires `files` and the derivative checks in §3.
 | LC100 | Hard Drive Publish | `job`, receipts and the written-files ledger | host | `catalog` | `document.read`, saved `files` mirror | L2 |
 | LC058 | Zip Exporter | `io.exporter` with `chain@1` | K (zip) | none | Bound staged files and host destination | L2 |
 | LC003 | Metadata Wrangler | `io.exporter` with `chain@1` metadata policy | host | `catalog` | Bound input. Named reads only for extra fields | L2 |
-| LC089 | Smart Shooter ingest | `hook.event` files arrived in a saved location, `job` | none | `catalog` | `document.read`, `document.edit`, `files` on a started watch, `background` | L2 |
+| LC089 | Smart Shooter ingest | `hook.event` files arrived in a saved location, independently started `job` | none | `catalog` | `document.read`, `document.edit`, `files` on a started watch, `background` | L2 |
 | LC032 | Keyword Master | `ui.panel`, `asset.dictionary` | none | `catalog`, lib `create_keyword` | `document.read`, `document.edit` | L2 |
 | LC036 | LR/Transporter | `command`, `ui.panel` review | none | `catalog` | `document.read`, `document.edit`, `files` | L2 |
 | LC038 | Search Replace Transfer | `ui.panel` with diff | none | `catalog` (`tx.items_patch`) | `document.read`, `document.edit` | L2 |
@@ -584,7 +584,7 @@ one.
 | 18 | Imagen | X → X → X | Excluded | The product is an online service (D67) |
 | 19 | Teekesselchen and Duplicate Finder | L → B → B | D143 project saved links, resolve groups, apply keywords in checked chunks and create a smart album by keyword | — |
 | 20 | Controlled Vocabulary and Keyword Master | L → L → L | D73 vocabulary profile | Keyword Master's web lookups need network |
-| 21 | Smart Shooter | L → L → L | D64 | The tether service and camera control are refused (D69); a watch runs only after the user starts it in the session |
+| 21 | Smart Shooter | L → L → L | D64 | The tether service and camera control are refused (D69); a watch runs only after the user starts it in the session. File arrival grants no Job start (D152) |
 | 22 | Mastin Labs | B → B → B | Merge a pack's named partial changes without touching unrelated stages. Preserve copied values on removal | — |
 | 23 | RNI | L → B → L | D73 lookup by digest | No demonstrated adjustable native profile semantics. Product internals remain unverified |
 | 24 | SmartAlbums | L → L → L | D62 declared memory, D77 | No online proofing (network) |
