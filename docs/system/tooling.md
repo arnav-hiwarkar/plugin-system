@@ -2,19 +2,15 @@
 
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [00-spine.md](00-spine.md)
 
-**Revision 2, 12 December 2026.** Applied D5, D39, D41, D45, D49, D50, D51, D54, D56, D58, D59, D61, D62, D63, D65,
-D66, D67, D68, D76, D83, D85, D86, D93, D94, D95, D96, D99 (X-040), the tooling.md rows of "Pending small fixes" in
-[decisions.md](decisions.md), and the names of [revision-2.md](revision-2.md) section 3. Every limit is cited by its
-[limits.md](limits.md) name. The spine change requests are all decided and the section is gone. Section numbers are
-unchanged; section 12 is retitled "Other languages, macros and the script tier".
+**Revision 2, 12 December 2026.** Aligned the author tools with [decisions.md](decisions.md) D1, D5, D40, D51,
+D54, D56, D62, D66, D93, D95, D97, D101, D105, D106, D109, D110 and D114. [sdk.md](sdk.md) defines the author API.
+[limits.md](limits.md) defines the limits.
 
-This chapter specifies what a plugin author touches: the `craft-ext` command, the project layout, the generated
-manifest, the test crate `craft-plugin-test`, the validator, the dev loop and the developer tools in every app. It
-uses the spine's words, the kind names of spine Appendix A, and the author surface of [sdk.md](sdk.md) (D51): where a
-Rust name or signature appears here, sdk.md is its home. Nothing here is built yet; command output below is the
-specified text, not a captured run. It builds on the archived kit (`archive/pre-redesign-20261212` of
-`plugins-craft-extensions`: `crates/cli`, `crates/plugin-host/src/testing*`, `crates/plugin-ui/src/testing.rs`) and
-the 17 reference plugins in `plugins-effectcraft/plugins/` at that ref. Section 14 lists what is kept.
+This chapter covers the `craft-ext` command, project layout, generated manifest, `craft-plugin-test`, validator,
+dev loop and in-app developer tools. All command output is illustrative. The starting points are the archived kit
+(`archive/pre-redesign-20261212` of `plugins-craft-extensions`, `crates/cli`, `crates/plugin-host/src/testing*`,
+`crates/plugin-ui/src/testing.rs`) and the 17 reference plugins in `plugins-effectcraft/plugins/` at that ref.
+Section 14 lists what is kept.
 
 Toolchain rules, on top of the spine's six: **one tool** (`craft-ext` is all an author installs besides Rust;
 Binaryen and naga are linked in); **the packed file is the truth** (`validate`, `inspect` and in-app tests run on the
@@ -22,8 +18,7 @@ Binaryen and naga are linked in); **the packed file is the truth** (`validate`, 
 (the author's own `build` runs the descriptor export once with no host call served; no host, installer or `inspect`
 ever runs package code to describe it); **same rules in development** (a dev build passes the same verifier, gate,
 budgets and consent; development adds visibility, never authority); **every diagnostic has a code, a place and a
-fix**; **a declared need is checked at build** (every raise past a limits.md default is declared in `Craft.toml`
-and checked against its ceiling before a package exists).
+fix**; **check declared needs at build** (check the descriptor and `Craft.toml` against the ceilings before packing).
 
 ## 1. The author's path in one page
 
@@ -74,7 +69,7 @@ level 5  148 checks  148 passed  0 failed  0 skipped                            
 $ craft-ext pack
 packed  paper-0.1.0.craftplugin  151 KiB
 content 3b9e1c4f8a0d5e6c...  transport 8d02aa71c94e3b10...
-reopen  installer parser ok, descriptor same on 2 runs and matches manifest, 9 members indexed
+reopen  installer parser ok, manifest matches build descriptor, 9 members indexed
 ```
 
 A user installs the file from the Plugins window of any app whose offer hosts `raster.effect@1`.
@@ -130,10 +125,9 @@ index_expected = "300 MiB"
 key = "keys/publisher.pub"
 features = ["print-looks"]
 
-[entry.grain-match.permissions.document-read]
-reason = "Read the layer below to match its grain."
-scope = "selection"
-optional = "Match grain"
+[entry.grain-panel.permissions.files]
+reason = "Open a grain sample you choose."
+optional = "Import sample"
 
 [entry.grain-match.needs]
 memory_max = "1 GiB"
@@ -150,16 +144,21 @@ name = "Warm Print"
 id = "denoise"
 kind = "asset.model"
 file = "assets/denoise.onnx"
+name = "Denoise"
+licence = "example-weights-1"
 
 [[asset]]
 id = "upscale"
 kind = "asset.model"
 pack = "models/upscale.craftmodel"
+name = "Upscale"
 
 [[shader]]
 id = "ripple"
 kind = "raster.effect"
 file = "shaders/ripple.wgsl"
+interface = "image"
+time-dependent = true
 name = "Ripple"
 category = "distort"
 reach = 64
@@ -181,38 +180,43 @@ params = [
 | `native.helper_memory`, `native.helper_threads` | Declared needs of the native helper (D86); see "Declared needs" below. |
 | `store.index_expected` | The expected size of the package's `index` store (D65); see below. |
 | `licence.key`, `licence.features` | The publisher's public key file and the feature names a licence may grant (D68); see below. |
-| `entry.<id>.permissions.<family>` | `reason` within `text.reason` (240 scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
+| `entry.<id>.permissions.<family>` | `reason` within `consent.reason` (`text.reason`, 240 Unicode scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
 | `entry.<id>.needs` | Declared needs of one entry; see below. |
-| `[[asset]]` | A no-code entry: `id`, an `asset.*` `kind`, `file` (a member) or, for `asset.model` only, `pack` (a model pack), `name`, optional `category`. |
+| `[[asset]]` | A no-code entry with `id`, an `asset.*` kind, name and optional category. Supply `file` for a member or `pack` for a separate model. An embedded model also requires a licence identity and any bounds the graph cannot supply. |
 | `[[shader]]` | An `asset.shader` entry (section 9). |
 | `[[entry]]` | A code entry described in TOML, only for modules without a descriptor export (section 12). |
 | `test.tolerance`, `test.apps.<app>.tolerance`, `dev.app` | Default golden tolerances, overall and per app; default app for `craft-ext dev`. |
 
-The version is `package.version` in `Cargo.toml`, the only place it is written. Sizes in `Craft.toml` are strings with
-a binary unit (`"512 MiB"`); the manifest stores bytes.
+The version comes from `Cargo.toml` and fits `package.version` (128 bytes). Write sizes with a binary unit
+(`"512 MiB"`) in `Craft.toml`. The manifest stores bytes.
 
 ### Declared needs
 
-A need raises a limit past its limits.md default (D56). It is declared once, in `Craft.toml`, copied to the manifest
-by `pack`, and checked by `check` against the limit's ceiling before any package exists. At run time the host admits
-it against the machine (limits.md section 1, rule 2) and refuses with the numbers when it does not fit. A need is
-never a grant: a refusal states the bytes asked and the bytes free, and the user can lower anything.
+The keys in [sdk.md section 3.4](sdk.md#34-crafttoml-in-brief) describe each entry and its resource requests.
+`check` applies the ceilings in [limits.md](limits.md). The host checks the actual machine at admission. A raise
+above a default needs the user's consent. A refusal shows the bytes requested and free.
 
-| `Craft.toml` | Manifest | Raises | Ceiling `check` enforces |
-|---|---|---|---|
-| `entry.<id>.needs.memory_max` | `entries[].needs.memory_max` | `memory.declared` (the shape's `call.memory`) | 4 GiB for Processors, Jobs and audio; 512 MiB for Commands and Providers; 256 MiB for Views and Tools; Hooks cannot declare one (C6101) |
-| `entry.<id>.needs.device_step_alloc` | `entries[].needs.device_step_alloc` | `device.step.alloc` (256 MiB) | 2 GiB (C6102); admitted against half the adapter's memory budget |
-| `entry.<id>.needs.device_array` | `entries[].needs.device_array` | `device.array` (64 MiB) | 1 GiB (C6103) |
-| `entry.<id>.needs.span_bytes` | `entries[].needs.span_bytes` | `span.bytes` (64 MiB) | 1 GiB, whole-frame spans only (C6104); admitted against `memory.pool` |
-| `entry.<id>.needs.vector_segments` | `entries[].needs.vector_segments` | `vector.segments` (1,000,000) | 16,000,000 (C6105) |
-| `entry.<id>.needs.layouts` | `entries[].layouts` | the default layout `rgba32f` (D93) | names `rgba32f`, `cmyka32f`, `lab32f`, `gray32f`, `spot:<n>` for up to `n` spot planes; anything else fails (C6110). Omitted means `["rgba32f"]` |
-| `native.helper_memory` | `code.native[].resources.helper_memory` | `helper.memory` (512 MiB) | No fixed ceiling; admitted against `memory.pool`. Above the smallest pool (1 GiB) `check` warns that small machines will refuse it (C6107) |
-| `native.helper_threads` | `code.native[].resources.helper_threads` | `helper.threads` (1 worker) | 8 (C6106); at run time also half the cores |
-| `store.index_expected` | `store.index_expected` | `store.index` (256 MiB) | None; the user raises it when prompted. Above the default `check` warns that the user will be asked at first use and states the size (C6108) |
-| `licence.key`, `licence.features` | `licence.key`, `licence.features` | none | The key file must hold one Ed25519 public key (C0450); feature names match `[a-z][a-z0-9-]*` (C0451) |
-
-The module's own `code.wasm.memory_max` must be at least the largest `memory_max` of its entries (C6111). A layout an
-entry declares is a promise the validator tests (C7407): the entry runs on that layout and gives finite output in it.
+- `entry.<id>.needs.memory_max` becomes `entries[].needs.memory_max` (C6101). Omission uses the shape's
+  `call.memory`. Under `memory.declared`, Processors, Jobs and audio may request up to 4 GiB on desktop,
+  Commands and Providers 512 MiB, Views and Tools 256 MiB. Hooks have a fixed budget. The module's
+  `code.wasm.memory_max` must cover the largest entry requirement (C6111). It grants no other entry that size.
+- The other resource keys stay under `entries[].needs`. `device_step_alloc` uses `device.step.alloc` (256 MiB,
+  up to 2 GiB, C6102). `device_array` uses `device.array` (64 MiB, up to 1 GiB, C6103). `span_bytes` uses
+  `span.bytes` (64 MiB, up to 1 GiB for whole frames, C6104). `vector_segments` uses `vector.segments`
+  (1,000,000 segments, up to 16,000,000, C6105).
+- `entry.<id>.needs.layouts` becomes `entries[].layouts` in preference order (D93). The host serves the first
+  supported layout or explains why it cannot convert. Omission means `["rgba32f"]`.
+  Other choices are `cmyka32f`, `lab32f`, `gray32f` and
+  `spot:<n>` for `Layout::Spot(n)` with exactly n named inks. Unknown layouts fail C6110. The validator runs
+  each declared layout and checks finite output (C7407).
+- `native.helper_memory` and `native.helper_threads` go into `code.native[].resources` under the same field names.
+  `helper.threads` defaults to 1 worker and allows up to 8 (C6106), subject to half the cores at admission.
+  `helper.memory` defaults to 512 MiB. A request over the minimum `memory.pool` (1 GiB) warns about small
+  machines (C6107). Charge resources once per helper under `helper.count` (one per package per document).
+- `store.index_expected` stays in `store`. Above `store.index` (256 MiB per library or project) or
+  `store.index.user` (256 MiB per app profile), C6108 warns that the user will see a prompt with the size.
+- `licence.key` names a file holding one Ed25519 public key (C0450). `licence.features` lists names matching
+  `[a-z][a-z0-9-]*` (C0451).
 
 ### Registering entries and the descriptor export
 
@@ -268,8 +272,13 @@ returns it in the wire's binary encoding. Each record carries the source locatio
 (the builder methods are `#[track_caller]`), so `check` can point at a line. Tests load the same `plugin` function
 (section 5).
 
-**Who runs it.** `craft-ext build`, on the author's machine, once per build (D1, D40); `pack` and `validate` run it
-again only to prove it is deterministic. Nothing else does. `build` loads the freshly built module in
+A stateless entry takes a value, as above. A stateful one takes a constructor, for example
+`.panel("grain-panel", GrainPanel::default)` or `.instrument("keys", Keys::default)`. A session entry that
+derives signatures or embeddings from pixels registers `.derives(Derived::People)` immediately after its entry
+(D97). The host shows that declaration at consent. The data stays in the scoped store, clears with it and leaves
+only through a reviewed action. The declaration grants no access to pixels.
+
+**Who runs it.** Only `craft-ext build`, once per build on the author's machine (D1, D40). It loads the module in
 `craft-plugin-engine` with no host call served: `craft.host_call` is linked to a function that traps. The call gets
 `describe.elapsed` (1 s) of wall time and `describe.memory` (64 MiB) of linear memory, and its result must fit
 `wire.descriptor` (1 MiB). `build` decodes the result, validates it against the wire registry and writes it under
@@ -284,27 +293,25 @@ read only `plugin.json` and never run package code. There is no `describe` phase
 | It trapped or panicked; the panic message and location are printed when the module carries them | C0123 |
 | Its result is longer than `wire.descriptor` (1 MiB) | C0124 |
 
-**Determinism.** The descriptor export must return the same bytes on every run. It has no clock, no randomness and no
-host to ask; order comes from builder order, never from a hash map. `pack` runs the export twice, each time in a
-fresh instance, and fails with C0430 unless both results are byte-for-byte equal to each other and to the descriptor
-`build` wrote.
+**Determinism.** The descriptor has no clock, randomness or host services. It follows builder order.
+Keep the checked descriptor with the digest of the module that produced it. `pack --twice` compares descriptors
+from two independent builds of the same source (C0430 on different bytes). Each build calls the export once.
+Packing and validating reuse the result. A module without the export uses the checked `[[entry]]` rows instead.
 
 **Mistakes the types cannot catch.** The builder is ordinary Rust, so these compile: a duplicate entry id (C0105), a
 duplicate parameter id (C3001), an unknown kind or kind version (C1004), a default outside its range (C3002), a soft
 range outside the hard range (C3003), an extension the kind does not take (C1031), a modifier on a kind it does not
 apply to (C1032), a `menu`, `context` or `toolbar` path no bundled offer has (C1011). Each fails `craft-ext check`
-with the builder call's file and line. `check` runs first in `build`, `test`, `dev` and `pack`: `build` checks the
-descriptor it has just produced before writing it, and the others run the whole of `check` before doing anything
-else. A mistake therefore never reaches a package. Two mistakes show only when a plan runs, because a plan is built
-at run time: a kernel name used in a plan and never registered (C4030) and an output named in a plan and not declared
-(C4031). `test` and `validate` level 3 run every `plan` and report them with the plan's file and line. This fixes
-archived defect SDK-12 (`sdk/plugin.rs:91-100`), where the same mistakes surfaced only when an app loaded the plugin.
+with the builder call's file and line. The same checks run during `build`, before it writes the descriptor.
+`test`, `dev` and `pack` require that checked result. Check declared kernel names (C4030) and input and output
+names (C4031) against the descriptor at build. The same checks apply to each graph a plan produces at run time.
+`test` and `validate` level 3 exercise those paths and report the plan's file and line.
 
 ### The manifest, `plugin.json`
 
 `craft-ext pack` writes it; nobody edits it. Its JSON Schema comes from `craft-plugin-wire`
 (`craft-ext doc --schema manifest`). The fields are [engine.md](engine.md) section 3.2's; this table says where
-each comes from.
+each comes from. The excerpt omits unrelated fields and members and shortens hashes.
 
 ```json
 {
@@ -328,19 +335,34 @@ each comes from.
       ],
       "requires": [], "uses": [],
       "needs": {}, "layouts": ["rgba32f"],
-      "state": { "version": 1 },
       "operations": { "required": ["raster.plan@1", "raster.kernel.blur@1", "raster.kernel.highlights@1"], "optional": [] },
       "permissions": { "required": [], "optional": [] },
-      "presets": ["presets/soft-light/warm.toml"], "fallback": "pass-through", "proposed": []
-    },
-    { "id": "warm-print", "kind": "asset.lut@1.0", "name": "Warm Print", "file": "assets/warm-print.cube" },
-    {
-      "id": "denoise", "kind": "asset.model@1.0", "file": "assets/denoise.onnx",
-      "model": { "profile": "craft-nn-1", "operators": 412, "weights": 100663296, "estimate": 429916160 }
+      "presets": ["presets/soft-light/warm.craftpreset"], "fallback": "pass-through", "proposed": []
     },
     {
-      "id": "upscale", "kind": "asset.model@1.0",
-      "pack": { "id": "com.example.paper.upscale", "content": "c41d07e2...", "profile": "craft-nn-1", "estimate": 1879048192 }
+      "id": "grain-match", "kind": "raster.effect@1.0", "version": 1, "variants": ["wasm"],
+      "requires": ["temporal@1.0"], "uses": [],
+      "needs": { "memory_max": 1073741824, "device_step_alloc": 536870912 }, "layouts": ["rgba32f", "cmyka32f", "lab32f"]
+    },
+    {
+      "id": "keys", "kind": "audio.instrument@1.0", "version": 1, "variants": ["wasm"],
+      "requires": ["streaming@1.0"], "uses": [],
+      "stream": [{ "id": "samples", "slots": 128, "preload": 8192, "fade": 128 }]
+    },
+    { "id": "warm-print", "kind": "asset.lut@1.0", "version": 1, "variants": [], "name": "Warm Print", "file": "assets/warm-print.cube" },
+    {
+      "id": "denoise", "kind": "asset.model@1.0", "version": 1, "variants": [], "file": "assets/denoise.onnx",
+      "model": { "profile": "craft-nn-1", "operators": 412, "weights": 100663296, "estimate": 429916160,
+        "licence": "example-weights-1",
+        "schema": { "inputs": [{"name":"noisy","type":"f32","shape":[1,3,256,256]}],
+                    "outputs": [{"name":"clean","type":"f32","shape":[1,3,256,256]}] } }
+    },
+    {
+      "id": "upscale", "kind": "asset.model@1.0", "version": 1, "variants": [],
+      "pack": { "id": "com.example.paper.upscale", "content": "c41d07e2...", "profile": "craft-nn-1", "estimate": 1879048192,
+        "licence": "example-upscale-2",
+        "schema": { "inputs": [{"name":"source","type":"f16","shape":[1,3,256,256]}],
+                    "outputs": [{"name":"result","type":"f16","shape":[1,3,512,512]}] } }
     }
   ],
   "members": [{ "path": "wasm/paper.wasm", "size": 151552, "sha256": "e0a4..." }]
@@ -357,17 +379,21 @@ each comes from.
 | `licence`, `store` | `Craft.toml` | The publisher key, inlined from the key file, and licence feature names; the expected index size in bytes. |
 | `code.wasm` | pack, descriptor | Path is `wasm/<crate>.wasm`; `profile` is the verified feature profile; `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
 | `code.native[]` | pack, `Craft.toml` | Variant records of [native.md](native.md) "One package", with `resources` from `[native]`. |
-| `entries[].id`, `kind`, `version`, `name`, `category`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
+| `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
 | `entries[].requires`, `uses` | descriptor | Extensions, `name@major.minor`, from the entry's `Ext` type ([kinds.md](kinds.md) section 1.5). Binding compares them with each slot's offer. |
-| `entries[].needs`, `layouts` | `Craft.toml` | Declared needs in bytes or counts; accepted colour layouts. |
-| `entries[].state`, `operations`, `fallback` | descriptor | State version for migration; required and optional operations, `name@major`; the kind's fallback (spine section 9). |
+| `entries[].needs.memory_max`, other `needs`, `layouts` | `Craft.toml` | Entry memory in bytes, other resource requests and ordered colour layouts as in “Declared needs”. |
+| `entries[].stream` | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` | One `{ id, slots, preload, fade }` record per declared set under `Req<Streaming>`. Check total `slots` against `stream.slots` (1,024 per placement) and `preload` against `stream.preload` (8,192 frames per region by default, up to 65,536). `fade` is the voice fade length in frames. |
+| `entries[].derives` | `.derives(Derived::People)` | The session entry declares derived data about people. The host applies D97 even when the entry requests no sensitive document fields. |
+| `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
+| `entries[].state`, `operations`, `fallback` | descriptor | State version and `max_bytes` for a stateful entry, required and optional operations, `name@major`; the kind's fallback (spine section 9). |
 | `entries[].permissions` | descriptor, narrowed by `Craft.toml` | Derived from `Access` and `Ext`; reasons and narrower scopes from `Craft.toml`. `common::OwnData` and `common::OwnFrames` add no permission row; they add the plain consent line of D60. |
-| `entries[].model`, `pack` | check, pack | For `asset.model`: the profile, operator count, weight bytes and memory estimate; for a model pack, its id and content identity instead of a member. |
-| `entries[].variants`, `presets` | pack | Code variants holding the entry; files under `presets/<entry>/`, each validated against `params`. |
+| `entries[].model`, `pack` | check, pack | Each declares profile, licence identity, ordered input and output schema with bounded dimensions, and memory estimate. An embedded member adds converted compute node count and weight bytes. A separate pack adds its id and content identity. |
+| `entries[].variants`, `presets` | pack | Code variants holding the entry; presets checked against `params` and packed as `presets/<entry>/*.craftpreset` (D54). |
 | `entries[].proposed` | descriptor | Proposed extensions, operations or kinds used (section 11). Non-empty means development only. |
 | `members[]` | pack | Every member but `plugin.json`: canonical path, size, SHA-256. |
 
-The package identity is the SHA-256 of the content index (spine section 3); the manifest holds no self-digest.
+The content digest covers every file including the manifest ([engine.md section 3.3](engine.md#33-content-digest)).
+The manifest omits its own digest.
 Source locations stay in `target/craft/descriptor.bin` for `check` and never reach `plugin.json`.
 
 ## 3. `craft-ext` command reference
@@ -416,56 +442,98 @@ section 1.
 craft-ext check [--offer <app>|<file>]... [--all-offers] [--previous <old.craftplugin>] [--fix]
 ```
 
-Builds the module if stale (which runs the descriptor export once, see `build`), reads `target/craft/descriptor.bin`,
-validates it against the wire registry, merges `Craft.toml`, and binds every entry against each offer (default
-`dev.app`, else `--all-offers`) by the binding steps of [kinds.md](kinds.md) section 1.5. It never runs guest code
-itself. It reports:
+For an author's project, build stale inputs first unless `--no-build` was requested by `pack`.
+Read the checked descriptor, merge `Craft.toml` and bind each entry with the adapter's binder
+([adapter.md section 6](adapter.md#6-the-offer)). Binding reads only data. Use `dev.app` when set, otherwise
+`--all-offers`. A file selects one build target. An app id selects the installed build's offer or, if absent,
+the bundled offers for that app. Show each app and target separately.
+Report every matching slot, missing optional features and the reasons for a failed match. Fail a package that
+binds nowhere. Check the following items.
 
 - From the registry, the mistakes of section 2 that the types cannot catch.
-- Per entry and app: kind or version not hosted (C1002), required extension not offered (C1030, naming the
-  extension), slot missing (C1010), family missing (C1020), operation not offered (C2003), permission needed by an
-  operation but narrowed away in `Craft.toml` (C2011), an operation of the network, local-service or device families,
-  which the core refuses (C2050, D67), parameter type the kind refuses (C3004), preset off schema (C3101), missing
+- Per entry, app and target, report kind or version not hosted (C1002), required extension not offered
+  (C1030, naming the extension), slot missing (C1010), family missing (C1020), operation not offered (C2003),
+  permission narrowed away in `Craft.toml` (C2011), refused network, local-service or device operations
+  (C2050, D67), parameter type the kind refuses (C3004), preset off schema (C3101), missing
   locale key (C0311), literal label in an entry with locales (C5104, from [ui.md](ui.md) 1.4), shader errors (C4xxx).
 - Declared needs over their ceilings (C6101 to C6111, section 2) and the licence key (C0450, C0451).
-- Every `asset.model`, in the package or in a model pack (D66): validated against the profile `craft-nn-1`
-  ([compute.md](compute.md) section 9) with its memory estimate. An operator outside the profile (C4100), a tensor
-  type outside f32, f16 and i8 (C4101), a dynamic size without a bound (C4102), more operators than `nn.nodes`
-  (16,384) (C4103), a tensor over `nn.tensor` (1 GiB) (C4104), weights over `nn.weights` (`package.member`, 256 MiB,
-  in a package; `model.pack` (4 GiB) in a pack) (C4105), and an estimate over the `memory_max` of an entry that uses
-  the model (C4106). The estimate is the weights plus the peak of live tensors at the model's largest declared input
-  size, or at the host's tile size when the model runs tiled. Install repeats the same validation and shows the same
-  estimate.
+- Check each `asset.model` and any separate pack with the installer's static reader and shape checker.
+  Match the pack digest, licence, profile and tensor schema. A reference alone leaves the dependency unresolved.
+  The model checks below apply to both forms.
 - Every `asset.macro` step against each offer: the command exists and binds, its arguments match its `Params`
   (C3110), and each recorded answer matches its question (C3111); see section 12.
 
-`--previous` adds the capability diff: new permissions, broader scopes, removed entries, changed parameter types, a
-state bump without a migration (C3201), raised needs. `--fix` applies machine fixes only (locale keys, migration
-stub, reason placeholder); it never widens a permission or raises a need. Exits 0, 1, 3.
+**Model validation (D66, D114).** Use the conversion and memory rules of
+[compute.md section 9](compute.md#9-host-services) and the [model study](needs/models.md#4-operator-set).
+Neither check nor install evaluates the model.
+
+For an embedded graph infer tensor names, order, types and fixed dimensions from the verified member. Bind
+dynamic dimensions to author-declared maxima. Refuse a missing bound, contradictory declaration or absent
+licence identity. For a separate pack the author supplies the complete local pack at build time. Check its
+`model.json` against the graph, copy its schema and licence into the consumer descriptor and pin its content.
+The check on an already packed consumer without the pack verifies only the reference. It cannot certify
+compatibility. Installation may retain that consumer as unavailable. Before binding, compare the declared
+schema and licence as well as the digest and profile with the independently verified pack. Test a wrong
+output order and a different licence with unchanged dimensions. Neither can activate the consumer. A licence
+label identifies the declared terms and cannot authorize an operation or unlock a paid feature.
+
+1. Accept standard-domain graphs from opsets 7 to 19. Convert to `nn.profile` (`craft-nn-1`) with the source
+   opset's semantics. Fold constants, remove identities, lower `Einsum` and expanded normalisation, and fuse
+   the attention pattern. Count only the resulting compute nodes against `nn.nodes` (16,384 per graph, C4103).
+   Count weights in initializers, constant nodes and verified external member ranges, including folded values.
+   Apply `nn.weights` (`package.member`, 256 MiB per embedded file, or `model.pack`, 4 GiB for the entire pack,
+   C4105). A larger model cannot ship as one pack.
+2. Validate each converted operator, attributes and operand types. Cover sampling at computed coordinates,
+   indexed gathers and ordered scatters, recurrent cells, convolution with computed weights and constant-k
+   top-k selection. Reject unsupported operators, other domains, graph branches, loops and in-graph signal
+   transforms (C4100). Direct authors to split graphs, run loops in plugin code and use host transform helpers.
+   Check f32, f16 and static or dynamic 8-bit quantisation against each operator's type rules (C4101).
+3. Prove shape bounds and validate the declared preprocessing steps for resize, padding to a multiple,
+   normalisation and layout. Data-dependent outputs require a declared maximum and a returned count (C4102).
+   Bound intermediates too. The host slices attention scores that would exceed `nn.tensor` (1 GiB per tensor).
+   Reject remaining oversized tensors (C4104), naming the node, shape and byte count. Use the host or device
+   budget for model tensors, independently of the shader storage array limit.
+4. Print the compute node count, weight type and bytes, largest tensor and memory estimate for the largest
+   declared input or the offered tile including overlap. Add weight bytes to peak live non-weight tensor bytes.
+   Use topological order with ties broken by graph order. Count inputs from the start, results from creation
+   through their last read and final outputs through return. Count reads and new outputs together and aliases once.
+5. For CPU and GPU schedules, show work and peak RAM and device bytes at the maximum declared shape and the
+   minimum legal tile. Include simultaneous packed and expanded weights, alignment, padding, overlaps, scratch,
+   copies, conversions, validation and pending submissions. Report C4106 for unbounded workspace. Install repeats
+   the static checks and reports the same estimates for the same offer.
+6. At admission recompute the peaks for actual shapes, backend and concurrency. Charge host tensors to the host
+   and device pools. `needs.memory_max` limits the guest's own linear memory. Retained device state counts
+   against its owning session or Job across calls.
+
+`--previous` compares permissions, scopes, derived data declarations, removed entries, parameter types,
+state changes without a migration (C3201) and raised needs. `--fix` applies machine fixes only (locale keys,
+migration stub, reason placeholder). It never widens a permission or raises a need. Exits 0, 1, 3.
 
 ```text
-$ craft-ext check --offer effectcraft --offer photocraft --offer wordcraft
+$ craft-ext check --offer offers/effectcraft.desktop.json --offer offers/photocraft.desktop.json --offer offers/wordcraft.desktop.json
 soft-light  raster.effect@1.0
-  effectcraft 2.4  bound  layer.effects, adjustment.effects
-  photocraft 1.9   bound  layer.smart-filters
-  wordcraft 3.1    not hosted  C1002 no slot hosts raster.effect@1.0
+  effectcraft desktop 2.4  bound  layer.effects, adjustment.effects
+  photocraft desktop 1.9   bound  layer.smart-filters
+  wordcraft desktop 3.1    not hosted  C1002 no slot hosts raster.effect@1.0
 grain-match  raster.effect@1.0  requires temporal@1.0  needs memory_max 1 GiB, device_step_alloc 512 MiB
-  effectcraft 2.4  bound  layer.effects  layouts rgba32f
-  photocraft 1.9   not hosted  C1030 layer.smart-filters does not offer temporal@1.0
+  effectcraft desktop 2.4  bound  layer.effects  layouts rgba32f
+  photocraft desktop 1.9   not hosted  C1030 layer.smart-filters does not offer temporal@1.0
                    src/lib.rs:64:10  .effect("grain-match", GrainMatch)
                    help: if the entry can run on one frame, change Req<Temporal> to Opt<Temporal> in its Ext type
 grain-panel  ui.panel@1.0
-  effectcraft 2.4  bound  dock
-  photocraft 1.9   C2003 operation motion.keys.set@1 not offered
+  effectcraft desktop 2.4  bound  dock
+  photocraft desktop 1.9   C2003 operation motion.keys.set@1 not offered
                    src/lib.rs:65:10  .panel("grain-panel", GrainPanel::default)
                    help: move keyframing into its own entry, or keep this one out of photocraft with .apps(..)
 denoise  asset.model@1.0  craft-nn-1
-  412 operators (nn.nodes 16,384)  weights f16 96 MiB  largest tensor 288 MiB
-  estimate 410 MiB at 1024x1024 tiles  within memory_max 1 GiB of grain-match
+  412 compute nodes after conversion (nn.nodes 16,384)  weights f16 96 MiB  largest tensor 288 MiB
+  estimate 410 MiB = 96 MiB weights + 314 MiB peak live tensors at 1024x1024 tiles including overlap
+  maximum input 1024x1024  work 18 Gops  CPU peak RAM 410 MiB  GPU peak RAM 128 MiB, device 424 MiB
+  minimum tile 256x256     work 20 Gops  CPU peak RAM 122 MiB  GPU peak RAM 104 MiB, device 132 MiB
 upscale  asset.model@1.0  pack models/upscale.craftmodel
   C4100 operator Loop is not in craft-nn-1  node 117 "refine/loop"
-        help: unroll the loop when exporting the model
-2 errors, 1 not hosted, 0 warnings
+        help: export the loop body as a separate graph and run the loop in the plugin
+2 errors, 2 not hosted, 0 warnings
 ```
 
 ### `build`
@@ -544,22 +612,23 @@ craft-ext pack licence --key <secret key> --package <id> [--features <f,...>] [-
 craft-ext pack licence --new-key <dir>
 ```
 
-**A package.** Runs `check` (building first unless `--no-build`, which refuses a stale module), then runs the
-descriptor export twice, each time in a fresh instance with no host call served, and fails with C0430 unless both
-results equal `target/craft/descriptor.bin` byte for byte. It writes `plugin.json` from that descriptor and
-`Craft.toml`, then the deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed
+**A package.** Run `check`, building first if needed. `--no-build` refuses stale inputs or a descriptor for a
+different module. Write `plugin.json` from the checked descriptor and `Craft.toml` without calling the export.
+Write a deterministic ZIP: paths sorted by UTF-8 bytes, timestamp 1980-01-01 00:00:00, fixed
 attributes, deflate level 9, no directory records, symlinks or extra fields. A member larger than `package.member`
 (256 MiB) fails (C0440; for a model the help names `pack model`). Model packs under `models/` are never members; the
-manifest records each one's id and content identity. Reopens the file with the installer's parser from
-`craft-plugin-engine` and verifies the content index, every member digest and the manifest against the descriptor.
-`--twice` packs again from a fresh copy in another directory and fails (C0420) unless the content identities match.
-Prints the content identity and the transport digest (SHA-256 of the file), as in section 1.
+manifest records each one's id and content identity. Reopen the file with the installer's parser from
+`craft-plugin-engine` and verify the content index, every member digest and the manifest against the descriptor.
+`--twice` compares two fresh builds in separate directories. Fail on different descriptors (C0430) or content
+identities (C0420). This requires builds and cannot be combined with `--no-build`.
+Print the content identity and the transport digest (SHA-256 of the file), as in section 1.
 
-**A model pack** (D66). Validates the model as `check` does, then writes a `.craftmodel`: the same deterministic
-ZIP with a `model.json` (id, version, profile, tensor schema, licence, operator count, weight bytes, estimate) and the
-model file. A pack larger than `model.pack` (4 GiB) fails (C0441). The user installs a model pack from the Plugins
-window like a plugin; a plugin never downloads one. Until it is installed, an entry that needs it shows the model as
-missing ([persistence.md](persistence.md)).
+**A model pack** (D66, D114). Apply the model checks above. Write a deterministic `.craftmodel` archive with the
+`model.json` fields and indexed graph and weights of [compute.md section 9](compute.md#9-host-services).
+Include id, version, profile, tensor schema, licence, converted node count, weight bytes and memory estimate.
+Record the shape and schedule assumptions with the estimate. Install recomputes the count, bytes and estimate.
+Enforce `model.pack` (4 GiB, C0441). The user installs the pack from the Plugins window. Until the pack passes
+verification, its consumers show the missing dependency and a local install action. Plugins never download it.
 
 **A licence file for testing** (D68). `pack licence` signs a `.craftlicence` with the publisher's Ed25519 secret key:
 package id, features, a term (`--until`, or `--trial` for a trial that ends on that date) and, with
@@ -657,11 +726,30 @@ Kept from `cli/render.rs` and extended to every processor kind and to sessions. 
 passes, bytes copied (counted as [engine.md](engine.md) defines a copy, D7), peak memory, p50 and p99 per call.
 `--compare` exits 1 when a p50 regresses beyond `--threshold` (default 10 %). Exits 0, 1, 3.
 
-`--set audio` runs the kit's audio benchmark set, which is the proof of speed for live audio (D85); the roadmap's
-proof set names its cases. For each case it reports the 99th-percentile share of the block that `audio.meter`
-shows, late blocks against `audio.deadline` (one block period), allocations in `process` (must be 0) and the result
-of the `audio.agreement` comparison between engines. A speed claim for an audio entry cites a saved `--set audio`
-run on a quiet machine; a shared CI runner is too noisy to gate on.
+**`craft-ext bench --set audio`** runs P1 to P21 of the [audio proof set](needs/audio-proof.md#5-the-proof-set).
+The case id selects the workload, rate and block schedule, run length and proposed pass line from that study.
+Use the corrected timing and streaming rules in [engine.md section 11.6](engine.md#116-live-audio-timing)
+and section 6.6 (D109, D110). In particular, P17 must keep completed late output.
+
+| Cases | Workloads |
+|---|---|
+| P1 to P5 | P1 empty call and chain, P2 channel strip, P3 denormal tail, P4 oversampled saturation, P5 neural amp |
+| P6 to P10 | P6 convolution, P7 spectral processing, P8 reverb, P9 analogue voice, P10 wavetable and dense events |
+| P11 to P14 | P11 event precision, P12 stream mixing and copies, P13 cold disk and offline playback, P14 preload pressure |
+| P15 to P18 | P15 helper round trip, P16 helper scaling, P17 overruns and preemption, P18 session soak |
+| P19 to P21 | P19 browser worklet, P20 memory at arm, P21 sample agreement |
+
+Compare the same source on guarded Wasm and native with the machine's full vector set. Interleave runs on one
+core per CPU family. Label any fast-engine comparison separately. Record the CPU, browser or disk where relevant,
+rate, block sizes, flush mode, ratio to native and median, 99.9th percentile and maximum share of the device
+period. Report missing cases and platforms explicitly. A partial run cannot qualify the set.
+
+For P3 and P19, check `cx.flushes_denormals()` in `prepare` and the software flush in `craft::dsp` on the web.
+P11 checks event frames across splits and ramp updates at `audio.quantum` (16 samples). Exercise note ids,
+`NoteEnd`, `Choke`, `Midi` and per-note expression and modulation ramps within `audio.events` (4,096 events
+per block per placement). P17 separates elapsed time from the call's own thread time. Preemption alone
+must never trigger a bypass. P21 includes the decaying tail and checks `audio.agreement` (−120 dBFS across
+engines, identical bits on one engine). Save the results on a quiet machine for a speed claim.
 
 ```text
 $ craft-ext bench soft-light --size 1920x1080 --size 3840x2160 --rounds 50
@@ -691,23 +779,26 @@ operation the app's offer lacks. Move that use into its own entry, or keep the e
 craft-ext offers list | show <app> [--kind <kind>] | pull --app <app> | diff <a> <b> | table [--markdown] [--check <file>]
 ```
 
-An offer is `offers/<app>.json`, generated from each adapter (spine section 3). `craft-ext` carries the offers of every
-app release the kit knows, compiled in. `pull` asks a running app in developer mode for its live offer over the dev
-link and stores it in `~/.craft/offers/`. There is no network fetch. `list` prints app, version, adapter level, kinds,
-slots, families and whether the offer is bundled or pulled. `show` prints one app's offer table: each slot with its
-kinds, extensions, families and limits lowered for that slot.
+Each build target has its own `offers/<app>.<target>.json`, including the default target (D105).
+[The adapter](adapter.md#6-the-offer) generates and embeds it. The CLI bundles released offers. `pull` reads
+a running developer build over the local dev link and keeps its target-qualified file under `~/.craft/offers/`.
+It never fetches over the network. `list` shows app, target, version, level, kinds, slots, families and origin.
+`show` lists slots, extensions, families and limits for each target of the app. `diff` compares two offers.
 
-Every item of an offer is offered at a named adapter level or not offered (D95); an offer file with a conditional
-item does not load (C1040). `table` prints every kind and extension against every app, each cell the level at which
-the app offers it or empty; `--markdown` writes it in the form [kinds.md](kinds.md) embeds as its host columns, and
-`--check <file>` exits 1 when the table in that file differs, which is D95's test. Checking a package against an
-offer is `check --offer` and `inspect --offer`; `offers` has no second form of it. Exits 0, 1 (`diff` or `--check`
-found differences, or an offer did not load), 4.
+`craft-ext offers table` generates the host columns of [kinds.md](kinds.md) from the canonical files.
+`--markdown` formats them for inclusion in the chapter.
+Until files exist, the app plans supply those columns. Group by kind or extension, app and target. Print the
+declared adoption level for each offered route and leave absent cells empty. Never infer a web capability from
+desktop or from the app's summary level. Reject conditional rows (C1040, D95).
+`craft-ext offers table --check kinds.md` compares the generated columns with the checked-in ones. A test with
+a desktop-only extension must fail the comparison if the web column includes it. Exit 0 on success, 1 for a
+difference or invalid offer and 4 for a failed dev link.
 
 ```text
 $ craft-ext offers list
-effectcraft  2.4.0  L2  23 kinds  41 slots  motion, timeline  bundled
-photocraft   1.9.0  L2  19 kinds  30 slots  image             pulled 2026-12-10
+effectcraft  desktop  2.4.0  L2  23 kinds  41 slots  motion, timeline  bundled
+effectcraft  web      2.4.0  L1   6 kinds   9 slots  motion            bundled
+photocraft   desktop  1.9.0  L2  19 kinds  30 slots  image             pulled 2026-12-10
 ```
 
 ### `pin`
@@ -732,7 +823,7 @@ channel and not a hot path.
 
 | Request | Reply |
 |---|---|
-| `hello { token, tool, kit_rev }` | `app { id, version, offer_digest, level }` |
+| `hello { token, tool, kit_rev }` | `app { id, target, version, offer_digest, level }` |
 | `stage { package }` | `staged { content, entries, binding, permission_diff, needs_diff }` |
 | `swap { content }` | `swapped { kept_placements, dropped_params, reset_views, paused_jobs, state }` or `pending_consent` |
 | `subscribe { logs, calls, traps, jobs }` | stream of `log`, `call`, `trap` and `job` events |
@@ -752,14 +843,14 @@ reload is a new digest; nothing is patched in place.
 | `shaders/*.wgsl` only | No Cargo: validate, repack | Shader passes recompile; that entry's plans and caches invalidate. About 0.2 s |
 | `assets/`, `presets/`, `macros/`, `locales/` only | No Cargo: repack | Presets, macros and messages refresh |
 | Rust, `Cargo.toml` | `cargo build`, profile `debug`; the descriptor export once, with no host call served; `check` | Full swap. The app reads the new manifest; it never asks the module to describe itself |
-| `Craft.toml` only | No Cargo: `check` on the existing descriptor, repack | Full swap |
+| `Craft.toml` only | Rebuild if module inputs changed, otherwise check the existing descriptor and repack | Full swap |
 
 The host swaps at an idle boundary per context:
 
 - **Compute.** New calls go to a new pool; calls in flight and export jobs finish on the old module. Results cached
   under the old digest are invalidated.
-- **Jobs.** A running Job finishes its current unit on the old module and pauses at that checkpoint (D58). Resume,
-  a user action, runs the next unit on the new build from the same cursor with fresh handles. If the new build
+- **Jobs.** A running Job finishes its unit and pauses at the checkpoint (D58, D106). When the user resumes,
+  a fresh instance on the new build reads the cursor and gets fresh handles. If the new build
   cannot read the cursor, the run ends and the host offers to keep the last checkpoint's result.
 - **Sessions.** The host takes the old session's state (`Session::save`), runs the new entry's pure `migrate` on it,
   and starts the new session from the result; with no state it starts fresh. If `migrate` fails the old build stays.
@@ -772,7 +863,7 @@ The host swaps at an idle boundary per context:
 
 **Re-grant.** The spine's rule holds: a new digest from the same local source keeps its grant when it asks for the
 same or less. A dev build asks again only when an entry adds a permission family or widens a scope (sheet with the
-diff), adds `native`, `ui.replace` or `background` (sheet with the warning), raises a declared need past a default
+diff), adds `native`, `ui.replace`, `background` or `.derives(Derived::People)`, raises a declared need past a default
 (the prompt states the size), or is a new entry that needs any permission. A build that uses network, local-service
 or device operations does not stage (C2050): the core refuses them (D67). Until the user answers, the previous build
 runs and `dev` prints `waiting for consent in EffectCraft`. Refusing keeps the old build.
@@ -813,7 +904,7 @@ publication stager) and `craft-plugin-compute` (graph, CPU host kernels, a softw
 Kept from `host/testing.rs` and `ui/testing.rs`, renamed and typed: `TestPlugin` becomes `TestHost`, `Render`
 becomes `EffectRun`, `PanelTest` becomes `ViewDriver`, `Picture` becomes `Image`; `Pattern` and `FakeDoc` stay as
 `Pattern` and `Doc`. String-keyed parameters give way to the plugin's own `Params` struct. Values an entry sees
-(`DataState`, `Entitlement`, `FileError`, `PageState`, `JobEnd`) are the SDK's own types.
+(`DataState`, `Entitlement`, `FileError`, `StreamFrames`, `PageState`, `JobEnd`) are the SDK's own types.
 
 | Area | API |
 |---|---|
@@ -822,15 +913,15 @@ becomes `EffectRun`, `PanelTest` becomes `ViewDriver`, `Picture` becomes `Image`
 | Clock | `host.clock().advance(d)`; timers, debounces, deadlines and licence terms use it; nothing reads wall time |
 | Processors | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function`, `audio`; then `.on(node)` for a placement, `.input`, `.params`, `.time`, `.region`, `.scale`, `.quality`, `.layout(Layout::Cmyka32f)`, `.render()`, `.render_tiled(&tiling)`, `.plan()`, `.process(blocks)`, `.data_state()` |
 | Media | `Image::pattern`, `Image::load`, `Media::frames(pattern, count)`, `assert_golden(path, Tolerance)`, `Audio::sine`, `Audio::impulse`, `assert_golden_audio(path, residual_db)` |
-| Questions | `host.command(id).answer(value)` gives the next question its typed answer (`ChoiceKey`, `NodeId`, text, a number; with `prompts@1` a `PointAnswer`, a `Length` or an `Angle`, D45); `run.asked()` lists the questions asked; `run.recorded()` returns the answers as recorded; `host.replay(&run)` runs again with them; an unanswered or mistyped question fails the test and names the question |
-| Sessions | `host.command(id).run(args)`, `host.view(id).mount()`, `host.tool(id).stroke(..)`, `host.job(id).target(node).start(args)`, `host.hook(id).fire(event)`, `host.checker(id).check_all()`, `host.exporter(id).to(&folder).run(args)`, `host.macro_(id).run()`, `host.accept(&fix)` |
+| Questions | `host.command(id).answer(value)` gives the next question its typed answer (`ChoiceKey`, `NodeId`, text, a number; with `prompts@1` a `PointAnswer`, a `Length` or an `Angle`, or a listed keyword as `Answer::Keyword`, D45 and D81); `run.asked()` lists the questions asked; `run.recorded()` returns the answers as recorded; `host.replay(&run)` runs again with them; an unanswered or mistyped question fails the test and names the question |
+| Sessions | `host.command(id).run(args)`, `host.view(id).mount()`, `host.tool(id).stroke(..)`, `host.job(id).target(node).start(args)`, `host.hook(id).fire(event)`, `host.checker(id).check_all()`, `host.importer(id)`, `host.connector(id)`, `host.codec(id)`, `host.source(id)`, `host.element(id)`, `host.exporter(id).to(&folder).run(args)`, `host.macro_(id).run()`, `host.accept(&fix)` |
 | Jobs and checkpoints (D58) | On a `JobRun`: `run_units(n)`, `pause()`, `resume()`, `interrupt()` (the app closes; resume is a later user action with fresh handles), `cursor::<T>()` (the last checkpoint, `None` before the first), `finish()` (`JobEnd`), `cancel_after(Units(n))` then `kept_result()` (what the host offers to keep). A cursor over `job.cursor` (1 MiB) fails the unit |
 | Placement data and blobs (D59) | `Doc` builders take `.placement_data(value)` and `.blob(name, bytes)` on a placement; `host.placement(node, entry)` returns a handle with `data::<T>()`, `blob(name)` (a `Blob` with `len` and `read(range)`) and `usage()` against `data.document` (1 GiB) |
-| Stale data (D61) | Edits through `host.doc_edit`: `split`, `trim`, `slip`, `move_to`, `retime`, `relink`, `change_upstream`; then `.data_state()` on the Processor run gives `Fresh`, `Stale(reason)` or `Missing`, and `host.badges(node)` shows what the host badges |
-| Files (D63) | `host.pick_file(TestFile::bytes(name, bytes))` returns a `FileRef`; `file.change_after(bytes_read)` moves the file under the reader so the next `read(range)` fails with `FileError::Changed`; `host.pick_folder(TestFolder::with(names))`; `host.location(name, folder)` saves a location |
+| Stale data (D61) | `host.data_state(state)` sets the placement data state directly. To test real stamp changes, edit through `host.doc_edit` with `split`, `trim`, `slip`, `move_to`, `retime`, `relink`, `change_upstream`; then `.data_state()` on the Processor run gives `Fresh`, `Stale(reason)` or `Missing`, and `host.badges(node)` shows what the host badges |
+| Files (D63) | `host.pick_file(TestFile::bytes(name, bytes))` returns a `FileRef`; `host.file_changed(&file)` moves the file under the reader so the next `read(range)` fails with `FileError::Changed`; `host.pick_folder(TestFolder::with(names))`; `host.location(name, folder)` saves a location |
 | Licences (D68) | `host.entitlement(Entitlement::Trial { until })` sets the state directly; `host.licence_file(path)` adds a real `.craftlicence` through the host's verifier, with `host.install_code()` and the test clock deciding the term |
-| Audio timing (D85) | `host.audio(id).late_blocks([n, ..])` marks blocks late; the run shows the dry signal for each and `bypassed()` after `audio.late` (3 in 1 s); `trap_at(block)` checks `audio.traps` |
-| Streams (D86) | `host.audio(id).pages(slot, PagePolicy::Pending { from, blocks })` makes `block.request` answer `PageState::Pending` for those blocks; `PagePolicy::Ready` fills at once |
+| Audio timing (D109) | `host.audio(id).late_blocks([n, ..])` delays completion without spending thread time. Compare output with the on-time run and assert that `bypassed()` stays false. Use `trap_at(block)` to test bypass separately. |
+| Streams (D110) | `host.audio(id).pages(slot, PagePolicy::Pending { from, blocks })` delays the loader for those blocks. Observe `StreamFrames { samples, pending }` from `block.read` and `PageState::Pending` from random access with `block.request`. `PagePolicy::Ready` supplies the control run with resident pages. |
 | Publication (D76) | `host.folder(name, existing)` is a destination with files already in it; `fail_move_at(k)` fails the k-th move; `names()`, `receipts()`; an exporter with `Publish::AllOrNone` leaves `names()` unchanged after a failure, one with `Publish::PerItem` reports each item |
 | Failure | `host.denials(entry).each(f)`, `host.revoke(entry, family)`, `host.on_next_host_call(op, f)`, `host.budget(entry, budget)`, `host.fail_next(op, error)` |
 | Properties | `check(strategy, f)` over proptest; `arb::params::<P>()`, `arb::image(w, h)`, `arb::tilings(w, h)`, `arb::blocks(max)`, `arb::text()`, `arb::doc_edits(&doc)` |
@@ -840,10 +931,9 @@ text)`, `choose(label, option)`, `toggle(label)`, `drag(label, value)`, `press("
 `tree()` semantic snapshot, `turns()`, `idle(d)`) finds nodes by accessible name in the test locale, or by message key
 with `t!("apply")`, so wording changes do not break tests. A name that matches two nodes is an error. Goldens are
 OpenEXR float, because the working format is `rgba32f` premultiplied linear and PNG would quantise it.
-`Tolerance::exact()` is bit equality, for runs on one engine. `Tolerance::cpu()` is (max 1e-4, mean 1e-5) per
-channel, for native against Wasm; `Tolerance::gpu()` (2e-3, 2e-4) compares GPU output with CPU goldens. Property tests
-use proptest for its shrinking; `check` prints the seed and the smallest failing input as a Rust literal for a
-regression test.
+`Tolerance::cpu()` requires exact equality. `Tolerance::gpu()` uses `compute.agreement` (maximum normalised
+error 0.001 and RMS 0.0001). Property tests use proptest for shrinking. `check` prints the seed and the smallest
+failing input as a Rust literal for a regression test.
 
 ### Example: an effect
 
@@ -867,7 +957,7 @@ fn soft_light_is_tile_invariant() -> Result<()> {
     let host = TestHost::new(paper::plugin());
     check((arb::params::<Settings>(), arb::tilings(512, 256)), |(settings, tiling)| {
         let run = host.effect("soft-light").input(Image::pattern(Pattern::Noise(7), 512, 256)).params(settings);
-        ensure_same(&run.render_tiled(&tiling)?, &run.render()?, Tolerance::exact())
+        Ok(run.render_tiled(&tiling)? == run.render()?)
     })
 }
 ```
@@ -1000,7 +1090,7 @@ fn track_resumes_from_its_checkpoint() -> Result<()> {
     run.run_units(3)?;
     run.interrupt();
     assert!(run.cursor::<TrackCursor>()?.is_some());
-    assert_eq!(run.resume()?.finish()?, JobEnd::Done);
+    assert!(matches!(run.resume()?.finish()?, JobEnd::Done));
     assert_eq!(host.placement("Shot", "stabilise").data::<TrackData>()?, reference);
     assert_eq!(host.undo_steps(), 1);
     Ok(())
@@ -1041,8 +1131,8 @@ call becomes a dev-link request:
 - A Job's `pause`, `interrupt` and `resume` go through the app's own job list: pause at the next checkpoint, close
   the document, reopen it (which never resumes the Job, D24), then Resume as the user would. The same assertions
   run on the result.
-- `doc_edit` edits that make placement data stale (`trim`, `retime`, `relink`, `change_upstream`) run through the
-  app's own editing commands, so the stamp the app writes is the one the test checks.
+- Use `doc_edit` through the app's editing commands. A trim keeps data fresh. A retime keeps source-keyed
+  data fresh. A relink or upstream change marks it stale. Check the stamp the app writes.
 - The UI driver drives the real Craft UI mount by accessible name through the app's automation path. That input is
   marked injected, so it can never answer a consent sheet.
 
@@ -1055,34 +1145,52 @@ capture for `run --capture`.
 
 | Level | Checks | Time |
 |---|---|---|
-| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and `code.wasm.revision` known to this engine. C7004 the descriptor export, run in a fresh instance with no host call served, returns without a trap, within `wire.descriptor`, the same bytes twice, equal to the manifest. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory at least every entry's `memory_max`. C7006 locales complete. C7007 presets valid. C7008 assets parse with their kind's parser; every `asset.model` validates against `craft-nn-1` and its estimate matches the manifest. C7009 native variant records; each variant holds the manifest's entries. C7010 declared needs within their ceilings. C7011 macros bind against each offer. | < 1 s |
-| 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; not hosted listed per app. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
-| 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every output it names is declared (C4030, C4031). | 2-10 s |
+| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and `code.wasm.revision` known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory at least every entry's `needs.memory_max`. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. C7009 native variant records; each variant holds the manifest's entries. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
+| 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; unmatched entries listed per app and target. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
+| 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
 | 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
-| 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation and no host call in `process`. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
+| 5 Spatial, temporal and layout (default) | C7401 full frame equals random tilings, odd origins, asymmetric halos. C7402 pixels outside declared reads do not change the output. C7403 scales 0.25 to 2 give consistent geometry. C7404 scrubs and out-of-order times equal in-order results. C7405 audio: blocks of 1, 7, 64, 4096 and uneven splits give identical output; latency and tail as declared. C7406 audio: no allocation or host call in `process`, `reset` matches a fresh instance. C7407 every declared colour layout runs and gives finite output in that layout; an undeclared layout never reaches the entry. | 20-60 s |
 | 6 Parameters | C7501 sweep each parameter over min, max, default, soft-range edges and 32 random values. C7502 animated values at keyframe boundaries. C7503 visibility rules acyclic and matching the generated inspector. C7504 presets apply and round trip. C7505 parameter ids stable against `--previous`. | 1-3 min |
 | 7 State, migration and resume | C7601 save and restore placement and session state; output unchanged. C7602 migrate every state in `tests/states/` and each `--previous` package's states; the result restores and renders. C7603 unknown future state preserved byte for byte. C7604 `migrate` is pure: identical output twice, no host call. C7605 every Job, interrupted after each unit and resumed from its cursor, ends with the result of an uninterrupted run in one undo group; every cursor fits `job.cursor` (1 MiB). C7606 placement data and blobs survive save and reopen; a blob read by range equals what was written. | 1-2 min |
-| 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 every Processor that reads placement data runs with `Missing` and with each `Stale` reason without a trap and draws its declared fallback. C7709 a file read that fails with `FileError::Changed` is reported, nothing commits, nothing traps. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 audio: forced late blocks pass the dry signal and the output stays continuous; one trap bypasses (`audio.late`, `audio.traps`). C7712 streams: with every page `Pending`, `process` returns within `audio.deadline` and the voice fades. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
+| 8 Failure handling | C7701 denial matrix for every entry. C7702 stale handle at each host-call point. C7703 cancel at each host-call point and mid-kernel: no partial publication; a Job stops within `cancel.latency` (100 ms) of fake time and the host offers the last checkpoint's result. C7704 revoke during a call. C7705 budgets lowered to the declared values (`memory.declared`, `call.work`, `call.elapsed`) hold at the largest test size. C7706 `fail_next` on each optional operation: the entry degrades as declared. C7707 each `uses` extension withheld in turn: the entry binds and runs without it. C7708 use `host.data_state(state)` to run each Processor that reads placement data with `Missing` and with each `Stale` reason without a trap and check the declared fallback. C7709 call `host.file_changed(&file)` between range reads. Expect `FileError::Changed` without a commit or trap. C7710 every entry runs under each `Entitlement` state (`Licensed`, `Trial`, a `Trial` past its term, `None`) without a trap. C7711 live output and bypass under D109. C7712 stream playback under D110. C7713 an `io.exporter` with `Publish::AllOrNone` that fails at each item in turn leaves the destination as it was, overwrites restored; with `Publish::PerItem` each item has its own outcome. | 2-5 min |
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
-| 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels`, NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
+| 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 texels), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
 
-With `--app`, levels 2 to 7 also run in the app's headless runner, proving binding, determinism, tiling, layouts and
-Job resume on the real adapter.
+**C7711.** Compare an on-time render with forced late completions, including split blocks and repeated
+preemption. `audio.deadline` is the path's device period even for a short call. Keep all completed late output,
+mark the overload and keep processing. Verify the peak and 99th percentile on `audio.meter`. Exercise
+`audio.stop` separately by exceeding the longer of 2 device periods and 20 ms of the call's own thread time.
+A stop counts as a trap. Under `audio.traps`, one trap bypasses the placement and three in a session turn the
+plugin off. Only a trap, stop or missed helper block substitutes dry effect input or instrument silence.
+A missed helper block alone leaves the placement active. Offline renders have no live deadline.
+
+**C7712.** Check `audio.resident` by touching committed memory and pinning each preload head before arm.
+Use `block.start(slot, offset, rate)`, `block.seek`, `block.read` and `block.stop`. Check read-ahead in pages of
+`stream.page` (4,096 frames), `stream.requests` (64 starts, stops and seeks per block) and `stream.fill`
+(only consumed frames copied, at most 1 MiB per block per placement). Delay the loader. A live read returns
+`pending: true` with at least `fade` frames left. Check that the voice fades to silence without waiting, the
+disk meter counts the miss and no trap occurs. Offline, the host waits and the result matches a resident run
+without a fade. Exercise random page reads separately. A newly requested page returns `PageState::Pending`
+in the requesting block.
+
+With `--app`, levels 2 to 7 also run in the app's headless runner, checking binding, determinism, tiling,
+layouts and Job resume on the real adapter.
 
 ### Broken plugins the validator must fail
 
-The kit keeps deliberately broken plugins in `crates/craft-plugin-test/broken/`. `validate --self-test` packs each
-one and asserts that it fails exactly the listed check and passes every earlier one. A validator that accepts a
-broken plugin is itself broken (prior-art C12). Kit CI runs the self-test on every change.
+The kit keeps deliberately broken plugins in `crates/craft-plugin-test/broken/`. `validate --self-test`
+checks each failure at its first applicable stage. Descriptor failures must stop the build before packing.
+For the other cases, supply the packed fixture and its build inputs, and require every earlier check to pass.
+Kit CI runs the self-test on every change.
 
 | Broken plugin | Fault | Must fail |
 |---|---|---|
-| `tampered-manifest` | `plugin.json` widens a range the descriptor declares | C7004 |
-| `chatty-descriptor` | Packed by hand; its descriptor export logs a line, which is a host call (`build` refuses it with C0120) | C7004 |
-| `trapping-descriptor` | Packed by hand; its descriptor export panics (`build` refuses it with C0123) | C7004 |
-| `huge-descriptor` | Packed by hand; its descriptor is longer than `wire.descriptor` (`build` refuses it with C0124) | C7004 |
+| `tampered-manifest` | `plugin.json` widens a range the checked descriptor declares | C7004 |
+| `chatty-descriptor` | The descriptor export makes a host call | C0120 |
+| `trapping-descriptor` | The descriptor export panics | C0123 |
+| `huge-descriptor` | The descriptor exceeds `wire.descriptor` (1 MiB) | C0124 |
 | `wasi-import` | Imports `wasi_snapshot_preview1.fd_write` | C7005 |
-| `greedy` | Packed by hand; declares `memory_max` of 1 GiB on a `ui.panel` | C7010 |
+| `greedy` | Packed by hand; declares `needs.memory_max` of 1 GiB on a `ui.panel` | C7010 |
 | `no-labels` | A view with an unlabeled icon button | C7204 |
 | `counter` | An effect that mixes a call counter into its output | C7302 |
 | `peeks` | Reads beyond its declared reach | C7402 |
@@ -1101,11 +1209,13 @@ broken plugin is itself broken (prior-art C12). Kit CI runs the self-test on eve
 ## 7. Debugging
 
 **Logs.** `craft_plugin::log!` (kept from `sdk/lib.rs:50-64`) and the `log` crate facade, so library crates log too.
-Lines carry entry, call id and session. The journal is bounded by `log.rate` (200 lines per second per entry), then a
-"suppressed" marker. `dev` streams them; the Plugins window shows them per entry.
+Lines carry entry, call id and session. Apply `log.rate` (200 lines per second per entry) and count dropped lines.
+`log.journal` retains 512 lines or 64 KiB per entry, up to 4 KiB each. The audio thread emits no logs.
+`dev` streams the journal and the Plugins window shows it per entry.
 
-**Panics.** The SDK's panic hook writes the message and location into a buffer of `panic.message` (1 KiB), sends it
-with the `log.panic` host call and traps. The placement shows
+**Panics.** The SDK writes a `Panic` record with the message and location into the current call's reply and
+traps ([engine.md section 7.6](engine.md#76-errors-panics-and-traps)). The message fits `panic.message`
+(1 KiB). This needs no host call. The placement shows
 `panicked at src/grain.rs:42:9: index out of bounds: the len is 4 but the index is 4`. `build.panic-messages = false`
 strips the text and keeps the location.
 
@@ -1140,13 +1250,18 @@ and offer. The developer tools capture one on request ("Capture next call") or o
 replays it against the current source to confirm a fix. A different host call stops replay:
 `diverged at host call 7: expected motion.layers.read@1, got doc.selection@1`.
 
-**Job captures.** A Job is a sequence of units, each one call (D58). "Capture this run" in the developer tools, or a
-`job { run, action: capture }` dev-link request, writes one `.crec` per unit into
-`target/craft/captures/<entry>-<run>/`, named by unit number, each holding the cursor it started from and the cursor
-it checkpointed. `run --capture <folder>` replays the units in order, feeding each the cursor the previous one
-recorded, and checks every checkpoint against the capture; `--from-unit <n>` starts at unit `n` from its recorded
-cursor, which is how a bug in unit 340 of a long solve is reached without running 339 units. A divergence names the
-unit and the host call: `diverged at unit 12, host call 3: cursor differs (expected 418 bytes, got 0)`.
+**Job captures (D101, D106).** “Capture this run” or `job { run, action: capture }` writes a folder at
+`target/craft/captures/<entry>-<run>/`. Each recorded unit gets one numbered `.crec` with its receipt, budget,
+inputs, ordered host replies, starting cursor and end marker. A checkpoint records its saved cursor and whether
+execution continued, paused or was cancelled. A final return or failure records the outcome. Preserve unit and
+call ids so replay can distinguish a checkpoint from a new entry into the guest.
+
+`craft-ext run --capture <folder>` replays recorded units in order. Uninterrupted units share one guest call.
+At `cx.checkpoint(&cursor)` compare the saved bytes and reset the unit budget. Pause and cancel return
+`Paused` or `Cancelled` after saving. At each recorded resume, use a fresh instance and handles.
+`--from-unit <n>` starts as a resume at the selected unit, reading its starting cursor once through
+`cx.cursor::<T>()` (`None` at the start of a new Job). Reject gaps or a mismatched digest before replay.
+A divergence names the unit and host call, for example `unit 12, host call 3, expected 418 cursor bytes, got 0`.
 
 ## 8. Profiling and in-app developer tools
 
@@ -1160,9 +1275,9 @@ the plugin cannot see or change them.
 | Views | The view tree inspector: keys, incarnations, interest flags, host state per node, turns per second, idle calls, reply sizes, the duplicate-occurrence warning of [ui.md](ui.md). Selecting a node highlights it in the app. |
 | Host calls | Every host call: operation, argument summary (paths and content redacted), gate decision (allowed, denied with the missing grant, prompted), handle issued, time. |
 | Buffers | Bytes copied per call, by direction, buffer and layout, counted as [engine.md](engine.md) defines a copy (D7). The target for shared buffers is 0; each copy shows its reason (layout conversion, readback, oversize). |
-| Jobs | Each run: state, unit, units done, time per unit against `job.unit`, last cursor size against `job.cursor`, the undo group. Pause, Resume, Capture this run. |
-| Data | Placement data and blobs per placement: type, size, `DataState` and its reason; per-document use against `data.document`; store use against `store.cache` and `store.index`. |
-| Frame budget | A viewer overlay: each entry's milliseconds on the current frame against the budget (1000 / fps). For audio, each entry's `audio.meter` load against `audio.deadline`, and late blocks against `audio.late`. |
+| Jobs | State, completed units, usage against `job.unit` (256 MiB, 30 s work, 60 s elapsed, 256 host calls), time including waits against `job.elapsed` (10 minutes between checkpoints), cursor against `job.cursor` (1 MiB), undo group. Pause, Resume, Capture this run. |
+| Data | Placement data and blobs by type, size and `DataState`. Compare `data.document` (1 GiB per package per document), `store.cache` (1 GiB per package within 5 % of free disk), `store.index` (256 MiB per library or project) and `store.index.user` (256 MiB per app profile). |
+| Frame budget | A viewer overlay shows milliseconds per entry against the frame period. For audio, `audio.meter` shows peak and 99th percentile share of `audio.deadline` (the path's device period). Mark late completions as overloads. Report traps and stops separately. A disk meter shows stream misses. |
 | Profile | Guest samples from Wasmtime's `GuestProfiler` plus host call markers over a chosen span, saved in the Firefox Profiler format `GuestProfiler` already writes. On Linux, a perf map for `perf record`. |
 
 `craft-ext bench` measures the same quantities outside the app, so a slowdown seen there becomes a gate.
@@ -1216,7 +1331,7 @@ rendering.
 
 ### `asset.shader`: shaders with no Rust
 
-A `[[shader]]` table in `Craft.toml` (section 2) and a WGSL file make a `raster.effect`, `raster.generator` or
+An `image` shader in `[[shader]]` (section 2) and a WGSL file make a `raster.effect`, `raster.generator` or
 `raster.transition` with no compiled code. The file defines one function (D54), and the build wraps it in
 `craft_pixel`:
 
@@ -1239,7 +1354,7 @@ Parameter fields: `id` (stable, required), `type` (`float`, `int`, `bool`, `choi
 `point`, `colour`, `gradient`, `curve`), `default`, `range`, `soft-range`, `step`, `unit`, `animate` (default true for
 numbers, points and colours), `options` for choices (`{ id, name, value }`), `space` for points (`frame` or
 `layer`), `name`, `group`, `visible-if` (the rule syntax of [ui.md](ui.md)). Entry fields: `interface` (`image`, the
-default, or `surface` for a `material.node`), `reach` (neighbourhood in pixels, default 0), `time-dependent`
+default, `canvas` or `surface`), `reach` (neighbourhood in pixels, default 0), `time-dependent`
 (default false: the output changes with `frame.seconds`), `category`. The host wraps the function in a core
 full-screen fragment pass; an `asset.shader` cannot use `gpu-compute@1` or `draw@1`.
 
@@ -1268,8 +1383,8 @@ pasted error line finds its page. Every page links the cookbook examples that us
 
 The cookbook lives in the kit repo under `examples/`, one standalone crate each with tests, run by kit CI at
 validator level 8 against the fake host and every bundled offer. The first 17 are ports of the reference plugins
-([migration.md](migration.md)). All nine shapes are covered. Every example registers its entries with the `Plugin`
-builder and `craft_plugin::export!(plugin)` exactly as section 2 shows.
+([migration.md](migration.md)). All nine shapes are covered. Register code entries with the `Plugin` builder and
+`craft_plugin::export!(plugin)`. List assets and data-only shaders in `Craft.toml` (section 2).
 
 | # | Example | Shape | Kinds | From |
 |---|---|---|---|---|
@@ -1454,7 +1569,7 @@ jobs:
 1. A `relaxed-simd` variant for entries that declare themselves non-deterministic and give up caching and goldens.
 2. Guest-only stepping through Wasmtime's gdbstub inside `craft-ext run`, once its embedding API is stable.
 3. A dev loop for web builds (browser worker runtime), with DWARF in browser developer tools.
-4. The cost of the headless runner in each adapter against the 2,500-line adapter target.
+4. The cost of the headless runner in each adapter against `adapter.lines` (2,500 handwritten non-test lines).
 
 Left for the owner, with the design's default ([decisions.md](decisions.md) "Left for the owner"): the script tier
 language (O4, Rhai after the core), the support windows (O2, two SDK minors and 12 months; 24 months for a kind
@@ -1469,7 +1584,7 @@ declared memory and threads (O14).
   [blog](https://blog.rust-lang.org/2024/09/24/webassembly-targets-change-in-default-target-features/),
   [wasm32-unknown-unknown](https://doc.rust-lang.org/rustc/platform-support/wasm32-unknown-unknown.html),
   [wasm32v1-none](https://doc.rust-lang.org/rustc/platform-support/wasm32v1-none.html),
-  [relaxed SIMD, stable since 1.82](https://doc.rust-lang.org/src/core/stdarch/crates/core_arch/src/wasm32/relaxed_simd.rs.html)
+  [relaxed SIMD](https://doc.rust-lang.org/src/core/stdarch/crates/core_arch/src/wasm32/relaxed_simd.rs.html)
 - Binaryen through the [`wasm-opt` crate](https://docs.rs/wasm-opt)
 - Wasmtime: [native debuggers](https://docs.wasmtime.dev/examples-debugging-native-debugger.html),
   [guest debugging](https://docs.wasmtime.dev/examples-debugging-guest.html),
