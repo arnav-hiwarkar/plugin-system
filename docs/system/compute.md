@@ -500,6 +500,7 @@ Never infer an output colour role from an arbitrary four-channel result.
 
 Use fixed-order ties. Closest sites and component roots prefer the smallest row-major index.
 Reserve label zero for background and number a component by one plus its root index.
+Check grid area in wide arithmetic against the largest u32 before allocating. Tiling cannot increase the index range.
 Merge cross-tile and wrapped equivalences before flood fill. Compare depth by depth then instance and primitive ID.
 Use fixed subpixel coverage for exact ID maps. A hardware depth tie without a defined winner cannot produce one.
 Exact float comparisons use canonical zero and a finite input profile. Offer CPU only if a device loses those bits.
@@ -940,7 +941,7 @@ Test with the [two-program sampler](sdk-examples.md#l-bells-a-streaming-instrume
 
 | Kind | Work and invariant |
 |---|---|
-| `vector.effect`, `vector.generator` | Read or emit bounded `path segments`. Preserve contour offsets, units, affine transform and stable IDs through local edits. Use §9 for robust intersections. A `vector.effect` may emit painted pieces. |
+| `vector.effect`, `vector.generator` | Read or emit bounded `path segments`. Preserve contour offsets, units, affine transform and stable IDs through local edits. Use §9 for robust intersections. For a declared pre-effect input resolve [isolated pixels](document-api.md#74-vector) before the call. Validate painted pieces and instances before use. Compute expanded segment visits as ordinary segments plus the checked sum of source segments times placements per instanced piece. Reject overflow or excess over the slot offer. Preflight each sink separately, including native expansion, before allocating or touching it. |
 | `mesh.effect` | Indexed positions, normals, UVs and typed attributes with explicit vertex/corner/face domain. Use local f32 around an f64 origin, u32 indices. Validate topology and remaps before replacing a mesh. |
 | `cad.feature` | Plan named exact modelling operations in the offered family. Host owns topology history, tolerances and body references. Never rebuild exact solids from preview triangles. |
 | `material.node` | Resolve typed ports and each output's inherited dimensions, precision, addressing and seed before planning. Hash all of them. Cook with the same kernels as final maps. |
@@ -966,12 +967,20 @@ Use `curves64` (code 50) for exact f64 lines, arcs, conics and rational splines.
 a requested tessellation tolerance is known. Under `entity@1` include generation with each entity ID.
 
 For `material.node`, use Grey, Colour, Vector2, Vector3, Value, Label, Spline and Mesh.
-Vector2 and Vector3 are signed float data. Never apply a colour transform to them.
+Bind Vector2 as `rg32f` and Vector3 as `xyz32f` (code 7). Preserve the three signed components,
+zero the fourth lane on output and keep validity separate. Never apply a colour transform to them.
 Label preserves exact `r32uint` identities with nearest sampling, Spline uses `path segments`
-and Mesh uses `mesh`. Declare input and parameter dependencies per output. Cook and invalidate only affected
-outputs. Volume buffers wait for a fixture.
+and Mesh uses `mesh`. Use the [SDK dependency sets](sdk.md#55-materialnode) for validation, scheduling and invalidation.
+Keep axis addressing independent. Require repeat only for axes declared periodic. Volume buffers wait for a fixture.
 
-Run stroke and dab stages in compute. Accept optional tilt. On overflow, `Step::End` commits the accepted part
+For `mesh-maps@1` bind the map and coverage to the same set, tile, mesh and UV revisions, object
+transform, basis and handedness, producer and settings, resolution, role and content stamps. Check
+the full key when reusing a tile after a mesh edit. An imported map without matching provenance can
+remain visible but cannot satisfy a required bake. Neither a pick nor a baked position grants a ray query.
+
+Run the declared stroke and dab stages in compute. Only omitted stages use host defaults.
+An empty batch of output never synthesizes dabs. Lend ordered hits and misses where requested.
+Accept optional tilt. On overflow, `Step::End` commits the accepted part
 of the stroke and `Step::Cancel` discards it.
 A brush carries explicit stroke state, including spacing residual and seed counter across batches.
 Only `canvas-read@1` can obtain declared canvas tiles. Order overlapping dabs and expose earlier writes once.

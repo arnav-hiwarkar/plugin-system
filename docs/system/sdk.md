@@ -383,7 +383,8 @@ time. The extensions used in this chapter:
 | `Batch` | `batch@1` | An item list with receipts, for importers, exporters, commands and jobs | 5.14 |
 | `Chain` | `chain@1` | An exporter that filters another exporter's staged output | 5.11 |
 | `Taps` | `taps@1` | Bounded viewer or bus inputs under `media.read` | 5.12 |
-| `View3d` | `view3d@1` | A view that shows its own `draw@1` render | 5.12 |
+| `View3d` | `view3d@1` | Host scene picks and projected controls. A custom graph also needs `Draw` | 5.12 |
+| `MeshMaps` | `mesh-maps@1` | Declared baked inputs for material, mesh and offered raster slots | 5.5 |
 | `Pick3d` | `pick3d@1` | The host's surface query under the pointer, for 3D brushes | 5.13 |
 | `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
 | `Entity` | `entity@1` | Entity ids with a generation; saved references that resolve or dangle | 5.16 |
@@ -873,7 +874,7 @@ the result must be bit-exact.
 | `rect()` | `PixelRect`: the half-open integer rectangle covered. `out.rect()` is the tile to fill |
 | `row(y)`, `row_mut(y)` | One row as `&[[f32; 4]]`: premultiplied linear RGBA, for `Layout::Rgba32f` |
 | `get(x, y)` | One pixel; transparent black outside the input's bounds |
-| `plane::<T>()` | Any other plane or layout: `&[T]` with `T` one of `f32`, `u32`, `[f32; 2]`, `[f32; 5]`, `u16` |
+| `plane::<T>()` | Any other plane or layout: `&[T]` with `T` one of `f32`, `u32`, `[f32; 2]`, `[f32; 4]` (Vector3 with zero padding), `[f32; 5]`, `u16` |
 | `inks()` | `&[InkName]`: the ink of each channel in an ink layout |
 
 A kernel must give the same pixels whatever the tiling. It may use absolute pixel coordinates and the seed. It may
@@ -1198,7 +1199,7 @@ their position or order.
 
 ### 5.4 `vector.effect`, `vector.generator`, `mesh.effect`, `cad.feature`
 
-Geometry kinds have a fixed plan: the whole input in, the whole output out. An author writes `run`.
+Vector and mesh entries implement `run` over whole borrowed buffers. Only `Feature` builds a `ModelPlan`.
 
 ```rust
 pub trait Vector: Entry + Sync {
@@ -1206,6 +1207,7 @@ pub trait Vector: Entry + Sync {
 }
 
 pub trait MeshEffect: Entry + Sync {
+    const TOPOLOGY_CHANGES: bool;
     fn run(&self, cx: &RunCx<'_, Self>, input: &Mesh<'_>, out: &mut MeshMut<'_>) -> Result<()>;
 }
 
@@ -1232,8 +1234,24 @@ pieces through `out.painted(paint)`; a paint carries ink names where the documen
 | `contour(closed)` | Starts a contour |
 | `corner(at)`, `smooth(at, handle_in, handle_out)`, `push(anchor)` | Adds an anchor |
 | `copy(&contour)` | Copies a contour unchanged |
-| `painted(paint)` | Starts a painted piece: later contours carry this fill or stroke |
-| `instance(piece, transform)` | Repeats an earlier piece; copies do not count toward `vector.segments` |
+| `painted(paint)` | Starts a painted piece and returns its output-local `PieceId`. Finish its contours before starting another piece or placing copies. |
+| `instance(piece, transform)?` | Append a placement with a finite, invertible 2D affine transform. The first placement seals the source. Subsequent writes to it fail. |
+
+**Sampled appearance (D111, D124).** For example, register
+`.vector_effect("dots", Dots).input("tone", input::Source::PreEffect.at_scale(0.5))`.
+Use the same §5.1.7 declaration with a finite positive scale in samples per document unit.
+For a vector effect the scale is required. A generator cannot declare this point. In `run`,
+`cx.input("tone")?` looks up an already lent `Option<Tile<'_>>` with layout, origin, extent and the
+sample-centre map to document coordinates. No graph or host call runs here. Only an optional,
+unbound input gives `None`. A declared required point missing from the offer prevents binding.
+A changed or unavailable source invalidates the evaluation. See [the source boundary](document-api.md#74-vector).
+
+Emit a four-segment dot with `let dot = out.painted(ink);`, write its closed contour, then call
+`out.instance(dot, transform)?` in paint order. An instanced piece draws **only** at its listed transforms.
+Include identity explicitly for a copy at the source. Ordinary pieces draw once in path order before
+the transform list. For interleaving use explicit identity transforms.
+Copies share paint. For different sampled colours use distinct painted pieces and pay for each source.
+Every copy occupies a record under [the instance limit](limits.md) and consumes render work.
 
 ```rust
 impl Vector for Roughen {
@@ -1252,7 +1270,11 @@ impl Vector for Roughen {
 }
 ```
 
-`Mesh` gives indexed positions, normals, UV sets and attribute planes; `MeshMut` takes the same. A `cad.feature`
+A `Mesh` lends indexed positions, normals, UV sets and attribute planes. `MeshMut` takes the same.
+Declare `MeshEffect::TOPOLOGY_CHANGES` even for identity. When false preserve connectivity, order,
+IDs and attribute domains. When true use `out.remap(domain, pairs)?` for explicit old-to-new
+vertex, corner and face correspondences. The host checks both ranges and cardinality. A remap
+alone cannot renew a pick or reproject a stroke ([scene rules](document-api.md#79-scene)). A `cad.feature`
 does not build geometry. It plans exact host modelling operations (`model.extrude`, `model.fillet`,
 `model.boolean`) over `picks`, the named topology the user chose (D16). The host's kernel executes the plan, so
 the result stays exact and editable. This is the one `cad.feature` trait (D74).
@@ -1263,7 +1285,7 @@ Exact geometry crosses the boundary in one buffer, `curves64` (D74): lines, arcs
 ```rust
 pub enum Curve64 {
     Line { from: Point3, to: Point3 },
-    Arc { centre: Point3, normal: Vec3, radius: f64, start: f64, sweep: f64 },
+    Arc { centre: Point3, normal: Vec3, reference: Vec3, radius: f64, start: f64, sweep: f64 },
     Conic { from: Point3, control: Point3, to: Point3, weight: f64 },
     Spline { degree: u8, knots: Vec<f64>, points: Vec<Point3>, weights: Vec<f64> },
 }
@@ -1279,18 +1301,29 @@ impl Loop<'_> {
 }
 ```
 
-`Curves` is read from the `cad` family (`cad.curves(id)`, section 7.7), is the geometry inside a `cad::Toolpath`
-(section 5.11) and is what an exporter in a CAD host receives. A surface is read as trimmed spline faces, or as a
-`Mesh` tessellated on request to a tolerance (`cad.faces(id, tolerance)`).
+Use `doc.cad()?.geometry(entity, Detail::Curves)?` for `Curves` and `Detail::Faces` for trimmed
+faces. Use `doc.cad()?.tessellate(face, tolerance)?` for a derived mesh. Keep the same curve layout
+inside `cad::Toolpath`. The SDK lifts a planar segment into its declared frame, using the positive
+first axis for zero angle. For a face trim the frame is UV with zero third coordinate. A spatial
+arc needs both a unit normal and perpendicular unit reference. Start and signed sweep use radians.
+Carry the source interval and orientation on the use of the curve ([CAD](document-api.md#711-cad)).
+
+Declare input key and topology kind on the descriptor. `picks.get(key)?` returns the resolved fact.
+Use `model.profile(key, plane, curves)?` for a closed sketch and
+`model.pattern(key, source, transforms)?` for a bounded set of placements. An offered operation such as
+`model.extrude("blank", profile, extent)?` takes a resolved profile or a prior result, a typed
+extent and a unique output key. The plan borrows provisional results only within this call.
+Declare operation requirements on the feature descriptor. Validate the ordered plan against
+`plan.graph` and `plan.steps` before kernel work. The command equivalent `tx.cad()?.extrude`
+stages a native edit. Both lower to the same host operation.
 
 Errors: `Error::invalid` for parameters or picks that cannot produce a result; the host raises `TooLarge` beyond
 `vector.segments` (1,000,000 segments of output; an author declares up to 16,000,000) or the slot's vertex limit.
-Rules are those of 5.1.9; exact arithmetic in `f64`, output order fixed by input order.
+Apply §5.1.9. Preserve analytic curves and use checked f64 calculations at model tolerance. Keep output order deterministic.
 
 ### 5.5 `material.node`
 
-A node in a material or texture graph: a pattern, a filter, a scatter. It is a `Raster` with named sockets instead
-of one source and one output.
+A node uses the raster graph planner with named sockets. Implement only `MaterialNode`.
 
 ```rust
 pub trait MaterialNode: Entry + Sync {
@@ -1308,9 +1341,9 @@ struct SplatterPorts {
     pattern: Input,
     #[port(input, socket = Socket::Grey, optional)]
     mask: Option<Input>,
-    #[port(output, socket = Socket::Colour)]
+    #[port(output, socket = Socket::Colour, reads(pattern, mask))]
     colour: Output,
-    #[port(output, socket = Socket::Grey)]
+    #[port(output, socket = Socket::Grey, reads(pattern, mask))]
     height: Output,
 }
 
@@ -1341,17 +1374,33 @@ The socket list is that of D22 and kinds.md section 2.3 (D96):
 | `Socket` | Carries |
 |---|---|
 | `Colour`, `Grey` | A raster in the graph's layout and precision |
-| `Vector2`, `Vector3` | Tagged signed float data, two or three components, never gamma corrected |
+| `Vector2`, `Vector3` | Signed `rg32f` or `xyz32f` data. Vector3 uses three components plus zero padding, never alpha |
 | `Value` | One number |
 | `Label` | `r32uint` identities, sampled nearest, never passed through a normalised grey socket |
 | `Spline` | The path buffer of D22 |
 | `Mesh` | The `mesh` layout |
 
-The host works out which inputs each output depends on from the graph, so changing the mask does not recompute an
-output that never read it. A node must tile when the slot asks for it: `cx.offer().limits().tiling` is true in
-TextureCraft and MaterialCraft. How a material is shaded in a lit viewport is the `surface` shader interface
-(section 6.3), which belongs to the material and paint kinds and not to `draw@1`. Errors and rules are those of
-5.1.9.
+Each output declares a conservative dependency set. An omitted `reads` includes all inputs.
+Include all parameters exposed through `cx.params()`, optional connection state and planning facts
+such as seed, port sizes and time. The host checks the transitive edges of each planned output
+against its declaration before execution. An undeclared edge fails validation. If opaque code can
+observe additional values, include all of them or refuse the narrower plan. Both Splatter outputs
+read the mask. Changing it invalidates both. A third output sourced only from the unmasked pattern
+can use `reads(pattern)` when mask state cannot influence its plan.
+
+**Baked inputs.** Declare `Req<MeshMaps>` and use §5.1.7, for example
+`.input("position", input::Source::MeshMap(MapRole::Position))`. On a material node bind that
+name to the matching input port and read it with `g.read(ports.position)`. A raster plan reads
+`cx.input("position")`. A mesh run borrows the corresponding tile through `cx.input("position")?`.
+Resolve the host-bound set and tile before evaluation. Position and normal use Vector3 with frame
+and basis, identity uses Label, and curvature, thickness and occlusion use Grey with declared range
+and units. Each map includes a separate validity plane. Expose it as the paired coverage input
+`position.coverage` for this example, reserved by the declaration. Track both together. A valid
+zero differs from a miss. Refuse an incompatible role, stale bake or missing required plane.
+Optional absence uses an optional port and `.optional_input`. See [compute §8](compute.md#geometry-materials-strokes-and-values).
+
+When the slot requires periodic output, test wrap on the requested axes. The `surface` shader (§6.3)
+shades the viewport separately. Raster error and determinism rules apply (§5.1.9).
 
 ### 5.6 `paint.brush`
 
@@ -1361,8 +1410,11 @@ dabs: position, size, angle, flow, colour, tip. An entry implements either or bo
 host's.
 
 ```rust
+pub enum BrushStages { Stroke, Dabs, Both }
+
 pub trait Brush: Entry + Sync {
     type Stroke: Data + Default;
+    const STAGES: BrushStages;
 
     fn stroke(
         &self,
@@ -1402,8 +1454,14 @@ stroke in sample order, and drops it at release. It is the only state a brush ha
 on how the host batches samples. `Sample::at` is the time since press. `pressure`, `tilt` (two signed angles in
 radians) and `rotation` are `None` on a device without them, so a mouse never looks like a pen at zero pressure.
 The dab stage advances at the fixed step the entry declared with `.step(..)`, a distance in model units or a time;
-`FixedSteps` gives the resampled positions and carries the residual phase across batches. A `dabs` that writes
-nothing means the host's dab engine with the tip the user chose.
+Select `BrushStages` at registration through the associated constant. Only omitted stages use the
+host implementation. A present stage emitting nothing produces a gap. Never infer stage presence
+from the first batch or call count. `FixedSteps` carries residual phase across batches.
+
+With `Req<Pick3d>`, use `cx.require::<Pick3d>().hit(index)?` in compute for the corresponding
+batch sample or fixed step. The borrowed table returns `Option<SurfaceHit>` (§5.13). A miss
+breaks the stroke. An out-of-range index is invalid. The host reprojects moved and resampled
+positions before the dab stage. The tool's session query `surface(at)` is unavailable in compute.
 
 ```rust
 #[derive(Data, Default)]
@@ -1414,6 +1472,7 @@ struct Lag {
 
 impl Brush for Steady {
     type Stroke = Lag;
+    const STAGES: BrushStages = BrushStages::Stroke;
 
     fn stroke(&self, cx: &RunCx<'_, Self>, state: &mut Lag, batch: &[Sample], out: &mut SampleSink<'_>)
         -> Result<Step> {
@@ -2104,6 +2163,14 @@ There is no `sniff` method (D99, X-015). An importer of media reports each strea
 first timestamp in its `ImportReport` (`report.stream(StreamInfo { .. })`), so the host can keep picture and sound
 aligned (D72). The file is read by range through `Reader` (section 7.8).
 
+**Boundary import (D113).** Declare `cad::ImportBody` in `Access`. In the host's import draft call
+`let body = tx.cad()?.import_body(target, &boundary)?;` for a provisional `Made<BodyId>`.
+`cad::Boundary` groups units, frame, one borrowed `curves64` buffer and the local vertex, edge,
+face-use and shell tables in [§7.11](document-api.md#711-cad). Build it from decoded values.
+No host handles are accepted as local indices. The target is the part authorized by the import slot.
+The host retains validation issues by source face key for the report even if the operation fails.
+A caller cannot catch an invalid shell and commit its other faces.
+
 **Exporters.** An exporter declares what it reads and what it writes on the builder, and the host checks the
 pairing against the slot:
 
@@ -2375,7 +2442,7 @@ impl<E: Entry> ViewCx<'_, E> {
 |---|---|---|---|
 | `ui.preview(&preview)` | Shows the host's render of a placement, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
 | `cx.stage(label, build)` in a panel | Private until commit, cancel, binding loss or document change | The staged operations' own access | `Denied`, `Conflict`, `TooLarge` |
-| `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>`; the shader has the required non-shader fallback drawing (D6) | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
+| `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>` together (D78). No such pair in MaterialCraft or TextureCraft | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
 | `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
 
 An overlay is passive: it has no hits, no capture and no keys. A mark region may carry a tooltip the host draws.
@@ -2405,11 +2472,23 @@ pub enum Part { Body, Anchor, HandleIn, HandleOut, Segment(f64) }
 pub enum StrokeTarget { Layer, Mask, Channel, Selection }
 pub enum AppState { Foreground, Background, Brush }
 
-impl Pick3d {
+impl ToolPicks {
     pub fn surface(&self, at: Point2) -> Option<SurfaceHit>;
 }
 
-pub struct SurfaceHit { pub node: NodeId, pub position: Point3, pub normal: Vec3, pub uv: Point2, pub tile: u32 }
+impl BrushPicks {
+    pub fn hit(&self, index: usize) -> Result<Option<SurfaceHit>>;
+}
+
+pub struct SurfaceHit {
+    pub node: NodeId,
+    pub part: PartId,
+    pub topology: MeshRevision,
+    pub position: Point3,
+    pub normal: Vec3,
+    pub uv: Point2,
+    pub tile: u32,
+}
 ```
 
 `Params` are the tool options, shown in the app's options bar. A `Gesture` has a `phase()` (`Begin`, `Update`,
@@ -2425,7 +2504,7 @@ the last restated change becomes one undo step. `GestureTx` has the transaction 
 | Part ids on hits | `g.hit()` gives `Option<Hit>` | Which part of a path the pointer is on: `Anchor`, `HandleIn`, `HandleOut`, or `Segment(t)` with the parameter along it; `Body` for anything else |
 | Named stroke targets | `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` on the builder; `g.target()` in a gesture | The tool paints on the layer, a mask, a channel or the selection, whichever the user has active among those it declared. `tx.stroke(&samples)` sends samples to the host's paint engine on that target |
 | Ticks | `g.event()` is `PointerEvent::Tick` in `gesture` | Sent at up to `tool.ticks` (60 Hz) while a button is down and the pointer rests, so an airbrush keeps building up |
-| Surface query | `cx.require::<Pick3d>().surface(at)` | The host's 3D surface under a screen point, for 3D brushes (`pick3d@1`). `None` off the surface |
+| Surface query | `cx.require::<Pick3d>().surface(at)` | Tool pick under a screen point, `None` off the surface. The `Pick3d` marker resolves to `ToolPicks` or `BrushPicks` by context. Only the tool can choose a point |
 | App state | `cx.app_state(AppState::Foreground)`, `cx.set_app_state(topic, value)`, `cx.watch(Topic::App(topic))` | Reads and sets the app's foreground colour, background colour and active brush. Tool state, not document state: no permission. Operations `common::AppState` and `common::SetAppState` |
 
 Use `.cursor(Cursor::Crosshair)` and `.snap(SnapPolicy::points().guides())` on a tool. The policy can
@@ -2852,13 +2931,18 @@ Every kernel is a method on `Graph` that takes images and plain values and retur
 | Generators | `noise`, `fractal`, `gradient`, `ramp`, `path_mask`, `text_mask` |
 | Time | `flow`, `motion_vectors`, `frame_blend`, `motion_blur` |
 | Analysis | `fft`, `frequency_convolve`, `histogram`, `statistics`, `components`, `flood_fill` |
-| Particles and 3D | `splat`, `particles`, `sprites`, `raster3d`, `ray_cast` |
+| Particles and 3D | `splat`, `particles`, `sprites`, `raster3d` |
 | Services | `decode_image` |
 
 `add`, `add_scaled`, `multiply` and `mix` are shorthands for `arithmetic`. `exposure`, `saturation` and
 `lift_gamma_gain` are shorthands for `matrix` and `curves`. Blend modes: `Over`, `Add`, `Subtract`, `Multiply`,
 `Screen`, `Overlay`, `Darken`, `Lighten`, `Difference`, `ScreenHdr`. A kernel with several settings takes a struct
 of plain fields (`Fractal`, `Sprites`, `Lens`), so adding a setting later does not change a signature.
+
+Use `g.components(mask, connectivity, wrap)` for a binary mask. Choose four or eight neighbours
+and wrap per axis. The result's `labels` binds directly to a Label output. Request `bounds` only
+for a consumer that needs them. Use `g.flood_fill(labels, seeds, values)` for a later selection
+or mapping. A float colour conversion loses label identity.
 
 For a retime, `g.frame_blend(a, b, weight, paired, max_motion)` takes a fraction, an optional pair
 `Some((g.flow(a, b), g.flow(b, a)))` with confidence, and a displacement bound in pixels. Use the
@@ -3010,7 +3094,6 @@ service only as a plan node. A session entry calls it through `cx.services()`. A
 | `decode_image`, `encode_image`, `decode_audio`, `encode_audio`, `decode_video`, `encode_video` | The host's codecs |
 | `shape` | Text shaping and layout with the app's fonts |
 | `raster`, `boolean`, `offset` | Path rasterising, path booleans, path offset |
-| `bvh`, `raycast` | Spatial queries over a mesh |
 | `flow` | Optical flow between two frames |
 | `infer` | Running a model of the package from session code (`inference@1`), within `nn.nodes` (16,384), `nn.tensor` (1 GiB) and `nn.time` |
 | `random` | A seeded stream with the same definition as `cx.rng` |
@@ -3351,7 +3434,8 @@ gains nothing.
 | Any other document read | `document.read`, whole document |
 | A read of location, faces, contacts or rights | `document.read` with its own consent line (D15) |
 | `Propose<Op>` | `document.propose` |
-| An edit operation | `document.edit` |
+| `cad::ImportBody` | Host-confirmed import draft only (§5.11). No existing-body edit |
+| A regular edit operation | `document.edit` |
 | A write of location, people or faces | `document.edit` with the sensitive scope, shown at consent (D97) |
 | `media::Frames`, `media::Samples`, `media::Pixels`, `media::Stats`, `Layers` | `media.read` |
 | `files::Open`, `files::Save`, `files::Folder`, `files::Location` | `files`; the picker is the grant, and a saved location is a grant the user kept |
@@ -3364,9 +3448,9 @@ gains nothing.
 
 ### 7.7 Family calls
 
-Each family is a module with a reader on `Doc` and edits on `Tx`. This section lists what an author reaches;
-[document-api.md](document-api.md) has every field. A family read needs `document.read`, an edit `document.edit`,
-through the family's operation types.
+Each family has a reader on `Doc` and edits on `Tx`. [Document API](document-api.md) defines the
+fields. Declare `document.read` for reads and `document.edit` for edits through operation types.
+A host-supplied import draft confines its declared construction operations to the reviewed import.
 
 **Audio** (`doc.audio()?`, `tx.audio()?`). Read regions, notes, points and authorized samples. Apply
 `NotePatch` to a pattern or MIDI region, automate an interval, route to a bus or place an existing asset
@@ -3449,8 +3533,23 @@ the Job pages blocks from it, computes privately and writes the result back with
 `new_layer(spec)`, `write_region(target, region, &source)` on a `StrokeTarget`, `write_mask(target, &coverage)`,
 `replace_selection(&coverage, mode)`, `new_channel(spec)` and `replace_contents(target, &source)` (D77, D98).
 
-**CAD** (`doc.cad()?`). Geometry is `Curves64` in the layout `curves64` (section 5.4). Entity ids carry a
-generation with `Req<Entity>` (section 5.16). **Catalog** (`doc.catalog()?`). `tx.items_patch(&items)` patches
+**Vector, graph and scene.** Use `doc.vector()?.contours(path)?`, then `segments(contour, window)`.
+Use `tx.vector()?.path(parent, init)?` or `replace(path, geometry)` for the complete edit.
+The [vector](document-api.md#74-vector), [graph](document-api.md#78-graph) and
+[scene](document-api.md#79-scene) read and edit tables supply the remaining family methods.
+For a material export read `doc.graph()?.ports(node)?` in published order. A connected raster
+output supplies a revision-bound `RenderTarget` for `cx.pixels` (§7.9) under `media.read`.
+
+**CAD.** Use the [CAD family table](document-api.md#711-cad) and §5.4 geometry. Every CAD
+reference carries a generation, including those read outside an `entity@1` placement.
+`cad::Manufacturing` authorizes the scoped `doc.cad()?.manufacturing(scope)?` page.
+`cad::SetManufacturing` declares `tx.cad()?.set_manufacturing(scope, &changes)?`.
+Each change inserts, replaces or removes a keyed `cad::Datum` or `cad::ToleranceFrame`
+against the expected revision. Require the read and edit grants separately. For example, update
+a clearance and its referenced datum in one batch. If the datum's target splits without a unique
+mapping, return `Conflict` and keep both old records. Import authority is separate (§5.11).
+
+**Catalog** (`doc.catalog()?`). `tx.items_patch(&items)` patches
 properties, keywords and versions of many items in one step; item reads are paged.
 
 ### 7.8 Files, clipboard, media
@@ -3819,9 +3918,9 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
 | `input` | `Source`, the declared input points | new |
 | `color` | `ColorTransform`, `PointGraph`, `Lut1d` | new |
-| `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |
+| `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `PieceId`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |
 | `material` | `MaterialNode`, `Ports`, `Socket`, `Output` | new |
-| `paint` | `Brush`, `Sample`, `Tilt`, `Dab`, `Step`, `SampleSink`, `DabSink`, `StrokeTarget` | new |
+| `paint` | `Brush`, `BrushStages`, `Sample`, `Tilt`, `Dab`, `Step`, `SampleSink`, `DabSink`, `StrokeTarget` | new |
 | `modifier` | `Modifier`, `Units`, `Deltas`, `Delta` | new |
 | `function` | `Function`, `Value`, `table::Range` | new |
 | `audio` | `Audio`, `AudioLayout`, `ClipMap`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `MeterKind`, `NoteId`, `VoiceInfo`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `StreamError`, `PageState`, `Full`, `Expression`, `TransportChange` | new |

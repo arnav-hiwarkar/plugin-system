@@ -1367,6 +1367,20 @@ document space and topology revision. Keep exact non-cubic inputs in `curves64` 
 Charge `vector.segments` (1,000,000 output segments by default, declarable to 16,000,000) once per instanced source.
 `Hit { part }` distinguishes `Part::{Anchor, HandleIn, HandleOut, Segment(t)}`. Recheck topology at acceptance.
 
+**Appearance inputs (D111, D124).** The path input follows stack order. The optional raster point
+always precedes the bound element's entire effects stack. Resolve the admitted fill, stroke, image crop,
+local clips and transform in isolation over transparent black. Exclude neighbouring art, hidden source
+pixels, backdrop, overlays and proof plates. If isolation is impossible, refuse the point. Rasterize at
+the declared scale on the document grid. Round the transformed bounds outward, with pixel centres at
+`(origin + index + 0.5) / scale` per axis. Clip to the authorized footprint before filtering.
+A placed image can supply its outline and these pixels without granting access to its file.
+
+Bind source revision, content and linked-image stamps, time, bounds, clip, transform, scale, colour
+conversion and layout to the path revision and placement key. Check before reuse, Expand and final output.
+Keep input and output within [call and span limits](limits.md). No recursive render, implicit rescale
+or session read. A session that needs evaluated artwork uses [SDK §7.9](sdk.md#79-pixels-in-session-code)
+under `media.read`. A host-only preview grants neither route.
+
 A generated grid exposes native children by stable slot and child id. Use common edits on those children. Preserve
 overrides by slot on regeneration or report a conflict for a removed edited slot. Share admitted paint, role and
 token links through typed document references across entries. `cx.fonts()` resolves matches, metrics and glyph
@@ -1606,7 +1620,11 @@ tx.graph()?.connect(colour_output, surface_input)?;
 ```
 
 Resolve ports by stable definition keys, including on staged nodes. Validate dimensions, roles, fan-in, nested ownership
-and cycles before scheduling. Invalidate only downstream cooks. The editable document graph and a Processor's compute
+and cycles before scheduling. For material output ports expose stable order, enabled and connected
+flags, socket, ordered usage keys, units, range, colour space or data role, normal basis, dimensions,
+precision and output revision. Resolve through the same definition snapshot as the cook. A raster target
+names one node occurrence and output key. A metadata read gives no pixel access. Follow declared dependencies
+per output through nested instances. Revoke affected results when a dependency or mapping changes. The editable document graph and a Processor's compute
 plan have distinct lifetimes.
 
 ### 7.9 Scene
@@ -1637,6 +1655,11 @@ Check finite bases, indices, normals, winding, UV sets, material slots and proje
 not modify shared geometry. View-only preview scenes expose no document edits. Tessellation cannot substitute for an
 exact solid. A scene export snapshot pins occurrence transforms, mesh tolerance, cameras, light kind, pose, colour,
 intensity and cone, material channels, slot bindings and texture digests. A digest grants no file access.
+
+A mesh edit invalidates picks and dependent maps on changed geometry, UVs, transforms or basis even
+when indices survive. A detached modifier result is a candidate. Replacing an in-use mesh requires a
+host operation that accounts for every material set, seam and painted projection. Withhold adoption
+when a required correspondence is ambiguous. Keep unmodified geometry and paint available for undo.
 
 ### 7.10 Page
 
@@ -1716,6 +1739,7 @@ or insertion path, frame, units and tolerance. Shared definitions require explic
 | `project(entity, plane)`, `section(body, plane)`, `loops(face)`, `measure(entity)` | Projected curves, planar sections, oriented boundaries with holes, length and enclosed area. Require a declared plane and closed region for area. |
 | `constraints(entity)`, `parameters(owner)`, `features(part)` | Page witnesses, dimensions, expressions, typed quantities, dependencies, residuals, order, suppression, named inputs and outputs and rebuild diagnostics. |
 | `sketch(id)`, `occurrences(assembly)`, `flat_pattern(body)`, `setup(id)` | Read plane and construction flags, configured transforms and mates, profiles with bend correspondence, or revisioned stock and fixture frames. |
+| `manufacturing(scope)` | Page typed datum and tolerance records for a named root, occurrence or drawing insertion. Include target resolution and record revision. SolidCraft and CADCraft. |
 | `tessellate(face, tolerance)` | Derive a mesh with chord and angular tolerance. Cache independently of exact geometry. |
 
 `curves64` is the shared exact geometry buffer. Use f64 coordinates, domains and parameters. Carry frame, units,
@@ -1740,7 +1764,44 @@ Block insertion remaps named grips, snap points and links through the instance t
 | `insert`, `transform`, `erase`, `explode`, `trim`, `move_to_layer` | Validate owner space, units, determinant, locks, exact intervals and links. Preserve block attributes. Reflect winding under reflection. |
 | `dimension`, `constrain`, `set_parameters` | Resolve witnesses, types and limits. Reject expression cycles, overconstraint and failed convergence. Regenerate dependent dimensions. |
 | `profile`, `extrude`, `sweep`, `boolean`, `suppress` | Validate sketch plane, closure, tool and target bodies, extent and configuration. Stage native features with named provisional outputs. |
+| `set_manufacturing(scope, changes)` | SolidCraft only. Check the resulting set in one draft, including indirect references. |
+| `import_body(target, boundary)` | SolidCraft import draft only. Produce a native body after kernel validation. |
 | `insert_occurrence`, `mate`, `project_view`, `annotate` | Resolve placed frames and mates, then associative drawing views, dimensions and linked annotations. Check all indirect effects. |
+
+**Manufacturing (D113, D125).** Attach a record to a named face, edge or feature using the
+same scoped reference and resolution rules as a saved join. Key it by root, explicit path (empty for the root), configuration
+and stable record ID. A datum names the reference geometry and its oriented frame. A tolerance frame
+names the controlled target, characteristic, zone shape, typed finite bounds, units, modifiers and
+ordered datum references with their modifiers. The offered schema lists supported combinations.
+Distinguish a signed dimensional interval from a nonnegative zone width. Preserve authored units.
+Do not infer manufacturing limits from model tolerance, drawing text or a display mesh.
+
+Reject duplicate keys, invalid frames, incompatible units, unsupported modifiers, missing or cyclic
+references and out-of-scope edits before rebuilding. Validate referenced records even when only the
+datum changed. An unresolved record already in a file stays visible with its original association.
+Mark dependent results stale and refuse fresh analysis or exact output that needs it. A drawing can
+report an unresolved external target without acquiring the linked model. CADCraft cannot change these
+records through a property, annotation edit or import. StencilCraft has no manufacturing projection.
+
+**Boundary import.** Decode into a single `cad::Boundary` for one native body. Use the existing
+[layout 50](engine.md#81-layouts) for model curves and trimmed spline faces. Its UV loops alone
+do not specify adjacency. Alongside it send the following bounded import data.
+
+| Table | Identity and checks |
+|---|---|
+| Vertices and edges | Unique local keys, finite model points, two endpoint keys per edge, spatial curve index and oriented parameter interval. Check endpoints in the destination frame. |
+| Faces and edge uses | Source face key and face index. Pair each ordered UV trim with an edge key, interval and sense. Match the surface image of the entire trim to the spatial edge within model tolerance. Preserve distinct uses at a periodic seam. |
+| Shells | Oriented face uses, closed outer shell and any inward cavity shells. Each edge has two opposite uses. Check connected vertex neighbourhoods, loop containment, intersections and positive enclosed volume in the kernel. |
+
+Validate all counts, indices and checked byte products before allocation. Charge the geometry and
+tables together against `draft.bytes` for one Job unit (64 MiB), each span against `span.bytes`
+and scratch against the admitted pool. No partial body across checkpoints. Convert from declared
+units exactly once and reverse orientation as needed under reflection. The host sets the destination
+tolerance. Reject an open shell, inconsistent trims, unsupported singularities, failed validation
+or cancellation without adopting anything. Return bounded diagnostics by source face key with the
+offending edge and reason where known. Only the host assigns native names and generations. Accept
+the reviewed result in one undo step after checking source stamps. Save native topology independent
+of the importer. No automatic sewing, feature history, licensed decoder or permission to open siblings.
 
 Use the single [SDK feature trait](sdk.md) for `cad.feature`. A Processor plans named host operations. The kernel
 executes them. Rebuild the affected component in feature order on scratch, compare diagnostics and resolve split,

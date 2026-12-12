@@ -293,7 +293,7 @@ placement transform, mask outline) and replaces `SceneHost` and `RasterHost::mas
 | `color.transform` | Image or paint values | Raster pixels or `colour values with space tag` |
 | `paint.brush` | Ordered stroke samples, dabs and optional canvas tiles | Samples to samples, samples to dabs or both. Tiles require `canvas-read@1` |
 | `material.node` | Named sockets | Colour, Grey, Vector2, Vector3, Value, Label, Spline or Mesh. Dependencies per output |
-| `vector.effect`, `vector.generator` | Path set | `path segments` |
+| `vector.effect`, `vector.generator` | `Paths`, empty for a generator. Optional declared pre-effect grid for effects | `path segments`, paints and bounded instance list |
 | `mesh.effect` | Mesh | Vertex and index buffers |
 | `cad.feature` | Named topology | A plan of exact modelling operations the host executes |
 | `motion.modifier`, `expr.function`, `table.function` | None. The kit's `Values` medium | Value arrays. The app passes `NoInputs` |
@@ -306,7 +306,9 @@ guest calls against pinned inputs.
 |---|---|
 | Graph and material ports | Supply per-output dependencies, dimensions, precision, seed and addressing. Preserve exact label ids, quantise at port boundaries and invalidate dependent outputs. Bind the `surface` interface to material or paint channels and keep the flat fallback |
 | Paths, meshes and exact geometry | Map contours to f64 cubics with stable ids and winding. Apply checked topology remaps. Execute exact CAD plans with native tolerances, retain topology history and re-resolve entity generations and parameters or mark the link dangling |
-| Brush | Supply ordered samples and the initial canvas. Stamp and blend dabs in order on a private surface. Commit once or drop the stroke |
+| Appearance | Advertise supported source scales, layouts and instance work limits. Resolve isolated content before effects. Preserve the same paint order through caching, expansion and print |
+| Mesh maps | Validate set, tile, geometry, basis, validity and content stamps for each declared map. Reject stale required inputs even on a cache hit |
+| Brush | Supply ordered samples, admitted picks and the initial canvas only for declared canvas reads. Never fill a deliberate gap. Stamp and blend dabs in order on a private surface. Commit once or drop the stroke |
 | Values | Supply ordered motion indices or typed expression and cell arguments. Own the dependency graph, cycles, pending results, spill checks and recalculation clock. The kit batches calls and skips durable caching for volatile functions |
 
 ### 2.5 `AudioHost`: push-style audio
@@ -759,6 +761,7 @@ An L2 app that skips L1 still uses the kit's headless runner and any render or p
 | D70–D71, expressions and motion | L1, value driver, `ParamBridge` and controls placement. L2, `DocumentPort` family reads and edits | Binds `expr.function`, tracks dependencies, handles `anim@1`, maps stable parameter ids and removes controls from render | Map the app's expression language, interpolation, native shapes, keys, markers, pins and motion edits as in section 2.6 |
 | D72, queue and joined output | L1, `ProcessorHost` for `sound@1`. L2, `DocumentPort`, `OutputHost` and native queue or container | Validates queue requests, reviews starts, pairs streams, validates packet order and reports progress and receipts | Map queue rows and requests, deliver pinned picture and sound, wire native mux and stream import, and serve the audio window for an offered `sound@1` slot |
 | D73–D74 and D89–D90, family additions | L1 for exact `cad.feature` execution. L2 for offered `catalog`, `cad`, `table` and `page` operations through `DocumentPort` | Typed documents, list and snapshot machinery, `curves64` validation, `entity@1` checks, `table.fork` Job scope and `common::Structure` gating | Map catalogue metadata, recipes and membership, native topology and generation, sheets and range writes, paged print facts, structure, marks, scale and signing. Keep redaction and signing in native host actions |
+| D113, D125, manufacturing and import | L2, `DocumentPort` and `OutputHost` | Check scopes, typed records, local import tables and charge complete drafts | CADCraft reads records. SolidCraft also validates writes, checks shells in the kernel and assigns native names on acceptance |
 | D75, D103, plans and chains | L2, `OutputHost` with `FamilyWriter<F>` per offered variant | Plan validation and preview binding, staging, filter ordering and item receipt lookup | Map pinned export inputs and supply native plan preview and writer or commit. The post exporter writes machine text |
 | D76, publication | L1, every `Guarded` sink. L2, the same seam for Session import and export workflows that publish | Publication journal, same-volume staging, reviewed overwrite backups, rollback, recovery and per-file receipts | Route writers into the staged sink and report their true scope. Register only destination backends the kit can safely publish to |
 | D77, large pixels | L2, raster driver and `DocumentPort` image edits | Creates, validates and leases `RasterSource` data, retires abandoned tiles | Lend the app's image pool and attach the reference to native layer, replace, mask and channel edits |

@@ -126,7 +126,8 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 | `watch.pending` / `watch.hops` | 256 undelivered changes per watch, then one "resync" notice; 4 hops of derived change |
 | `fix.alternatives` | 8 alternatives per finding |
 | `clipboard.text` | 1 MiB of plain text per gesture |
-| `vector.segments` | 1,000,000 segments of output; an author declares up to 16,000,000. Instanced output does not count copies |
+| `vector.segments` | 1,000,000 segments of output; an author declares up to 16,000,000. Count each instanced source once |
+| `vector.instances` | One `span.bytes` output span of 56-byte records per evaluation, at most 1,198,372 records at 64 MiB. No whole-frame override. Slots may lower this and must publish their maximum expanded segment visits per result |
 
 ## 9. Plugin data
 

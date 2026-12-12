@@ -491,10 +491,13 @@ type, never memory.
   live symmetry, pattern brushes on strokes (Phantasm, Stylism, AG Offset, MirrorMe, Stipplism).
 - **Hosts.** VC appearance stack · FG outline stack · DC printable appearance · EC and AC shape contents · MC path
   operation · DK shape effects · CC, SO and ST path operators. All at L1.
-- **Contract.** Input `paths`: a `PathSet` in the `path segments` layout, with stroke settings and paint references.
-  Output a `PathSet` of at most `vector.segments` (1,000,000 segments; an author declares up to 16,000,000; instanced
+- **Contract.** Borrow `Paths` in the `path segments` layout with stroke settings and paint references.
+  Write `PathsMut` of at most `vector.segments` (1,000,000 segments; an author declares up to 16,000,000; instanced
   output does not count copies): replaced geometry with the source paint, or **painted pieces**, each with its own
-  fill and stroke paint (D22). Re-run when the source changes. Seeded. Expandable by the host to plain objects.
+  fill and stroke paint (D22). Repeat a sealed source in draw order under `vector.instances`.
+  Preflight expanded work separately. A declared D80 input may supply the bound element's isolated
+  pixels before any effect at a named scale (D111). Match the input point independently of `geometry@1`.
+  Invalidate on a new raster stamp even for unchanged paths. Keep the seed and paint order on Expand.
 - **Author.** `.vector_effect("halftone", Halftone)` with `impl Vector`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
 - **Extensions.** `feedback@1` (growth sims), `geometry@1` (other objects' paths), `interact@1`, `anim@1`.
@@ -513,7 +516,7 @@ type, never memory.
 - **Purpose.** Makes paths from parameters: barcodes, QR codes, gears, box templates, hatches, spirographs, charts as
   art (Dynamic Barcodes, Calendar Wizard, box makers, SUPERHATCH as art).
 - **Hosts.** As `vector.effect`: VC, FG, DC, DK, EC and AC shape contents, MC path source, CC, SO, ST. All at L1.
-- **Contract.** As `vector.effect` with no path input; may read the frame bounds it fills.
+- **Contract.** As `vector.effect` with empty paths and no pre-effect grid. May read the frame bounds it fills.
 - **Author.** `.vector_generator("qr", Qr)`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
 - **Extensions.** `geometry@1`, `interact@1`, `anim@1`.
@@ -531,7 +534,8 @@ type, never memory.
   (displacement previews, OD Tools, 3D Printing Essentials as live checks).
 - **Hosts.** MC preview mesh · TC mesh stack · SO mesh bodies. All at L1.
 - **Contract.** Input `mesh` in the `mesh` layout. Output a mesh of at most `mesh.vertices` (16,000,000 vertices).
-  Declares `topology_changes`. Host path kernels: ray cast, BVH build, normals, tangents.
+  Declare `MeshEffect::TOPOLOGY_CHANGES` and validate correspondence per attribute domain.
+  A mesh slot grants no host ray queries (D83).
 - **Author.** `.mesh_effect("decimate", Decimate)` with `impl MeshEffect`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature).
 - **Extensions.** `feedback@1`, `gpu-compute@1`, `mesh-maps@1`.
@@ -565,7 +569,7 @@ type, never memory.
   **kept**, **split** (one name becomes several, with ordinals in a stable order), **merged** (several become one) or
   **lost**. A dependent reference to a split name is ambiguous, to a lost name missing, to an older revision stale; the
   host shows the three as different failures and never picks the closest face.
-- **Author.** `.cad_feature("helical-gear", HelicalGear)` with `impl Feature` and `#[derive(Topology)]` inputs,
+- **Author.** `.cad_feature("helical-gear", HelicalGear)` with `impl Feature` and declared `Picks`,
   [sdk.md §5.4](sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature). There is one `cad.feature` trait,
   the SDK's (D74).
 - **Extensions.** None in version 1.
@@ -596,7 +600,7 @@ type, never memory.
   never gamma corrected), Value, **Label** (`r32uint` identities, sampled nearest, never through a normalised grey
   socket), **Spline** (`path segments`) and **Mesh** (the `mesh` layout). Each output declares its **dependency set**:
   the inputs and parameters it reads, so the host cooks only what a requested output needs and invalidates per output.
-  Tiling-safe: edge mode `Repeat` is required at graph edges. Seeded. Same plan model as raster. Sub-graphs are the
+  Validate dependencies against the graph. Require `Repeat` on periodic axes only. Seeded. Same plan model as raster. Sub-graphs are the
   host graph's own instances (`asset.template`), not nested entries. The `surface` shader interface (position,
   normal, tangent basis, coordinates and view in; typed material channels out) belongs to the material and paint
   kinds and falls back to a flat material (D96). Volume sockets wait for the MC097 fixture.
@@ -630,11 +634,12 @@ type, never memory.
   from batch to batch in sample order; output must not depend on how the host batches samples. **Fixed-step
   feedback:** dynamics and particles advance at a fixed step, with residual phase carried across batches; with
   `canvas-read@1` each step reads the preceding private draft after a barrier (smudge, wet pickup). With `pick3d@1` a
-  3D brush receives the surface under each sample. **Overflow:** state bytes, dabs per batch and active particles are
+  3D brush receives the ordered surface hit or miss for each sample. Only an omitted
+  stage uses host defaults. An empty emission from a present stage leaves a gap. **Overflow:** state bytes, dabs per batch and active particles are
   bounded; at a bound the stage returns `End` (commit the accepted part of the stroke) or `Cancel` (commit nothing),
-  never a silent drop of accepted samples. One stroke is one undo step and replays bit-exact from its recorded samples
+  never a silent drop of accepted samples. One stroke is one undo step. Replay uses the frozen hits, target, tip, source, ordered samples
   and seed; replay never runs the stroke stage twice.
-- **Author.** `.brush("bristle", Brush::dabs(Bristle))` or `Brush::stroke(Lazy).then(Bristle)`,
+- **Author.** `.brush("bristle", Bristle)` with `impl Brush` and explicit `BrushStages`,
   [sdk.md §5.6](sdk.md#56-paintbrush).
 - **Extensions.** `canvas-read@1`, `pick3d@1`.
 - **State.** Stream within one stroke (the ordered stroke state), discarded at stroke end.
@@ -1030,17 +1035,19 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   (`FileRef::read(range)`, `file.read` per read, no copy; a moved file fails `FileError::Changed`) and builds a staged
   draft through family operations, or declares a media source served by an `io.codec` entry of the same package and
   reports its stream identities and timestamps (D72). Large pixels go through `cx.raster_writer` as a `RasterSource`
-  (D77). Returns a report of what it could not keep. Job lane.
+  (D77). In SolidCraft only, `cad::ImportBody` stages a [checked boundary](document-api.md#711-cad)
+  through the same draft. A failed face invalidates the body. Never pass kernel state to the importer.
+  Return a report of what could not be kept. Job lane.
 - **Author.** `.importer("obj", ObjImporter::default).formats(..)` with `impl Importer`,
   [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** `batch@1`.
 - **State.** None between imports.
 - **Saved.** B. Fallback: imported content stays native.
-- **Permissions.** None: the host passes the file the user picked as the kind input. Document edits are the staged
-  draft the user confirms.
+- **Permissions.** The picked file and construction in the confirmed import draft are kind inputs.
+  Additional linked files each need authorized `files` access. No ambient document edit.
 - **UI.** `ui.page` in the import page slot for options.
 - **Performance.** O; memory bounded by `memory.declared`.
-- **Obligations.** Host: one undo step for the import; preview of the report. Plugin: no reads outside the source.
+- **Obligations.** Host: one undo step for the import; preview of the report. Plugin: read only admitted sources.
 - **Conformance.** Truncated file fails with a report, no partial commit · fuzzed input never traps the app · a file
   changed during import fails `FileError::Changed`.
 
@@ -1540,7 +1547,8 @@ the host re-renders when they change. Element paint carries ink names (D93).
 - **Contract (D87).** Widget state is records (D25) with one sub-record per author, merged by author; it is not pure
   event replay. An event updates the acting author's sub-record; render reads the merged records. Anyone who opens the
   document sees the saved fallback; the widget runs only where its package is installed and on, and opening runs
-  nothing (D24).
+  nothing (D24). A peer can inspect the first applied vote before responding. Hiding it in
+  the view cannot provide private simultaneous reveal. Refuse that requirement (D112, FG091).
 - **Author.** `.widget("poll", Poll)`.
 - **Extensions.** `shared@1` · `show@1`.
 - **State.** Data.
@@ -1747,8 +1755,8 @@ the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N nativ
 | 14 | Brush pack with an engine (Grutbrushes plus a bristle engine) | `asset.brush` ×120; `paint.brush` bristle (dab stage) and stabiliser (stroke stage) | `canvas-read@1` | K | None |
 | 15 | RAW preset pack (VSCO-class) | `asset.preset` ×100 targeting develop settings; `raster.effect` film negative | `raw@1` | G | None |
 | 16 | HDR merge (Photomatix) | `job` merge; `ui.page` options in the `dialog` slot; `raster.effect` tone map | `batch@1` | K + G | `media.read`, `document.edit` (new derivative) |
-| 17 | Vector live-effect suite (Phantasm) | `vector.effect` ×12 (halftone, offset, roughen); `asset.preset` | `geometry@1` where offered | K + host path kernels | None |
-| 18 | Dieline tool (Esko Studio) | `vector.generator` box templates; `command` set path roles; `ui.panel` fold preview with `Viewer3d`; `doc.checker` dieline rules | `live@1` | K | `document.read`, `document.edit`, `document.propose` |
+| 17 | Vector live-effect suite (Phantasm) | `vector.effect` sampled dots, `color.transform` point adjustments, `raster.effect` images, `asset.preset` | D111 pre-effect point for dots | K + graph | None |
+| 18 | Dieline tool (Esko Studio) | `vector.generator` box templates; `command` set path roles; `ui.panel` flat proof and `doc.checker` dieline rules | No live check or 3D fold in VC | K | `document.read`, `document.edit`, `document.propose` |
 | 19 | Design-token manager (Tokens Studio) | `ui.panel`; `command` apply set and swap mode; `io.importer` and `io.exporter` token JSON; `doc.checker` unused and broken aliases | `workspace@1` | Values | `document.read`, `document.edit`, `document.propose` |
 | 20 | Accessibility checker (axe, PAC) | `doc.checker` with `common::Structure` and host contrast statistics; `color.transform` vision simulation; `ui.panel` report; `hook.check` before export | `live@1`, `workspace@1` | Values + G | `document.read`, `document.propose` |
 | 21 | Writing assistant (Grammarly) | `text.checker`; `text.completion` tone rewrite; `ui.panel` side cards; `asset.dictionary`; `asset.model` | `inference@1`, `inline@1` | Host inference | `document.read`, `document.propose` |
@@ -1762,8 +1770,8 @@ the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N nativ
 | 29 | Sampler with a large library (Kontakt) | `audio.instrument`, `ui.page` editor and `asset.bank`. Neither audio host offers instrument scripts | `streaming@1`, `multi-out@1`, `note-expression@1` | K | `files` (a content root or saved `Location`) |
 | 30 | Pitch-correction clip editor (Melodyne) | `audio.effect` render; `job` note analysis into placement data; `ui.lane` in `clip-editor` with `PianoRoll`; `command` correct to scale | `clip@1`, `telemetry@1` | K + host FFT | `common::OwnFrames` and `common::OwnData` for the job (X-068) |
 | 31 | CAD toolset (Express Tools) | `command` ×40; `element.object` entities; `geometry.snap`; `hook.event` reactors where `reactor@1` is offered (SO); `asset.snippet` block library | `prompts@1`, `entity@1`, `reactor@1` | Values | `document.read`, `document.edit` |
-| 32 | Material node pack (Dete Node Pack) | `material.node` ×40; `asset.snippet` graph fragments; `asset.preset` | `mesh-maps@1` | G + S | None |
-| 33 | Texture baker (sbsbaker) | `job` bake rendering through `cx.render`; `ui.page` bake settings; `io.exporter` map set | `batch@1` | G (host ray cast) | `document.read`, `files` for output outside the slot |
+| 32 | Material node pack (Dete Node Pack) | `material.node` ×10; `asset.snippet` graph fragments; `asset.preset` | `mesh-maps@1` | G + S | None |
+| 33 | Texture baker (sbsbaker) | `job` over scoped meshes, `ui.page` settings, `io.exporter` map set | `batch@1` | Bounded guest computation or classified TC `bake.run` | `document.read`, `document.edit` for map adoption, `files` outside the slot |
 | 34 | Gear generator (FMGears, Helical Gear) | `cad.feature` gear; `command` insert, asking node picks for the axis and seat face; `ui.inspector` gear table; `asset.preset` standard modules | — | K (tooth profile) + G (`cad` modelling nodes) | None for the feature; `document.edit` for the insert command |
 | 35 | Imposition (Quite Imposing-class) | `io.exporter` returning `FamilyPlan::Imposition` over the resolved page display list; `ui.page` in the export page slot with `Preview` of `PreviewSource::Plan`; `asset.preset` sheet layouts | — | Values | None: the host's PDF writer executes the plan |
 
@@ -1811,19 +1819,19 @@ the core; **Not covered** with the reason.
 | K33 | Object generator | `vector.generator`, `command`, `element.object` | Covered |
 | K34 | Guides, grids, dimensions, labels | `command` for guides; `element.object` (+ `entity@1` in CAD) for associative dimensions; `ui.overlay` | Covered |
 | K35 | Styles, variables, tokens, components | `ui.panel` + `command` + `io.importer`, `io.exporter` + `doc.checker` | Loss: edits are app commands until two apps share a styles family; no plugin network for sync (D67) |
-| K36 | Packaging, dieline, fold | `vector.generator` + `command` + `ui.panel` with `Viewer3d` + `doc.checker` | Covered |
+| K36 | Packaging, dieline, fold | `vector.generator` + `command` + `doc.checker` | Loss: VectorCraft lacks fold adjacency and textured scene bindings |
 | K37 | Trapping, separations, inks | `job` + `element.object` trap layer + `ui.panel` + `doc.checker` | Loss: no certified trap from a process preview |
 | K38 | Map and GIS | `io.importer` + `command` + `element.object` + `data.connector` | Loss: no plugin network for remote map services (D67) |
 | K39 | Font and glyph tool | `command` (vector family glyph outlines) + `cx.fonts()` + `element.object`; `asset.font` for package fonts (D91, X-008) | Loss: system-wide font activation is host-only |
 | K40 | Diagram and connector | `element.object` + `tool.pointer` + `command` + `io.importer` | Covered |
 | K41 | Material graph node | `material.node` | Covered |
-| K42 | Texture, mask, smart material | `material.node` or `raster.effect` + `mesh-maps@1`; packs as `asset.template` | Covered |
-| K43 | Baker | `job` + `batch@1` + host ray cast | Covered |
-| K44 | Brush, brush engine, paint tool | `asset.brush`, `paint.brush` stroke and dab stages + `canvas-read@1` | Covered |
-| K45 | Mesh, UV, geometry operation | `mesh.effect` live; `command` one-shot | Covered |
-| K46 | Viewport shader and 3D preview | `asset.shader` with the `surface` interface; `asset.preset`, `asset.pattern`, `command` for turntables and environments | Covered |
+| K42 | Texture, mask, smart material | `material.node` or `raster.effect` + `mesh-maps@1`. MaterialCraft graph packs use `asset.template`, TextureCraft layer subtrees use `asset.snippet` | Covered |
+| K43 | Baker | `job` over authorized meshes or TC `bake.run` | Loss: no shared ray service or editable cage-correction binding |
+| K44 | Brush, brush engine, paint tool | `asset.brush`, `paint.brush` stroke and dab stages + `canvas-read@1` | Loss: the host stamps dabs. No arbitrary tile writer or independent material lanes per dab |
+| K45 | Mesh, UV, geometry operation | `mesh.effect` with validated remaps | Loss: replacing an in-use mesh with painted UVs needs host reprojection |
+| K46 | Viewport shader and 3D preview | `asset.shader` with the `surface` interface | Loss: no painted-channel samplers or light list |
 | K47 | Graph authoring aid | `command` (graph family) | Covered |
-| K48 | Texture-set and layer-stack operation | `command` | Covered |
+| K48 | Texture-set and layer-stack operation | `command` over a scoped stack | Loss: texture set, tile and instance policy still require app operations with verified schemas |
 | K49 | Material publish and export preset | `io.exporter` + `asset.preset` | Covered |
 | K50 | Audio effect | `audio.effect` | Covered |
 | K51 | Instrument | `audio.instrument` + `note-expression@1`, `multi-out@1`, `streaming@1` | Covered |
@@ -1865,7 +1873,7 @@ the core; **Not covered** with the reason.
 | K87 | Constraint, rule, reactor | `hook.event` + `reactor@1` | Covered |
 | K88 | Feature generator, standard parts | `cad.feature` (named topology in, exact host operations out) + `command` insert with node picks | Covered |
 | K89 | Nesting and sheet layout | `job` returning `JobEnd::Partial(result)` on cancel; `io.exporter` returning `FamilyPlan::Placement` with unplaced quantities (D75) | Covered |
-| K90 | CAM, toolpath, cut plan | `element.object` operations + `job` producing a `cad::Toolpath`; the post is an `io.exporter` that takes the toolpath and writes the machine's text (D75, X-023) | Loss: machine connection is host-only |
+| K90 | CAM, toolpath, cut plan | `job` prepares candidates. An `io.exporter` returns `FamilyPlan::Toolpath` or `FamilyPlan::Placement`. A post consumes the reviewed `cad::Toolpath` and stages bytes (D75) | Loss: machine connection is host-only |
 | K91 | BOM, schedule, extraction | `command` + `element.object` table + `io.exporter` | Covered |
 | K92 | Point cloud and scan | `element.object` + `entity@1` + `FileRef::read(range)` (D63) | Loss: level-of-detail streaming runs in the plugin; no host point-cloud engine |
 | K93 | Discipline toolset | A package of `command`, `element.object`, `hook.event`, `doc.checker` and assets | Covered by composition |
@@ -1918,8 +1926,9 @@ the core; **Not covered** with the reason.
 | K140 | Language tooling, code generation | `text.checker`, `text.completion` + `workspace@1`; `command` multi-file edits | Covered |
 | K141 | Plugin developer tooling | `craft-plugin-test`, `craft-ext` | Not a kind: SDK requirement |
 
-[D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The totals are **96 covered** including
-K93 by composition and K136 by the host, **37 with a named loss**, 1 after core (K131), 6 not covered
+[D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The geometry review moves K36, K43–46
+and K48 to Loss. The totals are **90 covered** including
+K93 by composition and K136 by the host, **43 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
 re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions that now define them.
 
@@ -2061,23 +2070,9 @@ allocation in `process`), and results recorded against the exact package digest,
 Each kind section in §2 lists its first cases; the suite holds all of them. A slot is offered only after its host
 cases pass in that app's CI.
 
-## Spine change requests
+## Decisions after the first review
 
-Aligned with decisions D1 to D99. Requests settled since the first revision are removed: the reading of D11 (D46),
-recorded point answers (D45, D81) and the `surface` interface (D96). What is still open:
-
-1. **A second host for `cad.feature`.** D16 names CADCraft beside SolidCraft, but
-   [apps/cadcraft.md](apps/cadcraft.md) closes it in version 1. §1.8 asks two hosts of a new kind. Either CC opens a
-   solid slot, or the lead records `cad.feature` as an exception to the second-host rule.
-2. **Appendix A.** It must list 65 kinds (add `asset.mesh`, `asset.bank`, `asset.font`) and point to the 45
-   extensions of §3.2.
-3. **Fallback rows.** [persistence.md §4](persistence.md#4-fallbacks-by-kind) needs rows for `cad.feature` (last good
-   exact result, marked stale; Block a rebuild that needs it), `ui.decorations` (native badges; Proceed) and the three
-   new asset kinds, and the measured fallback must save ascent and descent (§2.12).
-
-## Open
-
-1. **Modulation in visual apps.** `control-out@1` sources could drive EC and AC properties (B16); no visual host
-   offers modulation links yet.
-2. **Exporter read-back and paper-space slot.** DesignCraft asks that an `io.exporter` may read back its own bounded
-   staged PDF for checks, and CADCraft asks for a paper-space decoration slot. Neither is in D21 or D35.
+D100 permits SolidCraft alone to host `cad.feature` in v1. [Persistence §4](persistence.md#4-fallbacks-by-kind)
+governs saved geometry and dependent output. D103 permits staged read-back and an app-specific paper-space
+slot. No visual host offers modulation links. [Appendix A](00-spine.md#appendix-a-kind-names-version-1)
+lists kinds and points to §3.2 for extensions.
