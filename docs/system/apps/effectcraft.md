@@ -444,8 +444,8 @@ exact placement. Check authorization again before cache use, presentation, side 
 1. Before collapse, cache lookup or pruning, walk reachable enabled placements and determine declared inputs.
    Preserve an enabled effect as a collapse barrier even if it is an identity or missing.
    A user bypass explicitly changes the stack. A disabled entry with an enabled placement is unavailable.
-   A controls entry is the exception: its `plan` returns `Graph::passthrough()`, so the walk keeps its parameters
-   and drops the pass at no render cost (D71).
+   For a controls entry, `plan` returns `g.passthrough()`. Keep its parameters and omit its
+   pixel pass. Account for planning and dependent evaluations (D71, D165).
 2. In `R/pipeline.rs:788–820,852–866,905–916`, replace the static tuple and `filter_map` with ordered, owned descriptors.
    Carry the original group index across audio groups and disabled rows.
    A missing descriptor creates a visible failure at that index.
@@ -927,7 +927,7 @@ type is what carries it in this app. "Change" is the app item above.
 | Contents, path and text keys (D71) | ordered `contents`, contour and text values | P/props.rs:171 `GroupKind`; E/cmd/layer.rs:216; K/value.rs:8; K/text_doc.rs:418 | `DocumentPort` | L2 | 16 |
 | Markers (D71, D98) | marker id, protected range | P/settings.rs:275 `Marker`; E/cmd/markers.rs:357 | `DocumentPort` | L2 | 16 |
 | Pins (D71) | pin group with pins as children | E/cmd/puppet.rs:152–856 | `DocumentPort` | L2 | 16 |
-| Controls entry (D71) | `raster.effect` whose `plan` returns `Graph::passthrough()` | descriptor walk at R/pipeline.rs:788–820 | `ProcessorHost<M>`, `ParamBridge` | L1 | 12 |
+| Controls entry (D71) | `raster.effect` whose `plan` returns `g.passthrough()` | descriptor walk at R/pipeline.rs:788–820 | `ProcessorHost<M>`, `ParamBridge` | L1 | 12 |
 | Fragments (D71) | `tx.apply_fragment(fragment, remap)` | E/cmd/anim_presets.rs:202; E/cmd/edit.rs:359,412 | `DocumentPort` | L2 | 15 |
 | Relink and deep copy (D71) | `tx.relink`, `tx.duplicate_tree(roots, CopyMode) -> IdMap` | E/cmd/relink.rs:188; E/cmd/project_items.rs:282; P/essential.rs:795 | `DocumentPort` | L2 | 15 |
 | Template slots (D71, D98) | `motion.expose(property, slot)` | P/essential.rs:26,36 `EssentialGraphics`, `EgControl` | `DocumentPort` | L2 | 20 |
@@ -1185,7 +1185,9 @@ new files. Before the first save in package 2, enable the typed placement writer
 7. **Nesting and controls (L1 render, L2 editor).** `Op::Entry`, `Published` and the controls entry: change item 12. *Proof:* a
    builder entry nests a host built-in blur and a same-package glow. A published parameter keys, saves and reopens.
    A fifth nesting level is refused. Test [both branches, the shared lane, the transition and replay](../needs/checks/motion-contract.md#building-one-effect).
-   A controls entry adds parameters and no render time.
+   Key a control read by a downstream rig. Require the dependent result to change on edit
+   and return on undo. Trace planning and parameter reads with zero pixel dispatches or
+   transfers attributable to the controls entry.
 8. **Document reads and list edits (L2).** `DocumentPort` over `SnapshotDraft`, paged projections and list edits:
    change items 15 and 16. *Proof:* a 10,000-key property takes at least 20 pages under `query.page.handles`. Shifting 5,000 keys is one
    step and one undo. A list with one bad row reports its index and changes nothing. Key ids survive retime, undo,

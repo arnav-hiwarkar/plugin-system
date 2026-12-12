@@ -281,8 +281,10 @@ pub enum Input<'a, M: Medium> {
 ```
 
 `Medium` is implemented on a local marker type, one per buffer type, because the app's frame type and the kit's
-trait live in two other crates. `Lent` borrows the app's memory. `Fill` lets the kit write straight into a buffer
-the app allocated, so output is app-owned with no copy out. `input_facts` supplies metadata for every input.
+trait live in two other crates. `Lent` borrows the app's memory. `Fill` lets the kit populate an
+app-owned destination. A host producer may write there directly. Count guest output staging,
+validation and assembly under [engine §8.7](engine.md#87-copy-counts).
+`input_facts` supplies metadata for every input.
 For each authorized need, `identity` returns the content identity at the requested time, stage, port and region
 without rendering it. `FactHost<M, E>::facts` answers typed questions for extensions that need them (camera,
 placement transform, mask outline) and replaces `SceneHost` and `RasterHost::masks` (`plugin-host/src/host.rs:117-161`).

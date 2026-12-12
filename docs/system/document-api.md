@@ -1014,9 +1014,10 @@ never itself a pin. Reject ambiguous attachment after remeshing. The host owns t
 
 `doc.catalogue(&[CatalogueKind::Effect])` excludes disabled or incompatible installations. It yields offered effect types, stable type ids, category ids and display
 titles. Check availability with `child_slot` before creating the chosen type. A controls entry is a
-`raster.effect` with grouped parameters whose `plan` returns `Graph::passthrough()`. The host retains its
-parameters and removes the pass from rendering. A reference-valued parameter declares target kinds, including
-layer or mask, and nullability in its `PropSpec`. Read with `Node::get` and resolve with `doc.node`.
+`raster.effect` with grouped parameters whose `plan` returns `g.passthrough()`. The host retains its
+parameters and removes the pixel pass. Count planning and evaluation under D165.
+A reference-valued parameter declares target kinds, including layer or mask, and nullability in
+its `PropSpec`. Read with `Node::get` and resolve with `doc.node`.
 Use `tx.link` for a draft reference and `tx.set` to store or clear a nullable existing reference.
 
 The effect schema distinguishes a typed parameter from an opaque one. An opaque field uses a read-only

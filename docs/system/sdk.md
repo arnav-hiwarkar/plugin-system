@@ -785,7 +785,7 @@ Nothing runs while the graph is built. The host fuses the nodes, picks CPU or GP
 | `probe_bounds`, `probe_statistics`, `probe_histogram`, `probe_thumbnail`, `defer()` | Probes (5.1.6) |
 | `output(image)` | Names the result and checks the graph. Returns `Result<()>` |
 | `named_output(name, image)` | A declared extra output (5.1.7) |
-| `passthrough()` | Returns `Result<()>`: the output is the input unchanged, and the host takes the placement out of the render (5.2) |
+| `passthrough()` | Returns `Result<()>`. The output is the input unchanged. The host removes the pixel pass (5.2) |
 
 The reach of a host kernel is known: a blur of radius `r` reads `r` pixels beyond the request and grows the bounds
 by `r`. An author states reach only for a shader or kernel of their own. The output keeps the requested pixel grid;
@@ -1205,8 +1205,8 @@ kernel run it on swapped inputs and complemented progress as in [compute §2](co
 A required missing side or a failed read is an error even for an entry accepting empty edges.
 
 A controls entry is a `raster.effect` whose `plan` returns `g.passthrough()` (D71). It holds parameters that rigs,
-expressions and other placements read, has no pixel pass, and costs nothing to render because the host takes it out
-of the render.
+expressions and other placements read. Eliminate the pixel pass. Count planning, parameter sampling
+and dependent evaluations under [D165](decisions.md).
 
 ### 5.3 `color.transform`
 
@@ -3098,18 +3098,18 @@ offering that feature. Preserve the selected model on a saved use. Absence canno
 | Custom per-pixel maths that suits a GPU | Shader | The package's WGSL on the GPU; the host's software path elsewhere | Tolerance |
 | Custom maths that must be exact, or loops that depend on data | Kernel | The package's Wasm with SIMD on render threads | Exact |
 | A trained model in the `craft-nn-1` profile | Inference | Qualified GPU or deterministic CPU (`inference@1`) | Float tolerance with exact discrete results |
-| An existing native library | Native | The helper process, with a required fallback | Declared per variant |
+| An existing native library | Native | A qualified helper. Graph nodes require a fallback image. A native-only entry may lack a portable variant | Declared per variant |
 
-Start at the top and move down only when the row above cannot express the effect. One plan may mix paths: a kernel
-for the part that needs it, host kernels around it. A plan that crosses between CPU and GPU pays one budgeted
-transfer per crossing, so keep each side contiguous. A plan stays within `plan.graph` (64 inputs, 512 nodes, 2,048
-edges and 8 streams) and `shader.passes` (16 custom shader nodes).
+Start with host kernels where they express the operation and meet the required agreement.
+Check what the slot admits and where the next consumer needs the result. A plan can mix paths.
+Keep related passes together to avoid extra transfers. Budget each CPU/GPU crossing, including
+the final sink, and count device work across all tiles. A plan stays within `plan.graph`
+(64 inputs, 512 nodes, 2,048 edges and 8 streams) and `shader.passes` (16 custom shader nodes).
 
-The order of the rows follows the costs recorded in [research/engine-perf.md](research/engine-perf.md) for one
-laptop. The epoch-guarded SIMD glow tile took 1.28 times the direct native time. The
-[paired scalar measurements](../redesign/pair/cost.md) timed a different implementation. Require
-independent receipts for the [coverage graph](roadmap.md#what-the-video-comparison-must-show)
-and custom entry. Helper round trips also include explicit transfers.
+The [earlier measurements](research/performance-review.md#which-measurements-survive)
+cannot rank these paths. Use [matched runs](compute.md#comparison-protocol) with production
+guards. Check independent outputs for the [coverage graph](roadmap.md#what-the-video-comparison-must-show)
+and custom entry. Include staging, validation, helper transfers and time to the same usable result.
 
 ### 6.2 The graph and the host kernel library
 
