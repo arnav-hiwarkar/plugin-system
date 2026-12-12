@@ -147,7 +147,7 @@ binding or action. A call that combines rows must pass each applicable check.
 
 ### None
 
-`settings.get`, `settings.set`, `package.resource`, `ui.update` and progress for the current call
+`settings.get`, `package.resource`, `ui.update` and progress for the current call
 are allowed only in their registered phases. The gate checks owner, kind, lifetime and budget even
 when an operation has an empty permission effect set. Parameters, view events and result buffers
 belong to their slots. An arbitrary host service call, extra input, read behind an opaque handle or
@@ -832,7 +832,8 @@ Use a bounded decoder for the resource kind. Package members and user-installed 
 `package.member` (256 MiB per file) and `model.pack` (4 GiB per pack). Only the host can install a model pack.
 
 Private settings use logical keys and typed preferences and need no separate permission family. Use
-`settings.get` and `settings.set` in the registered phases. Scope persistent settings by the full grant key,
+`settings.get` in registered phases. Only trusted preference controls commit the exact user-selected field
+and value. The guest cannot write the setting or replay the preference event. Scope settings by the full grant key,
 installation and variant. Apply `wire.key` (128 bytes per settings or store key), `settings.value` (1 MiB),
 `settings.entry` (8 MiB and 1,024 keys) and `settings.install` (32 MiB). A failed replacement preserves the old
 value. A Processor receives eligible settings as parameters and cannot use the settings API.
@@ -868,7 +869,8 @@ entry computed an undeclared face signature.
 ### Transient records between entries
 
 A session record is a typed, host-mediated value for a named binding in one package generation (D117).
-See [SDK §5.12](sdk.md). The manifest declares the schema, writers, readers, binding and lifetime. No
+See [SDK §5.12](sdk.md). The manifest declares the schema, writers, readers, binding and lifetime. Require every writer to be an
+authorized reader before binding because submitting an update requires the current revision. No
 file path, handle, executable, grant, arbitrary untyped payload or authority-bearing reference fits its schema.
 Include the named routes in offer inspection and consent review. Sharing a canvas measurement under the
 same audience requires no extra document permission. A record may never enlarge the recipient's access.

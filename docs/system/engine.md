@@ -259,7 +259,7 @@ numbers.
 | `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `needs.memory_max` of its entries |
 | `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
-| `records[]` | optional | Named session routes (D117) with id, schema, version, binding, lifetime and explicit writer and reader entry IDs. Reject duplicate, undeclared or incompatible endpoints. |
+| `records[]` | optional | Named session routes (D117) with id, schema, version, binding, lifetime and explicit writer and reader entry IDs. Reject duplicate, undeclared or incompatible endpoints. Every writer must also be a reader. |
 | `members[]` | `{ path, size, sha256 }` | The content index, minus the manifest itself |
 
 Each entry:
@@ -735,7 +735,7 @@ When a region ends naturally, stop at its last frame.
 | A file that changed | `SampleSource` reports `Changed` under D63. Discard work from the old stamp. Live playback may finish its armed head and fade from the previously reserved tail, then reports `pending` until the session rebinds the slot. Notify the session with `FileError::Changed`. Offline fails. Revocation closes the route and invalidates even pinned data |
 | Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. A region in another format plays only through an entry's native variant, whose helper decodes it ([native.md](native.md) section 8) |
 | Memory | Charge onset and staging storage to the instance under `needs.memory_max`. Charge preload heads, fade reserves and read-ahead to `stream.pool`. Evict only unprotected pages. Check space for pinned pages and the live reservations before playback. The web pool counts inside `memory.pool.web` |
-| Native helper | The host copies the frames a block consumes into the helper's prepared region for that block, as it copies them into an instance; nothing is mapped (D110). One helper serves one package in one document (`helper.count`), so its cost is per helper, not per placement. Its audio workers run with real-time scheduling and join the device's audio workgroup where the system has one; a profile that cannot grant that runs the native variant offline only ([native.md](native.md) section 8) |
+| Native helper | The host copies the frames a block consumes into the helper's prepared region for that block, as it copies them into an instance; nothing is mapped (D110). A live native placement exclusively occupies that package’s document slot (`helper.count`, D117). Reject incompatible concurrent leases. Its audio workers run with real-time scheduling and join the device's audio workgroup where the system has one; a profile that cannot grant that runs the native variant offline only ([native.md](native.md) section 8) |
 | Web | The pool and the loader live on the app side. The frames of step 1 reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta, and are copied into the instance in the worklet |
 
 ## 7. The ABI
@@ -1415,7 +1415,7 @@ Nobody raises a framing limit.
 
 | Number | Limit | Meaning |
 |---|---|---|
-| Instance cap | `call.memory`, or a granted `memory_max` up to `memory.declared` | The most one instance may grow to. A compute instance or a Job instance takes its entry's cap. The session instance serves every session entry of its package, so it takes the largest cap among the package's Active session entries |
+| Instance cap | `call.memory`, or a granted `memory_max` up to `memory.declared` | The most one instance may grow to. Charge each live instance separately under its own entry's cap. No sibling or previous document can increase that ceiling |
 | Span | `span.bytes` | The most one lent buffer may hold. An entry that declares whole-frame spans may go up to this limit's ceiling |
 | Pool | `memory.pool`; on the web `memory.pool.web` | All plugin memory in one app: the bytes every instance has grown to, each native helper's `helper.memory`, and CPU tensors of `inference@1` (section 12.4) |
 

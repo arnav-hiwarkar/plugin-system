@@ -2168,14 +2168,14 @@ authorized panels through scoped progress and store deliveries (section 5.14).
 `SessionRecord<T>` with `T: Data + Default` and a host binding. For example, define
 `const LINES: SessionRecord<Measurements> = SessionRecord::canvas("lines", 1)`. Register it once with
 `.record(LINES, &["ruler", "measurements"], &["ruler", "measurements"])` on the package builder.
-The lists are writers then readers. `SessionRecord<T>` is a copyable declaration key. It contains no value or authority. The canvas is a live host binding shared by the tool and the panel for
+The lists are writers then readers. Require every writer to be a declared reader. `SessionRecord<T>` is a copyable declaration key. It contains no value or authority. The canvas is a live host binding shared by the tool and the panel for
 that view. Never infer a binding from focus or accept an arbitrary canvas ID from the guest.
 
 | Surface | Operation |
 |---|---|
 | `cx.record(LINES)` | The admitted, read-only snapshot for this invocation. Gives `value()` and a host `revision()`. An authorized new binding starts at the type's default. No synchronous host read during drawing. |
 | `cx.update_record(LINES, revision, value)` | Stage an owned replacement in this reply. On success the host compares binding, grants and revision before commit. One staged change per key per call. Returns `()` and reports the outcome on the next turn. No guest code runs during publication. |
-| `cx.watch(Topic::Record(LINES.id()))` | Coalesced invalidation for admitted readers of this record. Include the updated snapshot on the next turn. An overlay declaring the record as an input is invalidated automatically. |
+| `cx.watch(Topic::Record(LINES.id()))` | Coalesced invalidation for admitted readers of this record. Include the updated snapshot on the next turn. Every interaction drawn from it is tagged with the revision by the host. Reject stale events before dispatch. An overlay declaring the record as an input is invalidated automatically. |
 | `cx.record_result(LINES)` | Return `Option<Result<()>>` once on the next turn to its writer. A stale revision gives `Conflict` and a fresh authorized snapshot. Preserve the new value and ask the user to retry. Never replay a positional delete by index. |
 
 The manifest lists the schema, IDs and roles. Reject mismatched versions, undeclared writers, incompatible
@@ -3413,7 +3413,7 @@ impl Part<'_> {
 
 | Call | Holds | Scope | Limit | Errors |
 |---|---|---|---|---|
-| `cx.settings::<T>()` | A `Params` struct of typed preferences, shown on the package's settings page: `get()`, `set(id, value)` | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
+| `cx.settings::<T>()` | A `Params` struct of typed preferences. `get()` returns the approved values. Only trusted host controls commit changes | Per entry, per installation (D99, X-078) | `settings.value` (1 MiB), `settings.entry` (8 MiB and 1,024 keys), `settings.install` (32 MiB) | `TooLarge`, `Quota` |
 | `cx.store(scope).cache()` | Data the entry can make again: thumbnails, decoded tables. The host may evict it at any time | One store per package, per scope | `store.cache` (1 GiB a package, never more than 5 % of free disk) | `Quota`; a `get` may return `None` after eviction |
 | `cx.store(scope).index()` | Data that is kept: a library index, simulation checkpoints. `rebuildable(true)` tells the user that Clear loses time, not work | One store per package, per scope | `store.index` (256 MiB a package a library or project); `store.index.user` (256 MiB a package an app profile) | `Quota`: the host asks the user to raise the quota and states the size |
 | `cx.shared::<T>()` | Local session state | One instance and exact live authority | `call.memory` | none |

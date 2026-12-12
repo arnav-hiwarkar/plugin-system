@@ -610,7 +610,8 @@ const LINES: SessionRecord<Measurements> = SessionRecord::canvas("lines", 1);
 
 #[derive(Data, Clone, Default)]
 struct Measurements {
-    lines: Vec<(Point2, Point2)>,
+    last_id: u64,
+    lines: Vec<(u64, Point2, Point2)>,
 }
 
 #[derive(Default)]
@@ -626,6 +627,10 @@ impl Entry for Ruler {
 
 impl Tool for Ruler {
     fn gesture(&mut self, cx: &mut ToolCx<'_, Self>, g: &Gesture<'_>, _tx: &mut GestureTx<'_, Self>) -> Result<()> {
+        if let Some(Err(_)) = cx.record_result(LINES) {
+            self.live = None;
+            return Err(Error::user(t!("ruler.retry")));
+        }
         match g.phase() {
             Phase::Begin | Phase::Update => self.live = Some((g.start(), g.latest())),
             Phase::Cancel => self.live = None,
@@ -634,7 +639,9 @@ impl Tool for Ruler {
                     let snapshot = cx.record(LINES);
                     let revision = snapshot.revision();
                     let mut next = snapshot.value().clone();
-                    next.lines.push(line);
+                    next.last_id = next.last_id.checked_add(1)
+                        .ok_or_else(|| Error::user(t!("ruler.limit")))?;
+                    next.lines.push((next.last_id, line.0, line.1));
                     cx.update_record(LINES, revision, next);
                 }
             }
@@ -644,9 +651,11 @@ impl Tool for Ruler {
 
     fn overlay(&mut self, cx: &ToolCx<'_, Self>, _view: &Viewport, marks: &mut Marks<'_>) {
         marks.space(Space::Document);
-        for (from, to) in cx.record(LINES).value().lines.iter().chain(self.live.iter()) {
-            marks.line(*from, *to);
-            marks.label(*to, Text::data(format!("{:.1} px", (*to - *from).length())));
+        let snapshot = cx.record(LINES);
+        let saved = snapshot.value().lines.iter().map(|&(_, a, b)| (a, b));
+        for (from, to) in saved.chain(self.live.iter().copied()) {
+            marks.line(from, to);
+            marks.label(to, Text::data(format!("{:.1} px", (to - from).length())));
         }
     }
 }
@@ -670,7 +679,7 @@ impl View for MeasurePanel {
         let revision = snapshot.revision();
         let mut next = snapshot.value().clone();
         let lengths: Vec<f64> =
-            next.lines.iter().map(|(from, to)| (*to - *from).length()).collect();
+            next.lines.iter().map(|(_, from, to)| (*to - *from).length()).collect();
         if lengths.is_empty() {
             ui.label(t!("ruler.empty"));
             return;
@@ -682,7 +691,7 @@ impl View for MeasurePanel {
                 let bar = Rect::new(0.0, top + 4.0, c.width() * length / longest, top + 20.0);
                 c.rect(bar).fill(Ink::Accent);
                 c.text(Point2::new(6.0, top + 16.0), Text::data(format!("{length:.1} px")));
-                c.hit(row as u64, Hit::rect(bar))
+                c.hit(next.lines[row].0, Hit::rect(bar))
                     .cursor(Cursor::Pointer)
                     .role(Role::Button)
                     .name(t!("ruler.remove", index = row + 1));
@@ -690,15 +699,16 @@ impl View for MeasurePanel {
         });
         for event in canvas.events() {
             if let CanvasEvent::Click { hit, .. } = event {
-                if (hit as usize) < next.lines.len() {
-                    next.lines.remove(hit as usize);
+                if let Some(index) = next.lines.iter().position(|line| line.0 == hit) {
+                    next.lines.remove(index);
                     cx.update_record(LINES, revision, next);
                     return;
                 }
             }
         }
         if ui.button(t!("ruler.clear")).clicked() {
-            cx.update_record(LINES, revision, Measurements::default());
+            next.lines.clear();
+            cx.update_record(LINES, revision, next);
         }
     }
 }

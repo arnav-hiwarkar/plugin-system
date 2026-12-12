@@ -157,8 +157,8 @@ evaluation. A document cannot enable them. Headless export cannot answer a conse
 Follow [permissions](permissions.md) for continuity across updates. Compare the scope of `native`, including
 target, library digest and policy. Approval for old executable bytes cannot cover different executable bytes.
 A changed permission or execution scope retires the old helper before dispatch to the new one.
-Use the [native warning](permissions.md#native) verbatim. Explain that all placements and Jobs sharing a helper
-stop together if it fails. “Keep using Wasm” leaves native execution off.
+Use the [native warning](permissions.md#native) verbatim. Explain that failure stops all work in that exclusive
+process generation. “Keep using Wasm” leaves native execution off.
 
 ### Offline licences
 
@@ -219,8 +219,8 @@ with new channels, mappings and handles. A change of digest, policy or retained 
 Within a context the host keys document work by installation and live document identity.
 `helper.count` (one helper per package per document) includes startup and retirement. Two windows on the same
 document share the capacity limit. Reopening creates a new identity. Pin the verified image and generation to the row.
-Pool interchangeable pixel, geometry and value instances. Pin a separate audio instance and signal state to
-each armed placement. Closing the document retires its helper. A crash affects every instance in that process.
+Pool pixel, geometry and value instances only for identical admitted scopes. An armed audio placement
+occupies the process exclusively until release and reap. Closing the document retires its helper.
 
 Each helper has one launch, control channel and process reservation. Those costs are per helper. Each armed
 placement still needs its own signal state and transport latency.
@@ -913,7 +913,7 @@ At 48 kHz, 64, 128 and 256 frames add 1.333, 2.667 and 5.333 ms per serial node.
 Two 128-frame nodes add 256 samples before device and algorithmic delay.
 Report the overload meter and disk misses separately. Compare validated arrivals to the scheduled presentations.
 Measure dispatch, wake latency, DSP, snapshot, validation, CPU cost and end-to-end loopback separately. Report
-bridge and process costs per helper, including with several placements sharing one process. Compare DSP against a
+bridge and process costs per exclusive helper. Exercise two separately admitted packages. Compare DSP against a
 native build that uses the machine's full vector set.
 Compare loopback with the same graph bypassed and check the measured shift against reported samples.
 Exercise each offered configuration under idle and concurrent render load, then repeat after suspend.
@@ -1046,7 +1046,7 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - A foreign plugin wrapped as a dependency or hidden in assets → refuse executable loading.
 - Valid, expired and wrong-package licences → only the verified entitlement result reaches the helper.
 - Request inference from native and Wasm → same host plan and service checks, no device handle.
-- Multiple audio placements in one document → one process, distinct pinned instances and signal state.
+- A second native placement of one package while the first is pinned → refuse before arm. Check a separate eligible Wasm variant independently.
 - Same plugin in two documents → distinct processes, channels, settings leases and staging buffers.
 - A panel attempts to reuse a command lease → refuse the operation and verify separate process generations.
 - Switch authority context → retirement and confirmed reaping before a new generation can use the slot.
