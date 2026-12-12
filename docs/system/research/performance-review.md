@@ -95,3 +95,54 @@ completion dependencies under the same standard's promise ordering rules (§3.2.
 - Checked tile sums against the formula and output coverage by area for all width and height
   pairs from {1,7,64,255,256,257,511,512,513,1920,2160,3840,3841,4320,7680},
   edges 64/128/256/512 and radii 0/1/8/16. All 3,600 matched. No pixel kernel ran.
+
+## Contention and deadlines
+
+Use a deterministic host clock and explicit readiness events for ordering tests. Repeat with real
+devices for latency. The following arithmetic checks cover the proposed rules only.
+
+1. **Queue and cancellation.** Use a single compute worker, then the offered pool. Hold one
+   offline sample page before the next block. A ready interactive tile must run before release.
+   Cancel just before readiness and then in the reverse order. Expect one settlement, no stale
+   block and no refund for outstanding I/O. Repeat with two waiters on one frame and cancel
+   only one. During a continuous scrub, age a ready export through Preview at 500 ms and
+   Interactive at 1,000 ms. Require its owner turn among peers. Retest after a failed memory
+   reservation. A cancelled, expired or unsatisfiable task cannot retain priority or occupy a worker.
+2. **Elapsed time.** Give planning, pending decode, two waves and validation 30, 80, 60, 60
+   and 20 ms consecutively. Each fits a fresh preview allowance. Together they reach 250 ms,
+   so no output. With the last phase at 19 ms, the elapsed check alone passes. For deadlines
+   D of 250 and 15,000 ms, take two through five serial durations from {0, 1, D/2, D−1, D}.
+   Saturating remaining time agreed with absolute expiry in 7,800 cases. Of 7,396 expiries,
+   2,316 escape if every phase starts over. Overlapping workers share elapsed time. Trace
+   their CPU separately. Never add overlapping phase medians to predict wall time.
+3. **UI.** Test [P1 and T47](../ui.md#15-conformance) at 60 and 120 Hz. Replay 240 evenly
+   spaced drag samples over one second, then release. Compare generated, custom commit-only
+   and live controls against equivalent native panels. Add 24 visible thumbnail requests
+   and a background export. Repeat with a parked command in the same package and in a
+   different one. Measure event to local echo, admission, response, atomic swap and correction,
+   including missed refreshes. Count coalesced inputs, refused gestures and terminals.
+   Exercise [WC001](../needs/checks/wordcraft-workflows.md) and
+   [DC046](../needs/checks/designcraft-workflows.md) with a stale result before adoption.
+4. **Simultaneous replies.** Nine ready swaps at the UI study's estimated 0.5 ms each
+   need 4.5 ms before painting. Compare nine mounts in one package with eight plus one,
+   first steady, then releasing prepared results together. For a capacity check only, use
+   1–16 and 0–16 ready swaps from two packages, plus pump and paint each taking 0–4
+   half-millisecond units per frame. Omit the pair consuming all eight units. Alternating
+   the ready packages matched `ceil(swaps / remaining units)` in 6,528 combinations.
+   6,228 needed multiple frames. This constructed grid gives no frequency estimate.
+5. **Live and offline.** Run the [audio cases](../needs/audio-proof.md#5-the-proof-set)
+   alone and under that scrub, export and stream load. At 48 kHz and 64 frames, P = 1⅓ ms.
+   Two sequential 0.8 ms spans overload one placement at 1.2 P without a late call.
+   Two serial placements at 0.8 ms each can instead miss the device cycle with neither
+   meter above one. Record device underruns, graph critical path and bridge misses in
+   addition to the individual meters. Inject preemption, a CPU stop, a late closed slot,
+   stream starvation and offline cancellation separately. Output, onset, tails and trap
+   counts must satisfy D120–121 before comparing timing.
+6. **Capacity and release.** Run each minimum working set at its measured requirement and
+   one byte below. Hold a device fence, an uncertain web generation or a retiring helper.
+   Prove the charge survives cancellation and that independent capacity remains usable.
+   For native P15, sixteen distinct helpers at 512 MiB each already take 8 GiB. On a
+   32 GiB host the default pool has no room left for separate shared backing. Require
+   refusal there. Test the full row on a separately qualified host with enough memory
+   and reserved execution. Lose the connection while a band is in flight. Admit a new
+   authority only after confirmed disposal. No helper or live web worklet is qualified.

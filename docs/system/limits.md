@@ -44,8 +44,10 @@ Fixed. Part of the wire format.
 
 ## 3. One call, by shape
 
-`work` is CPU time inside the guest. `elapsed` is wall time from admission to the validated reply, without queue and
-user waits. A Processor makes no host calls.
+`work` measures guest CPU time using [engine §10.2](engine.md#102-the-budget-of-a-call) and
+the qualified backend's accounting rule. `elapsed` runs from admission to validated reply.
+Exclude only authorized app-pump queue and user waits. Compute queueing, staging, pending media
+and device waits after admission consume elapsed time. A Processor makes no host calls.
 
 | Shape | `call.memory` default | `call.work` / `call.elapsed` | `call.output` | `call.host_calls` |
 |---|---:|---|---|---:|
@@ -193,7 +195,7 @@ Decided by D85, D86, D109, D110 and D120–121. [engine.md](engine.md) holds the
 | Name | Value | O |
 |---|---|---|
 | `audio.deadline` | the device period of the path a placement runs in. A host that splits a block does not shorten it |  |
-| `audio.stop` | a live call still running after the longer of 2 device periods and 20 ms of its own thread time is ended; that is a trap |  |
+| `audio.stop` | stop at or above the longer of 2 device periods and 20 ms of the call's own thread time, even at return. Count a trap |  |
 | `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |  |
 | `audio.meter` | peak and p99 of summed elapsed calls per placement per device cycle divided by that cycle’s period. Mark overload above 1. Lateness alone never bypasses | O18 |
 | `audio.events` | 4,096 events in each direction per graph block per placement, shared across spans |  |
@@ -312,7 +314,8 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `ui.live.rate` | 30 Hz for `.live()` updates and live `interact@1` marks |
 | `ui.tap.rate` | 30 Hz highest frame-tap rate |
 | `ui.memo` | 16 KiB of presentation state per mount |
-| `ui.frame.share` | 4 ms of UI-thread service per frame for all mounts, shared fairly by package |
+| `ui.frame.share` | 4 ms of UI-thread service per frame for all mounts across windows and layout reruns, shared fairly by package |
+| `ui.pump` | 2 ms default slice per app frame for queued operations, further bounded by the app. Charge mount work against both this slice and `ui.frame.share` |
 | `ui.first_reply` | 250 ms before showing a loading indicator. Added panels use a skeleton. Keep the built-in body live while a replacement loads |
 | `ui.activation` | 2 s from a user activation to opening a dialog or page |
 | `ui.reply` | 50,000 live nodes, depth 64, 20,000 patch operations per reply |
@@ -367,6 +370,7 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `session.mailbox` | 256 messages or 4 MiB | Queued messages of one session actor | Nobody |
 | `session.stalled` | 5 s | Age of the oldest queued message before "not responding" | App may lower |
 | `call.queue_wait` | 2 s | A host call's wait for the app pump before `Busy` | App may lower |
+| `compute.age` | 500 ms | Ready wait per priority promotion, repeated until Interactive. Preserve accrued wait across admission retries | App may lower |
 | `call.cancel_grace` | 500 ms | Outer escalation bound for a call still outstanding after immediate cancellation. Reap native helpers or report a stalled domain. | Nobody |
 | `call.traps` | 3 within 60 s, or 8 in one session | Traps, panics, bad outputs and protocol faults before an entry is suspended | App may lower |
 | `epoch.tick` | 1 ms target | Cadence of the desktop interruption clock during active guest calls. Scheduling and unwind delay are measured separately. | Nobody |

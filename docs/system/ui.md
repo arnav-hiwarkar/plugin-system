@@ -3,7 +3,7 @@
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
 **Revision 2, reviewed 12 December 2026.** Use [SDK §§5.10–13](sdk.md) for author signatures,
-[limits](limits.md) for ceilings and [decisions](decisions.md) through D119 for conflicts. This pass applies
+[limits](limits.md) for ceilings and [decisions](decisions.md) for conflicts. This pass applies
 D102, D104, D109–110 and D115–119. [Pin evidence](research/ui-audit.md#settled-input-and-saved-places)
 separates existing Craft UI behavior from the bridge still needed.
 
@@ -110,7 +110,9 @@ module. An empty rebuild has no new user action. The host owns timers and dedupl
 
 **Threads and admission.** `ui` runs on the plugin's session actor (spine section 4). The app UI thread never waits:
 it paints the last accepted tree and local drafts. Replies are decoded and validated on a kit worker and swapped at
-the next frame boundary together with hit regions and accessibility nodes. One turn is in flight per mount.
+the next eligible frame boundary together with hit regions and accessibility nodes. Recheck
+authority, mount generation and revision there. One turn is in flight per mount, including
+a pending swap. Keep the last eligible tree until the swap. Retire stale input routes immediately.
 The mount queue holds `ui.queue` (256 records or 256 KiB) with
 `ui.queue.terminal` (16) records reserved for terminal events, and `ui.gestures` (16) active gestures; when full the
 host greys the mount's actions and shows Busy before refusing input. Reserve a terminal record **and bytes**
@@ -120,6 +122,13 @@ outside the queue. Sequence gaps in an ordered stroke cancel it.
 A turn is a call of the View row of [limits.md](limits.md) section 3: `call.memory` (64 MiB), `call.work` (100 ms),
 `call.elapsed` (500 ms), `call.output` (2 MiB), `call.host_calls` (64). At `call.overruns` (3 consecutive overruns)
 pause the entry (section 7.3). Host work for all mounts shares `ui.frame.share` (4 ms per frame).
+Rotate ready packages, then mounts within each package. Charge UI-thread input handling,
+adoption, layout, painting and accessibility across all windows and repeated layout passes.
+A mount operation served in the app pump consumes both remaining allowances, with its time
+counted once in the frame total. Reserve service for local echo and visible retained content
+before taking more replies. Defer an atomic change whole. If even a fresh frame cannot fit
+it, use bounded pages or refuse the update visibly. Measure actual overruns, skipped frames,
+queue age and stale discards. Never renew an activation or queue deadline on deferral.
 
 **Text.** Every visible string is a `Text`: `t!("msg.id", name = value)` from `locales/<tag>.toml`, or
 `Text::data(s)` (user data, never translated, always bidi-isolated; `&str` converts to it). Only the host
@@ -2250,7 +2259,7 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T47 | Exhaust the byte budget before the last free input slot and then release. Run again with an ordered stroke gap | Refuse Begin without a reserved terminal. An admitted gesture terminates exactly once or cancels out of band. No partial stroke |
 | T48 | Change the Ruler record in a second window before publication or reject a Diffusion preset. Rebuild without events, then retry successfully | The panel or page retains the failure notice through the rebuild. No second write. The next success clears the notice |
 | A1-A18 | Section 11 | As stated |
-| P1 | Same panel built natively and as a plugin, same document and device; local echo | Median frame-cost ratio ≤ 1.2; plugin UI ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz); echo next frame p95, correction within two frames p95 |
+| P1 | Same panel built natively and as a plugin, same document and device; local echo | Median frame-cost ratio ≤ 1.2; panel rendering ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz); echo next frame p95, correction within two frames p95 |
 
 First proofs, in order: generated glow inspector, dock panel and appended Effect Controls section in EffectCraft, then
 FilmCraft with the same digest; the Info replacement in both; the suggestions pane in WordCraft and DesignCraft; a

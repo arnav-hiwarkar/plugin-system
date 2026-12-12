@@ -1084,6 +1084,11 @@ The format stores the foreign record (section 9, change 1). [Checks FC-01](../re
 
 ### 4.1 Events
 
+Pass the remaining [pump allowance](limits.md#17-views-canvas-and-parameters) to `Plugins::pump`.
+Share it across windows and repeated passes of the same app frame. Charge mount operations to
+the UI share as well. Check expiry before serving a queued operation and preserve one revision
+for a batch. Schedule costly preparation off-thread against a snapshot. Recheck on adoption.
+
 [Player continuations](apps/anicraft.md#test-movie) suspend just that player's transition. Retain
 its original stamp and remaining budgets across mailbox turns. The app drops the suspended candidate
 on cancel or drain. The kit never delivers its response to the next occupant of the slot.
@@ -1177,8 +1182,10 @@ A `Plan` answers `fingerprint()`, `input_identities()`, `needs()`, `covers()`, `
 register the UI thread with `Startup`. An app that renders on that thread must add a render thread. Submit
 an immutable request there and post completion back. The UI thread cannot open `Engine::scope`. The render
 thread calls the driver and waits inside the scope without running any task. Only kit workers run its tasks.
-Supply the document, owner, frame priority and cancellation generation. The kit builds `Work` and reserves
-memory. Release workers while decode is pending and resubmit on readiness. A parked session read may request
+Supply the document, owner, priority, cancellation generation and enclosing deadline.
+The kit seals the [request deadline](compute.md#admission) in `Work` and reserves
+memory. A pending decode releases workers. Resubmit on readiness with the same deadline,
+remaining budgets and generation. A parked session read may request
 a render through the app queue. It cannot enter another guest synchronously or hold the app pump open.
 
 | Call | When the app makes it | Plugin code that runs | Returns |
@@ -1211,8 +1218,8 @@ before scheduling and include the producer, output port and revision in the inpu
 may return coverage alone. No conversion through colour is needed.
 
 A `Request` carries the placement, the region and full extent, the scale, a `TimeContext`, the quality (`Draft`,
-`Preview`, `Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource`, placement data
-and a `Cancel`. The app resolves its preview setting to `Draft` or `Final` quality before invoking the planner.
+`Preview`, `Final`), the intent (`Preview`, `Final`, `Derived`), the colour tag, a `ParamSource`, placement data,
+a `Cancel` and the enclosing deadline when present. The app resolves its preview setting to `Draft` or `Final` quality before invoking the planner.
 The kit validates it: a region outside the extent, a non-finite scale or a time outside the placement's span is
 `Unsupported`, never clamped.
 

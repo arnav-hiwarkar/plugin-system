@@ -635,8 +635,8 @@ Each desktop store has a `ResourceLimiter` with the instance's cap, and draws on
 `Engine`, the plugin memory pool `memory.pool` (both mechanisms kept from `wasm.rs:35-115`). The unit is linear-memory
 bytes: lent buffers live in linear memory, so one number covers the guest's heap and every buffer it was lent. The cap
 is the `memory` of the instance's budget (section 10.2). The pool is charged for the bytes an instance has grown to,
-not for what its entry declared. `memory.grow` past the cap, or past what the pool can give after the steps of section
-11.4, returns −1 to the guest. Release only the destroyed store's charge. Keep independent copies charged.
+plus any pre-reserved growth, counted once. A `memory.grow` beyond the cap or available credit
+returns −1 without parking inside the guest. Keep independent copies charged after store disposal.
 
 ### 6.2 Authority contexts
 
@@ -1382,13 +1382,14 @@ thread fulfils exactly once; it replaces `K/crates/plugin-host/src/tickets.rs` a
 | 3 | Session | Gate (`craft-plugin-host`) | `serve`: looks up the operation by index, decodes, runs the six checks of [permissions.md](permissions.md) section 4. A refusal, or an operation the kit can answer itself (settings, package resources, services, logs), returns `Now` |
 | 4 | Session | Gate | For an operation that needs the app: copies what it needs out of guest memory, pushes an `Authorized<T>` onto the app queue, calls the engine's `wake`, returns `Later` |
 | 5 | Session | Engine | Parks the session thread on the slot, with the deadline of section 9.4 |
-| 6 | App | Adapter | At its next frame boundary the app calls `Host::pump(slice)`. The pump takes queued operations in order, runs each against the adapter's ports and fulfils each slot. Default slice 2 ms a frame; at least one operation a frame. The queue is `K/crates/plugin-host/src/forward.rs::AppQueue`, kept, with its 500 µs and 10 ms polls replaced by the `wake` callback from `EngineOptions` |
+| 6 | App | Adapter | On wake, call `Plugins::pump` at the next eligible boundary. Admit only bounded operations that fit the remaining `ui.pump` and applicable [mount share](ui.md#1-model-in-one-page). Rotate ready packages and preserve dependent order. Defer a batch whole within its original queue deadline. Return `Busy` if it can never fit. Do not wait on compute |
 | 7 | Session | Engine | For both immediate and queued replies, order the first guest-visible write with [revocation](permissions.md#8-revocation-and-publication). Match authority, sequence and live dependencies there. Discard stale replies. Otherwise fill the spans and reply, set `reply_len` and return status 0 |
 | 8 | Session | Guest | Decodes and continues |
 
 ### 9.3 Batching
 
-One crossing to the app thread costs up to one frame of latency, so a guest that needs ten values asks once. A
+Even an idle app can take a frame to serve a crossing. Under load several frames can pass before
+service or `Busy`. A guest that needs ten values asks once. A
 `BATCH` host call (section 7.4) carries up to `wire.batch` (64) operations. The gate checks each item on its own.
 The items that need the app go to the queue as one unit and are served in one pump step, so they see one document
 revision. The SDK builds batches for the author; `doc.batch()` in [document-api.md](document-api.md) section 14 is
@@ -1426,13 +1427,13 @@ service threads (clock, compile, helper I/O).
 
 | # | Fact | Why it holds |
 |---:|---|---|
-| 1 | S waits only on its mailbox and on a `Parked` slot. W waits only on the work queue and, when it renders a `streaming@1` stream offline, on the stream loader between blocks (section 6.6). K waits only on timers and I/O. The audio thread waits on nothing | These are the only blocking primitives the engine has |
+| 1 | S waits on its mailbox or a `Parked` slot. W takes ready work only. K waits on timers and I/O. The audio thread waits on nothing | A pending page or fence suspends a dependency between tasks. It occupies no compute worker |
 | 2 | The UI thread waits on nothing the engine owns | Every engine function it may call returns at once with a value, `Busy` or `NotReady`. `scope` refuses to run on the thread registered as the UI thread |
 | 3 | A `Parked` slot is fulfilled only by the app pump (A), a kit service (K) or the deadline timer (K) | `Fulfil` is handed only to the app queue and kit services, never to S, W or a guest |
-| 4 | The wait-for graph has only the edges S → A, S → K, W → K and render → W | A compute call has no host calls and gets all its inputs up front, so W waits on no app thread and no session. Its one wait is for the stream loader, a kit thread that waits only on file reads. A and K never wait on S or W. So no cycle exists |
+| 4 | S can wait on A or K. Only the render caller can wait on a compute scope | W runs with resolved inputs and makes no host calls. A pump request for a render posts work and returns. No worker recursively joins a child scope |
 | 5 | No lock closes a cycle | Engine mutexes are leaf locks, never held across a guest entry, a `serve`, a park or a callback into L3. The gate has the same rule for document locks ([permissions.md](permissions.md) section 8). A test build counts lock depth at those points and fails if it is not zero |
 | 6 | Guests do not wait on guests | The third rule above |
-| 7 | Every wait ends | Each park has a deadline served by the clock thread, which waits only on time. The offline wait for the loader ends at the offline block's `call.elapsed`; a missing due page fails that render with `Timeout` |
+| 7 | Pending dependencies have deadlines | Wake on cancel or expiry independently of loader progress. A missing due page at the offline block deadline fails that render with `Timeout`. A stalled worker still owns any borrowed state through unwind (§10.5) |
 
 API 3 could deadlock because the app thread ran guest code and guest code called back into the app thread
 (K§3.3, K§10.3 item 7). Here the app thread never runs session code and never waits for it.
@@ -1529,7 +1530,7 @@ make the last interval free. Live DSP requires the separately qualified monitor 
 
 | Guarded mode | Used for | Setting | Effect |
 |---|---|---|---|
-| Audio stop | Live Wasm audio | A guarded epoch callback checks an atomic stop flag for this call generation. Only the trusted CPU-time monitor may set it (section 11.6) | Continue across ordinary ticks and elapsed deadlines. Trap at the next check after the flag is set. Qualify monitoring cost and overshoot under load. P§7 measured a per-tick callback raising p99.9 from 1.0 to 3.3 µs |
+| Audio stop | Live Wasm audio | A guarded epoch callback checks an atomic stop flag for this call generation. Only the trusted CPU-time monitor may set it (section 11.6) | Continue across ordinary ticks and elapsed deadlines. Trap at the next check after the flag is set. Qualify monitoring cost and overshoot under load. See the [earlier latency comparison](research/performance-review.md#which-measurements-survive) |
 | Poll | Every other guarded call | `epoch_deadline_callback` at each tick while active | Read the cancellation flag, elapsed deadline and work flag. Trap when due. Re-arm at the next tick otherwise. Measure detection delay separately from unwind and cleanup. |
 
 ### 10.4 Interruption and retirement
@@ -1631,26 +1632,32 @@ impl Engine {
 impl<'s> Scope<'s> {
     pub fn spawn(&self, task: impl FnOnce(&mut Worker) + Send + 's);
 }
-pub struct Work { pub priority: Priority, pub owner: Owner, pub cancel: Cancel, pub memory: u64 }
+pub struct Work {
+    pub priority: Priority,
+    pub owner: Owner,
+    pub cancel: Cancel,
+    pub memory: u64,
+    pub deadline: Instant,
+}
 pub enum Priority { Interactive, Preview, Background }
 ```
 
 | Topic | Rule |
 |---|---|
-| Tasks | The engine schedules tasks; `craft-plugin-compute` decides what a task is. A task is a closure that runs on one worker and may check out instances and call them. The usual task is one tile taken through consecutive CPU stages, host kernels and guest kernels alike, before the next tile starts (P§8.1) |
+| Tasks | Dispatch only after dependencies are ready and the next bounded batch fits. Use one worker for consecutive CPU stages of a tile where legal. Split at asynchronous waits. Keep owned state outside the scope across a resubmission |
 | `scope` | The caller waits and runs no tasks (D108). Only the kit supplies the worker token that permits checkout. The scope returns after every spawned task has finished. Exclude the UI thread. |
-| Tiles | Default 256 × 256 pixels, then resized per kernel so one call takes 2 to 10 ms. Measured: tiles ran a four-pass glow 2.2 times faster than full-frame passes (P§8.2). A kind declares a tile mode: any (with a halo), bands, or frame. Check cancellation between tiles and under the epoch guard inside each tile |
-| Blocks | An offline audio stream is a chain of blocks in order on one worker. Different streams run on different workers |
-| Priorities | `Interactive`: the frame under the user's hand (a drag, a scrub, the visible frame after an edit). `Preview`: playback ahead and visible thumbnails. `Background`: export, cache warming, analysis. A worker always takes the highest class that has a task. A task that has waited 500 ms is promoted one class, so an export keeps moving under continuous interaction |
-| Fairness | Inside a class, owners take turns. An `Owner` is a `(document, plugin)` pair. Deficit round robin on measured task time gives a plugin with 4 ms tiles and one with 0.2 ms tiles equal worker time, and stops one document's export from starving another document's preview |
+| Tiles | Start at 256² for tileable work. Adapt to measured complete task time, reach, memory and remaining deadline. Limit the whole batch between cancellation points. Respect band ordering and indivisible frames. Test real seams and stitched coverage |
+| Blocks | Order offline blocks on the stream's owning worker. While its pages are pending the same worker can run other ready tasks. Keep the stream exclusive. Requeue only the next unstarted work under §11.7 |
+| Priorities | Interactive for direct edits and scrubbing, Preview for playback ahead and thumbnails, Background for export and analysis. Select the highest ready class. Promote one class for **each** `compute.age` of accrued ready wait. Preserve age across memory retries. Cancel obsolete work before ranking |
+| Fairness | Within a class use deficit round robin by (document, plugin), debiting actual worker time. Oldest ready task first per owner. New arrivals cannot reset an owner's debit or jump an aged task. Reserve the next feasible batch on release before admitting more speculative work. Live audio capacity is separate |
 | Session work | Session actors and job lanes are separate threads and do not compete for workers. A Job that needs heavy computation asks the host through an operation, and that work is scheduled as `Background` |
-| Cancellation | Every `Work` carries a `Cancel`: a generation counter the app bumps when a frame is no longer wanted. A worker checks it before each task and before each guest call inside a task; queued tasks of a cancelled scope are dropped. Target: workers freed within one tile call, 10 ms at p95. Measured tile calls took 0.05 to 0.9 ms (P§11) |
+| Cancellation | Check the generation and absolute deadline on enqueue, wake, dispatch, before guest entry, between stages and at publication. Withdraw cancelled waiters immediately. Join running scoped work before releasing borrows. Measure worker release separately from late fences and disposal |
 
 ### 11.3 Audio threads and job lanes
 
 | Thread | Rule |
 |---|---|
-| Live audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. P§2.3 measured a 30 ns call boundary. Full timing, validation and stop overhead remain unmeasured. Each audio placement has its own pinned stream (D9), so tracks processed in parallel share no store. The deadline, late blocks, the stop, bypass and flush-to-zero are defined once, in section 11.6 |
+| Live audio | Call `Stream::process` on a pinned guarded stream per placement, with no allocation, lock, host call, logging or compute dispatch. A cycle can include several calls. P§2.3 measured a bare boundary and warm allocator counts only. Qualify staging, clocks, validation and interruption under §11.6 |
 | Native audio processor | One block of additional latency per node. Block n is scheduled for n + 1. The callback never waits. A missed presentation slot uses the prepared substitute once and leaves the placement active (section 11.6). [native.md](native.md) owns transport |
 | Stream loader | One kit thread per app while a `streaming@1` stream is armed. It reads pages into the pool (section 6.6) and never runs guest code |
 | Job lanes | A lane thread runs one segment of one Job on the Job's own instance, guarded, with host calls. User-started imports and exports run on the same lanes (D99, X-017). Units, checkpoints, pause and resume are in section 11.5 |
@@ -1669,9 +1676,13 @@ CPU. When the pool cannot give the bytes the engine does, in order:
    time (kept from `wasm.rs`, `may_stay_idle`).
 2. Release unused reservations where memory can actually be returned. Reusing a freed span
    within an unchanged linear memory gives no credit back to the pool.
-3. Lower compute parallelism for the module that asked, so its tasks wait for one of its own instances.
-4. Queue `Background` work until memory returns.
-5. Fail the call with `OutOfMemory`.
+3. Reduce parallelism and use legal smaller tiles. Reserve the complete next batch atomically
+   before worker checkout, including simultaneous staging, retained inputs and output space.
+4. Queue feasible background demand only against an identifiable independent release within the
+   remaining deadline. Hold no worker, partial new reservation or borrowed instance while waiting.
+   Retain and charge all existing live state. Recheck on release, revoke, cancellation or expiry.
+5. Refuse an impossible fit with `OutOfMemory`. Unconfirmed web retirement and a helper without
+   disposal evidence provide no credit. Expiry and cancellation keep their own outcomes (§10.5).
 
 The private refusal states the bytes asked, the bytes free and the size of the pool. The host shows them with the action
 that would help (section 10.2). It is not memoed and counts toward no quarantine: the plugin did nothing wrong.
@@ -1749,7 +1760,7 @@ session rate, speed, guest frames or a browser quantum. Reject unsupported devic
 | Live | The path supplies a device as it runs. Bounce, freeze, export and analysis use the offline Processor budget and never substitute a live fallback |
 | Deadline | `audio.deadline` is the device period of the placement's path, the device block size divided by the sample rate. Splitting a block at a loop or seek preserves the full period for each call |
 | Late | Measure elapsed time from call entry through validated completion. Late means strictly greater than P. Keep a valid late result for its still-open destination. Count and show an overload, even if preemption caused it |
-| Stop | End a live call still running at `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. A stop counts as a trap |
+| Stop | Reject a live call at or above `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. Check again on return. A stop counts as a trap |
 | Trap | A guest trap, panic, stop, invalid output or lost helper leaves no valid result. Never expose a partial buffer |
 | Substitute | Prepare the effect input delayed by reported latency, silence for an instrument or the unchanged events for a note effect. The driver supplies this as `dry`. Validate shape and reserve storage before arm |
 
@@ -1829,6 +1840,9 @@ path. Require a finite end for an infinite tail or feedback path. Refuse an unpl
 `Stream::render` uses the offline Processor row of [limits §3](limits.md) on a guarded worker. Start one
 budget per admitted graph block. Charge loader waits, all splits, helper waits and validation to the same
 elapsed allowance and accumulate guest CPU across calls. A split, wake or retry cannot renew either limit.
+Represent a pending page as a dependency with a registered wake and a readiness recheck before
+yielding the worker. On wake match stream generation, next block and remaining time. Resolve once
+even if cancellation races readiness. Keep the pinned store charged and inaccessible to other tasks.
 Never impose a device deadline, reuse live signal memory, checkpoint DSP or retry a partially advanced
 block. Never print a substitute, a capacity refusal or a disk fade. Abort on an incomplete block.
 

@@ -216,14 +216,14 @@ promises to meet.
 
 | Class | Meaning | Limit (limits.md) | Target |
 |---|---|---|---|
-| I · interactive | Echo inside one display frame, commit soon | View, Tool: `call.work` 100 ms, `call.elapsed` 500 ms | Echo ≤ 16 ms when the user waits; commit ≤ 100 ms |
+| I · interactive | Echo inside one display frame, commit soon | View, Tool: `call.work` 100 ms, `call.elapsed` 500 ms | Local echo by next frame at the tested refresh rate, commit target 100 ms |
 | K · per keystroke | Runs while the user types, never blocks typing | Provider per keystroke: `call.work` 20 ms, `call.elapsed` 50 ms (D99, X-108) | Findings for visible text ≤ 300 ms after a commit |
-| P · per frame | Inside the viewer's frame budget | Processor preview: `call.work` 100 ms, `call.elapsed` 250 ms | `plan` ≤ 1 ms; CPU kernel ≤ 2 ms per 256 × 256 tile |
+| P · per frame | Inside the viewer's frame budget | Processor preview: `call.work` 100 ms, `call.elapsed` 250 ms | `bench.plan` for warm planning, 2 ms tuning goal per 256 × 256 tile |
 | O · offline | Long work with progress and cancel | Processor offline: 5 s / 15 s per call; Job: `job.unit` per unit, `job.cursor`, `job.elapsed` | Progress at least every 500 ms; cancel honoured within 100 ms |
-| RT · real-time audio | One audio block | `audio.deadline` uses the device period. Retain completed late blocks. CPU-time stops and traps follow D109. | Zero allocations in `process` |
+| RT · real-time audio | Device cycle and scheduled blocks | `audio.deadline` uses the device period. Keep valid late output only for an open destination. Sum elapsed calls per cycle. CPU stops and traps follow [engine §11.6](engine.md#116-live-audio-timing) | Zero callback allocations |
 | E · event time | Inside a save, export or change | Hook notify: 50 ms / 250 ms. Hook check: `hook.check.each` (250 ms), all checks of one event share `hook.check.total` (2 s) (D99) | A miss applies the moment's policy |
 
-Three overruns in a row pause the entry (`call.overruns`). A Job that checkpoints has no total time or call cap (D58).
+Outside live audio, three overruns in a row pause the entry (`call.overruns`). A Job that checkpoints has no total time or call cap (D58).
 
 ### 1.8 Adding a kind or an extension
 

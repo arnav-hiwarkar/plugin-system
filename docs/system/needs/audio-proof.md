@@ -377,10 +377,13 @@ is conditional on the named proof in section 5. Confidence is mine.
 
 ## 5 The proof set
 
-Method for all rows. Build each workload twice from one source: native with the machine's full vector set, and Wasm
-under the D3 profile. Run both on the guarded engine's host, pinned to one core, interleaved, with the host's flush
-flags on. Use two CPU families, one with 256-bit vectors. Each run lasts at least ten minutes of audio. Report the
-ratio to native and, as a share of the block period, the median, the 99.9th percentile and the maximum.
+For matched kernels build the same workload twice with the machine's full native vector set and Wasm
+under the D3 profile. Interleave on one pinned core, production guards enabled, with the host's flush
+flags on. Use two CPU families, one with 256-bit vectors. Run graph, device and helper tests with
+their actual reserved workers and bridge, including contention. Record placement and affinity.
+Each timing run covers at least ten minutes of audio unless a longer soak is specified. Report the
+ratio to native and the median, p99.9 and maximum share of the device period. Record isolated
+kernel cost separately from end-to-end cycle completion.
 
 Rates and block sizes for every row unless it says otherwise: 48 kHz at 32, 64, 128 and 512 frames; 96 kHz at 64
 frames; 44.1 kHz at 128 frames; and one ragged run at 48 kHz whose calls vary from 1 to 512 frames.
@@ -411,12 +414,12 @@ take 10 µs, over the 6⅔ µs chain budget. Include the production guard and va
 | P16 | Ten P9 placements in ten independently admitted package helpers against ten Wasm instances. Attempt a second live lease for the same package and document | Compare full graph elapsed cost and require no miss in ten minutes. Refuse the conflicting lease without sharing mutable state | D117 and `helper.count` |
 | P17 | Vary wall and thread CPU independently. Exercise ½, 1, 2, 10 periods, both sides of the stop, equality, preemption, split work, stale delivery and repeated spin with rearm | Only elapsed above P is late. Keep authorized valid output for an open slot. Two 0.7 P calls overload the cycle. At CPU ≥ max(20 ms, 2P) stop even on return. Bypass on one trap and disable package on third in session. Preemption alone never bypasses | D120 and `audio.traps` |
 | P18 | Soak: 40 tracks with three Wasm effects each, four instruments, two convolution sends, one hour | No device underrun; the graph stays under 50% of the period at the 99.9th percentile; within 1.5× of the same graph in host code | D9 at session scale |
-| P19 | Web: P2, P3, P8 and P10 in a worklet in two browsers at the 128-frame quantum | Within 1.5× of desktop Wasm; no glitch in ten minutes; metering costs under 15% | D160 withholds live web audio. A passing performance test alone cannot open this route |
+| P19 | Future trial of P2, P3, P8 and P10 in two browsers at each actual context quantum | Within 1.5× of desktop Wasm; no glitch in ten minutes; metering costs under 15% | D160 withholds live web audio. A passing performance test alone cannot open this route |
 | P20 | Memory at arm: an instance that declares 1 GiB; ten minutes of `process` | No page fault and no growth after arm; time to arm is recorded | "fixed at arm" in [limits.md §3](../limits.md) |
 | P21 | Agreement: the outputs of P2, P3, P8 and P10 from the desktop engine on two CPU families and from two browsers, compared sample by sample | Any two engines agree within `audio.agreement`; the same engine gives identical bits on both CPU families | `audio.agreement`; D3's ban on relaxed SIMD |
 
 At 48 kHz run P17 at 32, 64 and 512. Ten periods at 64 are below 20 ms. At 512 the stop is 21⅓ ms.
-Run P18 at 64 and 128. P19 uses the actual context quantum, testing 64 only if supported. Record
+Run P18 at 64 and 128. Include the [concurrent pressure cases](../research/performance-review.md#contention-and-deadlines). P19 uses the actual context quantum, testing 64 only if supported. Record
 device callbacks independently. A calibrated work allowance cannot establish the CPU stop. Withhold live
 qualification when the clocks, interrupt or residency cannot be proved. P21 reuses the named renders.
 

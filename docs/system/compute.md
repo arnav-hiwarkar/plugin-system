@@ -398,7 +398,14 @@ Apply `plan.repeat` (1–64 iterations per node). Bound fan-out, nesting and rep
 subpasses as steps. Stop expansion as soon as the bound is exceeded. Use checked products before allocating.
 Count one `Op::Infer` per occurrence here. Its sealed internal graph has its own `nn.nodes` check.
 Charge the work, scratch and transfers of every internal operation on every invocation.
-Tiling cannot multiply the parent deadline. Time-independent plans receive no changing clock or seed.
+At admission of a non-audio Processor request, fix the absolute deadline at the earlier of
+the enclosing deadline and admission plus the effective `call.elapsed`. Carry it through planning,
+probes, pending media, queueing, nested work, all tile waves, retries, transfers and validation.
+Reject completion at or after expiry. Count parallel wall intervals once. Preserve each call's
+`call.work` across suspension and retry. All planning rounds share one such allowance.
+Report summed guest CPU across tiles separately. A frame or Job with several placements also
+keeps its enclosing deadline. Audio uses [engine §§11.6–7](engine.md#116-live-audio-timing).
+Time-independent plans receive no changing clock or seed.
 
 ### Memory admission
 
@@ -1527,11 +1534,15 @@ fallback pictures and failure memos never satisfy a successful result key.
    edge semantics, stores that round, colour barriers, fan-out and observable intermediate results.
 4. Within the recorded placement choose resident storage, plan transfers, infer tiles backwards and allocate
    transient slots by last use. Share identical dependencies. A global reduction separates two waves of tiles.
-5. Schedule ready work by live brush and visible playhead, then adjacent frames, offline work and speculative
-   caches. Age queued offline requests to prevent starvation. Audio has separate reserved execution.
+5. Use [engine dispatch](engine.md#112-compute-dispatch) for ready work. Treat visible
+   playhead and live brush work as Interactive, lookahead as Preview, export and speculation
+   as Background. Prefer actual export over speculative work within an owner at equal age.
+   Audio has separate reserved live execution. Pending offline pages occupy no compute worker.
    Bound per-module checkouts by ready workers and memory. Adapt batch size to measured completion times.
 6. Cancel obsolete generations before dispatch. Detach one cancelled waiter without cancelling another valid
    consumer. Await fences asynchronously. Validate, settle, publish and return a receipt to the app.
+   Keep each waiter's deadline and output guard separate. A later join cannot extend the
+   producer's budget. If no eligible consumer remains, close delivery and stop remaining work.
 
 The caller of an engine scope waits while kit workers run its tasks. An app that renders on its UI thread must
 move rendering to a render thread to open a scope (D108).
