@@ -398,8 +398,8 @@ pair fail instead. Preserve timestamps through proxy selection, cold seek, stepp
 
 ### Transition admission and dispatch
 
-The progress and missing-side rules below are FilmCraft's own. kinds.md section 2.2 now states the same rules
-(D98), so the kind contract and this slot agree.
+Apply the [shared progress and missing-side rules](../compute.md#time-and-stages) under D98
+and D131, including the binary32 interior bound.
 Use one host resolver below preview, apply, default transitions, trim and render.
 `E/commands.rs:5346,5431,5446` and `E/sequence_extras.rs:130,149,195` cover different entry points.
 `D/transitions.rs:60,100,120,167` constrains span and alignment. Timeline occupancy alone does not guarantee spare
@@ -446,7 +446,7 @@ Set B's restricted In to 7. Frame 22 now rejects the original span without alter
 Test a missing A tail, reverse speed, held B, VFR and a failed interior decode.
 
 **Alpha proof.** At halfway between opaque red and half-alpha blue on transparent black expect (0.5,0,0.25,0.75).
-Drawing A and then B at half opacity yields (0.75,0,0.25,1).
+Drawing A at full opacity and then B at half opacity yields (0.75,0,0.25,1).
 Compare the direct mix in `R/transitions/legacy.rs:18–34,95` with `R/plan.rs:466–474,706–737,771–784`.
 Use an explicit two-input operation. Refuse the opacity shortcut for a plugin dissolve.
 
@@ -995,7 +995,7 @@ Before refers to the independent check. For P02, P04 and P05 use D129 stable lan
 cut inputs where applicable, save realized random choices and show private overrides only on
 the draft surface. Reorder two identical entries and reopen to detect accidental index binding.
 For P12 preserve per-frame measurements on an eligible trim but recompute whole-span crop.
-For P23 rescan only the approved root with background consent. Reconcile by stable identity
+For P23 require a user start each session and rescan only the approved root with background consent. Reconcile by stable identity
 and digest after overflow. Reject a changed file between discovery and import.
 
 | Row | Before | After | Decision and contract | Loss or block that remains |

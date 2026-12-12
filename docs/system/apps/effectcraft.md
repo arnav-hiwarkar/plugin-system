@@ -1,14 +1,9 @@
 # EffectCraft
 
-> **Revision 2 (12 December 2026).** Applies D56 to D99 and the lead decisions D100 to D105. The ones that change
-> this plan are D57 and D58 (paged reads, list edits, Job units), D59 to D61 (placement data, blobs, own data and
-> own frames, source stamps), D62 to D66 (memory, range reads, saved locations, the store, inference), D70 to D72
-> (expressions, the motion family, the render queue, joined output, `sound@1`), D76 to D84 (publication,
-> `RasterSource`, bound pages and host preview, render on request, new inputs, tool additions, temporal reads, GPU
-> simulation, nesting), D91, D93, D95, D98, D99 (X-041, X-062, X-063, X-071, X-102, X-103, X-105), D102, D104 and
-> D105. Section 2 now holds the whole offer in two tables. Section 3 uses [needs/ae-ops.md](../needs/ae-ops.md)
-> Part 4. Section 7 says where each new obligation lands. Section 8 recounts the checked product rows. Section 9 is
-> now the ordered work packages. The old "Spine change requests" section is gone: D11, D13, D34 and D46 answered it.
+> **12 December 2026.** Apply [the latest decisions](../decisions.md) including D127–130
+> for motion, builders and feedback, and D131 for two-port timing. Use the [motion review](../needs/checks/motion-contract.md)
+> for operation coverage and [the paired checks](../needs/checks/video-contract.md) for exact source
+> pins, glow arithmetic and the transition fixture.
 
 Design against `plugins-effectcraft` at `c365cc90aa69`. Nothing in this proposal is built yet.
 EffectCraft is the first app to adopt the system. Start with one floating-point glow that cannot disappear between

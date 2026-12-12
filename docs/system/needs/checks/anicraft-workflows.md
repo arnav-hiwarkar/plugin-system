@@ -32,7 +32,7 @@ Use the narrowest selection, expand only after review, recheck on delivery and r
 On edits preview privately, fail the last change, assert zero mutation, then commit once and test undo,
 redo and reopening without the package. Keep native edits usable and missing live bindings recoverable.
 For delivery compare the decoded artifact, cancel at the last write and require no partial publication.
-Historical product names identify tasks. Only the specific manual sections below were rechecked this pass.
+Historical product names identify tasks. Only the specific manual sections above were rechecked this pass.
 Treat all other product details as inventory requirements awaiting confirmation.
 
 ## Cases

@@ -37,7 +37,7 @@ Use the narrowest selection, expand only after review, recheck on delivery and r
 On edits preview privately, fail the last change, assert zero mutation, then commit once and test undo,
 redo and reopening without the package. Keep native edits usable and missing live bindings recoverable.
 For delivery compare the decoded artifact, cancel at the last write and require no partial publication.
-Historical product names identify tasks. Only the specific manual sections below were rechecked this pass.
+Historical product names identify tasks. Only the specific manual sections above were rechecked this pass.
 Treat all other product details as inventory requirements awaiting confirmation.
 
 ## Cases
@@ -45,7 +45,7 @@ Treat all other product details as inventory requirements awaiting confirmation.
 | Inventory task | Entry and access | Required result and control |
 |---|---|---|
 | FC001 Excalibur · Run named editing commands and presets from a keyboard palette | command RE | Expand a preset into named edits on selected clips. Refuse an undeclared trim before applying the effect. |
-| FC002 Watchtower · Mirror dropped media files into project bins | timer job B FRE | Reconcile a granted tree into one bin by content identity. Rescan after overflow. A partial write stays pending. |
+| FC002 Watchtower · Mirror dropped media files into project bins | timer job B FRE | Start explicitly each session. Reconcile a granted tree into one bin by file id and digest. Rescan after overflow. A partial write stays pending. |
 | FC003 Grave Robber · Expand a nest or multicam clip into editable clips | command RE | Preview nest expansion with child track and source maps. Gap in flatten binding for holds or mixed rates. Retain the nest. |
 | FC004 Quiver · Insert frequently used assets at the playhead by shortcut | command RE | Bind a chosen asset to a targeted playhead insert. Disarming the destination cancels the shortcut. |
 | FC005 Chronicler · Log editing time by project or item | event B R | Attribute elapsed activity to an item only. Gap in monotonic focus and idle events. Never estimate from keystrokes. |
@@ -60,7 +60,7 @@ Treat all other product details as inventory requirements awaiting confirmation.
 | FC014 BeatEdit 2 for Premiere Pro · Place beat markers for music-led cuts | job command RME | Map beat samples to source or sequence marker ticks once. A changed rate invalidates the whole recommendation. |
 | FC015 Captioneer · Turn timed words into styled editable template captions | command RE | Select language, word occurrences and template version. Create editable titles. Gap in conflict-aware refresh of overridden titles. |
 | FC016 Drag Zoom Pro for Adobe Premiere Pro · Frame a zoom region with a direct viewer gesture | tool RE | Unproject a viewer rectangle and key Motion on the selected clip. Reject zero width and a changed monitor. |
-| FC017 Motion Tracker for Premiere Pro · Attach text or graphic movement to a tracked mask | job command RME | Convert tracked mask points into target transform keys. Require both grants and an invertible map for every occurrence. |
+| FC017 Motion Tracker for Premiere Pro · Attach text or graphic movement to a tracked mask | job command RME | Convert tracked mask points into target transform keys. Require scoped reads, editing rights and an invertible map for every occurrence. |
 | FC018 Random Wiggler (Easify 4 Pro) · Add controlled random variation to motion | command RE | Seed per property and key identity. Reject one locked axis without changing the other axes. |
 | FC019 Shifter 3 (Easify 4) · Offset items on the timeline in bulk | command RE | Stage offsets in original selection order. Require a native move solver and reject collision with an unselected clip. |
 | FC020 Looper Pro (Easify 4 Pro) · Repeat or ping-pong animation on a keyframed property | command RE | Reflect time and exchange tangents for ping-pong keys. A single tick supplies no period. |
