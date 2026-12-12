@@ -82,6 +82,13 @@
   [suite](docs/system/apps/README.md#checked-product-workflows) now has 80 buildable on paper,
   199 with loss and 53 blocked. No host ran. Pass 13 checks the remaining host plans.
 
+- Pass 13 applied [D147–151](docs/system/decisions.md). The [publishing and local tools audit](docs/system/needs/checks/publishing-contract.md)
+  checks six pinned hosts, 45 product rows and 500 further workflow IDs. DeckCraft K2 moves to loss
+  because applying a fragment cannot provide a reusable animation library. The [suite count](docs/system/apps/README.md#checked-product-workflows)
+  is now 79 buildable on paper, 200 with loss and 53 blocked. The [inventory](docs/system/needs/workflows.md)
+  covers 22 hosts with 2,000 individual checks, 34 direct audio tags and 266 grouped audio IDs.
+  Two locked PdfCraft UI sources were unavailable locally. No host ran. Pass 14 reviews authority and isolation.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

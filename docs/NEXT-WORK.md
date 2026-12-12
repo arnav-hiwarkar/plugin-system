@@ -1,14 +1,14 @@
 # Plugin system work queue
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
-[design programme](system/work-plan.md). Continue with pass 13. Check DeckCraft, PdfCraft,
-MailCraft, NoteCraft, Craft Anything and publishing tools against their studies and pinned
-sources. Trace privacy, preservation, UI and specialized operations through the
-[host index](system/apps/README.md) and account for all 22 hosts. Keep missing source
-evidence visible. Carry the [Office review](system/needs/checks/office-contract.md) rules
-for anchored edits, recipient identity and private trials into related hosts. The pass 12 count
-is 80 buildable on paper, 199 with loss and 53 blocked across 332 product rows.
-Follow the latest [decisions](system/decisions.md), including D115–146. Check [each plugin workflow](system/needs/workflows.md)
+[design programme](system/work-plan.md). Continue with pass 14 on authority and isolation.
+Use benign conformance cases to check delegation, helper authority, nested operations,
+profile changes, revocation, cancellation and redaction. Trace the [pass 13 cases](system/needs/checks/publishing-contract.md)
+through the shared gate, especially hidden recipient changes, public projection,
+locked note sections, stale evidence and native delivery. The [host index](system/apps/README.md)
+accounts for all 22 hosts. The current count is 79 buildable on paper, 200 with loss and
+53 blocked across 332 product rows. Keep grouped audio evidence visible.
+Follow the latest [decisions](system/decisions.md), including D115–151. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
