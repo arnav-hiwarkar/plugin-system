@@ -81,8 +81,8 @@ catalogue stay parked: nothing in L0 to L3 depends on them.
 A `.craftplugin` is a deterministic ZIP: `plugin.json`, `wasm/<name>.wasm`, optional `native/<target>/<lib>`,
 `shaders/*.wgsl`, `assets/`, `presets/`, `locales/`. Its identity is the SHA-256 of its content index. Nothing in it
 runs at install. The manifest is generated from the code and `Craft.toml`; authors do not write it by hand.
-`craft-ext build` asks the freshly built module for its descriptor once, on the author's machine, in the engine with
-no host call served, and `craft-ext pack` writes the result into `plugin.json`. A host reads only `plugin.json`: it
+For a Wasm descriptor export, `craft-ext build` runs it once on the author's machine with no host
+calls served. Static entry rows describe native-only code. `craft-ext pack` writes `plugin.json`. A host reads only `plugin.json`: it
 never runs code to learn what a package contains, and it refuses any call, entry, parameter or permission the
 manifest does not list. A package with no code (presets, LUTs, templates, brushes, palettes, shaders with a declared
 interface) is a first-class plugin. Two more files install the same way and carry no code: a model pack
@@ -168,7 +168,7 @@ production validation, scheduling, buffer transfers and cancellation enabled on 
 
 ### ABI
 
-A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
+The portable variant is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
 `craft_call`, and may import only `craft.host_call`. Import-free modules are valid. API 4 keeps API 3's alloc, free and call
 pattern. One more export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
 time, and a host never does. A module must

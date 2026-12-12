@@ -2,7 +2,7 @@
 
 API 4 specification. Nothing specified in this chapter is built yet.
 
-Revision 2 · 12 December 2026 · Applies the [decisions](decisions.md) through D158 where they govern access.
+Revision 2 · 12 December 2026 · Applies the [decisions](decisions.md) through D164 where they govern access.
 
 This chapter follows sections 3, 4, 6 and 8 of the [spine](00-spine.md).
 The inputs are the [isolation study](research/isolation-native.md), the [kit audit](research/kit-audit.md)
@@ -524,7 +524,9 @@ Binding checks each slot in this order. See [offers and binding](kinds.md#15-off
 2. Match every required extension by name and major version, with a sufficient minor version.
 3. Check every required operation against the app's document and command offer for session kinds.
 4. Check that each required permission family is available in this app and build.
-5. Check each required compute path. Native needs a qualified helper and the `native` grant.
+5. Check each candidate's required compute paths. Native needs a qualified helper. Check the actual
+   `native` grant before activation of that variant. A dual entry declares it as optional for portable
+   use and mandatory on the native route. A native-only entry requires it. Never infer it from a file.
 6. Check declared minimum limits against the slot limits.
 
 ## 4. One gate
@@ -1562,9 +1564,8 @@ interrupt independently of work metering. Replay uses deterministic work account
   lane. A per-keystroke Provider uses its own shape row. A notify hook uses its notify row. Charge each pre-action
   check under `hook.check.each` (250 ms) and all checks for that event under `hook.check.total` (2 s).
 - Before decoding check `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels) and `wire.spans`
-  (64 spans per message). Apply `span.bytes` (64 MiB per span by default). Reserve `memory.declared` (the shape
-  default unless raised) against `memory.pool` (one quarter of RAM, minimum 1 GiB, maximum 16 GiB) or
-  `memory.pool.web` (1 GiB). Include idle instances and copies. Charge `helper.memory` (512 MiB by default)
+  (64 spans per message). Apply `span.bytes` (64 MiB per span by default). Apply the [runtime reservation rules](engine.md#102-the-budget-of-a-call)
+  against `memory.pool` or `memory.pool.web`. Include idle instances and copies. Charge `helper.memory` (512 MiB by default)
   and `helper.threads` (1 worker by default) per helper. Apply `helper.count` (one per package per document).
 - Apply `device.step.alloc` (256 MiB per placement step) and `device.array` (64 MiB per array) by default.
   Charge tiled work to the named units in [limits.md](limits.md#5-device-gpu). Use the broker and store limits in §6

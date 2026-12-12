@@ -3,7 +3,7 @@
 12 December 2026 · API 4 · [System spine](00-spine.md)
 
 **Revision 2 · 12 December 2026.** Applies D1, D7, D9, D39, D40, D47, D49, D51, D56, D58, D62, D66–D69,
-D85–D86, D99, D106 and D108–D110 as amended through D162 in [decisions](decisions.md).
+D85–D86, D99, D106 and D108–D110 as amended through D164 in [decisions](decisions.md).
 All desktop native offers are withheld. See the [target evidence](research/platform-review.md#native-retirement).
 [Limits](limits.md) owns all budgets.
 
@@ -43,7 +43,7 @@ The author implements a kind once with `craft-plugin`. The SDK selects its shim 
 The family features, entry ids, parameter ids, extensions, operations and saved state schema stay the same.
 Register entries with the `Plugin` builder and `craft_plugin::export!(plugin)`. Declare extensions through
 `type Ext = (Req<A>, Opt<B>)`. A slot must offer each required extension at a compatible version and within
-its limits. Both variants see the same negotiated set.
+its limits. Negotiate per slot. Compare both variants against the same slot and extension set.
 An optional Cargo feature selects linked code. A portable implementation can also build unchanged for native.
 
 For example, build a `cdylib` with a `native` feature that selects the optional desktop dependency
@@ -86,10 +86,11 @@ A package such as `room.craftplugin` can contain `plugin.json`, `wasm/room.wasm`
 `native/aarch64-apple-darwin/libroom.dylib`. Other targets have their own directories.
 Each file must fit `package.member` (256 MiB per file).
 
-Every native variant uses the same build-time entry descriptor as its portable counterpart.
+Where both exist the two variants share one build-time entry descriptor.
 Only `craft-ext build` calls the module's `craft_descriptor` export, once on the author's machine in the engine
 with no host calls served. Apply `describe.elapsed` (1 s), `describe.memory` (64 MiB) and `wire.descriptor` (1 MiB).
-Without that export, supply `[[entry]]` rows in `Craft.toml`, including native-only entries.
+Supply static `[[entry]]` rows in `Craft.toml` for native-only entries and descriptor-free
+portable modules. The target lists must match [the packed code](tooling.md#the-abi-contract-for-non-rust-guests).
 `craft-ext pack` writes the description to `plugin.json` with the final member metadata.
 Hosts, installers and `craft-ext inspect` learn the entry contract only from `plugin.json`.
 Installation and binding run no package code. The helper never loads a library to describe a package.

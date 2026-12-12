@@ -30,6 +30,42 @@ changes between planning and dispatch, including loss of the device. Remove a fa
 before reevaluating dependent slots. A checked CPU implementation in the same semantic
 profile may serve new work. Never change an authored path to rescue a running export.
 
+## Desktop execution
+
+Qualify the portable engine in the distributed host with its actual crash reporter and policy.
+Run a successful compute call, a deliberate guest trap, an interrupted loop and a subsequent
+clean call. Confirm the trap stays inside the guest, the host survives and rejected output
+never publishes. Repeat after a policy change and a compiled cache miss.
+
+- [Microsoft's exploit protection reference](https://learn.microsoft.com/en-us/defender-endpoint/exploit-protection-reference)
+  describes the conflict between Arbitrary Code Guard and dynamic code generation. Test with
+  the mitigation enforced. Omit a route that cannot compile or load under that policy. Keep
+  the mitigation in place.
+- [Apple's translation guide](https://support.apple.com/en-au/guide/security/secebb113be1/web)
+  describes running x86_64 code on Apple silicon. Record the executing architecture and
+  translation mode. An arm64 result cannot qualify a translated host or its helper.
+- The [Linux clock manual](https://man7.org/linux/man-pages/man3/clock_gettime.3.html)
+  distinguishes thread CPU time, monotonic time excluding suspension and boot time including
+  it. Suspend after dispatch and resume after expiry. Check elapsed time across sleep or
+  retire on uncertain continuity. Apply the same test to each OS. A CPU counter alone
+  cannot reject that stale reply. For the web, [High Resolution Time](https://www.w3.org/TR/hr-time-3/)
+  defines time origins and coarsening. Use the owner's clock for both endpoints and recheck
+  on receipt. Never subtract raw worker timestamps from page timestamps.
+
+**Binding counterexample.** A portable-only slot offering an optional read and a native-only
+slot without it can both serve a dual entry. A common implementation loses one slot. Sharing
+the read table could expose an unavailable operation. Enumerate each slot's two eligibility
+bits and one read bit independently. Of 64 pairs, 36 admit both slots, eight of those have
+no common variant and 18 disagree on the read. The last two counts can overlap.
+
+**Package check.** For two code entries on one native triple vary each entry's two variant
+bits, module presence and the native record's two membership bits. Zero membership means
+no library. Require both entry masks nonempty, module presence equal to the union's Wasm
+bit and membership equal to the two native bits in entry order. Nine of 128 combinations
+pass, including one with no Wasm. These checks cover metadata only. Exercise a missing
+artifact, mismatched descriptor bytes and a native implementation failing its first call
+separately during qualification.
+
 ## Browser evidence
 
 - The [HTML worker standard](https://html.spec.whatwg.org/multipage/workers.html) permits

@@ -138,20 +138,36 @@ may grow at the end, and an older reader skips what it does not know.
 
 ### 2.4 Binding: capability negotiation
 
-Binding is a pure function in the wire crate, so the host and `craft-ext check --against` give the same answer. Its
+Binding is a pure function in the wire crate. The host and CLI agree for identical offer inputs. Its
 steps and their names follow [kinds.md](kinds.md) section 1.5; this chapter adds the checks only the engine can
 make (API, layouts, code variants, the web's synchronous import route).
 
 ```rust
 pub fn bind(entry: &EntryDescriptor, package: &PackageFacts, offer: &Offer) -> Result<Binding, NotHosted>;
 
-pub enum BoundImplementation { Asset, Code(Variant) }
-pub struct Binding { pub bound: Vec<Bound>, pub implementation: BoundImplementation, pub operations: Vec<BoundOp>, pub generation: u32 }
-pub struct Bound { pub slot: SlotId, pub unavailable_optional: Vec<ExtId> }
+pub enum Candidates { Asset, Code { first: Variant, others: Vec<Variant> } }
+pub struct Binding {
+    pub first: Bound,
+    pub others: Vec<Bound>,
+    pub refused: Vec<SlotRefusal>,
+    pub generation: u32,
+}
+pub struct Bound {
+    pub slot: SlotId,
+    pub candidates: Candidates,
+    pub excluded: Vec<VariantRefusal>,
+    pub operations: Vec<BoundOp>,
+    pub unavailable_optional: Vec<ExtId>,
+}
 pub struct BoundOp { pub op: OpRef, pub available: bool }
 
 pub enum NotHosted {
-    Api { loads: Vec<u32> }, AppRange, KindNotOffered, KindVersion { hosts: Vec<Version> }, ExtensionMissing(ExtId),
+    Api { loads: Vec<u32> }, AppRange, KindNotOffered,
+    NoMatch { first: SlotRefusal, others: Vec<SlotRefusal> },
+}
+pub struct SlotRefusal { pub slot: SlotId, pub reason: SlotReason }
+pub enum SlotReason {
+    KindVersion { hosts: Vec<Version> }, ExtensionMissing(ExtId),
     OperationMissing(OpRef), PermissionUnavailable(Family), ComputePath(PathKind), Limit(&'static str),
     MissingLayout(u16), NoVariant(Vec<VariantRefusal>), HostCallsUnavailable,
 }
@@ -163,28 +179,39 @@ Rules:
    `AppRange`.
 2. The steps of [kinds.md](kinds.md) section 1.5, in its order: kind and major (`KindNotOffered`, `KindVersion`);
    every `requires` extension offered (`ExtensionMissing`); every required operation offered at its major
-   (`OperationMissing`); every required permission family available (`PermissionUnavailable`); every compute path
-   available (`ComputePath`); declared minimum limits within the slot's (`Limit`). An optional operation that is
+   (`OperationMissing`); every required permission family available (`PermissionUnavailable`), each mandatory path
+   available for the candidate under test (`ComputePath`), declared minimum limits within the slot's (`Limit`). An optional operation that is
    missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
    `unavailable_optional`.
 3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
 4. For an Asset, bind data only with no executable variant. For code, check paths and
    variant-specific permission availability independently per candidate.
-   A native member alone adds no requirement to a portable binding.
+   A native member alone adds no requirement to a portable binding. If a plan needs
+   native processing for exact output, declare that path as required even with a Wasm planner.
    For Wasm the profile is `craft-wasm-1` and the entry's `needs.memory_max` is
    within the `memory.declared` ceiling of its shape. For native require a matching qualified triple
    ([native.md](native.md) section 2). For new uses prefer eligible Wasm. Respect saved semantic pins.
-   If neither variant qualifies return `NoVariant`. Reject a requirement beyond the target ceiling. A temporary
-   shortage instead fails admission (§11.4).
+   If no candidate qualifies for this slot record `NoVariant` and continue with the next slot.
+   Reject a requirement beyond the target ceiling. A temporary shortage fails admission (§11.4).
 5. On the web, an entry whose phases make host calls needs a tested wait or suspension route (section 12.3). Where the page
-   has none, the web runtime's offer says so and the entry binds as `HostCallsUnavailable`, with the reason shown.
-6. Slots: the entry takes every offered slot of its kind unless its `slots` list narrows it.
+   has none, refuse the affected slot as `HostCallsUnavailable` and show the reason.
+6. Keep every matching slot allowed by `slots`. Return `NotHosted` only if none match.
+   Report `KindNotOffered` for an empty set of eligible slot IDs. Otherwise keep the first
+   failure for each rejected slot and the excluded variants of each successful slot in offer order.
+   `NoMatch` carries all slot failures when none succeeds.
 
-`Binding::operations` is the entry's **operation table**. Its order is the order in the manifest: required
+Keep the ordered, duplicate-free candidate set per slot (D164). Static binding stops here.
+At use intersect that slot's candidates with the placement profile, explicit variant selection,
+live qualification and current authority. Default to portable for a new use. A saved native-only
+profile with an eligible portable sibling still needs its exact implementation. Require fresh
+approval for a new execution scope. Seal one choice and its generation into the call. Neither
+another slot nor the remaining candidates form a retry list.
+
+`Bound::operations` is the entry's **operation table** for this slot. Its order is the order in the manifest: required
 operations first, then optional ones. A host call names an operation by its index in this table (section 7.4), so
 no string is hashed at run time and a guest cannot name an operation its manifest did not declare. An unavailable
 optional operation returns `Unavailable` when called. There is no run-time negotiation message: binding reads only
-the manifest and the offer, so it runs at install, at app start and in `craft-ext`, never in guest code.
+the manifest, verified package facts and the offer. It runs at install, at app start and in `craft-ext`, never in guest code.
 
 For D123, compare the requested profile, ports and helpers with the slot at static binding.
 Keep dependency readiness separate. A matching slot cannot execute until every required asset is
@@ -218,7 +245,7 @@ paper.craftplugin                 a ZIP
   locales/<tag>.toml              messages
 ```
 
-Format 1 has one Wasm module per package. Compile the code once. Instantiate it independently for each
+Format 1 has at most one Wasm module per package. When present compile it once. Instantiate it independently for each
 authority under section 6.2. A second module is a second package.
 
 The archive is deterministic and deliberately narrow. The verifier accepts only what `craft-ext pack` writes:
@@ -256,9 +283,9 @@ against both `package.member` and the package totals. For one separate graph use
 
 ### 3.2 `plugin.json`
 
-`craft-ext pack` writes it from the package descriptor and `Craft.toml` ([tooling.md](tooling.md) section 2). The
-package descriptor is what the module's `craft_descriptor` export returned when `craft-ext build` called it on the
-author's machine (section 7.1), or, for a module without that export, the `[[entry]]` rows of `Craft.toml` (D1, D40).
+`craft-ext pack` writes it from the package descriptor and `Craft.toml` ([tooling.md](tooling.md) section 2). For Wasm
+use the module's build-time export (§7.1) or static `[[entry]]` rows for that module.
+Merge distinct native-only rows and asset metadata. Check unique IDs across all sources (D164).
 Nobody edits the manifest. A host reads only this file to learn what a package contains. Parsing is strict: UTF-8,
 no duplicate keys, depth within `wire.depth` (32), no unknown key outside `x-` keys, integers in range, no non-finite
 numbers.
@@ -276,7 +303,7 @@ numbers.
 | `licence` | `{ key, features[] }`, optional | The publisher's Ed25519 public key and the feature names a licence file may grant (D68). The host verifies a `.craftlicence` against it offline |
 | `store` | `{ index_expected }`, optional | The expected size in bytes of the package's `index` store (D65), checked against `store.index` (256 MiB) |
 | `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `needs.memory_max` of its entries |
-| `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
+| `code.native[]` | variant records | Sorted entry IDs, triple, ABI with descriptor revision, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
 | `records[]` | optional | Named session routes (D117) with id, schema, version, binding, lifetime and explicit writer and reader entry IDs. Reject duplicate, undeclared or incompatible endpoints. Every writer must also be a reader. |
 | `members[]` | `{ path, size, sha256 }` | The content index, minus the manifest itself |
@@ -289,7 +316,7 @@ Each entry:
 | `kind` | `family.role@major.minor` |
 | `version` | Integer entry version. A document placement pins it |
 | `name`, `category`, `icon`, `help` | Display |
-| `variants` | Which code variants hold the entry: `"wasm"`, native triples. Empty for Asset kinds |
+| `variants` | Exactly the shipped implementations for this entry. Require a nonempty set of `"wasm"` or exact native triples for code, empty for Assets. Each triple's reverse entry list must agree. No duplicate or unresolved member |
 | `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
 | `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. An optional operation is one the entry can do without when the app does not offer it |
 | `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason within `consent.reason` (240 Unicode scalar values) |
@@ -315,7 +342,7 @@ The verifier never runs code to check the manifest. It checks the manifest again
 kind, extension, operation and layout it names is known at `wire_min` or later, each `params_hash` matches the hash
 computed from `params` (section 8.2), every member path it names exists, and `proposed[]` is empty outside developer
 mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext build` produces the
-descriptor, and `craft-ext pack` runs the export twice more only to prove that it returns the same bytes (C0430;
+descriptor. `craft-ext pack --twice` compares independent build results (C0430,
 [tooling.md](tooling.md) section 3). A hand-edited manifest gains nothing at run
 time, because the manifest is the contract the host enforces: the user consents to what it lists, the gate refuses
 every operation, permission and entry it does not list, and a guest names operations only by index into the table
@@ -350,7 +377,7 @@ Two archives that differ only in compression have the same digest. The SHA-256 o
 4. Stream each member into `<store>/.tmp/<random>/`, created owner-only, with `create_new`. Hash while writing.
    Stop at the first byte over a limit.
 5. Compare each size and hash with `members[]`. Compute the content digest.
-6. Validate the code and models statically: the Wasm module (section 5.2), each shader's size and encoding, each
+6. Validate code and models statically. Check any Wasm module (§5.2), each shader's size and encoding, each
    native variant's metadata, and each `asset.model` member against the profile `craft-nn-1`
    ([compute.md](compute.md) section 9). No guest code runs, `craft_descriptor` included. No module is compiled and no
    model is evaluated.
@@ -603,12 +630,13 @@ linear memory: one, 32-bit, not shared, base address fixed, at most budget.memor
 up, so every host-reserved area starts on a 64-byte boundary. All host reservations happen between calls. A
 live stream makes all of them in `Stream::arm` and none after.
 
-**Memory accounting (D62).** Each store has a `ResourceLimiter` with the instance's cap, and draws on one account per
+**Ordinary desktop Wasm memory (D62).** For web and armed audio use the upfront reservations in §10.2.
+Each desktop store has a `ResourceLimiter` with the instance's cap, and draws on one account per
 `Engine`, the plugin memory pool `memory.pool` (both mechanisms kept from `wasm.rs:35-115`). The unit is linear-memory
 bytes: lent buffers live in linear memory, so one number covers the guest's heap and every buffer it was lent. The cap
 is the `memory` of the instance's budget (section 10.2). The pool is charged for the bytes an instance has grown to,
 not for what its entry declared. `memory.grow` past the cap, or past what the pool can give after the steps of section
-11.4, returns −1 to the guest. Dropping the store returns its bytes to the pool.
+11.4, returns −1 to the guest. Release only the destroyed store's charge. Keep independent copies charged.
 
 ### 6.2 Authority contexts
 
@@ -796,14 +824,14 @@ uint32_t craft_host_call(uint32_t call);
 | `craft.host_call` | `call` is the offset of a `CraftCall` the guest filled in. Performs one host call. Returns a status |
 
 Both directions of a run-time call use the same call descriptor. One struct is generated, laid out and tested. The
-Rust SDK emits all five exports from `craft_plugin::export!(plugin)`, where `plugin` returns the `Plugin` builder
+Rust SDK for Wasm emits all five exports from `craft_plugin::export!(plugin)`, where `plugin` returns the `Plugin` builder
 (D2; [tooling.md](tooling.md) section 2).
 
 **The descriptor export (D1, D40).** Only `craft-ext` calls `craft_descriptor`, on the author's machine:
 
 | Rule | Detail |
 |---|---|
-| Who | `craft-ext build`, once per build: the descriptor it returns there is the one `pack` writes into `plugin.json` (D1, D40). `craft-ext pack` runs it twice more, each in a fresh instance, only to prove it deterministic, and fails with C0430 unless both results equal the descriptor `build` wrote, byte for byte. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
+| Who | `craft-ext build`, once per build: use that result for the Wasm entries in `plugin.json` (D1, D40, D164). `craft-ext pack --twice` checks two independent build descriptors byte for byte (C0430). Packing itself never calls the export. Native-only and data entries use checked static descriptions. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
 | Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (section 5.2) and `_initialize`, as the first call into a new instance |
 | Host calls | `craft.host_call` is linked to a function that traps. A descriptor that logs, reads a file or asks the app anything fails with C0120 |
 | Limits | `describe.elapsed` (1 s) and `describe.memory` (64 MiB of linear memory) ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
@@ -986,8 +1014,10 @@ Engine error codes are 1 to 63 in `ERRORS`. Kinds and operations use 64 and up.
 
 ### 7.7 ABI negotiation
 
-1. `verify` refuses a manifest whose `(api, code.wasm.revision)` pair the engine does not implement. API 4 engines
-   implement `(4, 1)`. `bind` checks `api` against `offer.apis` (section 2.4).
+1. Check the package API in every case. For each present module verify its descriptor revision
+   (`code.wasm.revision` or the native ABI record). API 4 implements revision 1. Reject unknown
+   revisions. A valid but unqualified triple remains unavailable without disabling another valid
+   implementation. Asset-only packages need no module. `bind` checks `offer.apis` (§2.4).
 2. At instantiation `craft_abi()` must equal the manifest's `api`. A mismatch is a package fault: the module is
    refused and the entry is Suspended with "manifest and code disagree".
 3. The descriptor carries `size` and `revision` on every call. A guest that does not implement them returns 1.
@@ -1429,7 +1459,7 @@ pub struct Budget { pub memory: u64, pub work: Duration, pub elapsed: Duration, 
 | Field | Limit | Counts | Enforced by |
 |---|---|---|---|
 | `memory` | `call.memory`, or the entry's declared `needs.memory_max` up to `memory.declared` | Linear memory of the instance, lent buffers included | The store limiter refuses growth past the cap or pool reservation. On the web check the module's declared maximum |
-| `work` | `call.work` | CPU time of the calling thread inside the guest | The clock thread samples the thread's CPU clock every 10 ms for calls older than 10 ms |
+| `work` | `call.work` | CPU time of the calling thread inside the guest | Desktop Wasm uses §10.3 with a final check. For web apply §12.3. For the helper apply [native accounting](native.md#enforcement) |
 | `elapsed` | `call.elapsed` | Wall time from admission to validated reply, minus app-queue and user waits | Epoch checks and cancellable host work |
 | `output` | `call.output` | Sum of output span lengths plus the reply | Checked at `begin`, before any guest code runs |
 | `host_calls` | `call.host_calls` | Count each batch item and each refused call. Job progress updates are free | Counted at the import |
@@ -1462,19 +1492,19 @@ Nobody raises a framing limit.
 |---|---|---|
 | Instance cap | `call.memory`, or a granted `memory_max` up to `memory.declared` | The most one instance may grow to. Charge each live instance separately under its own entry's cap. No sibling or previous document can increase that ceiling |
 | Span | `span.bytes` | The most one lent buffer may hold. An entry that declares whole-frame spans may go up to this limit's ceiling |
-| Pool | `memory.pool`; on the web `memory.pool.web` | All plugin memory in one app: the bytes every instance has grown to, each native helper's `helper.memory`, and CPU tensors of `inference@1` (section 12.4) |
+| Pool | `memory.pool`; on the web `memory.pool.web` | Instance reservations, simultaneous staging and pending retirement, helper commitments and CPU tensors of `inference@1` (§12.4). Include the stream pool on web |
 
-A declaration reserves nothing. The pool is charged when an instance grows, and admission (section 11.4) decides
-whether the bytes exist on this machine at that moment. An entry that declares 4 GiB therefore binds on a laptop, runs
-while its inputs are small, and is refused when it asks for more than the machine can give. The pool is a share of RAM,
-so the same package gets different answers on a laptop and on a workstation, from one rule.
+Binding allocates nothing. For ordinary desktop Wasm reserve initial memory and charge each
+growth before it happens. On web reserve the full validated module maximum per instance
+before creation (§12.3). For native reserve the entire helper before launch. For live audio
+reserve the complete armed footprint. A reservation remains charged through retirement.
 
 Keep the full `OutOfMemory` record inside the host. The user sees "Needs 396 MiB, 210 MiB free
 in the plugin pool" with an action such as closing a document or granting a raise. Project the
 [public refusal](limits.md#1-rules) before encoding a guest reply or sending a tool event.
 
-Not charged to the pool: device memory ([compute.md](compute.md) section 5), the stream page pool (`stream.pool`,
-section 6.6), and images the host owns, such as a `RasterSource`.
+Account separately for device memory ([compute §5](compute.md)), host-owned images such as
+`RasterSource` and, on desktop only, the stream page pool (§6.6).
 
 ### 10.3 The clock thread
 
@@ -1482,6 +1512,9 @@ One kit thread per `Engine`, `craft-plugin-clock`, replaces the process-static 5
 While a guarded call runs it wakes at `epoch.tick` (1 ms target) and calls `Engine::increment_epoch`, one atomic add; otherwise it
 sleeps until the next deadline it holds (cancel graces, idle expiry). Every
 10 ms it samples the CPU clock of threads whose call is over 10 ms old and flags a call over its `work`.
+For ordinary desktop Wasm also settle CPU time at guest exit before accepting the result.
+Accumulate only the owning thread's guest intervals across parks. A delayed monitor cannot
+make the last interval free. Live DSP requires the separately qualified monitor in §11.6.
 
 | Guarded mode | Used for | Setting | Effect |
 |---|---|---|---|
@@ -1623,7 +1656,8 @@ CPU. When the pool cannot give the bytes the engine does, in order:
 
 1. Drop idle pooled instances, least recently used first. Idle instances may hold at most half of the pool at any
    time (kept from `wasm.rs`, `may_stay_idle`).
-2. Release unused lent reservations in live instances.
+2. Release unused reservations where memory can actually be returned. Reusing a freed span
+   within an unchanged linear memory gives no credit back to the pool.
 3. Lower compute parallelism for the module that asked, so its tasks wait for one of its own instances.
 4. Queue `Background` work until memory returns.
 5. Fail the call with `OutOfMemory`.
@@ -1636,7 +1670,7 @@ A refusal at the instance's own cap is a different failure with the same code. I
 budget overrun (section 10.6).
 
 A live stream reserves everything in `arm`: if that fails the stream does not start, and it never fails for memory
-while playing. A Job reserves as it grows and keeps what it has across the units of one segment.
+while playing. A Job keeps its runtime's reservation across all units of one segment.
 
 ### 11.5 Jobs: units, checkpoints, pause and resume
 
@@ -1841,6 +1875,13 @@ code. The four byte strings of section 7 (request, reply, host request, host rep
 runtime; only the carrier differs. The gate cannot tell which runtime a request came from, except by `Principal`.
 
 ### 12.2 Wasmtime, the native helper and the replay runtime
+
+Test the installed desktop executable under its actual execution policy with a trusted
+fixture before enabling the runtime. Require guarded compilation, interruption, recovery
+and trap handling alongside the app's crash reporter on the actual architecture.
+Cache authentication failure permits compilation from verified Wasm only if policy permits.
+No unguarded execution, automatic native escalation or replay engine substitution.
+See the [desktop checks](research/platform-review.md#desktop-execution).
 
 | | Wasmtime | Native helper ([native.md](native.md) owns it) | Pinned replay |
 |---|---|---|---|
@@ -2118,7 +2159,7 @@ pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, 
 | Live audio | `Stream::process` commits validated output on `OnTime` and `Late`. `MissedSlot`, `Trapped`, `Overflow` and `Bypassed` deliver `dry`. `Retired` closes delivery. Offline `Stream::render` has no dry argument. Section 11.6 fixes the substitute by kind |
 | One memory account | `Engine::reserve` charges `memory.pool` for memory that is not an instance's: a helper's, or a CPU tensor of `inference@1`. Dropping the `Reserved` returns the bytes. A refusal is `OutOfMemory` with the bytes asked and free |
 | Sample streams | At arm match each `StreamSet` to the manifest's id, slot count, preload and fade. The driver supplies gated `SampleSource` objects. The loader reads whole interleaved frames off the callback and fills the pool under section 6.6 |
-| Build time only | Only `craft-ext` enables the `describe` feature. Build calls the guarded `Describer` once. Map `HostCall`, `OverBudget`, `BadResult`, `Trapped` and `TooLong` to C0120 through C0124 respectively. Check length against `wire.descriptor` before decoding. Pack repeats the export in two fresh instances for the C0430 comparison |
+| Build time only | Only `craft-ext` enables the `describe` feature. Build calls the guarded `Describer` once. Map `HostCall`, `OverBudget`, `BadResult`, `Trapped` and `TooLong` to C0120 through C0124 respectively. Check length against `wire.descriptor` before decoding. Compare two independent builds for C0430. No descriptor calls on native images |
 
 ## 16. Failure modes
 
@@ -2152,7 +2193,7 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Hostile package | Every row of the archive rules (section 3.1): path escape, case collision, symlink, bomb, undeclared member, digest mismatch, oversize manifest, duplicate names. A crash injected at each step of install and removal; two processes installing the same package | `verify` refuses each with its own code and leaves nothing in the store; the store reopens consistent and no partial package folder is ever visible |
 | Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, mistyped `craft_descriptor`, too many tables, relaxed SIMD, threads, exceptions, GC, tail calls, multi-memory; `externref` in a function type, a local, a global, a table, an element segment and an instruction | `prepare` refuses each before any code runs. A module using only the profile, `funcref` tables included, passes |
 | Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on guarded Wasmtime and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |
-| Descriptor export at build time | Attempt host access, exceed either time or memory, return an invalid span or malformed bytes, trap or panic, and exceed `wire.descriptor` by one byte. Return differing bytes on either pack repeat | C0120 for host access, C0121 for either budget, C0122 for span or decoding, C0123 for trap or panic, C0124 for excess length, C0430 for a mismatch. Nothing written |
+| Descriptor export at build time | Attempt host access, exceed either time or memory, return an invalid span or malformed bytes, trap or panic, and exceed `wire.descriptor` by one byte. Return differing bytes across the two builds under `pack --twice` | C0120 for host access, C0121 for either budget, C0122 for span or decoding, C0123 for trap or panic, C0124 for excess length, C0430 for a mismatch. Nothing written |
 | Hostile module, dynamic | Overwrites the descriptor, lies in `reply_len`, writes outside its spans, returns an unknown status, `craft_alloc` returns 0 or an unaligned or overlapping block, host call with wrong `instance`, `call` or `sequence`, host call from a compute instance, re-entry attempt, 65th batch item | Each fails with the code in section 7.6, the instance is dropped, and the next call on a new instance succeeds |
 | Limits | `limits_match_the_table`: the wire crate's constants against limits.md. One case at each limit and one past it for every framing limit, every row of section 10.1 and every `Budget` field per shape. A module that declares 4 GiB. 100 instances growing in turn; idle trim; the five admission steps | The table and the constants agree. At the limit passes; one past fails with the named code. Plugin memory never exceeds `memory_pool`, the steps run in order, and every memory refusal carries the bytes asked and the bytes free |
 | Job units | A Job that checkpoints 10,000 times; pause asked in the middle of a unit; cancel in the middle of a unit and at a seam; a trap in the third unit; a unit one host call past `call.host_calls`; a cursor one byte past `job.cursor`; request Resume after each, refusing cancelled or ineligible runs; a second Job of the same package while a panel is open | Each unit has its own receipt and its counters start at zero. Pause ends the segment only at a checkpoint and the instance is gone afterwards. A resumed segment runs on a new instance, reads the last saved cursor and holds no handle of the earlier one. Committed units survive every failure. The panel's calls complete while the Job runs |

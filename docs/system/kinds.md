@@ -168,12 +168,12 @@ the app, in this order:
 | 5 | Check required paths per candidate. A shader needs a qualified device. Native needs a qualified helper. Check the actual `native` grant separately before use | `ComputePath(path)` |
 | 6 | Declared needs (`memory_max`, `span.bytes`, device memory, `vector.segments`) fit the slot's limits and the ceilings of [limits.md](limits.md) | `Limit(name)` |
 
-The result for the app is a list: `Bound { slot, unavailable_optional: Vec<ExtId> }` for each matching slot, or
-`NotHosted { reason }` when none matches. One entry binds to every matching slot: a `raster.effect` binds to PC's
+Keep [candidates, optional extensions and operation availability](engine.md#24-binding-capability-negotiation) per matching slot, or
+`NotHosted` with the reasons when none matches. One entry binds to every matching slot: a `raster.effect` binds to PC's
 Filter menu, Smart Filters and plugin adjustment layers at once. The Plugins window shows each reason in plain words
 ("Needs frames from other times, which PhotoCraft's filters do not offer"). Binding is recomputed per call only for
-dynamic availability (a device lost, a grant revoked); the result can narrow, never widen. Memory is admitted at run
-time against `memory.pool`. On refusal the [trusted host report](limits.md#1-rules) shows requested and free bytes.
+dynamic availability (a device lost, a grant revoked); the result can narrow, never widen. Admit memory at run
+time against `memory.pool` or `memory.pool.web`. On refusal the [trusted host report](limits.md#1-rules) shows requested and free bytes.
 
 For models check profile and helper revisions per slot. A static match still requires the [local
 dependencies](engine.md#24-binding-capability-negotiation) to be ready before activation.

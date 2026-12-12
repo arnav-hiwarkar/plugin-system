@@ -185,7 +185,7 @@ params = [
 | `[[entry.<id>.models]]` | Bind `asset` to a local model ID, `required` to a boolean and `inputs` and `outputs` to ordered port names. For image ports declare axes, channels, colour space, alpha handling, output scale and border in `image`. A shared mapping applies to all raster ports. For distinct mappings key `image` by port. See [Soften](sdk-examples.md#local-model-variant). |
 | `[[asset]]` | A no-code entry with `id`, an `asset.*` kind, name and optional category. Supply `file` for a member or `pack` for a separate model. An embedded model also requires a licence identity and any bounds the graph cannot supply. |
 | `[[shader]]` | An `asset.shader` entry (section 9). |
-| `[[entry]]` | A code entry described in TOML, only for modules without a descriptor export (section 12). |
+| `[[entry]]` | Static description for a descriptor-free Wasm module or native-only entry (§12). One description per ID. |
 | `test.tolerance`, `test.apps.<app>.tolerance`, `dev.app` | Default golden tolerances, overall and per app; default app for `craft-ext dev`. |
 
 The version comes from `Cargo.toml` and fits `package.version` (128 bytes). Write sizes with a binary unit
@@ -200,7 +200,7 @@ above a default needs the user's consent. A refusal shows the bytes requested an
 - `entry.<id>.needs.memory_max` becomes `entries[].needs.memory_max` (C6101). Omission uses the shape's
   `call.memory`. Under `memory.declared`, Processors, Jobs and audio may request up to 4 GiB on desktop,
   Commands and Providers 512 MiB, Views and Tools 256 MiB. Hooks have a fixed budget. The module's
-  `code.wasm.memory_max` must cover the largest entry requirement (C6111). It grants no other entry that size.
+  `code.wasm.memory_max` must cover the largest Wasm entry requirement (C6111). It grants no other entry that size.
   For web report `Limit` per entry if the compiled memory can grow beyond that entry's budget.
   A 256 MiB module cannot bind a 64 MiB view on this bridge. Show the conflicting limits and
   check a smaller build. Never raise a sibling's budget automatically.
@@ -269,7 +269,7 @@ pub fn plugin() -> Plugin {
 craft_plugin::export!(plugin);
 ```
 
-`export!` emits the ABI exports of section 12, including the descriptor export `craft_descriptor`. That export runs
+On Wasm `export!` emits the ABI exports of section 12, including the descriptor export `craft_descriptor`. That export runs
 `plugin()`, turns the builder into the package descriptor (every entry with its kind and version, display data,
 parameter schema, `requires` and `uses` extensions, operations, state version, placement data type and fallback) and
 returns it in the wire's binary encoding. Each record carries the source location of the builder call that made it
@@ -299,7 +299,7 @@ read only `plugin.json` and never run package code. There is no `describe` phase
 
 **Determinism.** The descriptor has no clock, randomness or host services. It follows builder order.
 Keep the checked descriptor with the digest of the module that produced it. `pack --twice` compares descriptors
-from two independent builds of the same source (C0430 on different bytes). Each build calls the export once.
+from two independent builds of the same source (C0430 on different bytes). Each build calls the export once if present.
 Packing and validating reuse the result. A module without the export uses the checked `[[entry]]` rows instead.
 
 **Mistakes the types cannot catch.** The builder is ordinary Rust, so these compile: a duplicate entry id (C0105), a
@@ -381,7 +381,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; `Cargo.toml` | The version is semver. |
 | `locales` | pack | From `locales/*.toml`. A missing key fails `check` (C0311). |
 | `licence`, `store` | `Craft.toml` | The publisher key, inlined from the key file, and licence feature names; the expected index size in bytes. |
-| `code.wasm` | pack, descriptor | Path is `wasm/<crate>.wasm`; `profile` is the verified feature profile; `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
+| `code.wasm` | pack, descriptor | Present only with a portable implementation. Path is `wasm/<crate>.wasm`. `profile` is the verified feature profile. `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
 | `code.native[]` | pack, `Craft.toml` | Variant records of [native.md](native.md) "One package", with `resources` from `[native]`. |
 | `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
 | `entries[].requires`, `uses` | descriptor | Extensions, `name@major.minor`, from the entry's `Ext` type ([kinds.md](kinds.md) section 1.5). Binding compares them with each slot's offer. |
@@ -582,7 +582,7 @@ native  aarch64-apple-darwin  dylib 402 KiB  load closure: libSystem.B.dylib    
 
 Exits 0, 1 (compile, shader, profile, descriptor or check error), 3 (missing target, linker or SDK).
 
-Runs `cargo build --lib` for `wasm32-unknown-unknown`, then post-processes: `wasm-opt`, the profile check, the
+For a Wasm target run `cargo build --lib` for `wasm32-unknown-unknown`, then apply `wasm-opt`, the profile check, the
 descriptor, `check`'s registry rules, shaders and native variants, in that order. Artifact discovery from Cargo's JSON
 messages and the single-cdylib rule are kept from `cli/build.rs`. `build --module <file.wasm>` skips Cargo and runs
 the same post-processing on a module built by another toolchain (section 12).
@@ -609,12 +609,15 @@ reference plugins goes. SIMD through `core::arch::wasm32` is always available.
 
 `wasm-opt` runs in process through the `wasm-opt` crate with features set to exactly the profile.
 
-**Descriptor.** `build` then instantiates the optimised module, the bytes that will ship, in `craft-plugin-engine`
+**Descriptor.** For a Wasm module with an export, `build` then instantiates the optimised module, the bytes that will ship, in `craft-plugin-engine`
 with no host call served and calls `craft_descriptor` once (section 2). It decodes the reply, validates it against
 the wire registry, runs `check`'s registry rules on it and writes `target/craft/descriptor.bin` and
 `descriptor.json`. Any failure of section 2's table (C0120 to C0124) or a registry error fails the build and writes
-nothing. Native variants are built from the same crate and features; they carry no descriptor of their own, and
-`validate` checks that each holds the same entries (C7009).
+nothing. Native builds use the declared target features. They supply no executable descriptor.
+For native-only entries use static [entry rows](#the-abi-contract-for-non-rust-guests). If all code
+entries list only native triples, skip the Wasm build. Require the selected native artifacts.
+Missing portable build output for a declared Wasm entry fails packaging. A failed compilation
+cannot convert a package into a native-only one.
 
 **Reproducibility.** `--remap-path-prefix` for the project, Cargo home and rustup home; `CARGO_INCREMENTAL=0`; toolchain
 from `rust-toolchain.toml`; lock file required. Every `.wgsl` file the descriptor or `[[shader]]` names is validated
@@ -654,8 +657,8 @@ manifest records each one's id and content identity. Reopen the file with the in
 identities (C0420). This requires builds and cannot be combined with `--no-build`.
 Print the content identity and the transport digest (SHA-256 of the file), as in section 1.
 
-Refuse precompiled Wasm artifacts and compiler caches at pack, inspection and install. The code path accepts
-only the declared core module under the static profile. Assets never supply runtime cache entries (D116).
+Refuse precompiled Wasm artifacts and compiler caches at pack, inspection and install. The Wasm path accepts
+only the declared core module under the static profile. Check declared native libraries separately. Assets never supply runtime cache entries (D116).
 
 **A model pack** (D123). Require a positive version and the exact licence identity. Supply `--schema`
 for bounds or interface details absent from the graph. Use `--data` once per external member, indexed by
@@ -1182,7 +1185,7 @@ capture for `run --capture`.
 
 | Level | Checks | Time |
 |---|---|---|
-| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and `code.wasm.revision` known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 Wasm profile: features, the single import, the exports of section 12, no start function, declared maximum memory at least every entry's `needs.memory_max`. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 native variant records; each variant holds the manifest's entries. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
+| 1 Archive and manifest | C7001 ZIP rules (sorted, fixed time, no symlinks, traversal, duplicate or case-colliding paths, unindexed members). C7002 content index and member digests. C7003 manifest schema, unknown fields refused, `wire_min` and all present ABI revisions known to this engine. C7004 compare the manifest with the checked descriptor and project metadata for these module bytes. Report missing build evidence explicitly. Never count an unavailable comparison as a pass. C7005 for a present Wasm module check features, permitted imports, §12 exports, no start and maximum covering all its Wasm entries. C7006 locales complete. C7007 presets valid. C7008 parse assets and convert and validate each available model against `nn.profile` (`craft-nn-1`). Compare recomputed counts, bytes and memory estimates with declared values. List unresolved packs separately. Exercise [model refusals](needs/checks/model-contract.md#acceptance-tests) in the negative suite. C7009 compare each native record's entry IDs to exactly those listing its triple. Verify build evidence independently. Missing runtime proof stays open. C7010 declared needs within their ceilings, `stream` matches the declared layout and `derives` applies only to session entries. C7011 macros bind against each offer. | < 1 s |
 | 2 Load and bind | C7101 compile and instantiate within budget. C7102 `craft_abi() == 4`. C7103 bind every entry against each offer, `requires` and `uses` extensions included; unmatched entries listed per app and target. C7104 initial memory within budget. C7105 install and enable run no guest code (call counter stays 0). | 1-3 s |
 | 3 Smoke | C7201 every entry runs once with defaults: processors on patterns and silence, commands on a family fixture, views mount, providers answer, hooks fire, jobs complete. C7202 outputs finite, alpha in [0, 1], buffers fully written. C7203 no panic or trap. C7204 views: every interactive node has an accessible name and role, keys unique, idle views make 0 calls over 10 s of fake time. C7205 every kernel name a plan uses is registered and every input and output it names is declared (C4030, C4031). | 2-10 s |
 | 4 Determinism | C7301 same input twice in one instance: identical bytes. C7302 fresh instance and reused pool instance: identical bytes, which catches state leaking between calls. C7303 shader output identical across runs on the software device. C7304 plan is pure. C7305 a plan that answers with a probe settles within `probe.rounds` (2) and gives the same plan for the same probe results (D8). | 5-20 s |
@@ -1483,7 +1486,7 @@ Eight numbers move independently, as prior-art C6 recommends:
 |---|---|---|
 | Package format | `format` | Changes only with a new installer; old formats stay readable. |
 | ABI | `api`, 4 | A new ABI is a new SDK major. Apps load every ABI listed in their offer. |
-| Call descriptor | `code.wasm.revision`, 1 | A revision may only append fields to `CraftCall`; the host must support the manifest's `(api, revision)` pair ([engine.md](engine.md) section 7.7). |
+| Call descriptor | Wasm revision or native ABI revision, 1 | A revision may only append fields to `CraftCall`; the host must support the manifest's `(api, revision)` pair ([engine.md](engine.md) section 7.7). |
 | Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every item the package requires ([engine.md](engine.md) section 2.3). |
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
 | Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A released kind grows only by extensions, which raise its minor; a change every entry must follow is a new major (D4, D31). Manifests and offers write `@major.minor`. |
@@ -1513,22 +1516,28 @@ open and keep their placements (spine section 9).
 
 ### The ABI contract for non-Rust guests
 
-A plugin is a core Wasm module in profile `craft-wasm-1`. The ABI is [engine.md](engine.md) section 7; this is what
+A portable implementation is a core Wasm module in profile `craft-wasm-1`. The ABI is [engine.md](engine.md) section 7; this is what
 a non-Rust author must do to meet it. It must:
 
 - export `memory`, `craft_abi() -> i32` returning 4, `craft_alloc(len: i32) -> i32` (16-byte aligned, 0 on
   failure), `craft_free(ptr: i32, len: i32)` and `craft_call(call: i32) -> i32`, where `call` is the offset of the
   call descriptor `CraftCall` that [engine.md](engine.md) section 7.2 defines (D49): the one descriptor for Wasm and
   native, with 32-bit offsets here and pointer-width fields in a native variant ([native.md](native.md) section 3);
-- import exactly `craft.host_call(call: i32) -> i32`, which takes a `CraftCall` the guest filled in;
+- import nothing or only `craft.host_call(call: i32) -> i32` with a guest-filled `CraftCall`
 - decode requests and encode replies in the binary control encoding of `craft-plugin-wire`;
 - read and write buffers through the request's span table, and keep no pointer into them after `craft_call`;
 - either export the same descriptor call a Rust module has, `craft_descriptor() -> i32`, returning the offset of a
   u32 length followed by the package descriptor in the binary encoding, computed without any host call, the same on
   every run and within `wire.descriptor` (1 MiB) (section 2); or supply its entries as `[[entry]]` tables in
   `Craft.toml`. An `[[entry]]` table has the fields of a manifest entry plus `module`, the path of the built module.
-  A module with both is refused (C0110). Either way `build` validates the result against the registry and `pack`
+  Refuse both descriptions for the same module (C0110). Either way `build` validates the result against the registry and `pack`
   writes the manifest from it.
+
+For native-only code use a static `[[entry]]` with its exact `variants` list, omitting the Wasm
+`module` field. Resolve each triple to its built library. For a dual entry keep one description
+and join its native targets at pack. Reject duplicate IDs even across description sources.
+Check the [variant lists](engine.md#32-pluginjson) in both directions before installation.
+The packer never loads a library. An entry list cannot prove runtime behavior.
 
 `craft-ext doc --header c` generates `craft_abi.h` (the `CraftCall` and `CraftSpan` structs, span layouts, operation
 and error ids) and `craft_wire.h` with `craft_wire.c`, a single-file encoder and decoder for every message.
