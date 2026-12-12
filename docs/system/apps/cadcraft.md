@@ -340,7 +340,7 @@ Display one active prompt with selectable keywords, default value, coordinate mo
 Represent Dynamic Input through the same state as the command line. Keyboard and pointer answers must agree.
 Capture keyboard focus in text entry. Escape unwinds the innermost question before ending a transparent query.
 
-At L2 the command opens a review page as its last action with `cx.open_page(page, Bind::Draft(draft))`.
+At L2 the command opens a review page as its last action with `cx.open_page(page, Bind::Draft(draft.id()))`.
 It returns immediately. The host holds one pending edit for the page and canvas. OK commits once.
 Cancel, a changed base or lost authority discards the preview. Use `Bind::Placement(id)` for existing content.
 Show `PreviewSource::Plan` through `ui.preview(..)` for a sheet set. The page receives no pixels.

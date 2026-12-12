@@ -322,7 +322,7 @@ folder lands all or none, and an exporter declaring `Publish::PerItem` (Export f
 |---|---|---|
 | Effect menu and Appearance rows | `menus/model.rs:410`; `panels/appearance.rs:106,458` | Plugin effects listed by category; rows show name, visibility, missing badge |
 | Effect parameters | effect dialogs; `ui.param` | Generated form with live preview through the interaction path (`session/edit.rs:232,738`), so cancel restores paint |
-| Effect designer | `dialog` slot, opened from the Appearance row | The row's Edit button opens the entry's `ui.page` with `cx.open_page(page, Bind::Placement(id))` (D78); the page shows `ui.preview(Preview { source: PreviewSource::Placement(..), overrides, region, scale })`, the canvas shows the same pending state, OK commits once. A command opens its page as its last act (D102) |
+| Effect designer | `dialog` slot, opened from the Appearance row | The row's Edit button opens the entry's `ui.page` with `cx.open_page(page, Bind::Placement(id))` (D78); the page shows `ui.preview(&Preview { source: PreviewSource::Placement(..), overrides, region, scale })`, the canvas shows the same pending state, OK commits once. A command opens its page as its last act (D102) |
 | Panels | `panel_docking.rs:130,1316`; `dock.rs:85` | Kit panels replace `plugin_panel.rs`; unknown panels keep their place as placeholders |
 | Libraries sources | `panels/libraries.rs` | Local `asset.source` results as a Sources section; drag to canvas places a copy; thumbnails through `FilePreview` |
 | Tools | `toolbar.rs:41,177`; `canvas/tool_adapter.rs:58,84` | Pointer lease per canvas, pen pose, host-owned capture and coalescing, numeric entry, keyboard equivalents |

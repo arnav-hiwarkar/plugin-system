@@ -173,9 +173,9 @@ declare `Publish::PerItem`. Keep a `Receipt` per file. Publication failure leave
 
 ## 5. UI integration
 
-For live proof the command ends by calling `cx.open_page(page, Bind::Draft(draft))` and returns.
+For live proof the command ends by calling `cx.open_page(page, Bind::Draft(draft.id()))` and returns.
 The host keeps the page and canvas on one pending draft. A placement editor uses `Bind::Placement(id)`.
-Show `ui.preview(Preview { source, overrides, region, scale })` with `PreviewSource::Plan` for placement
+Show `ui.preview(&Preview { source, overrides, region, scale })` with `PreviewSource::Plan` for placement
 or toolpath review. The host draws the plan and reports unplaced parts. A fold diagram can draw derived
 seam intervals beside it. There is no folded-face simulation. Display pixels never enter the plugin.
 OK commits once. Cancel, closure, revocation or a changed base discards pending work. A panel preview

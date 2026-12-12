@@ -333,7 +333,7 @@ fixtures.
 | Slot | Site | Behaviour |
 |---|---|---|
 | Develop stages | right panel, `panels/right.rs:38`; sliders `panels/edit/sliders.rs:333` | A "Plugin stages" section per point, generated parameters, drag uses `develop.beginInteraction` and `endInteraction` (`lib.rs:1621,1650`) as the draft path |
-| Stage designer | `dialog` slot; opened from the stage row | Placement editor seam: the stage row's Edit button opens the entry's `ui.page` with `cx.open_page(page, Bind::Placement(id))` (D78). The page shows `ui.preview(Preview { source: PreviewSource::Placement(..), overrides, region, scale })` and the loupe shows the same pending state; OK commits once |
+| Stage designer | `dialog` slot; opened from the stage row | Placement editor seam: the stage row's Edit button opens the entry's `ui.page` with `cx.open_page(page, Bind::Placement(id))` (D78). The page shows `ui.preview(&Preview { source: PreviewSource::Placement(..), overrides, region, scale })` and the loupe shows the same pending state; OK commits once |
 | Item preview | inside pages and panels | `PreviewSource::Item` renders any photo the entry may read, on screen only, with no pixels to the plugin (D78, D79) |
 | Masking | `panels/masking.rs:96,1477` | Plugin components in the add-mask menu |
 | Loupe handles | `panels/detail.rs:171`; `state/view.rs:106` | Declared handles and `interact@1` handles in original, oriented or cropped coordinates; editable points are never `ui.overlay` (X-103) |

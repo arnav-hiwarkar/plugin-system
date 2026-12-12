@@ -169,7 +169,7 @@ source sites in section 1. The kit owns the grants, workers and storage policy.
 | L2 | `U/export_window.rs`, `U/dock.rs`, `U/viewport.rs` | Bind the page and canvas to one draft or placement and render `ui.preview` on the host. Route hover, hit parts, rest ticks and brush or colour changes to the active tool. |
 | L2 | `F/export/staged_export.rs::StagedExport`, `E/file_cmds.rs` | Freeze names and identities for one `Publication`. Return file receipts only through the broker. |
 
-A command ends its turn with `cx.open_page(page, Bind::Draft(draft))`. The host keeps the draft until OK,
+A command ends its turn with `cx.open_page(page, Bind::Draft(draft.id()))`. The host keeps the draft until OK,
 Cancel or a conflicting change (D102). A placement page uses `Bind::Placement(id)`. A `Preview` supplies a source,
 overrides, region and scale. Showing the result grants no pixel read. `ui.overlay` only draws guides.
 A cancelled Job can offer `JobEnd::Partial(result)` from completed units. Keep incomplete map groups private.

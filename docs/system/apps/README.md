@@ -63,9 +63,9 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 | [SoundCraft](soundcraft.md) · Local `6d26c3317e52` | L0–L2 | `audio.effect`, `audio.instrument`, `note.effect` | Gate session v4 and the bundle reader. Detect a wrong sample, then exercise an automated keyed EQ across track, clip and master. Check latency, tails and offline output. |
 | [LoopCraft](loopcraft.md) · Study `ecb7062f08ea` | L0–L2 | Channel `audio.instrument`, mixer `audio.effect`, `note.effect` | Protect built-in render fingerprints, verify the project gate and qualify the shared UI stack. Reuse SoundCraft's driver, captures and package bytes on rack, pattern and mixer paths. |
 
-Neither audio offer lists L3. SoundCraft's dock discussion mentions replacing the Clips body. Keep it outside the
-offer until §2 specifies the slot. Adapter size estimates for L3 do not establish bindings. For every live audio
-host, D109 and D110 govern the [timing and streaming proofs](../needs/audio-proof.md). Keep completed late output.
+Neither audio offer lists L3. SoundCraft keeps Clips body replacement outside the L2 offer.
+Adapter size estimates for L3 do not establish bindings. For every live audio host, D109 and D110
+govern the [timing and streaming proofs](../needs/audio-proof.md). Keep completed late output.
 Test a missed helper block, a trap and a stop separately. Measure stream misses and verify offline renders wait.
 
 ### Publishing, documents and local tools

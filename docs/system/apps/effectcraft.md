@@ -651,17 +651,17 @@ cannot run.
   Convert logical UI points through viewport scale, pan, pixel aspect, crop, camera and layer inverse.
   Use the forward transform for drawing and a screen-space hit tolerance. Refuse singular inverses.
   Preserve press, release and cancel order when coalescing move events.
-  A tool registered with `.hover()` receives `PointerEvent::Hover` with the host's `Hit { part }` on mask and
+  `Tool::hover` receives a gesture with `PointerEvent::Hover` and the host's path hit on mask and
   shape paths (D81). Stroke targets, rest ticks and `pick3d@1` are not offered: no brush kind is hosted.
 - `U/panels/timeline.rs:2099,2286,4583,5237` hosts virtual lanes, badges, key actions and local status.
   Send visible time range and target IDs together. A selection change with the same key count invalidates the
   view. Badges are `ui.decorations` answered as data.
 - A `ui.page` opens in `dialog` or `workspace` unbound, bound to a command's draft with
-  `cx.open_page(page, Bind::Draft(draft))`, or bound to a placement with `Bind::Placement(id)` (D78). The page and
+  `cx.open_page(page, Bind::Draft(draft.id()))`, or bound to a placement with `Bind::Placement(id)` (D78). The page and
   the composition viewer show the same pending state. OK, or Done in a workspace, commits once. Cancel, a changed
   base, revoke or a trap discards it. A command opens its bound page as its last act and the host holds the
   pending transaction until OK or Cancel (D102).
-- `ui.preview(Preview { source, overrides, region, scale })` shows the host's own render of
+- `ui.preview(&Preview { source, overrides, region, scale })` shows the host's own render of
   `PreviewSource::{Placement, Entry, Stack}` inside a page or panel. `Item` and `Plan` sources are not offered: no
   catalogue and no family plan. The pixels go to the screen and never to the plugin, so a preview needs no
   permission. A mount shows at most `ui.preview.full` (4) full-scale previews and `ui.preview.thumbs` (64)
@@ -671,7 +671,10 @@ cannot run.
   camera for the preview only. The composition camera is untouched.
 - At L2 add keyed dock and floating panels. At L3 extend Effect Controls after each group, Properties below
   selection, Timeline after a layer and Render Queue inside output settings. Start replacement with Info under
-  `ui.replace`. Offer Effects & Presets and Effect Controls later, once search, missing rows and key navigation
+  `ui.replace`. Register saved keys before reconciliation, including focused and maximized references.
+  The first Info replacement reads the admitted single selection name. Disclose loss of pixel, timing
+  and keyframe readouts. Do not sample the viewer on its behalf. See the [locked UI paths](../research/ui-audit.md#settled-input-and-saved-places).
+  Offer Effects & Presets and Effect Controls later, once search, missing rows and key navigation
   pass native parity tests. Keep dock chrome, native warning rows, recovery, consent, Plugins, save prompts,
   output confirmation and the render start confirmation host-owned.
   An inactive panel is a placeholder. A hidden idle panel schedules no guest calls.
@@ -879,8 +882,8 @@ type is what carries it in this app. "Change" is the app item above.
 | Sound in pixel plans (D72, X-063) | `sound@1`, `plan.sound(source, window)` | R/fx_host.rs:100 `audio` | `ProcessorHost<M>` | L1 | 14 |
 | Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | E/output_guard.rs:133,895–900; E/render_queue.rs:90 `ExportResult`, :945 | every `Guarded` sink | L1 | 9 |
 | Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | E/session/render.rs:10,110; E/cmd/frame_export.rs:45 | raster driver, `DocumentPort` | L2 | 9, 18 |
-| Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft))`, `Bind::Placement(id)` | U/panels/dialogs.rs:846; craft-libs `workspace` frame; E/session/edit.rs:52 | `ShellHost`, `DocumentPort` | L2 | 17 |
-| Host preview (D78, D104) | `ui.preview(Preview { source, overrides, region, scale })` | E/session/render.rs:110; P/essential.rs:736 `with_overrides`; U/frames.rs:2097 | `ShellHost`, preview render path | L2 | 18 |
+| Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft.id()))`, `Bind::Placement(id)` | U/panels/dialogs.rs:846; craft-libs `workspace` frame; E/session/edit.rs:52 | `ShellHost`, `DocumentPort` | L2 | 17 |
+| Host preview (D78, D104) | `ui.preview(&Preview { source, overrides, region, scale })` | E/session/render.rs:110; P/essential.rs:736 `with_overrides`; U/frames.rs:2097 | `ShellHost`, preview render path | L2 | 18 |
 | 3D in pages (D78) | `view3d@1`, `.orbit()` | R/three_d/camera.rs; R/fx_host.rs:35–58; U/panels/viewer/tools.rs:32 | `ShellHost` | L2 | 18 |
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110; crates/expr/src/sample.rs:124 | `MediaHost<M>` | L2 | 18 |
 | New inputs (D80) | `Coverage::Mask`, `Source::PreEffect`, `IdMatte` | R/masks.rs; R/pipeline.rs:1469; crates/raster/src/channels3d.rs:33 | `ProcessorHost<M>`, `Medium`, `ParamBridge` | L1 | 11 |

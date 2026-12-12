@@ -621,10 +621,10 @@ distinguishable.
   A lane receives only visible rows, zoom, scrolling and time bounds. Draw transient cut ghosts outside project
   history.
 - A `ui.page` opens in `dialog` or `workspace` unbound, bound to a command's draft with
-  `cx.open_page(page, Bind::Draft(draft))`, or bound to a placement with `Bind::Placement(id)` (D78). The page and
+  `cx.open_page(page, Bind::Draft(draft.id()))`, or bound to a placement with `Bind::Placement(id)` (D78). The page and
   the Program monitor show the same pending state. OK commits once. A command opens its bound page as its last
   act (D102).
-- `ui.preview(Preview { source, overrides, region, scale })` shows the host's own render of
+- `ui.preview(&Preview { source, overrides, region, scale })` shows the host's own render of
   `PreviewSource::{Placement, Entry, Stack}`. The pixels go to the screen, never to the plugin, so a preview needs
   no permission. `Overrides::preset(id)` on the user's own frame gives a look or transition browser: at most
   `ui.preview.thumbs` (64) thumbnails and `ui.preview.full` (4) full-scale previews per mount. `Item` and `Plan`
@@ -634,6 +634,9 @@ distinguishable.
   history.
 - Add dock panels at L2. At L3 extend controls after a group, the Media Browser toolbar, Timeline badges and
   Export sections. Allow `ui.replace` for Info first at `U/dock_ui.rs:79,542,611`.
+  Decode missing-provider keys before `U/dock.rs:265–269` skips unreadable layouts. Preserve the native
+  Info key. Offer the same single selected name as EffectCraft, with separate consent. Disclose loss of
+  media and sequence detail. See the [locked UI paths](../research/ui-audit.md#settled-input-and-saved-places).
   Qualify Effects and Scopes later by testing native search, unavailable rows and scope refresh independently.
   Restore the native body without loading guest code. Retain chrome, queue controls, the export start
   confirmation, monitor transport, consent and save dialogs.
@@ -833,8 +836,8 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Sound in pixel plans (D72) | `sound@1`, `plan.sound(source, window)` | R/audio.rs:213,305 | `ProcessorHost<M>` | L1 | 10 | driver input |
 | Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | X/output.rs:6 `OutputSink`; X/run.rs:76; apps/filmcraft-web/src/fs.rs:411 | every `Guarded` sink | L1 | 13 | `Guarded<A>` |
 | Pixels in and out (D77) | `RasterSource`, `cx.render(graph)`, `cx.raster_writer(size, layout)` | R/lib.rs:792,860; E/keyboard.rs:573 | raster driver, `DocumentPort` | L2 | 13 | raster driver |
-| Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft))`, `Bind::Placement(id)` | U/panels/export_mode.rs:204; craft-libs frames; E/lib.rs:1283 | `ShellHost`, `DocumentPort` | L2 | 18 | page frames |
-| Host preview (D78) | `ui.preview(Preview { source, overrides, region, scale })` | R/lib.rs:792 `render_clip`; U/frames.rs:44–56 thumbnail requests | `ShellHost`, preview render path | L2 | 18 | preview mount |
+| Bound pages (D78, D102) | `cx.open_page(page, Bind::Draft(draft.id()))`, `Bind::Placement(id)` | U/panels/export_mode.rs:204; craft-libs frames; E/lib.rs:1283 | `ShellHost`, `DocumentPort` | L2 | 18 | page frames |
+| Host preview (D78) | `ui.preview(&Preview { source, overrides, region, scale })` | R/lib.rs:792 `render_clip`; U/frames.rs:44–56 thumbnail requests | `ShellHost`, preview render path | L2 | 18 | preview mount |
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | R/lib.rs:792,860; U/panels/scopes.rs:161 | `MediaHost<M>` | L2 | 18 | — |
 | New inputs (D80) | `Coverage::Mask`, `Source::PreEffect` | R/mask.rs:170–209; R/vfx.rs:44 `source_frame` | `ProcessorHost<M>` | L1 | 6 | — |
 | Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/monitor.rs:537; U/panels/graphics/overlay.rs:69 | `ShellHost` | L2 | 18 | — |

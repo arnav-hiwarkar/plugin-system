@@ -251,7 +251,7 @@ Collapse to the existing rail and retain reader mode and keyboard focus on failu
 No active PDF or plugin display list can open another document on click without
 the host's admitted navigation action.
 
-A command opens `cx.open_page(page, Bind::Draft(draft))` as its last act. The host holds the draft until OK or
+A command opens `cx.open_page(page, Bind::Draft(draft.id()))` as its last act. The host holds the draft until OK or
 Cancel. Placement editors use `Bind::Placement(id)`. The host preview shows the same pending state and keeps
 pixels and final release confirmation in native chrome.
 

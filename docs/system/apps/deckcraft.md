@@ -209,12 +209,12 @@ search, and allow its body to be replaced at L3. Host retains close, restore and
 Arrange, context actions and palette from the same catalog. Use logical screen → slide → nested shape
 coordinates, with clipped ghosts below native handles. Cancel when switching to sorter, notes or another owner.
 Bind presenter and audience overlays as different slots. Editable points belong to `tool.pointer` or a native
-element's grips. A tool that declares `show@1` takes the presenter's input in the private slot. The host paints
-its admitted ink in both show bands. The audience receives this public drawing, with no private input, notes
-or cues. Blank, escape, navigation, visit changes and revocation cancel stale show gestures. See [UI](../ui.md)
+element's grips. Select a `show@1` tool in the private toolbar. For shared ink, map deliberate drawing
+samples in slide space to a separate public invocation bound to this visit. Mirror only its accepted public
+marks to the presenter. Never copy a private tool's output. Without separation keep the marks private. Blank, escape, navigation, visit changes and revocation cancel stale show gestures. See [UI](../ui.md)
 and the [study-only slots](../../redesign/pair/adapters-office.md#deckcraft).
 
-A command opens `cx.open_page(page, Bind::Draft(draft))` as its last act. The host holds the draft for OK or
+A command opens `cx.open_page(page, Bind::Draft(draft.id()))` as its last act. The host holds the draft for OK or
 Cancel. `Bind::Placement(id)` opens a placement editor. The host shows pending changes in the page and canvas
 using `ui.preview(..)` and the shared `Preview` types.
 

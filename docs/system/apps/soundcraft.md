@@ -370,10 +370,10 @@ Keep document commit before publication and report the two outcomes separately. 
 | Meters | `mix_window.rs:774`, plugin window | Declared feeds read from triple buffers at display rate. The callback's `try_lock` meter path (`callback.rs:743`) becomes a triple buffer too (change S14) |
 | Piano roll and score | `panels/midi_editor.rs`, `panels/score_editor.rs` | `command` entries appear in a Tools menu of the MIDI editor with a parameter dialog and ghost-note preview |
 | Edit window | `edit_window/overlay.rs:20`, `edit_window/automation.rs` | `ui.overlay` for analysis marks; `ui.lane` for clip editors and analysis curves under a track |
-| Dock | `docking.rs:24` | `Panel` gains `Plugin(PanelKey)`; the Clips panel and the MIDI editor's tool strip are extension points; L3 permits user replacement of the Clips list body and restores it on disable |
+| Dock | `docking.rs:24` | `Panel` gains `Plugin(PanelKey)`; the Clips panel and the MIDI editor's tool strip are extension points; Clips body replacement stays outside the L2 offer. A future L3 route needs a qualified slot and immediate native restore on disable |
 | Never replaceable | — | Plugins window, consent sheets, routing, record arm, bypass, fault badges, save prompts |
 
-For a command, `cx.open_page(page, Bind::Draft(draft))` is the final action. The host holds the transaction
+For a command, `cx.open_page(page, Bind::Draft(draft.id()))` is the final action. The host holds the transaction
 until OK, Cancel or a conflict. `Bind::Placement(id)` follows the current effect. Use `tool.pointer` for editable
 points and `ui.overlay` for passive marks. Map hover, hit parts, ticks and capture loss in the edit window.
 

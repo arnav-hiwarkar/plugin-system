@@ -233,7 +233,7 @@ saves, fingerprints) can run.
 | Never replaceable | — | Plugins window, consent sheets, routing, bypass, fault badges, save prompts |
 
 Use `Bind::Placement(id)` on `clip-editor` and `instrument-window` pages. A command that opens a draft page
-ends its turn with `cx.open_page(page, Bind::Draft(draft))`. The host keeps the pending transaction, shows
+ends its turn with `cx.open_page(page, Bind::Draft(draft.id()))`. The host keeps the pending transaction, shows
 the same preview in the editor, commits once on OK and discards it on Cancel or conflict. Use a private
 host question for ghost-note preview. Synthetic input cannot approve grants or a publication.
 

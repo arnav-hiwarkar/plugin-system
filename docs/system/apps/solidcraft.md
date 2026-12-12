@@ -307,7 +307,7 @@ Index `geometry.snap` candidates per sketch plane and occurrence. The kit ranks 
 Keep the pitch circle passive. A `tool.pointer` owns axis handles. Queue only the newest scratch preview.
 Commands ask choice, node, text or number directly. Point, distance and angle take keyword options under
 `prompts@1`. Record the frame and snap references. A lost target fails replay with `StaleAnswer`.
-Open the form with `cx.open_page(page, Bind::Draft(draft))` as the command's last action, then return.
+Open the form with `cx.open_page(page, Bind::Draft(draft.id()))` as the command's last action, then return.
 The host keeps page and canvas on one pending edit. OK commits once. Cancel or stale inputs discard it.
 Use `Bind::Placement(id)` for a feature. A panel preview expires on commit, cancel or document change.
 Show `PreviewSource::Plan` through `ui.preview(..)` for nests and toolpaths. The plugin gets no pixels.

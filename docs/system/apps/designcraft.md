@@ -323,7 +323,7 @@ line reflow. See the [UI contract](../ui.md) and the [slot audit][designcraft-sl
 
 [designcraft-slots]: ../research/ui-audit.md#designcraft--plugins-designcraftcratesui-eguisrc
 
-A command opens `cx.open_page(page, Bind::Draft(draft))` as its last act. The host holds that draft for OK or
+A command opens `cx.open_page(page, Bind::Draft(draft.id()))` as its last act. The host holds that draft for OK or
 Cancel. A placement editor uses `Bind::Placement(id)`. Canvas and page show the same pending state. Preview
 pixels stay in the host, and a panel's staged preview expires on commit, cancel or document change.
 
