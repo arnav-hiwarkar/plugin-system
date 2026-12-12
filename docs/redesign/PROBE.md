@@ -4,6 +4,8 @@
 
 The probe built, passed a second `cargo run --locked --offline -j 2` and passed `cargo clippy --locked --offline -j 2 --all-targets -- -D warnings`. The first attempt mixed wasmi 2.0.3 with internal crates at 2.0.6 and failed to compile. Using a consistent 2.0.6 set and explicitly enabling `validate` fixed it. Pin and test the resolved engine graph. Keep validation mandatory. The shared fuel value below exists only to terminate the fixture, with no equivalence claim between engines. [Earlier SIMD and large-reply evidence](../run-1129/S-SPIKE.md) covers different binaries and engine versions.
 
+The later [spatial guest and host experiments](pair/experiments.md) cover a larger guest and a runtime configuration issue this small fixture missed.
+
 ## Reproduction
 
 Use an empty scratch directory, with the wasm32 target installed. Save the three blocks under the indicated paths. Run `rustc --edition=2024 --target wasm32-unknown-unknown --crate-type=cdylib -C opt-level=2 -C panic=abort guest.rs -o guest.wasm` and then `cargo run -j 2`. A fresh dependency resolution can differ from this run. For the production fixture retain the full lockfile and replace the diagnostic string check with typed per-engine traps.

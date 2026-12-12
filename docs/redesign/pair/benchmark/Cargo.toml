@@ -1,0 +1,16 @@
+[package]
+name = "glow-cost"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "glow-cost"
+path = "main.rs"
+
+[dependencies]
+wasmtime = { version = "=51.0.0", default-features = false, features = ["runtime", "cranelift", "std"] }
+bytemuck = "1"
+
+[profile.dev]
+debug = 0
