@@ -174,3 +174,117 @@ fn published_inventory_has_unique_ids_across_studies() {
     }
     assert_eq!(ids.len(), STUDIES.len() * 100);
 }
+
+fn plan(root: &std::path::Path, query: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_xtask"))
+        .arg("plan")
+        .arg(root)
+        .arg(query)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn all_workflows_join_once_and_id_search_ignores_other_group_members() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/redesign"));
+    let output = plan(root, "");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let data = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(data.lines().count(), STUDIES.len() * 100 + 1);
+    assert!(data.lines().all(|line| line.split('\t').count() == 14));
+    for id in ["WC001", "EC006", "FC064", "PT001"] {
+        let output = plan(root, &id.to_lowercase());
+        assert!(output.status.success());
+        let data = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(data.lines().count(), 2);
+        assert_eq!(data.lines().nth(1).unwrap().split('\t').nth(1), Some(id));
+    }
+}
+
+#[test]
+fn filtered_plans_still_reject_bad_coverage() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/redesign"));
+    let fixture = Fixture::new("plans");
+    let pair = fixture.0.join("pair");
+    fs::create_dir(&pair).unwrap();
+    fs::create_dir(fixture.0.join("apps")).unwrap();
+    for (slug, _) in STUDIES {
+        for ext in ["md", "tsv"] {
+            let file = format!("{slug}.{ext}");
+            fs::rename(fixture.0.join(&file), fixture.0.join("apps").join(&file)).unwrap();
+        }
+    }
+    for file in ["ec.tsv", "fc.tsv", "studio.md", "documents.md"] {
+        fs::copy(root.join("pair").join(file), pair.join(file)).unwrap();
+    }
+    assert!(plan(&fixture.0, "FC001").status.success());
+    for (file, from, to, reason) in [
+        (
+            "ec.tsv",
+            "pixels,transition",
+            "pixels,pixels",
+            "repeated group",
+        ),
+        (
+            "studio.md",
+            "Live stack | Pair",
+            "Live stack | P3",
+            "circular dependencies",
+        ),
+        (
+            "studio.md",
+            "Live stack | Pair",
+            "Live stack | P404",
+            "unknown or circular",
+        ),
+        (
+            "studio.md",
+            "P1 · Live stack",
+            "P2 · Live stack",
+            "duplicate package",
+        ),
+        ("ec.tsv", "pixels,transition", "live", "cannot be local"),
+        ("ec.tsv", "pixels,transition", "foo", "invalid or repeated"),
+        (
+            "documents.md",
+            "WC001–WC015",
+            "WC002–WC015",
+            "missing plan for WC001",
+        ),
+        (
+            "documents.md",
+            "WC001–WC015",
+            "WC001–WC016",
+            "duplicate plan",
+        ),
+        (
+            "documents.md",
+            "WC001–WC015",
+            "WC001–PC015",
+            "invalid group",
+        ),
+        (
+            "documents.md",
+            "WC001–WC015",
+            "WC015–WC001",
+            "invalid group",
+        ),
+    ] {
+        let path = pair.join(file);
+        let original = fs::read_to_string(&path).unwrap();
+        fs::write(&path, original.replacen(from, to, 1)).unwrap();
+        let output = plan(&fixture.0, "FC001");
+        assert!(!output.status.success(), "{from} -> {to}");
+        assert!(output.stdout.is_empty());
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(reason),
+            "{reason}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        fs::write(&path, original).unwrap();
+    }
+}

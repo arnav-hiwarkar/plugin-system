@@ -5,6 +5,8 @@ use std::process::ExitCode;
 use std::{env, fs};
 use xtask::STUDIES;
 
+mod plan;
+
 const HEADER: &str = "id\tname\tkind\tfamily\tworkflow\tneeds\taccess\tsource";
 const KINDS: &[&str] = &[
     "plugin",
@@ -34,6 +36,19 @@ const FAMILIES: &[&str] = &[
     "automation",
 ];
 const ROWS: usize = 100;
+
+fn check_cell(cell: &str) -> Result<(), &'static str> {
+    if cell.trim().is_empty() || cell.contains(char::is_control) {
+        return Err("is empty or contains control characters");
+    }
+    if cell
+        .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
+        .starts_with(['=', '+', '-', '@'])
+    {
+        return Err("starts with a spreadsheet formula marker");
+    }
+    Ok(())
+}
 
 fn valid_source(source: &str) -> bool {
     let Some(rest) = source.strip_prefix("https://") else {
@@ -80,6 +95,7 @@ struct Inventory {
     kinds: BTreeMap<String, usize>,
     families: BTreeMap<String, usize>,
     output: Vec<String>,
+    plans: Option<BTreeMap<String, String>>,
 }
 
 impl Inventory {
@@ -103,19 +119,7 @@ impl Inventory {
                 return Err(format!("{line}: expected 8 columns, got {}", cells.len()));
             };
             for (column, cell) in HEADER.split('\t').zip(&cells) {
-                if cell.trim().is_empty() || cell.contains(char::is_control) {
-                    return Err(format!(
-                        "{line}: {column} is empty or contains control characters"
-                    ));
-                }
-                if cell
-                    .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
-                    .starts_with(['=', '+', '-', '@'])
-                {
-                    return Err(format!(
-                        "{line}: {column} starts with a spreadsheet formula marker"
-                    ));
-                }
+                check_cell(cell).map_err(|reason| format!("{line}: {column} {reason}"))?;
             }
             let expected = format!("{prefix}{:03}", index + 1);
             if *id != expected {
@@ -140,8 +144,23 @@ impl Inventory {
             sources.insert(*source);
             *self.kinds.entry((*kind).to_owned()).or_default() += 1;
             *self.families.entry((*family).to_owned()).or_default() += 1;
-            if query.is_some_and(|q| app.contains(q) || row.to_lowercase().contains(q)) {
-                self.output.push(format!("{app}\t{row}"));
+            if let Some(query) = query {
+                let mut record = format!("{app}\t{row}");
+                if let Some(plans) = &mut self.plans {
+                    let plan = plans
+                        .remove(*id)
+                        .ok_or_else(|| format!("{line}: missing plan for {id}"))?;
+                    record.push('\t');
+                    record.push_str(&plan);
+                }
+                let matches = if self.plans.is_some() && plan::is_id(query) {
+                    id.eq_ignore_ascii_case(query)
+                } else {
+                    record.to_lowercase().contains(query)
+                };
+                if matches {
+                    self.output.push(record);
+                }
             }
         }
         if names.len() != ROWS {
@@ -156,8 +175,15 @@ impl Inventory {
     }
 }
 
-fn inventory(dir: &Path, query: Option<&str>) -> Result<String, String> {
-    let mut stats = Inventory::default();
+fn inventory(
+    dir: &Path,
+    query: Option<&str>,
+    plans: Option<BTreeMap<String, String>>,
+) -> Result<String, String> {
+    let mut stats = Inventory {
+        plans,
+        ..Inventory::default()
+    };
     let mut errors = Vec::new();
     for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
         let path = entry.map_err(|e| e.to_string())?.path();
@@ -170,7 +196,11 @@ fn inventory(dir: &Path, query: Option<&str>) -> Result<String, String> {
         }
     }
     let query = query.map(str::to_lowercase);
-    stats.output.push(if query.is_some() {
+    stats.output.push(if stats.plans.is_some() {
+        format!(
+            "study\t{HEADER}\taccountability\tdependencies\tdelivery\tfirst_slice\trefusal_or_check"
+        )
+    } else if query.is_some() {
         format!("study\t{HEADER}")
     } else {
         "study\trows\tunique_sources".into()
@@ -193,6 +223,11 @@ fn inventory(dir: &Path, query: Option<&str>) -> Result<String, String> {
             }
             Err(e) => errors.push(format!("{}: {e}", path.display())),
         }
+    }
+    if let Some(plans) = stats.plans
+        && let Some(unmatched) = plans.keys().next()
+    {
+        errors.push(format!("unknown plan ID {unmatched}"));
     }
     if !errors.is_empty() {
         errors.sort();
@@ -218,18 +253,27 @@ fn run() -> Result<(), String> {
     let [command, dir, rest @ ..] = args.as_slice() else {
         return Err(USAGE.into());
     };
-    if command != "inventory" || rest.len() > 1 {
+    if rest.len() > 1 {
         return Err(USAGE.into());
     }
     let query = rest
         .first()
         .map(|s| s.to_str().ok_or("search text must be UTF-8"))
         .transpose()?;
-    let output = inventory(Path::new(dir), query)?;
+    let root = Path::new(dir);
+    let output = match command.to_str() {
+        Some("inventory") => inventory(root, query, None)?,
+        Some("plan") => inventory(
+            &root.join("apps"),
+            Some(query.unwrap_or("")),
+            Some(plan::load(&root.join("pair"))?),
+        )?,
+        _ => return Err(USAGE.into()),
+    };
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask inventory <apps-directory> [search-text]";
+const USAGE: &str = "usage: xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text]";
 
 fn main() -> ExitCode {
     match run() {
