@@ -260,6 +260,11 @@ on the [selected result](document-api.md#private-formula-trials).
 
 ### `document.propose`
 
+For `text.checker` and `text.completion` require `document.read` for the supplied text
+and `document.propose` for the declared findings or replacements. Recheck both on lazy
+resolution. A visible paragraph, watch event or remapped anchor grants neither.
+See the [request lifetime](adapter.md#510-per-keystroke-providers).
+
 `findings.submit` and the finding-bearing Provider reply can attach a bounded diagnostic and a typed fix to a
 target authorized for that call. A fix describes a staged transaction and may include declared structural edits,
 such as a tag-tree repair. A bound input anchor supplies only the target and range the kind gave the call. Reading

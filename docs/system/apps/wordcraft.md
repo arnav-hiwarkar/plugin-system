@@ -687,6 +687,8 @@ Use the [100 individual checks](../needs/checks/wordcraft-workflows.md) for the
 [WordCraft inventory](../../redesign/apps/wordcraft.tsv). The [operation grades](../needs/checks/office-contract.md)
 distinguish proposed seams from callable edits. A citation provider can supply source
 records independently of the missing cluster and bibliography edit bindings.
+In every row a text checker or completion also needs scoped `document.read` and
+`document.propose` for its declared result. The table highlights additional requirements.
 
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
@@ -758,11 +760,12 @@ The checked baseline is 0 / 5 / 5. See the [study](../needs/office-notes.md#3-te
    agreed punctuation and term preferences. Add a small supported local model for
    rewrite ranking where resource budgets permit.
 2. Install from file. The entries are off. The user enables proofing and grants
-   `document.propose`; selection or whole-document `document.read` is separate when
-   the checker requests extra text or style context. Ordinary watch delivery stays tied to
-   visible editor UI. Hidden and private stories remain outside the projection.
-3. Type a repeated word in a multilingual paragraph. After commit and debounce the
-   host submits only admitted windows. A trap or late reply has no effect on the caret.
+   `document.propose` and `document.read` for the chosen text. Continuous checking
+   beyond the selection requires a separately declared and approved broader read.
+   Hidden and private stories remain outside the projection.
+3. Type a repeated word in a multilingual paragraph. With the selection-only example,
+   expect no input at a collapsed caret. Select the complete paragraph with its boundary
+   roles. Submit only the [admitted windows](../adapter.md#510-per-keystroke-providers). A trap or late reply has no effect on the caret.
    The issue shows a clipped underline, one card and one entry in Proofing.
 4. Read the original and replacement aloud or inspect the whitespace diff.
    In a tracked file, accept with native Track Changes on. WordCraft records one

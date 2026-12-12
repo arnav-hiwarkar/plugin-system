@@ -196,7 +196,9 @@ evidence. Walk the compose dependency set before publishing a reused result.
 
 Text ranges come from story bytes. Use `FrameText`, `Line` and `ComposedStory` for visibility and geometry,
 and the story model for valid replacement boundaries. Reject ranges that cross hidden/deleted runs or generated
-labels that share offsets. Keep table cells and protected markers separate. Show visible spelling and grammar
+labels that share offsets. Keep table cells and protected markers separate.
+Require both grants and [fresh evidence](../adapter.md#510-per-keystroke-providers).
+Preserve a selected paragraph across threaded frames without inventing a boundary at the seam. Show visible spelling and grammar
 findings incrementally and run full-story work as a job. Drop findings after font reload, tracking changes,
 reflow, undo, document switch or grant loss. An accepted fix uses the host's tracking-aware path from
 `crates/engine/src/cmd/text/edit.rs` with current expected bytes, formatting and scope. It produces one undo step.

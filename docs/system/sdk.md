@@ -2366,7 +2366,9 @@ impl DocChecker for Overlaps {
 **Selected text.** For a checker of the selection, `text::SelectedText` names `text.selection@1` and
 `Propose<text::ReplaceRange>` declares the reviewed replacement in [permissions §3](permissions.md).
 `para.text()` borrows the admitted UTF-8 slice. `para.anchor(range)?` checks a half-open byte range and
-returns a `TextAnchor` for this projection and revision. Reject a split character, protected gap or
+returns a `TextAnchor` for this projection and revision. `para.starts_paragraph() -> bool`
+and `para.ends_paragraph() -> bool` project only [admitted boundary roles](document-api.md#75-text).
+False means unproven. Never use a window edge alone as a word boundary. Reject a split character, protected gap or
 computed label. `TextFinding::new(evidence, rule, message).fix(fix)` binds a diagnostic to its evidence.
 Within `cx.fix`, use `tx.text()?.replace(anchor, text::Fragment::plain(value))` for a plain replacement.
 A subrange must lie inside the admitted evidence. See example (f) and [document API §6](document-api.md).

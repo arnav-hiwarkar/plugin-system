@@ -165,6 +165,11 @@ Do not compare process-local handles across hosts.
 | [DesignCraft](apps/designcraft.md#9-first-five-proofs) | L0, v5/v6 retention and its own L1 object test with the frozen effect through screen, still and PDF. Then use the same checker across a threaded story in L2. | Layout reviewer compares composed lines, overset and tracked history. Inject an error after the first native change before reflow completes. No partial story, selection, redo loss, event or journal entry. Reopen with the provider absent. |
 | Pair acceptance | Both host runs on the same checker and kit. Repeat through UI and the headless drivers with independent app grants. | Change only the first word, then try a disjoint edit, a new tab, a protected field, changed grant and a pending composition separately. Expire old acceptance. Reproject and review before applying once. Compare retained text and the exact deletion, including the space. |
 
+In each editor select a whole paragraph containing “the the”, then the same bytes
+clipped from “the theater”. Only the former qualifies with visible paragraph boundaries.
+While a lazy fix is pending, switch selection away and back or revoke and restore
+the read at the same revision. Expect no stale mark, fix or acceptance.
+
 Use mixed styles, RTL, emoji and a moved cell where supported. Keep an explicit missing
 case for unsupported projections. A second checker using `RewriteRange` must preserve
 styled pieces. Qualify completion, decisions on existing tracked moves, catalogue

@@ -898,12 +898,12 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   citation form, caption rules, code spelling (Grammarly, LanguageTool, ProWritingAid, BriefCatch, Antidote).
 - **Hosts.** WC inline proofing and Review · MA compose · DK · NC · DC Story Review · FG copy review · GC text cells ·
   PD · CA · VC text · CC and SO annotations · EC text layers · FC captions and transcripts · AC. All at L2.
-- **Contract.** After each committed edit the host sends changed paragraphs, visible first, each with text, language
+- **Contract.** After a visible committed edit or admitted selection change send only admitted paragraph slices, visible first, with scoped text, language
   runs, style roles (heading, quote, code, caption), computed labels (list numbers) and revision. The checker returns
   findings: rule id, severity (Error, Warning, Information, Hint, as LSP), message, byte range, related ranges, and up
   to `fix.alternatives` (8) fixes, each a list of text edits. A fix is a staged transaction the user reviews and the
   app applies; the entry never commits it (D30). Fixes may be lazy: the host calls `resolve` when the user opens the
-  finding. A newer revision cancels an older request. An offered [mixed-style rewrite](document-api.md#preserving-mixed-formatting)
+  finding under the [original live scope](adapter.md#510-per-keystroke-providers). A newer revision cancels an older request. An offered [mixed-style rewrite](document-api.md#preserving-mixed-formatting)
   retains explicit slices. A suggestion cannot decide native tracked changes. Reads beyond the paragraph only with `workspace@1` or a
   whole-document scope.
 - **Author.** `.text_checker("house-style", HouseStyle::load)` with `impl TextChecker`,

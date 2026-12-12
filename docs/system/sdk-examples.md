@@ -455,7 +455,9 @@ impl TextChecker for DoubledWords {
             let word = piece.trim_end();
             let end = start + word.len();
             if let Some((last_start, last)) = previous {
-                if word.chars().count() > 1 && word.eq_ignore_ascii_case(last) {
+                let left = last_start > 0 || para.starts_paragraph();
+                let right = end < text.len() || para.ends_paragraph();
+                if left && right && word.chars().count() > 1 && word.eq_ignore_ascii_case(last) {
                     if findings.len() == 128 {
                         return Err(Error::new(ErrorCode::TooLarge, t!("doubled.shorten")));
                     }
@@ -480,7 +482,9 @@ fn plugin() -> Plugin {
 }
 ```
 
-For “the the”, anchor both words as evidence. Delete only the separating space and the repeat.
+The split supplies whitespace inside the slice. At an exposed edge require an admitted
+paragraph boundary. Selecting just “the the” in “the theater” or “breathe the” must give no fix.
+Do not expand the read. For a complete “the the”, anchor both words as evidence. Delete only the separating space and the repeat.
 The narrow rule folds ASCII case, keeps UTF-8 byte offsets and skips punctuation, tabs and multiple
 spaces. Test “été été” and “the — the”. Refuse a result beyond `fix.findings` (128 per page).
 The host checks boundaries, revision, protected runs and evidence again on acceptance. Changing the first

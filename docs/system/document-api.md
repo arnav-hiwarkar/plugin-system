@@ -1619,7 +1619,12 @@ protected or skipped run.
 containing its first marked grapheme. At document end the final core owns an insertion there. Adjacent windows share
 authorized context, never private bytes. Map WordCraft `proof_runs` privately and omit excluded text, native sentinels
 and offsets. Map DesignCraft `ComposedStory` ranges once per story even when a word spans frames. A clipped viewport
-grants no context past its boundary.
+grants no context past its boundary. Carry two positive boundary flags in the checked
+window and its evidence. Set each only for a real paragraph endpoint visible under the
+projection. At a cut, hidden gap or unknown endpoint clear that flag without distinguishing
+the cause. A line or frame break supplies neither flag. Do not inspect a neighboring character
+for a guest. When a grant excludes paragraph structure, clear both flags. Include boundary
+roles in the projection digest and recheck them on acceptance.
 
 An anchor keeps biased endpoints in the host's edit map plus source, context, style, language and protection evidence.
 Mapping is optional. The first WordCraft offer requires the exact revision. Where an edit map is

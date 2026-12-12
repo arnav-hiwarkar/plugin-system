@@ -1428,11 +1428,15 @@ never waits for them. The per-keystroke Provider row sets `call.work` (20 ms) an
 
 | Step | Rule |
 |---|---|
-| Change | The app calls `plugins.changed(document, Change::Text { story, range, revision })`. The kit coalesces queued checker work to the latest revision and sends the scoped projection its grant covers. Completion is eligible on each change |
-| Answer | Answers land in a kit-held store keyed by provider, document, anchor and revision. `pump` reports `changed().findings`. The app reads the store while it paints: `plugins.findings(document, visible_range)`. There is no callback into the app and no port |
-| Stale answer | Dropped unless the document API can remap its anchors ([document-api.md](document-api.md)). A fix is a staged transaction, including structural edits. The user reviews it and the app applies it. The entry never commits it |
+| Change | The app calls `plugins.changed(document, Change::Text { story, range, revision })`. Coalesce by live request scope. For text checkers and completion require read and proposal before projection. A caret alone gives a selection checker no text |
+| Answer | Bind answers to the entry and digest, live document instance, request, content revision, anchor evidence, projection including boundary roles, applicable selection and grant generations, rule and dictionary versions. `pump` reports `changed().findings`. The app reads the store while it paints: `plugins.findings(document, visible_range)`. There is no callback into the app and no port |
+| Stale answer | Repeat admission before lazy resolution, display and acceptance. On any mismatch retire the request, queued resolve, marks and review. Remap geometry only for current evidence. An edit map can help form a fresh projection, never transfer acceptance. Require fresh review for the host to apply a [fix](document-api.md#6-propose-a-fix) |
 | Completion | The kit discards late answers. The app shows built-in completions first and merges plugin rows when they arrive |
 | Snapping | Resolved by the host. A `geometry.snap` entry returns candidates for the visible region once per view change. The kit picks the winner per pointer move with no plugin call |
+
+Keep the native revision private. A hidden edit can invalidate an exact-revision
+acceptance in the host. Do not wake the guest, advance its scoped token or issue a
+replacement call solely for that change. Wait for admitted input or an explicit refresh.
 
 ## 6. The offer
 
