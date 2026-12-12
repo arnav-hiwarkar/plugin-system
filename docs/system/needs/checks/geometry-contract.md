@@ -54,6 +54,8 @@ product behavior. Do not add these counts to product grades or to overlapping in
   bytes and cause 400,000 segment visits. Two million need 112,000,000 bytes. Refuse before allocation.
   A 2,048 square source at 16 bytes per pixel fills the same default span. One more column exceeds it.
   These are separate byte checks. Both allocations and expanded work must also fit the run.
+  For a host test, repeat red and blue source paths in alternating order. Remove only the blue
+  paint row while preserving every path and transform. Refuse the result before drawing any red copy.
 - Take the four oriented triangles 123, 032, 013 and 021. Count two opposite uses per undirected
   edge. Of 16 independent face reversals, only the original and global reversal passed. Check outward
   orientation separately. Each single deletion and each single duplication failed. Add a second copy
@@ -67,5 +69,10 @@ product behavior. Do not add these counts to product grades or to overlapping in
   rule. Larger tiles, memory pressure and CPU and device agreement still need tests.
 - The [material counterexamples](material-workflows.md#counterexamples-from-the-contracts-and-snapshots)
   check all 64 partitions of seven fixed steps, loss of integer identity in f32 and overflow of the
-  one-based u32 label. Parse checks accepted eight Rust fragments in the SDK. This leaves compilation,
-  ABI layout, live editing, cancellation, undo and reopen to the implementation proofs.
+  one-based u32 label.
+- Parse checks accepted eight Rust fragments in the SDK. Extract the C definitions from
+  [the engine](../../engine.md) from `CraftPlane` through `CraftBytes`. Nine C11 static assertions
+  passed on x86_64 Linux. In bytes, `CraftPath`, `CraftContour`, `CraftAnchor`, `CraftInstance`,
+  `CraftCurve`, `CraftFace` and `CraftLoop` measured 24, 16, 56, 56, 32, 40 and 8. The offsets of
+  `a` and `ty` in the placement were 8 and 48. SDK compilation, cross-target encoding, live editing,
+  cancellation, undo and reopen remain implementation proofs.

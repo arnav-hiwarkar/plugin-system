@@ -32,7 +32,12 @@
 - Pass 05 applied D123 to local inference. The [model review](docs/system/needs/checks/model-contract.md)
   found 42 export links and insufficient evidence to reproduce the reported 57 graphs. It checks 69
   workflow IDs and the sixteen model classes. K24 and K75 now have losses. Product totals are unchanged.
-  No graph or host is qualified. Next is geometry and fabrication.
+  No graph or host is qualified.
+- Pass 06 applied D124–126 across six hosts. The [geometry review](docs/system/needs/checks/geometry-contract.md)
+  links 600 proposed workflow checks and reassesses 68 product rows. SolidCraft S08 and S09 now have
+  partial routes for a stated assembly model and an already decoded static body. No named decoder is
+  qualified. Across 322 assessed rows the [current count](docs/system/apps/README.md#checked-product-workflows)
+  is 111 buildable on paper, 158 with loss and 53 blocked. Next is EffectCraft and motion.
 
 ## Earlier revision 2 baseline on 2026-12-12
 

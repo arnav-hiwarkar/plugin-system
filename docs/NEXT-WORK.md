@@ -2,7 +2,7 @@
 
 **12 December 2026.** Work from the [current system design](system/README.md) and
 [design programme](system/work-plan.md). Continue at the first unfinished assignment. Follow the latest
-[decisions](system/decisions.md), including D115–123. Check [each plugin workflow](system/needs/workflows.md)
+[decisions](system/decisions.md), including D115–126. Check [each plugin workflow](system/needs/workflows.md)
 against its required app and API changes. Keep the design calculations separate from runtime proofs.
 For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
 and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
