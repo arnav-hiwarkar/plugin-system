@@ -3279,7 +3279,7 @@ a runtime switch. See [failure rules](compute.md#13-failure).
 | `helper.failures` | 2 failed helper processes per variant per app session outside live audio quarantine that variant | Fixed |
 
 A plugin gets no network, local service or device through a helper: those brokers are specified and refused
-(D67). Foreign plugin formats do not load in process (D86).
+(D67). No foreign format hosting, scanning, wrapping or export as a foreign plugin (D163).
 
 ### 6.6 Host services
 
@@ -4525,7 +4525,7 @@ Deliberately not in the SDK:
 | Reading another package's private data, settings, store or placement state | Packages are isolated from each other |
 | Loading code or downloading models at run time | A package is what was built, checked and digested; a model pack is a file the user installs (D66) |
 | Licence servers, dongles, machine identifiers | The host verifies a licence file offline (D68) |
-| Foreign plugin formats loaded in process | D86 |
+| Foreign plugin discovery, execution, bridges and export as a foreign plugin | D163 |
 | A dynamic `call(name, bytes)` escape hatch | Rule R2 |
 | Changing resolution in a saved slot | D12. Resizing belongs to commands and exporters |
 

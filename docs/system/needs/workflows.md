@@ -50,7 +50,8 @@ the [audio study](audio.md) §3 heading tags and §4 ranges for another 34 direc
 grouped IDs. The union matches all 2,300 IDs exactly once across 23 inventories for 22
 hosts. Check both SoundCraft tables. A direct audio tag need not be a dedicated test.
 Manual sampling and runtime qualification remain separate. The earlier plan join above
-describes the historical evidence only.
+describes the historical evidence only. Pass 15 checks [nine foreign-format exclusions and mobile
+project exchange](../research/platform-review.md#affected-workflows) within the existing audio groups.
 
 ## Evidence to keep with each review
 

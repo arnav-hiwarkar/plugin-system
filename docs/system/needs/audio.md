@@ -684,7 +684,7 @@ registration.
 and hardware pages. Resolve child dependencies and mappings before loading. Keep favorites local. Preserve exact child
 state, routing and parameter identity even if a library, scanner result or controller later disappears.
 
-**Build sheet** K §§2.5,2.13 `audio.instrument` with `nest@1` and `asset.preset` approximates a Craft-only rack.
+**Build sheet** Host-owned chains of installed Craft entries and `asset.preset` supply a narrower local rack.
 Kernel only for its own sound. U instrument page and host Plugins window under U §9. D common Program with
 `document.edit`, `files` only for picked data. F pins children and freeze. No permission gives a session general
 global inventory or foreign scanning rights. Hardware requires deferred `devices`.
@@ -745,8 +745,8 @@ by the application itself. “With loss” abbreviates Buildable with a named lo
 | Headphones and listener orientation | SC075 PT033 | `audio.effect` `spatial@1` | With loss for tracking and monitor-only output. | 12 18 |
 | Surface integrations and external MIDI | SC035 LP022–024 LP029 LP031 LP063 LP091 LP095 | Reserved `device.script`, host ports | Blocked as a hardware integration. | 12 16 |
 | Remote transport, live links and external audio | SC036 PT026 PT076 LP036 LP065 LP096 | Host, `ui.panel` for local controls | Blocked for external connection. | 20 |
-| Foreign hosts, bridge and export-as-plugin | SC037 SC087 SC089 SC100 LP020 LP037–038 LP081 LP099 | No foreign kind. `nest@1` only for Craft children | Blocked. LP020 legacy. | 13 |
-| Modular instruments, cables and racks | SC051 SC072 SC086 PT069 PT077 LP080 LP083 | `audio.instrument` `audio.effect` `nest@1` | With loss. Internal modules work. Child authority and recall need proof. | 13 19 |
+| Foreign hosts, bridge and export-as-plugin | SC037 SC087 SC089 SC100 LP020 LP037–038 LP081 LP099 | [No foreign kind or audio nesting](../research/platform-review.md#foreign-records) | Blocked. LP020 legacy. | 13 |
+| Modular instruments, cables and racks | SC051 SC072 SC086 PT069 PT077 LP080 LP083 | `audio.instrument` `audio.effect` | With loss. Fixed internal modules or host-owned chains only. No nested audio host. | 13 19 |
 | User audio code | SC088 LP082 | `audio.effect` `note.effect` `scripts@1` on notes only | With loss for fixed programs. No user DSP script contract. | 19 |
 | Automation writing and controller passes | PT007 PT067 PT070 | `audio.effect` `command` | With loss. Offline lane edits possible. Live write needs ownership. | 16 |
 | Dialogue restoration, separation and adaptive space | PT015–020 PT066 | `audio.effect` `job` `inference@1` on `job` only | With loss. Live unsupported model calls blocked. | 01 08 |
@@ -803,7 +803,7 @@ what a host promises from limits requiring a decision. Gaps use the suffix conve
 | Opinionated mastering order and transparent analysis | 02,19–21 | F §§4,6, S §2. End of delivery and missing analyser, 17. |
 | Freeze, seek, recall, absent dependency, offline failure | All saved entries | F §§4–8, S/L §7, N §8. Separate live fault from absence. |
 | User-approved transfer to external editor or renderer | 18,22, PT005 | P §9. No generic process launch or partner transaction, 20. |
-| Child scan, arbitrary external formats, portable rack | 23,29 | K §3.2 `nest@1`, U §9. No third-party binary binding, 13. |
+| Child scan, arbitrary external formats, portable rack | 23,29 | Host chains only. No audio `nest@1` or third-party binary binding, 13. |
 | Independent audition without changing the mix | 18,19,23,27,29 | U §§3.5,6 and S §3.13. Generic short sound audition, 18. |
 | Accelerators, analog loops, hardware authorization | 08, PT071–075 | P §9, N §§1,8. External DSP reservation, 11. |
 | Script ports, dynamic focus, output lights | 28,29 | D16, P §9. No core device binding, 12. |
@@ -830,7 +830,7 @@ change, excluding vendor DSP. Owner means a product, authority or author-facing 
 | 9 | G-AUD-07 · Latest-value display loses history. Cross-instance editing has no explicit link. | 7, 01,09,10,17,19–21 | U §§3–4, S §3.12. Add a bounded host history widget, scoped comparison group and time-stamped reductions. | Medium | Yes |
 | 10 | G-AUD-09 · Extra buses lack minimum counts. Asymmetric or high-order layouts have no reliable route. | 9, 07,11–15,22,27,30 | K §2.5 and S §3.2. Advertise per-bus and aggregate limits, explicit conversion pairs and verified bypass matrices. | Medium | Yes |
 | 11 | G-AUD-15 · A multi-file or multichannel edit may return to the wrong take or only partly land. | 6, 15–18,26,27 | D §§5,7.7,10 and S §3.13. Add a checked group of source spans, handles, destinations and managed audio results. | Medium | Yes |
-| 12 | G-AUD-13 · A rack cannot load arbitrary installed binaries or manage their windows. | 2, 23,29 | K §3.2, U §9 and app offers. Keep scanning host-only. Resolve approved Craft children by pin, report foreign destinations as unavailable. | Large | Yes, foreign hosting remains outside core |
+| 12 | G-AUD-13 · A rack cannot load arbitrary installed binaries or manage their windows. | 2, 23,29 | K §3.2, U §9 and app offers. Resolve installed Craft entries by pin. Omit foreign scanning and report unsupported destinations. | Large | Yes, foreign hosting remains outside core |
 | 13 | G-AUD-12 · No focus-following bidirectional surface path. | 2, 28,29 | P §9 and D16. After approval, provide paired port leases, bounded feedback and a typed surface action set. | Large | Yes, devices |
 | 14 | G-AUD-14 · Object movement has no accountable audio and metadata sink. | 1, 22 | K §3.2 and S §§3.2,5. Add timed object records to the spatial extension and require a host renderer and export receipt. | Large | Yes |
 | 15 | G-AUD-11 · Real hardware cannot be reserved, recalled and printed. | 1, 08 plus PT071–075 | N §1, P §9 and S §4. Host-owned device reservation and real-time print, separate from Native. | Large | Yes, devices and external code |
@@ -898,7 +898,7 @@ change, excluding vendor DSP. Owner means a product, authority or author-facing 
 | K §§2.6,4 case 29 and S/L §2 | The shared local asset shelf can use selected folders. Both apps exclude it on network grounds. Offer the local subset explicitly. A script on a separate note processor cannot manage a sampler's internal voices. |
 | K §3.2, S/L §2 and L §9 | The stem example assumes model assets and inference. L lists neither a model slot nor a specific model offer there. K names other first hosts. Require an actual L offer before claiming support. |
 | D43, U §2 and K §3.2 | The decision names `anim@1` for automation. At the checked revision the registry table still lacked its row. Do not ship separate automation discovery mechanisms. |
-| S §4.9, L §4 and repository RULES §1 | Keeping in-process foreign hosts needs an explicit owner resolution against the one-system rule. Neither bridge counts as a Craft port. F §15 describes unavailable foreign records. Preserve their bytes during any transition. |
+| S §4.9, L §4 and repository RULES §1 | D163 excludes foreign hosting on all paths. Preserve unavailable records under F §15. Keep the capability loss visible. |
 
 ## 7 Author experience
 

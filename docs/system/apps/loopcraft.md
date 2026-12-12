@@ -166,6 +166,10 @@ capacity and disk separately. A changed source needs rebind. A cancelled offline
 Remove the foreign scanner, loaders, main-thread pump, editor and installed-plugin commands in `crates/plugins`
 and `engine/src/hosting.rs`. No foreign binary runs via the kit or a separate menu. Preserve old references as
 inert unavailable data. Route built-ins directly and all Craft entries through the kit.
+A3 depends on A11. Check a hosted rack generator used by two patterns and an insert used
+by the master. Remove discovery, install, editor and rescan from commands and menus.
+Test offline export and the browser stub. Legacy automatic dry pass-through cannot
+represent an unresolved effect. Require [matching coverage](../persistence.md#15-old-documents).
 
 ## 5. Document API
 
@@ -242,8 +246,9 @@ host question for ghost-note preview. Synthetic input cannot approve grants or a
 ## 7. Persistence
 
 Gate the project format before `Project::sanitise`. Change the newer-version repair to refusal. A version bump
-alone cannot protect against a reader that resets the version. Give projects carrying kit records a new outer
+alone cannot protect against a reader that resets the version. Give projects carrying kit or inert hosted records a new outer
 envelope the old reader rejects before reaching repair. Require previous-reader refusal before allowing saves.
+Before repair retain the original hosted kind, identity, state text, sample links and owner.
 Keep writing the legacy representation for unchanged built-in-only projects. Preserve unknown frames through
 copy, save, recovery and undo. Never store grants or start a guest on open.
 

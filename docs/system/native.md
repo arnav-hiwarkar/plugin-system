@@ -123,7 +123,8 @@ Only the confined helper loads the selected Craft library for its exact target. 
 into that image. A linked codec, solver or DSP library is part of the verified image and shares its restrictions.
 Only approved system images may load beside it. No sibling dynamic libraries, downloaded code or executable assets.
 Neither the app nor the helper may host a foreign plugin format, scan for installed plugins or load one through
-a wrapper. A file grant supplies data only. Reject a package that requires a foreign loader (RULES 1, X-099).
+a wrapper. Reject foreign discovery, import of executable plugins and export as a plugin for
+another host (D163). A file grant supplies data only. Reject a package that requires a foreign loader.
 A loader inspection cannot discover every dynamic action of arbitrary code. Confinement applies to all of it.
 Verify actual executable mappings against the permitted image set from outside during qualification.
 Never treat a guest's list of loaded names as evidence.

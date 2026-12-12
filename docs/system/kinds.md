@@ -2049,7 +2049,7 @@ The host owns these. A plugin may ask for them through a host flow or see their 
 | Network sockets | No plugin network; the broker contract is fixed and refused (D67) | None in the core |
 | Launching programs | Plugins never name executables or arguments | Host "Edit in": `cx.edit_in(file_type, EditMode)` (D92) |
 | System-wide font activation | A side effect outside the document | `asset.font` registers for the session; `cx.fonts()` resolves (D91) |
-| Foreign plugin hosting (VST, AU, OFX, 8bf) | Owner non-goal; needs unrestricted native code (D86) | None |
+| Foreign plugin hosting (VST, AU, OFX, 8bf) | Excluded across all runtimes, including scanning, wrappers and export as a foreign plugin (D163) | None |
 | Agent and automation bridge, companion remote protocol | One host-owned bridge for the suite | Commands appear with their typed descriptors |
 | Collaboration sync and presence | A host service shared by all documents | Read-only presence; `shared@1` merges per author |
 | Colour management engine, text recognition, inference runtime, text shaping | Host services (D91, D123) | Graph nodes and service calls (`inference.infer`, `cx.recognise`, `cx.fonts()`); speech recognition is a plugin model on `inference@1` |

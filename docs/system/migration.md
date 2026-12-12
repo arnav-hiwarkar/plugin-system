@@ -389,6 +389,13 @@ A legacy document keeps unavailable plugin state through its format's preservati
 an API 4 activation automatically. A user can install a rebuilt artifact and explicitly replace a legacy
 placement. The entry's own versioned state migration is a pure API 4 operation.
 
+For [foreign audio records](research/platform-review.md#foreign-records), prove old-reader refusal,
+lossless inert saves, coverage, built-in parity and removal of every discovery and execution
+route in the same candidate. Retire the old path without a compatibility switch. Keep the
+[excluded workflows](needs/audio.md#4-the-rest-of-the-inventory) visible as capability losses.
+Preservation can pass while replacement parity under RULES 2 remains blocked. Do not report
+the host migration complete or release a cutover on a preservation receipt alone.
+
 Keep catalogue and signing fixtures with their parked source. Rebuild guest fixture binaries from API 4
 sources so pin and ABI checks can account for them. Keep the LUT asset and its attribution for a code-free
 Asset test. Explicit in-app download eventually feeds the same verified install path as local files. The

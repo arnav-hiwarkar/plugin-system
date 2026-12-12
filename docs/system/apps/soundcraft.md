@@ -297,8 +297,13 @@ never waits. Reject a route whose monitoring or event timing cannot tolerate tha
 Remove scanning, loaders, editor pumps and execution through `clap-host`, `vst3-host` and `au-host`.
 Remove their menu and command routes, including headless routes. No bridge through the kit helper. Keep
 built-ins and Craft entries. Preserve insert IDs, sample references, raw state, presets, bypass, automation and frozen
-sound as inert data.
-Report unsupported dependencies and block affected delivery without exact coverage.
+sound as inert data. Report unsupported dependencies and block affected delivery without exact coverage.
+
+S2 depends on the preservation and old-reader proofs in S15. Exercise inactive, master,
+instrument and insert rows as well as a normal built-in. Check menu metadata with cold and
+populated caches, rescan commands, editor requests, headless bounce, save and recovery.
+Require zero foreign discovery, constructor and editor activity in the packaged build.
+The test-only factory skips third-party creation. See the [source checks](../research/platform-review.md#foreign-records).
 
 ## 5. Document API
 
@@ -383,8 +388,17 @@ points and `ui.overlay` for passive marks. Map hover, hit parts, ticks and captu
 ## 7. Persistence
 
 Session version 4 stores a [framed placement](../persistence.md) on each live insert, instrument, note slot
-or clip effect. Use one stable placement identity throughout. `minimum_version` must reject older readers before
-they discard records. Keep the older minimum for sessions without new content. Preserve unknown frames exactly.
+or clip effect. Keep one stable placement identity throughout. Extend `saved_format_version`
+to include 4 in its maximum whenever a kit or inert foreign record is present, even in an
+otherwise version 1 session. Check `format_version` before repair on bare and bundle paths.
+Preserve the existing feature minimum for built-in-only sessions. Keep unknown frames exactly.
+
+Capture an insert's bounded `state` text before decoding. Keep absent, empty, malformed
+and populated values distinct. Refuse unsafe writes if preservation would exceed the envelope.
+Never send an inert record through `state_bytes` and its setter. After moving an insert,
+reject a delayed `mix.insert_state` targeting the previous slot. The old slot command
+must never mutate a kit or inert placement.
+
 Use `AutoParam::Placement` with placement and parameter IDs. A moved insert keeps its lanes. A replacement
 cannot inherit them. Retain unresolved lanes for explicit repair.
 

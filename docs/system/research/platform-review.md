@@ -144,3 +144,71 @@ See [sample delivery](../native.md#sample-pages) and [offline cancellation](../e
 | Replacement | Permute a load request before its exposure attempt, retirement before three independent confirmations (exit, group empty, I/O drained), and one attempt to start a replacement. Assume the other disposal conditions hold. Compare accumulated confirmations to the last confirmation's position. | 630 orders. 210 load releases, 42 exposures, 126 permitted replacements. A request arriving after retirement cannot revive the original generation. |
 | CPU shares | Independently assign 0–10 tenths to ordinary work, two deadline workers and the bridge. Compare their sum with subtracting reservations from one available core. | 14,641 combinations. 1,001 fit. Separate checks for ordinary plus bridge and deadline work falsely accept 3,355 more. |
 | Cumulative stop | Use rates 44,100, 48,000 and 96,000 Hz, quanta 64 through 1,024 by doubling and one to four quarters of a period of CPU each cycle for a still-running call. For cycles 1–128 compare repeated integer subtraction with a cumulative threshold of the larger of two periods and 20 ms. | 7,680 observations. 6,759 reach the stop. Resetting each period misses all of them. An elapsed-only stop fires early in 505 cases. |
+
+## Foreign records
+
+Retire discovery and execution together. A host can preserve the original data without
+interpreting it. It cannot restore a missing effect by loading an old binary to produce
+a new freeze. A native helper runs a verified Craft entry only. A file grant, paid licence,
+wrapper, offline command or headless export changes none of those rules.
+
+**Pinned checks.** At SoundCraft `6d26c3317e52`, inspect these paths under `crates/`.
+
+| Path | Observation | Cutover test |
+|---|---|---|
+| `mix/src/instances.rs:38–57,114–126` | Collects inactive and master strips, inserts and instruments. The test factory skips third-party creation. | Observe the distributed build with synthetic records in every position. Verify no discovery or instance creation even with a previously populated cache. Compare a built-in reference through playback and bounce. |
+| `ui-egui/src/mix_window/plugin_menu.rs:121–153,260–273,313–317`, `engine/src/cmd/{clap,vst3}.rs:18–21`, `playback/src/callback.rs:1248` | Menu, metadata, command and editor paths exist independently of processing. | Exercise both menu paths, search, rescan, editor reopen and headless dispatch. Require zero callbacks to the removed facilities. A label comes from saved data only. |
+| `engine/src/cmd/plugin_state.rs:25–69` | A state setter addresses track and slot. | Move the old occupant while an update is pending. Reject the old write even if the next occupant has the same plugin ID. |
+| `engine/src/io/bundle.rs:55–61` | Bare and bundled session text reach the same versioned reader. | Open both, save a copy, recover and undo explicit replacement. Never dispatch the old prefix. Test a previous reader refusing each new file before repair. |
+
+`Cargo.lock:1703–1705` pins craft-libs `33da5638d0064983fb747f023e9b7e7e5aec3ada`.
+In `crates/scraft-format/src/mixer.rs:434–452,472–479`, state is optional text.
+Malformed base64 decodes as absent and setting empty bytes clears the field.
+In `session.rs:411–425,794–798,817–842`, format 3 is the maximum. The writer picks
+the minimum required version from three features. The reader checks it before repair.
+Just raising the maximum still lets an otherwise plain session save as version 1.
+Require the new marker in the [writer calculation](../apps/soundcraft.md#7-persistence).
+
+LoopCraft remains [study evidence](../apps/loopcraft.md#1-snapshot). Require A11
+before A3 and test its outer envelope against the actual previous reader before any
+cutover. The earlier study reports version repair. A bumped field alone is insufficient.
+
+### Affected workflows
+
+Checked the task, proposed route and access columns of the [SoundCraft](../../redesign/apps/soundcraft.tsv)
+and [LoopCraft](../../redesign/apps/loopcraft.tsv) inventories. These are supplemental refusal
+tests within the existing [audio groups](../needs/audio.md#4-the-rest-of-the-inventory).
+They do not promote grouped IDs to standalone product studies. External product behavior
+was not reverified here.
+
+| ID and inventory label | What would be needed | Test the boundary |
+|---|---|---|
+| SC037 Audio Units hosting | External instruments, effects and note processors | Refuse a scanner or editor even in a helper. Keep inert inserts and note sources. |
+| LP038 Fruity Wrapper | Select a foreign bridge for an instrument or effect | No compatibility switch. Reopening a saved rack cannot request a launch. |
+| LP099 CLAP | Load an installed third-party unit | No installed-library lookup by saved ID. Replacing the occurrence requires an explicit Craft binding. |
+| SC087 PatchWork | Parallel and serial children in one slot | Permit fixed internal DSP or separate host slots. No child-loader call. |
+| SC089 Metaplugin | Oversampled graph with independent child latency | A single processor can report its own delay. It cannot manage arbitrary hosted children. |
+| LP020 Minihost Modular | Restore a legacy modular rack | Retain the rack's opaque state. No traversal into external instances. |
+| LP081 PatchWork | Route several installed units inside one slot | Test two parallel paths. A host-owned chain does not recreate the nested rack. |
+| SC100 RNBO | Export a patched device to another host | A Craft build cannot claim to emit a foreign plugin. |
+| LP037 FL Studio as a VST plugin | Embed the workstation with separate outputs | No app-as-plugin target or surrogate local service. |
+| LP100 FL Studio Mobile | Continue a phone sketch on desktop | A separate partial file route only. Require an independently verified grammar, picked bytes and validated project adoption. No phone execution implied. |
+
+The first nine remain excluded. A host chain never grants an audio `nest@1`. Of the
+30 shared audio grades, 07, 23 and 30 already record losses, 29 is blocked and 24
+requires same-block note delivery. Prove 24 on the portable path. The native quantum
+cannot satisfy it. Counts remain eight buildable on paper, 17 with loss and five blocked.
+
+### Preservation calculations
+
+- Enumerated four marker sets (none, inert, kit, both), all eight combinations of the three
+  existing writer features, four state inputs (absent, empty, `??`, `YQ==`), four owner
+  labels and two container labels. Simulated a JSON round trip with the maximum of the
+  feature requirements. All 1,024 cases matched version selection by precedence. Omitting
+  the marker check understated 768 versions. Of 512 cases with inert state, a decode and
+  reset model lost 256 distinctions. Container labels do not test a real bundle reader.
+- Across all 16 frozen output masks for four buses, 15 nonempty requests and two source
+  stamp states, compared subset inclusion with checking each requested bus. Only 65 of
+  480 cases had exact coverage. Accepting any overlap allowed 285 extra. Without valid
+  coverage use the [missing-state rules](../persistence.md#15-old-documents). Never write a
+  dry substitute from live recovery into a bounce.
