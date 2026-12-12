@@ -90,7 +90,7 @@ paper/
 ```
 
 `target/craft/` holds tool output: the module, its descriptor (`descriptor.bin`, with `descriptor.json` beside it for
-reading), its split DWARF, native variants, staged packages, receipts, validator reports and generated docs. It is
+reading), its split DWARF, native variants, staged packages, captures, validator reports and generated docs. It is
 never packed.
 
 ### `Craft.toml`
@@ -462,7 +462,7 @@ craft-ext validate [<file.craftplugin>] [--level 1..10] [--offer <app>]... [--ap
 
 $ craft-ext validate --level 7 --previous tests/states/paper-0.0.9.craftplugin
 fail  C7602 migrate state 1 -> 2 of soft-light: field "tint" missing after migration  src/lib.rs:61
-      receipt target/craft/receipts/validate-c7602-0.crec   seed 0x5f21c3a9
+      capture target/craft/captures/validate-c7602-0.crec   seed 0x5f21c3a9
 level 7  212 checks  211 passed  1 failed  0 skipped                                  1 m 38 s
 ```
 
@@ -486,14 +486,14 @@ ctrl-c, 3, 4 (`C9001 EffectCraft is not in developer mode: Plugins window ▸ De
 craft-ext run <entry> [--set <param>=<value>]... [--input <file>|--pattern <name>] [--size WxH] [--time <s>]
                       [--doc <fixture.json>] [--out <file>] [--gpu|--cpu] [--rounds <n>]
 craft-ext run --window [<entry>|<file.wgsl>]
-craft-ext run --receipt <call.crec> [--rebuild] [--debug]
+craft-ext run --capture <call.crec> [--rebuild] [--debug]
 
 $ craft-ext run soft-light --pattern ramp --size 1920x1080 --set strength=0.8 --out out.exr
 soft-light  plan 0.04 ms  cpu 7.1 ms  wrote out.exr 1920x1080 rgba32f
 ```
 
 One call on the fake host, outside any app. It replaces `render`: an effect renders to `--out`, a command runs on
-`--doc` and writes the result, a provider prints its answer. `--window` is the playground (section 9). `--receipt`
+`--doc` and writes the result, a provider prints its answer. `--window` is the playground (section 9). `--capture`
 replays a captured call (section 7). Exits 0, 1 (the call failed), 2, 3.
 
 ### `bench`
@@ -613,7 +613,7 @@ The last good build stays active, marked stale.
 | Rust compile error | Overlay on the entry's placements and views: "Build failed, showing last good build" and the first error with file:line | Cargo diagnostics |
 | Descriptor or `check` error | The same overlay with the diagnostic code and the builder call's file:line | The `check` report |
 | Shader error | Overlay with the naga message on the author's line; the last good shader keeps rendering | Same, with a caret |
-| Trap or panic | The placement's failure state (spine "Nothing silent") with the message and source frames | Same, and the receipt path with `--capture-on-trap` |
+| Trap or panic | The placement's failure state (spine "Nothing silent") with the message and source frames | Same, and the capture path with `--capture-on-trap` |
 | Budget exceeded | The budget that was hit and the measured value | Same |
 
 Saving a document that holds placements of a dev build records the dev digest, and the app warns once per document:
@@ -810,7 +810,7 @@ profile; only this test host can provision synthetic consent ([permissions.md](p
 
 `craft-ext validate` follows pluginval (strictness levels 1 to 10) and clap-validator (state and preset round
 trips). It tests the packed file with a fresh instance per case and a recorded seed. Levels are cumulative. A failing
-check prints what was expected, what was seen and a receipt for `run --receipt`.
+check prints what was expected, what was seen and a capture for `run --capture`.
 
 | Level | Checks | Time |
 |---|---|---|
@@ -872,7 +872,7 @@ interface when a module is compiled with debug info. The recommended path replay
 with debug info and Cranelift `opt-level=0`, so the app is not needed:
 
 ```text
-$ lldb -- craft-ext run --receipt target/craft/receipts/soft-light-0042.crec --rebuild --debug
+$ lldb -- craft-ext run --capture target/craft/captures/soft-light-0042.crec --rebuild --debug
 (lldb) settings set plugin.jit-loader.gdb.enable on
 (lldb) breakpoint set --file soft_light.rs --line 21
 (lldb) run
@@ -883,12 +883,13 @@ attaches to the app process. For the native helper, `dev --native-wait` makes th
 the dev link and wait up to 60 s before loading the library, for `lldb -p <pid>` or Visual Studio. Containment is
 unchanged; only the wait is added, in the development profile only.
 
-**Receipts.** A `.crec` is a ZIP with the package content identity, entry, phase, binary request, input buffers,
-every host-call reply in order, budget, clock, seed and offer. The developer tools capture one on request ("Capture
-next call") or on each trap with `--capture-on-trap`. Receipts hold document content, so they are written only on an
-explicit developer action, into `target/craft/receipts/`, and never sent anywhere. `run --receipt` replays the call
-against its digest; `--rebuild` replays it against the current source to confirm a fix. A different host call stops
-replay: `diverged at host call 7: expected motion.layers.read@1, got doc.selection@1`.
+**Captures.** A `.crec` file is a capture: a ZIP with the call's receipt (the per-call record), the package content
+identity, entry, phase, binary request, input buffers, every host-call reply in order, budget, clock, seed and offer.
+The developer tools capture one on request ("Capture next call") or on each trap with `--capture-on-trap`. Captures hold
+document content, so they are written only on an explicit developer action, into `target/craft/captures/`, and never
+sent anywhere. `run --capture` replays the call against its digest; `--rebuild` replays it against the current source to
+confirm a fix. A different host call stops replay:
+`diverged at host call 7: expected motion.layers.read@1, got doc.selection@1`.
 
 ## 8. Profiling and in-app developer tools
 
@@ -1175,13 +1176,13 @@ jobs:
 | `build` (`cli/build.rs`) | Same flags as a named profile `craft-wasm-1`; three build profiles, in-process wasm-opt, split DWARF, native targets | An explicit feature contract |
 | `check` loads the module to call `Describe` (`cli/check.rs`) | `build` runs the descriptor export once with no host call served; `check` validates it against the registry and binds it against offers, with source locations | Install and inspect never run guest code; misuse the types cannot catch fails `check` |
 | `Plugin` builder and `export!` (`sdk/plugin.rs`) | Kept: `fn plugin() -> Plugin` and `craft_plugin::export!(plugin)`, one builder method per shape family, type-checked against the kind trait; `export!` adds the descriptor export | What the 17 plugins use (spine decision D2) |
-| `check --bless`, fixtures (`cli/fixture.rs`); `render` (`cli/render.rs`) | `test --bless` with Rust goldens; `run` for one call, receipts and the playground | One test system; one command per call |
+| `check --bless`, fixtures (`cli/fixture.rs`); `render` (`cli/render.rs`) | `test --bless` with Rust goldens; `run` for one call, captures and the playground | One test system; one command per call |
 | `bench`, `pack` | Kept; bench gains cold and warm, copies, memory, sessions, `--compare`; pack gains the generated manifest, reopen and `--twice` | |
 | `dev`: polling, TCP 9877 (`cli/dev.rs`) | File events, owner-only socket and token, staged digests through normal consent, migration on swap | Development adds visibility, not authority |
 | `store` (`cli/store.rs`): index signing; install, list, enable, disable | Dropped; the Plugins window installs files | Distribution is out of scope; one install path |
 | Hand-written `plugin.json`, per-plugin `.cargo/config.toml` | Generated; dropped | One source |
 | `TestPlugin`, `Render`, `PanelTest`, `Picture`, `Pattern`, `FakeDoc` (`host/testing.rs`) | `craft-plugin-test` with typed params, family documents, clock, denials, properties | Authors already use it |
-| none | `test`, `inspect`, `validate`, `doc`, `offers`, `run`, developer tools, receipts, symbol store | |
+| none | `test`, `inspect`, `validate`, `doc`, `offers`, `run`, developer tools, captures, symbol store | |
 
 ## Spine change requests
 

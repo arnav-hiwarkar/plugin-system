@@ -20,14 +20,14 @@ The engine runs calls. It knows five things and nothing else.
 | **Module** | `Module` | The compiled code of one package variant for one runtime and one engine configuration | In memory while an entry is Active; on disk in the code cache |
 | **Instance** | `Instance` | One live copy of a module with its own linear memory, in one authority context | Session: the app session. Compute: until idle, failed or retired |
 | **Call** | `CallSpec` + request + buffers | One entry into guest code: entry, phase, control message, buffers, budget | Microseconds to seconds |
-| **Budget** | `Budget` | The ceilings of one call: memory, time, output size, host-call count | One call |
+| **Budget** | `Budget` | The five ceilings of one call: memory, work time, elapsed time, output size, host-call count | One call |
 
 ```text
  kind driver (L3)                 engine (L2)                          runtime (L1)          guest
  ────────────────                 ───────────                          ────────────          ─────
  CallSpec, request, buffers ────► admit: budget, memory, failure memo
                                   pick instance: session actor, pool or stream
-                                  lend buffers, write the descriptor ─► enter craft_call ───► decode, work
+                                  lend buffers, write the call descriptor ─► craft_call ────► decode, work
                                                                                                │ craft.host_call
                                   check frame, sequence, phase ◄───────────────────────────────┘ (session only)
  gate ◄──── HostCalls::serve ◄─── park the session thread
@@ -40,8 +40,8 @@ The engine does not know:
 
 - **Kinds.** It sees an entry index and a phase number. The kind driver in `craft-plugin-host` picks a session,
   pool or stream (which fixes the context and configuration) and supplies a `CallSpec` with rights and budget.
-- **Apps and documents.** It never sees an app id, a node, a layer or a file. An authority context is an opaque
-  number the host assigns.
+- **Apps and documents.** It never sees an app id, a node, a layer or a file. An authority context (defined in
+  section 6.2) reaches it as an opaque number the host assigns.
 - **Permissions.** Host calls leave the engine through one trait, `HostCalls`. The gate behind it decides.
 - **UI.** A view tree is a control message like any other.
 - **What bytes mean.** It checks a buffer against its declared layout (size, stride, finite values). It never
@@ -62,7 +62,8 @@ thing on all three runtimes.
 | Table | Element | Keyed by | Stability |
 |---|---|---|---|
 | `TYPES` | Every message, record, union and enum, each with `#[derive(Wire)]` | Rust path | Layout frozen when its owner (kind, operation) is stable |
-| `KINDS` | `KindSpec`: name, version, shape, phases | `family.role@major` | Frozen per major |
+| `KINDS` | `KindDef` ([kinds.md](kinds.md) section 1.3): name, version, shape, context, phases, ports, extensions, instances | `family.role@major` | Frozen per major |
+| `EXTENSIONS` | `ExtDef` ([kinds.md](kinds.md) section 1.3): the named, versioned additions to kinds (`temporal@1`) | `name@major` | Frozen per major |
 | `OPERATIONS` | `OpSpec`: name, version, request, reply, reply cap, span count, phases allowed, effect schema, status | `name@major` | Frozen per major |
 | `LAYOUTS` | Buffer layouts and their format codes | `u16` code | Append only. A code is never reused |
 | `ERRORS` | `ErrorSpec`: code, name, retry class | `u16` code | Append only |
@@ -74,12 +75,13 @@ pub struct PhaseSpec {
     pub request: &'static TypeSchema, pub reply: &'static TypeSchema, pub reply_max: u32,
     pub buffers: &'static [BufferRole],
 }
-pub enum Context { Session, Compute }
 pub enum EngineConfig { Fast, Guarded }
 pub enum Status { Proposed, Stable, Deprecated { since: Version } }
 ```
 
-`EffectSchema` is owned by [permissions.md](permissions.md) section 3. The kinds and their phases are owned by
+`Context` is the enum of [kinds.md](kinds.md) section 1.3 (`Compute`, `Session`, `JobLane`, `None`); the engine runs
+`JobLane` phases as session-context calls on a job lane (section 11.3). `EffectSchema` is owned by
+[permissions.md](permissions.md) section 3. The kinds, their extensions and their phases are owned by
 [kinds.md](kinds.md). This chapter owns the encoding, the registry mechanics and the engine-level errors.
 
 ### 2.2 Everything is generated from it
@@ -94,22 +96,23 @@ product reads the constants. Nothing is written twice.
 | Host validators | `decode` is the validator: bounds, UTF-8, finite floats, zero padding, canonical form | Engine, gate, drivers |
 | Manifest schema | `emit::json_schema(Manifest::SCHEMA)` | `craft-ext doc --schema manifest`, `pack`, `inspect` |
 | Offers | The `Offer` type. An adapter builds its offer from the kinds and operations it registers; `craft-ext offers` writes `offers/<app>.json` | `check --against`, binding |
-| C headers | `emit::c_header`: `craft_abi.h` (descriptor, spans, layouts, error and format codes) and `craft_wire.h` with `craft_wire.c` (codec) | Other languages ([tooling.md](tooling.md) section 12) |
+| C headers | `emit::c_header`: `craft_abi.h` (call descriptor, spans, layouts, error and format codes) and `craft_wire.h` with `craft_wire.c` (codec) | Other languages ([tooling.md](tooling.md) section 12) |
 | Reference docs | `emit::reference`: one page per kind, operation, layout and error | `craft-ext doc` |
-| Native shims | The same descriptor and message types with pointer-width fields ([native.md](native.md) section 3) | `craft-plugin-helper` |
+| Native shims | The same call descriptor and message types with pointer-width fields ([native.md](native.md) section 3) | `craft-plugin-helper` |
 
-A lock file, `registry.lock`, lists every stable type layout, kind, phase, operation, layout code and error code with
-its number. The test `registry_is_frozen` regenerates it and compares. Changing a stable row fails CI. Appending
-passes. This is the wire snapshot test that the old goals listed and API 3 never had.
+A lock file, `registry.lock`, lists every stable type layout, kind, extension, phase, operation, layout code and error
+code with its number. The test `registry_is_frozen` regenerates it and compares. Changing a stable row fails CI.
+Appending passes. This is the wire snapshot test that the old goals listed and API 3 never had.
 
 ### 2.3 Versions
 
 | Thing | Version | Changes when | Compatibility rule |
 |---|---|---|---|
-| ABI | `api = 4`, returned by `craft_abi()` | Exports, the import, the descriptor meaning or the encoding rules change | A host lists the APIs it loads in its offer. API 4 hosts load exactly 4. No API 3 symbol is ever probed |
-| Descriptor layout | `revision = 1`, a field of the descriptor and of `code.wasm` in the manifest | A field is added to `CraftCall` or `CraftSpan` | The host must support the manifest's `(api, revision)` pair exactly |
+| ABI | `api = 4`, returned by `craft_abi()` | Exports, the import, the call descriptor's meaning or the encoding rules change | A host lists the APIs it loads in its offer. API 4 hosts load exactly 4. No API 3 symbol is ever probed |
+| Call descriptor layout | `revision = 1`, a field of `CraftCall` and of `code.wasm` in the manifest | A field is added to `CraftCall` or `CraftSpan` | The host must support the manifest's `(api, revision)` pair exactly |
 | Registry | `wire = "4.minor"` | Any append | A newer registry reads everything an older one wrote. `wire_min` in the manifest names the oldest registry that knows every required item |
-| Kind | `raster.effect@1` | A required change to its phases, messages or semantics | New major. An app may host several majors side by side. Additive change is a new optional operation ([tooling.md](tooling.md) section 11) |
+| Kind | `raster.effect@1` | A required change to its phases, messages or semantics | New major. An app may host several majors side by side. An addition is an **extension** (`temporal@1`), which slots offer and entries require or use (D4, D31; [kinds.md](kinds.md) section 1.4) |
+| Extension | `temporal@1` | Its inputs, outputs, phases or operations change incompatibly | New major, as for a kind |
 | Operation | `doc.selection@1` | Its request, reply or effects change incompatibly | New major. Old majors stay until deprecated and removed with an API bump |
 | Layout | Format code | Never. A new layout is a new code | — |
 
@@ -119,32 +122,40 @@ may grow at the end, and an older reader skips what it does not know.
 
 ### 2.4 Binding: capability negotiation
 
-Binding is a pure function in the wire crate, so the host and `craft-ext check --against` give the same answer:
+Binding is a pure function in the wire crate, so the host and `craft-ext check --against` give the same answer. Its
+steps and their names follow [kinds.md](kinds.md) section 1.5; this chapter adds the checks only the engine can
+make (API, layouts, code variants, the web's blocking worker).
 
 ```rust
 pub fn bind(entry: &EntryDescriptor, package: &PackageFacts, offer: &Offer) -> Result<Binding, NotHosted>;
 
-pub struct Binding {
-    pub kind: KindRef, pub slots: Vec<SlotId>, pub variant: Variant,
-    pub operations: Vec<BoundOp>, pub generation: u32,
-}
+pub struct Binding { pub bound: Vec<Bound>, pub variant: Variant, pub operations: Vec<BoundOp>, pub generation: u32 }
+pub struct Bound { pub slot: SlotId, pub unavailable_optional: Vec<ExtId> }
 pub struct BoundOp { pub op: OpRef, pub available: bool }
 
 pub enum NotHosted {
-    Api { loads: Vec<u32> }, KindNotHosted, KindVersion { hosts: Vec<u16> }, MissingOperation(OpRef),
-    MissingLayout(u16), NoVariant(Vec<VariantRefusal>), Profile(&'static str), AppRange, OverLimit(&'static str),
+    Api { loads: Vec<u32> }, AppRange, KindNotOffered, KindVersion { hosts: Vec<Version> }, ExtensionMissing(ExtId),
+    OperationMissing(OpRef), PermissionUnavailable(Family), ComputePath(PathKind), Limit(&'static str),
+    MissingLayout(u16), NoVariant(Vec<VariantRefusal>), HostCallsUnavailable,
 }
 ```
 
 Rules:
 
-1. The package's `api` must be in `offer.apis`. Else `Api`.
-2. The entry's kind and major must be in `offer.kinds`. Else `KindNotHosted` or `KindVersion`.
-3. Every required operation must be offered at that major. Else `MissingOperation`. An optional operation that is
-   missing binds with `available = false`.
-4. Every layout the entry's phases use must be offered.
-5. At least one code variant must be runnable: the Wasm profile is known and its `memory_max` fits, or a native
-   triple matches and is qualified ([native.md](native.md) section 2). Wasm wins when both are.
+1. The package's `api` must be in `offer.apis`. Else `Api`. The manifest's `apps` range must include the app. Else
+   `AppRange`.
+2. The steps of [kinds.md](kinds.md) section 1.5, in its order: kind and major (`KindNotOffered`, `KindVersion`);
+   every `requires` extension offered (`ExtensionMissing`); every required operation offered at its major
+   (`OperationMissing`); every required permission family available (`PermissionUnavailable`); every compute path
+   available (`ComputePath`); declared minimum limits within the slot's (`Limit`). An optional operation that is
+   missing binds with `available = false`. A `uses` extension that a slot does not offer is listed in that slot's
+   `unavailable_optional`.
+3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
+4. At least one code variant must be runnable: the Wasm profile is `craft-wasm-1` and its `memory_max` fits, or a
+   native triple matches and is qualified ([native.md](native.md) section 2). Wasm wins when both are. Else
+   `NoVariant`.
+5. On the web, an entry whose phases make host calls needs a worker that can block (section 12.3). Where the page
+   has none, the web runtime's offer says so and the entry binds as `HostCallsUnavailable`, with the reason shown.
 6. Slots: the entry takes every offered slot of its kind unless its `slots` list narrows it.
 
 `Binding::operations` is the entry's **operation table**. Its order is the order in the manifest: required
@@ -201,9 +212,11 @@ The archive is deterministic and deliberately narrow. The verifier accepts only 
 
 ### 3.2 `plugin.json`
 
-`craft-ext pack` writes it from the code's `craft.desc` section and `Craft.toml` ([tooling.md](tooling.md) section
-2). Nobody edits it. Parsing is strict: UTF-8, no duplicate keys, depth ≤ 32, no unknown key outside `x-` keys,
-integers in range, no non-finite numbers.
+`craft-ext pack` writes it from the package descriptor and `Craft.toml` ([tooling.md](tooling.md) section 2). The
+package descriptor is what the module's `craft_descriptor` export returned when `craft-ext build` called it on the
+author's machine (section 7.1), or, for a module without that export, the `[[entry]]` rows of `Craft.toml` (D1, D40).
+Nobody edits the manifest. A host reads only this file to learn what a package contains. Parsing is strict: UTF-8,
+no duplicate keys, depth ≤ 32, no unknown key outside `x-` keys, integers in range, no non-finite numbers.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -215,7 +228,7 @@ integers in range, no non-finite numbers.
 | `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories` | text | Shown in the Plugins window |
 | `apps` | map of app id to semver range, optional | Kept from API 3. Narrows where entries may bind |
 | `locales` | `{ default, available[] }` | From `locales/` |
-| `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the descriptor revision. `memory_max` is the module's declared maximum in bytes |
+| `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the module's declared maximum in bytes |
 | `code.native[]` | variant records | Triple, ABI, CPU features, minimum system, library, load closure ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
 | `members[]` | `{ path, size, sha256 }` | The content index, minus the manifest itself |
@@ -229,7 +242,8 @@ Each entry:
 | `version` | Integer entry version. A document placement pins it |
 | `name`, `category`, `icon`, `help` | Display |
 | `variants` | Which code variants hold the entry: `"wasm"`, native triples. Empty for Asset kinds |
-| `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. Optional ones are the extensions the entry uses when an app offers them |
+| `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
+| `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. An optional operation is one the entry can do without when the app does not offer it |
 | `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason ≤ 240 scalar values |
 | `params[]` | `{ id, type, default, range, unit, animate, name, group, when }` with stable ids; `params_hash` is the layout hash of the packed block (section 8.2) |
 | `state` | `{ version, max_bytes }` for a stateful entry |
@@ -239,9 +253,14 @@ Each entry:
 | `fallback` | What a document shows without the plugin |
 | `proposed[]` | Proposed operations used. Non-empty means development only |
 
-The verifier decodes the module's `craft.desc` section with the wire codec, re-encodes each manifest entry in
-canonical form and requires the two to be equal. A hand-edited manifest therefore cannot claim more or less than
-the code declares.
+The verifier never runs code to check the manifest. It checks the manifest against itself and the registry: every
+kind, extension, operation and layout it names is known at `wire_min` or later, each `params_hash` matches the hash
+computed from `params` (section 8.2), every member path it names exists, and `proposed[]` is empty outside developer
+mode. Whether the manifest matches the code is checked where the code is allowed to run: `craft-ext pack` re-runs the
+descriptor export and compares ([tooling.md](tooling.md) section 3). A hand-edited manifest gains nothing at run
+time, because the manifest is the contract the host enforces: the user consents to what it lists, the gate refuses
+every operation, permission and entry it does not list, and a guest names operations only by index into the table
+it declares (section 2.4).
 
 ### 3.3 Content digest
 
@@ -273,8 +292,8 @@ Two archives that differ only in compression have the same digest. The SHA-256 o
    Stop at the first byte over a limit.
 5. Compare each size and hash with `members[]`. Compute the content digest.
 6. Validate the code statically: the Wasm module (section 5.2), each shader's size and encoding, each native
-   variant's metadata. No guest code runs. No module is compiled.
-7. Compare `craft.desc` with the manifest (section 3.2).
+   variant's metadata. No guest code runs, `craft_descriptor` included. No module is compiled.
+7. Check the manifest against itself and the registry (section 3.2).
 8. Mark every file read-only, sync, and return `Staged { digest, manifest, folder }`.
 
 The store then renames the staging folder to `packages/<digest>/` in one step. If that folder exists, the staging
@@ -308,7 +327,7 @@ Changed: leases move out of the package folder so that folder is never written a
 | Reading an installed package | `Engine::open(digest)` reads `plugin.json`, checks it is the member the digest names, takes a lease and returns a `Package`. Other members are verified lazily: `Package::member(path)` hashes the file on its first read in this process, compares with `members[]`, and then serves the same open handle. Compiled code is not re-read: the cache entry is bound to the member's hash (section 5.3). Cost follows use, not size |
 | Leases | A `Package` holds a `Lease`: an open, exclusively locked file under `leases/<digest>/`. Every `Module`, `Instance`, running job and export holds its `Package`, so a job keeps its exact bytes across updates and removal. A lease protects bytes only: turning an entry off or revoking a grant ends its calls whatever leases exist |
 | Removal | The store marks the package removed in `store.json` and bumps the generation. Each running app retires the package's entries (section 4). The folder, its cache entries and its leases are deleted by the first process that can lock every lease file: a file it can lock belongs to a dead process. Documents keep their placements, which show as missing |
-| Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network |
+| Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network. On the web, a package with an audio processor entry also gets its metered module (section 12.3): a static rewrite of the bytes that runs no guest code |
 
 ## 4. Lifecycle
 
@@ -344,6 +363,7 @@ lease is live.
 | Active → Suspended | The engine reports a quarantine (section 10.6), a module that cannot load, or a lost helper; or the host withdraws a required grant | Engine reports, host records | `retire` the entry's authority context: close admission, cancel queued calls, stop running calls, drop instances |
 | Suspended → Active | User presses Retry, grants again, or switches the entry to guarded mode | Host lifecycle | A new generation. Fresh instances |
 | Active → Off | User turns the entry off | Host lifecycle | `retire`. The module is dropped when no other entry uses it. The cache entry stays |
+| Active → Off, every entry of the package | The engine reports a parked worker: a fast call looped without touching memory (section 10.4) | Engine reports, host records | `retire` the package's authority contexts. The host records the event against the package digest; a second one moves the package to guarded for good (D37) |
 | Off → Eligible | User clears the stored decision | Host lifecycle | Nothing |
 | Any → gone | Package removed | Host store | `retire`, release the lease |
 
@@ -400,22 +420,25 @@ at once with a `Preparing` handle and does the work on two low-priority `craft-p
 ### 5.2 Static validation
 
 Run at `verify` and again before every compile, with `wasmparser` configured for exactly the profile
-`craft-wasm-1` ([tooling.md](tooling.md) section 3). A module that fails is refused whole.
+`craft-wasm-1` (D3, D41; [tooling.md](tooling.md) section 3), followed by one walk of the module's types that
+`wasmparser`'s feature flags cannot express (the reference-type rule below). A module that fails is refused whole.
 
 | Check | Rule |
 |---|---|
 | Binary | A core module, version 1. A component is refused. Size ≤ 64 MiB |
-| Features allowed | MVP, mutable globals, sign extension, non-trapping float-to-int, bulk memory, multi-value, reference types, SIMD128 |
-| Features refused | Relaxed SIMD, threads and atomics, shared memory, memory64, multi-memory, exceptions, tail calls, GC, custom page sizes, wide arithmetic, extended constants |
+| Features allowed | Exactly the profile `craft-wasm-1`: the MVP, fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating float-to-int, multi-value, mutable globals, and reference types for function tables only |
+| Reference types | Allowed: `funcref` tables, more than one table, `call_indirect` on any table, `ref.func`, `ref.null func`, `ref.is_null` and the `table.*` instructions on `funcref` tables. Refused: `externref` anywhere (a function type, local, global, table, element segment or instruction). The one import and every export use numbers only, so no host reference crosses the boundary |
+| Features refused | The profile's exclusions: relaxed SIMD, threads and atomics, shared memory, memory64, exceptions, GC. Also refused because the profile does not list them: multi-memory, tail calls, typed function references, custom page sizes, wide arithmetic, extended constants, and every later proposal |
 | Imports | None, or exactly one: module `craft`, name `host_call`, type `(i32) -> i32`. No imported memory, table or global |
 | Start | No start section |
 | Memory | Exactly one, defined, not shared, 32-bit, exported as `memory`, with a declared maximum ≤ 3 GiB (`MEMORY_LIMIT`, kept from `K/crates/plugin-host/src/runtime/wasm.rs:24`) and an initial size ≤ 64 MiB |
 | Tables | ≤ 4, each with a maximum ≤ 65,536 elements (kept, `wasm.rs:27-28`) |
 | Required exports | `craft_abi: () -> i32`, `craft_alloc: (i32) -> i32`, `craft_free: (i32, i32) -> ()`, `craft_call: (i32) -> i32` |
+| Build-time export | `craft_descriptor: () -> i32`, optional. Checked for its type when present. Never called by a host (section 7.1) |
 | Optional export | `_initialize: () -> ()`, called once after instantiation, for C and C++ static constructors |
 | Other exports | Ignored. The host never calls them |
 | Counts | ≤ 100,000 functions; ≤ 1,024 data segments; active data inside the initial memory |
-| Custom sections | `craft.desc` ≤ 1 MiB, required for a module with code entries; `name`, `producers`, `target_features` allowed; others ≤ 4 MiB in total and ignored |
+| Custom sections | `name`, `producers`, `target_features` allowed; others ≤ 4 MiB in total and ignored. No custom section carries meaning: there is no descriptor section |
 
 ### 5.3 The on-disk code cache
 
@@ -434,7 +457,8 @@ Run at `verify` and again before every compile, with `wasmparser` configured for
 | Miss or mismatch | Delete the entry, compile from the verified member, write artifact then MAC through temporary names and renames |
 | Eviction | Entries of removed packages go with the package. `<compat>` folders other than the current one are deleted at start. Size cap 2 GiB, least recently used first |
 
-The describe cache of API 3 (`wasm_cache.rs:59-72`) goes: descriptors are static data in the manifest.
+The describe cache of API 3 (`wasm_cache.rs:59-72`) goes: a host reads what a package contains from `plugin.json`
+only (D1).
 
 ### 5.4 Two Wasmtime configurations
 
@@ -450,8 +474,9 @@ pub fn wasmtime_config(config: EngineConfig) -> wasmtime::Config {
     c.strategy(Strategy::Cranelift).cranelift_opt_level(OptLevel::Speed);
     c.cranelift_nan_canonicalization(false).compiler_inlining(Inlining::No).parallel_compilation(true);
     c.consume_fuel(false).epoch_interruption(guarded);
-    c.wasm_simd(true).wasm_bulk_memory(true).wasm_multi_value(true);
-    c.wasm_relaxed_simd(false).wasm_tail_call(false).wasm_memory64(false).wasm_multi_memory(false);
+    c.wasm_simd(true).wasm_bulk_memory(true).wasm_multi_value(true).wasm_reference_types(true);
+    c.wasm_relaxed_simd(false).wasm_threads(false).wasm_function_references(false).wasm_tail_call(false);
+    c.wasm_memory64(false).wasm_multi_memory(false);
     c.wasm_gc(false).wasm_custom_page_sizes(false).wasm_wide_arithmetic(false).concurrency_support(false);
     c.memory_reservation(4 << 30).memory_may_move(false).memory_init_cow(true).signals_based_traps(true);
     c.max_wasm_stack(256 << 10).wasm_backtrace(guarded).generate_address_map(guarded).debug_info(false);
@@ -460,7 +485,9 @@ pub fn wasmtime_config(config: EngineConfig) -> wasmtime::Config {
 }
 ```
 
-Each setting and its evidence is in P§1.3. Three points matter here:
+Each setting and its evidence is in P§1.3, except the explicit feature switches, which follow `craft-wasm-1` and
+are not measured. `wasm_reference_types(true)` also admits `externref`; the type walk of section 5.2 refuses it
+before compile. Three points matter here:
 
 - `memory_reservation(4 << 30)` with `memory_may_move(false)` fixes the base address of a linear memory for life.
   Host borrows stay valid across `memory.grow`, and a fast call can be stopped by protecting a known range.
@@ -469,12 +496,16 @@ Each setting and its evidence is in P§1.3. Three points matter here:
   measured). Guarded code is control code, where a trap report with function offsets is worth the size. A trap in
   a fast call can be replayed on guarded for the backtrace.
 
-**Which call runs on which.** The registry's `PhaseSpec.config` decides and the kind driver picks the module
-compiled for it; the engine does not look at the kind. **Fast:** the `run` phase of pixel, geometry and table
-Processors in preview and export, and offline audio bounce. **Guarded:** everything else: every session call,
-jobs, Processor `plan` and `prepare`, real-time audio blocks (a stuck device callback cannot be abandoned, P§7),
-every call under `craft-ext test`, every call of an entry the user switched to guarded mode, and every call on a
-platform where the fast stop has not passed its qualification test (section 10.4).
+**Which call runs on which.** The registry's `PhaseSpec.config` decides and the kind driver picks the module compiled
+for it; the engine does not look at the kind. **Fast** (D37, D48): the `run` phase of pixel, geometry and value
+Processors in preview and export, and offline audio, and only when the call runs on a kit-owned compute worker (section
+11.1). **Guarded:** everything else: every call on a thread the kit does not own, every session call, jobs, Processor
+`plan` and `prepare`, real-time audio blocks (a stuck device callback cannot be abandoned, P§7), every call under
+`craft-ext test`, every call of an entry the user switched to guarded mode, every call of a package moved to guarded for
+good (section 10.4), and every call on a platform where the fast stop has not passed its qualification test (benchmark
+8). The types enforce the thread rule: an instance comes out of a pool only through `Pool::checkout(&mut Worker)`, and a
+`Worker` exists only on a thread the engine created (section 11.2). An app thread never holds one, so it cannot run
+guest code on fast.
 
 ## 6. Instances
 
@@ -507,29 +538,35 @@ cap, or past the engine total, returns −1 to the guest. Dropping the store ret
 
 ### 6.2 Authority contexts
 
-An `Authority` is an opaque 64-bit id the host assigns. The engine enforces three rules and attaches no meaning:
+**Definition (D47).** An **authority context** is one package, in one app session, under one user profile. A
+package's session entries in that context share one session instance and its state. The gate checks every call
+against the entry that made it: the grants it consults are that entry's, never the package's or another entry's.
+The spine states it in section 4; this is the one definition in the chapters, and
+[permissions.md](permissions.md) cites it.
+
+In the engine an `Authority` is an opaque 64-bit id the host assigns, one per authority context. The engine
+enforces three rules and attaches no other meaning:
 
 1. An instance is created for one authority and serves only that authority for its whole life.
 2. Pools, streams and session instances are keyed by `(module, authority)`. Nothing is shared across keys except
    the immutable compiled code.
 3. `Engine::retire(authority)` ends every call and drops every instance of that authority.
 
-The host's default mapping follows the spine: one authority per plugin, per app session, per profile. Every session
-entry of a package then shares one instance and one state, and the gate checks each call against the grants of the
-entry that made it. The host may give an entry its own authority at the cost of one more instance. The mapping is
-policy in [permissions.md](permissions.md) and is listed in "Open".
+Per-entry checking needs no second instance. Every call carries its entry index, and `ActiveCall` (section 9.2)
+hands the gate the entry of the running call, so a host call from a panel is checked against the panel's grants
+even though the panel and a command share memory.
 
 ### 6.3 The session instance
 
-One **session actor** per plugin per app session. It is the evolution of the three lane threads per plugin in
-`K/crates/plugin-host/src/forward.rs:208-222` into one.
+One **session actor** per authority context: one per plugin per app session per profile. It is the evolution of
+the three lane threads per plugin in `K/crates/plugin-host/src/forward.rs:208-222` into one.
 
 | Aspect | Rule |
 |---|---|
 | Thread | One kit thread, `craft-plugin-<n>`, created on the first session call, 1 MiB stack. It exits after 60 s with an empty mailbox; the instance stays and the next message starts a thread again |
-| Instances | One guarded instance per authority the plugin has in this session, created on first use |
+| Instance | One guarded instance, shared by every session entry of the package in this authority context, created on first use |
 | Mailbox | Bounded: 256 messages or 4 MiB of request bytes, whichever comes first |
-| Order | One message at a time, in send order, across all of the actor's instances. A reply is posted before the next message starts |
+| Order | One message at a time, in send order. A reply is posted before the next message starts |
 | Classes | *Ordered* (commands, clicks, text input, lifecycle) is never dropped or reordered. *Latest* (pointer moves, selection or time changes, redraw requests) carries a key; a queued message with the same key is replaced in place, so a Latest stream holds one slot however fast it is sent |
 | Back-pressure | `Session::send` never blocks. With the mailbox full, an Ordered message returns `Busy`. When the oldest queued message is over 5 s old, the host marks the plugin's mounts "not responding" and offers Stop, which retires the actor's instances |
 | Replies | Each completion carries the caller's token. The host drops a completion whose plugin generation, document or mount is gone (`forward.rs:157-204`, `Bound`, kept) |
@@ -540,6 +577,10 @@ Jobs do not run on the actor. A job gets its own guarded instance in the same au
 
 ### 6.4 Compute instances
 
+Compute instances come in two forms (D9), matching the `Instances` classes of [kinds.md](kinds.md) section 1.3:
+pixel, geometry and value Processors use **pooled** instances (`Instances::Pooled`, a `Pool`); an audio Processor
+uses one **pinned** instance per placement (`Instances::PinnedAudio`, a `Stream`).
+
 A **pool** per `(module, configuration, authority)` holds interchangeable instances.
 
 | Rule | Detail |
@@ -549,16 +590,23 @@ A **pool** per `(module, configuration, authority)` holds interchangeable instan
 | After any failure | Trap, stop, protocol fault or bad output: the instance is dropped, never returned |
 | Idle | Dropped after 30 s, and least recently used first under memory pressure (section 11.4) |
 
-State that must outlive one call is owned by the host and reaches the guest as a buffer:
+For a pooled Processor, state that must outlive one call is owned by the host and reaches the guest as a buffer:
 
 | State | Declared as | Who keeps it | How the guest sees it |
 |---|---|---|---|
 | **Cached** (a LUT, a kernel table, a decoded model) | The kind's `prepare` phase returns it as a bytes output | The host's content cache, keyed by digest, entry and the hash of the prepare request | A read-only input buffer on every `run`. The engine remembers which blob identity is in each instance's reservation and skips the copy when it is already there |
-| **Stream** (simulation, feedback, audio DSP memory) | `state.max_bytes` in the manifest | A `Stream`: one instance pinned to one placement, with a state buffer that persists across its calls | An in-place buffer on every call. The host checkpoints it by copying the span between calls, with no guest call |
+| **Stream state** (simulation, feedback) | `state.max_bytes` in the manifest; state class Stream ([kinds.md](kinds.md) section 1.6) | The host, per placement: a state buffer it checkpoints every N frames and restores on seek | An in-place buffer on the call that advances it, lent to whichever pooled instance runs that call |
 
-A `Stream` is a pool of one that is never shared. Audio inserts and simulations use it. `Stream::arm` grows memory
-to the declared need, makes every reservation, touches every page and runs one warm-up call, off the audio thread;
-after that `memory.grow` is refused until `disarm` (P§7). Guest heap data outside the state buffer is scratch.
+A `Stream` is the pinned form: a pool of one that is never shared, one per audio placement. Its rules differ from a
+pool's because the audio thread cannot wait, allocate or call out:
+
+| Rule | Detail |
+|---|---|
+| Signal state | Lives in the instance's own memory: filter histories, delay lines, voices. The host never copies it on the audio thread and never resets it between blocks |
+| Saved state | None in the instance. What must survive a save is placement data, declared and host-owned, written by the package's session entries and read by the stream as an input at block boundaries ([kinds.md](kinds.md) sections 1.6 and 2.5). The instance is never checkpointed and never serialises itself on the audio thread |
+| Arming | `Stream::arm` grows memory to the declared need, makes every reservation, touches every page and runs one warm-up call, off the audio thread. After that `memory.grow` is refused until `disarm` (P§7) |
+| Budget | A block deadline with an overrun count and the slot's suspend policy (section 10.2) |
+| Configuration | Guarded on the app's real-time audio thread. Offline audio runs the same stream on a kit-owned worker and may use fast |
 
 ### 6.5 Retirement
 
@@ -569,8 +617,9 @@ never calls into the guest. There is no shutdown callback to hang in.
 
 ## 7. The ABI
 
-The spine fixes four exports and one import. P§4.1 proposed five exports named `craft_reserve`, `craft_release`
-and `craft_dispatch` and no import. This chapter uses the spine's names and import, as [native.md](native.md) and
+The spine fixes four run-time exports, one build-time export and one import. API 4 keeps API 3's alloc, free and
+call pattern with a new call descriptor. P§4.1 proposed five exports named `craft_reserve`, `craft_release` and
+`craft_dispatch` and no import. This chapter uses the spine's names and import, as [native.md](native.md) and
 [tooling.md](tooling.md) do, and takes from the research the lending rules and the fixed-struct hot path.
 
 ### 7.1 Exports and the import
@@ -580,6 +629,8 @@ uint32_t craft_abi(void);
 uint32_t craft_alloc(uint32_t len);
 void     craft_free(uint32_t ptr, uint32_t len);
 uint32_t craft_call(uint32_t call);
+
+uint32_t craft_descriptor(void);
 
 __attribute__((import_module("craft"), import_name("host_call")))
 uint32_t craft_host_call(uint32_t call);
@@ -592,9 +643,39 @@ uint32_t craft_host_call(uint32_t call);
 | `craft_alloc` | Returns the offset of `len` bytes aligned to 16, or 0 for failure or `len == 0`. Called by the host only between calls |
 | `craft_free` | Returns a block with its original length. `(0, 0)` is a no-op |
 | `craft_call` | `call` is the offset of a `CraftCall`. Runs one call. Returns a status |
+| `craft_descriptor` | Build time only, optional. Returns the offset of a `u32` little-endian length followed by that many bytes: the package descriptor in the wire's binary encoding ([tooling.md](tooling.md) sections 2 and 12). Computed with no host call, and the same bytes on every run |
 | `craft.host_call` | `call` is the offset of a `CraftCall` the guest filled in. Performs one host call. Returns a status |
 
-Both directions use the same descriptor. One struct is generated, laid out and tested.
+Both directions of a run-time call use the same call descriptor. One struct is generated, laid out and tested. The
+Rust SDK emits all five exports from `craft_plugin::export!(plugin)`, where `plugin` returns the `Plugin` builder
+(D2; [tooling.md](tooling.md) section 2).
+
+**The descriptor export (D1, D40).** Only `craft-ext` calls `craft_descriptor`, on the author's machine:
+
+| Rule | Detail |
+|---|---|
+| Who | `craft-ext build` once per build; `craft-ext pack` twice, each in a fresh instance, and fails with C0430 unless both results equal the descriptor `build` wrote, byte for byte. Hosts, installers, the browser bridge, the native helper and `craft-ext inspect` on a packed file never call it; they read `plugin.json` |
+| Where | `craft-ext`'s own `Engine`, guarded configuration, after static validation (section 5.2) and `_initialize`, as the first call into a new instance |
+| Host calls | `craft.host_call` is linked to a function that traps. A descriptor that logs, reads a file or asks the app anything fails with C0120 |
+| Limits | 1 s of elapsed time and 64 MiB of linear memory ([tooling.md](tooling.md) section 2). Over either fails with C0121 |
+| Result | The length and bytes must lie inside linear memory, the length must be at most 1 MiB (the manifest limit, section 3.1), and the bytes must decode with the wire codec. Otherwise C0122 |
+| Without it | A module that does not export it supplies its entries as `[[entry]]` rows in `Craft.toml`. A module with both is refused (C0110) |
+
+**How a host is kept from calling it.** Two mechanisms, each tested:
+
+1. **The call path cannot name it.** The engine finds exports through a closed enum, `RuntimeExport { Abi, Alloc,
+   Free, Call, Initialize }`, never by a string a caller supplies. The function that calls the descriptor export
+   lives in a separate type, `Describer` (section 15), compiled only with the engine's `describe` feature.
+   `craft-plugin-host`, the adapters and the native helper depend on the engine without that feature; only
+   `craft-ext` enables it. The kit's dependency test (`describe_feature_is_tool_only`) reads `cargo metadata` for
+   `craft-plugin-host`, `craft-plugin-adapter`, `craft-plugin-helper` and the EffectCraft adapter crate and fails if
+   any resolves `craft-plugin-engine` with `describe`. The browser bridge's export list is generated from the same
+   enum.
+2. **A behavioural test proves it.** The test module `descriptor_tripwire` exports a `craft_descriptor` that
+   executes `unreachable`. The engine suite verifies, installs, opens, binds, prepares and instantiates it, runs
+   every phase of each of its entries, hot-reloads it and retires it, on Wasmtime fast and guarded and in the
+   browser runtime, and `craft-ext inspect` reads its packed file. Each run asserts that the trap counter is zero.
+   The same module under `craft-ext build` must trap, which proves the tripwire is armed.
 
 ### 7.2 The call descriptor
 
@@ -624,8 +705,9 @@ typedef struct { uint32_t ptr; uint32_t len; uint32_t slot; uint32_t access; } C
 A span is `ptr` (0), `len` (4), `slot` (8), `access` (12). `access` is 1 for input (the callee reads), 2 for
 output (the callee writes every byte it is told to), 3 for in place. Slots are unique and ascending. A zero-length
 span has `ptr == 0`. The control message says what each slot holds (section 8); the span says only where it is.
-This is the descriptor of [native.md](native.md) section 3 with 32-bit offsets in place of pointers and no
-trampoline field. Native revision 1 does not offer access 3.
+This is the one call descriptor of the system (D49). Wasm and native share it: [native.md](native.md) section 3
+follows it with pointer-width fields in place of the 32-bit offsets and adds the helper's trampoline field, and
+[tooling.md](tooling.md) section 12 gives it to non-Rust guests. Native revision 1 does not offer access 3.
 
 Statuses of `craft_call`: **0** a complete reply was written (it may be an application error); **1** invalid
 descriptor; **2** reply area too small; **3** the guest attempted a forbidden host call. Anything but 0 is a
@@ -650,8 +732,10 @@ typedef struct { uint16_t status; uint16_t reserved; uint32_t body_len; uint32_t
 - The log tail is `log_len` bytes of UTF-8 lines, each starting with one level byte, at most 4 KiB per call. It
   lets a Processor log without a host call. A `REALTIME` call writes none.
 
-`describe` is static data in `craft.desc` and is not a call. A Processor's `plan` and `prepare` run in the compute
-context on guarded; `run` runs on fast. Session kinds define their own phases in [kinds.md](kinds.md).
+There is no `describe` phase. A host learns what a module holds from `plugin.json` alone (D1); the descriptor export
+of section 7.1 is not a phase and is never reached through `craft_call`. A Processor's `plan` and `prepare` run in
+the compute context on guarded; `run` runs on fast on a kit-owned worker (section 5.4). Session kinds define their
+own phases in [kinds.md](kinds.md).
 
 ### 7.4 Host calls
 
@@ -711,7 +795,7 @@ removes the "encoding" switch P§4.1 proposed.
 | Exact consumption | Bytes left over after the last field of a fixed record, a list or the body are `BadMessage` |
 | Bounds | A message is at most 256 KiB, nests at most 32 deep and names at most 64 spans. Every count is checked against its declared maximum before anything is read or allocated |
 | Strings and buffers | Strings are validated UTF-8. A `buf` must name a slot present in the span table with the access the field declares |
-| Unknown fields | A fixed record has none by construction. An open record may gain fields at the end: an older reader skips bytes past the fields it knows, a newer reader fills missing trailing fields with declared defaults. An open union lets an older reader keep an unknown variant as `Unknown` (the `Widget::Unknown` rule of API 3, `wire.rs:2437-2624`, made general). Fields are never removed, reordered or retyped. Only view trees, display lists, descriptors and event unions are open; compute requests are always fixed |
+| Unknown fields | A fixed record has none by construction. An open record may gain fields at the end: an older reader skips bytes past the fields it knows, a newer reader fills missing trailing fields with declared defaults. An open union lets an older reader keep an unknown variant as `Unknown` (the `Widget::Unknown` rule of API 3, `wire.rs:2437-2624`, made general). Fields are never removed, reordered or retyped. Only view trees, display lists, package descriptors and event unions are open; compute requests are always fixed |
 
 **JSON is a host-side mirror, never a transport.** `wire::json` converts any message to and from JSON using its
 `TypeSchema`: field names as in Rust, unions as `{ "variant": { … } }`, 64-bit integers as decimal strings,
@@ -941,12 +1025,14 @@ at most 5% of a 2 ms tile call (section 11.2). Where the output is copied anyway
 
 ### 8.7 Copy counts
 
-**Definition.** A copy is one pass that reads N bytes of a buffer's payload from one place in memory and writes
-those N bytes to another, done by the host or its glue because of the plugin boundary. Not copies: a producer
-writing its result, a kernel computing its output, a GPU upload or readback that would happen anyway, page
-zeroing, and read-only validation. The engine counts copied bytes per edge kind in `Counters` (kept from
-`K/crates/plugin-host/src/measure.rs`), and benchmark 7 asserts the exact numbers below, so the contract is a
-relation, not a timing.
+**Definition of a copy (D7).** This paragraph is the single definition of a copy at a runtime boundary. Every chapter's
+budget and copy tables ([compute.md](compute.md), [migration.md](migration.md), [native.md](native.md)) cite it and
+count by it; none restates it. A copy is one pass that reads N bytes of a buffer's payload from one place in memory and
+writes those N bytes to another, done by the host or its glue because of the plugin boundary. Not copies: a producer
+writing its result, a kernel computing its output, a GPU upload or readback that would happen anyway, page zeroing, and
+read-only validation. The engine counts copied bytes per edge kind in `Counters` (kept from
+`K/crates/plugin-host/src/measure.rs`), and benchmark 7 asserts the exact numbers below, so the contract is a relation,
+not a timing.
 
 | Edge around a Wasm compute call | API 3 | Desktop | Web |
 |---|---:|---:|---:|
@@ -1073,6 +1159,8 @@ API 3 could deadlock because the app thread ran guest code and guest code called
 
 ### 10.2 The budget of a call
 
+A budget has exactly five quantities (D48): memory, work time, elapsed time, output size and call count.
+
 ```rust
 pub struct Budget { pub memory: u64, pub work: Duration, pub elapsed: Duration, pub output: u64, pub host_calls: u32 }
 ```
@@ -1104,6 +1192,13 @@ retires the entry's instances first. **The author** declares `memory_max`; the s
 applies. **The engine total** for all plugin memory in an app is the smaller of 1 GiB and one eighth of RAM, set
 in `EngineOptions`. Nobody can raise a framing limit.
 
+**Real-time audio (D9).** For a `Stream` on the audio thread, `work` and `elapsed` are the block deadline. A block
+that misses it is not stopped: the stream adds one to its overrun count with one atomic add, and the kind driver
+applies the slot's suspend policy from a kit thread (default three overruns in 10 s, or one over twice the
+deadline; [kinds.md](kinds.md) section 1.7, [compute.md](compute.md) section 8). Only a runaway call, one still
+running at twice the deadline, is interrupted (section 10.3). `memory` is fixed at `arm`, `output` is the block, and
+`host_calls` is 0.
+
 ### 10.3 The clock thread
 
 One kit thread per `Engine`, `craft-plugin-clock`, replaces the process-static 50 ms clock of `wasm.rs:129-151`.
@@ -1113,28 +1208,42 @@ sleeps until the next deadline it holds (fast calls' elapsed limits, parks, canc
 
 | Guarded mode | Used for | Setting | Effect |
 |---|---|---|---|
-| Deadline trap | Real-time audio blocks | `epoch_deadline_trap`, deadline 2 ticks past the block deadline | The guest traps 2 to 3 ms late at worst. No callback runs on the audio thread (P§7 measured that a per-tick callback raised p99.9 from 1.0 to 3.3 µs) |
+| Deadline trap | Real-time audio blocks | `epoch_deadline_trap`, deadline at twice the block deadline rounded up to whole ticks | Only a runaway call traps, at most one tick late. A smaller overrun is counted, not stopped (section 10.2). No callback runs on the audio thread (P§7 measured that a per-tick callback raised p99.9 from 1.0 to 3.3 µs) |
 | Poll | Every other guarded call | `epoch_deadline_callback` every 10 ticks | The callback reads the cancel flag, the elapsed deadline and the work flag, then continues or traps. A guarded call is stopped within 10 ms plus one tick of the decision |
 
 ### 10.4 Stopping a stuck call on the fast configuration
 
-Fast code has no checks, so the watchdog makes the guest fault instead (P§8.3):
+Fast code has no checks, so the watchdog makes the guest fault instead (P§8.3). Fast calls run only on kit-owned
+compute workers (D37), so every thread this section acts on is one the kit created and can replace.
 
 | Step | What happens |
 |---:|---|
-| 1 | Each thread running a fast call has an atomic state: `Host`, `Guest`, `Poisoned`. The thread swaps `Host` to `Guest` on entry and back on return |
+| 1 | Each compute worker has an atomic state: `Host`, `Guest`, `Poisoned`. The worker swaps `Host` to `Guest` on entry to a fast call and back on return |
 | 2 | At the deadline the clock thread swaps `Guest` to `Poisoned`. If the swap fails, the call already returned |
 | 3 | It removes access to the instance's linear memory over the fixed range `[base, base + size)`: `mprotect(PROT_NONE)` on Linux and macOS, `VirtualProtect` with `PAGE_NOACCESS` on Windows |
-| 4 | The guest's next load or store faults, and Wasmtime reports an out-of-bounds trap. Measured: 57 to 66 µs from protection to return, 4 of 4 runs, Linux x86-64 |
-| 5 | The calling thread sees `Poisoned`, restores the protection, drops the store without reading a byte of it and reports `Timeout` |
+| 4 | The guest's next load or store faults, and Wasmtime reports an out-of-bounds trap. Measured: 57 to 66 µs from protection to return, 4 of 4 runs, on one Linux x86-64 machine |
+| 5 | The worker sees `Poisoned`, restores the protection, drops the store without reading a byte of it and reports `Timeout`. This counts as a budget overrun (section 10.6) |
 
-Two limits, stated plainly. **A loop that touches no memory never faults.** After 100 ms more the clock thread
-lowers that thread to idle priority and abandons it. The worker is replaced, the entry is Suspended, and the user
-is told the app needs a restart to recover the thread. After two abandoned threads in a session, fast is turned
-off and all compute runs guarded. Rust guests keep their stack in linear memory, so such loops are rare, and
-`craft-ext test` runs every entry on guarded, which catches them. **Proven on one platform.** Wasmtime does not
-document this use. Each platform runs the qualification test (benchmark 8) in CI. Until it passes there,
-`EngineConfig::Fast` is treated as `Guarded` and the performance contract states the guarded number.
+Two limits, stated plainly.
+
+**A loop that touches no memory never faults (D37).** Memory protection cannot stop a register-only loop, so the
+failure is bounded instead:
+
+| Step | What happens |
+|---:|---|
+| 1 | 100 ms after the protection, the worker is still `Poisoned` and has not returned. The clock thread parks it: lowers it to idle priority and abandons it to its loop. It holds no lock and no other plugin's data |
+| 2 | The engine starts a replacement worker, so the pool keeps its size, and re-queues the scope's untouched tasks |
+| 3 | The engine reports `WorkerParked` for the package. The host turns every entry of the package Off in this app, with the reason, and records the event against the package digest in its store state (section 4.2) |
+| 4 | A second parked worker for the same package, in any session, moves the package to the guarded engine for good: the host stores the choice by digest and the kind driver never picks a fast module for it again |
+| 5 | The parked thread costs one idle-priority core until the app exits. The Plugins window says so in plain words |
+
+Rust guests keep their stack in linear memory, so such loops are rare, and `craft-ext test` runs every entry on
+guarded, which catches them.
+
+**Enabled per platform (D48).** Wasmtime does not document this use. Each platform runs the qualification test
+(benchmark 8) in CI. Until it passes there, `EngineConfig::Fast` is treated as `Guarded` on that platform and the
+performance contract states the guarded number. Today it has passed nowhere; it was measured on one Linux x86-64
+machine only.
 
 ### 10.5 The stop ladder and what the user sees
 
@@ -1143,8 +1252,9 @@ document this use. Each platform runs the qualification test (benchmark 8) in CI
 | Queued | Remove from the queue | — | Immediate |
 | Parked in a host call | End the park with `Cancelled` or `Timeout` | If the guest does not return: as "running" | Wake latency |
 | Running, guarded | Cancel flag: host calls return `Cancelled` | After 500 ms grace, or at once at a deadline: epoch trap | 10 ms + 1 tick after the decision |
-| Running, fast | Not interrupted for cancel; a call is one tile | At the elapsed deadline: memory protection | 1 ms target, 60 µs measured, when the loop touches memory |
+| Running, fast | Not interrupted for cancel; a call is one tile | At the elapsed deadline: memory protection; a loop that touches no memory parks its worker (section 10.4) | 1 ms target, 57 to 66 µs measured on one Linux x86-64 machine, when the loop touches memory |
 | Running in a browser worker | Cancel flag as above | `worker.terminate()` | Not measured |
+| Running in the audio worklet | — | The metered module traps when its allowance for the quantum runs out (section 12.3) | Not measured |
 | Running in the helper | `Cancel` frame | Kill and reap ([native.md](native.md) section 4) | Per OS |
 
 After any step 2 the instance is gone and nothing it wrote is published. The user never sees a frozen app. A
@@ -1169,8 +1279,10 @@ entry to Suspended. A success resets a run of consecutive failures, not the sess
 |---|---|
 | Budget overrun (`Timeout` from a limit, `OverBudget`, instance-cap `OutOfMemory`) | 3 in a row in one session ([permissions.md](permissions.md) section 13) |
 | Trap, panic, bad output, protocol fault | 3 within 60 s, or 8 in one session |
-| Hard stop on fast (step 2) | 1. The offer is "Run in guarded mode" |
-| Real-time audio trap | 3. A trap where thread CPU time shows the thread was preempted does not count (P§7) |
+| Stop by memory protection on fast | Counted as a budget overrun, above. The offer is "Run in guarded mode" |
+| Parked worker on fast (section 10.4) | 1: the package's entries go Off at once. A second moves the package to guarded for good |
+| Real-time audio block overrun | Not a quarantine count. The slot's suspend policy applies (section 10.2) |
+| Real-time audio trap (a runaway) | 3. A trap where thread CPU time shows the thread was preempted does not count (P§7) |
 | Helper failure | 2 ([native.md](native.md) section 4) |
 
 ## 11. Scheduling
@@ -1181,14 +1293,15 @@ entry to Suspended. A success resets a run of consecutive failures, not the sess
 |---|---|---|
 | Session actors | One per plugin with session work; exits after 60 s idle | Session calls, one at a time |
 | Job lanes | 4 per app; at most 2 jobs per installation | One job call each, in its own instance |
-| Compute workers | Physical cores − 1, at least 1, at most 16 | Tasks from `Engine::scope` |
+| Compute workers | Physical cores − 1, at least 1, at most 16 | Tasks from `Engine::scope`. The only threads that run fast code (D37) |
 | Compile | 2, low priority | `precompile_module` |
 | Clock | 1 | Epoch, deadlines, watchdog |
 | Helper I/O | Per helper ([native.md](native.md)) | Frames |
-| The app's UI, render and audio threads | The app's | The pump; `scope` callers; `Stream::process` |
+| The app's UI, render and audio threads | The app's | The pump; `scope` callers, which wait; `Stream::process` on guarded |
 
-All but the last row are kit-owned. No thread is created per call. API 3 had three lane threads per plugin, a
-thread per blocking call and up to four task threads (K§10.3 item 14).
+All but the last row are kit-owned. Every guest call on a thread the kit does not own runs on guarded. No thread is
+created per call. API 3 had three lane threads per plugin, a thread per blocking call and up to four task threads
+(K§10.3 item 14).
 
 ### 11.2 Compute dispatch
 
@@ -1206,9 +1319,9 @@ pub enum Priority { Interactive, Preview, Background }
 | Topic | Rule |
 |---|---|
 | Tasks | The engine schedules tasks; `craft-plugin-compute` decides what a task is. A task is a closure that runs on one worker and may check out instances and call them. The usual task is one tile taken through consecutive CPU stages, host kernels and guest kernels alike, before the next tile starts (P§8.1) |
-| `scope` | Returns when every task it spawned has finished. The calling thread runs tasks too, so a render thread inside `scope` adds a worker instead of idling |
+| `scope` | Returns when every task it spawned has finished. The calling thread waits and runs no task: a task may call fast code, which runs only on kit-owned workers (D37), and only a worker holds the `Worker` a checkout needs (section 5.4). The cost is one idle app thread per active scope |
 | Tiles | Default 256 × 256 pixels, then resized per kernel so one call takes 2 to 10 ms. Measured: tiles ran a four-pass glow 2.2 times faster than full-frame passes (P§8.2). A kind declares a tile mode: any (with a halo), bands, or frame. A fast call is never longer than one tile, so compute needs no interruption for cancel |
-| Blocks | An offline audio stream is a chain of blocks in order on one worker; different streams run on different workers |
+| Blocks | An offline audio stream is a chain of blocks in order on one worker, on fast where the platform qualifies; different streams run on different workers |
 | Priorities | `Interactive`: the frame under the user's hand (a drag, a scrub, the visible frame after an edit). `Preview`: playback ahead and visible thumbnails. `Background`: export, cache warming, analysis. A worker always takes the highest class that has a task. A task that has waited 500 ms is promoted one class, so an export keeps moving under continuous interaction |
 | Fairness | Inside a class, owners take turns. An `Owner` is a `(document, plugin)` pair. Deficit round robin on measured task time gives a plugin with 4 ms tiles and one with 0.2 ms tiles equal worker time, and stops one document's export from starving another document's preview |
 | Session work | Session actors and job lanes are separate threads and do not compete for workers. A job that needs heavy computation asks the host through an operation, and that work is scheduled as `Background` |
@@ -1218,8 +1331,10 @@ pub enum Priority { Interactive, Preview, Background }
 
 | Thread | Rule |
 |---|---|
-| Real-time audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. The engine sets flush-to-zero and denormals-are-zero around the call and restores them. Measured overhead 30 ns a call. Each insert has its own stream, so tracks processed in parallel share no store |
-| A trap or overrun on the audio thread | Fills the block with the kind's fallback and marks the stream failed with one atomic store. A kit thread replaces the instance. Nothing is freed or logged on the audio thread |
+| Real-time audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. The engine sets flush-to-zero and denormals-are-zero around the call and restores them. Measured overhead 30 ns a call. Each audio placement has its own pinned stream (D9), so tracks processed in parallel share no store |
+| An overrun on the audio thread | The block's output stands, late. One atomic add to the overrun count. The kind driver reads the count from a kit thread and applies the slot's suspend policy (section 10.2) |
+| A runaway trap on the audio thread | Fills the block with the kind's fallback and marks the stream failed with one atomic store. A kit thread replaces the instance. Nothing is freed or logged on the audio thread |
+| Native audio processor | A node in the app's audio graph with exactly one block of added latency: block n goes to the helper and its result plays as block n + 1, so the audio callback never waits on another process. A reply that is not back in time plays the fallback and counts as an overrun. The host reports the block in the placement's latency ([native.md](native.md) owns the transport) |
 | Job lanes | A job is one session-context call with host calls, on its own instance, on a lane thread. It reports progress through an operation, which is also its cancel point. Its completion is posted like any session completion and also delivered to the plugin's actor as an event, so a panel does not poll (API 3 polled every 100 ms) |
 
 ### 11.4 Admission when memory is short
@@ -1276,8 +1391,8 @@ runtime; only the carrier differs. The gate cannot tell which runtime a request 
 | `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` reserves, launches and confines the process and waits for `Ready` (native.md section 4). `Code` is that process generation; `instantiate` makes a logical instance in it | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | The prepared shared regions of native.md section 5 | Reservations in linear memory |
 | `enter` | Runs `craft_call` on the calling thread | Sends a `Call` frame whose control body is the request of section 7.3 byte for byte, with buffer references in place of the span table, and waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
-| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. native.md gives the host call six scalar arguments; it should take one descriptor pointer, as here and in [tooling.md](tooling.md) section 12 | Answered from the capture. A different host request at any `sequence` is a divergence |
-| Stopping | Epoch on guarded, memory protection on fast | Kill and reap. No fast or guarded choice. One process serves one entry's authority | Fuel: 100 billion units a call, a starting value |
+| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Answered from the capture. A different host request at any `sequence` is a divergence |
+| Stopping | Epoch on guarded; memory protection on fast, and a parked worker for a loop that touches no memory (section 10.4) | Kill and reap. No fast or guarded choice. One process never serves two authority contexts at once | Fuel: 100 billion units a call, a starting value |
 | Result check | Section 8.6 | Section 8.6 | Outputs and reply are compared byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation |
 | Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | The version changes only by a deliberate kit commit that re-blesses the determinism corpus |
 
@@ -1289,12 +1404,13 @@ Web builds have no Wasmtime. Guest code runs in the browser's own engine, in wor
 
 | Topic | Design |
 |---|---|
-| Workers | One session worker per session actor. Compute workers: `hardwareConcurrency − 1`, at most 4, each holding one pool per module it was sent. Audio: the app's `AudioWorkletGlobalScope`, one instance per armed stream |
-| Module compile | Static validation (section 5.2) runs first, in Rust. `WebAssembly.compile(bytes)` runs once, asynchronously, when the entry becomes Active, and the module object is posted to each worker that needs it. There is no code cache under the kit's control. `wasm-unsafe-eval` is already required by the app itself (P§6.2) |
+| Workers | One session worker per session actor. Compute workers: `hardwareConcurrency − 1`, at most 4, each holding one pool per module it was sent. Audio: the app's `AudioWorkletGlobalScope`, one pinned instance per armed stream |
+| Module compile | Static validation (section 5.2) runs first, in Rust. `WebAssembly.compile(bytes)` runs once, asynchronously, when the entry becomes Active, and the module object is posted to each worker that needs it. There is no code cache under the kit's control. `wasm-unsafe-eval` is already required by the app itself (P§6.2). The bridge's export list is the closed `RuntimeExport` set of section 7.1, so it never reaches `craft_descriptor` |
 | Lent buffers | A Wasm memory cannot be transferred, and sharing it needs a shared-memory module, which the profile refuses. The engine fills `Region` staging buffers; the bridge posts them as transferable `ArrayBuffer`s, one message per batch of calls (all the tiles of one node for one worker, because a message costs far more than 30 ns). The worker glue keeps the reservation table of section 8.3, calls `craft_alloc` between calls, copies inputs in with `Uint8Array.set`, writes the descriptor, calls `craft_call`, reads `reply_len`, and transfers the reply and outputs back in fresh buffers. It re-creates its views after every guest entry, because `memory.grow` detaches `memory.buffer`. The engine validates reply and outputs exactly as on desktop (section 8.6) |
 | Stopping | `worker.terminate()`. Every instance in that worker is lost; in-flight calls of other plugins on a shared compute worker are re-sent to a new worker and are not counted as failures. There is no guarded configuration: the portable promise is "an overrun destroys the instance", never "a trap at a given point" (P§6.2) |
-| Budgets | `memory`: the module's declared maximum, which must not exceed the budget (else the entry binds as `OverLimit`); web ceiling 1 GiB. `elapsed`: a timer on the app side. `work`: not available; `elapsed` is used for both |
-| Audio | The stream's instance lives in the worklet scope and is called once per 128-frame quantum, with two copies of a few kilobytes. Events arrive through a lock-free ring when the page is cross-origin isolated, else through the worklet port between quanta. No host calls. A stuck worklet cannot be terminated: the app-side watchdog sees the context's time stop, closes the audio context and rebuilds the graph without the entry (not verified; see "Open") |
+| Budgets | `memory`: the module's declared maximum, which must not exceed the budget (else the entry binds as `Limit`); web ceiling 1 GiB. `elapsed`: a timer on the app side. `work`: not available; `elapsed` is used for both |
+| Audio | The stream's instance lives in the worklet scope and is called once per 128-frame quantum, with two copies of a few kilobytes. Events arrive through a lock-free ring when the page is cross-origin isolated, else through the worklet port between quanta. No host calls. A worklet cannot be terminated, so it runs a **metered module** (D9), never the plain one |
+| Metered module | Made at install for every package with an audio processor entry, by a static rewrite in Rust (`wasm-encoder`) that runs no guest code: one mutable `i64` global, exported to the bridge, holds the allowance; every function entry and loop header subtracts a fixed cost and traps with `unreachable` when it goes below zero. Before each quantum the worklet sets the allowance for that block deadline. A runaway therefore traps inside the quantum, the worklet catches it, plays the fallback and marks the stream failed, as on desktop (section 11.3). The rewrite is validated against `craft-wasm-1` like any module. Its speed cost is not measured |
 
 **Synchronous host calls.** The guest must get an answer before the import returns, while the app's thread cannot
 be blocked. The bridge picks one mechanism per page load:
@@ -1303,7 +1419,7 @@ be blocked. The bridge picks one mechanism per page load:
 |---:|---|---|---|
 | 1 | `Atomics.wait` | `crossOriginIsolated` is true | The worker posts the host request with a `SharedArrayBuffer` sized for the reply and the fill spans, then blocks in `Atomics.wait` on its first word with the park deadline as timeout. The app thread serves the request through the same `HostCalls::serve`, writes the reply into the shared buffer and calls `Atomics.notify`. Only this control buffer is shared, never guest memory ([MDN: Atomics.wait](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/wait), [web.dev: cross-origin isolation](https://web.dev/articles/coop-coep)) |
 | 2 | JavaScript Promise Integration | `WebAssembly.Suspending` exists | The import is wrapped as suspending and `craft_call` as promising. The import posts the request and awaits the reply message; the engine suspends the Wasm stack meanwhile ([V8: JSPI](https://v8.dev/blog/jspi)). Shipped in Chrome 137; status in Firefox and Safari is not verified |
-| 3 | None | — | Entries whose phases make host calls bind as Not hosted, with the reason "this browser cannot pause a plugin while the app answers". Processors, shaders, Assets and views without host calls still run |
+| 3 | None | — | Entries whose phases make host calls bind as Not hosted (`HostCallsUnavailable`, section 2.4; D48), with the reason "this browser cannot pause a plugin while the app answers". Processors, shaders, Assets and views without host calls still run |
 
 `Atomics.wait` is first because it needs no change to how the module is compiled or entered. On the app side
 `serve` runs inside the pump, the only thread; `Later` replies are sent when their slot is fulfilled.
@@ -1325,7 +1441,8 @@ be blocked. The bridge picks one mechanism per page load:
 
 ## 14. Diagnostics
 
-Every call returns a `Receipt`, success or failure: 200 bytes, built without allocation.
+Every call returns a `Receipt`, success or failure: 200 bytes, built without allocation. A receipt is the per-call
+record; a capture is a file that contains one (D50).
 
 ```rust
 pub struct Receipt {
@@ -1338,15 +1455,16 @@ pub struct Receipt {
 
 | Item | Rule |
 |---|---|
-| Capture | A `.crec` file ([tooling.md](tooling.md) section 7, which calls it a receipt) is a receipt plus the request, buffers and host replies. The engine writes one when `EngineOptions.capture` names a folder and a filter |
+| Capture | A `.crec` file ([tooling.md](tooling.md) section 7) is a capture: the call's receipt plus the request, input buffers and every host reply in order. The engine writes one when `EngineOptions.capture` names a folder and a filter. The replay runtime (section 12.2) runs from captures |
 | Logs | A guest logs by appending to the log tail of its reply (4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. All lines go to the journal kept from `K/crates/plugin-host/src/journal.rs` (512 lines, 64 KiB, 4 KiB a line), now one journal per entry. Calls on the audio thread do not log; a kit thread reads their receipts |
 | Crash capture | On a trap or panic the engine keeps: outcome, trap code, panic message and location, module digest, entry, phase, request bytes (up to 256 KiB), buffer layouts without contents, and on guarded the Wasm backtrace as function indexes and offsets. A trap on fast has no backtrace; under `EngineOptions.dev` the engine re-runs the call once on guarded to get one. Records stay in memory, 16 per entry, and are written to the store's `data/<plugin>/crashes/` only when the user chooses "Save report" |
 | Counters | `K/crates/plugin-host/src/measure.rs::Counters`, kept and extended: calls, failures by code, instances created, reused and dropped, bytes copied in and out, bytes lent, compile time, cache hits and misses, queue wait by priority, park time, epoch ticks, memory in use and idle. `Engine::counters()` returns a snapshot. Tests assert on counters, never on timings |
 
 ## 15. Public Rust API of `craft-plugin-engine`
 
-Everything L3 sees. Shown earlier and not repeated: `Staging`, `Finished` (section 8.4); `HostCalls`, `Served`,
-`HostRequest`, `HostReply` (9.2); `Budget` (10.2); `Scope`, `Work`, `Priority` (11.2); `Receipt` (14).
+Everything L3 sees, plus `Describer`, which only `craft-ext` sees. Shown earlier and not repeated: `Staging`, `Finished`
+(section 8.4); `HostCalls`, `Served`, `HostRequest`, `HostReply` (9.2); `Budget` (10.2); `Scope`, `Work`, `Priority`
+(11.2); `Receipt` (14).
 
 ```rust
 impl Engine {
@@ -1356,14 +1474,16 @@ impl Engine {
     pub fn prepare(&self, package: &Package, variant: &Variant, config: EngineConfig) -> Preparing;
     pub fn session(&self, module: &Module, authority: Authority, host: Arc<dyn HostCalls>) -> Session;
     pub fn pool(&self, module: &Module, authority: Authority) -> Pool;
-    pub fn stream(&self, module: &Module, authority: Authority, state: u32) -> Result<Stream, CallError>;
+    pub fn stream(&self, module: &Module, authority: Authority) -> Result<Stream, CallError>;
     pub fn job(&self, module: &Module, authority: Authority, host: Arc<dyn HostCalls>, call: SessionCall)
         -> Result<Job, Busy>;
     pub fn scope<'s, R>(&self, work: Work, body: impl FnOnce(&Scope<'s>) -> R) -> R;
     pub fn completions(&self) -> Completions;
     pub fn retire(&self, authority: Authority, reason: Retire) -> Retiring;
+    pub fn reports(&self) -> Reports;
     pub fn counters(&self) -> Counters;
 }
+pub enum Report { Quarantined { authority: Authority, entry: u16 }, WorkerParked { package: Digest } }
 pub struct EngineOptions {
     pub store: PathBuf, pub memory_total: u64, pub workers: Option<usize>, pub wake: Arc<dyn Fn() + Send + Sync>,
     pub runtimes: Vec<Arc<dyn Runtime>>, pub capture: Option<Capture>, pub dev: bool,
@@ -1393,9 +1513,11 @@ impl Pool {
 impl Stream {
     pub fn arm(&mut self, spec: &CallSpec, block: BlockShape) -> Result<(), CallError>;
     pub fn process(&mut self, request: &[u8], input: &[u8], output: &mut [u8]) -> Result<Receipt, CallError>;
-    pub fn checkpoint(&self, into: &mut Vec<u8>);
-    pub fn restore(&mut self, state: &[u8]) -> Result<(), CallError>;
+    pub fn overruns(&self) -> Overruns;
     pub fn disarm(&mut self);
+}
+impl Overruns {
+    pub fn total(&self) -> u64;
 }
 impl Job { pub fn cancel(&self); }
 impl<T> Parked<T> {
@@ -1404,6 +1526,18 @@ impl<T> Parked<T> {
 }
 impl<T> Fulfil<T> { pub fn send(self, value: T); }
 pub struct CallError { pub code: ErrorCode, pub detail: ErrorDetail, pub receipt: Receipt }
+
+#[cfg(feature = "describe")]
+pub struct Describer { engine: Engine, limits: DescribeLimits }
+#[cfg(feature = "describe")]
+impl Describer {
+    pub fn new(limits: DescribeLimits) -> Result<Describer, EngineError>;
+    pub fn describe(&self, module: &[u8]) -> Result<Vec<u8>, DescribeError>;
+}
+#[cfg(feature = "describe")]
+pub struct DescribeLimits { pub elapsed: Duration, pub memory: u64 }
+#[cfg(feature = "describe")]
+pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, OverBudget, BadResult }
 ```
 
 | Rule | Detail |
@@ -1412,6 +1546,8 @@ pub struct CallError { pub code: ErrorCode, pub detail: ErrorDetail, pub receipt
 | No guest internals | Nothing returns a guest pointer, a Wasmtime type or a raw `Region`. Buffers are borrowed slices with lifetimes |
 | No L3 meaning | No function takes a kind, an app name, a document or a permission. `Authority` and `Arc<dyn HostCalls>` are the only things L3 passes down to stand for them. The store (install, remove, `store.json`) is in `craft-plugin-host` |
 | Drop retires | Dropping `Session`, `Pool`, `Stream` or `Job` retires what it owns. `Retiring::wait(timeout)` reports when the last instance of an authority is gone |
+| Reports | `Engine::reports` carries what the host must record: a quarantine, and a parked worker with the package digest (section 10.4). The host decides what follows |
+| Build time only | `Describer` exists only with the `describe` feature, which only `craft-ext` enables (section 7.1). `describe` validates the module, instantiates it on guarded with every host call trapping, calls `craft_descriptor` once and returns the bytes. `craft-ext` maps `HostCall` to C0120, `OverBudget` to C0121 and `BadResult` to C0122; `pack` calls `describe` twice, each on a fresh instance, and compares the bytes |
 
 ## 16. Failure modes
 
@@ -1427,7 +1563,8 @@ In every row nothing the failed call wrote is published, and the failure has a r
 | Bad message | Decoder on a reply or host request; descriptor checks | `BadMessage` with field path. A bad host request is an `Error` reply to the guest; a bad reply fails the call | Kept for a bad host request, dropped for a bad reply | Row in the Plugins window | Yes |
 | Missing module | `open` or `prepare`: member absent or digest mismatch | `Unavailable`; the entry binds as Not hosted; the package is marked damaged | None | "Plugin files are damaged. Reinstall" | After reinstall |
 | Cache corruption | MAC mismatch, compatibility hash mismatch, `deserialize` error | Delete the artifact, recompile from the verified module, count `cache_rebuilt` | None affected | Nothing; a short `NotReady` | Automatic |
-| Worker loss | A compute worker thread ends or is abandoned (section 10.4) | Replace the worker; fail its task with `Internal`; re-queue the scope's untouched tasks | That worker's instance dropped | Nothing for a clean replacement; restart notice after an abandoned thread | Automatic |
+| Worker loss | A compute worker thread ends | Replace the worker; fail its task with `Internal`; re-queue the scope's untouched tasks | That worker's instance dropped | Nothing | Automatic |
+| Parked worker | A fast call that touches no memory outlives its protection by 100 ms (section 10.4) | Park the worker at idle priority, replace it, re-queue untouched tasks, report `WorkerParked` | That worker's instance abandoned | The package turned off, with the reason and the idle core it costs until restart; on a second time, "Runs in guarded mode from now on" | User turns it on again; never fast after the second |
 | Helper crash | Channel closed, process exit status ([native.md](native.md) section 4) | Fail in-flight calls with `Trapped`; reap; relaunch once | All in that helper | "Stopped unexpectedly"; second failure suspends | Once, automatic |
 
 ## 17. Test plan
@@ -1438,11 +1575,15 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Suite | Cases | Passes when |
 |---|---|---|
 | Hostile package | Every row of the archive rules (section 3.1): path escape, case collision, symlink, bomb, undeclared member, digest mismatch, oversize manifest, duplicate names. A crash injected at each step of install and removal; two processes installing the same package | `verify` refuses each with its own code and leaves nothing in the store; the store reopens consistent and no partial package folder is ever visible |
-| Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, too many tables, relaxed SIMD, threads | `prepare` refuses each before any code runs |
+| Hostile module, static | Extra import, WASI import, start function, shared or 64-bit memory, missing or mistyped export, mistyped `craft_descriptor`, too many tables, relaxed SIMD, threads, exceptions, GC, tail calls, multi-memory; `externref` in a function type, a local, a global, a table, an element segment and an instruction | `prepare` refuses each before any code runs. A module using only the profile, `funcref` tables included, passes |
+| Descriptor never called by a host | The `descriptor_tripwire` module of section 7.1 through verify, install, open, bind, prepare, instantiate, every phase, hot reload and retire, on Wasmtime fast and guarded and in the browser runtime; `craft-ext inspect` on its packed file; `describe_feature_is_tool_only` over the host, adapter and helper crates | Zero traps and no crate but `craft-ext` resolves the `describe` feature. Under `craft-ext build` the same module fails, which proves the tripwire is armed |
+| Descriptor export at build time | A descriptor that makes a host call, loops past 1 s, grows past 64 MiB, returns a length past memory or past 1 MiB, returns bytes that do not decode, returns different bytes on its second run | C0120, C0121, C0121, C0122, C0122, C0122, C0430 in that order; nothing is written |
 | Hostile module, dynamic | Overwrites the descriptor, lies in `reply_len`, writes outside its spans, returns an unknown status, `craft_alloc` returns 0 or an unaligned or overlapping block, host call with wrong `instance`, `call` or `sequence`, host call from a compute instance, re-entry attempt, 65th batch item | Each fails with the code in section 7.6, the instance is dropped, and the next call on a new instance succeeds |
 | Limits | One case at each limit and one past it for every row of section 10.1 and every `Budget` field per shape. 100 instances growing in turn; idle trim; the admission ladder | At the limit passes; one past fails with the named code. The total never exceeds `memory_total` and the ladder runs in order |
 | Decoder | Property tests: encode then decode is identity; every single-byte mutation and every truncation of a valid message is refused or decodes to a valid value; depth and length bombs | No panic, no allocation over the frame cap |
-| Stopping | Infinite loop with and without memory access, deep recursion, allocation loop, a host call that never returns; on guarded, fast and helper | Stopped inside the bounds of section 10.5; other plugins' calls finish; counters show one dropped instance |
+| Stopping | Infinite loop with and without memory access, deep recursion, allocation loop, a host call that never returns; on guarded, fast and helper; a runaway in the web audio worklet's metered module | Stopped inside the bounds of section 10.5; other plugins' calls finish; counters show one dropped instance. The register-only loop on fast parks one worker, the pool keeps its size, the package goes Off, and a second loop leaves it on guarded after a restart |
+| Thread rule | A fast pool checked out from a thread the engine did not create | A compile-fail test (`trybuild`) shows it does not compile: `Pool::checkout` needs a `Worker` (section 5.4) |
+| Audio budget | A stream that overruns its block by half the deadline three times in 10 s; one that runs past twice the deadline | The first is counted and suspended by policy without a trap; the second traps and plays the fallback |
 | Cancellation | Cancel while queued, running, parked on the app, parked on the user; cancel twice; cancel after completion | Exactly one completion per call; no reply delivered after `Cancelled`; no leaked park |
 | Deadlock | Model test of section 9.5 with `loom` on mailbox, park and pump; the lock-depth assertion build; an app thread that never pumps | No schedule blocks forever; every park ends by its deadline |
 | Pool poisoning | A plugin that keeps a static counter; a plugin that corrupts its heap then traps; failure then immediate reuse attempt | The invariance check flags the first; a failed instance is never checked out again |
@@ -1461,7 +1602,7 @@ that runner. A regression of more than 10% fails the build.
 | 5 | Load of a cached module | ≤ 1 ms | 0.14 ms (P§2.5) |
 | 6 | New instance | ≤ 50 µs | 7.8 µs (P§2.5) |
 | 7 | Copy counts for each row of section 8.7 | Exact, from counters | API 3: 2 copies and a clear, 38 ms a 4K frame |
-| 8 | Fast stop qualification: 1,000 stuck calls, with the app's crash reporter installed | Every one stopped within 1 ms; no crash; memory reusable | 57 to 66 µs, 4 runs, Linux only (P§8.3) |
+| 8 | Fast stop qualification: 1,000 stuck calls that touch memory, with the app's crash reporter installed; one register-only loop | Every memory-touching call stopped within 1 ms; no crash; memory reusable. The loop parks one worker and the pool keeps its size | 57 to 66 µs, 4 runs, on one Linux x86-64 machine (P§8.3); the loop case not measured |
 | 9 | Guarded stop; audio deadline trap | ≤ 11 ms; ≤ 3 ms | Not measured |
 | 10 | Cancel of a 4K render on 8 workers | p95 ≤ 10 ms | Not measured |
 | 11 | Output validation on a 256 × 256 `rgba32f` tile | ≤ 5% of a 2 ms call | Not measured |
@@ -1475,24 +1616,25 @@ that runner. A regression of more than 10% fails the build.
 
 | # | Question |
 |---:|---|
-| 1 | **Authority mapping.** One session instance per plugin per app session per profile is the default. A stricter host could use one per entry, at the cost of shared state between a plugin's panel and its commands. Which is the suite default? |
-| 2 | **Fast stop outside Linux.** Memory protection as a stop is measured on Linux x86-64 only and is not a documented Wasmtime use. If macOS or Windows fails benchmark 8, compute there runs guarded at 1.3 to 1.9× |
-| 3 | **Cost of the finite scan.** Not measured. If it exceeds 5%, the fallback is a sampled scan in release with a full scan in `craft-ext test` |
-| 4 | **Blocking a web session worker.** `Atomics.wait` needs cross-origin isolation; JSPI is confirmed in Chromium only. Which Craft web builds are served isolated? |
-| 5 | **A stuck audio worklet.** Closing the audio context is unverified. The alternative is an instrumented module that counts loop iterations, at a speed cost |
-| 6 | **64 MiB per span.** A 4K `rgba32f` frame is 127 MiB, so frame-mode kernels cannot run at 4K under the default. Raise the Processor span cap for kinds that declare frame mode, or keep those kinds tiled only? |
-| 7 | **Wasm stack on the audio thread.** 256 KiB of guest stack runs on a thread the app created: each app's audio thread stack size must be checked |
-| 8 | **Signal handlers.** Wasmtime's trap handling beside each app's crash reporter is untested on macOS and Windows |
+| 1 | **Fast stop outside Linux.** D48 settles the policy: fast is enabled on a platform only after benchmark 8 passes there. Still unknown is whether macOS and Windows pass. If one fails, compute there runs guarded at 1.3 to 1.9× |
+| 2 | **Cost of the finite scan.** Not measured. If it exceeds 5%, the fallback is a sampled scan in release with a full scan in `craft-ext test` |
+| 3 | **Which Craft web builds are served cross-origin isolated?** D48 settles what happens without a blocking worker (session entries with host calls bind as not hosted); JSPI is confirmed in Chromium only. Each web app must state whether it is isolated |
+| 4 | **Cost of the metered audio module.** D9 settles that web audio runs metered. The speed cost of the counters at function entries and loop headers is not measured |
+| 5 | **64 MiB per span.** A 4K `rgba32f` frame is 127 MiB, so frame-mode kernels cannot run at 4K under the default. Raise the Processor span cap for kinds that declare frame mode, or keep those kinds tiled only? |
+| 6 | **Wasm stack on the audio thread.** 256 KiB of guest stack runs on a thread the app created: each app's audio thread stack size must be checked |
+| 7 | **Signal handlers.** Wasmtime's trap handling beside each app's crash reporter is untested on macOS and Windows |
 
 ## Spine change requests
 
-| # | Request |
-|---:|---|
-| 1 | **Define "authority context".** Section 4 says one actor per plugin; permissions gives each entry its own principal. State that a session instance is shared by the session entries of one package under one profile, and that the gate still checks per entry |
-| 2 | **Compute instances are pooled or pinned.** Audio and simulation need an instance pinned to a stream with host-owned state. "Pooled" alone is wrong for them |
-| 3 | **`describe` is not a call.** The `craft.desc` section already carries it. Remove it from the phase list so nothing runs to answer "what is in this module" |
-| 4 | **Section 12, web row.** It says wasmi is a fallback. Section 4 says replay only. Make section 12 say replay only; the web runtime is the browser's engine |
-| 5 | **Budget has five quantities.** Work time and elapsed time are different limits, as permissions section 13 already uses. List both |
-| 6 | **Session host calls on web are conditional.** They need a worker that can block: cross-origin isolation or JSPI. Say that such entries bind as Not hosted elsewhere |
-| 7 | **The fast configuration is per platform.** It is enabled only where the memory-protection stop passes qualification; otherwise guarded, with the guarded number in the contract |
-| 8 | **"The existing API 3 shape" is inexact.** There are four exports, one import and a new descriptor. Say "API 4 keeps the alloc, free, call pattern" |
+All eight are decided and the spine carries each outcome.
+
+| # | Request | Outcome |
+|---:|---|---|
+| 1 | Define "authority context" | Decided in D47: a package's session entries under one user profile share one session instance, and the gate checks each call against its entry. Defined once in section 6.2 |
+| 2 | Compute instances are pooled or pinned | Decided in D9: pooled for pixel, geometry and value Processors, one pinned instance per audio placement (section 6.4) |
+| 3 | `describe` is not a call | Decided in D1 and D40: no `describe` phase and no descriptor section; the `craft_descriptor` export runs only in `craft-ext` at build time (section 7.1) |
+| 4 | Section 12, web row: wasmi is replay only | Applied in the spine's runtimes table ("wasmi is kept only for pinned replay checks"); no lead decision row was needed |
+| 5 | Budget has five quantities | Decided in D48: memory, work time, elapsed time, output size, call count (section 10.2) |
+| 6 | Session host calls on web are conditional | Decided in D48: they need a worker that can block; otherwise they bind as not hosted with a reason (section 12.3) |
+| 7 | The fast configuration is per platform | Decided in D48, with D37 for its limits: enabled per platform after the stop qualifies; kit-owned workers only (sections 5.4, 10.4) |
+| 8 | "The existing API 3 shape" is inexact | Applied in spine section 4 ("API 4 keeps API 3's alloc, free and call pattern"), with D40 adding the fifth export; no separate decision row |

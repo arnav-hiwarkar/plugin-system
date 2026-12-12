@@ -62,9 +62,11 @@ says "aligned", the named chapter may still show the older form.
 | File | Fix |
 |---|---|
 | kinds.md | D39: core shader profile is fragment only; `gpu-compute@1` is compute passes and storage buffers. D43: add `anim@1` to section 3.2. D45: question split. Links to `ui.md#54-tools-toolpointer1`. D44 once sdk.md lands. |
-| engine.md | D1 and D40 (no `craft.desc` section; a fifth export `craft_descriptor` called only by `craft-ext`), D37, D41. |
-| native.md | D49. |
-| tooling.md | D50. |
+| engine.md | Done in the engine alignment pass. Lead to review: scope callers that wait, web audio metering, removal of stream checkpoint and restore. |
+| tooling.md | Section 12 names native.md as the home of the call descriptor; it is engine.md (D49). Add diagnostic codes for a descriptor export that traps or exceeds 1 MiB. "Receipt" is still used for the validator report. Manifest example lacks `wire_min` and `code.wasm.revision`. |
+| all chapters | Kind and extension versions are written `@major.minor` in manifests and offers (`raster.effect@1.0`) and `@major` in prose. |
+| spine, native.md | Check the helper rule against D47: a helper serves one authority context at a time and is retired and reaped before it serves another. |
+| kinds.md, compute.md, tooling.md, ui.md | Author-facing signatures follow sdk.md (D44): plan API, audio trait methods, registration forms, named shader outputs, output ports. |
 
 ## Left for the owner
 
