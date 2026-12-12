@@ -215,14 +215,13 @@ it answers with a **probe**: a short list of reductions from a fixed set (conten
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
 calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
 
-The deadline of an audio call is the device period. Keep a completed late block and show the overload.
-A missing helper slot gets dry signal or silence for that slot. Only a trap or CPU-time stop bypasses the
-placement (D109). Web live audio needs a qualified worklet that meets the same stop rule. Without that
-proof, offer offline audio only. A native audio processor is a node with
-exactly one block of added latency, because the audio callback never waits on another process. A sampled instrument
-keeps the head of each sample in memory and starts streams without waiting; a host loader reads ahead of each voice
-into a page pool outside the instance's memory and copies in only the frames the next block will use.
-[engine.md](engine.md) holds the one definition every chapter cites.
+Measure a live audio call against its path's device period. Sum placement time across the cycle for the
+meter. Keep valid late output for an open destination. Native adds one fixed quantum per node. Close a
+missed slot once and discard its eventual reply. Only a trap or CPU-time stop bypasses a placement.
+Web needs a qualified metered worklet with the same stop rule. Offline rendering uses a fresh instance
+under a cancellable budget and never publishes an emergency substitute. See [engine §§11.6–7](engine.md#116-live-audio-timing)
+and [the event layout](engine.md#81-layouts) under D109 and D120. A sampled instrument keeps the head of
+each region resident. The loader reads ahead in a separate host pool and stages bounded intervals for playback.
 
 ## 5. Compute paths and their costs
 

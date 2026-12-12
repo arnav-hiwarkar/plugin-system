@@ -664,10 +664,10 @@ pool's because the audio thread cannot wait, allocate or call out:
 
 | Rule | Detail |
 |---|---|
-| Signal state | Lives in the instance's own memory: filter histories, delay lines, voices. The host never copies it on the audio thread and never resets it between blocks |
+| Signal state | Lives in the instance's own memory: filter histories, delay lines, voices. The host never copies it on the audio thread and preserves it across contiguous blocks. Reset at a discontinuity |
 | Saved state | None in the instance. What must survive a save is placement data, declared and host-owned, written by the package's session entries and read by the stream as an input at block boundaries ([kinds.md](kinds.md) sections 1.6 and 2.5). The instance is never checkpointed and never serialises itself on the audio thread |
 | Arming | Off the audio thread, reserve the declared memory, touch the committed pages and preload heads and keep them resident under `audio.resident`. Check scheduling and stop support, warm up and restore the initial signal state before enabling playback. Refuse live arm with a reason if qualification or reservation fails. Disallow `memory.grow` until disarm |
-| Timing | Live: the deadline, the stop and the trap rule of section 11.6. A late call keeps its output. Offline: no deadline. `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
+| Timing | Live: the deadline, the stop and the trap rule of section 11.6. Keep valid late output for an open destination. Offline uses §11.7. `memory` is fixed at `arm`, `output` is the block and `host_calls` is 0 |
 | Sample streams | Under `streaming@1` the instance holds an onset table and a staging area; the sample frames come from a host pool outside it (section 6.6) |
 | Configuration | Guarded live on the audio thread, guarded offline on a kit-owned worker |
 
@@ -1093,7 +1093,7 @@ typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t len
 | Raster | Rows run top to bottom. `row_bytes ≥ width × element` and is a multiple of 16; the span holds `row_bytes × height` bytes. `origin` is in output pixels at the call's scale. `flags` bit 0 `IN_PLACE` marks an output that is also input 0 |
 | `r32uint` | Laid out as any raster, with a 4-byte element. Sampled nearest only. Every bit pattern is a valid id, so it is exempt from the finite check and the canary of section 8.6 |
 | Audio | Channel `c` starts at `c × channel_stride` bytes; `channel_stride ≥ frames × 4`, a multiple of 64 |
-| Events | Up to `audio.events` (4,096) records per block per placement. Each `offset` is inside the block. Sort by offset then kind, preserving send order within a kind. Generate the [SDK event enum](sdk.md) and both codecs from the table below |
+| Events | Up to `audio.events` (4,096) records per direction per graph block per placement. Each `offset` is inside the block. Sort by offset then kind, preserving send order within a kind. Generate the [SDK event enum](sdk.md) and both codecs from the table below |
 | Text | `text_bytes` of UTF-8, zero padding to 8, then `run_count` runs sorted by `start` then `kind`, each on character boundaries. The meaning of `kind` and `value` belongs to the text family |
 | `path segments` | The span holds `path_count` path records, then `contour_count` contour records, then `anchor_count` anchors, each table on an 8-byte boundary. A path owns a run of contours and a contour a run of anchors; the runs are in order, do not overlap and cover their tables. An anchor is a point with its in and out handles, in the document space the path names; `kind` is 0 corner, 1 smooth, 2 symmetric. `closed` is 0 or 1. `fill_rule` is 0 non-zero, 1 even-odd. `id` is the stable path id and `topology` the topology revision of the handle the paths were read from. The host converts lines and quadratics to cubics before it lends. What `space` means belongs to [kinds.md](kinds.md) section 2.1 |
 | `curves64` | The span holds the curve records, the face records, the loop records, then `value_count` f64 values. A curve's `kind` is 0 line (two points), 1 circular arc (centre, radius, start angle and sweep in radians; in three dimensions also a unit normal and a reference direction), 2 conic (three control points and one weight), 3 rational spline (`point_count` control points, each followed by its weight, then `knot_count` knots, where `knot_count = point_count + degree + 1`). `dimension` is 2 or 3. A face is a rational spline surface: a net of `count_u × count_v` weighted control points, then its two knot vectors, trimmed by `loop_count` loops of two-dimensional curves in the face's parameter space; the first loop is the outer boundary. `entity` and `generation` are the `entity@1` id of the source ([document-api.md](document-api.md) section 7.11). Tessellation to a tolerance is a host operation that returns a mesh, not part of the layout |
@@ -1102,7 +1102,10 @@ typedef struct { uint32_t slot; uint16_t format; uint16_t reserved; uint32_t len
 **Event payloads (D109).** Format 17 uses the 32-byte `CraftEvent` above. In this table `note` is a nonzero
 note identifier unless marked optional, where zero means none. Parameter indices use `id`. Write unused fields
 and bits as zero and reject unknown values, non-finite numbers, invalid indices or noncanonical padding.
-The low byte comes first in each packed pair. The registry assigns these codes in delivery order.
+Use little-endian fields at byte offsets 0, 4, 6, 8, 12, 16, 20 and 24. A packed pair puts its first
+element in the low byte. Check count against remaining capacity before computing the exact payload length
+`32 × count`. Keep the 12-byte `CraftEvents` descriptor separate from the aligned records. Never copy the
+Rust enum representation. The registry assigns these codes in delivery order.
 
 | Kind | SDK event | Payload |
 |---:|---|---|
@@ -1114,13 +1117,22 @@ The low byte comes first in each packed pair. The registry assigns these codes i
 | 6 | `Choke` | `note` |
 | 7 | `NoteOff` | `note`, velocity in `value` |
 | 8 | `NoteOn` | `note`, key and channel in `small`, velocity in `value` |
-| 9 | `Pressure` | Optional `note`, `value` |
-| 10 | `NoteExpression` | `note`, expression in `small` (1 volume, 2 pan, 3 brightness, 4 vibrato, 5 timbre), `value` and `frames` |
-| 11 | `Midi` | Three bytes in bits 0–7, 8–15 and 16–23 of `id` in message order. Requires a declared note port |
+| 9 | `Pressure` | Optional `note`, channel in low byte of `small`, `value` |
+| 10 | `NoteExpression` | `note`, expression in `small` (1 volume, 2 pan, 3 brightness, 4 vibrato, 5 timbre, 6 pitch in cents), `value` and `frames` |
+| 11 | `Midi` | Status and up to two data bytes in bits 0–7, 8–15 and 16–23 of `id`. Use the SDK's short message subset |
 | 12 | `NoteEnd` | `note`. Instrument output only, when the voice finishes |
 
-For a ramp, zero frames means a step. Keep the target and remaining length across block boundaries.
-The control update interval is `audio.quantum` (16 samples). Retain distinct identifiers for notes sharing a key.
+[SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) fixes ranges, directions, note ownership
+and ramp evaluation. Validate each group at one offset as a unit. An ID attached to initial tuning or
+modulation can refer forward to its unique `NoteOn` in that group. Never reorder two senders by worker
+completion. Merge by prepared route order then source order within an offset and kind. Unsorted guest
+output, unknown IDs, wrong directions or forged counts are invalid output.
+
+Input and output each have a separate fixed area. Share the output count with instrument completions.
+Reserve release capacity before adding strikes. On host input overflow or an SDK writer reporting
+`Full`, reject the affected batch, clear owned notes out of band and reset the affected path before
+resuming. Report `Overflow` with the authorized aligned fallback live and fail offline. This capacity
+case adds no trap. A malformed guest buffer still traps. Never enqueue recovery in the full queue.
 
 ### 8.2 The parameter block
 
@@ -1346,7 +1358,7 @@ service threads (clock, compile, helper I/O).
 | 4 | The wait-for graph has only the edges S → A, S → K, W → K and render → W | A compute call has no host calls and gets all its inputs up front, so W waits on no app thread and no session. Its one wait is for the stream loader, a kit thread that waits only on file reads. A and K never wait on S or W. So no cycle exists |
 | 5 | No lock closes a cycle | Engine mutexes are leaf locks, never held across a guest entry, a `serve`, a park or a callback into L3. The gate has the same rule for document locks ([permissions.md](permissions.md) section 8). A test build counts lock depth at those points and fails if it is not zero |
 | 6 | Guests do not wait on guests | The third rule above |
-| 7 | Every wait ends | Each park has a deadline served by the clock thread, which waits only on time. The offline wait for the loader ends at the block's `call.elapsed`; a page that has not come by then is `Pending` |
+| 7 | Every wait ends | Each park has a deadline served by the clock thread, which waits only on time. The offline wait for the loader ends at the offline block's `call.elapsed`; a missing due page fails that render with `Timeout` |
 
 API 3 could deadlock because the app thread ran guest code and guest code called back into the app thread
 (K§3.3, K§10.3 item 7). Here the app thread never runs session code and never waits for it.
@@ -1478,7 +1490,7 @@ counterexamples and the production benchmark criteria.
 | Parked in a host call | End the park with `Cancelled` or `Timeout` | If the guest does not return: as "running" | Wake latency |
 | Running, guarded | Mark cancellation and wake broker requests | Trap on cancellation or expired budget at the next check | `bench.stop` measures detection and unwind. `call.cancel_grace` limits escalation waits, with no new work admitted to a stalled worker. |
 | Running in a browser worker | Cancel flag as above | `worker.terminate()` | Not measured |
-| Running live on the audio thread | Finish the current block. A missed device deadline marks overload | Trap on the `audio.stop` CPU-time signal | Qualify detection and trap latency on each target |
+| Running live on the audio thread | Retire delivery immediately. Monitor the running call until it exits | Trap on the `audio.stop` CPU-time signal | Qualify detection and trap latency on each target |
 | Running in the audio worklet | — | Trap on exhausted metered work allowance (section 12.3) | CPU-time equivalence unproved |
 | Running in the helper | `Cancel` frame | Kill and reap ([native.md](native.md) section 4) | Per OS |
 
@@ -1555,7 +1567,7 @@ pub enum Priority { Interactive, Preview, Background }
 
 | Thread | Rule |
 |---|---|
-| Live audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. Measured overhead 30 ns a call. Each audio placement has its own pinned stream (D9), so tracks processed in parallel share no store. The deadline, late blocks, the stop, bypass and flush-to-zero are defined once, in section 11.6 |
+| Live audio | The app's audio thread calls `Stream::process` on an armed stream: one `craft_call` on guarded with no allocation (0 host allocations in 100,000 warm calls, measured, P§2.3), no lock, no host call, no log and no scheduler. P§2.3 measured a 30 ns call boundary. Full timing, validation and stop overhead remain unmeasured. Each audio placement has its own pinned stream (D9), so tracks processed in parallel share no store. The deadline, late blocks, the stop, bypass and flush-to-zero are defined once, in section 11.6 |
 | Native audio processor | One block of additional latency per node. Block n is scheduled for n + 1. The callback never waits. A missed presentation slot uses the prepared substitute once and leaves the placement active (section 11.6). [native.md](native.md) owns transport |
 | Stream loader | One kit thread per app while a `streaming@1` stream is armed. It reads pages into the pool (section 6.6) and never runs guest code |
 | Job lanes | A lane thread runs one segment of one Job on the Job's own instance, guarded, with host calls. User-started imports and exports run on the same lanes (D99, X-017). Units, checkpoints, pause and resume are in section 11.5 |
@@ -1639,13 +1651,20 @@ What happens at a checkpoint:
 ### 11.6 Live audio timing
 
 D109 supersedes the late rules in D85 and D107. The values come from [limits.md](limits.md) section 12.
-The following contract governs `Stream::process`, the adapter and the helper.
+The following contract governs `Stream::process`, the adapter and the helper (D120).
+
+Distinguish three boundaries. The device requests a **cycle** with a trusted sequence, positive device frame
+count and rate. Its period P is their ratio in seconds. The graph schedules **blocks** of at most the armed
+maximum in session frames. Each block may issue several **calls** for contiguous spans. Keep the block ID,
+absolute span offset and remaining budgets across splits. The mixer supplies the cycle on every live call,
+even if conversion, looping or buffering causes several blocks to run in one callback. Never infer P from
+session rate, speed, guest frames or a browser quantum. Reject unsupported device bounds before dispatch.
 
 | Term | Rule |
 |---|---|
 | Live | The path supplies a device as it runs. Bounce, freeze, export and analysis use the offline Processor budget and never substitute a live fallback |
 | Deadline | `audio.deadline` is the device period of the placement's path, the device block size divided by the sample rate. Splitting a block at a loop or seek preserves the full period for each call |
-| Late | Measure elapsed time from call entry to completion. A valid result after the deadline still advances the signal state and supplies the output. Count and show an overload, even if preemption caused it |
+| Late | Measure elapsed time from call entry through validated completion. Late means strictly greater than P. Keep a valid late result for its still-open destination. Count and show an overload, even if preemption caused it |
 | Stop | End a live call still running at `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. A stop counts as a trap |
 | Trap | A guest trap, panic, stop, invalid output or lost helper leaves no valid result. Never expose a partial buffer |
 | Substitute | Prepare the effect input delayed by reported latency, silence for an instrument or the unchanged events for a note effect. The driver supplies this as `dry`. Validate shape and reserve storage before arm |
@@ -1653,29 +1672,49 @@ The following contract governs `Stream::process`, the adapter and the helper.
 | Outcome | Output | State |
 |---|---|---|
 | `OnTime` or `Late` | Complete validated output | Continue with the same instance. Lateness never bypasses |
+| `Retired` | No delivery from the old generation | Invalidate dependent work and retire off-thread |
+| `Overflow` | Authorized substitute or silence on the affected path | Clear affected note ownership and reset per §8.1. Report capacity separately |
 | `MissedSlot` | Substitute for the missed helper slot only | Keep enabled. Discard any result for the closed slot. Never move it to a later block |
 | `Trapped` | Substitute | Under `audio.traps`, one trap bypasses the placement. Mark the stream failed and release the instance off the callback. The package's third trap in one session turns it off and reports `AudioOff` |
 | `Bypassed` | Substitute without invoking the guest | Resume only after user action and successful rearm with fresh state |
 
 The helper schedules block n for presentation at n + 1. At the boundary take any validated result ready for
 that slot, even if its call was late. Otherwise report a missed slot unless a trap is already known.
-A subsequently detected trap is counted once. Do not count the earlier miss as a second fault.
+Take one private batch of samples, events, controls, meter feeds and stream changes or none. Close the
+presentation slot once. An expired result cannot advance the host's cursors or trigger a page load.
+A subsequently detected trap counts once against its originating call. A miss adds no fault.
 Recheck transport generation on handoff and discard stale completions as [native.md](native.md) section 8
 requires. A disk miss follows section 6.6 independently.
 
+**Retirement.** Match installation, authority, placement, transport and call generations through the final
+device handoff. Order that handoff with revocation using [permissions §8](permissions.md). A superseded call
+returns `Retired` even if valid and late. Drop the whole batch, invalidate dependent buffered mixes and use
+only a still-authorized aligned substitute, otherwise silence. Release affected notes through the host's
+ownership table. Never reset, reuse or free a running instance. Close delivery immediately, retain charges
+and monitoring through actual unwind or confirmed termination, then reclaim off-thread (D115–117).
+Cancellation itself adds no trap. A missed helper slot closes presentation alone. [Native §8](native.md#8-real-time-audio)
+defines when a gap also requires a fresh stream.
+
 **Stop enforcement.** Before arming, register the processing thread with a trusted monitor and verify a
 bounded way to obtain the call's starting thread CPU time. Publish the baseline and identity of each active
-call in preallocated storage. The monitor checks the thread clock against that baseline, rechecks the active
-generation and signals only that call. A guarded Wasm epoch callback checks the matching signal. An elapsed
+call in preallocated storage. The monitor checks the thread clock against that baseline and signals only the matching active
+generation. Completion and stop compete for that call once. Check CPU again on return so a call that
+reached the bound between polls cannot publish. Charge no time in another call or while descheduled.
+One guarded dispatch covers pending reset, committed restate, process and voice count in that order,
+with one stop and validation outcome. Bypass and retirement run no guest.
+A guarded Wasm epoch callback checks the matching signal. An elapsed
 tick alone cannot end the call. For native audio the host monitors the helper worker from outside the process
 and retires and reaps it on a stop. A profile must demonstrate independent interruption of a spinning guest,
 safe generation changes and a real-time-safe callback before offering this path. Otherwise offer offline only.
 
 **Meter and residency.** Touch committed memory and armed preload pages before playback and keep them
 resident (`audio.resident`). The audio thread makes no system call, allocation or blocking wait. Use
-preallocated counters and a histogram to report `audio.meter` peak and 99th percentile share of the path
-period and mark each late completion. Publish helper misses separately and show stream misses on the disk
-meter. A kit thread drains reports, releases failed instances and notifies the host outside the callback.
+preallocated counters and a histogram. For each placement sum elapsed call durations in a cycle and
+divide by that cycle's P before recording a sample. Count a helper's work against its submission cycle.
+Use completed cycles with work since the last drain, report peak and nearest-rank p99 of those shares
+(with histogram resolution), and identify empty or incomplete windows. Mark overload above 1 even when
+two 0.7 P calls individually finish on time. Also measure total callback time directly, since parallel
+paths overlap. Keep late calls, device underruns, helper misses and disk misses separate. A kit thread drains reports, releases failed instances and notifies the host outside the callback.
 
 **Denormals and agreement.** At `prepare`, `cx.flushes_denormals()` reports the actual processing mode.
 On qualified desktop Wasm paths the engine sets flush-to-zero and denormals-are-zero around live and
@@ -1693,6 +1732,29 @@ work bound. It does not establish elapsed or thread CPU time. Keep valid late ou
 is available. Qualification still needs evidence for usable clocks, the relation of metered work to the
 stop, residency and the cost of the bridge. Report unavailable measurements honestly. Withhold a live offer
 that cannot meet these requirements.
+
+### 11.7 Offline audio and cancellation
+
+Use a fresh pinned instance and immutable inputs per render. A concurrent bounce needs its own memory
+and authority. A busy exclusive native lease cannot be borrowed from playback. Queue outside the render
+or refuse it. Pin the graph schedule, rate, quality, seed, source stamps and grants. Run in order from
+reset, including the history needed before a selected range. A seek into a stateful effect cannot recreate
+the prefix. Prepare latency before the first call, align parallel branches, trim the compensated head once
+and drain the delay plus tails with silent input. Serial tails add, parallel tails take the longest aligned
+path. Require a finite end for an infinite tail or feedback path. Refuse an unplanned latency change.
+
+`Stream::render` uses the offline Processor row of [limits §3](limits.md) on a guarded worker. Start one
+budget per admitted graph block. Charge loader waits, all splits, helper waits and validation to the same
+elapsed allowance and accumulate guest CPU across calls. A split, wake or retry cannot renew either limit.
+Never impose a device deadline, reuse live signal memory, checkpoint DSP or retry a partially advanced
+block. Never print a substitute, a capacity refusal or a disk fade. Abort on an incomplete block.
+
+Propagate the render's `Cancel` and absolute deadline to every dependent wait and page read. Wake the
+waiter on cancel, revoke, change or expiry. Check again before dispatch, after validation and at the
+[publication boundary](permissions.md). Interrupt outstanding work under §10.5, retire the render and
+drop its staged audio, stems and receipts for unpublished output. Keep the failure receipt. If publication
+already won, return its committed receipt. Keep charges until cleanup even after a waiting client returns.
+An offline failure never increments the live trap count.
 
 ## 12. Three runtimes behind one trait
 
@@ -1843,6 +1905,7 @@ pub struct Receipt {
 |---|---|
 | Capture | Only on explicit developer action, write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
 | Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. All lines go to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), now one journal per entry. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
+| Audio replay | Reconstruct the ordered authorized input prefix from reset, including splits and stream supply. A midstream receipt alone is diagnostic only. Report incomplete replay if any required input is unavailable. Never checkpoint instance memory or capture on the callback. |
 | Crash capture | Capture a redacted outcome, trap code, entry, phase, module digest, buffer layout classes and Wasm function offsets. Exclude request bytes, contents, credentials and guest-supplied panic text. Retain bounded records in memory. Save only a user-reviewed report. Never re-enter the guest for diagnostics. |
 | Counters | `K/crates/plugin-host/src/measure.rs::Counters`, kept and extended: calls, failures by code, instances created, reused and dropped, bytes copied in and out, bytes lent, compile time, cache hits and misses, queue wait by priority, park time, epoch ticks, memory in use and idle. `Engine::counters()` returns a snapshot. Tests assert on counters, never on timings |
 
@@ -1924,11 +1987,13 @@ impl Pool {
 impl Stream {
     pub fn id(&self) -> StreamId;
     pub fn arm(&mut self, spec: &CallSpec, block: BlockShape, streams: &[StreamSet]) -> Result<(), CallError>;
-    pub fn process(&mut self, request: &[u8], input: &[u8], dry: &[u8], output: &mut [u8]) -> Block;
+    pub fn process(&mut self, cycle: DeviceCycle, request: &[u8], input: &[u8], dry: &[u8], output: &mut [u8]) -> Block;
+    pub fn render(&mut self, cancel: &Cancel, request: &[u8], input: &[u8], output: &mut [u8]) -> Result<(), CallError>;
     pub fn meter(&self) -> Meter;
     pub fn disarm(&mut self);
 }
-pub enum Block { OnTime, Late, MissedSlot, Trapped, Bypassed }
+pub struct DeviceCycle { pub sequence: u64, pub frames: u32, pub rate: u32 }
+pub enum Block { OnTime, Late, MissedSlot, Trapped, Bypassed, Overflow, Retired }
 impl Meter {
     pub fn late(&self) -> u64;
     pub fn missed_slots(&self) -> u64;
@@ -1939,8 +2004,9 @@ impl Meter {
     pub fn take_load(&self) -> Load;
 }
 impl Load {
-    pub fn peak(&self) -> Duration;
-    pub fn percentile(&self, fraction: f32) -> Duration;
+    pub fn peak(&self) -> Option<f64>;
+    pub fn percentile(&self, fraction: f32) -> Option<f64>;
+    pub fn incomplete(&self) -> bool;
 }
 pub struct StreamSet {
     pub id: String, pub slots: Vec<Arc<dyn SampleSource>>, pub preload: u32, pub fade: u32,
@@ -1985,7 +2051,7 @@ pub enum DescribeError { Invalid(ValidationError), Trapped(TrapCode), HostCall, 
 | Packs | `verify` and `open` read a model pack as they read a package. A pack has no `Module` and nothing to `prepare` |
 | Drop retires | Dropping `Session`, `Pool`, `Stream` or `Job` retires what it owns. `Retiring::wait(timeout)` reports when the last instance of an authority is gone |
 | Reports | `Engine::reports` carries stalls and confirmed recovery by domain and generation, quarantine, a bypassed stream with its cause, and a package's third live-audio trap (section 11.6). The host decides what follows |
-| Live audio | `Stream::process` commits validated output on `OnTime` and `Late`. Only `MissedSlot`, `Trapped` and a previously bypassed stream deliver `dry`. Section 11.6 fixes the substitute by kind |
+| Live audio | `Stream::process` commits validated output on `OnTime` and `Late`. `MissedSlot`, `Trapped`, `Overflow` and `Bypassed` deliver `dry`. `Retired` closes delivery. Offline `Stream::render` has no dry argument. Section 11.6 fixes the substitute by kind |
 | One memory account | `Engine::reserve` charges `memory.pool` for memory that is not an instance's: a helper's, or a CPU tensor of `inference@1`. Dropping the `Reserved` returns the bytes. A refusal is `OutOfMemory` with the bytes asked and free |
 | Sample streams | At arm match each `StreamSet` to the manifest's id, slot count, preload and fade. The driver supplies gated `SampleSource` objects. The loader reads whole interleaved frames off the callback and fills the pool under section 6.6 |
 | Build time only | Only `craft-ext` enables the `describe` feature. Build calls the guarded `Describer` once. Map `HostCall`, `OverBudget`, `BadResult`, `Trapped` and `TooLong` to C0120 through C0124 respectively. Check length against `wire.descriptor` before decoding. Pack repeats the export in two fresh instances for the C0430 comparison |
@@ -2035,7 +2101,7 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Stopping | Exercise compute with and without data traffic, bounded bulk work, host wait, helper termination and web worklet metering. Cancel repeatedly across different package digests. | Terminal failure is delivered once. No post-stop publication, leaked reservation or change in pool cardinality. Verify a later valid call and progress of unrelated packages. |
 | Preparation and cleanup | Cancel separately during initialization, reservation, execution and release. Race a queued commit with cancellation. | No stale commit, unguarded call, duplicated terminal result or reusable trapped instance. Confirm earlier committed units survive. |
 | Thread rule | A compute pool checked out from a thread the engine did not create | A compile-fail test (`trybuild`) shows it does not compile: `Pool::checkout` needs a `Worker` (section 5.4) |
-| Live audio timing | Independently advance elapsed and CPU clocks through a split device block, repeated preemption, a CPU spin, a missed helper slot, a stale completion and three traps. Include both sides of the 20 ms floor and offline render | Keep every valid late output. Report peak, p99 and overload. A missed slot substitutes once without bypass. Only the CPU stop or trap bypasses. The third trap reports `AudioOff`. Verify latency-aligned input, unchanged events and instrument silence. Count zero allocations, locks and system calls on the callback |
+| Live audio timing | Independently advance elapsed and CPU clocks through a split device block, repeated preemption, a CPU spin, a missed helper slot, a stale completion and three traps. Include both sides of the 20 ms floor and offline render | Keep every valid late output for an open destination. Report peak, p99 and overload. A missed slot substitutes once without bypass. Only the CPU stop or trap bypasses. The third trap reports `AudioOff`. Verify latency-aligned input, unchanged events and instrument silence. Count zero allocations, locks and system calls on the callback |
 | Event ABI | Encode and decode each SDK variant, same-offset retriggers, simultaneous notes on one key, multi-block ramps, MIDI and NoteEnd. Mutate padding, order, offsets, counts and parameter indices | Check independent 32-byte fixtures and stable ordering. Accept 4,096 events, reject one more. Invalid output never reaches the next node |
 | Audio agreement | Run a decaying feedback tail on guarded live and offline, the helper, pinned replay and each qualified browser. Check `cx.flushes_denormals()` and restore the caller's mode after traps | Byte equality on the same engine with identical supply, including late completions. Across engines compare within `audio.agreement`. Verify software flushing where required |
 | Cancellation | Cancel while queued, running, parked on the app, parked on the user; cancel twice; cancel after completion | Exactly one completion per call; no reply delivered after `Cancelled`; no leaked park |

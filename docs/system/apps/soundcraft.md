@@ -24,12 +24,12 @@ SoundCraft maps the shared audio driver to a track mixer, clip processing and of
 | Built-ins | 31 entries: 28 processors, 3 instruments, in a static registry | `crates/dsp/src/plugins.rs:20-52` |
 | Graph | Phase 1 independent strips (audio, instrument, MIDI tracks); phase 2 auxes in dependency order; phase 3 master faders | `crates/mix/src/lib.rs:427-470,579,601` |
 | Threads | The realtime callback renders every strip serially on itself; rayon runs strips in parallel only for offline renders with at least four strips; web is serial | `crates/mix/src/threads.rs:31-51` |
-| Block size | Engine block bound 512 frames; each callback renders `callback_frames × speed` frames, so block length varies per callback | `crates/playback/src/lib.rs:46`, `crates/playback/src/callback.rs:674-730,811` |
+| Block size | Render quantum is `ceil(device frames × session rate / device rate × speed)` clamped to 1–512. Reuse pending samples and shorten spans at loop or range ends | `crates/playback/src/lib.rs:46`, `crates/playback/src/callback.rs:431–432,674–708,753–760,819–846` |
 | Instance lifecycle | Third-party instances are created and prepared on the control side and adopted at the next sync; built-ins are created inside `sync`, which runs in the render call | `crates/playback/src/callback.rs:1256-1297`, `crates/mix/src/strip.rs:214-229`, `crates/mix/src/lib.rs:337-414` |
 | Parameters on the audio thread | Per block, per slot: lanes for the slot are collected, sorted by name and merged; `set_param(&str)` is called for each changed value at offset 0; `apply_values` reallocates when the count changes | `crates/mix/src/strip.rs:584-648` |
 | Latency compensation | Per-strip insert latency summed, aligned to the slowest track, auxes and masters added; cap 2^20 samples; bypass and failure drop a slot's latency | `crates/mix/src/strip.rs:89,427-454,571-582`, `crates/mix/src/lib.rs:495-576` |
 | Failure | A non-finite block is zeroed and the slot is marked failed until reset; retried once | `crates/mix/src/strip.rs:34-38,545-555` |
-| Offline bounce | `RangeRender` renders the first block up to four times while latency moves, then trims the head; clip-effect tails stop at 10 s or −180 dBFS; `tail_samples` is never called | `crates/mix/src/offline.rs:45-130,172-247` |
+| Offline bounce | `RangeRender` renders once and retries the first block up to four more times while latency moves, warns if unsettled, then trims the head; clip-effect tails stop at 10 s or −180 dBFS; `tail_samples` is never called | `crates/mix/src/offline.rs:45-130,172-247` |
 | Meters | `MeterSnapshot` behind a `Mutex`, written with `try_lock` from the callback | `crates/playback/src/lib.rs:73,155`, `crates/playback/src/callback.rs:743-750` |
 | Native formats | CLAP, VST3 and AU loaded in process (`clap:`, `vst3:`, `au:` prefixes), with editors, state and scanning; AU lacks editors, sidechain and extra buses | `crates/mix/src/instances.rs:9-13,114-126`, `crates/clap-host/src/lib.rs:1-30`, `crates/au-host/src/lib.rs:28` |
 | UI | Six fixed dock panels in a closed `Panel` enum; reusable and kept plugin windows; insert and instrument menus | `crates/ui-egui/src/docking.rs:24`, `crates/ui-egui/src/plugin_windows.rs:17,77`, `crates/ui-egui/src/mix_window/plugin_menu.rs:5,45` |
@@ -128,11 +128,11 @@ Every code entry implements `Entry` with `Params`, `Access` and `Ext`. All three
 | `layout` | Use the descriptor from the author's build. Installing and opening call no guest. |
 | `prepare` | Supply the rate, maximum block, layout, resources and offline flag on the graph-building thread. Read latency and tail from `Prepared`. |
 | `process` | Pass the preallocated `Block` to the prepared unit. Validate its status, outputs and events. |
-| `reset` | Clear signal state without allocation on transport jumps and bypass transitions. |
+| `reset` | Mark the next guarded dispatch to clear signal state on discontinuity. Never call a bypassed guest. |
 | `restate` | Deliver committed non-structural state at a block boundary without allocating. |
 | `voices` | Surface the instrument's active voice information. |
 
-Prepare a new generation on a structural edit or change of rate, block, latency, tail or routing. Adopt the instance,
+Prepare a new generation on a structural edit or change of rate, maximum block, latency, tail or routing. Adopt the instance,
 its immutable parameter map and compensation graph together at a block boundary. Retire the old generation
 off the audio thread. Keep the previous graph on failed preparation and report the refused change.
 
@@ -146,13 +146,11 @@ Use the split FFT and non-uniform partitioned convolver to spread transforms acr
 
 ### 3.5 Events, transport and notes
 
-Map live input, clip notes, automation and transport into the generated
-`Event` layout. Map `NoteOn`, `NoteOff`, `Pressure`, `NoteExpression`, `Param`, `ParamRamp`, `Modulation`,
-`Transport` and `Tuning` plus the D109 note-end, choke and raw MIDI forms. Preserve note identity and
-expression and modulation ramps. Enforce `audio.events` (4,096 events per block per placement).
-Use the kit's order at equal sample offsets. Translate MIDI on the host. Preserve distinct sounding identities
-for equal pitches. Split at a loop boundary or seek and establish fresh transport at the new source position.
-Use `Transport` for tempo and signature changes. Never introduce a second event encoding.
+Translate live input and clip notes into the kit's [generated events](../engine.md#81-layouts).
+Use distinct IDs for overlapping equal pitches. Map bends to `Expression::Pitch`, retain the pressure
+channel and route an unmapped pedal once through `Midi`. Consume `NoteEnd` at the host. Split at loop
+boundaries and seeks. Supply the new transport position and preserve automation phase where continuous.
+Test overflow with a held pedal and a full event area. Clear only the affected source's ownership.
 
 ### 3.6 Parameters for audio
 
@@ -251,7 +249,9 @@ audio path and pass the kit's validated block on. Do no serialization, command d
 ### 4.3 Budget per block
 
 Follow [engine §11.6](../engine.md#116-live-audio-timing) for all timing, including split blocks. Supply the
-device period of the path to the kit. Display `audio.meter` with the peak, 99th percentile and overload
+cycle from `fill` to every dispatch. At 64 device frames and 48 kHz, a 96 kHz session at double
+speed has a 256-frame quantum. A seven-frame loop fragment still uses the same 1⅓ ms period.
+Two calls taking 0.7 periods each must show 140% even with zero late calls. Display `audio.meter` with the peak, 99th percentile and overload
 indicator. Offline render has no live deadline. A failed final block stops delivery.
 
 ### 4.4 Traps, late blocks and runaways
@@ -265,7 +265,9 @@ turn-off. Show its reason through `Health` and the mixer badge. Never add a mixe
 
 Start with the existing strip, aux and master dependency order. Prepare independent strips for parallel work
 without sharing mutable units. Compare with the serial reference under P18 before enabling parallel dispatch.
-Use separate offline workers. The UI never waits in a render scope.
+Use separate offline workers. The UI never waits in a render scope. For selection, stems and freeze
+use [offline render](../engine.md#117-offline-audio-and-cancellation) from the required history.
+Cancel with the last stem waiting for a page, then deliver the page. No stem or undo edit may land.
 
 ### 4.6 Latency compensation
 
@@ -276,7 +278,7 @@ Check an impulse on every edge before and after reordering.
 ### 4.7 Web
 
 Move live mixing into the audio worklet for L1. Use the module metered by the kit's install-time rewrite.
-The worklet uses the engine stop rule without a wall-clock late counter. A worker supplies finished pages.
+Require the engine's device-cycle clocks, CPU stop, residency and bridge proofs first. Otherwise offer qualified offline work only. A worker supplies finished pages.
 The page thread owns UI and transport requests. It never runs a live block.
 
 ### 4.8 Native plugins and their latency
@@ -286,7 +288,7 @@ workgroup where available. A profile without the required scheduling is offline 
 A qualified native variant needs a separate grant and a [contained helper](../native.md). Admit the 64-bit
 process under `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores
 and at most 8 workers). One armed native placement holds the document slot for that package (D117).
-Refuse a second native arm before changing the active graph. Use a fixed quantum. A ring presents block N
+Refuse a conflicting native arm before changing the active graph. Withhold live native when the callback cannot deliver one fixed quantum per cycle. A ring presents block N
 in block N + 1. Add that delay per serial node across independently admitted helpers. Preserve it in bounce. The callback
 never waits. Reject a route whose monitoring or event timing cannot tolerate that latency.
 

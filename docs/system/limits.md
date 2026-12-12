@@ -47,7 +47,7 @@ user waits. A Processor makes no host calls.
 |---|---:|---|---|---:|
 | Processor, preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
 | Processor, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
-| Processor, live audio | fixed at arm | the block deadline (`audio.deadline`) | the block | 0 |
+| Processor, live audio | fixed at arm | `audio.stop` CPU bound, `audio.deadline` advisory | the block | 0 |
 | Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
 | Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
 | Provider, per keystroke | 128 MiB | 20 ms / 50 ms | 256 KiB | 16 |
@@ -58,7 +58,7 @@ user waits. A Processor makes no host calls.
 
 An Element charges its Processor part and its View part to the placement, each at its own row. An Asset runs no code.
 "Larger offline" is a user choice per entry that doubles `call.work` and `call.elapsed` for offline Processors and Job
-units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
+units. Outside live audio, three budget overruns in a row pause the entry (`call.overruns` = 3).
 
 ## 4. Memory
 
@@ -169,16 +169,16 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 
 ## 12. Audio
 
-Decided by D85, D86, D109 and D110. [engine.md](engine.md) holds the one definition of live-audio timing.
+Decided by D85, D86, D109, D110 and D120. [engine.md](engine.md) holds the one definition of live-audio timing.
 
 | Name | Value | O |
 |---|---|---|
 | `audio.deadline` | the device period of the path a placement runs in. A host that splits a block does not shorten it |  |
 | `audio.stop` | a live call still running after the longer of 2 device periods and 20 ms of its own thread time is ended; that is a trap |  |
 | `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |  |
-| `audio.meter` | the user's meter shows the peak and the 99th percentile of each processor's share of the period, and marks an overload when a call finishes late. Advisory: a late call's output is kept and nothing is bypassed | O18 |
-| `audio.events` | 4,096 events per block per placement |  |
-| `audio.quantum` | 16 samples between control updates of a ramp |  |
+| `audio.meter` | peak and p99 of summed elapsed calls per placement per device cycle divided by that cycle’s period. Mark overload above 1. Lateness alone never bypasses | O18 |
+| `audio.events` | 4,096 events in each direction per graph block per placement, shared across spans |  |
+| `audio.quantum` | 16 samples between control knots anchored to the ramp start, with exact endpoint and per-sample interpolation |  |
 | `audio.agreement` | engines agree within −120 dBFS on test content that includes a decaying feedback tail; the same engine is bit-identical |  |
 | `audio.resident` | a live instance's committed memory and its armed preload pages are touched before arm and kept resident |  |
 | `stream.pool` | sample pages live in a host pool beside `memory.pool`: one quarter of RAM by default; the user raises it when prompted, and the two pools together never pass three quarters of RAM. On the web it counts inside `memory.pool.web` | O8 |

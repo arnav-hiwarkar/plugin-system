@@ -1512,9 +1512,9 @@ the user granted are listed with Lower. The user may lower any limit here.
 ### 9.7 Audio meter and bypass
 
 The Plugins window and mixer insert slot show `audio.meter` as the peak and 99th percentile of
-`process` time divided by the device period (D109). Splitting a block preserves the denominator.
+summed placement time per device cycle divided by that cycle's period (D120). Mark overload above 100%, even with several short calls. Show unavailable or incomplete windows explicitly.
 
-When a completed block misses `audio.deadline`, retain its output. Show the overload and the peak and p99
+When a completed block misses `audio.deadline`, retain its valid output for the open slot. Show the overload and the peak and p99
 costs. A missed helper slot gets aligned dry signal or silence for that slot only. Show a separate disk
 meter for stream misses (D110), distinct from helper misses and CPU overload. A live pending stream may
 fade. Offline playback for export waits and never fades. A trap bypasses the placement. `audio.stop`

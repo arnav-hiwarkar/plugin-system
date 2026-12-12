@@ -105,10 +105,11 @@ tempo, signature and position changes. A split cannot shorten the device period.
 
 Preserve a stable note ID inside the pattern. Give each sounding occurrence its own identity, including
 overlapping copies of one pattern. Use the kit's generated `Event` records and equal-offset order. Convert
-`pan` and `fine` to per-note expression. Map a slide to the D109 pitch expression ramp on its original note.
-Enforce `audio.events` (4,096 events per block per placement). Keep tuning changes separate from pitch slides. Carry
-pressure, note end, choke, raw MIDI and modulation through the same layout. Preserve the ramp phase across calls at
-`audio.quantum` (16 samples). Bind steps and ramps by parameter ID. Keep modulation out of automation.
+`pan` to pan expression and `fine` to note tuning in cents. Map a slide to `Expression::Pitch`
+on its original sounding ID. Add this to tuning only once. Require an explicit mapping of the native
+curve and units before offering slides. Test two overlapping pattern copies with different pressure
+channels and slide targets. Consume `NoteEnd` at the host. Use the [SDK event rules](../sdk.md#59-audioeffect-audioinstrument-noteeffect)
+for raw input, ramp phase and per-direction limits. Bind automation by parameter ID. Keep modulation separate.
 
 ### 3.3 Note effects in the channel
 
@@ -136,10 +137,12 @@ same bytes on the same engine for identical requests. Across engines compare wit
 ## 4. Real-time design
 
 Use [engine §11.6](../engine.md#116-live-audio-timing) as the only timing rule, including D109.
-Supply the device period of the active path. Keep valid late output and mark the overload on the advisory
+Pass the same `DeviceCycle` across a pattern wrap and aggregate elapsed spans before metering. A wrap cannot advance a control output early. Keep valid late output and mark the overload on the advisory
 peak and 99th-percentile meter. Lateness never bypasses. When output is absent, take the engine's aligned dry
 path, silence for an instrument or input notes for a note effect. Show stop and trap bypass through
-`Hosts::failure`. A failed offline block stops the render. Offline work has no live deadline.
+`Hosts::failure`. A failed offline block stops the render. Use [offline render](../engine.md#117-offline-audio-and-cancellation)
+for `RenderJob`. Compare a range after a pattern repeat with the matching slice from reset. Cancel during
+tail drain and verify no file or stale progress reaches a replacement job.
 
 | Stage | Proposed mapping from the study |
 |---|---|
@@ -147,9 +150,9 @@ path, silence for an instrument or input notes for a note effect. Show stop and 
 | Install | Swap ready generations with `Renderer::install` at a block boundary. Retire old state off-thread. |
 | Live | Replace the hosted dispatch in `audio/src/hosted.rs` with guarded kit dispatch. No allocation, wait, lock, logging, I/O or host service in `process`. The renderer must not skip a placement because the editor holds a lock. |
 | Latency and tail | Plan delays per join and keep them on bypass. Preserve `Tail::Frames` in `RenderJob`. Require a finite end for `Tail::Infinite`. |
-| Web | Install-time metering produces the audio worklet module. Run live blocks there. Test the worklet stop independently of any clock. Worker Jobs and UI scheduling stay outside the callback. |
+| Web | Install-time metering produces the audio worklet module. Qualify device-cycle clocks, CPU stop, residency and bridge cost before live use. Otherwise offer qualified offline work only. Worker Jobs and UI scheduling stay outside the callback. |
 | Desktop native | Require a grant and a [qualified helper](../native.md). Use `helper.count` (one 64-bit helper per package per document), `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores and at most 8 workers). Admit declared resources as a placement arms. A second placement of the same package cannot use that pinned helper. Qualify a separate Wasm path or decline the new arm (D117). Require real-time scheduling and device workgroup membership where available, otherwise offline only. |
-| Helper timing | Use a fixed quantum. Present block N in block N + 1 without waiting. Add one block per serial node to the delay plan, including bounce. Discard a helper result after its presentation slot. |
+| Helper timing | Require one fixed quantum per device cycle or decline live native. Present block N in block N + 1 without waiting. Add one block per serial node to the delay plan, including bounce. Discard a helper result after its presentation slot. |
 
 Use the [SDK](../sdk.md) `StreamSlot` under `streaming@1` for authorized content roots and sound packs.
 Resolve the `asset.bank` preset ID and sample digests first. Pin each region head before activation. Count pages

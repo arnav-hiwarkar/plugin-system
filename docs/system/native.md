@@ -739,7 +739,10 @@ A ring slot carries the varying block fields. The shim invokes `craft_call` on a
 A block makes no control-channel round trip. A processor has no host calls. Link FFT, resampling and
 oversampling from `craft::dsp` when needed.
 
-Admit a fixed sample rate, quantum, channel layout, event budget, declared algorithmic delay and tail.
+Admit a fixed sample rate, quantum Q, channel layout, event budget, declared algorithmic delay and tail.
+Require one Q-frame submission per device cycle. Coalesce contiguous spans into one call with
+rebased event offsets and one shared budget. Refuse live native when conversion, a discontinuity or variable callback
+sizes cannot preserve this schedule. A call boundary alone never advances the presentation sequence.
 Prepare DSP state, scratch, rings, dry delay and recovery ramps. Enforce `audio.resident` (touch the live instance's
 committed memory and armed preload pages before arm and keep them resident). Touch the transport buffers too.
 Require proof of residency within the admitted profile. Run a warm block and restore the initial state.
@@ -781,10 +784,10 @@ An early guest acknowledgement can spoil its own input. It cannot release a host
 | 32–63 | Reserved zero. |
 | 64 onward | Fixed event area followed by aligned planar f32 samples. |
 
-The host sets the generation, sample position and maximum counts. Use the generated `Timed` and `Event` layout
-from [SDK section 5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect). It carries `NoteId`, `NoteEnd`, `Choke`,
+The host sets the generation, sample position and maximum counts. Encode the 32-byte records of
+[format 17](engine.md#81-layouts) from [SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect). It carries `NoteId`, `NoteEnd`, `Choke`,
 `Midi`, and frame counts on `NoteExpression` and `Modulation` ramps. Bound event storage by `audio.events`
-(4,096 events per block per placement). Reserve separate input spans for audio frames and output spans for stream
+(4,096 per direction across all spans). Consume instrument completions at the host. Reserve separate input spans for audio frames and output spans for stream
 commands and page requests when `streaming@1` is offered.
 Publish input by filling the slot then release-storing its sequence. The helper acquire-loads before processing.
 Publish output in the same order. The bridge accepts only its exact expected tuple.
@@ -888,22 +891,32 @@ Follow [engine section 11.6](engine.md#116-live-audio-timing) and D109. `audio.d
 path, including when the host splits a device block. Keep valid output that finishes late for its own slot. Mark the
 overload on `audio.meter` (peak and 99th percentile of the share of the device period).
 
-At the scheduled presentation boundary the callback takes the validated result for that slot if ready. If a trap,
-stop or missed helper slot leaves no result, use latency-aligned dry signal for an effect, unchanged events for a
-note effect, or silence for an instrument. Record a missed slot without waiting. Output that arrives after the slot
-closed cannot play in a later slot. A missed slot leaves the placement enabled. A completed call can keep its signal
-state. A pending stream read is a disk miss only.
+Prime the first Q frames with silence. Keep the substitute for input N through N + 1, including
+algorithmic delay. Never substitute the new input for a lost older result. At presentation take the
+complete private validated batch once or close that slot and use its prepared substitute. Count a
+`MissedSlot` only when a result was due and no trap was known. A miss leaves the placement enabled.
+An expired batch cannot publish samples, note events, controls, feeds or stream requests. Continue CPU
+monitoring. Keep storage until both consumption and bridge drain finish or reaping confirms termination.
+
+If every input was delivered in order, a pure audio effect may retain its continuously advanced signal
+state after a lost presentation. For a skipped input or any gap involving note ownership, feedback to
+the host or stream cursors, invalidate dependent results and rejoin at a fresh reset boundary. Use the
+aligned fallback during recovery. Release the old route's notes before switching and track dry notes
+until released or cleared. Otherwise a dry note-on followed by a transformed note-off can stick. Decline
+a route that cannot tolerate the delay or prove this recovery. An unresponsive worker can exhaust only
+its reserved slots. Report the stall and support cancellation and reaping without charging a CPU trap
+for a wall-clock wait. A disk miss remains separate.
 
 Apply `audio.stop` (the longer of 2 device periods and 20 ms of the call's own thread time). Measure worker CPU time
 outside the helper for the active call. Preemption can delay presentation without advancing that clock. Require a
-trusted per-thread measurement and an independent stop before offering live native audio. If a call exceeds the
+trusted per-thread measurement and an independent stop before offering live native audio. If a call reaches the
 stop, retire and reap the helper as a trap. `audio.traps` (1 trap bypasses the placement, 3 traps in one session turn
 the plugin off) governs bypass and notification. Both late returns and missed slots alone leave the plugin on.
 
 On a transport seek, device rate change, playback stop or revocation, invalidate the transport generation
 and flush both host queues.
 Recheck generation at device handoff. Reset state that depends on skipped input before rejoining.
-Offline render has no block deadline. It keeps the same signal alignment and uses the offline call budget.
+Offline [render](engine.md#117-offline-audio-and-cancellation) waits for exact results under the cancellable offline budget, drains the last delayed batch and trims Q once per node as part of graph compensation.
 Stop on a failed block. Never publish a live emergency substitute in the final output.
 
 ### Ship measurement

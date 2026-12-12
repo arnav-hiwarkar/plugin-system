@@ -906,28 +906,26 @@ After device loss rebuild from a compatible host snapshot or the origin. Record 
 
 ### Audio
 
-[Engine §11.6](engine.md#116-live-audio-timing) owns live audio timing (D109). Keep the output of a completed late
-call and mark the overload on the peak and 99th percentile meter. Substitute dry signal or silence only for a
-trap, a stop or a helper block that misses its slot. Bypass only on a stop or trap. Use the offline call budget
-for offline render. [SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) owns `Audio`, `Channels` and the
-bus API. A note input on an effect uses `AudioLayout::note_input()`. A side input on a note effect uses
-`AudioLayout::side_input()`.
+[Engine §§11.6–7](engine.md#116-live-audio-timing) own timing and cancellation. Use
+[SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) for `Audio`, `Channels` and ports.
+An effect can take notes through `note_input()` and a key through `key_input()`. A note effect
+takes analysis audio through `side_input()`.
 
-- `layout` describes ports at build. `prepare` resolves resources, latency and tail off-thread. It exposes
-  `cx.flushes_denormals()`. The web engine uses software flushing through `craft::dsp`. Touch the live instance's
-  committed memory and preload pages before arm and keep them resident (`audio.resident`). Pin one instance per
-  placement generation and swap at a block boundary. Signal state stays in that memory. `reset` handles seeks
-  and bypass. `restate` applies saved state at a block boundary. Persist only the saved state or placement data.
-- `process` consumes planar f32 audio (wire code 16) and ordered event records (code 17), including a possible
-  empty block. Use the SDK's generated event layout, including `NoteEnd`, `Choke`, `Midi` and ramps for per-note
-  expression and modulation. Apply `audio.events` (4,096 events per block per placement) and `audio.quantum`
-  (16 samples between ramp updates). Split at seeks and loop ends. Control outputs start next block.
-  Reserve releases before new notes and track ownership through release. `voices` reports active voices.
-- Never allocate, lock, wait, import, grow or enter the GPU queue in `process`. `craft::dsp` provides fast
-  `tanh`, `exp`, `sin`, `log` and `pow`, oversampling, a split-mode FFT and a non-uniform partitioned convolver.
-  The split FFT and the convolver spread transform work across blocks. Size them in `prepare`.
-- Use guarded desktop execution live and a metered AudioWorklet on web. Native adds one block of latency.
-  Keep delay compensation and declared tails in bounce. Use guarded kit workers for offline audio (§14).
+- Resolve layout at build. Prepare resources, latency, tail and denormal mode off-thread. Touch and
+  keep live memory and preload resident before arm. Pin one instance per placement generation and
+  swap at a graph block boundary. Run pending reset, restate, process and voice reporting under one
+  guard. Persist only declared saved state or placement data.
+- Process planar f32 buses (16) and [event records](engine.md#81-layouts) (17). Split at jumps.
+  Keep absolute ramp phase, ownership, directional event budgets and next-block control timing across
+  splits. A zero-length span advances nothing. Consume instrument completions locally.
+- Never allocate, lock, wait, import, grow or enter the GPU queue on the callback. Size `craft::dsp`
+  in prepare, including oversampling, split FFT and non-uniform partitioned convolution. Spread
+  transform work across blocks. Use software denormal flushing where hardware flushing is unavailable.
+- Sum placement time by device cycle. Keep valid late output for an open destination. An expired
+  helper result cannot supply another slot. Native adds one admitted quantum per node. A metered
+  browser worklet needs clock, stop and residency qualification before any live offer.
+- Render offline from reset on guarded workers. Preserve compensation and tails. Carry cancellation
+  through each wait and the staged output handoff. Never fill gaps with emergency live output.
 
 D110 defines sample streaming with [engine §6.6](engine.md#66-stream-pages-streaming1) and SDK §5.9.
 Under `streaming@1`, declare `StreamSpec { slots, preload, fade }` through `AudioLayout::streams`. The host loads

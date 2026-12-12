@@ -3,7 +3,7 @@
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
 **Revision 2 · 12 December 2026.** Applies D51, D56–D93, D95–D99 and D101–D110 at the adapter boundary.
-D109 replaces D107 for live audio.
+D109 and D120 govern live audio.
 
 This chapter defines layer L4: the code each app writes, and everything the kit does so that code stays small. It
 uses the spine's words and the kind names of its Appendix A. Its evidence is the one adapter that exists
@@ -322,8 +322,10 @@ pub trait AudioHost {
 }
 ```
 
-At L1 `AudioHost::config` supplies the rate, maximum frames, resolved `Channels` per port, mode and the device
-period of this placement's path. A split at a loop point changes the frame count alone. Check the callback stack
+At L1 `AudioHost::config` supplies the session rate, maximum frames, resolved `Channels` per port,
+mode and admitted device bounds. Pass the actual [device cycle](engine.md#116-live-audio-timing)
+(sequence, device frames and device rate) separately on each live call. Preserve it through every
+split. The host block identifies the graph block, span offset and length. Offline has no cycle. Check the callback stack
 against `module.stack` (256 KiB for guest code) before offering live Wasm. The graph builder resolves side inputs
 and prepares aligned dry buses, silence or unchanged note events for the kit. See §5.9 for handoff.
 
@@ -704,7 +706,7 @@ references with the draft.
 | `AppHost` | `attach`, `detach`: app thread, inside `pump`. `wake`, `notify`: any kit thread; they only post | Every entry in a batch is verified, bound to a slot this app offered, enabled and granted. A batch is all or nothing. `detach(g)` is called once, when no call of generation `g` is in flight | After `attach` each entry is listed where its slot says. After `detach` no row of that generation is reachable from a new lookup. Neither needs a restart |
 | `ParamBridge` | Static functions, on the app thread (inspector, presets, edits) and render threads (`plan`) | `spec.kind` is one `accepts` took. `value` is in range and in canonical units. A kind with `Fit::No` makes the entry `Not hosted here`, naming the parameter. `Static` hides the keyframe control | `to_plugin(to_host(v)) == v` for every accepted kind. Keys are stored by stable `ParamId`, never by position or label. Sampling uses the app's own interpolation at the exact time asked |
 | `Medium`, `ProcessorHost<M>`, `FactHost<M, E>`, `TemporalHost<M>` | The caller of `plan` or `execute`, sequential within one call. Parallel calls use separate host values | Every `Need` was declared, offered and validated against region, time and size. Shared reads are reused. An output is written whole or dropped | Return the requested region, time and input stage. The normal stack source is upstream. `input::Source::PreEffect` resolves the layer before its effects. Return `Empty` only for a valid empty input and keep a lent buffer immutable until return |
-| `AudioHost` | The app's graph-building thread, never the audio thread | `prepare` allocates everything a unit will ever need. `process` allocates nothing, takes no lock, makes no host call. A unit dropped on any thread is freed on a kit thread | `config` is the real sample rate, maximum block, path period, resolved channels and offline flag. The app re-prepares when one changes, applies the latency, renders the tail, saves persistent placement data separately from signal state |
+| `AudioHost` | The app's graph-building thread, never the audio thread | `prepare` allocates everything a unit will ever need. `process` allocates nothing, takes no lock, makes no host call. A unit dropped on any thread is freed on a kit thread | `config` is the real sample rate, maximum block, device bounds, resolved channels and offline flag. The app re-prepares when one changes, applies the latency, renders the tail, saves persistent placement data separately from signal state |
 | `DocumentPort` | App thread, inside `pump` | Reads and edits passed the schema. Commit consumes the draft once after diff and dependency checks. A source-keyed result also checks the start stamp at commit | A dropped draft leaves document, selection, history and events unchanged. Each commit yields one change set. Use one native undo group per user action or Job run. The receipt names the new revision and changed node ids |
 | `CommandHost` | App thread, inside `pump` | `ask` carries a core question outside a draft. For `run`, the command class is Normal. Its typed arguments passed the registry's schema. Its effect resolver ran and every effect is covered by the entry's grants. Nested commands were expanded and checked first | `run` executes the same code path as the menu item, against the draft, with no dialog, no file I/O and no second undo record. `context` returns selection, time and targets captured at one revision |
 | `PromptHost` | UI thread, inside `pump` | Only a bound `prompts@1` question for a live invocation | Resolve geometry in the captured frame, record snaps and complete or cancel the ticket once |
@@ -1298,7 +1300,8 @@ impl AudioDriver {
 }
 
 impl AudioUnit {
-    pub fn process(&mut self, block: &mut Block<'_>, events: &[Timed], transport: &Transport) -> Processed;
+    pub fn process(&mut self, cycle: DeviceCycle, block: &mut Block<'_>, events: &[Timed], transport: &Transport) -> Processed;
+    pub fn render(&mut self, cancel: &Cancel, block: &mut Block<'_>, events: &[Timed], transport: &Transport) -> Result<(), RenderFailure>;
     pub fn reset(&mut self);
     pub fn latency(&self) -> u32;
     pub fn tail(&self) -> Tail;
@@ -1314,26 +1317,28 @@ impl AudioUnit {
 
 At L1 `AudioDriver` implements [engine §11.6](engine.md#116-live-audio-timing). The app passes its path
 configuration at prepare and routes the completed output unchanged. The status drives meters and notices.
-It must never cause a second substitution. For a missing entry, prepare the saved stem or kind fallback
+It must never cause a second substitution. `Processed` carries the engine outcome, including
+`Retired` for closed delivery and `Overflow` for a rejected event batch. Never route a retired mix.
+`reset` marks the next guarded dispatch. It never calls a guest on teardown. For a missing entry, prepare the saved stem or kind fallback
 off the callback under [persistence §4](persistence.md#4-fallbacks-by-kind). Live timing applies to armed units.
 
 | Step | Thread | Rule |
 |---|---|---|
 | Prepare | Graph builder | Pin one instance per placement. Reserve event buffers and memory. Touch committed memory and armed preload pages before arm and keep them resident (`audio.resident`). Refuse arm on failure. Expose the engine's flush mode through `cx.flushes_denormals()`. Where absent, including web, `craft::dsp` flushes in software |
-| Process | Live callback | Use guarded Wasm on desktop and an install-time metered module in the web worklet. Use the worklet's metered allowance for the stop. Report timed shares only with a qualified clock. Supply separate planar f32 buses, timed events, transport and the prepared dry route. No allocation, lock, wait, host call or log. Swap units only at a block boundary |
-| Deadline | Live path | `audio.deadline` is the path's device period, even for a split block. Keep valid late output. Mark overload on `audio.meter` with peak and 99th-percentile shares of that period. Lateness never bypasses. Show the meter in the insert and Plugins window |
-| Missing output | Live path | Only a trap, stop or missed helper slot substitutes for the block. The kit writes latency-matched dry audio for an effect, unchanged input events for a note effect or silence for an instrument. A missed slot alone does not bypass |
+| Process | Live callback | Use guarded Wasm on desktop and an install-time metered module in the web worklet. Withhold live processing without proof of the worklet clocks, stop and residency. Metering alone cannot qualify. Supply separate planar f32 buses, timed events, transport and the prepared dry route. No allocation, lock, wait, host call or log. Swap units only at a block boundary |
+| Deadline | Live path | `audio.deadline` is the path's device period, even for a split block. Keep valid late output for its open destination. Sum elapsed spans by cycle and normalize before recording `audio.meter` with peak and 99th-percentile shares of that period. Lateness never bypasses. Show the meter in the insert and Plugins window |
+| Missing output | Live path | A trap, stop or missed helper slot needs an aligned substitute. Retirement and overflow follow engine §§8.1 and 11.6. The kit writes latency-matched dry audio for an effect, unchanged input events for a note effect or silence for an instrument. A missed slot alone does not bypass |
 | Fault | Engine and control thread | `audio.stop` ends a call at the longer of 2 device periods and 20 ms of its own thread time. A stop counts as a trap. Under `audio.traps`, 1 trap bypasses the placement and 3 in a session turn the plugin off. Release only affected notes. Record the fault in Health and notify once off the callback |
 | Latency and tail | Graph builder and mixer | Compensate parallel paths in samples. Rebuild on `latency_changed` or reprepare. After input ends, supply silence for the declared tail. Require a finite bounce range for `Tail::Infinite` |
-| State | Block boundary | Reset on transport jumps or bypass. Apply `restate` to saved state changes. Keep signal state in the instance and never checkpoint it. Persist parameters, declared state and placement data off the callback |
-| Offline | Kit worker | Prepare in offline mode. Run blocks in order with the same latency and tail, without a live deadline. Wait for the loader between blocks. A fault stops the bounce before publication |
+| State | Block boundary | Mark reset on a transport jump or resumption. Never enter a failed instance. Apply `restate` to saved state changes. Keep signal state in the instance and never checkpoint it. Persist parameters, declared state and placement data off the callback |
+| Offline | Kit worker | Use `render` on a fresh offline unit under [engine §11.7](engine.md#117-offline-audio-and-cancellation). Carry the same cancellation and budget through splits, loader and helper waits. Fail the staged bounce before publication on any fault |
 
-The app maps sample offsets and stable note ids to `Timed { offset, event }`. The kit orders equal offsets per
-[SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) and bounds `audio.events` (4,096 events per block
-per placement). Route `NoteOn`, `NoteOff`, `NoteEnd`, `Choke`, `Pressure`, `NoteExpression`, `Param`, `ParamRamp`,
-`Modulation`, `Transport`, `Tuning` and `Midi`. Preserve expression, tuning and modulation ramps. Apply control
-outputs at the next block start. Wire declared note, key, side and auxiliary ports. Route lock-free feeds,
-voice counts and sleep status to the mixer. For `clip@1` supply the pinned clip and native time map at prepare.
+The app maps sample offsets and sounding occurrence IDs to `Timed { offset, event }`. Use
+[SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) and [format 17](engine.md#81-layouts)
+for the single event order, directions, limits and overflow recovery. Consume `NoteEnd` at the host.
+Route notes in the same graph block where required and controls at the next graph block start.
+Wire declared note, key, side and auxiliary ports. Route lock-free feeds, voice counts and sleep status
+to the mixer. For `clip@1` supply the pinned clip and native time map at prepare.
 
 **Streaming (D110).** `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` declares the routes.
 `AudioDriver` binds the sources from §2.5 and returns ordered regions through `cx.stream_slots(id)`.

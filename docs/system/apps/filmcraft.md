@@ -154,7 +154,7 @@ stay at their native stage after it.
 | `nest@1` | raster kinds | L1 | R/effects.rs:118–130 for host built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/audio.rs:213,305 clip audio at the mapped source time |
 | `telemetry@1` | raster kinds and `audio.effect` | L1 | U/panels/meters.rs:89, U/panels/scopes.rs:161 |
-| `sidechain@1` | `audio.effect` | L1 | R/mixer.rs:334,389 sends; `AudioLayout::side_input()` |
+| `sidechain@1` | `audio.effect` | L1 | R/mixer.rs:334,389 sends and `AudioLayout::key_input()` |
 | `spatial@1` | `audio.effect` | L1 | layouts mono, stereo and 5.1 only (L/R/C/LFE/Ls/Rs); no ambisonic orders or object beds |
 | `clip@1` | `audio.effect`, `ui.lane`, `ui.page` in `clip-editor`, `job` | L1 for the effect, L2 for editors and Jobs | R/audio.rs:349–358, E/sync.rs:136; data follows splits, moves and copies |
 | `extent@1` | `raster.effect` in the export stage | L2 | X/pipeline.rs:254,288–350; the stage may return a grid that differs from the sequence grid |
@@ -844,7 +844,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Temporal (D82) | `plan.anchor(input, time)`, `Op::LayerAtlas`, declared `time_map` | R/vfx.rs:47–55,85; R/lib.rs:726–738; P/track.rs:210–220 | `TemporalHost<M>` | L1 | 10 | temporal driver |
 | Simulation state (D83) | `feedback@1` history, store checkpoints, `Op::Sort`, `Op::Bin`, `Op::Scan` | R/vfx/temporal.rs:681; G/lib.rs:53–70 | compute driver | L1 | 7, 10 | compute driver |
 | Nesting (D84) | `Op::Entry`, `Published` | R/effects.rs:118–130,508 | `ProcessorHost<M>`, `ParamBridge`, `PlacementHost` | L1 | 6 | — |
-| Live audio and clips (D85, D86) | no graph in a block, `clip@1`, `AudioLayout::side_input()` | R/audio.rs:349–358; R/mixer.rs:334,788; E/sync.rs:136 | `AudioHost`, `ShellHost` for editors | L1, L2 | 12, 18 | `AudioDriver` |
+| Live audio and clips (D85, D86) | no graph in a block, `clip@1`, `AudioLayout::key_input()` | R/audio.rs:349–358; R/mixer.rs:334,788; E/sync.rs:136 | `AudioHost`, `ShellHost` for editors | L1, L2 | 12, 18 | `AudioDriver` |
 | Fonts (D91) | `cx.fonts()`, `asset.font` | crates/text/src/fonts.rs; E/graphics.rs:1 | session service | L2 | 19 | — |
 | Small operations (D98) | progress and missing side, woven rows, protected ranges, user button | P/track.rs:290; R/lib.rs:696–738; E/graphic_templates.rs:154; U/menus.rs:402 | `ProcessorHost<M>`, `DocumentPort`, `ShellHost` | L1, L2 | 9, 10, 17 | — |
 | Clipboard and reveal (D99) | plain text only; "show in folder" on a `Receipt` | host receipt view; E/paste_media.rs:19 stays native | `ShellHost` | L2 | 13 | receipt view |

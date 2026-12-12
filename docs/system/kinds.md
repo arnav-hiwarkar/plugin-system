@@ -729,8 +729,7 @@ survive a save is placement data, written by session parts. A new placement gene
 boundary.
 
 **Contexts.** `layout` is a declaration read at build time. `prepare` runs on the graph-building thread, never the
-audio thread, and may allocate; it reports latency and tail (`Tail::Frames`). `process` runs on the audio thread in
-a pre-grown instance on the guarded engine (including offline renders): no allocation, no lock, no host
+audio thread, and may allocate; it reports latency and tail (`Tail`). `process` runs in a pre-grown instance on the live thread or a separate guarded offline worker: no allocation, no lock, no host
 call. The host sets flush-to-zero where the engine can; engines agree within `audio.agreement` (−120 dBFS) and the
 same engine is bit-identical. Parameter and placement-data changes arrive as events or resources at block boundaries.
 
@@ -743,7 +742,7 @@ node with exactly one block of added latency, reported in the placement's latenc
 process with declared memory (`helper.memory`) and worker threads (`helper.threads`), admitted like any other (D86).
 
 **DSP library.** An audio processor cannot call host services, so its maths comes from `craft::dsp`, linked into its
-module: fast `tanh`, `exp` and `sin`, an FFT, a partitioned convolver, resampling and an oversampler (D85).
+module: fast `tanh`, `exp`, `sin`, `log` and `pow`, a split FFT, a non-uniform partitioned convolver, resampling and an oversampler (D85).
 
 **Ports (D10, D85).** A port is typed: **audio** buses (`f32 planar audio` with a channel layout), **note** ports
 and **control** ports. `AudioLayout::note_input()` adds a note input to an effect (a note-triggered gate);
@@ -751,10 +750,11 @@ and **control** ports. `AudioLayout::note_input()` adds a note input to an effec
 its consumers from the start of block N + 1 in every host, so render order never changes the result. Hosts route
 control outputs only with `control-out@1`.
 
-**Events (D85).** One generated layout, sorted by sample offset: `Event::{NoteOn, NoteOff, Pressure,
-NoteExpression, Param, ParamRamp, Modulation, Transport, Tuning}`. A ramp updates every `audio.quantum` (16 samples).
-`Transport` always exists: playing, tempo, time signature, bar and beat position, sample position; tempo is `None` in
-a host without a tempo map. Latency and tail change only through a new `prepare`. True bypass is the host's.
+**Events (D120).** Use [format 17](engine.md#81-layouts) and [SDK §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect)
+for all twelve events. Consume `NoteEnd` only at the host. Preserve note identity, raw message
+ownership, exact ramp phase and each direction's capacity through splits. `Transport` carries position,
+play state, signature and tempo where available. A jump establishes a new position at the span start.
+Latency and tail change only through a new `prepare`. True bypass belongs to the host.
 
 **Large content (D86).** Sample libraries are not package members. With `streaming@1` an entry declares stream slots
 (`StreamSlot`) over files in a content root the user picked or a sound pack; `process` posts
@@ -770,7 +770,7 @@ a host without a tempo map. Latency and tail change only through a new `prepare`
   mixer inserts and analysers · FC clip, track and submix inserts · EC layer audio · AC soundtrack. All at L1.
 - **Contract.** Main input and output audio bus with matching layout (mono to 7.1.4 in core). Events in. It may add a
   note input and, with `control-out@1`, control outputs. One pinned instance per placement. Offline renders call the
-  same `process` with `offline = true`. **A clip editor is an effect with `clip@1`** (D86): it is placed on a clip,
+  same `process` after `cx.mode()` reported `RenderMode::Offline` at prepare. **A clip editor is an effect with `clip@1`** (D86): it is placed on a clip,
   reads the whole clip by random access, keeps its edits in placement data that follows splits, moves and copies, and
   its UI is a `ui.lane` or `ui.page` in the `clip-editor` slot.
 - **Author.** `.audio_effect("eq", ParamEq::default)`, [sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect).
@@ -783,7 +783,7 @@ a host without a tempo map. Latency and tail change only through a new `prepare`
 - **UI.** Generated with automation, gestures and controller learn; custom editor by `ui.panel` or `ui.inspector`
   with host `Spectrum`, `Meter` and `Plot` widgets.
 - **Performance.** RT.
-- **Obligations.** Host: call `prepare` again on rate, block or layout change; compensate latency; render the tail;
+- **Obligations.** Host: call `prepare` again on rate, maximum block or layout change; compensate latency; render the tail;
   pass events in order. Plugin: no allocation in `process`; report latency truthfully; silence in, silence out when
   declared.
 - **Conformance.** Null test at default parameters for declared-transparent effects · latency report matches measured
@@ -798,8 +798,7 @@ a host without a tempo map. Latency and tail change only through a new `prepare`
   Diva, Superior Drummer).
 - **Hosts.** SC instrument tracks · LP channel rack. Both at L1.
 - **Contract.** As `audio.effect` with a note input port and no main audio input. Polyphony is the entry's
-  (`voices`). Several outputs with `multi-out@1`. Internal sequencers follow `Transport`. No added latency when played
-  live: an instrument that reports latency is flagged in the Plugins window.
+  (`voices`). Several outputs with `multi-out@1`. Internal sequencers follow `Transport`. Show any added monitoring latency, including native transport, in the Plugins window.
 - **Author.** `.instrument("wavetable", Wavetable::default)`,
   [sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect).
 - **Extensions.** `note-expression@1` · `multi-out@1` · `sidechain@1` · `streaming@1` · `modulation@1` ·
@@ -1675,9 +1674,9 @@ never conditional (D95).
 | `anim@1` | Every kind with parameters | Keyframes and automation on the entry's parameters; the host owns the keyframe button and curves (D43) | EC, FC, FG, AC, DK, SC, LP | Any animatable effect |
 | `sound@1` | Pixel Processors | `plan.sound(source, window)`: a window of audio samples as a buffer input (D72) | EC, FC | Audio spectrum, beat-driven effects |
 | `telemetry@1` | Raster and audio kinds | Small records from the processor to its own views, drop-oldest, at display rate | SC, LP, FC, EC | Meters, analyser EQ, tracker status |
-| `sidechain@1` | Audio kinds | Extra input buses, `AudioLayout::side_input()` | SC, LP, FC | Compressors, vocoders |
+| `sidechain@1` | Audio kinds | `key_input()` on effects and instruments, `side_input()` on note effects | SC, LP, FC | Compressors, vocoders |
 | `multi-out@1` | Audio kinds | Extra output buses | SC, LP | Drum machines, multi-out samplers |
-| `note-expression@1` | `audio.instrument`, `note.effect` | `Event::NoteExpression` per note id: pitch, pressure, timbre, pan, gain; voice info | SC, LP | MPE synths |
+| `note-expression@1` | `audio.instrument`, `note.effect` | Per-note `NoteExpression` including pitch, separate `Pressure` and voice info | SC, LP | MPE synths |
 | `spatial@1` | `audio.effect` | Layouts to 9.1.6, ambisonic orders, object beds, object position as an automation stream | SC, FC | Atmos panners, upmixers |
 | `clip@1` | `audio.effect`, `ui.lane`, `job` | Random access to the whole clip's source audio, clip-to-timeline and tempo maps, per-clip placement data that follows splits, moves and copies (D86) | SC, LP, FC | Melodyne, VocAlign |
 | `control-out@1` | Audio kinds | Routing of control output ports (D10), read from the next block | SC, LP | LFO tools, envelope followers |

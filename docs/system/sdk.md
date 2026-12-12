@@ -692,7 +692,7 @@ Budgets are the rows of [limits.md](limits.md) section 3, quoted here. `call.wor
 |---|---:|---|---|---:|
 | `plan`, a kernel, an element render: preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
 | The same, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
-| `Audio::process`, live | fixed at arm | `audio.deadline`: the device period of the path | the block | 0 |
+| `Audio::process`, live | fixed at arm | `audio.stop` for CPU time, advisory `audio.deadline` | the block | 0 |
 | Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
 | Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
 | Provider, per keystroke | 128 MiB | 20 ms / 50 ms | 256 KiB | 16 |
@@ -701,7 +701,7 @@ Budgets are the rows of [limits.md](limits.md) section 3, quoted here. `call.wor
 | Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
 | Hook, check | 32 MiB | `hook.check.each` (250 ms); `hook.check.total` (2 s) for all checks of one event | 256 KiB | 16 |
 
-A call that passes its budget is stopped with `OverBudget` and the entry shows its fallback. Three overruns in a
+Outside live audio, a call that passes its budget is stopped with `OverBudget` and the entry shows its fallback. Three overruns in a
 row pause the entry (`call.overruns`, 3). An author raises memory with `needs.memory_max` (section 3.4). The user may
 choose "larger offline" per entry, which doubles `call.work` and `call.elapsed` for offline Processors and Job
 units. Responsiveness targets (the classes P, RT, I, K, O and E) are in kinds.md section 1.7.
@@ -1519,10 +1519,16 @@ pub enum Status { Continue, ContinueIfNotQuiet, Tail(u32), Sleep }
 | Function | Called | May |
 |---|---|---|
 | `layout()` | At build, by the descriptor export | Return the ports, feeds, stream slots and voice rules. Static data |
-| `prepare` | Off the audio thread, before the first block and after any change of rate, block size or port layout | Allocate through `cx.reserve`, compute tables, read placement data and blobs, fail with an error |
-| `process` | On the audio thread, once per block | Read inputs and events, write outputs and events, drive stream slots. Nothing else |
-| `reset` | At a transport jump or bypass | Clear signal state without allocating |
+| `prepare` | Off the audio thread, before the first block and after any change of rate, maximum block size or port layout | Allocate through `cx.reserve`, compute tables, read placement data and blobs, fail with an error |
+| `process` | Once per span on the live thread or offline worker | Read inputs and events, write outputs and events, drive stream slots. Nothing else |
+| `reset` | Before processing resumes after a discontinuity | Clear signal state without allocating |
 | `restate` | At a block boundary, when the saved state changed | Read the new state without allocating |
+
+The kit guards reset, restate, process and voice reporting together. It never calls into a bypassed
+instance. `Continue` requests the next call. `ContinueIfNotQuiet` permits skipping on known silent inputs
+once state is quiet. `Tail(n)` requests at least n more frames within the declared tail. `Sleep` permits
+suspension until the next input or event. Pending controls, active voices, streams, a tail or a reset
+keep the unit awake. None of these hints shorten a declared bounce or change delay compensation.
 
 The three kinds share the trait and differ in layout. The builder method checks it at build:
 
@@ -1581,7 +1587,8 @@ random access to the whole clip through its placement.
 | `connected(port)` | `bool` |
 | `params()` | One `ParamTrack` per field of `E::Params` |
 | `events()` | `&[Timed]`: input events in time order |
-| `emit(offset, event)` | Writes an event to the note output; `Err(Full)` when the block's event space is used up |
+| `emit(offset, event)` | Emits a routed note event or an instrument completion. Returns `Result<(), Full>`. The writer latches overflow even when the caller ignores it |
+| `new_note_id()` | `Result<NoteId, Full>` from the note effect's reserved output identities for generated notes |
 | `control(id, value)` | Writes a control output |
 | `transport()` | `&Transport`: playing, tempo, signature, position in samples and beats |
 | `feed(id)` | A lock-free writer for a declared meter, spectrum, scope or value feed |
@@ -1612,7 +1619,7 @@ pub enum Event {
     NoteOff { note: NoteId, velocity: f32 },
     NoteEnd { note: NoteId },
     Choke { note: NoteId },
-    Pressure { note: Option<NoteId>, value: f32 },
+    Pressure { note: Option<NoteId>, channel: u8, value: f32 },
     NoteExpression { note: NoteId, kind: Expression, value: f32, frames: u32 },
     Param { id: ParamIndex, value: f32 },
     ParamRamp { id: ParamIndex, target: f32, frames: u32 },
@@ -1622,7 +1629,7 @@ pub enum Event {
     Midi { bytes: [u8; 3] },
 }
 
-pub enum Expression { Volume, Pan, Brightness, Vibrato, Timbre }
+pub enum Expression { Volume, Pan, Brightness, Vibrato, Timbre, Pitch }
 pub enum TransportChange { Tempo(f64), Signature { numerator: u8, denominator: u8 }, Playing(bool), Jump }
 ```
 
@@ -1631,8 +1638,8 @@ pub enum TransportChange { Tempo(f64), Signature { numerator: u8, denominator: u
 | `NoteOn`, `NoteOff` | A note by its identifier. Every later event for that note carries the same `NoteId`, so two notes on one key stay apart |
 | `NoteEnd` | Emitted by an instrument when a voice has finished sounding, so the host can stop per-note work for it |
 | `Choke` | Ends a note at once, with no release |
-| `Pressure` | Pressure for one note, or for the channel when `note` is `None` |
-| `NoteExpression` | Per-note volume, pan, brightness, vibrato or timbre. `frames` is the length of a linear ramp to `value`; zero is a step. Needs `note-expression@1` |
+| `Pressure` | Pressure for one note on its channel, or for the named channel when `note` is `None` |
+| `NoteExpression` | Per-note volume, pan, brightness, vibrato, timbre or pitch. Pitch in cents adds to global and note tuning. `frames` is the length of a linear ramp to `value`; zero is a step. Needs `note-expression@1` |
 | `Param` | A parameter set at this frame |
 | `ParamRamp` | A parameter moving linearly to `target` over `frames`. Automation and `smooth` arrive in this form |
 | `Modulation` | An offset on top of the base value, per parameter or per note, ramped over `frames`; the base value is not changed |
@@ -1640,10 +1647,35 @@ pub enum TransportChange { Tempo(f64), Signature { numerator: u8, denominator: u
 | `Tuning` | Pitch offset in cents, per note or global, reached over `frames`: glides and microtuning |
 | `Midi` | A raw short message the host did not map to another event, for an entry whose layout declared a note port |
 
-Events at one offset arrive in this order: transport, tuning, parameter, parameter ramp, modulation, choke, note
-off, note on, pressure, note expression, raw. A block carries at most `audio.events` (4,096) events per placement;
-ramps exist so that a moving expression is one event, not one per sample. A ramp is updated every `audio.quantum`
-(16 samples); `ParamTrack::segments` gives the same ramps already cut to the block. Audio parameter attributes:
+**Delivery.** The [wire registry](engine.md#81-layouts) defines codes and equal-offset order.
+Use half-open spans. Offset zero is the first sample, an event at the end belongs to the next span and
+a zero-frame call carries no events or stream commands and advances no time. A transport jump starts a
+new span with position in `transport()`. Keep the graph block boundary across internal splits. The last
+value written to a control port becomes visible at the next graph block start, even if the block split.
+
+Keys are 0–127, channels 0–15, velocity and pressure 0–1. The channel on pressure must match a named note.
+Signature fields are positive with a power-of-two denominator. Reject out-of-domain parameter values.
+Raw `Midi` carries only unmapped channel messages on a note port. Permit status high nibble B or E with
+two 7-bit data bytes or C or D with one and a trailing zero. Map notes and pressure to typed events
+where representable. Deliver a given change once. No running status, system messages or device access.
+
+Give overlapping strikes different nonzero IDs. Bind initial tuning and modulation at the strike's
+offset even though their codes precede `NoteOn`. Release and choke apply to existing notes. A retrigger
+needs a fresh ID. Keep ownership through release and end the instrument's last voice for that ID with
+one `NoteEnd` to the host. A note effect may route note on/off, choke, pressure, expression, tuning and
+unmapped messages. Preserve an input ID on a one-to-one route. Allocate fresh IDs for extra notes and
+retain the release mapping. The host scopes IDs to a route and generation, remaps them at merges and
+retires them before reuse. Drop obsolete source releases after a steal. Never forward `NoteEnd`, host
+automation or transport as note output. Bound each direction by `audio.events` (4,096 per placement
+per graph block). The kit handles overflow outside the queue as in engine §8.1.
+
+**Ramps.** A step applies at its offset. From value a at sample s to b in L positive frames, evaluate
+`a + (b − a) × (t − s) / L` through s + L with f64 intermediates in that order and round once to f32.
+At the endpoint use b exactly. Zero length sets b immediately. An interruption starts at the value
+there. Keep the original endpoints, length and elapsed frames through every split. Place control knots at
+s, every `audio.quantum` (16 samples) from s, and the endpoint. `segments()` clips the domain and
+`fill` interpolates every sample using the original ramp. Never smooth the same change twice.
+Audio parameter attributes include
 `smooth = 20.ms()` (the host ramps the value), `taper = Taper::Log`, `modulate` and `modulate(per_note)`,
 `structural` (a change calls `prepare` instead of arriving in `process`).
 
@@ -1709,7 +1741,7 @@ are `asset.bank` files with an index (section 5.17).
 | Panicking, indexing out of bounds | A trap bypasses the placement | Clamp indices; return `Status` |
 | NaN in the output | It spreads downstream | `craft::dsp` clamps. `cx.flushes_denormals()` says whether the engine flushes denormals; where it does not, `craft::dsp` does |
 
-There is no error status. The deadline of a `process` call is `audio.deadline`: the device period of the path the
+The live deadline of a `process` call is `audio.deadline`: the device period of the path the
 placement runs in. A host that splits a block at a loop point does not shorten it (D109).
 
 | Event | What the host does |
@@ -1719,7 +1751,8 @@ placement runs in. A host that splits a block at a loop point does not shorten i
 | `audio.stop`: a live call still running after the longer of 2 device periods and 20 ms of its own thread time | The call is ended. That is a trap |
 | `audio.traps`: 1 trap | The placement is bypassed and the user is told. 3 traps in a session turn the plugin off |
 | `audio.meter` | Shows the peak and the 99th percentile of each processor's share of the period. Advisory: nothing is stopped |
-| An offline render | No deadline. The offline Processor row of section 5.0 applies |
+| A stale generation or event overflow | Discard the batch and clear affected notes. No live trap for retirement or capacity alone |
+| An offline render | [Engine §11.7](engine.md#117-offline-audio-and-cancellation) applies the offline Processor row of §5.0. Fail on missing output or cancellation |
 
 A live instance's memory and its preload pages are touched before arm and kept resident (`audio.resident`). An
 audio instance is never checkpointed: what must survive a save is `State` or placement data. Engines agree within
@@ -1751,7 +1784,7 @@ note effect reads note events and emits note events; its `Block` has no main bus
 | Blocks | `copy`, `mix`, `multiply`, `scale`, `peak`, `rms`; SIMD inside |
 | Voices | `Voices<V>`, `VoiceSpec`, `VoiceInfo` |
 
-On the web an audio processor runs inside the audio worklet from a metered module. A native audio variant runs as
+Web live audio requires a metered worklet and proof of clocks, stop and residency under engine §11.6. Otherwise offer only qualified offline rendering. A native audio variant runs as
 a node with one block of latency, which the host reports; its helper is described in section 6.5.
 
 ### 5.10 Session entries and `command`
@@ -3675,7 +3708,7 @@ fn glow_does_not_depend_on_tiling() -> Result<()> {
 | Shape | Harness | Conformance checks run for every entry |
 |---|---|---|
 | Processor | `host.effect(id)`, `generator`, `transition`, `color_transform`, `vector_effect`, `node`, `brush`, `modifier`, `function` | Same output for any tiling and for two runs; scale invariance within tolerance; `plan` makes no host call; every declared layout gives finite output |
-| Audio | `host.audio(id)` | Same output for any block size; no allocation in `process`; `reset` equals a fresh instance; a `pending` stream read fades and never traps |
+| Audio | `host.audio(id)` | Same output across equivalent splits with the same control schedule and supply; no allocation in `process`; `reset` equals a fresh instance; a `pending` stream read fades and never traps |
 | Command | `host.command(id)` | One undo step; replay with recorded answers gives the same document; a headless run asks nothing |
 | Provider | `host.checker(id)`, `importer`, `exporter`, `connector`, `codec`, `source` | A stale reply is dropped; every fix applies to the revision it was made for; a failed `AllOrNone` export leaves nothing |
 | View, Tool | `host.view(id).mount()`, `host.tool(id)` | An idle view takes no turns; every control has a name; cancel restores the base; hover makes no edit |
