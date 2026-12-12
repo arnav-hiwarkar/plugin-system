@@ -43,7 +43,7 @@ offered at a named level or not offered.
 
 A kind is the unit of portability. An extension is the unit of power. The rule that keeps them apart: **the core of a
 kind is what every host of that kind must do; an extension is something only some hosts can do.** An entry that uses
-no extension runs on every host of its kind. An extension never changes the meaning of the core.
+no extension still needs a [qualified binding](adapter.md#61-what-an-app-publishes) for its target. An extension never changes the meaning of the core.
 
 ### 1.2 Names
 

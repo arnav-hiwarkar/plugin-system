@@ -543,7 +543,7 @@ A copy requiring unknown reference changes must retain its identity space or ref
 bundle sidecar when the format cannot carry records. Bind it to the source digest and native owners.
 Journal the base revision, member identities and digests of synced files. Guard the switch to a verified complete
 generation. Recover one whole generation. On conflict keep both versions. Without a guard offer Save a Copy.
-On web commit the manifest last, keep the previous complete revision and offer download on storage failure.
+On web follow [snapshot recovery](persistence.md#13-autosave-recovery-collaboration-and-web). A user download is a separate copy, never a verified publication.
 
 From the first saved slot, `PlacementTable` uses `each` to index stable owner and placement ids, pins, fallbacks,
 render profiles and dependencies. The app retains reachable assets and blob pages through history and compaction.
@@ -1422,6 +1422,21 @@ never waits for them. The per-keystroke Provider row sets `call.work` (20 ms) an
 
 ### 6.1 What an app publishes
 
+**Platform qualification (D159).** Generate only the rows the build implements and has qualified.
+For the same published target name across distributions use the common proven set or give distinct
+build targets distinct files. An offer is a ceiling. At startup intersect it with the matching local
+qualification record and observed facilities. Use the same pure binder on this smaller offer. Keep
+the result private and versioned. Repeat before use when the machine, runtime, policy, profile,
+storage, worker transport, device or sink changes. Retire affected work before reuse. A positive
+offline CLI comparison establishes a static match only.
+
+Bind evidence to the shipping app and kit revisions, OS and architecture or browser and page policy,
+execution variant, required device and output backend, operation and intent. Record the positive
+fixture, refusal control and recovery result. A missing proof removes that route. Remove the slot
+when any mandatory operation or sink is lost. Recompute dependent entries and level. An offline
+processor alone cannot advertise live playback. Keep the [platform cases](research/platform-review.md)
+alongside the adapter tests. No package flag, grant or developer setting expands the target.
+
 Commit one `offers/<app>.<target>.json` per build target, including the default (D105). For example,
 `offers/filmcraft.desktop.json` and `offers/filmcraft.web.json` describe separate builds. An L1 desktop offer
 would record these fields.
@@ -1480,7 +1495,7 @@ it lists every eligible slot or the reason none matched. The binder is the same 
 Match the kind and each required extension by equal major and a slot minor at least as high as the entry's.
 Check declared minimum limits, parameters, inputs, operations, families, commands, permissions, services and
 compute paths. Report unsupported optional extensions to the entry as unavailable. A dynamic check can narrow
-the binding only. On the web a session entry making host calls needs a worker that can block. Without one it
+the binding only. On the web a host-calling phase needs a [proven worker round trip](engine.md#123-browser). Without it the entry
 binds as `Not hosted here` with the reason. Use browser picker tokens and check tab and request generations on
 delivery. `--all-offers` prints entries by app and target. A package that binds nowhere fails the check.
 

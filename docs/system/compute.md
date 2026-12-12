@@ -408,7 +408,7 @@ memory hardware also enforce physical availability. Include already reserved byt
 
 | Resource | Admission |
 |---|---|
-| Guest | `memory.declared` (`needs.memory_max` up to 4 GiB for desktop Processors, Jobs and audio. A web engine may cap Wasm at 2 GiB). `call.memory` defaults to 128 MiB for preview and offline Processors, 256 MiB for a Job unit and a fixed allocation at arm for live audio. Keep 32-bit Wasm. |
+| Guest | `memory.declared` (`needs.memory_max` up to 4 GiB for desktop Processors, Jobs and audio. Web requires the module maximum to fit the effective entry budget and shared pool). `call.memory` defaults to 128 MiB for preview and offline Processors, 256 MiB for a Job unit and a fixed allocation at arm for live audio. Keep 32-bit Wasm. |
 | App | `memory.pool` (one quarter of RAM, at least 1 GiB and at most 16 GiB) or `memory.pool.web` (1 GiB). Retire idle instances before refusal. |
 | Loan | `span.bytes` (64 MiB per span, declared whole-frame spans up to 1 GiB). The instance must hold all simultaneous loans. |
 | Device | `device.step.alloc` (256 MiB new allocations per placement step, declared up to 2 GiB) and `device.array` (64 MiB per storage array, declared up to 1 GiB). Reserve within half the adapter memory budget and actual device limits. |
@@ -800,7 +800,7 @@ For CPU-only desktop and headless qualification use a pinned
 through wgpu. Request a [fallback adapter](https://docs.rs/wgpu/30.0.1/wgpu/type.RequestAdapterOptions.html)
 and verify the actual adapter identity, capabilities and reference results. The flag alone proves none of these.
 Offer this path only on tested builds. Web uses the browser's WebGPU device, including a qualified software
-adapter if exposed. A web build or software device without compute support offers the fragment core and omits
+adapter if exposed. A web build or software device with qualified fragments alone omits
 `gpu-compute@1`. Offer `draw@1` independently only where qualified. An entry requiring an absent extension
 does not bind. No device means `Unsupported`. Export uses the same WGSL and prelude.
 The archive's Halo and Retro needed separate Rust pixel logic. The new author writes one shader.

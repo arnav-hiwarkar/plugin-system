@@ -37,9 +37,11 @@ All rows are from the study and await source verification.
 ## 2. Kinds hosted and slots
 
 Generate `offers/loopcraft.desktop.json` and `offers/loopcraft.web.json` through the [adapter](../adapter.md).
-These are the complete target offers for both builds. Difficulty estimates run from local S to cross-pipeline XL.
-Plan the web target for cross-origin isolation with a blocking worker for session calls, a worklet for live audio,
-picked inputs and download output. Saved folders and contained native variants are desktop only.
+These rows describe the desktop plan. Difficulty runs from local S to cross-pipeline XL.
+For web retain only [independently qualified routes](../engine.md#123-browser), including a
+separate test for session calls. Withhold live audio, saved folders and native variants.
+Require qualified offline processing and a proven sink for bounce. A reviewed host download
+can give the user a copy without confirming delivery.
 
 | Kind | Slot | Built-in site the adapter mirrors | Level | Difficulty |
 |---|---|---|---|---|
@@ -150,7 +152,7 @@ tail drain and verify no file or stale progress reaches a replacement job.
 | Install | Swap ready generations with `Renderer::install` at a block boundary. Retire old state off-thread. |
 | Live | Replace the hosted dispatch in `audio/src/hosted.rs` with guarded kit dispatch. No allocation, wait, lock, logging, I/O or host service in `process`. The renderer must not skip a placement because the editor holds a lock. |
 | Latency and tail | Plan delays per join and keep them on bypass. Preserve `Tail::Frames` in `RenderJob`. Require a finite end for `Tail::Infinite`. |
-| Web | Install-time metering produces the audio worklet module. Qualify device-cycle clocks, CPU stop, residency and bridge cost before live use. Otherwise offer qualified offline work only. Worker Jobs and UI scheduling stay outside the callback. |
+| Web | A future live route needs an install-time metered module. Qualify device-cycle clocks, CPU stop, residency and bridge cost before live use. Otherwise offer qualified offline work only. Worker Jobs and UI scheduling stay outside the callback. |
 | Desktop native | Require a grant and a [qualified helper](../native.md). Use `helper.count` (one 64-bit helper per package per document), `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores and at most 8 workers). Admit declared resources as a placement arms. A second placement of the same package cannot use that pinned helper. Qualify a separate Wasm path or decline the new arm (D117). Require real-time scheduling and device workgroup membership where available, otherwise offline only. |
 | Helper timing | Require one fixed quantum per device cycle or decline live native. Present block N in block N + 1 without waiting. Add one block per serial node to the delay plan, including bounce. Discard a helper result after its presentation slot. |
 
@@ -213,7 +215,7 @@ One output review covers count, estimated bytes and exact overwrites. Check free
 the destination volume. Move one file or a new folder atomically. In an existing folder use `Publish::AllOrNone`,
 remove newly placed files on failure and restore reviewed backups. Recover interrupted moves before reuse.
 A `Receipt` records each file. Only independent items in a declared `Publish::PerItem` batch may stand separately.
-Keep document commit before publication and report the two outcomes separately. On web, offer one checked archive.
+Keep document commit before publication and report the two outcomes separately. For a browser copy review one checked archive separately. No file receipt from download initiation.
 
 ## 6. UI integration
 

@@ -80,8 +80,8 @@ requirements.
 Use the [spine](../00-spine.md#appendix-a-kind-names-version-1), [kinds](../kinds.md) and [adapter](../adapter.md).
 The two tables below are the whole offer. Each row is offered at the level shown or it is not offered (D95).
 The generated files are `offers/effectcraft.desktop.json` and `offers/effectcraft.web.json` (D105). The web file
-carries the same rows without `native` entries, with `memory.pool.web` (1 GiB), and without the queue slots whose
-encoders the browser build lacks. Anchors identify native behavior to mirror or the branch to extend.
+includes only [qualified web routes](../engine.md#123-browser) within `memory.pool.web`. Omit native,
+live guest DSP and queue slots lacking a qualified encoder or destination. Anchors identify native behavior to mirror or the branch to extend.
 The grade measures integration difficulty. S is a projection, M a mapping, L crosses subsystems and XL changes
 scheduling or fidelity. An asset can install at L0. A dependent processor still needs L1, a macro needs its
 exposed commands, and a panel body extension needs L3.
@@ -655,7 +655,7 @@ keeps so a later export can preserve them. An exporter may read back its own sta
 - Route audio groups separately in `R/audio.rs:85,141–145,293–328`.
   Convert interleaved stereo to planar f32, preserve sample-rate and sample offsets, map animation on the layer
   clock. Apply before layer gains. Align nested mixes, preroll, latency and tail with the requested output range.
-  On web use the browser engine in a worker for picture calls and an AudioWorklet for live blocks.
+  Test web pictures and offline sound in dedicated workers. Withhold live blocks pending engine §11.6.
   Pre-grow state off the audio thread. A live block makes no host calls, allocates nothing and runs no graph (D9,
   D85). Spectral work in an `audio.effect` uses the `craft::dsp` transform inside the pinned instance.
   Exercise playback and scrub (`U/audio.rs:454,474`), sound-to-keys (`E/cmd/keys_more.rs:85`) and export

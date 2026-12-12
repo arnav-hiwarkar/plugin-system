@@ -37,9 +37,11 @@ SoundCraft maps the shared audio driver to a track mixer, clip processing and of
 ## 2. Kinds hosted and slots
 
 Generate `offers/soundcraft.desktop.json` and `offers/soundcraft.web.json` through the [adapter](../adapter.md).
-These are the complete target offers for both builds. Difficulty estimates run from local S to cross-pipeline XL.
-Plan the web target for cross-origin isolation with a blocking worker for session calls, a worklet for live audio,
-picked inputs and download output. Saved folders and contained native variants are desktop only.
+These rows describe the desktop plan. Difficulty runs from local S to cross-pipeline XL.
+For web retain only [independently qualified routes](../engine.md#123-browser), including a
+separate test for session calls. Withhold live audio, saved folders and native variants.
+Require qualified offline processing and a proven sink for bounce. A reviewed host download
+can give the user a copy without confirming delivery.
 
 | Kind | Slot | Built-in site the adapter mirrors | Level | Difficulty |
 |---|---|---|---|---|
@@ -275,7 +277,7 @@ Check an impulse on every edge before and after reordering.
 
 ### 4.7 Web
 
-Move live mixing into the audio worklet for L1. Use the module metered by the kit's install-time rewrite.
+Test a future L1 live route in the audio worklet with the kit's metered derivative.
 Require the engine's device-cycle clocks, CPU stop, residency and bridge proofs first. Otherwise offer qualified offline work only. A worker supplies finished pages.
 The page thread owns UI and transport requests. It never runs a live block.
 
@@ -358,7 +360,7 @@ One output review covers count, estimated bytes and exact overwrites. Check free
 the destination volume. Move one file or a new folder atomically. In an existing folder use `Publish::AllOrNone`,
 remove newly placed files on failure and restore reviewed backups. Recover interrupted moves before reuse.
 A `Receipt` records each file. Only independent items in a declared `Publish::PerItem` batch may stand separately.
-Keep document commit before publication and report the two outcomes separately. On web, offer one checked archive.
+Keep document commit before publication and report the two outcomes separately. For a browser copy review one checked archive separately. No file receipt from download initiation.
 
 ## 6. UI integration
 

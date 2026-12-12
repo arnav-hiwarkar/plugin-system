@@ -960,6 +960,21 @@ an atomic non-replacing move. Overwrite requires trusted review of the exact tar
 that target under the same identity check at commit. Without that guarantee offer create-new. Never publish to a
 link, reparse point or swapped parent.
 
+Qualify the volume and destination mode before offering it (D161). Require a stable
+parent binding, verified private stage and a recoverable journal. A prior identity check
+followed by an unconditional rename can overwrite a replacement. For overwrite and rollback
+require conditional mutation or exclusive control across validation, mutation and recovery,
+including outside writers. Recover by publication ID and staged object identity. Equal
+contents alone cannot identify the writer. If attribution is uncertain, leave the object
+untouched and the destination blocked for reconciliation. Withhold even create-new if
+non-replacement or recovery is unavailable. Offer another reviewed destination with fresh approval.
+
+A browser download initiated by the host can supply a separately reviewed personal copy
+of data the user may export. It cannot satisfy a guest `files::Save`, mirror, Job checkpoint
+or required final delivery. Without verifiable outcomes omit that publication route before
+binding. Show that the copy was requested. Never issue a success receipt, clear unsaved work,
+update the mirror ledger or repeat the handoff automatically.
+
 An exporter declares `const PUBLISH: Publish`. The default `Publish::AllOrNone` applies to the whole set. For a
 set going into an existing folder, keep a recovery record and backups of reviewed overwrites. If any move fails,
 remove only the files the publication placed and restore the backups. Finish recovery after interruption before
@@ -1210,6 +1225,17 @@ work narrowed to a surviving scope gets a fresh admission. Keep unrelated entrie
 Write an unclean marker before admitting execution and clear it only after all pending
 decisions are durable and live authority has retired.
 
+**Browser ownership (D160).** Start with one trusted owning page per local installation
+in its storage partition. Use an exclusive host-held Web Lock for the installation across
+all cooperating tabs and profiles. Other tabs stay inert and direct management to the owner.
+Hold it through outstanding publication and retirement. A worker, broadcast, heartbeat or
+timeout cannot transfer ownership. Never steal a lock. Revalidate ownership and durable
+generation before dispatch, first exposure and commit. If the owner disappears, acquiring
+the lock alone cannot establish a clean predecessor. Fence old work, reconcile the journal
+and require §8 recovery before a fresh generation. If exclusion, durable decisions or the
+predecessor fence cannot be guaranteed, withhold execution. A distinct partition needs
+a distinct installation and fresh decisions. Do not present local removal as device-wide.
+
 ```text
 Installed (off) → Eligible → Active
 Installed (off) → Not hosted here
@@ -1326,8 +1352,8 @@ service and account. Missing or locked storage leaves the account disconnected. 
 selections. Secrets never enter guest memory, errors or logs. Disconnect cancels work and removes local credentials.
 Provider revocation is a separate host action. A new digest needs explicit account rebind.
 
-A browser build uses the same gate and bounded worker messages. The guest worker exposes only `craft.host_call`.
-It has no fetch, DOM, storage or browser credential bridge. The app offers picker reads, snapshots or reviewed
+A browser build uses the same gate and bounded worker messages. The trusted worker bridge exposes only `craft.host_call`
+to Wasm. No guest access to fetch, DOM, storage or browser credentials. The app offers picker reads, snapshots or reviewed
 downloads only if it can enforce their respective authority and publication guarantees. Future broker support needs
 a qualified transport approved by the owner. A browser relay would have to be a visible recipient with the same
 checks. Browser policy alone does not verify the configured peer.

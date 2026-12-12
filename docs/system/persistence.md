@@ -868,7 +868,7 @@ rest) and checks `disk.reserve` (5 GiB or 5 % free, whichever is smaller).
 The exporter declares `const PUBLISH: Publish`. The default `Publish::AllOrNone` is one commit boundary for
 the set. The host moves a single file or a new folder into place atomically. For a set going into an existing
 folder, the host journals the moves and keeps a backup of every reviewed overwrite. If a move fails, it removes
-what it placed and restores the backups. An interrupted publication recovers from the journal before reusing
+only unchanged objects proven to be its own and restores backups under the same identity guard. An interrupted publication recovers from the journal before reusing
 the affected destinations. The backend must support guarded replacement, rollback and recovery to offer that
 mode in an existing folder. See the [broker publication rules](permissions.md#output).
 `Publish::PerItem` commits each item separately and reports each outcome. An item that emits several files uses
@@ -1349,13 +1349,16 @@ An index is never a required asset for opening or saving the native document.
 - **Shared widgets.** A widget stores one state record per author as part of its native placement. The host
   assigns the author from the accepted edit's identity. Apply the [ordering and rendition rules](#shared-widget-recovery)
   below. A replica never invokes the guest to apply, open or repair a remote edit.
-- **Web.** Use the same canonical files in browser downloads and import. Store committed
-  snapshot bytes, media, blob manifests and pages in the web document storage layer, with an atomic
-  manifest commit last when media lives separately. Validate the manifest's closure on
-  restore. Keep a previous complete revision and expose local download when browser storage
-  fails. Browser eviction remains possible. Local browser approval stays separate from
-  document sync. Browser worker and cache loss leaves the file readable. Runtime profiles
-  unavailable on web use the ordinary missing-placement display.
+- **Web.** Keep canonical snapshot bytes and their media, manifests and pages. Stage immutable
+  members and pin them against collection. In one IndexedDB read-write transaction compare the
+  current head and owner generation, verify membership and switch head, references and recovery
+  record together. Require completion, then validate the entire closure on restore. A separate
+  store needs a proven durability and retention barrier before that switch. Without it keep
+  the closure in the same database or refuse save. Abort or quota failure keeps the previous
+  head and unsaved edits. If the newest closure is incomplete, offer a verified previous
+  revision explicitly. If the bucket is gone, require a surviving independent copy. A reviewed
+  [download](permissions.md#output) cannot attest that the copy reached disk. Never claim
+  recovery from an evicted cache or carry approval in a synced or re-imported file.
 - **Multi-file projects under sync.** Stage a complete candidate generation and record its base revision, exact file
   identities and digests in the recovery journal. Guard the manifest switch with the backend's compare-and-publish
   primitive. The guard covers base member changes even when the manifest did not change. Verify the base and

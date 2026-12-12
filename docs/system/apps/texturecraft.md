@@ -164,7 +164,7 @@ source sites in section 1. The kit owns the grants, workers and storage policy.
 | L2 | `C/project.rs`, `E/session.rs`, `E/layer_cmds.rs` | Pin revision for `query.project::<T>()` and `query.page()`. Release unpinned handles on page change. Check `tx.set_many` against the complete draft before one swap. |
 | L2 | `U/bake_job.rs::BakeJob`, `B/bake_request.rs`, `E/session.rs` | Bind each Job run to one undo group. Commit units with `cx.checkpoint(&cursor)`. Show pause, cancel and explicit Resume. Reacquire handles and compare input stamps on resume and commit. |
 | L2 | `E/session.rs`, `E/resource_cmds.rs` and `U/windows.rs` | Map project, library and user identities to `cx.store`. Separate evictable thumbnails from the durable index. Expose quota, inherited sensitivity and Clear. Gate `tx.set_placement_data` and `tx.placement_blob` by ownership or edit grant. |
-| L2 | `U/export_window.rs`, `E/file_cmds.rs` and `U/web_files.rs` | Page picked roots with `FolderRef::list(page)`. Stop on `FileError::Changed` from `FileRef::read(range)`. Resolve a saved `Location` by name on user start. Desktop uses the broker ledger. Web uses picked files and an archive download without a saved folder. |
+| L2 | `U/export_window.rs`, `E/file_cmds.rs` and `U/web_files.rs` | Page picked roots with `FolderRef::list(page)`. Stop on `FileError::Changed` from `FileRef::read(range)`. Resolve a saved `Location` by name on user start. Desktop uses the broker ledger. Web uses picked files. A reviewed archive download is a user copy with no saved folder or verified file receipt. |
 | L2 | `V/eval.rs`, `P/commit.rs`, `E/meshmap_cmds.rs` | Serve `cx.pixels` and `cx.stats` over pinned, isolated regions under `media.read`. Attach a tiled `RasterSource` from `cx.render(graph)` or a tile writer by reference to a layer, mask or channel. Reject stale or incomplete tiles. |
 | L2 | `U/bake_job.rs`, `R/gpu_bake` | Route map analysis Jobs to the kit's `craft-nn-1` service with validated `asset.model` weights or a user-installed `.craftmodel`. Admit tensors and overlap. Compare tiled GPU and CPU fallback results. |
 | L2 | `U/export_window.rs`, `U/dock.rs`, `U/viewport.rs` | Bind the page and canvas to one draft or placement and render `ui.preview` on the host. Route hover, hit parts, rest ticks and brush or colour changes to the active tool. |
@@ -649,5 +649,5 @@ preview and final digests against native equivalents.
 4. **Bake and tools.** At L2 pin the cage and mesh. Change a source mid-run and refuse adoption. Resume a valid
    checkpoint and undo once. Exercise the particle tool against two islands and disclose its replay loss.
 5. **Delivery and recovery.** Export 21 sets of five maps each. Force failure on the last move and verify rollback.
-   Retry, decode every packed lane, compare the browser archive and inspect receipts. At L3 disable a replacement
+   Retry, decode every packed lane, compare the browser archive and check that only qualified publications have receipts. At L3 disable a replacement
    during a drag and verify native focus and the saved guide fallback.

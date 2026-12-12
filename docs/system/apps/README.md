@@ -13,7 +13,10 @@ An app names a slot, its kind and version, the extensions it serves and the leve
 entry independently against the target's offer. A package can supply an eligible effect and an unavailable panel.
 The [kind registry](../kinds.md) defines the contracts. The app plans supply the proposed host lists until adapters
 generate `offers/<app>.<target>.json` for each build target (D27, D31, D95, D105). A desktop offer gives no
-assurance about a browser build.
+assurance about a browser build. In all tables “Same” refers to slot semantics. Apply the
+[platform gates](../adapter.md#61-what-an-app-publishes) independently, including to file,
+background, live audio and shader rows. Product grades describe proposed host workflows.
+They imply no OS, browser, mobile or native-helper qualification.
 
 | Level | Host obligation |
 |---|---|

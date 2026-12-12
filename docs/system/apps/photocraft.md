@@ -61,7 +61,7 @@ planner cannot lower costs a CPU composite for that document, never a wrong pict
 The offer is the truth (D27); this section is its only statement in this chapter. Kind names are the spine's
 Appendix A, extension names those of [kinds.md §3.2](../kinds.md#32-additions-and-the-extension-list). Each row is
 offered at the named level or not at all (D95). PhotoCraft publishes `offers/photocraft.desktop.json` and
-`offers/photocraft.web.json` (D105); the web offer differs only where the last column says so. Grades: S bounded
+`offers/photocraft.web.json` (D105); apply the last column and the [platform gates](../adapter.md#61-what-an-app-publishes) to each web row. Grades: S bounded
 projection, M adds a catalogue or lifecycle hook, L crosses editing, persistence or evaluation, XL changes scheduling
 or fidelity. "Mirrors" is the built-in registration the adapter copies.
 

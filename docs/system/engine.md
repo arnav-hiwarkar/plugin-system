@@ -140,7 +140,7 @@ may grow at the end, and an older reader skips what it does not know.
 
 Binding is a pure function in the wire crate, so the host and `craft-ext check --against` give the same answer. Its
 steps and their names follow [kinds.md](kinds.md) section 1.5; this chapter adds the checks only the engine can
-make (API, layouts, code variants, the web's blocking worker).
+make (API, layouts, code variants, the web's synchronous import route).
 
 ```rust
 pub fn bind(entry: &EntryDescriptor, package: &PackageFacts, offer: &Offer) -> Result<Binding, NotHosted>;
@@ -170,9 +170,9 @@ Rules:
 3. Every layout the entry's phases use must be offered. Else `MissingLayout`.
 4. For an Asset, bind data only with no executable variant. For code, at least one variant must be runnable: the Wasm profile is `craft-wasm-1` and the entry's `needs.memory_max` is
    within the `memory.declared` ceiling of its shape, or a native triple matches and is qualified
-   ([native.md](native.md) section 2). Wasm wins when both are. Else `NoVariant`. A declaration larger than the
-   machine can give today still binds: memory is admitted when it is asked for (section 11.4).
-5. On the web, an entry whose phases make host calls needs a worker that can block (section 12.3). Where the page
+   ([native.md](native.md) section 2). Wasm wins when both are. Else `NoVariant`. Reject a requirement beyond the target ceiling. A temporary
+   shortage instead fails admission (§11.4).
+5. On the web, an entry whose phases make host calls needs a tested wait or suspension route (section 12.3). Where the page
    has none, the web runtime's offer says so and the entry binds as `HostCallsUnavailable`, with the reason shown.
 6. Slots: the entry takes every offered slot of its kind unless its `slots` list narrows it.
 
@@ -386,7 +386,7 @@ Changed: leases move out of the package folder so that folder is never written a
 | Reading an installed package | `Engine::open(digest)` reads `plugin.json`, checks it is the member the digest names, takes a lease and returns a `Package`. Other members are verified lazily: `Package::member(path)` hashes the file on its first read in this process, compares with `members[]`, and then serves the same open handle. Compiled code is not re-read: the cache entry is bound to the member's hash (section 5.3). Cost follows use, not size |
 | Leases | A `Package` holds a `Lease`: an open, exclusively locked file under `leases/<digest>/`. Every `Module`, `Instance`, running Job and export holds its `Package`, so a Job keeps its exact bytes across updates and removal. A lease protects bytes only: turning an entry off or revoking a grant ends its calls whatever leases exist |
 | Removal | Follow the [shared removal protocol](permissions.md#changing-profiles-and-removing-installations). File events only wake observers. Retire every affected binding before confirming removal. Reclaim unreferenced bytes under the store lock after confirming all process leases have ended. Documents keep their placements, which show as missing |
-| Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network. A model is checked against its profile by reading it, never by running it. On the web, a package with an audio processor entry also gets its metered module (section 12.3): a static rewrite of the bytes that runs no guest code |
+| Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network. A model is checked against its profile by reading it, never by running it. Only a web build qualifying live audio prepares a metered module at install (§12.3). The static rewrite executes no guest code |
 
 ## 4. Lifecycle
 
@@ -1518,14 +1518,14 @@ counterexamples and the production benchmark criteria.
 | Queued | Remove from the queue | — | Immediate |
 | Parked in a host call | End the park with `Cancelled` or `Timeout` | If the guest does not return: as "running" | Wake latency |
 | Running, guarded | Mark cancellation and wake broker requests | Trap on cancellation or expired budget at the next check | `bench.stop` measures detection and unwind. `call.cancel_grace` limits escalation waits, with no new work admitted to a stalled worker. |
-| Running in a browser worker | Cancel flag as above | `worker.terminate()` | Not measured |
+| Running in a browser worker | Cancel flag as above | `worker.terminate()` | No join. Retain uncertain charges (§12.3) |
 | Running live on the audio thread | Retire delivery immediately. Monitor the running call until it exits | Trap on the `audio.stop` CPU-time signal | Qualify detection and trap latency on each target |
 | Running in the audio worklet | — | Trap on exhausted metered work allowance (section 12.3) | CPU-time equivalence unproved |
 | Running in the helper | `Cancel` frame | Kill and reap ([native.md](native.md) section 4) | Per OS |
 
 Cancel or expiry closes publication immediately. Escalation only governs teardown. The instance retires after confirmed unwind or termination (section 10.4). A
 stopped call shows where it was used: the placement's failure badge, the mount's "stopped" state with Reload, the
-Job's row with Resume. The Plugins window shows the entry with the reason in plain words ("Stopped: took too long to
+Job's row with Resume only for an eligible checkpoint. The Plugins window shows the entry with the reason in plain words ("Stopped: took too long to
 render a tile"), the limit and the measured value, and Retry and View log. An export follows
 the kind's warn-or-stop rule ([persistence.md](persistence.md)).
 
@@ -1762,8 +1762,7 @@ the same engine agree byte for byte. This includes late completions with the sam
 Across engines `audio.agreement` bounds the largest sample difference to −120 dBFS, one millionth of full
 scale. Include a decaying feedback tail in the comparison.
 
-**Web qualification.** D108 requires the install-time rewrite in section 12.3. Its metered allowance is a
-work bound. It does not establish elapsed or thread CPU time. Keep valid late output wherever a measurement
+**Web qualification.** D108 requires the install-time rewrite in section 12.3. Function and loop debits alone leave variable-cost instructions and straight-line work unpriced. It does not establish elapsed or thread CPU time. Keep valid late output wherever a measurement
 is available. Qualification still needs evidence for usable clocks, the relation of metered work to the
 stop, residency and the cost of the bridge. Report unavailable measurements honestly. Withhold a live offer
 that cannot meet these requirements.
@@ -1853,36 +1852,50 @@ runtime; only the carrier differs. The gate cannot tell which runtime a request 
 
 ### 12.3 Browser
 
-Web builds have no Wasmtime. Guest code runs in the browser's own engine, in workers, driven by a kit-owned bridge
-(`craft-bridge.js` on the app's thread, `craft-guest.js` in each worker; P§6). A worker's import object is
-`{ craft: { host_call } }` and nothing else: no fetch, no DOM, no storage. Nothing here is measured.
+Use the browser's WebAssembly engine in dedicated workers. Only the trusted bridge has web
+APIs. The guest gets at most `craft.host_call`. Reject other imports, guest scripts and shared
+guest memory. No UI-thread execution or general wasmi fallback. Qualify on the deployed page,
+including its worker policy, in a fresh host fixture without running package code (D159–160).
 
 | Topic | Design |
 |---|---|
-| Workers | One session worker per session actor. Compute workers: `hardwareConcurrency − 1`, at most 4, each holding one pool per module it was sent. Audio: the app's `AudioWorkletGlobalScope`, one pinned instance per armed stream |
-| Module compile | Static validation (section 5.2) runs first, in Rust. `WebAssembly.compile(bytes)` runs once, asynchronously, when the entry becomes Active, and the module object is posted to each worker that needs it. There is no code cache under the kit's control. `wasm-unsafe-eval` is already required by the app itself (P§6.2). The bridge's export list is the closed `RuntimeExport` set of section 7.1, so it never reaches `craft_descriptor` |
-| Lent buffers | A Wasm memory cannot be transferred, and sharing it needs a shared-memory module, which the profile refuses. The engine fills `Region` staging buffers; the bridge posts them as transferable `ArrayBuffer`s, one message per batch of calls (all the tiles of one node for one worker, because a message costs far more than 30 ns). The worker glue keeps the reservation table of section 8.3, calls `craft_alloc` between calls, copies inputs in with `Uint8Array.set`, writes the descriptor, calls `craft_call`, reads `reply_len`, and transfers the reply and outputs back in fresh buffers. It re-creates its views after every guest entry, because `memory.grow` detaches `memory.buffer`. The engine validates reply and outputs exactly as on desktop (section 8.6) |
-| Stopping | Close delivery and terminate the worker. Every instance there is lost. Charge no fault to unrelated entries. Retry only independent pure compute with fresh admission, current inputs and the remaining budget. Never automatically replay a Job, a host action or an uncertain publication. An overrun destroys the instance. The interruption point is unspecified (P§6.2) |
-| Budgets | `memory`: the module's declared maximum, which must not exceed the budget (else the entry binds as `Limit`). The pool is `memory.pool.web` (1 GiB), fixed by the platform, so no instance can grow past it. `elapsed`: a timer on the app side. `work`: not available; `elapsed` is used for both |
-| Audio | One armed instance in the worklet, no host calls. Events and the scheduled sample payload arrive by isolated ring or worklet port between quanta. Use only an install-time metered module (D9, D108). Section 11.6 governs live qualification |
-| Metered module | A static Rust rewrite at install instruments every function entry and loop header with a debit from a private work allowance. Only the bridge can reset it before a quantum. Trap on exhaustion and validate the rewritten module against `craft-wasm-1`. Check the warm-up calibration on a worker and qualify actual worklet cost independently. A trap substitutes the prepared signal and counts under `audio.traps`. Calibration and measurement remain open |
+| Workers | Serialize the package mailbox. Keep separate instances per §6.2 and one executing call per worker. For compute try `max(1, min(4, hardwareConcurrency − 1))` lanes, reducing for actual availability and reservations. A reported one permits trying one. If none start, omit worker execution. Keep a worker available for an admitted blocking session or refuse it |
+| Module compile | Test worker creation, compile, module delivery and entry on trusted bytes under current policy. Never relax policy. After static validation and activation compile the verified module asynchronously and send only to admitted workers. Use the closed runtime exports (§7.1). No descriptor invocation, executable package cache or network dependency |
+| Lent buffers | A Wasm memory cannot be transferred, and sharing it needs a shared-memory module, which the profile refuses. The engine fills `Region` staging buffers; the bridge posts them as transferable `ArrayBuffer`s, one message per authorized batch. The worker glue keeps the reservation table of section 8.3, calls `craft_alloc` between calls, copies inputs in with `Uint8Array.set`, writes the descriptor, calls `craft_call`, reads `reply_len`, and transfers the reply and outputs back in fresh buffers. It re-creates its views after every guest entry, because `memory.grow` detaches `memory.buffer`. The engine validates reply and outputs exactly as on desktop (section 8.6) |
+| Budgets | Verify the module's actual memory maximum against `code.wasm.memory_max`. Absent or above the entry's effective limit means `Limit` on web, even if a sibling needs that much. Reserve that maximum before instantiation because the bridge cannot intercept each growth. Count simultaneous staging, transferred buffers, idle instances, streaming and unreleased generations inside `memory.pool.web`. Keep accounting across ownership transfer. Reduce parallelism or refuse before allocation |
+| Time | For ordinary single-thread guest execution debit active wall time conservatively against `work` where thread time is absent. Charge the whole guest interval including descheduling. Pause this debit only in trusted host waits. Keep the separate elapsed deadline and its authorized exclusions (§10). Reject on expiry at every dispatch, import, reply and commit even if the timer has not fired. Withhold routes requiring unavailable clock accuracy or a bounded physical stop |
+| Audio | Offline uses §11.7 on a qualified worker. No live offer today. A future worklet needs a pinned instance per stream, proven page delivery, install-time validation of a metered derivative, independent stop and §11.6 evidence. A rewrite charging function entries and loop headers misses bulk work. No regular worker on the callback |
 
-**Synchronous host calls.** The guest must get an answer before the import returns, while the app's thread cannot
-be blocked. The bridge picks one mechanism per page load:
+**Synchronous host calls.** Probe the exact transport with a bounded request, reply, cancelled wait
+and a delayed reply to a reused slot number. Use the first qualified route for the binding generation.
+Keep the page responsive. Never change mechanisms mid-call.
 
-| Order | Mechanism | Requirement | How |
-|---:|---|---|---|
-| 1 | `Atomics.wait` | `crossOriginIsolated` is true | The worker posts the host request with a `SharedArrayBuffer` sized for the reply and the fill spans, then blocks in `Atomics.wait` on its first word with the park deadline as timeout. The app thread serves the request through the same `HostCalls::serve`, writes the reply into the shared buffer and calls `Atomics.notify`. Only this control buffer is shared, never guest memory ([MDN: Atomics.wait](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/wait), [web.dev: cross-origin isolation](https://web.dev/articles/coop-coep)) |
-| 2 | JavaScript Promise Integration | `WebAssembly.Suspending` exists | The import is wrapped as suspending and `craft_call` as promising. The import posts the request and awaits the reply message; the engine suspends the Wasm stack meanwhile ([V8: JSPI](https://v8.dev/blog/jspi)). Shipped in Chrome 137; status in Firefox and Safari is not verified |
-| 3 | None | — | Entries whose phases make host calls bind as Not hosted (`HostCallsUnavailable`, section 2.4; D48), with the reason "this browser cannot pause a plugin while the app answers". Processors, shaders, Assets and views without host calls still run |
+| Order | Mechanism | Required evidence |
+|---:|---|---|
+| 1 | Dedicated worker wait | Cross-origin isolation, successful shared control-buffer exchange and a permitted `Atomics.wait` on the worker. The host pump writes bounded reply bytes, publishes completion and notifies. The worker checks the state before waiting and after wake or timeout. No guest mapping of shared control storage |
+| 2 | Stack suspension | Exercise a suspending import and promising export together through the deployed bridge. Demonstrate return, cancellation and exception settlement. A property check alone is insufficient |
+| 3 | Neither | Return `HostCallsUnavailable` for any entry with a host-calling phase, including Jobs. Only independently eligible routes such as pure processors or data assets remain |
 
-`Atomics.wait` is first because it needs no change to how the module is compiled or entered. On the app side
-`serve` runs inside the pump. Bind each parked slot to the worker generation, authority and call.
-Order the first shared reply write or transfer with [revocation](permissions.md#8-revocation-and-publication).
-Check the same identity on return to guest memory. A timeout or lost worker closes the old slot.
-A new worker requesting the same slot number cannot receive the old `Later` reply. Resolve completed
-effects through their host receipts. Require [Job recovery](permissions.md#job-units-pause-and-resume)
-for interrupted runs.
+**Delivery and loss.** Bind each transfer, batch member and parked slot to the owner, authority,
+worker generation, call and deadline. Serialize the first transfer or shared write with
+[revocation](permissions.md#8-revocation-and-publication). Never pre-send later calls' inputs
+on the strength of the first call's approval. Batch only when the guard covers every member at
+handoff. Validate again before guest delivery, on return and before each external effect.
+An already delivered byte cannot be withdrawn. Retire the entire affected context.
+
+On timeout, lost ownership, closing page, message failure or cancellation, close publication
+first and invalidate pending slots. Terminate an unresponsive worker. Every resident instance
+on a lost worker is gone. Fail unfinished calls once without blaming unrelated entries. No
+cleanup message is required. Keep uncertain reservations charged. A termination request supplies
+no join or evidence of reclaimed memory. Use spare independently reserved capacity only. When
+exhausted stop admitting until proven release or a verified fresh environment. Never clear charges
+by changing profile, reloading a tab or expiring a timer. A deployment unable to bound retained work
+must withhold that execution path.
+
+Retry only independent pure compute with known non-publication, fresh inputs and admission
+inside the remaining budget. Reconcile effects by host receipt. Never automatically replay a Job,
+host action or uncertain handoff. Use [eligible recovery](permissions.md#job-units-pause-and-resume).
+See the [platform evidence](research/platform-review.md) for transport and timer limits.
 
 ### 12.4 Beside the runtimes: host kernels, shaders and `inference@1`
 
@@ -2145,7 +2158,7 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Inference | Bind an embedded model and a missing then installed pack. Vary digest, schema bounds, licence and estimate independently. Exercise graph and session routes and retained state across grants, owners, resume and device loss | Unresolved until actual verification. Reject each mismatch. Charge live state once across calls and release on invalidation. No cross-owner reuse, model bytes in the guest or live audio inference. Run profile fixtures and record explicit gaps for missing class fixtures under compute §9 |
 | Blob ranges | A plan that binds two ranges of a 1 GiB blob; the same range on later calls; a blob rewritten between calls; a range past the end | One copy on first use and none after, from the counters. The rewritten blob is copied again because its identity changed. The range past the end is refused before any guest code runs |
 | Decoder | Property tests: encode then decode is identity; every single-byte mutation and every truncation of a valid message is refused or decodes to a valid value; depth and length bombs | No panic, no allocation over the frame cap |
-| Stopping | Exercise compute with and without data traffic, bounded bulk work, host wait, helper termination and web worklet metering. Cancel repeatedly across different package digests. | Terminal failure is delivered once. No post-stop publication, leaked reservation or change in pool cardinality. Verify a later valid call and progress of unrelated packages. |
+| Stopping | Exercise compute with and without data traffic, bounded bulk work, host wait, helper termination and web worklet metering. Cancel repeatedly across different package digests. | Terminal failure is delivered once. No post-stop publication. Reconcile all charges. Prove recovery after release or safe refusal while disposal remains uncertain. Verify progress in a separately reserved lane. |
 | Preparation and cleanup | Cancel separately during initialization, reservation, execution and release. Race a queued commit with cancellation. | No stale commit, unguarded call, duplicated terminal result or reusable trapped instance. Confirm earlier committed units survive. |
 | Thread rule | A compute pool checked out from a thread the engine did not create | A compile-fail test (`trybuild`) shows it does not compile: `Pool::checkout` needs a `Worker` (section 5.4) |
 | Live audio timing | Independently advance elapsed and CPU clocks through a split device block, repeated preemption, a CPU spin, a missed helper slot, a stale completion and three traps. Include both sides of the 20 ms floor and offline render | Keep every valid late output for an open destination. Report peak, p99 and overload. A missed slot substitutes once without bypass. Only the CPU stop or trap bypasses. The third trap reports `AudioOff`. Verify latency-aligned input, unchanged events and instrument silence. Count zero allocations, locks and system calls on the callback |
@@ -2187,7 +2200,7 @@ that runner. A regression of more than 10% fails the build.
 |---:|---|
 | 1 | **Stop qualification.** Verify app crash reporter interaction and cancellation through host waits on every supported platform. Reject a failing backend (D115). |
 | 2 | **Cost of the finite scan.** Not measured. If it exceeds 5%, the fallback is a sampled scan in release with a full scan in `craft-ext test` |
-| 3 | **Which Craft web builds are served cross-origin isolated?** D48 settles what happens without a blocking worker (session entries with host calls bind as not hosted); JSPI is confirmed in Chromium only. Each web app must state whether it is isolated |
+| 3 | **Which deployed pages pass §12.3?** Record worker, storage, clock and synchronous transport trials per build and page policy. No browser brand selects a route |
 | 4 | **Web audio qualification.** Demonstrate clock availability, metered stop accuracy, callback cost and residency per browser before offering live audio |
 | 5 | **Wasm stack on the audio thread.** `module.stack` (256 KiB) of guest stack runs on a thread the app created: each app's audio thread stack size must be checked |
 | 6 | **Signal handlers.** Wasmtime's trap handling beside each app's crash reporter is untested on macOS and Windows |

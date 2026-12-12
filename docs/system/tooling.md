@@ -201,6 +201,9 @@ above a default needs the user's consent. A refusal shows the bytes requested an
   `call.memory`. Under `memory.declared`, Processors, Jobs and audio may request up to 4 GiB on desktop,
   Commands and Providers 512 MiB, Views and Tools 256 MiB. Hooks have a fixed budget. The module's
   `code.wasm.memory_max` must cover the largest entry requirement (C6111). It grants no other entry that size.
+  For web report `Limit` per entry if the compiled memory can grow beyond that entry's budget.
+  A 256 MiB module cannot bind a 64 MiB view on this bridge. Show the conflicting limits and
+  check a smaller build. Never raise a sibling's budget automatically.
 - The other resource keys stay under `entries[].needs`. `device_step_alloc` uses `device.step.alloc` (256 MiB,
   up to 2 GiB, C6102). `device_array` uses `device.array` (64 MiB, up to 1 GiB, C6103). `span_bytes` uses
   `span.bytes` (64 MiB, up to 1 GiB for whole frames, C6104). `vector_segments` uses `vector.segments`
@@ -1335,7 +1338,7 @@ the plugin cannot see or change them. The table describes synthetic fixture sess
 ### Profile and interfaces
 
 The core shader profile is full-screen fragment passes only: no compute, no storage buffers, no vertex stage and no
-depth (D39). Every host that runs shaders serves the core, web builds and the software device included. Two
+depth (D39). Require a qualified adapter for even the core, including on web and software devices. Two
 extensions add the rest, and an entry lists them in `requires` or `uses` and binds only where a slot offers them:
 `gpu-compute@1` adds compute passes and storage buffers, with the host operations `Op::Sort`, `Op::Bin` and
 `Op::Scan` (D83); `draw@1` adds draws of host-owned vertex, index and instance buffers with a depth attachment

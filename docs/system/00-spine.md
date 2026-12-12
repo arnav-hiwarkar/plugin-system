@@ -102,8 +102,9 @@ interface) is a first-class plugin. Two more files install the same way and carr
 A kind version is a promise. The core of a kind is what every host of that kind must do. Anything only some hosts
 can do, and anything added after release, is an **extension**: a named, versioned addition (`temporal@1` for frames
 at other times, `outputs@1` for extra outputs). A slot lists the extensions it offers, an entry lists the ones it
-requires and the ones it can use, and binding compares the two without running code. An entry that uses no
-extension runs on every host of its kind. A change every entry must follow is a new kind version
+requires and the ones it can use, and binding compares the two without running code. Even a core entry
+must match its layouts, operations, limits, execution path and required sinks on the
+[qualified target](adapter.md#61-what-an-app-publishes). A change every entry must follow is a new kind version
 (`raster.effect@2`), and an app may host both. A contract only one app needs starts as `app.<app>.<name>@1` in that
 app's adapter and is promoted to the shared registry when a second app needs it.
 
@@ -158,8 +159,8 @@ One trait, three implementations, the same wire messages on all three.
 | Runtime | Where | Notes |
 |---|---|---|
 | Wasmtime | Desktop | Cranelift with SIMD, authenticated compiled cache and epoch checks for all calls (D115–116). Deadlines cover guest execution and host work separately. Live audio uses its own CPU-time stop policy (D109). |
-| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. Session entries that make host calls need a worker that can block (a cross-origin isolated page or stack switching); where the page has neither, they bind as not hosted and say why. The pinned wasmi replay profile also serves bounded pure state migration. |
-| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one authority context at a time and is retired and reaped before it serves another. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
+| Browser | Web builds | The browser engine in a dedicated worker. Host calls need a tested wait or suspension path. Live worklets are withheld. A mobile browser needs its own web qualification. No standalone mobile tier. Pinned wasmi serves replay and bounded pure migration only. |
+| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. Each process serves exactly one authority context for life. Reap before reusing the slot. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
 On one laptop, [the engine study](research/engine-perf.md) measured a SIMD glow tile at 1.28 times the
 native kernel time with epoch checks. The unguarded result is historical. Qualify installed packages with
@@ -240,13 +241,13 @@ An author picks per pass. One effect can mix all four.
 Rules that keep it fast and honest:
 
 - The plan is data. The host can fuse, cache, tile, reorder and run it on GPU or CPU without calling the plugin.
-- Preview and export run the same plan. A shader runs on a real or software wgpu device, so it needs no CPU twin.
+- Preview and export run the same plan. A shader needs a qualified device, hardware or software. No CPU twin is required.
 - Every pass declares its region of interest and what it reads, so the host renders only what is needed.
 - A plan can name extra typed outputs beside the main one (coverage, object ids, depth, motion vectors). Another
   placement takes one as an input by reference, so mattes and id planes travel without a detour through colour.
 - In a slot the document saves and re-evaluates, a processor keeps the pixel grid the host asked for; its bounds
   may grow by a declared reach. Changing resolution belongs to commands, exporters and export-only slots.
-- The core shader profile is full-screen fragment passes, which every host and the web build can run. The
+- The core shader profile is full-screen fragment passes. Withhold it without a qualified device. The
   `gpu-compute@1` extension adds compute passes and storage buffers. The `draw@1` extension adds draws of host-owned
   vertex, index and instance buffers with a depth attachment, for particles and scene-style effects. The plugin
   never holds the device.
@@ -376,7 +377,8 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 - A placement may own named **blobs** beside its typed data: paged, content-addressed, stored with the document,
   counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
   that changes what it was computed from marks it stale, and the placement shows it.
-- An export is one **publication**: staged, then moved into place. A single file or a new folder lands whole; a set
+- A file export requires a [qualified destination](permissions.md#output). A browser download alone
+  cannot confirm publication. A single file or a new folder lands whole. A set
   of files lands all or none unless the entry declared per-item outcomes. Every file has a receipt.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.

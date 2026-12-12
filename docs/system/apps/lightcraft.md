@@ -61,7 +61,7 @@ points inside it, never as free filters around it.
 
 The offer is the truth (D27); this section is its only statement in this chapter. Each row is offered at the named
 level or not at all (D95). LightCraft publishes `offers/lightcraft.desktop.json` and `offers/lightcraft.web.json`
-(D105); the web offer differs only where the last column says so. A develop stage is a slot for `raster.effect` and
+(D105); apply the last column and the [platform gates](../adapter.md#61-what-an-app-publishes) to each web row. A develop stage is a slot for `raster.effect` and
 `color.transform`, not a kind (D16). Grades: S bounded projection, M adds a catalogue or lifecycle hook, L crosses
 editing, persistence or evaluation, XL changes scheduling or fidelity.
 

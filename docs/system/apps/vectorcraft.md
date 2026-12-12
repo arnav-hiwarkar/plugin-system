@@ -58,7 +58,7 @@ premultiplied RGBA8, so raster plugin stages need a conversion at the boundary a
 
 The offer is the truth (D27); this section is its only statement in this chapter. Each row is offered at the named
 level or not at all (D95). VectorCraft publishes `offers/vectorcraft.desktop.json` and `offers/vectorcraft.web.json`
-(D105); the web offer differs only where the last column says so. Grades: S bounded projection, M adds an app hook,
+(D105); apply the last column and the [platform gates](../adapter.md#61-what-an-app-publishes) to each web row. Grades: S bounded projection, M adds an app hook,
 L crosses editing, persistence or evaluation, XL changes scheduling or fidelity.
 
 ### Kinds hosted

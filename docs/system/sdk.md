@@ -799,8 +799,8 @@ A `Buffer` is a host-owned span of plain values. A kernel takes one with `.buffe
 
 A shader pass is a WGSL function in `shaders/<name>.wgsl`. `shader!("name")` checks at compile time that the file
 exists; `craft-ext build` validates it against a profile (D39). The core profile is full-screen fragment passes
-only: no compute, no storage buffers, no vertex stage, no depth. Every host serves it, including web builds
-without compute and the software device.
+only: no compute, no storage buffers, no vertex stage, no depth. Check the target's fragment support independently, including for a
+browser or software device. No qualified adapter means no shader route.
 
 ```rust
 let lit = g

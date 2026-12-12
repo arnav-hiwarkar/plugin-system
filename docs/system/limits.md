@@ -70,12 +70,12 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 |---|---|---|---|
 | `memory.declared` | the shape's `call.memory` | Author declares `memory_max`: up to 4 GiB for Processors, Jobs and audio (the limit of 32-bit Wasm); 512 MiB for Commands and Providers; 256 MiB for Views and Tools; Hooks fixed | O8 |
 | `memory.pool` | one quarter of RAM, at least 1 GiB, at most 16 GiB, for all plugin memory in one app | User may lower it. Idle instances are retired before a refusal | O8 |
-| `memory.pool.web` | 1 GiB | Fixed by the platform |  |
+| `memory.pool.web` | 1 GiB | Kit ceiling. The host may lower it. Reserve each instance maximum and simultaneous staging, stream and retirement charges before use (D160) |  |
 | `span.bytes` | 64 MiB per span | Author declares whole-frame spans up to 1 GiB, admitted against the pool | O8 |
 | `helper.memory` | 512 MiB per native helper | Author declares more; admitted against `memory.pool`. The helper is a 64-bit process | O14 |
 | `helper.threads` | 1 worker | Author declares up to half the cores, at most 8. All workers share the helper’s one admitted scope (D117) | O14 |
 | `helper.count` | one helper per package per document |  |  |
-| `helper.failures` | 2 failed helper processes per variant per app session turn the native variant off | Fixed |  |
+| `helper.failures` | 2 failed helper processes outside live audio per variant per app session quarantine that variant | Fixed |  |
 | `helper.retry` | 1 automatic retry of an idempotent preview call, after the failed process is reaped | Fixed |  |
 
 ## 5. Device (GPU)
@@ -194,7 +194,8 @@ Decided by D85, D86, D109, D110 and D120–121. [engine.md](engine.md) holds the
 | `stream.fill` | 1 MiB of scheduled source intervals and whole random pages per graph block per placement, shared across spans |  |
 | `stream.requests` | 64 starts, seeks, stops and new page requests combined per graph block per placement |  |
 
-`memory.declared` up to 4 GiB is a desktop figure; a web engine may hold a Wasm memory to 2 GiB.
+On web use the smaller of the tested runtime ceiling, the entry cap and available pool reservation.
+A desktop `memory.declared` value alone cannot qualify an instance.
 
 ## 13. Later phases
 

@@ -62,7 +62,8 @@ FilmCraft is a non-linear video editor. Source and Program monitors can display 
 Use the [spine](../00-spine.md), [adapter](../adapter.md) and [kind contracts](../kinds.md).
 The two tables below are the whole offer. Each row is offered at the level shown or it is not offered (D95).
 The generated files are `offers/filmcraft.desktop.json` and `offers/filmcraft.web.json` (D105). The web file
-carries the same rows without `native` entries and with `memory.pool.web` (1 GiB).
+includes only [qualified web routes](../engine.md#123-browser) within `memory.pool.web`. Omit native,
+live guest DSP and unverified file sinks.
 Anchors locate native behavior or a branch to extend. S means presentation, M mapping, L cross-module changes and
 XL scheduling or fidelity. L0 makes assets available. Executable uses wait for their own level and binding.
 
@@ -575,7 +576,7 @@ A cancelled partial canvas (`R/lib.rs:239–243`) or zero-sized failed allocatio
 | E/export_tools.rs:798,1008,1143 | check enqueue, pump and retry. A renamed retry destination needs a new review and run stamp |
 | X/run.rs:76,113,139,206 and X/lib.rs:22–27,85 | cover synchronous, threaded, movie, MKV, MXF, sequence, GIF, still and audio-only output |
 | X/pipeline.rs:254,288–350,388,416 | direct RGBA8 can return before finish. Decline it whenever required float processing or an export stage would be skipped. Force each route independently |
-| X/job.rs:163,205 and apps/filmcraft-web/src/host.rs:168–213 | pin staged bytes until browser acceptance. Do not count a queued path as publication |
+| X/job.rs:163,205 and apps/filmcraft-web/src/host.rs:168–213 | pin exact staged bytes by publication ID. Two writes to one path before flush must never deliver the second payload twice. Neither queueing nor a page handoff proves file publication |
 | X/registry.rs:101,237 and X/audio_out.rs:236 | approved encoder factories consume validated frame and channel layouts, drain before success |
 | E/interchange.rs:179 and E/aaf_omf.rs:411,444 | interchange reports unrepresentable placements and requires explicit bake or cancellation |
 | E/captions.rs:466 and E/transcript_export/mod.rs:148 | standalone timed text preserves sequence origin, speaker and selected tracks |
@@ -609,7 +610,7 @@ A browser pending decoder may resume asynchronously. Do not publish placeholder 
   construction.
 - Feed planar f32, sample rate, channel order and sample-offset events. Keep 5.1 L/R/C/LFE/Ls/Rs distinct.
   Qualify each additional discrete layout separately. Mix down only after inserts.
-  Use an AudioWorklet for web playback and the browser worker for offline jobs.
+  Withhold web live DSP pending §11.6 of the engine. Test offline jobs separately in a worker.
   Pre-grow block state, compensate declared latency at parallel joins and drain tails once at output.
   A live block makes no host calls, allocates nothing and runs no graph (D9, D85). Spectral work in an
   `audio.effect` uses the `craft::dsp` transform inside the pinned instance (X-105). A learned insert must independently meet the DSP

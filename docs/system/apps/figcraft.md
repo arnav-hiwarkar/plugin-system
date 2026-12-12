@@ -51,7 +51,7 @@ render integration here, within `adapter.lines` (2,500).
 
 The offer is the truth (D27); this section is its only statement in this chapter. Each row is offered at the named
 level or not at all (D95). FigCraft publishes `offers/figcraft.desktop.json` and `offers/figcraft.web.json` (D105);
-the web offer differs only where the last column says so. Levels follow
+apply the last column and the [platform gates](../adapter.md#61-what-an-app-publishes) to each web row. Levels follow
 [spine §13](../00-spine.md#13-adapter-levels). Grades apply to the app-side integration: S bounded projection,
 M adds an app hook, L crosses editing, persistence or evaluation, XL changes scheduling or fidelity.
 
@@ -408,10 +408,10 @@ set into an existing folder all or none, and `Publish::PerItem` exporters get a 
 
 ### Browser
 
-Use the kit's browser WebAssembly engine in a worker, with wasmi fallback and deterministic replay as the spine
-defines. Remove legacy interpreted guest code and the wasm32 unavailable shim together. Keep the shell independent of
-the worker download. Install from bytes and keep a verified package in origin-scoped storage; a denied quota yields a
-visible temporary install state. Plugin memory counts against `memory.pool.web` (1 GiB). The web offer drops
+Use [dedicated workers](../engine.md#123-browser). Limit wasmi to replay and pure migration.
+Keep the shell independent of worker availability. Prove preservation and replacement before
+removing legacy execution. Store verified packages locally by partition. If quota denies installation,
+show the failure and keep inspection inert. No temporary execution without durable authority. Plugin memory counts against `memory.pool.web` (1 GiB). The web offer drops
 `inference@1` and `asset.model`, and `io.codec` covers still images only, because native video encoders are
 target-specific (`crates/engine/src/cmd/animation.rs:714`).
 
