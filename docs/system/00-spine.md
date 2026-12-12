@@ -162,9 +162,9 @@ One trait, three implementations, the same wire messages on all three.
 | Browser | Web builds | The browser engine in a dedicated worker. Host calls need a tested wait or suspension path. Live worklets are withheld. A mobile browser needs its own web qualification. No standalone mobile tier. Pinned wasmi serves replay and bounded pure migration only. |
 | Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. Each process serves exactly one authority context for life. Reap before reusing the slot. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
-On one laptop, [the engine study](research/engine-perf.md) measured a SIMD glow tile at 1.28 times the
-native kernel time with epoch checks. The unguarded result is historical. Qualify installed packages with
-production validation, scheduling, buffer transfers and cancellation enabled on each target.
+The [performance review](research/performance-review.md) separates earlier kernel measurements
+from production comparisons. Qualify installed packages with guarded execution, output checks,
+scheduling, transfers and cancellation enabled on each target.
 
 ### ABI
 
@@ -185,8 +185,8 @@ interpreter shipped as an ordinary plugin), build on the same ABI without the ki
 ### Buffers
 
 A buffer is a block of pixels, samples, text, geometry or bytes with a typed layout. The host places a call's input
-buffers in the instance's memory before the call and reads output buffers from it after, with no intermediate copy
-and no encoding. Layouts are fixed and versioned (`rgba32f premultiplied linear`, `f32 planar audio`, `utf8 text with
+buffers in the instance's memory before the call and validates output there before consumption. Count
+[payload copies](engine.md#87-copy-counts) separately from device transfers. Layouts are fixed and versioned (`rgba32f premultiplied linear`, `f32 planar audio`, `utf8 text with
 run table`, `path segments`). The guest sees safe slices. An edge whose two ends are on the GPU never brings pixels to
 the CPU. A plan that mixes CPU and GPU passes, or ends in a CPU sink, pays one explicit, budgeted transfer per
 crossing.
@@ -231,14 +231,14 @@ each region resident. The loader reads ahead in a separate host pool and stages 
 
 An author picks per pass. One effect can mix all four.
 
-| Path | The plugin supplies | The host runs | Cost against built-in code |
+| Path | The plugin supplies | The host runs | Costs to measure |
 |---|---|---|---|
-| **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
-| **Shader** | WGSL fragment functions with a declared interface; parameters arrive as uniforms. Compute passes are the `gpu-compute@1` extension, draws of geometry the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback between GPU passes |
+| **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | Planning, validation, scheduling and any difference in residency or fusion |
+| **Shader** | WGSL fragment functions with a declared interface; parameters arrive as uniforms. Compute passes are the `gpu-compute@1` extension, draws of geometry the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | Compile, submission, validation and waits. No pixel readback between resident GPU passes |
 | **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Check guarded SIMD and scalar paths against a native build using the full vector set |
-| **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
+| **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Process admission, exchange, validation and confirmed disposal |
 
-Rules that keep it fast and honest:
+Rules for scheduling and checking results
 
 - The plan is data. The host can fuse, cache, tile, reorder and run it on GPU or CPU without calling the plugin.
 - Preview and export run the same plan. A shader needs a qualified device, hardware or software. No CPU twin is required.
@@ -254,7 +254,7 @@ Rules that keep it fast and honest:
 - Results are cached by content: package digest, entry, parameters, input identities, time, region, quality.
 - Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
   offsets, declared latency and tail.
-- Host **services** give Wasm plugins native-speed building blocks: FFT, resampling, colour transforms, image and
+- Host **services** provide FFT, resampling, colour transforms, image and
   audio decode, text shaping, a font resolver, text recognition, geometry booleans, and tensor inference on the
   operator profile `craft-nn-1`. Bind each model by declared asset and digest. The [inference contract](compute.md#inference-service)
   admits raster plan nodes and specific session calls per slot. Analyze audio in a separate Job (D123). An audio processor cannot call out, so its FFT, resampling and oversampling come from
@@ -310,7 +310,7 @@ The plugin describes; the host draws with Craft UI. Nothing is drawn by guest co
 | Layer | What the author writes | What the host does |
 |---|---|---|
 | **Parameters** | A parameter struct with a derive | Builds the inspector, keyframing, presets, undo, automation, dynamic visibility |
-| **Views** | `View::ui(&mut self, ui, cx)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An idle panel costs no plugin calls |
+| **Views** | `View::ui(&mut self, ui, cx)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An unchanged panel receiving no events or timers needs no guest calls |
 | **Canvas** | A display list (paths, text, images, gradients, clips, hit regions) or a shader, inside a view | Draws it natively; hit-tests without a call |
 | **Viewport** | Overlays, handles and tools in the app's coordinate spaces | Draws over the document view, captures the pointer, snaps |
 | **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu with quick actions, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, workspace (a full-window page), timeline row, clip editor, instrument window, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
@@ -496,8 +496,8 @@ Notes on the less obvious ones:
 - A placement can carry **placement data**: a typed, versioned blob of bounded size saved with it. Session entries
   of the same package write it in a transaction; the Processor reads it as an input. This is how a denoise
   profile, track data or a synth program reaches a pure Processor. Large data goes in named blobs beside it.
-- An effect whose plan is a pass-through is a **controls** entry: parameters a rig or expression reads, at no render
-  cost.
+- A **controls** entry supplies parameters to a rig or expression. Its pass-through plan avoids a pixel
+  pass. Charge planning and evaluation.
 - `asset.model` pins an inference graph and its weights, embedded or separately installed; `asset.mesh` is 3D geometry, with timed sequences.
 - `ui.page` is a view in a frame the host owns: import, export and preferences pages, welcome cards, modal dialogs
   and full-window workspaces. `ui.panel` is a view the user docks. There is no separate dialog kind.

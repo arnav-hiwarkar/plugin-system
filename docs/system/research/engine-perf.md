@@ -2,9 +2,11 @@
 
 Design input for the shared Craft kit · 12 December 2026 · Research and local measurement, nothing landed
 
-**Wasmtime runs SIMD pixel kernels at 1.0 to 1.15 times native on this machine. The earlier 8.3× was one
-scalar idiom, not the engine. The largest remaining cost is interruption checks (epoch or fuel): they add
-20 to 90% to tight loops. So the hot lanes run without them, and a watchdog replaces them.**
+**Historical study.** The [independent recheck](performance-review.md) corrects the scope of
+the copy, tiling, startup and output comparisons. D115–117 supersede the unguarded lane,
+disk mapping and pool design. Use [compute §14](../compute.md#14-performance-contract)
+for current comparisons. This report preserves the original experiment and proposals
+for context.
 
 These are proposed decisions for the lead designer. Every measured number below was collected today on one
 laptop (section 2 gives the method). Every other number is cited or marked **unverified**. Local citations
@@ -99,7 +101,8 @@ backend is called through the same six-argument C signature. Buffers are allocat
 itself (inside linear memory for Wasm), so no copy is timed unless stated. Each case: two warm-up calls,
 then 9 to 301 repetitions with the backends interleaved in rotating order, `taskset -c 2`. I report the
 median, and the median of per-repetition ratios against the first backend. Outputs are compared by FNV-64
-hash. All hashes matched across native and Wasm except `powf` (different math library) as expected.
+hash. Correction from pass 16 — both `powf` and the scalar fallback in the SIMD gather
+case differ. The harness hashes the final output. See the [rounding control](performance-review.md#a-faster-answer-can-be-different).
 Source and raw tables: `/tmp/claude-1000/craft-engine-perf/bench/{guest.rs,src/main.rs,out/*.tsv}`.
 Rerun: `cargo build --release -j 4`, then `taskset -c 2 target/release/engine-perf <group>` with group
 `old, main, cfg, final, lat, cold, copy, par, tiles, alloc, denorm`. Limits: one x86-64 laptop, no
@@ -136,9 +139,9 @@ Reading it:
   build calls glibc. The output also differs in the last bits. The fix is SDK math: polynomial `pow`, `exp`,
   `log`, `sin` on `F32x4` with stated error bounds, the way every shader language does it.
 
-### 2.2 In-cache tiles, 256×256 RGBA32F, 32 tiles (the pixel count of 1080p)
+### 2.2 In-cache tiles, 256×256 RGBA32F, 32 repetitions or one gather
 
-This is the shape the scheduler will actually run (`plugins-home/docs/redesign/performance.md:56`). The
+This experiment isolates reuse of a small working set. The
 working set fits the cache, so compute overhead is no longer hidden behind memory traffic.
 
 | Kernel | Native ms | No checks | Epoch | Fuel |
@@ -155,7 +158,7 @@ working set fits the cache, so compute overhead is no longer hidden behind memor
   five-instruction SIMD loop that is +85%. Unrolling by eight in the guest only brings it to +35%. Fuel
   costs the same here, which contradicts the usual guidance that epochs are much cheaper
   (`WT/src/config.rs:776-782`). The guidance is about scalar server code. Tight vector loops are different.
-- **Tiles beat full-frame passes.** Glow over 32 cache-sized tiles took 12.4 ms native against 27.8 ms as
+- **Repeated tile microbenchmark.** Glow over 32 calls on one tile took 12.4 ms native against 27.8 ms as
   four full-frame passes. Two threads gave 7.9 ms native and 8.25 ms Wasm. Full-frame bands on two or four
   threads gave no speed-up at all (27.8, 27.8, 28.4 ms), because one thread already saturates this
   machine's memory bus.
@@ -175,10 +178,10 @@ working set fits the cache, so compute overhead is no longer hidden behind memor
 - **Zero host heap allocations** in 100,000 warm calls, on every configuration (counting allocator,
   `engine-perf alloc`).
 - Tail latency over 2,000,000 timed calls at 64 frames, timer included: native p50 562 ns, p99.9 921 ns,
-  max 64 µs. Wasm without checks p50 589 ns, p99.9 997 ns, max 46 µs. The maxima are the OS, the machine was
+  max 64 µs. Wasm without checks p50 589 ns, p99.9 997 ns, max 46 µs. The machine was
   not running a real-time kernel or priority. With an epoch callback firing every 2 ms from a ticker on the
-  same core, p99.9 rose to 3.3 µs and the max to 0.5 ms. So the audio lane must not use a per-tick
-  callback, and the ticker must not share the audio core.
+  same core, p99.9 rose to 3.3 µs and the max to 0.5 ms. The run cannot isolate the effect of the
+  callback. Measure the required live monitor and ticker placement together.
 - **Denormals.** With the filter state held subnormal, a block costs 100 ns more (+19%) on native and Wasm
   alike. Setting flush-to-zero and denormals-are-zero in MXCSR on the calling thread removes the penalty
   inside the Wasm code too (570 ns back from 671 ns). Cranelift's SSE code obeys the host's MXCSR.
@@ -407,10 +410,10 @@ an in-process native plugin would need.
 | Output feeds a different Wasm module | 2 | 1 | One copy from memory A to memory B, no host staging buffer. |
 | Clear of the output before the call | 1 clear | 0 | Section 3.1. |
 
-So a Wasm node costs **0 added copies inside a GPU or host-kernel pipeline, 1 on a Wasm to Wasm or cache
-edge, and at most 2 when it sits alone between two app-owned images**. The old kit always paid 2 copies
-and a clear (`K/crates/plugin-host/src/runtime/wasm.rs:270,274,295`), which is 38 ms per 4K frame here
-before any work, more than the 27.8 ms the gain kernel itself took.
+The table assumes direct CPU access at the GPU boundary. See [engine §8.7](../engine.md#87-copy-counts)
+for the staged route. The earlier kit also cleared the output. The two CPU copy medians
+alone sum to 37.9 ms here. The measurement excluded the clear, GPU transport and the
+rest of the API 3 pipeline. The gain kernel separately took 27.8 ms.
 
 With tile scheduling the same counts apply per tile. A 256 × 256 RGBA32F tile is 1 MiB, so a tile copy
 stays in the L3 cache instead of crossing the memory bus (rate **not measured** separately).
@@ -751,6 +754,9 @@ fast engine as compensation.
   hashes keys, never pixels. Nodes with feedback are not cacheable.
 
 ### 8.2 Evidence
+
+The surviving tile driver uses one thread and repeats identical buffers. The two-thread row
+cannot be reconstructed from it. These observations do not compare equal reconstructed frames.
 
 | Fact | Number |
 |---|---|

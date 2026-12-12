@@ -1,0 +1,90 @@
+# What does a usable frame cost?
+
+12 December 2026 · Pass 16 at `0a85bfd`. This review reanalyses earlier observations and checks
+arithmetic. The comparisons below are proposed tests. No new runtime timings or app qualifications.
+
+Start with an authored plan where the host already implements the operation. It gives the host
+a chance to keep the image where the next consumer needs it. For a custom kernel, measure what
+it takes to reach that same consumer with the same output. A fast invocation can still miss
+the frame while waiting on a fence, creating a fresh instance or filling a halo.
+
+## Which measurements survive?
+
+| Earlier observation | What it establishes | What to repeat |
+|---|---|---|
+| [Scalar emission](../../redesign/pair/cost.md) on a shared Linux i5-8350U. One 258² input, 256² output. A direct, B guest pixels, C guest plan and A's kernel. | Rejoined [378 timings](../../redesign/pair/cost.tsv) by process and sequence. Median of 126 ratios B/A 8.316572, C/A 1.014686. C beat A in 38 triples. Its p95 paired difference was +291,106 ns. | Warm scalar, fuel, simplified ABI and a fixed 32-byte plan per tile. The [harness](../../redesign/pair/benchmark/main.rs) checks equality then repeats A's digest. Retain independent outputs. Test one validated coverage graph per request in both apps. |
+| Same triples, final finite scan of 1 MiB | A, B and C median check phases took 125,998, 117,107 and 130,031 ns. All 378 exceeded 100 µs. B spent a median 1.22% of its turn here, A 10.83%. | A percentage alone rewards a slower kernel. The 100 µs estimate in engine test 11 needs a release measurement. Compare a separate scan with a fused copy and scan. Keep every finite check. |
+| [Engine study §§2.1–2.2](engine-perf.md) on the same CPU model. One SIMD gather tile reported 1.28× with epochs. Gain fell from 1.85× to 1.35× with unrolling. | The separate surviving `final.tsv` gives 1.270× for the SIMD gather, 16.978× for the scalar source loop, 1.114× for 1080p SIMD blur and 1.024× for 1080p radius-eight SIMD glow, relative to each case's baseline x86-64 build. | These are ratios from rotating runs with preallocated buffers. `guardlane` sets a trap deadline 2⁴⁰ ticks out and ticks every 2 ms. `ship` continues on callbacks. Neither enforces the [current stop policy](../engine.md#103-the-clock-thread). Compare against the full native vector set. |
+| Study §8.2 reports 12.4 vs 27.8 ms native | The surviving `tiles()` loops 32 times over the same 256² buffers on one worker. That covers 2,097,152 pixel visits versus 2,073,600 pixels at 1080p. No stitched result or adjacent halo check. | No evidence here for a 4K speedup or a worker scaling curve. Check running sums at tile seams before timing. |
+| Study §2.5 reports 18.7 and 19.2 ms at 4K, 7.8 and 7.3 µs for small instances | Two CPU copies sum to 37.9 ms. The instance paths create a store and call `k_nop` through ordinary linking or `InstancePre`. | No clear, GPU time or end-to-end API 3 measurement in that sum. Measure authenticated snapshot, ABI, initialization, allocator, first touch, validation and retirement separately. |
+| Study §2.3 reports a 30 ns empty boundary and a 64-frame stereo biquad at 669 ns vs 523 ns. | The surviving latency run gives p99.9 of 997 ns for default and 3,250 ns for `ship`, maxima 45,747 and 523,396 ns. Configurations and ticker contention change together. | Neither an isolated price per callback nor a device test. Include event checks, staging, clocks, real concurrent routing and late disposition. |
+
+The study names temporary files. At review the SHA-256 prefixes were `b6b6ee924b56` for
+`src/main.rs`, `ac0cf7351219` for `guest.rs`, `5b034d091dfc` for `out/final.tsv`
+(17 cases × 5 summary rows) and `dc6eb23f3634` for `out/lat.tsv`. These are local observations,
+without individual samples for recomputing the ratios. The [preserved scalar protocol](../../redesign/pair/benchmark/REPRODUCE.md)
+is a different experiment. Its seven retained inputs and the timing file match the listed checksums.
+
+### A faster answer can be different
+
+The study reported only a power-function mismatch. The SIMD gather case also has two output hashes.
+Reproduce this negative control independently of the temporary files. Fill 258² RGBA channels in
+row order, starting at unsigned 7. Before each channel set
+`s = (1664525 × s + 1013904223) mod 2³²`. Use `−0.5 + 3.5 × ((s >> 8) / 2²⁴)`.
+Round every arithmetic operation and constant to binary32. For each interior RGB channel,
+sum the nine positive excesses over 1 in row order starting at zero, then add the scaled
+sum to the centre. Preserve alpha. Hash consecutive little-endian 64-bit output words, starting at
+`cbf29ce484222325` in hex, by XOR with each word then multiply by hex `100000001b3` modulo 2⁶⁴.
+
+| Order at gain 0.57 | Digest | Green at output (3,0), zero based |
+|---|---|---:|
+| `(sum / 9) × gain` | `f91a44002932eb61` | 2.2360966205596924 |
+| `sum × (gain / 9)` | `f89fb453a8f1dfa3` | 2.2360968589782715 |
+
+This reconstruction matched both recorded digests. **17,044 of 196,608 RGB values changed**,
+maximum absolute difference 2⁻²². The scalar fallback and vector path are distinct arithmetic.
+Do not credit a substitution under exact agreement. Neither implements
+[coverage](../compute.md#15-qualification-suite), which also changes alpha and specifies its own order.
+
+## Price the route
+
+For tightly packed RGBA32F let B = 16WH bytes. From a GPU image through one pointwise CPU
+operation back to GPU count B down and B up. A subsequent CPU sink adds B down. These are
+useful bytes, independent of CPU copies, device-local validation and padded storage.
+
+| Frame | B in MiB | Round trip in MiB | With CPU sink in MiB | 256² interiors | Input bytes with radius one | Padded input bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 3840×2160 | 126.5625 | 253.125 | 379.6875 | 135 | 134,861,760 | 142,179,840 |
+| 7680×4320 | 506.25 | 1,012.5 | 1,518.75 | 510 | 539,199,360 | 568,458,240 |
+
+The last two columns describe a different input schedule. Allocate one staging rectangle per
+tile, including explicit zero border outside the image, without halo reuse. The total over tiles
+is `16(W+2rn)(H+2rm)` with radius r and n,m the ceiling tile counts. Reserve complete rows
+rounded up to 256 bytes in this test. Outer zeros can be synthesized locally. Measure the actual
+regions transferred, the number of commands and the peak live subset separately. A coalesced
+full-frame read followed by local halo gathering has a different cost.
+
+For [WebGPU encoder copies and linear data size](https://www.w3.org/TR/2026/CRD-webgpu-20261116/)
+(§§11.2.2 and 11.2.6), distinguish pitch from the last row's payload.
+At 3841×2161 the payload is 132,806,416 bytes. At offset zero and pitch 61,696 a single
+layer needs `2160 × pitch + 3841 × 16` = 133,324,816 bytes. Our full-row reservation uses
+133,325,056. Neither number measures physical bus traffic. Observe the actual mapping and
+completion dependencies under the same standard's promise ordering rules (§3.2.2).
+
+- Two new 4K textures use 253.125 MiB before alignment. Only 2.875 MiB of the default
+  `device.step.alloc` remains for new allocations. Even one new full 8K texture exceeds it.
+  Tile with reused backing where legal. Reallocating every tile can reduce peak without reducing
+  cumulative allocation. At nine device reads per pixel even one 8K gather needs 298,598,400
+  visits against 268,435,456. Splitting the same work cannot rescue this step.
+- The default span cannot hold a 4K plane. With approved whole-frame spans, distinct 8K input
+  and output use 1,012.5 MiB in the instance before scratch. Even one additional full-plane
+  staging buffer exceeds the 1 GiB web pool in combination. A 256 MiB module maximum with
+  1 MiB staging per lane fits at most three lanes there, before other charges.
+- Check idle eviction against a real release. With a 1,024 MiB pool vary reclaimable idle
+  0/128, unreleased 0/128/256, live 0/128/256, module maximum 128/256/512 and staging
+  1/16/64/128 MiB, with 1–8 lanes. Comparing the sum after eviction with whole lanes fitting
+  in remaining space gives 506 fits in 1,728 cases. Ignoring staging and unreleased memory
+  admits 334 more. This is a capacity calculation, independent of entry eligibility.
+- Checked tile sums against the formula and output coverage by area for all width and height
+  pairs from {1,7,64,255,256,257,511,512,513,1920,2160,3840,3841,4320,7680},
+  edges 64/128/256/512 and radii 0/1/8/16. All 3,600 matched. No pixel kernel ran.
