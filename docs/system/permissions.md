@@ -190,7 +190,12 @@ A panel's `stage` and `commit_pending` use its normal edit checks on the exact d
 An entry declares `common::OwnData` or `common::OwnFrames` in `type Access` to use that access in a session. Both
 are checked operations with an empty consent family set. The gate resolves the target from the active call and
 host-issued handles. For either marker, the placement must be in the admitted document and its package and
-installation must match the call's principal. A matching package name or a copied handle cannot establish identity.
+installation must match the call's principal. Require the exact package digest and the current
+placement generation at every release and commit. Upgrading and then undoing cannot restore
+a pending writer. A [reviewed conversion](persistence.md#one-upgrade-plan) admits only its
+selected private inputs to the target under a separate host decision. Neither marker admits
+cross-digest reads. Bind recovery to the committed target write and lineage. On verified Resume issue
+fresh live bindings without reviving any prior generation.
 
 - `common::OwnData` covers the bound placement's own parameters, published controls, typed data and named blobs.
   Check schema, version, target and revision through every page and at commit. A preset may replace only that
@@ -366,7 +371,9 @@ callback or use of a remote app's commands travels with it. Destination edits ne
 authorized transaction or the user's explicit import action.
 
 Under [D136](document-api.md#static-vector-transfer) scope the receiving gesture to one pending
-envelope. Validate source read and both endpoints before release, then check destination edit,
+envelope and fresh host offer ID. [Record consumption](persistence.md#11-copy-drag-and-transfer)
+durably before release and record adoption with the destination edit. A digest cannot identify a review.
+Validate source read and both endpoints before release, then check destination edit,
 identity, expiry and live approval again before adoption. Cancellation after release cannot undo
 consumption. Retain a host status receipt without the payload. Never infer clipboard, linked-source
 access, source deletion or permission to retry from that receipt.
@@ -977,9 +984,13 @@ or required final delivery. Without verifiable outcomes omit that publication ro
 binding. Show that the copy was requested. Never issue a success receipt, clear unsaved work,
 update the mirror ledger or repeat the handoff automatically.
 
+Classify each switch under [D169](persistence.md#save-outcomes). A post-replacement flush
+error may describe an already visible file. Reconcile first. Do not replay the move, release
+an overwrite backup or tell the user the old file is intact without evidence.
+
 An exporter declares `const PUBLISH: Publish`. The default `Publish::AllOrNone` applies to the whole set. For a
 set going into an existing folder, keep a recovery record and backups of reviewed overwrites. If any move fails,
-remove only the files the publication placed and restore the backups. Finish recovery after interruption before
+remove only unchanged files attributed to this publication and restore the backups under the same guards. Finish recovery after interruption before
 allowing another publication that touches those targets. A backend that cannot guarantee rollback and recovery
 cannot offer this mode there. For a long batch, `Publish::PerItem` authorizes independent items within one publication.
 An item that emits several files uses the all-or-none rule for its own set. Items already published stand when a

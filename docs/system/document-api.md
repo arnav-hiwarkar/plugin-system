@@ -607,8 +607,8 @@ source stamp below so unrelated edits do not discard useful work.
 #### Placement data and source validity
 
 `common::OwnData` in `type Access` allows session entries to write their own placement parameters, typed data and
-named blobs without `document.edit`. Check package, installation, bound target, operation and data version at stage
-and commit. This gives no right to create a placement, edit another package's private data or modify a layer.
+named blobs without `document.edit`. Check package digest, installation, bound target generation,
+operation and data version at every use and commit. This gives no right to create a placement, edit another package's private data or modify a layer.
 Other document edits need `document.edit`. Show own-data and own-frame use as plain lines at consent.
 
 ```rust
@@ -2592,7 +2592,7 @@ removes or repairs that use. The app rechecks hidden uses without exposing their
 
 | Need | Operation and gate |
 |---|---|
-| Own input frames | Declare `common::OwnFrames` in `type Access`. `cx.media().frame(&input, time, size)` and ordered `cx.media().samples(&input, span)` need no `media.read` for inputs bound to the calling package's placement in the same installation. Check binding and requested source interval on every call. An analysis Job can page the entire bound clip in order. |
+| Own input frames | Declare `common::OwnFrames` in `type Access`. `cx.media().frame(&input, time, size)` and ordered `cx.media().samples(&input, span)` need no `media.read` for inputs bound to the calling package's placement in the same installation. Check exact package digest, live target generation, binding and requested source interval on every delivery. An analysis Job can page the entire bound clip in order. |
 | Other media | `media.read` gates other frames and samples, evaluated renders, statistics and their dependencies. A bound Processor receives only declared inputs. |
 | Original file | `FileRef::read(range)` under `files`. Check identity, size and modification stamp. Return `FileError::Changed` on mismatch. `FileRef::snapshot()` explicitly requests a stable copy. Neither document nor media access grants original bytes. |
 | Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
@@ -2728,11 +2728,15 @@ compute, span and disk limits. Cancel at tile boundaries. A failed step invalida
 result. Each subsequent read sees the new private revision only after the complete step.
 No conversion silently flattens layers or overwrites the original.
 
-`transfer.offer` and `transfer.receive` exchange one immutable value. Bind sender, recipient, schema version, byte
+`transfer.offer` and `transfer.receive` exchange one immutable value. Bind a fresh host offer ID,
+sender, recipient, schema version, byte
 count, digest, expiry and loss report. Both apps confirm the same payload and named entries with the user. Consume once.
 Revoke, mismatched digests or a closed recipient discard it. A separate destination transaction or explicit user import
 applies the data. `transfer.value` (64 MiB) bounds the value. Larger hand-offs use files moved by the host.
-Refresh uses a separate `DataLink` (§7.5).
+Refresh uses a separate `DataLink` (§7.5). Each payload below needs its own bilateral offer
+and author operation. Apply the [receipt rules](persistence.md#11-copy-drag-and-transfer) to
+every release. Consumption survives lost replies and undo. Persist the adoption decision
+with the destination change. A repeated ID can yield only status.
 
 | Payload | Portable content |
 |---|---|
@@ -2813,7 +2817,8 @@ FigCraft validates instance structure, layout and live access on a private group
 Replicate validated native changes, placement records and fallbacks. Never require another participant to execute the
 plugin. Keep previews, grants, cursors, pending input and checker UI local. Preserve origin across peers to suppress
 echoes. Reject concurrent writes to the same field unless the native merge proves intent preserved. A local undo targets
-the originating group and preserves unrelated peer edits. If the host cannot guarantee that behavior, omit shared
+the entire originating group by accepted write IDs. [Revalidate the merged result and inverse](persistence.md#undo-and-shared-history),
+including dependent lanes and assets. Preserve unrelated peer edits. If the host cannot guarantee that behavior, omit shared
 editing from its offer.
 
 On web builds the session runs in a dedicated worker. Send bounded projections and buffers through the engine bridge. A
@@ -3066,7 +3071,7 @@ dirty state, events, peer diff and receipts.
 | Separate publication | Abort a document edit with staged files, then commit with a failure on the second file. Check each file receipt and the document undo step. |
 | Bulk access | Scan past the live handle budget by projection and by released pages. Verify one call per page, expired handles, explicit pins, final-row failures and byte charges for lists. |
 | Jobs | Cancel mid-unit and keep committed work. Separately pause at a checkpoint, reopen and resume explicitly. Undo the run once without undoing intervening user edits. |
-| Placement data | Use own data and bound frames with only their markers. Refuse another installation and unbound frames. Share a blob on split. Race unrelated edits, retime and relink against commit. Reopen with the package missing. |
+| Placement data | Use own data and bound frames with only their markers. Refuse another installation, a mismatched digest, an obsolete binding after undo and unbound frames. Share a blob on split. Race unrelated edits, retime and relink against commit. Reopen with the package missing. |
 | Expressions | Drive a new pin from a new controller. Reject a forward reference and evaluated cycle. Compare sampled values and errors with single reads. Remove the function with and without a bake. |
 | Motion copies | Copy a shared composition once. Rename controls, fit protected spans, reopen and verify all bindings. Preserve originals. Reverse an ease on unequal intervals. Reject colliding shifted keys. |
 | Motion schema and selection | Walk fixed and extensible groups in order. Add an effect and edit the original by id. Enable remap and key its fixed child in the draft. Change focus and keep the captured selection. Reject a hidden or stale edit target. |

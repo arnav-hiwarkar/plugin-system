@@ -524,7 +524,7 @@ EffectCraft offers `view3d@1` for the view's own `draw@1` result with a non-shad
 
 ### 2.9 `PlacementHost`: persistence hooks
 
-Purpose: let the kit see every placement in a document and rewrite one record. The record format and the rules
+The kit can inspect every placement and submit one reviewed group for replacement. The record format and the rules
 for missing plugins are in [persistence.md](persistence.md). This replaces the duplicated reference records in
 EffectCraft's engine (`engine/src/plugin_refs.rs:25-78`, `project/src/plugin_data.rs:1-41`).
 
@@ -551,7 +551,11 @@ From the first saved slot, `PlacementTable` uses `each` to index stable owner an
 render profiles and dependencies. The app retains reachable assets and blob pages through history and compaction.
 Supply a single id remap for a native fragment, including keys and links. Preserve unresolved slots. Keep bags
 with their owners. At L2, `PlacementHost::bag` exposes only the admitted namespace on a private draft.
-Use `rewrite` for reviewed upgrades and repairs. A batch replaces all affected records in one undo step.
+Use `rewrite` for reviewed upgrades and repairs. One `Authorized<Rewrite>` contains a nonempty
+group for one document, expected owners and generations, before-image identities, the
+validated replacements, link changes and staged asset leases. Invoke once for the group.
+The app compares and adopts it in one native edit or leaves the document untouched.
+A later [save result](persistence.md#save-outcomes) cannot change the edit result.
 Undo restores exact bytes. The kit never reruns migration on replay. A concurrent pin change and old-state edit
 keep both candidates for resolution.
 
@@ -560,11 +564,11 @@ stages native media and commits it with the binding in one undo step. Keep the o
 Freeze. Thaw requires the exact ready pin. A stale version needs explicit acknowledgement and covered bounds.
 [Persistence §8](persistence.md#8-bake-and-freeze) defines the loss report and recovery rules.
 
-The kit exposes mergeable values and animation by stable parameter and key id. For opaque entry state, the app's
-ordering picks one whole replacement. `tx.set_placement_data(&placement, &value)?` writes a versioned value within
+The kit exposes values and animation by stable parameter and key ID. Merge only after
+[whole-group validation](persistence.md#undo-and-shared-history). Keep opaque replacements whole. `tx.set_placement_data(&placement, &value)?` writes a versioned value within
 `placement.value` (16 MiB per placement). It merges whole and is read as an immutable input by `cx.data::<T>()`.
-The kit authorizes same-package and same-installation writes through `common::OwnData` in `type Access`. It also
-checks `common::OwnFrames` against the input bindings. A consent line describes each use. Edits and frame reads
+Check installation, exact package digest and live placement generation for `common::OwnData`
+and `common::OwnFrames` through commit. Check frame input bindings at each delivery. A consent line describes each use. Edits and frame reads
 outside those scopes need the respective `document.edit` or `media.read` grant.
 
 Named blobs use `tx.placement_blob(&placement, name)?` with `write_page` and `finish`.
@@ -1109,7 +1113,7 @@ on cancel or drain. The kit never delivers its response to the next occupant of 
 | First admitted demand | Checks pinned bindings, current grants and resources. Delivers the deferred Opened event at the first admitted demand of the session | Relevant driver ports | Issue fresh demand. Keep open, mount and restore inert until demand |
 | Enable | Shows the consent sheet when the entry asks for a permission, stores the grant, attaches a new generation holding the entry | `attach(n)` | Have the row appear in menus and search with no restart |
 | Hot reload, update | Verifies and compiles the new digest. Attaches only newly active rows after [continuity and decision checks](permissions.md#10-identity-and-trust-without-a-marketplace). Keeps saved placements on their exact pins. Drains unused generations | `attach(n+1)`, `detach(n)` when unused | Rebuild lists on the catalog's generation change |
-| User upgrades a placement | Checks the target binding and grants, runs the entry's pure migration and validates the result before replacing the pin and state | `rewrite` | One undo step. Failure keeps the original |
+| User upgrades a placement | Stages a [direct conversion](persistence.md#one-upgrade-plan), checks binding and grants before exposure and adoption, then replaces the whole group | `rewrite` | One undo step. Failure keeps the original |
 | Disable, uninstall, suspend, revoke | Closes admission, retires affected authorities and cancels dependent work | `ShellHost::remove`, `detach(n)` | Drop affected previews and caches. Keep the records and show the reason. Restore replaced bodies |
 | Profile switch | [Retire the old session](permissions.md#changing-profiles-and-removing-installations) and close its tool channels | Remove old mounts and detach bindings | Clear projections and input before starting the next session |
 | Device lost | After `device_lost`, retires the device generation and quarantines implicated shaders | None | Invalidate views. Recreate a shared device outside the render callback and resubmit only after admission |
@@ -1546,7 +1550,7 @@ never skips a case for an offered slot.
 | C6 | Views and invoke (kept) | L2 | Views open in their slots. A command receives selection, time and target from one revision |
 | C7 | Offer matches adapter | All | Run section 6.3 against actual routes, including both missing and extra capabilities. An extension without its required port fails to compile |
 | C8 | Questions | `command` | Replay all core and offered geometric answers without prompts. A stale snap fails. A missing headless answer fails |
-| C9 | Records | Before L0 | Unknown records round-trip byte for byte. Concurrent parameter edits merge, opaque blobs stay whole, a sync race preserves both generations and returns `Conflict` |
+| C9 | Records | Before L0 | Run the [reader and history matrix](research/persistence-review.md#acceptance-matrix). Preserve unknown bytes. Reject invalid unions and partial inverses. A sync race preserves both generations and returns `Conflict` |
 | C10 | Audience | Public slots | No private notes or capture reach the public projection, even through a second mount |
 | C11 | Exporters | `io.exporter` | Invalid plans never reach writers. Commit uses the previewed revision. Fail a move after a reviewed overwrite, verify all-or-none rollback and restart recovery, then verify per-item receipts in the explicit per-item mode. The filter sees only staged output |
 | C12 | Paged and list edits | L2 document slots | Next page expires leased handles and preserves pinned ones. Projected rows contain plain values. Invalid lists and conflicting fix unions leave the draft untouched |
