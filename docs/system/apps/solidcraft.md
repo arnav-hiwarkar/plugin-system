@@ -63,7 +63,7 @@ Work grades describe the size of the native changes, from local (S) to several s
 | `text.checker@1.0` | Drawing note checks | S20 D/drawing.rs | L2 | M · retain fields |
 | `asset.source@1.0` | Fastener catalog | S21 import_file | L2 | M · offline sources |
 | `data.connector@1.0` | Local BOM mapping | G33 bom_panel | L2 | M · typed quantities |
-| `io.importer@1.0` | Neutral curves and assemblies | S21 import_file | L2 | L · report unsupported bodies |
+| `io.importer@1.0` | Neutral curves and checked boundary bodies | S21 import_file | L2 | XL · validate whole shells before adoption |
 | `io.exporter@1.0` | Exchange, scene, BOM, nesting, CAM plan and post | S21 export_file | L2 | L · reviewed plans and files |
 | `io.codec@1.0` | Drawing image streams | S21 convert | L2 | L · fidelity |
 | `io.preview@1.0` | Part file thumbnail | S23 preview_commands | L2 | M · bounded mesh |
@@ -103,6 +103,7 @@ Keep script execution, runtime screen injection and machine control outside this
 ## 3. Document API
 
 Use the [three API levels](../document-api.md). Keep geometry authority with the host kernel.
+The table describes host records. Expose shared operations through §7.11 and keep kernel handles private.
 
 | Common node | Properties or links |
 |---|---|
@@ -117,6 +118,7 @@ Use the [three API levels](../document-api.md). Keep geometry authority with the
 | Sheet body | Thickness, grain, bends, allowance and flat-pattern correspondence |
 | Drawing | Sheets, views, annotations, projected-edge links and BOM rows |
 | Setup | Revision, stock, fixtures, frame, units and selected geometry |
+| Manufacturing record | Scoped target and generation, datum frame or typed tolerance, references and revision |
 | Study placement | Package-owned source names, material, load and solver settings, result references, convergence and stale state |
 
 At L2 use [CAD §7.11](../document-api.md#711-cad) in one design revision, configuration, occurrence,
@@ -126,10 +128,13 @@ It cannot express a manufacturing datum scheme or dimensional tolerance stack.
 - Read `entities`, `geometry`, `resolve`, `intersections`, `closest`, `offset`, `project`, `section`, `loops`
   and `measure`. Keep exact lines, arcs, conics and rational splines in `curves64`. Preserve f64 domains,
   knots, weights, oriented trim loops and edge links of trimmed spline faces. Derive meshes only through
-  `tessellate(face, tolerance)`. No checked external solid import follows from this read contract.
+  `tessellate(face, tolerance)`. Import requires the separate checked draft below.
 - Page `constraints`, `parameters`, `features` and `occurrences`. Read `sketch`, `flat_pattern` with bend
   correspondence and `setup` with revisioned stock and fixtures. Keep configuration and instance paths distinct.
-  Study settings belong to a package placement. §7.11 has no general study, datum or semantic PMI projection.
+  Keep study settings on the package placement. For D113 page `manufacturing(scope)`, resolve
+  every datum and tolerance target and stage a complete `set_manufacturing(scope, changes)` batch.
+  The offer must enumerate supported characteristic, zone and modifier combinations. Refuse any
+  unsupported combination required by a study. Never infer a distribution from a dimension limit.
 - Stage `dimension`, `constrain`, `set_parameters`, `profile`, `extrude`, `sweep`, `boolean`, `suppress`,
   `insert_occurrence`, `mate`, `project_view` and `annotate` on `tx.cad()?`. Validate units, locks, ownership,
   expression cycles, indirect effects and provisional names on the draft.
@@ -241,6 +246,23 @@ Compute BOM quantities per occurrence path before grouping by definition, config
 Distinguish hidden, suppressed, excluded and promoted items. Two promoted groups of three must yield six items.
 Edit a grouped property only after resolving every member. A locked final member rejects the whole patch.
 
+### Manufacturing and import
+
+At L2 use [the shared record and boundary contracts](../document-api.md#711-cad). In a tolerance
+study read configured occurrences, mates, quantities and manufacturing records. Ask for the distribution,
+correlations and assembly assumptions explicitly. With scoped read authority, a Job can perturb the
+resolved frames in private and report sensitivity to a chosen measurement. Save assumptions, units,
+record revisions and solver identity with the report. A change to a shared datum invalidates every
+dependent result. Verify that a split face leaves the previous report visible and stale. An accepted
+tolerance change needs a distinct reviewed edit and rebuild.
+
+For a picked part, the importer calls `tx.cad()?.import_body(target, &boundary)?` once per body.
+Validate the whole import in scratch within the Job draft budget. Reject a reversed face, an open seam,
+an invalid trim or an unapproved linked file before any native insertion. Show source face keys in the
+report. On acceptance save native geometry and the source-to-native name map. Undo removes the imported
+set together. Reopening without the package must retain measurable bodies and annotations. Reimport
+needs fresh source authority. An imported body has no implied feature history or live translator.
+
 ### Jobs and export
 
 Scope `document.read` to the selected configuration and exact inputs. Inserting a study or setup needs
@@ -350,7 +372,7 @@ Map [the shared ports](../adapter.md#31-helpers) in `crates/plugin-adapter`. Kee
 | L2 | `D/project.rs`, `D/assembly.rs`, `E/plugin_design.rs` (proposed) | Page by occurrence and configuration. Map §3 reads, native edits, expression changes and grouped list writes. Run ordered rules on scratch. |
 | L2 | `Session::compute_commands`, `ComputedCommands::coalesce_undo`, `D/plugin_data.rs` | Map each run to native undo. Recheck source stamps at unit commit and attach analysis pages to their owning placement. |
 | L2 | `U/view_pick.rs`, `U/panel_runtime/production.rs`, `U/bom_panel.rs` | Supply host picks, keywords, hover, section hits, bound forms, plan previews and Job progress. |
-| L2 | `E/plugin/import.rs`, `D/project.rs`, `U/app_plugins.rs` | Bind location picks, part browser, project store ids, quotas and Clear. Supply the startup compute context for Job inference with CPU fallback. |
+| L2 | `E/plugin/import.rs`, `D/project.rs`, `U/app_plugins.rs` | Validate import tables against kernel topology. Round-trip manufacturing targets and generations. Bind location picks, part browser, project store ids, quotas and Clear. Supply the startup compute context for Job inference with CPU fallback. |
 | L2 | `E/plugin/export.rs`, sheet and setup evaluators | Supply `FamilyWriter<vector::Placement>` and `FamilyWriter<cad::Toolpath>`. Bind review, post input, staged writers and receipts to the same revisions. |
 | L3 | `D/drawing.rs`, `D/project.rs`, `U/bom_panel.rs` | Map object generations, plot renditions, measured labels, BOM replacement and approved Vector transfers of flat patterns. |
 
@@ -436,8 +458,9 @@ Count the [study](../needs/cad-fab.md#3-teardowns) rows after the
 The [shared decisions](../decisions.md) and the offer in §2 determine these design ratings. The older
 inventory samples cover narrower tasks and do not contribute to the totals.
 
-**11 checked rows · 1 buildable, 7 buildable with a stated loss, 3 blocked.** The checked counts stand.
-D58, D59, D74, D75 and D86 remove solver and interchange limits for local cases. They leave the losses below.
+**11 checked rows · 1 buildable, 9 with loss, 1 blocked.** D113 and D125 move S08 and S09
+to partial coverage. The [workflow review](../needs/checks/fabrication-workflows.md#solidcraft)
+separates the supported design steps from external format and solver qualification.
 
 | Row | Revision 2 | Contract or remaining loss |
 |---|---|---|
@@ -448,9 +471,9 @@ D58, D59, D74, D75 and D86 remove solver and interchange limits for local cases.
 | S05 DriveWorks Pro | With loss | Local forms, a read-only workspace and D58/D76 support one template and reviewed outputs. No coordinated edits to a model tree or remote orchestration. |
 | S06 PDM CAD add-in | Blocked | D67 refuses the service required for live checkout and lock ownership. A local manifest cannot issue a ticket. |
 | S07 Fusion Nest Study | With loss | D74–D75 carry bend correspondence, stock and reviewed placements. Source edits invalidate a result. Automatic nest management and linked manufacturing model updates remain absent. |
-| S08 CETOL | Blocked | §7.11 lacks occurrence-scoped datum frames, semantic manufacturing annotations and tolerances. A dimension-chain report cannot stand in for assembly variation analysis. |
-| S09 Datakit CrossCad | Blocked | D74 reads trimmed faces. No checked external boundary-representation import with sewing, history and linked-part recovery. Neutral curves alone lose the defining import. |
-| S10 FMGears | Buildable | D74 and D100 support exact spur, internal and rack geometry. An L2 command can stage a closed profile and extrusion even without a custom feature. |
+| S08 CETOL | With loss | Scoped datum and tolerance inputs permit a bounded assembly sensitivity Job. General contact behavior, arbitrary annotation semantics and solver fidelity remain unproved. |
+| S09 Datakit CrossCad | With loss | A decoder can submit an already closed static body. No qualified CATIA decoder, automatic sewing, linked assembly recovery or feature translation. Withhold the named file offer until decoding is proved. |
+| S10 FMGears | Buildable | D74 and D100 support a finite spur, internal or rack profile. Bound any tooth approximation by the specified tolerance. An L2 command can stage a closed profile and extrusion even without a custom feature. |
 | S11 3D Printing Essentials | With loss | Local mesh checks and arrangement survive. Cloud templates and live companion integration wait under D67. Direct printer control waits under D69. |
 
 ### Recommended inventory additions
@@ -467,7 +490,7 @@ D58, D59, D74, D75 and D86 remove solver and interchange limits for local cases.
 | SO100 | Distinguish CircuitWorks and CircuitWorks Lite |
 
 For [inventory](../../redesign/apps/solidcraft.tsv) fixtures SO027, SO049 and SO060 use a local
-snapshot only. SO042 cannot promise exact annotation exchange. SO077 inherits the S08 block.
+snapshot only. SO042 cannot promise exact annotation exchange. SO077 requires explicit variation inputs. SO043 still lacks an end-to-end assembly translator.
 
 ## 9. First five plugins to prove
 

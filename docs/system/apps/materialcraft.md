@@ -110,6 +110,7 @@ picked collection and hand a typed drop to the native importer.
 ## 3. Document API
 
 Use the [common model, families and app commands](../document-api.md).
+Use [Graph §7.8](../document-api.md#78-graph) for shared graph operations. Keep evaluator handles private.
 A MaterialCraft `Package` below is an authoring document. The installed plugin package has a separate identity.
 
 | Common node | Properties and children |
@@ -136,8 +137,11 @@ Allocate new keys on paste and remap internal references. Reject a dangling exte
 ### Family operations
 
 - `graph` reads topology, ordered ports, node extents, upstream dependencies and operation signatures in pages.
-- Add, duplicate, move, frame, connect, disconnect, replace input, delete or extract a subgraph in one transaction.
-- Set typed literals, bind an exposed value, attach a function and change the output role.
+- Use [graph §7.8](../document-api.md#78-graph) for add, connect and disconnect. Lower the
+  corresponding native commands through the same validation. A replacement disconnects and reconnects
+  in one draft. Use scoped common edits for duplication and deletion.
+- Use the §3 app commands for layout, exposed values, functions and extraction. Do not promise frame
+  creation or output-role changes without a classified binding.
 - Validate direction, cardinality, type and graph-wide cycles on the finished draft.
 - `image` offers bounded map reads and resolved metadata. No editable layer stack.
 - `scene` offers mesh, UV sets, camera and material assignments for a selected preview or bake.
@@ -153,11 +157,11 @@ source sites in section 1. The kit owns the grants, workers and storage policy.
 |---|---|---|
 | Before L0 | `F/project.rs` and `C/graph.rs` | Gate the format before recovery. Copy unknown placement frames and referenced content unchanged. |
 | L0 | `U/plugin_manager.rs` | Mount kit installation, offline `.craftlicence` import and entitlement display. Separate `asset.mesh` from model weights. |
-| L1 | `C/node.rs`, `V/cache_key.rs`, `F/project.rs` | Attach typed data and blob digests to the owner. Stamp the resolved inputs, range and time map. Share immutable blobs on copy. Mark changed inputs stale and bind requested ranges via `plan.blob(name, range)`. |
+| L1 | `C/node.rs`, `V/cache_key.rs`, `F/project.rs` | Attach typed data and blob digests to the owner. Stamp the resolved inputs, range and time map. Share immutable blobs on copy. Mark changed inputs stale and bind requested ranges via `g.blob(name, range)`. |
 | L1 | `V/node_execution.rs`, `V/gpu_work.rs`, `R/preview.rs` | Lend buffers and the compute context, validate dependencies per output and keep device reservations through completion. Route all section 4 outputs through `Guarded`. |
 | L2 | `C/graph.rs`, `E/session.rs`, `E/connection_commands.rs` | Pin revision for `query.project::<T>()` and `query.page()`. Release unpinned handles on page change. Check `tx.set_many` against the complete draft before one swap. |
 | L2 | `E/material_bake.rs`, `E/document_history.rs`, `U/export` | Bind each Job run to one undo group. Commit units with `cx.checkpoint(&cursor)`. Show pause, cancel and explicit Resume. Reacquire handles and compare input stamps on resume and commit. |
-| L2 | `E/session.rs`, `E/node_library.rs` and `U/plugin_manager.rs` | Map project, library and user identities to `cx.store`. Separate evictable thumbnails from the durable index. Expose quota, inherited sensitivity and Clear. Gate `tx.set_placement_data` and `tx.placement_blob` by ownership or edit grant. |
+| L2 | `E/session.rs`, `E/node_library.rs` and `U/plugin_manager.rs` | Map project, library and user identities to `cx.store`. Separate evictable thumbnails from the durable index. Expose quota, inherited sensitivity and Clear. Check `common::OwnData` and ownership for `tx.set_placement_data` and `tx.placement_blob`. |
 | L2 | `U/native_dialogs.rs`, `E/file_cmds.rs` and `U/web_files.rs` | Page picked roots with `FolderRef::list(page)`. Stop on `FileError::Changed` from `FileRef::read(range)`. Resolve a saved `Location` by name on user start. Desktop uses the broker ledger. Web uses picked files and an archive download without a saved folder. |
 | L2 | `V/graph_calls.rs`, `E/material_bake.rs` | Serve `cx.pixels` and `cx.stats` over pinned, isolated regions under `media.read`. Attach a tiled `RasterSource` from `cx.render(graph)` or a tile writer by reference to a map resource. Reject stale or incomplete tiles. |
 | L2 | `E/material_bake.rs`, `R/compute` | Route photo reconstruction Jobs to the kit's `craft-nn-1` service with validated `asset.model` weights or a user-installed `.craftmodel`. Admit tensors and overlap. Compare tiled GPU and CPU fallback results. |
@@ -253,7 +257,10 @@ Extend `N/port_kind.rs` and `C/value_type.rs` to expose all [material sockets](.
 | Mesh | `mesh` with origin, positions, normals, indices and typed attributes. Validate UVs and tangent sign. |
 
 Resolve a native polymorphic port to a concrete socket before planning. Each `MaterialNode` output declares
-input and parameter dependencies. Cook and invalidate that output alone when only its dependencies change.
+a conservative set of dependencies as in [SDK §5.5](../sdk.md#55-materialnode).
+Validate transitive reads before dispatch. When colour and height both use a mask, changing it must
+invalidate both. A curvature-only output that cannot observe the mask stays reusable. A `mesh-maps@1`
+binding must match the baked mesh, UVs, basis, map role and coverage before any cache lookup.
 Volume buffers remain outside the offer. Treat a disconnected optional input distinctly from a connected black plane.
 Fail incompatible edges before starting the evaluator. A temporary diagnostic image cannot satisfy an input.
 
@@ -302,6 +309,7 @@ Crop writes to the owned interior. Verify region coverage and byte stride before
 For global flood fill, label local components first.
 Collect border equivalences, including wrapped edges, in canonical order.
 Use the kit’s `components` rule. Reserve zero for background and use one plus the minimum row-major index.
+Reject a grid whose largest possible label exceeds u32, even when individual tiles fit.
 Use a barrier before downstream per-cell reductions. Reject work that exceeds retained-label budgets.
 For depth splats use a stable instance tie break. For iterative erosion use separate input and output per iteration.
 Bound iterations, fan-out and total scratch across the whole plan.
@@ -338,6 +346,15 @@ For strict deterministic delivery require the pinned deterministic path and comp
 Never substitute a different algorithm after device failure. A qualified software device may run the same shader.
 
 ### Output paths
+
+For M9 and MC092, page `doc.graph()?.ports(node)?` on the resolved instance. Match enabled,
+connected outputs to the chosen material definition by declared usage and compatible type.
+One output can feed several roles. Report unmapped roles and require a reviewed choice on collisions.
+Read raster outputs through `cx.pixels` on the admitted port target with `media.read`. Preserve
+units, colour and normal conventions. Reject an empty mapping, stale result or missing required map
+before publishing XML with its referenced files. The existing `material.cook` summary cannot
+supply this input. MC100 requires editable graph exchange. Report the first unsupported node,
+unit conversion or edge. Never replace the requested graph with a bake without a new review.
 
 | Path | Required integration |
 |---|---|
@@ -501,8 +518,11 @@ fixtures only. A supported algorithm still needs admission and proof on the requ
 | M6 · Photo to material | With loss | D66 adds a local reconstruction Job for a conforming licensed model. Procedural maps work independently. Direct send to an outside app is absent. |
 | M7 · Tangent provider | With loss | D96 exposes the mesh. A standalone bake can use its own basis. The scene family has no replacement for the stock baker's basis. |
 | M8 · Automation | With loss | D58 and D76 cover reviewed local variants and output. No arbitrary project lifecycle, external runtime cooking or unrestricted scripts. |
-| M9 · MaterialX exchange | Buildable | D76 publishes the description and baked maps together. Report unsupported procedural features. |
+| M9 · MaterialX exchange | Buildable | Baked-output profile only (§4). D76 publishes the description and maps together. MC100 remains a separate requirement. |
 | M10 · Live link | Blocked | D67 excludes the receiving service. An export cannot regenerate the material inside another program. |
+
+The [material review](../needs/checks/material-workflows.md#materialcraft-inventory)
+traces the 100 inventory tasks separately from these ten product rows.
 
 ### Recommended inventory additions
 

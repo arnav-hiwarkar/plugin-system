@@ -113,6 +113,10 @@ content. `text.completion`, `cite.source`: no matching feature. `ui.lane`, `elem
 interactive documents. `ui.decorations`: the Layers panel keeps its own badges. `asset.lut`, `asset.model`,
 `asset.snippet`: no matching feature.
 
+The L1 `vector.effect` slot advertises `input::Source::PreEffect` on isolated objects and
+appearance rows, including the visible crop of placed images. Bind scale, layout and the limits
+in [§4](#geometry-boundary) per target. This input point needs no new extension or grant.
+
 ### Extension offers
 
 | Extension | On which kinds and slots | Level | Web |
@@ -194,13 +198,13 @@ over thousands of objects are one undo step (G-VEC-03).
 | `vector.stroke(path, stroke)` | stroke row | Width profile knots by arc length |
 | `set_paint(node, row, paint)` | appearance row | RGB, CMYK, gray, spot with ink name and tint, gradient, pattern; overprint flags |
 | `add_effect(node, row, placement)` | `Appearance` effects | Plugin or built-in by id |
-| `set_effect_params(node, row, index, params)` | effect params | Typed against the entry's schema |
+| `set_effect_params(node, row, placement, params)` | effect params | Resolve stable row and placement at the captured revision before using an internal index. Reject reordered rows |
 | `group`, `ungroup`, `clip`, `reorder` | structural ops | z-order preserved within one transaction |
 | `duplicate(id, place, CopyMode)` | copy with remapped ids (X-076) | Placement records are copied by the same rule as on paste |
 | `replace_text(range, text)` | text story | Keeps run styles |
 | `set_attributes(node, key, value)` | `ObjectAttributes` | Namespaced by entry |
 | `tx.set_placement_data`, `tx.placement_blob` | placement record and blobs (D59) | Own package's placements only (D60) |
-| `set_selection(nodes)` | selection | State, not undoable |
+| `tx.select(domain, targets)` | selection | Check the target domain and restore selection on failed adoption |
 
 A transaction stages edits on a copy-on-write document (`Shared<…>` nodes) and commits through `Session::edit` as
 one undo entry with the plugin's label; on error the document and selection are restored (`session/edit.rs:28`). The
@@ -243,7 +247,7 @@ X-011).
 
 | Kind | Attach point | Input | Output |
 |---|---|---|---|
-| `vector.effect` | `apply_one` (`effects/src/geometry.rs:543`) in stack order, for an object or one row; `reshape.rs` for text, images, symbols and live objects through their outlines | `PathSet` in the `path segments` layout for the row's path, bounds, the row's paint with ink names, a seed, the tolerance | `PassThrough`, replaced geometry, painted pieces, or instanced pieces (one source path with a list of transforms) |
+| `vector.effect` | `apply_one` (`effects/src/geometry.rs:543`) in stack order, for an object or one row; `reshape.rs` for text, images, symbols and live objects through their outlines | `Paths` for the stack input, row paint with ink names, seed, tolerance and declared pre-effect grid | `PassThrough`, replaced geometry, painted pieces, or instanced pieces (one source path with a list of transforms) |
 | `vector.generator` | `GeneratedArt::place` (`generated.rs:113`) | parameters, artboard, declared reads | children of the generated group |
 | `raster.effect` | renderer painted-effect chain (`render/src/fx/raster.rs`) after the object is drawn into its own surface | object surface at the raster-effect resolution plus outset, in an accepted `Layout` | same-size surface |
 | `color.transform` | `adjust.rs:123` over paint values; recolour command over swatches; painted stage on pixels | `colour values with space tag`, or a surface | the same, in the same space or refused |
@@ -252,19 +256,28 @@ X-011).
 
 - **Layout.** `path segments` (D22): per contour a closed flag and a list of cubic anchors `{p, h_in, h_out, kind}` as
   f64 in document points, y down, absolute coordinates, with fill rule, contour order and the topology revision.
-  Lines are anchors with coincident handles; arcs arrive as cubics. A view transform is never applied.
+  Lines use coincident handles. Convert arcs only at an admitted tolerance and retain the source. Omit the view transform.
 - **Precision.** f64 throughout; the host refuses NaN, infinities and coordinates beyond the document limits
   (`doc/src/limits.rs`). Each entry declares a tolerance in points; the host passes the document's working tolerance.
 - **Units.** Parameters with a length type are stored in points and shown in the document's display unit
   (`units.rs:7`). An entry never sees display units.
 - **Output limit.** Output is at most `vector.segments` (1,000,000 segments; an author declares up to 16,000,000).
-  Instanced output does not count copies: a stipple of 2,000,000 dots of one 4-segment dot is charged 4 segments plus
-  its transform list (G-VEC-05). An effect over the limit fails cleanly and is drawn as pass-through with a badge,
-  never truncated.
+  A four-segment dot at 100,000 transforms costs four source segments, 5,600,000 record bytes and
+  400,000 segment visits. Require all three to fit. Two million transforms fail `vector.instances`
+  (one 64 MiB span at 56 bytes each). Refuse the whole result. Show a diagnostic pass-through only
+  for preview. Keep the old placement on failed Expand and follow the final output rule below.
+- **Raster input.** Extend the path-only return of `apply_one` to carry the kit's validated pieces.
+  Use the [shared source point](../document-api.md#74-vector) before any effects, even if the path
+  is already offset by a preceding row. Render the bound row alone or the bound object alone at the
+  named samples per point. A 2048 × 2048 RGBA32F plane fits exactly in `span.bytes` (64 MiB)
+  before scratch. Refuse a wider grid at that height when no larger span is admitted. Never
+  sample the pasted image outside its crop, an underlying object or a composite proof.
 - **Determinism.** Every call gets the seed stored on the effect row; output depends only on inputs and seed, as for
   the built-in random effects (`effects/src/lib.rs:31-33`).
 - **Instancing in the renderer.** The renderer draws an instanced piece once per transform from one prepared path;
-  Expand Appearance writes a symbol and its instances, so expand still equals render.
+  Expand Appearance writes native symbols and instances only if the target can preserve paint order,
+  clips and inks and the transaction fits. Different sampled paints need separate sources. Verify
+  expansion by rendering both and comparing their coverage and paint, including a reflected copy.
 
 ### Pixel boundary for painted effects
 
@@ -295,7 +308,7 @@ declared and counted against the app pool (D62); on web against `memory.pool.web
 
 | Cache | Today | Change |
 |---|---|---|
-| Geometry effect results | Evaluated per draw; reshape caches outlines | Kit cache by content: input geometry digest, parameters, seed, package digest, tolerance |
+| Geometry effect results | Evaluated per draw; reshape caches outlines | Key by geometry, row, parameters, seed, package digest, tolerance and the complete D124 raster stamp. Relinking an image of equal size invalidates the result |
 | Renderer node caches | Frame stamps evict unused entries (`renderer.rs:377,423`) | Plugin effect output is one more entry; a package change bumps a provider generation that clears them |
 | Stacked layers | `stack_keys` and clipping fingerprints (`stacked.rs:52,184,295`) | Keys include each plugin effect's identity and its accepted layout |
 | Generated art | Stored children plus `art_hash` (`generated.rs:185`) | Unchanged; regeneration is explicit |
@@ -371,7 +384,7 @@ art keeps its children. Nothing from the old system runs. Top-level unknown keys
 |---|---|---|---|---|---|
 | V1 | Adapter crate `vectorcraft-plugin-adapter`; offers `offers/vectorcraft.desktop.json` and `offers/vectorcraft.web.json` | `crates/plugin-adapter` (new) | M | Everything | Conformance suite; offer snapshot per target |
 | V2 | Plugins window and install from file; assets routed to swatch, brush, symbol, style, preset, action, dictionary and font importers; `.craftlicence` import (D68); saved locations (D64) | `cmd/swatchlib.rs`, `brushlib.rs`, `symbollib.rs`, `stylelib.rs`, `actionset.rs`, `spelling.rs`, `fonts.rs`, menus | M | L0 | A code-free package of swatches, brushes, symbols, a font and an action set installs, appears in each library, uninstalls; documents keep the copied values |
-| V3 | `vector.effect` in `apply_one` and `reshape`, row scope, `vector.segments`, instanced pieces, seed, pass-through on missing | `crates/effects/src/{geometry,reshape,params}.rs`, `crates/render` | M | Live vector effects | Same effect on object, fill row and stroke row gives the documented differences; 2,000,000 instanced dots are charged once; over-limit output passes through with a badge |
+| V3 | `vector.effect` in `apply_one` and `reshape`, row scope, `vector.segments`, instanced pieces, seed, pass-through on missing | `crates/effects/src/{geometry,reshape,params}.rs`, `crates/render` | M | Live vector effects | Same effect on object, fill row and stroke row gives the documented differences; compare a bounded dot pattern with Expand, then refuse 2,000,000 transforms without truncation |
 | V4 | Painted `raster.effect` in the renderer chain with layout negotiation (RGBA, CMYKA, spot planes), outset declared by the plan | `crates/render/src/fx/*`, `crates/effects/src/raster.rs`, `crates/doc/src/inks.rs` | L | Painted effects | Glow at 72 and 300 ppi agrees after scaling; a CMYK document hands `Cmyka32f`; an entry that accepts only RGBA in a spot document is refused with an offer to convert |
 | V5 | Cache identity: plugin effects in `stack_keys`, provider generation clears renderer caches | `crates/render/src/{renderer,stacked}.rs` | S | Correct redraws | Package update redraws; same-digest reinstall does not |
 | V6 | `vector.generator` on `GeneratedArt` with placement records | `crates/doc/src/generated.rs`, `cmd/plugin_generated.rs` | M | Generated art | Edit parameters regenerates; missing entry keeps the art and refuses regenerate |
@@ -400,8 +413,7 @@ lines.
 
 [adapter.md §3.1](../adapter.md#31-helpers) lists the seams revision 2 adds. Seams VectorCraft does not need: inference
 (D66), motion and expressions (D70, D71), render queue (D72), `catalog` (D73), temporal reads and simulation (D82,
-D83), nesting (D84), audio (D85, D86), widgets and shows (D87), tables (D89), raster inputs (D80: placed images are
-not edited as images).
+D83), nesting (D84), audio (D85, D86), widgets and shows (D87), tables (D89) and D80 raw, selection and mask inputs. The D111 source point is offered.
 
 | Seam | Level | VectorCraft module or type | Work |
 |---|---|---|---|
@@ -413,7 +425,7 @@ not edited as images).
 | Scoped store (D65) | L2 | app profile for `Scope::User`; library folder for `Scope::Library` | Mount sizes, prompts and Clear in the Plugins window |
 | Licences (D68) | L0 | Plugins window of V2 | `.craftlicence` import and display |
 | Plans and publication (D75, D76) | L2 | `cmd/fileio/{export,screens}.rs`; `crates/cut` | `FamilyPlan::Placement(vector::Placement)` previewed and committed for cut layouts; receipts per file |
-| Large pixels (D77) | L2 | painted-effect surfaces; texture masks | `cx.raster_writer(size, layout)` tiles become a placement blob |
+| Large pixels (D77) | L2 | painted-effect surfaces; texture masks | Use tile writers for raster results. A private texture mask uses `tx.placement_blob` pages directly and `g.blob` on the raster plan |
 | Bound pages and host preview (D78, D102) | L2 | Appearance row Edit (`panels/appearance.rs:458`); canvas | Pair page and canvas state; render `PreviewSource::{Placement, Entry}` through the region renderer |
 | Evaluated pixels and statistics (D79) | L2 | `renderer.rs:560,602`; separation path in `inks.rs` | Isolated region renders at a scale; ink coverage and histograms as `cx.stats` |
 | Tools (D81) | L2 | `crates/tools/src/input.rs` (`PointerEvent::Move` becomes `Hover` when no button is down); `doc/src/hit.rs` gains part hits from `direct.rs` | One part hit-test for native and plugin tools; ticks from the frame clock |
@@ -431,18 +443,20 @@ not edited as images).
 ### 8.1 Reference plugins
 
 Compute: V vector effect in the guest, G graph, K kernel, H host geometry through app commands. API: common, vector
-(family), text, page, cmd (app commands). Level is where the whole workflow becomes buildable.
+(family), text, page, cmd (app commands). Level identifies the first proposed binding for the listed slice. For the full tasks see the
+[100 workflow checks](../needs/checks/vector-workflows.md). Session selection and geometry reads
+also require scoped `document.read`. Checker fixes need `document.propose`.
 
 | Ref | Reference | Kinds | Compute | API | Permissions | Level |
 |---|---|---|---|---|---|---|
-| VC097 | Pattern library pack | `asset.pattern`, `asset.palette` | none | none | none | L0 |
+| VC097 | Compose repeat swatches | `command` and preview | V | native swatch write missing | `document.edit` | L2 partial |
 | VC043 | Technical symbol packs | `asset.template` (symbols) | none | none | none | L0 |
 | VC005 | Phantasm colour and halftone | `vector.effect`, `color.transform` | V | none | none | L1 |
-| VC098 | Vector halftone | `vector.effect` with instanced pieces | V | none | `media.read` (placed image) | L1 |
-| VC009 | Stipplism | `vector.effect` with instanced pieces | V | none | none | L1 |
+| VC098 | Vector halftone | `vector.effect` with D111 input and painted pieces | V | none | none | L1 within budgets |
+| VC009 | Stipple dots | `vector.effect` with D111 input and instances | V | none | none | L1 partial |
 | VC022 | Live offset | `vector.effect` | V | none | none | L1 |
 | VC034 | Trail and tiling effects | `vector.effect` | V | none | none | L1 |
-| VC096 | Symbol texture | `vector.generator` | V | none | none | L1 |
+| VC096 | Scatter path copies | `vector.generator` | V | native symbol references missing | none | L1 partial |
 | VC057 | Dynamic barcodes | `vector.generator` | V | none | none | L1 |
 | VC080 | EAN-13 maker | `vector.generator` | V | none | none | L1 |
 | VC044 | Repeat pattern builder | `vector.generator`, `ui.panel` | V | vector | `document.edit` | L2 |
@@ -454,7 +468,7 @@ Compute: V vector effect in the guest, G graph, K kernel, H host geometry throug
 | VC011 | Tangent and arc construction | `tool.pointer`, `geometry.snap` | V | vector | `document.edit` | L2 |
 | VC014 | Anchor slide and live corners | `tool.pointer` with `Part::Anchor`, `ui.inspector` | V | vector | `document.edit` | L2 |
 | VC015 | Width brushing | `tool.pointer` | V | vector (stroke profile) | `document.edit` | L2 |
-| VC012 | Texture mask painting | `tool.pointer` with `StrokeTarget::Mask`, `raster.effect` | G | common, placement blob | `document.edit` | L2 |
+| VC012 | Paint one texture mask | `tool.pointer`, `raster.effect` | G | typed placement mask and blob | `common::OwnData` on a bound placement, separate grant for external texture | L2 |
 | VC013 | Path repair | `command`, `doc.checker` | V + H | vector, cmd | `document.edit` | L2 |
 | VC017 | Ink coverage check | `doc.checker` | `cx.stats` per plate | common, page | `document.read`, `media.read` | L2 |
 | VC018 | Find and replace art | `ui.panel` | none | common, cmd `symbol.replace` | `document.edit` | L2 |
@@ -473,7 +487,7 @@ Compute: V vector effect in the guest, G graph, K kernel, H host geometry throug
 | VC039 | Associative dimensions | `element.object`, `tool.pointer` | V | vector, cad | `document.edit` | L3 |
 | VC091 | Data-driven charts | `element.chart`, `data.connector` | V | common | `files`, `document.edit` | L3 |
 | VC072 | Carton preview | `ui.panel` with a host preview | G | vector, page | `document.read` | L2 with loss: no fold in 3D |
-| VC093 | Photoreal surface mock-up | `transfer` to a 3D app | none | page | `transfer`, `files` | L3 |
+| VC093 | Surface mock-up handoff | reviewed transfer | none | page | `transfer`, `files` | L3 partial, receiver preview unproved |
 
 VC099 (optimised SVG export) is removed from the reference list: the check found it built in.
 
@@ -482,7 +496,7 @@ VC099 (optimised SVG export) is removed from the reference list: the check found
 The counts below cover the 18 Illustrator rows (T01–T18) of [needs/vector-fig.md](../needs/vector-fig.md) §3 as
 retested in [needs/checks/vector-fig.md](../needs/checks/vector-fig.md) §4. The Figma rows (T19–T35) are counted in
 [figcraft.md](figcraft.md). The earlier table that counted all 100 inventory rows buildable or partial is withdrawn:
-those rows were never retested one by one.
+the [inventory review](../needs/checks/vector-workflows.md) identifies tests and outstanding calls for those rows separately.
 
 | | Buildable | With a stated loss | Blocked |
 |---|---:|---:|---:|
@@ -492,18 +506,18 @@ those rows were never retested one by one.
 | T | Product | Check → revision 2 | Decisions that moved it | Loss that remains |
 |---|---|---|---|---|
 | T01 | VectorScribe | L → L | D81 part hits | A selection of several anchors does not survive a switch to a host tool; numeric edits work |
-| T02 | DynamicSketch | B → B | | |
-| T03 | Stipplism | L → L | `vector.segments` instanced output | Tone-driven density over a placed photo needs a pre-effect sampled source for vector effects, which no contract gives (G-VEC-06) |
-| T04 | Phantasm | L → L | D93 ink names | Sampled dots over rendered art (G-VEC-06); an overprint proof is a separate read |
+| T02 | DynamicSketch | B → B | Fit and trim captured paths in a single tool draft | |
+| T03 | Stipplism | L → L | D111 samples a placed photo and repeats a path | Grouped symbols and exact clipping to prior effects are outside this input |
+| T04 | Phantasm | L → L | D93 ink names and D111 sampled colour | Distinct paints consume separate sources. No composited plate proof or backdrop read |
 | T05 | ColliderScribe | L → B | D81 `PointerEvent::Hover` | |
-| T06 | Texturino | L → B | D59 blobs, D77 tiles, D81 `StrokeTarget::Mask`; `draft.bytes` counts blobs by reference | |
+| T06 | Texturino | L → B | D59–60 private placement mask, paged writes and a declared blob range in the effect | |
 | T07 | InkScribe | L → B | D81 hover for the moving segment preview, `Hit { part }` | |
 | T08 | VectorFirstAid | L → B | D91 `cx.fonts()` matching, D57 list edits for Fix All | |
 | T09 | Autosaviour | X → X | | No in-place save for plugins; reminders only |
 | T10 | CADtools | L → L | D81 part hits, scale ratio in section 3 | A dimension attached to a point does not survive an anchor inserted before it: topology changes refuse, not remap |
-| T11 | DeskPack | L → L | D79 separation statistics, D93, D76 | Textured fold needs a 3D view (`view3d@1` is not offered); server jobs need network (D67) |
+| T11 | DeskPack | L → L | D79 separation statistics, D93, D76 | Textured folding needs panel adjacency and a bound textured scene. Server jobs need network (D67) |
 | T12 | SymmetryWorks | L → L | `vector.segments` instanced output | A motif with text or an image cannot stay linked through path copies |
-| T13 | AxoTools | B → B | | |
+| T13 | AxoTools | B → B | Project selected art and constrain lines to the chosen axes | |
 | T14 | Fontself | L → L | D91 | A font drawn in the document is not usable by native type until the user installs the exported file |
 | T15 | Pantone Connect | X → X | | Licensed live books need network (D67) |
 | T16 | Batch exporter | L → B | D79 isolated renders at each scale, D76 receipts | |
@@ -542,7 +556,7 @@ machinery, Job units, the conformance suite, and the `lumen-glow` package as its
 | 4 | V6, V14: barcode generator (VC057) | Parameters regenerate; stored art is the fallback; export blocks or substitutes by the rendition rule |
 | 5 | V10: tangent arc tool (VC011) with a snap provider, and a pen with hover (T07) | No provider call while the pointer moves over a cached region; hover draws a preview with no transaction; one undo step per gesture |
 | 6 | V8, V12: packaging preflight with white underprint (VC062, VC065) | Apply All over 3,000 objects is one undo step; a save veto holds across every save entry point |
-| 7 | V13: batch layer exporter (T16) | Isolated renders at 1× and 2×; `Publish::PerItem` receipts; cancel leaves an existing folder as it was |
+| 7 | V13: batch layer exporter (T16) | Isolated renders at 1× and 2×; cancelling `Publish::PerItem` retains earlier published files and receipts. Repeat with `AllOrNone` and preserve the original folder |
 | 8 | V16, V17: remove the legacy system after the ports | No crate depends on `vectorcraft-plugins`; each ported example matches its old output on its fixture |
 
 ## 10. Risks and open questions
@@ -554,7 +568,7 @@ machinery, Job units, the conformance suite, and the `lumen-glow` package as its
 3. **Painted effect cost.** A float round trip per painted object per frame. Measure frame time on a 2,000-object
    document with 100 painted plugin effects against built-in glow; cache by content if over 10 %.
 4. **Instanced output.** Halftone and stipple outputs reach millions of copies. Measure render time against copy
-   count with one prepared path; decide whether the renderer needs a copy limit of its own.
+   count with one prepared path and qualify the per-target work limit before offering instancing.
 5. **Snap candidates.** A provider is asked per view region and revision. Measure host hit-test time per sample with
    three providers at `snap.items` (4,096) each against the 8 ms update turn, and provider rebuilds per pan and zoom.
 6. **CMYK and spot layouts.** Rendering spot planes for a painted effect needs the separation path inside the

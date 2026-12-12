@@ -140,6 +140,11 @@ insertion path, frame, units and tolerance. Shared definitions need explicit sco
 - Preserve line endpoints, signed arcs including bulges, conics and rational splines in `curves64`.
   Carry f64 domains, orientation, intervals and units. Use exact parameters for picks and offsets.
   The drawing offer excludes solid sections, face tessellation, assemblies and manufacturing setups.
+- At L2 declare `cad::Manufacturing` for read-only `manufacturing(scope)` (D113).
+  Bind the drawing root and the complete insertion path. Retain datum order, typed bounds, units
+  and unresolved target reasons. Preserve unknown records in native saves. A copied block with
+  the same face label cannot satisfy the original link. Refuse `set_manufacturing`,
+  `import_body` and writes through generic annotation properties even with edit consent.
 - `tx.cad()?` supplies `insert`, `transform`, `erase`, `explode`, `trim`, `move_to_layer`, `dimension`,
   `constrain` and `set_parameters`. Validate reflected winding, locks, links, witnesses and affected uses.
   Offset and projection are reads. To make a copy, insert their validated results in the draft.
@@ -347,7 +352,8 @@ Show `PreviewSource::Plan` through `ui.preview(..)` for a sheet set. The page re
 Only `tool.pointer` edits handles. `ui.overlay` draws passive marks and tooltips.
 
 A panel preview lasts until commit, cancel or document change. Use the host `Viewer3d` to inspect
-a scene's geometry and lighting. The rendering Job can show a reduced image via `ui.image(handle)`.
+a scene's geometry and lighting. The rendering Job publishes a bounded reduced image through an authorized store record.
+The panel rechecks source access and revision before calling `cx.images().put(key, data)` and `ui.image(handle)`.
 The exporter streams the full image from the same scene revision.
 
 Add a survey palette with virtual rows, bearing fields, closure diagram and row-to-entity selection.
@@ -518,10 +524,15 @@ D81 moves A01 to buildable. D63 moves A08 to a local workflow with losses. D98 m
 | A04 2D Quantity Takeoff | Buildable | D57 and D74 cover grouped lengths and closed areas from exact curves, paged rows, scaled inserts and a local report. |
 | A05 CAD Standards and Batch Standards Checker | With loss | D30 and D57 support reviewed layer and style fixes. A picked baseline cannot establish native DWS association or every dependent substitution. |
 | A06 Carlson Survey | With loss | D63 and D81 cover field files and prompted points. No chained datum service or coordinated raw, point and code updates. Instrument communication waits under D69. |
-| A07 Architecture walls | With loss | D20 and D74 cover grips, openings and generation checks. Reciprocal trimming lacks a joint solver. A stale proxy cannot supply exact snaps. |
+| A07 Architecture walls | With loss | D20 and D74 cover grips, openings and generation checks. Reciprocal trimming lacks a joint solver. Change wall style with an anchored door. Invalidate the section if joint or opening regeneration fails. A stale proxy cannot supply exact snaps. |
 | A08 CloudWorx | With loss | D63 range reads and D74 anchors allow plugin-paged local slices and fitting. No host scan engine, assured vendor decoder or remote scan service (D67). |
-| A09 nXtRender, historical | Buildable | D21, D58 and D98 provide a coherent scene snapshot, checkpointed local rendering and image export. This rates the documented render workflow only. |
+| A09 nXtRender, historical | Buildable | D21, D58 and D98 provide a coherent scene snapshot, checkpointed local rendering and image export. This rates a local image from a host-prepared scene. Withhold linked textures without separate authority. |
 | A10 Design Master Electrical | With loss | D74 and native tables support a versioned circuit report. No complete discipline solver or automatic project-wide regeneration. |
+
+The [100 drafting checks](../needs/checks/fabrication-workflows.md#cadcraft) distinguish
+individual inventory tasks from these ten assessments. For A04 read both occurrences of a scaled
+block, transform each into drawing units before summing and reject an open area boundary.
+For A01 change an intersection after recording a point and require a stale answer on replay.
 
 ### Recommended inventory additions
 

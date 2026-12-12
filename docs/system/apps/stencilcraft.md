@@ -99,7 +99,9 @@ Use [CAD §7.11](../document-api.md#711-cad) for planar `entities`, `geometry`, 
 `closest`, `offset`, `project` and `measure`. Preserve f64 lines, signed arcs, conics and rational splines in
 `curves64`, with source intervals, frame, orientation, physical units and tolerance. Keep exact paths until
 explicit conversion. A preview polygon cannot replace a measured boundary. Omit face, solid, setup and
-assembly reads. Use the vector family and native preparation commands for edits.
+assembly reads, manufacturing records and solid import. Use the vector family and native preparation
+commands for edits. An editable circle uses `tx.vector()?.path(parent, init)?` with native arc segments.
+Refuse exact output when the host can preserve only cubic approximations.
 
 Typed transactions create, transform and replace editable shapes, update role and grouping, toggle valid
 contour inclusion, annotate folds and add approved placements. Preserve holes and open paths. Restore
@@ -125,7 +127,10 @@ The proposed file slot has no route to `HardwareCommand`, `send_jobs` or a dry r
    A `vector.generator` starts empty, as for box panels. For rhinestones on an existing outline use
    `vector.effect` or a command. Both vector slots use cubic `Paths`. Bound conversion error and retain
    the original contour. Apply `raster.effect` only to print art, before registration marks.
-2. Trace a picked crop in a Job. Show a reduced preview and recheck the full input stamp, transform, winding,
+2. Trace a picked crop in a Job. Bind `cx.pixels` under `media.read` to its isolated footprint.
+   Confine filter support to the crop before resampling. Mutating exterior pixels must leave the result
+   unchanged. ST100 ends with a comparison overlay. Editable insertion for ST089 or T03 requires
+   a separately authorized draft. Show a reduced preview and recheck the full input stamp, transform, winding,
    extent and finite controls before inserting editable paths. Reject a moved source or a lost hole.
    A compensation setting derives a new path from a closed contour. Resolve inner and outer winding, report
    collapsed slots, then map tabs onto the derived intervals. Leave the original design geometry intact.
@@ -135,7 +140,10 @@ The proposed file slot has no route to `HardwareCommand`, `send_jobs` or a dry r
    Keep one undo group per run. Show progress and allow pause or cancel. Resume only by user action,
    with fresh authority, handles and `cx.cursor::<T>()`. A checkpointing run has no cumulative time or call cap.
    On cancel discard the open unit. `JobEnd::Partial(result)` offers the last checkpoint for review or
-   discard. Keeping it never publishes a file or silently changes the sheet.
+   discard. Keeping it never publishes a file or silently changes the sheet. Display only validated,
+   checkpointed layouts. Stop pins the displayed candidate for review, even if a later checkpoint
+   arrives before the worker retires. Hold its immutable lease until review ends. A missing or stale
+   lease requires a new preview. Cancel without a checkpoint leaves no candidate.
 4. The nesting exporter returns [`FamilyPlan::Placement`](../document-api.md#74-vector) from the selected
    candidate. Pin stock and part revisions, sheet units, tolerance, ordered copies, sheet ids and transforms.
    Include explicit unplaced quantities. Validate quantities, grain, edge margins, rotations, mirroring,
@@ -294,15 +302,19 @@ a reviewed file in a supported dialect. The device workflows stay blocked.
 
 | Row | Revision 2 | Contract or remaining loss |
 |---|---|---|
-| T01 True Nest | Buildable | D58 and D75 allow stop and review of the last checkpoint, explicit leftovers and exact validation of the accepted placement. |
-| T02 Boxes.py | Buildable | D74 supports exact planar geometry. A Rust generator makes the local joint pattern from dimensions. Running a foreign script stays excluded (D94). |
+| T01 True Nest | Buildable | D58 and D75 allow review of the displayed checkpoint with explicit leftovers. Stop on A as B completes and accept only A. |
+| T02 Boxes.py | Buildable | A Rust generator makes the dimensioned straight-sided joint pattern. Preserve any required arcs through a separate native path edit. Running a foreign script stays excluded (D94). |
 | T03 Trace Image | Buildable | D77–D79 support a pinned full crop, preview overlay and editable path insertion after review. |
-| T04 Rhinestone | Buildable | A command or vector effect takes a selected outline and makes editable circles. Current edition availability is unverified. |
+| T04 Rhinestone | Buildable | A command inserts native circles along a selected outline. A cubic effect supplies a preview only when exact circles are required. Current edition availability is unverified. |
 | T05 Kerf Offset | Buildable | D74–D75 keep the original contour and bind compensation, tab intervals, preview and ordered file output to the same derived path. |
 | T06 Save GCode | Buildable | D75 admits a file post on a reviewed toolpath. D103 allows a staged range check. No connection or dispatch is part of this row. |
 | T07 Devices and Vendor Bundles | Blocked | D69 excludes pairing, status and send. A picked bundle permits inspection and inert material presets only. |
 | T08 Print Then Cut | Blocked | D76 covers paired digital proofs. Calibration, mark sensing and a registered cut require the deferred device broker (D69). |
 | T09 Silhouette Connect | Blocked | D67 and D69 refuse companion control and direct send. A neutral file leaves manual import to the user. |
+
+The [100 sheet checks](../needs/checks/fabrication-workflows.md#stencilcraft) separate preview,
+editable placement, ordered file delivery and the withheld device routes. For T05 compensate a hole
+and an exterior with opposite winding. Refuse any collapsed contour before T06 can stage a file.
 
 ### Recommended inventory additions
 

@@ -137,8 +137,9 @@ Query the complete affected set before a shared edit. Offer a local copy if the 
 
 ### Families
 
-- `image` reads ordered layers, masks, coverage and channel metadata. Insert, move, group, instance or remove.
-- Change visibility, blend, fill, mask sequence, projection and selected channel format in typed operations.
+- `image` reads ordered layers, masks, coverage and channel metadata. Use shared image edits for
+  supported targets and §3 app commands for fill layers, instance creation and projection. Bind
+  each command to the captured set, stack revision and affected IDs. Withhold unclassified policy edits.
 - `graph` reads ordered material inputs, anchors and bake dependencies. Connect, disconnect or change an override.
 - `scene` reads mesh, UV, tangent, transform and camera data. Keep UV replacement and reprojection in a reviewed host
   action.
@@ -289,7 +290,11 @@ The separate `tool.pointer` entry can edit a path or a projection through a sess
 | Release | Drain accepted work, validate all output and publish once | Final sequence and materialized result |
 | Cancel | Retire capture, discard private planes and late replies | No document delta |
 
-For a 3D brush `pick3d@1` supplies position, normal, UV and part under each sample separately.
+For a 3D brush `pick3d@1` supplies the ordered [SDK hits](../sdk.md#56-paintbrush).
+Bind each sample and fixed step to a part, topology revision, position, normal, UV and tile.
+Require an actual material assignment in the selected set. Never authorize an unresolved hit by
+falling back to set zero. Reproject smoothed samples against the frozen viewport. Test seven steps
+with dabs at three and six. An empty batch at step four must leave the gap intact.
 Keep triangle, tangent frame, visibility and symmetry lineage in host projection state. No brush can request
 secondary rays. Use `tool.pointer` for editable path and stencil handles. Its `view3d@1` hits and `pick3d@1`
 surface query share the same viewport revision. A tool can read an authorized mesh and stage a paint edit.
@@ -351,7 +356,10 @@ At `V/eval.rs:4745,4795` resolve requested stack prefixes and channel subsets be
 Reuse the [MaterialCraft](materialcraft.md) node interface on matching ports.
 Validate `.mcmat` via `F/mcmat.rs:13` before resolving a linked material.
 Reject unsupported operators or an incompatible normal orientation before showing a successful preview.
-A smart material is a data template with groups, masks, anchors, channels and required bake slots.
+Use `asset.snippet` for a copied material subtree with groups, masks, anchors, channels and required
+bake slots. Reserve this app's `asset.template` for a new project. Bind `mesh-maps@1` through the
+[shared port contract](../sdk.md#55-materialnode). Keep an unverified imported map visible as
+user content. A required current bake must fail until its source and coverage can be proved.
 Allocate fresh subtree IDs and remap internal anchors. Keep shared links only by explicit choice.
 A smart mask declares a scalar result. Missing curvature leaves the mask unresolved.
 Reject forward anchors, cycles and implicit cross-set reads. Retain explicit links where authorized.
@@ -370,6 +378,12 @@ Treat flatten as an explicit transaction after complete rendering. Never flatten
 ### Projection
 
 Freeze the camera, depth, stencil transform and visibility policy at stroke start.
+For TC037, TC099 and the extended TC100 test keep the incoming mesh detached. Pin scale, orientation,
+set assignments, UV revision and stroke space. Remap a UV stroke by chart correspondence and a
+3D stroke by surface correspondence. A reused triangle number proves neither. Show unresolved
+strokes and reject an ambiguous remap without touching the existing set. Only a reviewed host action
+can replace the mesh, retire dependent maps and adopt reprojected paint together. Preserve the old
+mesh and maps for undo. The base TC100 handoff supplies no automatic project creation or stroke edit.
 For screen projection use depth-tested front hits and clip the footprint to covered faces.
 For tri-planar projection blend axis samples by normalized normal weights in one declared space.
 Transform normal detail back to the target tangent basis, including mirrored UV handedness.
@@ -405,6 +419,10 @@ Cancellation, stale mesh, lost grant or incomplete output keeps old maps and edi
 ### Export paths
 
 Freeze selected sets, group visibility overrides, anchors, map roles, tiles, dimensions and mip policy.
+For TC020 and T9, `export.plan` takes a scoped set and ordered folder IDs. Return one pass per
+folder with the resolved isolated stack, authorized dependencies, actual tiles and normalized file
+names. Never toggle document visibility. Bind `file.exportTextures` to this reviewed revision and
+destination. Reject a changed anchor, missing isolation or duplicate output before publication.
 A preset describes component routing, inversion, normal convention, color, padding and filename tokens.
 For one engine pack occlusion, roughness and metallic into RGB. For another use one minus roughness in alpha.
 Keep scalar lanes linear. Dilate covered islands before downsampling without crossing unrelated islands.
@@ -576,6 +594,9 @@ fixtures only. A supported algorithm still needs admission and proof on the requ
 | T8 · Lit world normals | Blocked | D96 supplies geometry and typed outputs. [Compute §5](../compute.md) gives no painted-channel samplers or light list to the shader. A geometric normal display cannot reproduce this result. |
 | T9 · Folder Exporter | Buildable, moved from loss | D63, D64 and D76. A user-started desktop run uses a saved destination, host-resolved grouping and one reviewed folder publication with file receipts. No plugin paths. |
 | T10 · Live sync | Blocked | D67 refuses continuous transport and receiver control. A snapshot is a separate workflow. |
+
+The [surface review](../needs/checks/material-workflows.md#texturecraft-inventory)
+distinguishes all 100 inventory tasks from these product rows.
 
 ### Recommended inventory additions
 
