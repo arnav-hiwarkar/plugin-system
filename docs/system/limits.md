@@ -222,7 +222,37 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `cancel.latency` | a cancelled call stops within 100 ms |
 | `adapter.lines` | 2,500 handwritten non-test lines in an app adapter, counted as the spine section 10 defines |
 
-## 16. What changed from revision 1
+## 16. Plans, probes and shaders
+
+| Name | Value |
+|---|---|
+| `plan.graph` | 64 inputs, 512 nodes, 2,048 edges and 8 streams per plan reply |
+| `plan.needs` | 256 transitive needs, depth 8 across peer and time dependencies |
+| `plan.repeat` | 1 to 64 iterations per node |
+| `plan.steps` | 1,024 expanded logical steps before tiling |
+| `probe.batch` | 8 queries and 64 KiB of answers per round, 8 host nodes per probe graph |
+| `probe.histogram` | 1,024 bins |
+| `probe.thumbnail` | 64 × 64 px |
+| `outputs.count` | 16 named outputs per plan |
+| `nest.depth` | 4 levels of nested entries |
+| `mesh.uv` | 8 UV sets per mesh |
+| `compute.agreement` | CPU and GPU results agree within a maximum normalised error of 0.001 and an RMS of 0.0001 |
+| `shader.module` | 256 KiB per member, 64 functions, call depth 32, 32,768 IR expressions, 64 KiB private storage per invocation |
+| `shader.bindings` | 8 sampled textures including tables, 8 samplers, 4 write targets, 16 KiB of uniforms, 4 author storage buffers |
+| `shader.passes` | 16 custom shader nodes per plan |
+| `shader.loops` | 4,096 loop body entries per invocation; 65,536 in the extended profile an app may offer |
+| `shader.work` | 65,536 weighted operations per invocation; 1,048,576 in the extended profile |
+| `shader.dispatch` | `shader.workgroup` invocations per group, 65,535 groups per axis, 16,384 submissions per step |
+| `shader.draw` | 8 vertex attributes and 64 million covered sample visits per submission |
+| `shader.edge` | 8,192 px per physical texture edge; 16,384 px on a device that passed qualification |
+| `shader.inflight` | 2 outstanding plugin submissions per device |
+| `shader.asset` | 64 parameter fields and 512 px of symmetric reach for an `asset.shader` |
+
+Two families are defined in [compute.md](compute.md) and nowhere else, because they are part of the kernel library's
+contract and not resource limits: `kernel.*` (the parameter domain of each host kernel, section 4) and `bench.*` (the
+performance targets, section 14). Other chapters cite them by name the same way.
+
+## 17. What changed from revision 1
 
 | Was | Now | Decision |
 |---|---|---|

@@ -2,10 +2,9 @@
 
 12 December 2026 · API 4 design · [System spine](00-spine.md) §§4–5
 
-This specification describes a proposed kit. No API 4 implementation or app performance result exists yet.
-Limits are initial qualification targets. Measurements refer to the [engine study](research/engine-perf.md)
-on one Linux i5-8350U with Wasmtime 51.0.0, release builds and one pinned core unless stated otherwise.
-Ratios divide elapsed time by native elapsed time. Smaller is better.
+**Revision 2 · 12 December 2026.** Applies D37–D39, D51, D53–D54, D56, D58–D62, D65–D67, D72, D74,
+D77–D80, D82–D86, D91, D93 and D96–D99. This is a design. Qualification and measurements are still due.
+[Limits](limits.md) owns numeric budgets. [The SDK](sdk.md) owns the author API.
 
 ## 1. Compute in one page
 
@@ -24,20 +23,15 @@ A shader reads the table and warps the original texture. A graph composite resto
 Only the reduction and coefficients need cross the device boundary. A profile that requires the library
 is unavailable without it. A portable version must be chosen explicitly if it changes the picture.
 
-**Where the time went.** In [§§2.1–2.5 of the study](research/engine-perf.md#2-measurements),
-a 1080p SIMD glow took 28.41 ms in fast Wasm and 29.40 ms native. The same pixel count in 32 cache-sized
-tiles took 12.3–13.1 ms and 12.4 ms respectively. These are kernel timings with resident data.
-The measured fast SIMD range was 0.96–1.14×. A bare call cost about 30 ns. A new store, instance and first
-small call took 7.8 µs. Copying a 4K float frame in and out took 18.7 + 19.2 ms, more than a 27.8 ms gain pass.
-A 64-frame stereo biquad took 669 ns guarded, 572 ns fast and 523 ns native. No GPU or helper ratio was measured.
-The release criteria in §14 include transport, cold starts and failure handling as separate measurements.
+Measure the complete path, including staging, cold starts and interruption (§14). Use the
+[engine study](research/engine-perf.md) to choose comparison cases. It supplies no qualification for this design.
 
 Only `craft-ext build` calls `craft_descriptor`, once on the author's machine in the engine with no host calls
 served. Without that export it reads `[[entry]]` rows from `Craft.toml`. The packer writes the static contract to
 `plugin.json`. Hosts read that manifest. Install, inspection, binding and document open run no package code.
 At the next evaluation only entries already on can run.
 
-A Processor has at most two runtime phases. `plan` resolves the work. Only custom CPU code needs `run`.
+For graph Processors, `plan` resolves the work. Only custom CPU code needs `run`.
 Neither can issue a host call. A graph node requesting a service is data the host resolves after validation.
 The only session part of a Processor, `interact@1`, can edit a parameter through the ordinary draft machinery.
 It never sees a live tile.
@@ -67,9 +61,19 @@ format, subresource range, usage, owner and device generation. A CPU slice canno
 | Motion | `rg32float` plus confidence | Destination minus source in named grid pixels over two exact times. State direction explicitly. |
 | Normal, height, roughness | `rgba32float`, `rg32float` or `r32float` by role | Data. Preserve handedness, tangent basis and range. |
 | Labels and object IDs | `r32uint`, paired with separate coverage when ranked | Nearest only. Retain manifest identity and all bits, including float encodings of IDs. |
-| Document channels | Explicit `cmyka32f`, `laba32f` or ordered f32 planes with channel descriptors | Opt-in document profile. Keep ink polarity, white, units and straight alpha. |
+| Document channels | `cmyka32f`, `lab32f`, `gray32f` or ordered spot planes | Keep the profile, channel units, ink names, polarity and separate coverage where needed. |
+| Sensor samples | `mosaic16` under `raw@1` | Unsigned 16-bit sensor codes, one per site. No association or transfer. |
 
-For main colour, a straight value `(r,g,b,a)` enters as `(ar,ag,ab,a)`.
+An entry declares accepted `Layout` values in preference order. The default is `Layout::Rgba32f`.
+`Layout::Cmyka32f` carries straight C, M, Y, K and alpha. `Layout::Lab32f` carries L*, a*, b* with a named white.
+`Layout::Gray32f` carries one profiled intensity. `Layout::Spot(n)` carries n tints in declared ink order.
+Match each input and output, including separate coverage for layouts without alpha. Prefer a direct match.
+Otherwise insert explicit profile conversions only if the round trip preserves required channels and interpretation.
+For example, an RGB-only effect on a spot document must refuse if returning RGB would lose a separation.
+Name the incompatible channel or missing profile and offer a user-reviewed conversion. Never silently flatten.
+Include layout, profiles, intent, coverage and ordered inks in the key. Apply the following RGB rules to RGBA only.
+
+For RGBA colour, a straight value `(r,g,b,a)` enters as `(ar,ag,ab,a)`.
 Unassociate by division for positive alpha. At zero use black. A valid colour output at zero alpha has zero RGB.
 A `Straight` kernel gets explicit unassociation and reassociation steps. An app preserving hidden straight colours
 retains its original separately for untouched pixels.
@@ -138,7 +142,7 @@ the slot's margin. Resolution changes belong to commands, exporters and export-o
    If a transform crosses a pole or displacement is unbounded, require the whole eligible input or refuse.
 5. Supply halos across tile boundaries. Crop only writes. A neighbourhood never clamps at a worker boundary.
 
-For example a horizontal radius 3 followed by a vertical radius 2 turns demand `[64,128) × [8,24)`
+For example, a horizontal radius of 3 px followed by a vertical radius of 2 px turns demand `[64,128) × [8,24)`
 into `[64,128) × [6,26)` then `[61,131) × [6,26)`. A second pointwise input still needs only the original rectangle.
 At any fixed scale and quality, splitting or reordering work must give the same image under §12.
 Across scales the same authored features occupy the same logical space. Sampling, anti-aliasing and the
@@ -146,138 +150,188 @@ available frequencies can change. A proxy is never evidence of exact final pixel
 
 ### Time and stages
 
-Use a named clock with 705,600,000 ticks/s. Preserve negative time and exact reduced rational offsets
-through time mapping.
-`TimeContext` carries local, sequence and mapped source times, span, frame duration, shutter interval,
+Use the Processor clock at 705,600,000 ticks/s. Preserve negative times and exact rational offsets.
+The wire time context carries local, sequence and mapped source times, span, frame duration, shutter interval,
 sample ordinal/count, field and a stable seed. The adapter resolves holds, reverse, speed, nesting and VFR.
 A local offset and a source timestamp are different requests. Validate interpolation neighbours and clip handles.
 At 200% EffectCraft stretch two composition frames advance one layer frame at equal rates.
 A same-layer temporal read stops just before this placement at the requested time. A processed peer read
 must pass the gate and cycle check. An adjustment can request history only if the host can replay its backdrop.
 
+Deliver woven rows for an interlaced source. Preserve field order and the two sampling times across crops.
+Key field parity to the full grid. A cropped first row does not reset it.
+
 A `raster.generator` has an authored extent and no implicit image input. A `raster.effect` has its own input.
 With `outputs@1` a raster plan may name typed coverage, ids, depth and motion outputs beside `main`.
-The slot chooses the stack output. Another placement consumes a named output by reference, with its type,
+Use `outputs.count` (16 named outputs). The slot chooses the stack output.
+Another placement consumes a named output by reference, with its type,
 producer, port and input identity checked before use. A `raster.effect` may return coverage alone.
 A `raster.blend` receives placed foreground and a read-only backdrop. The host applies layer opacity once.
-A `raster.transition` gets ordered endpoints on the same grid and progress from the exact interval.
-A declared empty side is valid. An unavailable handle fails. A pending decode keeps the request pending.
+A `raster.transition` gets ordered endpoints on the same grid. With positive duration, progress is
+`(t − start) / duration`. It starts at zero and stays below one inside the half-open span. Test the end separately.
+Only a side declared empty can supply transparent black. Missing handles fail. Pending media waits. Never freeze.
 At progress 0.5, a dissolve from opaque red to half-alpha blue gives premultiplied (0.5,0,0.25,0.75).
 
 ## 3. The plan
 
-Keep `Plan` and `PlanPass` from archived `plugin-sdk/src/wire.rs`. Replace mutable scratch indices,
-`src/aux/out`, untyped `f/u` vectors, floating seconds and the optional host/draw combination.
-Each value now has exactly one producer. Edges name a producer and output port. State reads name a prior step.
-The author never allocates a target. Retire `Effect::layout`, implicit identity `render` and the string switch in
-`Effect::pass` from `plugin-sdk/src/effect.rs`. The [archive audit](research/kit-audit.md#5-compute) explains why.
-
 ### Author surface
 
-Use the [kind traits](kinds.md) and [registration decision D2](decisions.md).
-Handles are typed indices local to one graph.
-The SDK remembers invalid construction and returns it with the plan. The host independently validates all bytes.
-A copied handle shares one result. The builder interns repeated reads of the same port at the same time.
+Each value has one producer. Copies of a typed handle share its result in this graph. The builder records
+construction errors. The host validates the entire reply independently. Run `plan` once per distinct request
+and set of probe answers. A kernel registration describes typed buffers. No function pointer crosses the wire.
 
 ```rust
 use craft_plugin::prelude::*;
 use craft_plugin::raster::*;
+
 #[derive(Params)]
-pub struct Settings {
-    #[param(default = Length::px(18.0), range = Length::px(0.0)..=Length::px(128.0))]
-    radius: Length,
+struct Settings {
+    #[param(default = 18.0, range = 0.0..=128.0, unit = Unit::Px)]
+    radius: f32,
 }
-pub struct Bloom;
-impl Raster for Bloom {
+
+struct Bloom;
+
+impl Entry for Bloom {
     type Params = Settings;
-    type Inputs = Source;
+    type Access = ();
     type Ext = ();
-    fn plan(&self, cx: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
+}
+
+impl Raster for Bloom {
+    type Inputs = Source;
+
+    fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
+        let src = g.read(inputs.source);
         let bright = g.highlights(src, 0.8);
-        let soft = g.blur(bright, cx.params().radius);
-        let out = g.add_scaled(src, soft, 1.0);
-        g.output(out)
+        let soft = g.blur(bright, cx.px(cx.params().radius));
+        g.output(g.add_light(src, soft, 1.0))
     }
 }
+
 fn plugin() -> Plugin {
     Plugin::new().effect("bloom", Bloom)
 }
+
 craft_plugin::export!(plugin);
 ```
 
-The build extracts the entry, parameters, declared input capabilities, shader interfaces, kernel registrations
-and stream declarations from `plugin()`. At attach read only the verified manifest. `g.source()` is shorthand
-for `g.input(cx.inputs().source, Reach::uniform(0.0))` with further input demand inferred from consumers.
-`plan` runs once per distinct request and set of probe answers, never once per output pixel.
-`cx.params()` supplies effective typed values. Length objects keep units until lowered for the destination grid.
-`cx.quality()` selects declared switches. `cx.time()` requires time dependence.
-With `temporal@1`, `g.input_at(offset)` names local time relative to the current input.
-`g.port(id, at)` names a declared port.
-`g.named_output(id, value)` binds an additional result. `g.output(value)` binds the main result.
-A kernel registration names a method with a typed buffer signature. No function pointer crosses the wire.
+`Graph` is the builder, named `plan` in the signatures below. `cx.params()` gives resolved parameters.
+`cx.quality()` selects declared switches. `cx.time()` uses the Processor tick clock in §2.
+A controls-only effect uses `Graph::passthrough()`. The host removes its pixel pass.
+
+### Declared inputs
+
+The slot advertises each point it can deliver. Check authority, stage, grid, sample times and producer generation
+before fetching. Include all of them in the key. An optional missing point is distinct from an empty plane.
+
+- `Coverage::Selection` reads the active selection at its pinned epoch. `Coverage::Mask` reads the bound mask
+  at its revision. Both give coverage on the input grid. A selection change invalidates even an unchanged layer.
+  `Source::PreEffect` reads the layer before its effect stack. The ordinary source stops before this placement.
+  An `IdMatte` pick carries the ID namespace and selected exact IDs. Resolve against the pinned ID and coverage
+  planes. Reject an unrelated namespace.
+- `raw@1` advertises mosaic, camera-linear and scene-linear points separately. `mosaic16` includes active area,
+  repeating filter pattern, phase at the sensor origin, per-channel black and white levels, white balance,
+  camera matrices, illuminants and process version. Require a defined site and white above black for each channel.
+  Crops retain sensor phase. Refuse a missing calibration. Original file bytes require file authority and a raw
+  decoder uses `io.codec`. `media.read` grants no originals.
+- Under `sound@1`, `plan.sound(source, window)` binds a read-only planar f32 buffer. Resolve the half-open time
+  window on the declared source clock. Include samples whose start falls inside it, using the exact rate and
+  first sample time. Bind channel order, rate, start index, frame count and source revision. A pending decode
+  leaves the plan pending. Require a valid range and an admitted buffer. A pixel pass cannot call the live mixer.
+- Session code uses `tx.set_placement_data` for `placement.value` (16 MiB) and
+  `tx.placement_blob(placement, name)` for larger data. `write_page` uses `blob.page` (1 MiB). `finish` seals
+  content by digest. Apply `blob.bytes` (4 GiB per blob) and `data.document` (1 GiB per package per document,
+  per item in a catalogue, user can raise). Use a native mask for painted coverage. Gate same-package edits
+  under `common::OwnData` in `type Access` and check installation as well as package.
+- `cx.data::<T>()` gives the versioned value. In `plan`, `cx.data_state()` gives `DataState::Fresh`,
+  `DataState::Stale(StaleReason)` or `DataState::Missing`. The host badges the placement. Let the graph choose
+  recomputation or a declared fallback. Never silently treat stale data as fresh. `plan.blob(name, range)`
+  binds a read-only byte buffer. Resolve a checked half-open byte range against the pinned length, charge only
+  the bound pages and visible span, and expose no bytes outside that range. Reject missing or invalid ranges.
+  Session code uses `cx.blob(name)`, `len` and `read(range)`. No Processor performs a store lookup.
+
+Key analysis by source time. The host stamps the rendition fingerprint, source range and time map.
+A split shares immutable blob content. Trim, slip and move preserve covered source data. A retime preserves
+source-keyed data when declared. Relink or an upstream change makes it stale. Commit analysis only if the
+source stamp still matches at commit, even when unrelated edits changed the document revision.
+Include state, reason, stamp, value digest and every bound blob digest and range in cache dependencies.
+
+### Time dependencies
+
+Under `temporal@1`, use `Temporal::at` or `Temporal::frame` for local reads and `Temporal::around` for source
+brackets. Charge distinct resolved local frames, including interpolation neighbours, to `temporal.samples`
+(32 frames per request) within `temporal.window` (±10 s). `plan.anchor(input, time)` instead binds an exact frame
+anywhere in the clip under `temporal.anchors` (4 frames per step). It consumes no local sample.
+A retime declares `time_map` from output ticks to source ticks, with segment boundaries and interpolation.
+Resolve the map before scheduling, including reverse, holds and variable-rate brackets. Check the actual
+support against that declaration. Anchor distant support explicitly. Do not clamp or remap an undeclared read.
+
+`Op::LayerAtlas` packs one authorized layer and stage at `temporal.atlas` (32 times per atlas). Resolve each
+time under the same sample or anchor rules. Share duplicate reads. Return ordered slices with grid, bounds
+and time per slice. Sampling cannot bleed into another slice. Key the map, ordered times and resolved versions.
+For a whole clip, use an ordered analysis Job with `common::OwnFrames` in `type Access`. The gate checks the same
+package and installation and restricts it to inputs bound to the placement. Other media needs `media.read`.
 
 ### Wire form
 
 The following is the logical schema of the binary plan reply. The wire registry assigns stable numeric tags
 and generates both codecs. A list is count-prefixed and bounded before allocation. IDs refer to descriptor
 tables. No paths, device objects, arbitrary shader source, executable closures or bulk arrays occur in a plan.
-Placement data is a typed, versioned blob of at most 16 MiB. Only session entries of the same package may
-write it in a transaction. Pass the reference and digest as an immutable plan input. Processor phases can read
-the data, for example a denoise profile, through that input.
 
-```text
-PlanReply    Complete(Plan) | Probe([Query])
-Query        { need, reduce:Reduction }
-Reduction    ContentBounds | Statistics | Histogram | Thumbnail | SmallGraph
-Plan         { library, inputs:[Need], passes:[PlanPass], outputs:[Output], streams:[Stream] }
-Need         { port, stage, at:TimeRef, planes:[Plane], region:Region, edge:Edge2 }
-TimeRef      Current | Offset(clock,rational) | At(clock,rational) | Bracket(clock,rational,side)
-Region       Demand | Rect(min,max) | Whole
-Ref          Input(index) | Result(pass,port) | Previous(stream) | Asset(member) | PlacementData(type,version,digest)
-PlanPass     { op:Op, reads:[Read], writes:[Value], args:[Arg], mode:Mode, repeat:u16 }
-Op           Host(kernel,revision) | Shader(member,interface) | Kernel(method,variant)
-Read         { source:Ref, footprint:Footprint, sampler:Sampler }
-Footprint    Local(left,top,right,bottom) | Map(inverse,support,displacement) | Whole
-Sampler      { filter, edge_x, edge_y, first_mip, last_mip }
-Value        Image(grid,format,role,space,definition) | Buffer(layout,count) | Scalar(type)
-Arg          Literal(type,bits) | Param(id) | Value(Ref) | Builtin(field)
-Mode         Any | Bands(axis) | Frame | Items(group) | Block
-Output       { port, value:Ref, definition }
-Stream       { id, schema, clock, origin, step, initial, next:Ref, checkpoint_interval }
-```
+| Wire record | Fields or alternatives |
+|---|---|
+| Plan reply | Complete plan or probe round with inputs and reductions |
+| Plan | Library revision, inputs, ordered passes, outputs, streams, optional `time_map` |
+| Need | Port, source, stage, time reference, planes, region, edge policy. A buffer need carries a blob digest and byte range or a sound source and window |
+| Time reference | Current, offset, absolute, bracket side or anchor, each with the applicable clock and rational time |
+| Region | Demand, rectangle or whole |
+| Reference | Input index, result pass and port, previous stream and lag, asset member, or placement value type, version and digest |
+| Pass | Operation, reads, writes, arguments, mode and repeat count |
+| Operation | Host kernel and revision, shader member and interface, kernel method and variant, `Op::LayerAtlas` with ordered times, `Op::Sort`, `Op::Bin`, `Op::Scan`, `Op::Entry` or `Op::Infer` |
+| Read | Reference, footprint and sampler. A footprint is per-side reach, inverse map with support and displacement, whole input or a buffer range. Samplers fix filter, edge rules and mip range |
+| Value | Image with grid, format, role, space and definition, buffer with layout and count, tensor with type and dimensions, or typed scalar |
+| Argument | Typed literal bits, parameter ID, value reference or built-in field |
+| Mode | Any, bands on an axis, frame, grouped items or block |
+| Output | Port, reference and definition |
+| Stream | ID, schema, clock, origin, step, history depth, initial value, next reference and checkpoint interval |
 
 `variant` is the declared Wasm or native kernel implementation selected by the binding.
-Services use `Host` with their own typed registry entries. A shader interface includes its stage and targets.
+Ordinary services use `Host`. Inference has its own tag. A shader interface includes its stage and targets.
 Intermediate grids are full, input-relative, rationally scaled or explicitly sized. An omitted scale means 1.
 Validate each published grid against §2 before scheduling.
 A repeat reads the prior iteration's corresponding targets through designated input slots, starting with
 the listed sources. Require invariant types and sizes. Alternate separate allocations. Zero repeats are invalid.
 The chosen quality is part of the request. Emit only the selected branch. Record the switch values in its fingerprint.
 
-A diagnostic rendering of Bloom at full scale with radius 18 has these values. Defaults expand before hashing.
+### Nested effects
 
-```text
-input 0 = source.before(current, demand, transparent)
-pass 0 = highlights@1(input 0, threshold=0.8) -> emission32f
-pass 1 = blur@1(pass 0.0, gaussian, radius=[18,18], reach=[18,18,18,18]) -> emission32f
-pass 2 = add_light@1(input 0, pass 1.0, strength=1) -> rgba32f
-output main = pass 2.0 within source.definition
-```
+Only raster kinds can use `nest@1`. Apply `nest.depth` (4 child levels) to each expanded path.
+`Op::Entry` carries a stable child ID, a target (same-package raster entry
+ID or host built-in effect ID and revision), typed input and output port mappings, parameter bindings and a
+list of `Published` records. Each record maps a stable outer parameter ID to child ID and inner parameter ID.
+Store the mapping in placement data. Show the inner schema as the placement's own. Resolve animation and
+overrides once by stable ID. Reordering preserves bindings. A missing or incompatible target needs repair.
+
+The host binds and expands each child under its own declared rights, intersected with the caller's available
+inputs and grants. Check enabled state, slot, extensions, parameter types and port layouts. Reject a recursive
+target even at another time, duplicate IDs or conflicting writers. Scope history by placement and child path.
+Charge expanded work, probes, transfers and live bytes to the same request. Include child pins, parameters,
+published mappings and the expanded graph in the key. Apply each child's declared failure policy as in §13.
 
 ### Content probes
 
-Every `plan` call gets `InputFacts` for each input through `cx.facts(input)`. These give bounds, pixel grid,
-format, time range and rate. `PlanReply` holds either a complete plan from `plan.output` or a probe round.
-When facts alone cannot determine the footprint, return `plan.probe(&[Query::new(input, reduction)])`.
-The closed `Reduction` set covers content bounds, statistics, a histogram, a bounded thumbnail and the result
-of a small graph. The host validates needs, computes and caches reductions, then calls the same pure planner
-with typed answers available through `cx.answer(input, reduction)`. Allow two probe rounds. A third probe
-fails the placement with `ProbeLimit`. Over-request a conservative region if necessary. Charge all rounds together.
-Limit each round to eight queries and 64 KiB of results, including thumbnails up to 64² RGBA32F within that cap.
-Allow up to eight §4 nodes in a probe graph, no custom code, feedback, nested probes or new authorities.
-For example probe alpha bounds on the source before planning an emitter. Cache by upstream content and include
-the answer digest in the next request. Pending media stops planning. Zero occupied pixels is a valid answer.
+An `Input` exposes `bounds()`, `grid()`, `format()`, `time_range()` and `rate()`. Use `plan.probe_bounds`,
+`plan.probe_statistics`, `plan.probe_histogram` or `plan.probe_thumbnail` on an input or small graph of §4
+host kernels. No custom code, feedback, nested probes or new authority. If a probe returns `None`, return
+`plan.defer()`. The host validates, runs and caches the reduction, then calls the pure planner again.
+Count all rounds together. At `probe.rounds` (2 rounds per plan) over-request a conservative region instead.
+Another probe fails with `ProbeLimit`. Apply `probe.batch` (8 queries and 64 KiB of answers per round,
+8 host nodes per probe graph). Within it use `probe.histogram` (1,024 bins) and `probe.thumbnail` (64 × 64 px).
+Charge work, encoded answer bytes and device transfers before scheduling. A device result also respects
+`device.readback` (64 KiB).
+For an emitter, probe the source's alpha bounds. Pending media stops planning. Zero occupied pixels is valid.
+Key by upstream content and include the answer digest in the next request.
 
 ### Admission
 
@@ -294,24 +348,40 @@ the answer digest in the next request. Pending media stops planning. Zero occupi
 6. Return a validated driver plan with `needs()`, `covers()`, `varies()`, `backend()` and `fingerprint()`.
    Only that type can reach `execute`. Resolve immutable input identities before probing a result cache.
 
-Use the tighter of the offer, [resource limits](permissions.md#13-resource-limits) and these initial ceilings.
-A plan has at most 256 KiB of control including its envelope, 64 inputs, 128 nodes, 512 edges,
-16 named outputs and 8 streams.
-Keep the archived 128-pass capacity for large host pyramids. Limit custom shader nodes to 16.
-Allow 1–64 repeats per node and 1,024 expanded logical steps total before tiling. Bound actual submissions too.
-Start with 32 distinct temporal samples within ±10 local seconds per placement, 256 transitive needs,
-depth 8 across temporal or peer requests and 268,435,456 requested input texels per evaluation step.
-Count extra planes and repeated reads by bytes too. Ordinary ordered stack length uses the app graph budget.
-State replay has its own cumulative cap (§7). No limit multiplies a parent deadline.
-Time-independent plans receive no changing clock or seed. Plan caching is specified in §10.
+Check `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels of message nesting) and
+`wire.spans` (64 spans per message) before decoding. Apply `plan.graph` (64 inputs, 512 nodes, 2,048 edges and
+8 streams) per reply. Apply `plan.needs` (256 transitive needs, depth 8 across peer and time dependencies).
+Apply `plan.repeat` (1–64 iterations per node). Bound fan-out, nesting and repeats together by
+`plan.steps` (1,024 expanded logical steps before tiling). Count transitive needs, child visits and host
+subpasses as steps. Stop expansion as soon as the bound is exceeded. Use checked products before allocating.
+Tiling cannot multiply the parent deadline. Time-independent plans receive no changing clock or seed.
+
+### Memory admission
+
+Reserve the peak over the execution schedule before work starts. Count live inputs and outputs, concurrent
+tiles and halos, idle and active instances, scratch, retained state, staging, validation and outstanding fences.
+Count a shared allocation once while any reader holds it. Track device and RAM charges separately. On shared
+memory hardware also enforce physical availability. Include already reserved bytes from other placements.
+
+| Resource | Admission |
+|---|---|
+| Guest | `memory.declared` (`memory_max` up to 4 GiB for Processors, Jobs and audio). `call.memory` defaults to 128 MiB for preview and offline Processors, 256 MiB for a Job unit and a fixed allocation at arm for live audio. Keep 32-bit Wasm. |
+| App | `memory.pool` (one quarter of RAM, at least 1 GiB and at most 16 GiB) or `memory.pool.web` (1 GiB). Retire idle instances before refusal. |
+| Loan | `span.bytes` (64 MiB per span, declared whole-frame spans up to 1 GiB). The instance must hold all simultaneous loans. |
+| Device | `device.step.alloc` (256 MiB new allocations per placement step, declared up to 2 GiB) and `device.array` (64 MiB per storage array, declared up to 1 GiB). Reserve within half the adapter memory budget and actual device limits. |
+| Input | `device.texels` (268,435,456 input texels per step). Tile larger work on the host. Charge every plane, repeated tap and submission. |
+
+Apply lower slot and user limits. Ask the user for a declared raise above a default with its size.
+Reduce concurrency, tile eligible work and reuse released scratch before refusing. Never split an indivisible
+frame or pretend a device allocation was freed before its fence. Refusals name the resource, requested and free
+bytes, and a useful action. A declaration alone reserves nothing.
 
 ## 4. Host kernel library
 
-Move `plugin-host/src/kernels/{mod,pointwise,flow,fuse,gpu,program}.rs` and
-`plugin-wgpu/src/shaders/plugin_kernels.wgsl` into `craft-plugin-compute`.
 Keep `HostKernel` as the tagged family in the wire registry. Generate SDK methods and host parameter checks
 from the same records. Tables and geometry travel through typed buffers. The list below defines library 1.
-Availability is a design requirement for an advertised implementation. No row asserts measured parity.
+Each revision declares valid domains and checked cost functions. Derive feasible sizes from the admitted work,
+scratch and footprint. An advertised implementation must support the named operations.
 
 **Cost per requested output** uses P for one bounded point operation per pixel, S(k) for k taps per pixel,
 G for a global operation with a barrier and D for work proportional to primitives plus covered samples.
@@ -332,12 +402,12 @@ Values here describe the new revision. API 3 packages do not load.
 
 | Kernel | Inputs and arguments → result | Cost | Runs | Agreement |
 |---|---|---|---|---|
-| `blur` | image, Box or Gaussian, independent radii 0–512 → separable blur | S(2rx+2ry+2) rounded up per axis | CG | E/T |
-| `resample` | image, grid, scale per axis 1/64–64, nearest, bilinear, bicubic, area or Lanczos3 → filtered image | S(kx+ky) separable | CG | E/T |
+| `blur` | image, Box or Gaussian, independent radii `kernel.radius` (0–512 px) → separable blur | S(2rx+2ry+2) rounded up per axis | CG | E/T |
+| `resample` | image, grid, scale per axis `kernel.scale` (1/64–64), nearest, bilinear, bicubic, area or Lanczos3 → filtered image | S(kx+ky) separable | CG | E/T |
 | `blend` | base, top, mode, amount [0,1] → weighted mix with blend result | P | CG | E/T |
-| `curves` | image, 2–4,096 RGBA knots, domain → straight-channel linear lookup and reassociation | P | CG | E/T |
-| `convolve` | image, odd separable X/Y taps ≤1,025 each or odd square ≤31, anchor centre → weighted sum | S(kx+ky) or S(k²) | CG | E/T |
-| `warp` | source, signed XY map, per-axis amount and maximum shift ≤4,096 px, filter → displaced image | S(filter taps) | CG | E/T |
+| `curves` | image, `kernel.curve` (2–4,096 RGBA knots), domain → straight-channel linear lookup and reassociation | P | CG | E/T |
+| `convolve` | image, odd separable X/Y taps or odd square kernel under `kernel.taps` (1,025 per axis or 31 × 31 taps), anchor centre → weighted sum | S(kx+ky) or S(k²) | CG | E/T |
+| `warp` | source, signed XY map, per-axis amount and maximum shift `kernel.shift` (4,096 px), filter → displaced image | S(filter taps) | CG | E/T |
 | `matrix` | image, four f32 rows of four coefficients → channel product, row major | P | CG | E/T |
 | `to_linear` | sRGB image → linear RGB with mirrored negatives | P | CG | E/T |
 | `to_srgb` | linear image → encoded RGB with mirrored negatives | P | CG | E/T |
@@ -345,14 +415,14 @@ Values here describe the new revision. API 3 packages do not load.
 | `brightness_curve` | image, max channel or working luma, table and positive range → scaled light | P | CG | E/T |
 | `dither` | image, seed, global origin, output interval → seeded noise of at most one code step | P | CG | E/T |
 | `light_alpha` | RGBA energy → coverage raised to clamped peak RGB, keep RGB | P | CG | E/T |
-| `dilate` | plane, rectangular radii 0–512 → local maximum | S(2rx+2ry+2) | CG | E |
-| `erode` | plane, rectangular radii 0–512 → local minimum | S(2rx+2ry+2) | CG | E |
-| `directional_blur` | image, angle in radians, length 0–1,024 px → centred line integral | S(ceil(length)+1) bilinear | CG | E/T |
-| `bilateral` | image, radius 0–32, positive range tolerance → spatial and range weighted mean | S((2r+1)²) | CG | E/T |
-| `noise` | scale, 1–12 octaves, seed, global origin → interpolated value noise | P × octaves | CG | E/T |
+| `dilate` | plane, rectangular radii `kernel.radius` (0–512 px) → local maximum | S(2rx+2ry+2) | CG | E |
+| `erode` | plane, rectangular radii `kernel.radius` (0–512 px) → local minimum | S(2rx+2ry+2) | CG | E |
+| `directional_blur` | image, angle in radians, length `kernel.line` (0–1,024 px) → centred line integral | S(ceil(length)+1) bilinear | CG | E/T |
+| `bilateral` | image, radius `kernel.bilateral` (0–32 px), positive range tolerance → spatial and range weighted mean | S((2r+1)²) | CG | E/T |
+| `noise` | scale, `kernel.octaves` (1–12 octaves), seed, global origin → interpolated value noise | P × octaves | CG | E/T |
 | `hsl_range` | hue arc, saturation and lightness intervals, softness → coverage times alpha | P | CG | E/T |
-| `splat` | ≤65,536 ordered dabs with centre, radius ≤256, colour, hardness and opacity → composited image | D, ≤2²¹ dab/tile pairs | CG | E/T |
-| `flow` | two frames, 1–8 levels, radius 1–8, 1–8 refinements → forward XY and confidence | G, sum over levels of Nₗ I (2r+1)² | CG | E/T |
+| `splat` | `kernel.splat` (65,536 ordered dabs, radius up to 256 px) with centre, colour, hardness and opacity → composited image | D, `kernel.pairs` (2²¹ dab/tile pairs) | CG | E/T |
+| `flow` | two frames, `kernel.flow` (1–8 levels, radius 1–8 px, 1–8 refinements) → forward XY and confidence | G, sum over levels of Nₗ I (2r+1)² | CG | E/T |
 
 Gaussian uses σ = radius/3. Box includes fractional edge weights `clamp(r+1−abs(i),0,1)`.
 Normalize each axis over ±ceil(r) before edge extension. Radius zero is identity.
@@ -373,44 +443,43 @@ Implement `to_linear` and `to_srgb` as constant specializations of `transfer`. K
 |---|---|---|---|---|
 | `highlights` | colour, threshold, knee width → per-channel positive excess times alpha | P | CG | E/T |
 | `add_light` | base, emission, nonnegative gain → base RGB plus scaled light, alpha max of base and clamped added peak | P | CG | E/T |
-| `channels` | up to four inputs, component selectors, scale, bias, output role → packed or split planes | P | CG | E for copies, E/T for math |
+| `channels` | one input per output channel, component selectors, scale, bias, output role → packed or split planes | P | CG | E for copies, E/T for math |
 | `arithmetic` | equal grids or scalar broadcast, add, subtract, multiply, min, max, abs, clamp, mix or safe divide with zero value | P | CG | E/T |
 | `composite` | ordered colour inputs, coverage, Porter–Duff clear, source, destination, over, in, out, atop, xor or reverse variants | P | CG | E/T |
-| `radial_blur` | centre, arc ≤2π, 1–256 evenly spaced angles, shutter weights → rotated samples | S(k) bilinear | CG | E/T |
-| `zoom_blur` | centre, endpoint scales [1/64,64], 1–256 samples, normalized weights → ray integral | S(k) bilinear | CG | E/T |
-| `median` | plane or RGBA, radius 1–4, channel selection → per-channel middle rank | S(k²) reads, fixed sort network | CG | E |
-| `guided` | signal, scalar guide, radius 1–128, positive regularizer → local linear prediction | S(r) separable means, reach 2r | CG | E/T |
+| `radial_blur` | centre, arc in radians, `kernel.samples` (1–256 evenly spaced samples), shutter weights → rotated samples | S(k) bilinear | CG | E/T |
+| `zoom_blur` | centre, endpoint scales `kernel.scale` (1/64–64), `kernel.samples` (1–256 samples), normalized weights → ray integral | S(k) bilinear | CG | E/T |
+| `median` | plane or RGBA, `kernel.median` (radius 1–4 px), channel selection → per-channel middle rank | S(k²) reads, fixed sort network | CG | E |
+| `guided` | signal, scalar guide, `kernel.guided` (radius 1–128 px), positive regularizer → local linear prediction | S(r) separable means, reach 2r | CG | E/T |
 | `distance` | binary mask, signed flag, XY spacing, maximum distance → Euclidean distance and optional closest site | G, O(N) squared distance transforms | CG | E/T, exact site |
 | `transform` | inverse 3×3, destination grid, filter, edge → affine or projective resampling | S(filter taps) | CG | E/T |
-| `lens` | centre, focal scales, radial k1–k3, tangential p1,p2, direction, shift cap → distortion map | P × ≤8 inverse iterations | CG | E/T |
-| `mips` | plane, 1–16 total levels, filter, wrap, role → pyramid including base | G, O(ΣNₗ) for area | CG | E/T |
-| `lut1d` | 2–65,536 samples per channel, input range, clamp or endpoint slope → mapped colour | P | CG | E/T |
-| `lut3d` | cube edge 2–65, domain, trilinear or tetrahedral interpolation → mapped colour | S(8) or S(4) | CG | E/T |
+| `lens` | centre, focal scales, radial k1–k3, tangential p1,p2, direction, shift cap → distortion map | P × `kernel.lens` (8 inverse iterations) | CG | E/T |
+| `mips` | plane, `kernel.mips` (1–16 total levels), filter, wrap, role → pyramid including base | G, O(ΣNₗ) for area | CG | E/T |
+| `lut1d` | `kernel.lut1d` (2–65,536 samples per channel), input range, clamp or endpoint slope → mapped colour | P | CG | E/T |
+| `lut3d` | `kernel.lut3d` (2–65 samples per cube edge), domain, trilinear or tetrahedral interpolation → mapped colour | S(8) or S(4) | CG | E/T |
 | `colour_space` | source and destination tags, rendering intent, reference white, transform digest → converted image | P or S(8) | CG | E/T |
 | `tone_map` | exposure stops, source and target peak, linear clip, Reinhard or fixed film curve → mapped RGB | P | CG | E/T |
 | `screen_key` | straight screen colour, inner/outer chroma distance, bias → foreground matte | P | CG | E/T |
 | `despill` | colour, matte, dominant channel, limit, strength, luminance restore → associated foreground | P | CG | E/T |
 | `matte_levels` | coverage, black, white, gamma, invert → remapped coverage | P | CG | E/T |
-| `fractal` | value, gradient or cellular basis, cells, XY periods, seed, 1–12 octaves, lacunarity, gain, ridge flag | P × octaves | CG | E/T |
+| `fractal` | value, gradient or cellular basis, cells, XY periods, seed, `kernel.octaves` (1–12 octaves), lacunarity, gain, ridge flag | P × octaves | CG | E/T |
 | `gradient` | linear, radial or angular coordinates, start, end, spread → scalar parameter | P | CG | E/T |
-| `ramp` | scalar, ≤256 ordered stops, constant, linear or smooth interpolation → colour or scalar | P × log₂ stops | CG | E/T |
+| `ramp` | scalar, `kernel.ramp` (256 ordered stops), constant, linear or smooth interpolation → colour or scalar | P × log₂ stops | CG | E/T |
 | `edges` | plane, Sobel, Scharr or Laplacian, gain → magnitude and optional XY | S(9) | CG | E/T |
 | `motion_vectors` | XY plane, original units, grid maps and time interval → canonical flow and validity | P | CG | E/T |
-| `frame_blend` | two frames, fraction, optional paired flow and confidence, maximum motion → interpolated frame | S(≤4 bilinear samples per field pair plus colour) | CG | E/T |
-| `motion_blur` | image, motion, shutter interval, maximum motion, 1–128 taps → integrated samples | S(k) bilinear | CG | E/T |
+| `frame_blend` | two frames, fraction, optional paired flow and confidence, maximum motion → interpolated frame | S(4 bilinear samples per field pair plus colour) | CG | E/T |
+| `motion_blur` | image, motion, shutter interval, maximum motion, `kernel.motion` (1–128 taps) → integrated samples | S(k) bilinear | CG | E/T |
 | `fft` | real or complex plane, axes, forward or inverse, normalization → complex spectrum or signal | G, O(N log N) | CG | E/T |
 | `frequency_convolve` | image, impulse response, anchor, linear or circular mode → FFT product and inverse crop | G, O(padded N log padded N) | CG | E/T |
-| `histogram` | channel, range, 2–65,536 bins, optional binary mask → u32 bins and under/overflow | G, O(N+bins) | CG | E |
+| `histogram` | channel, range, `kernel.histogram` (2–65,536 bins), optional binary mask → u32 bins and under/overflow | G, O(N+bins) | CG | E |
 | `statistics` | channels, mask, min/max, sum, mean, variance or histogram quantiles → typed summary | G, O(N+bins) | CG | E/T, exact count |
 | `components` | binary, 4/8 connectivity, XY wrap → u32 labels and optional bounds | G, local union plus ordered border merge | CG | E |
 | `flood_fill` | labels, seed texels and fill values → selected mask or mapped labels | G, O(N+seeds) | CG | E |
 | `path_mask` | line and cubic contours, transform, fill rule or stroke, sample grid → coverage | D | CG | E/T |
 | `text_mask` | shaped glyphs, font identity, transform, antialias mode → coverage | D | CG | E/T |
 | `mask` | coverage pair, inversion, union, intersect, difference, feather radius → coverage | P plus S(r) feather | CG | E/T |
-| `particles` | state, spawn table, seed, acceleration, drag, fixed dt, 1–16 substeps → next state | G, O(count × substeps) | CG | E/T |
+| `particles` | state, spawn table, seed, acceleration, drag, fixed dt, `kernel.particles` (1–16 substeps) → next state | G, O(count × substeps) | CG | E/T |
 | `sprites` | instances, optional atlas, camera, size, tint, blend and depth sort → colour and optional depth | D plus stable sort | CG | E/T |
 | `raster3d` | indexed triangles, instances, camera, lights, material, cull, depth → colour, Z and optional ID | D | CG | E/T, exact ID on fixed grid |
-| `ray_cast` | mesh, bounded ray batch, distance interval, cull → nearest triangle and barycentrics | G, BVH build and bounded traversal | C | E |
 | `quantize` | plane, U8/U16/F16 or named host barrier, rounding rule → stored grid | P | CG | E |
 
 `highlights` at zero knee evaluates `max(straight−threshold,0) × alpha`.
@@ -429,6 +498,34 @@ upsample vectors in pixel units, solve the regularized local gradient system and
 Invalidate ill-conditioned windows. Reverse the ordered pair for backward flow. For motion interpolation,
 reduce confidence at a forward/backward mismatch and fall back to the declared temporal mix on zero confidence.
 Pin all coefficients, border choices and thresholds. Vendor flow quality is not implied.
+
+### Global kernels
+
+The host divides blur pyramids, glow and flow into tiles on the full grid. Walk from output interiors back
+through each scale using exact filter support and alignment. For flow include displacement, gradient windows
+and every refinement. Finish a level before a dependent read. Exchange overlapping margins from neighbouring
+tiles. Accumulate glow in fixed scale order and crop after the last consumer. Reuse temporary slots by last use.
+For global statistics, merge ordered partials before the dependent wave. For distance and connectivity carry
+scan state or merge boundary equivalences. Never solve independent local versions of a global problem.
+If no legal schedule fits, refuse and show the peak. Verify seams against unsplit odd-sized references.
+
+### Simulation operations
+
+Under `gpu-compute@1` the host supplies the following operations over typed storage arrays. Validate lengths,
+ranges, scratch and all arithmetic before dispatch. Keep intermediate counts on the device. A failed index
+or overflow invalidates the step. Empty input gives empty records and zero counts.
+
+| Node | Inputs and outputs | Fixture |
+|---|---|---|
+| `Op::Sort` | Equal-length u32 keys and records → stable ascending keys and permuted records. Break ties by original index. | Equal keys across workgroups retain input order. |
+| `Op::Scan` | u32 counts → exclusive prefix sums of equal length and a total. Reject a total outside u32. | Include zeros, a partial workgroup and overflow. |
+| `Op::Bin` | Cell ID per record and declared cell count → offsets with a final total and original indices in cell order. IDs start at zero. Preserve input order per cell. | Empty cells repeat an offset. Reject a cell ID equal to the count. |
+
+Use the previous `feedback@1` array for neighbour reads and write the next array once per item (§7).
+`asset.mesh` holds validated §8 geometry or a timed sequence. Resolve by tick on the declared clock.
+Hold the preceding sample within its interval. Interpolate only when declared and topology and attributes match.
+Include asset digest, time and sample revisions in the key. `asset.model` is reserved for inference weights.
+`rays@1` is reserved. No plugin ray queries are offered.
 
 ### Revisions
 
@@ -475,13 +572,31 @@ Authors supply ordinary WGSL functions. The host never accepts driver binaries.
 | Full-screen fragment · core | `fn craft_pixel(p: CraftPixel) -> vec4<f32>` | One covered sample of a host full-screen triangle. Replace one colour. |
 | Full-screen fragment, multiple targets · core | `fn craft_pixel(p: CraftPixel) -> CraftTargets` | Return the generated fields in target order, for example `colour: vec4<f32>` and `matte: f32`. |
 | Compute · `gpu-compute@1` | `fn craft_compute(id: vec3<u32>)` | One logical item. The wrapper offsets tiled dispatches and removes padded invocations. |
-| Mesh fragment in a planned draw · `draw@1` | `fn craft_surface(s: CraftSurface) -> vec4<f32>` | Host vertex stage supplies perspective-correct world position, normal, UV, tint and flat instance ID. |
+| `draw@1` | Host vertex and fragment stages | Draw validated mesh buffers with the bound image, instance tint and depth state. |
+| `surface` · material and paint | `fn craft_surface(s: CraftSurface) -> CraftTargets` | Fill typed material channels at a host shading point. |
+
+### Surface interface
+
+`material.node` and `paint.brush` may supply a `surface` shader where the viewport offers material shading.
+It needs no `draw@1`. The host owns coverage, geometry, clipping, lighting, depth and picks. The input carries
+world position, world unit normal, tangent, bitangent, texture coordinates and a unit view vector pointing
+toward the camera. Use inverse transpose for the normal. Orthogonalize the transformed tangent to it.
+The bitangent is the signed cross product of normal and tangent, including UV handedness and mirrored transforms.
+Keep the mesh's outward normal on back faces. UV uses the mesh chart and its declared origin.
+
+Generate `CraftTargets` from the ordered channel declarations. Base colour and emission are straight linear
+RGB, normal is a unit tangent-space vector with positive Z out of the surface, height is signed in declared
+units, and roughness, metallic, occlusion and opacity are unit-interval scalars. Check all required fields,
+spaces, ranges and finite values. Use the host's flat material for unavailable or failed viewport shading,
+including a degenerate basis. Leave painted maps and export data unchanged.
+
+### Image and array invocations
 
 `CraftPixel` has `xy: vec2<i32>` in global delivered coordinates and `uv: vec2<f32>` at the centre.
 With `gpu-compute@1`, image compute IDs start at zero within the full output.
 `image_xy(id)` adds the signed full origin.
-Array dispatch uses `id.x` as a stable record index. Defaults are 8×8×1 for images and 64×1×1 for arrays.
-Provide the old 16×16 shape where admitted. Generated wrappers enforce strict ownership of output addresses.
+Array dispatch uses `id.x` as a stable record index. Choose workgroup sizes within the qualified device profile.
+Generated wrappers enforce strict ownership of output addresses.
 One invocation owns one element of each declared output. Return every attachment or store each required
 element exactly once. Store helpers update a private written mask. The wrapper flags missing or duplicate stores.
 Scattered drawing goes through ordered host bins, sprites or a reduction. No arbitrary contested stores.
@@ -495,43 +610,10 @@ Render attachments are separate. Binding numbers are dense in descriptor order i
 The host ring allocates aligned uniform slices using device offset limits. Reuse only after the submission fence.
 The interface digest covers layout, source, stage, helper revision, sampler choices and compiled feature set.
 
-```wgsl
-struct CraftPixel {
-    xy: vec2<i32>,
-    uv: vec2<f32>,
-}
-
-struct CraftFrame {
-    size: vec2<u32>,
-    origin: vec2<i32>,
-    region_min: vec2<i32>,
-    region_end: vec2<i32>,
-    tile_min: vec2<i32>,
-    tile_end: vec2<i32>,
-    scale: vec2<f32>,
-    authored_size: vec2<f32>,
-    time: f32,
-    delta: f32,
-    pixel_aspect: f32,
-    progress: f32,
-    frame_index: i32,
-    seed: u32,
-    pass_index: u32,
-    iteration: u32,
-    sample_index: u32,
-    sample_count: u32,
-    step_index: u32,
-    reference_white: f32,
-}
-```
-
-`frame` is a uniform of this type. `size` and `origin` describe the full pass result.
-`region` is demand, `tile` the write window. These fields drive addressing and clipping only.
-`scale` is delivered samples per authored unit. `time` and `delta` are local seconds and step duration.
-`frame_index` is floor of local time divided by frame duration. Reject overflow when used.
-`progress` is transition progress. `reference_white` is cd/m² or zero for a relative-only profile.
-Undeclared varying fields are inaccessible. Exact time arithmetic stays in the planner.
-The SDK hides execution-local fields from author expressions that affect values. Vary scheduling in tests.
+`frame` carries full result `size` and `origin`, `scale`, local `seconds`, frame `index` and `seed`.
+Compute the index by flooring local time divided by frame duration. Keep exact tick arithmetic in the planner.
+Only declared varying fields are accessible. The wrapper alone sees demand and tile rectangles.
+`plan` holds uniforms from `.set(name, value)`. Vary scheduling in qualification.
 
 Generate `var<uniform> params: Params` from stable fields in descriptor order.
 Compute offsets with the [WGSL memory layout rules](https://www.w3.org/TR/WGSL/#memory-layouts).
@@ -545,7 +627,7 @@ as CPU parameters. Never cast a Rust parameter struct into a uniform.
 | Integer, bool, choice | `i32`, `u32`, `u32` | Signed value, 0/1, stable declared option value. |
 | Point, scene point | `vec2<f32>`, `vec3<f32>` | Delivered global point after one space conversion, or scene units. |
 | Colour | `vec4<f32>` | Linear and associated in the declared working space. |
-| Gradient, curve | Sampled table | 256×1 RGBA32F or 1,024×1 R32F. Charge a texture slot. |
+| Gradient, curve | Sampled table | A 256-texel RGBA32F or R32F strip. Charge a texture slot. |
 | Image, depth, LUT, records | Generated accessor | A typed binding. Storage records need `gpu-compute@1`. No raw handle, path, string or guest offset. |
 
 The following functions form the author interface. Generate only the overload-free names that the pass needs.
@@ -574,7 +656,7 @@ Never reduce a 32-bit source to half to obtain a sampler. Keep integer views unf
 
 ### Footprints and multiple passes
 
-A pass that reads `src_load(p + vec2<i32>(−2,1))` declares at least two left and one bottom.
+A pass reading a source offset of (−2, 1) px declares at least 2 px left and 1 px bottom.
 For linear sampling include support even at a tile corner. Transform footprints use full-grid coordinates.
 For each invocation the generated accessor checks the **declared support for that point** before translating
 to the resident input rectangle. A larger resident tile must never mask an undeclared sample.
@@ -589,7 +671,7 @@ Never build a pyramid by shrinking an isolated tile. Cap LOD at the final declar
 A request beyond the declared range is a fault. Normals renormalize after filtering. Labels cannot use mips.
 
 Each pass writes fresh targets. Subsequent passes can read any compatible earlier result.
-A fragment pass has up to four same-size outputs within the device's aggregate colour-byte limit.
+Use `targets(n)` and `run_all()` for multiple same-grid attachments. Check the aggregate device colour-byte limit.
 A `gpu-compute@1` pass writes declared storage formats only. Check format usages first. Use explicit ordered
 read and write passes when fixed-function blending would require an unsupported format feature.
 A feedback image or array is read-only at step n and replaced by the validated next value for n+1.
@@ -598,28 +680,25 @@ No borrowed texture survives the step. The host owns the persistent content and 
 For `draw@1`, keep the indexed draw and instancing semantics of archived `plugin-wgpu/src/draw.rs`.
 Bind validated position, normal, UV, u32 indices, per-instance transform and tint.
 Use column-vector transforms, clip Z in [0,w], depth clear 1, comparison Less, and declared front or back culling.
-`CraftSurface` fields are `world: vec3<f32>`, `normal: vec3<f32>`, `uv: vec2<f32>`, `tint: vec4<f32>`
-and `instance: u32`. Use world space and unit length for normals. Transform normals by inverse transpose.
-Refuse singular transforms when normals are required.
-Expose the resolved depth as a separate plane. Use a read-only 3D texture up to 65³ for LUTs.
+Use inverse transpose for normals. Refuse singular transforms when normals are required.
+Expose resolved depth as a separate plane. Use read-only 3D textures for admitted LUTs.
 With `gpu-compute@1` too, a compute pass can produce positions or instances before a draw. Validate them on device.
 The kit owns vertex fetch, index ranges, viewport, scissor, clip, blend and depth state.
-`forge-3d/src/forge.wgsl` uses both extensions for an instance transform pass, `craft_surface` and a graph Over.
-This avoids the archive's unflagged loop path for helpers reachable from a vertex entry point.
 
 ### Bounds and validation
 
-| Resource | Initial ceiling, subject to lower device and offer limits |
+Also apply §3 and any lower device or slot limits. The following shader bounds are per compiled interface.
+
+| Resource | Limit |
 |---|---|
-| WGSL | 256 KiB per member, 64 functions, 32 call depth, 32,768 IR expressions, 64 KiB private storage per invocation |
-| Loops | 4,096 body entries total per invocation, up to 65,536 only in an explicitly offered extended profile |
-| Static work | 65,536 weighted operations per invocation by default, 1,048,576 extended. Count an image tap as 16. |
-| Views | 8 sampled textures including tables and 3D inputs, 8 samplers, 4 write textures and 4 author storage buffers with `gpu-compute@1` only |
-| Size | 8,192 px per physical 2D edge by default. Offer up to 16,384 after qualification. Larger logical images tile. |
-| Storage | 16 KiB total uniforms, ≤256 MiB new device allocations per placement step by default. With `gpu-compute@1`, 64 MiB per storage array |
-| Dispatch · `gpu-compute@1` | ≤256 invocations per workgroup, device axis caps, ≤65,535 groups per dispatch axis, ≤16,384 submissions per step |
-| Draw · `draw@1` | 8 attributes, ≤1,048,576 instances, ≤4,194,304 triangles after instancing, ≤64 million covered sample visits per submission |
-| Passes | 16 custom shader nodes, ≤64 repeats each, §3 combined expansion and memory limits |
+| Source | `shader.module` (256 KiB per member, 64 functions, call depth 32, 32,768 IR expressions and 64 KiB private storage per invocation) |
+| Loops | `shader.loops` (4,096 body entries per invocation, 65,536 in the explicitly offered extended profile). Require static bounds. |
+| Static work | `shader.work` (65,536 weighted operations per invocation, 1,048,576 extended). Count a tap as 16 operations. |
+| Bindings | `shader.bindings` (8 sampled textures including tables, 8 samplers, 4 write targets, 16 KiB uniforms and 4 author storage buffers). Storage requires `gpu-compute@1`. |
+| Size | `shader.edge` (8,192 px per physical edge, 16,384 px after qualification). Tile larger logical images. |
+| Dispatch | `shader.dispatch` (256 invocations per workgroup, 65,535 groups per axis and 16,384 submissions per step). Also check each device axis. |
+| Draw | `device.instances` (1,048,576 instances per draw step), `device.triangles` (4,194,304 triangles after instancing), `shader.draw` (8 attributes and 64 million covered sample visits per submission) |
+| Passes | `shader.passes` (16 custom nodes). Charge the combined expansion under §3. |
 
 1. Bound source bytes and syntax complexity before expensive work. Generate the interface from checked types.
    Parse with [naga](https://docs.rs/naga/30.0.1/naga/) and validate with all validation flags and
@@ -648,9 +727,8 @@ This avoids the archive's unflagged loop path for helpers reachable from a verte
 
 ### Completion, loss and software execution
 
-Probe a new digest/device pair on at most 64×64 pixels after admission. Charge it and discard its output.
-Use conservative initial limits for array and draw work. Aim for ≤10 ms per submission, adapting between
-batches using completed work. Keep at most two plugin submissions outstanding per device by default.
+Probe a new digest/device pair on a small admitted region after enable. Charge it and discard its output.
+Use `shader.inflight` (2 outstanding plugin submissions per device). Adapt batch size to completed work.
 Timing guides scheduling only. A probe cannot predict later data-dependent work.
 
 A completion needs the fence, status read, finite-output check and a current generation.
@@ -679,144 +757,36 @@ does not bind. No device means `Unsupported`. Export uses the same WGSL and prel
 The archive's Halo and Retro needed separate Rust pixel logic. The new author writes one shader.
 A distinct CPU algorithm is an explicit profile change, never an automatic requirement.
 
-### Complete shader effect A · mip glow
+### Mip glow and feedback trail
 
-The graph extracts highlights before downsampling. The final shader samples two scales with explicit LOD.
-`mips` requests at most six levels. `last_lod` is generated from the actual bound view.
-The example uses a whole pyramid for arbitrary fractional samples, so a device must admit that footprint.
+For glow extract highlights before downsampling. Bind source and pyramid with `Sampling::Point` and
+`Sampling::LinearMips`. Declare `Reach::Whole` for arbitrary fractional LOD. Clamp requested levels to the
+actual chain. Mix near and far highlights, add light to RGB and raise coverage to the clamped added peak.
 
-```rust
-use craft_plugin::prelude::*;
-use craft_plugin::raster::*;
-#[derive(Params)]
-pub struct MipSettings {
-    #[param(default = 0.8, range = 0.0..=4.0)]
-    threshold: f32,
-    #[param(default = 0.6, range = 0.0..=2.0)]
-    gain: f32,
-}
-pub struct MipGlow;
-impl Raster for MipGlow {
-    type Params = MipSettings;
-    type Inputs = Source;
-    type Ext = ();
-    fn plan(&self, cx: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
-        let light = g.highlights(src, cx.params().threshold);
-        let chain = g.mips(light, 6, Filter::Area);
-        let out = g.fragment(shader!("mip-glow"))
-            .read(src, Read::point())
-            .read(chain, Read::whole().linear().clamp())
-            .colour();
-        g.output(out)
-    }
-}
-fn plugin() -> Plugin {
-    Plugin::new().effect("mip-glow", MipGlow)
-}
-craft_plugin::export!(plugin);
-```
-
-```wgsl
-fn craft_pixel(p: CraftPixel) -> vec4<f32> {
-    let base = src_load(p.xy);
-    let last = f32(last_lod(1u));
-    let near_light = craft_sample_lod(1u, p.uv, min(1.5, last)).rgb;
-    let far_light = craft_sample_lod(1u, p.uv, min(4.5, last)).rgb;
-    let light = params.gain * (0.65 * near_light + 0.35 * far_light);
-    let peak = max(light.r, max(light.g, light.b));
-    return vec4<f32>(base.rgb + light, max(base.a, clamp(peak, 0.0, 1.0)));
-}
-```
-
-### Complete shader effect B · feedback trail
-
-The previous result starts transparent immediately before the first local frame. Shift by two delivered samples.
-At every step a shifted, decayed copy goes under the current source. The access declaration includes the shift.
-The complete output becomes the next state even if the viewer asks for a crop.
-
-```rust
-use craft_plugin::prelude::*;
-use craft_plugin::raster::*;
-#[derive(Params)]
-pub struct TrailSettings {
-    #[param(default = 0.82, range = 0.0..=0.99)]
-    decay: f32,
-}
-pub struct Trail;
-impl Raster for Trail {
-    type Params = TrailSettings;
-    type Inputs = Source;
-    type Ext = (Req<Feedback>,);
-    fn plan(&self, _: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
-        let history = g.history_image("history", Step::LocalFrame, Initial::Clear);
-        let out = g.fragment(shader!("trail"))
-            .read(src, Read::point())
-            .read(history.previous(), Read::halo(2).transparent())
-            .colour();
-        g.advance(history, out);
-        g.output(out)
-    }
-}
-fn plugin() -> Plugin {
-    Plugin::new().effect("trail", Trail)
-}
-craft_plugin::export!(plugin);
-```
-
-```wgsl
-fn craft_pixel(p: CraftPixel) -> vec4<f32> {
-    let now = src_load(p.xy);
-    let old = aux_load(0u, p.xy - vec2<i32>(2, 0));
-    return now + old * (params.decay * (1.0 - now.a));
-}
-```
+For a trail start transparent before the first local frame. Shift the previous image two samples to the right
+and decay it under the current source. Declare left reach for the displaced read. Advance the complete output
+even on a crop, using §7 history.
 
 ## 6. Data-only shaders
 
-An `asset.shader` is one indexed WGSL member and a `[[shader]]` table in `Craft.toml`.
-`craft-ext pack` generates the descriptor, parameter interface and fixed one-pass plan.
-Installation indexes the asset at L0. An L1 binding exposes the declared raster kind under the same entry identity.
-There is no Wasm module, execution during install, second consent decision or additional loader.
+An `asset.shader` is an indexed WGSL member plus a `[[shader]]` table in `Craft.toml`. Pack a static descriptor
+with ID, interface, kind, member, parameters, reach and time dependence. Installation indexes the asset at L0
+without executing it. Binding uses the same identity. There is no Wasm module or additional loader.
 
-```toml
-[[shader]]
-id = "cross-light"
-name = "Cross Light"
-kind = "raster.transition"
-file = "shaders/cross-light.wgsl"
-reach = 0
-time-dependent = false
-params = [
-  { id = "lift", name = "Lift", type = "float", default = 0.2, range = [0.0, 1.0] }
-]
-```
+| Interface | Entry and host action |
+|---|---|
+| `image` | `effect` or `generate` takes an integer pixel coordinate. `transition` also takes progress and gets `from_load`, `to_load`, `from_sample` and `to_sample`. Wrap the returned RGBA in a full-screen `craft_pixel` pass for the matching raster kind. |
+| `canvas` | A view supplies a bounded drawing rectangle and the required non-shader drawing. |
+| `surface` | `craft_surface` returns the typed channels in §5. The viewport supplies the mesh and the flat fallback. |
 
-```wgsl
-fn transition(p: vec2<i32>, progress: f32) -> vec4<f32> {
-    let v = mix(from_load(p), to_load(p), progress);
-    let gain = 1.0 + params.lift * 4.0 * progress * (1.0 - progress);
-    return vec4<f32>(v.rgb * gain, v.a);
-}
-```
+Progress is tracked independently of frame time. A generator has no source. For example, a transition can
+multiply the linear dissolve's RGB by `1 + lift × 4 × progress × (1 − progress)`, keeping its alpha.
+At both endpoints the gain is unity. No data-only shader submits geometry, writes storage or changes depth.
 
-Use `fn effect(p: vec2<i32>) -> vec4<f32>` for `raster.effect` and `fn generate(p: vec2<i32>) -> vec4<f32>`
-for `raster.generator`. A transition alone receives progress and `from_load`, `to_load`, `from_sample`, `to_sample`.
-Progress is a distinct tracked input even with frame time disabled. Generators receive no source.
-The host wraps the function in a core full-screen fragment pass with one full-size colour output.
-A data-only shader cannot request a compute pass, storage buffers or a draw.
-These are `image` assets. A viewport using a `surface` material supplies its own draw and binds only
-`craft_surface`. The asset cannot submit geometry or change depth state.
-A view offering `canvas` supplies a bounded drawing rectangle and the fallback drawing from §5.
-
-Use the [tooling parameter table](tooling.md#9-shader-authoring) with at most 64 fields and 8 total textures.
-Allow float, int, bool, choice, angle, percent, length, point, colour, gradient and curve.
-Require stable IDs, typed defaults, finite ranges and unique choice values. Validate names after WGSL escaping.
-`reach` is a symmetric delivered-sample bound from 0 to 512 inclusive. Filter taps count against it.
-No external media, auxiliary targets, history, user storage, additional passes or variable workgroup size.
-Time reads require `time-dependent = true`. Use a Rust plan for richer interfaces.
-All shader limits, diagnostics and completion checks in §5 still apply.
+Use the [tooling parameter table](tooling.md#9-shader-authoring). Require stable IDs, typed defaults, finite
+ranges and unique choice values. Validate names after WGSL escaping. Apply `shader.asset` (64 parameter fields
+and 512 px symmetric reach, including filter taps) and §5's binding budget. No external media, history or
+additional passes. Time reads require `time-dependent = true`.
 
 ## 7. CPU kernels and simulation
 
@@ -824,20 +794,11 @@ All shader limits, diagnostics and completion checks in §5 still apply.
 
 The [Raster contract](kinds.md) registers a method once in `kernels`. The plan references its stable name.
 A kernel has its own method number, input layouts, constant types, output layout, mode and scratch bound.
-These are the image signatures for the examples in §16.
-
-```rust
-pub type TileKernel<E> = fn(&TileCx<'_, E>, &[Tile<'_>], &mut TileMut<'_>) -> Result<()>;
-impl<'a, E> TileCx<'a, E> {
-    pub fn pixels(&self) -> Pixels;
-    pub fn scalar(&self, index: usize) -> Result<f32>;
-    pub fn scratch<T: Plain>(&self, count: usize) -> Result<Scratch<'_, T>>;
-}
-```
-
-`pixels` yields global addresses owned by this call. `load` and `linear` use the declared sampler and
-fail on an undeclared tap. The latter takes continuous index coordinates with integer sample centres.
-`store` checks the destination. Typed row views give a branch-free interior and a checked remainder.
+Register a tile function in `Raster::kernels` with `k.tile`. Bind each `input(image, reach)` and the plain
+`args` value on `g.kernel(name)`. The function receives `&RunCx<'_, E>`, `&[Tile<'_>]` and `&mut TileMut<'_>`
+and returns `Result<()>`. Use `cx.args::<T>()` for the argument and `cx.scratch::<T>(count)` for zeroed scratch.
+Fill `out.rect()` through `row_mut`. For reads, `get(x, y)` returns transparent black outside the input bounds.
+An undeclared in-bounds tap is a fault. Read non-colour data through `plane::<T>()`.
 [Engine §8](engine.md#8-buffers) checks float outputs with sampled canaries and a full finite scan.
 Test with full canaries and poisoned histories. Sampled positions cannot prove every pixel was written.
 
@@ -845,17 +806,18 @@ Test with full canaries and poisoned histories. Sampled positions cannot prove e
    Use [engine loans](engine.md) for the entire synchronous call. Prepare capacity before lending any slices.
 2. Pack control and aligned spans into guest memory. A producer writes directly through `Staging::fill`.
    Use distinct input, output and checked scratch arena spans. Only declared pointwise in-place calls take
-   a single mutable span instead of a read/write pair. Never rely on cleared output or scratch.
+   a single mutable span instead of a read/write pair. Initialize output. Zero requested scratch before use.
 3. Enter `run` once. Guest code is single threaded. It cannot grow a loan, yield a pointer or poll a host import.
    The host parallelizes independent tiles, complete scan bands, or record groups. A `Frame` call stays indivisible.
 4. Validate status, output ranges and finite values. Consume `Finished::output` synchronously or use `keep`
    and `chain` on the same instance. Drop views before re-entry. Discard failed instances. Warm reuse within
    an authority skips reset. Test against fresh instances to detect hidden dependencies on prior calls.
 
-Start at 256² and shrink the interior to fit including duplicated halos. A 256² RGBA32F interior is 1 MiB.
-A 4K plane is 126.56 MiB and exceeds the 64 MiB span cap. A full-frame-only kernel cannot take it.
-The default instance gets 128 MiB including module state, stack, scratch and all loans. Preview limits per call
-are 100 ms work and 250 ms elapsed. Offline units get 5 s work and 15 s elapsed within the parent deadline.
+Shrink tile interiors until duplicated halos and scratch fit. A 256 × 256 px RGBA32F interior uses 1 MiB.
+A 3,840 × 2,160 px plane needs 126.5625 MiB. A whole-frame kernel needs a raised span and enough declared
+memory for state, stack, output, inputs and scratch together. Use §3 admission for every run.
+`call.work` and `call.elapsed` are 100 ms and 250 ms for preview, 5 s and 15 s offline, within the parent
+deadline. `call.host_calls` (0) applies to both Processor phases.
 Advertise progress by completed interiors weighted by planned work. Check cancellation before each acquisition,
 between passes and before publication. Split a long iterative method into bounded steps to improve responsiveness.
 Normal cancellation abandons late results. The engine watchdog owns runaway handling (§14).
@@ -868,15 +830,8 @@ four pixels for scalar planes. Never load a row tail through padding. Mask or fi
 For finite lanes `min` and `max` lower to pseudo-min/max with the first operand on ties. Preserve this
 rule for signed zero on every target. Relaxed SIMD and implicit fused multiply-add are outside the profile.
 
-[Study §0](research/engine-perf.md#0-was-the-83-number-a-fair-measure-of-wasmtime) measured 0.917 ms native
-versus 9.10 ms Wasm on a noisy 256² threshold using scalar `f32::max`. Unpredictable branches dominated.
-SIMD pseudo-max gave 0.336 versus 0.350 ms fast and 0.429 ms guarded.
-[Study §2.1](research/engine-perf.md#21-full-frame-kernels-19201080-rgba32f) measured `powf` on 512²
-at 6.51 ms native and 56.68 ms fast. A desktop math library also gave different bits.
-
 Use `craft::math` for versioned scalar and four-lane `exp2`, `log2`, `pow_positive`, `sin_cos` and `sqrt`.
 Pin coefficients, range reduction and evaluation order. Require finite inputs in the documented domain.
-For positive colour powers target relative error ≤2e−5 on [1/4096,16] with exponent [0.25,4].
 Handle zero and negative values by the declared transfer rule. A sampled curve works for repeated fixed powers.
 Portable exact kernels must avoid observing NaN payloads even in intermediates. Cross-engine tests check this.
 
@@ -896,14 +851,22 @@ indexed from the full origin. Merge integer counts in a balanced tree by leaf in
 Select the first bins reaching 1% and 99% of valid samples. Empty or coincident bounds give identity.
 Bind the two scalars to a later levels node. The consumer can still tile. Keep GPU results on-device.
 Float reductions also fix the within-leaf order. A custom reducer declares leaf, merge and final methods.
-A negotiated `gpu-compute@1` result for a later planning request is capped at 64 KiB, validated and keyed.
+A negotiated `gpu-compute@1` result for a later planning request uses `device.readback` (64 KiB).
 Budget its transfer at completion.
 There is no synchronous replanning inside a running pass.
 
 ### Seek equals play
 
-Replace archived Ember's private memo with immutable host checkpoints. A stream has an explicit initial
-value immediately before its origin, positive rational step and versioned state layout.
+Under `feedback@1` the host owns immutable image and array history. For example, declare
+`plan.history_array::<[f32; 4]>("pool", 4096, Step::hz(60), Initial::Clear)` for a particle stream.
+`plan.history_image` uses the image grid. The stream declares a schema, origin, positive rational step,
+initial value, checkpoint interval and required lags within `feedback.history` (8 previous outputs).
+`history.previous()` reads the most recent completed step. Use `history.at(lag)` for older results.
+Wire reads carry positive lags. Before origin use the initial value.
+`plan.advance(stream, next)` supplies exactly one replacement of the same layout and size.
+Reject current-step reads and missing or duplicate writers. Storage shaders additionally need `gpu-compute@1`.
+The host checks that the declared depth covers the greatest requested lag.
+A checkpoint saves all required lags and the step's prefix. Guest memory and device handles cannot be history.
 For step i compute `Hᵢ = digest(Hᵢ₋₁, i, planᵢ, parametersᵢ, inputsᵢ, path)`. Start with the placement,
 stream schema, initial state, origin, clock, grid, quality, seed and package identity. Include all input revisions.
 Cache a state only after every output of its step succeeds. Advance exactly once per integer step.
@@ -914,40 +877,36 @@ Evaluate fractional displays against immutable bracketing states or hold as decl
 shutter sample or cache lookup. Reverse playback uses the same forward replay. An edit at k retires k onward.
 A crop cannot advance partial state. Serialize competing advances per prefix and share completed work.
 
-Default to a checkpoint every ten steps as in Ember, plus the latest completed state. Eviction changes cost only.
-Admit at most 4,096 replay steps per offline unit and 32 per interactive slice under the parent job budget.
-Continue a long preview on a worker with progress. Report exhaustion explicitly. Never restart at the seek time.
+Use `replay.interactive` (32 steps kept) or `replay.offline` (4,096 steps kept). Store checkpoints beyond
+that window in the rebuildable project index under §10. The host owns checkpoint writes. Clearing the index
+can require replay from origin. Never restart at the seek time. Continue long work in bounded Job units with
+progress and cancellation. Persist cursor data through `cx.checkpoint(&cursor)` and read `cx.cursor::<T>()`
+on an explicit resume. A document open cannot resume work.
 After device loss rebuild from a compatible host snapshot or the origin. Record every path change as a new stream.
 
 ## 8. Other Processor domains
 
 ### Audio
 
-[SoundCraft §§3–4](apps/soundcraft.md) owns ports, event schemas, transport, voice ownership and suspension.
-Off-thread activation resolves buses, sidechains, event routes, prepared resources, latency and tail before playback.
-`audio.effect` consumes and produces planar f32 audio. `audio.instrument` consumes notes and owns voices.
-`note.effect` transforms timestamped events and must pair outgoing note identities through release.
+[Engine §§10–11](engine.md#10-budgets-and-stopping) owns live deadlines, late output, bypass, trap counts,
+the advisory meter, flush-to-zero and numerical agreement. Use its one generated event layout and ordering.
+Offline render has no block deadline. Never reuse the image tolerance for audio. [SDK §5.9](sdk.md) owns
+`Audio` and the bus API. A note input on an effect uses `AudioLayout::note_input()`. A side input on a note
+effect uses `AudioLayout::side_input()`.
 
-- Prepare off-thread, pre-grow, touch and seal the arena, warm the entry and restore its prepared state.
-  Pin one instance per placement generation. Its signal state lives in its own memory and is never checkpointed.
-  Swap generations only at a block boundary. Preserve delay compensation.
-- One `run` maps to one `process` on the rendering audio thread, 1 through the negotiated maximum frames.
-  Split at seeks and loop ends. Never allocate, lock, wait, import, log, grow memory or enter the GPU queue.
-  Link FFT, oversampling and resampling from `craft::dsp`. Stream through prepared bounded rings only.
-- Use separate input and output planes, fixed patches and event storage. Offsets satisfy 0 ≤ offset < B.
-  At equal offsets order tempo, signature, parameter, modulation, note off, choke, note on, expression, MIDI.
-  Apply automation at sample offsets. Control outputs take effect at the next block start. Reserve note releases
-  before admitting new notes. Cap outstanding notes at 1,024 per track in the SoundCraft profile.
-- Restore IEEE subnormal handling on Wasm entry and the caller's flags on exit. Explicitly flush tiny DSP
-  feedback with the same SDK operation on live and bounce. Reset signal state on seeks. Render declared tails.
-- Use guarded desktop execution live. Offline audio can use fast Wasm only on qualified kit-owned workers (§14).
-  Tick epochs off the audio core. Count each missed block deadline. Only interrupt a runaway.
-  The runaway deadline is `ceil(period / 1 ms) + 1` ticks. A budget miss is counted separately from a trap.
-  The default slot policy suspends after three overruns in 10 s or one over twice the graph budget.
-  See §14 for gate values.
-- Web requires install-time metering and a prepared AudioWorklet. Native adds exactly one block of latency
-  through [the helper](native.md). The callback consumes only the expected generation and sequence, without waiting.
-  Bounce must reproduce compensated output. Never substitute a different block algorithm offline.
+- `layout` describes ports at build. `prepare` resolves resources, latency and tail off-thread. Pre-grow,
+  touch and seal the arena. Pin one instance per placement generation. Swap at a block boundary. Signal state
+  stays in that memory. `reset` handles seeks and bypass. `restate` applies saved state at a block boundary.
+- `process` consumes planar f32 audio and ordered events, including a possible empty block. Split at seeks and
+  loop ends. Apply automation at sample offsets. Control outputs start next block. Reserve releases before
+  new notes and track ownership through release. `voices` reports active voices.
+- Never allocate, lock, wait, import, grow or enter the GPU queue in `process`. Use `craft::dsp` for fast
+  `tanh`, `exp`, `sin`, FFT, partitioned convolution and oversampling. Under `streaming@1`, declare `StreamSlot`
+  and use `block.request(slot, page)`. A host loader fills `stream.pool` (one quarter of RAM, at most 8 GiB)
+  outside instance memory. `PageState::Ready` permits the read. On `PageState::Pending` fade the voice.
+  `asset.bank` indexes preset banks.
+- Use guarded desktop execution live and a metered AudioWorklet on web. Native adds one block of latency.
+  Keep delay compensation and declared tails in bounce. Only qualified kit workers may run fast offline (§14).
 
 ### Geometry, materials, strokes and values
 
@@ -957,10 +916,10 @@ Off-thread activation resolves buses, sidechains, event routes, prepared resourc
 | `mesh.effect` | Indexed positions, normals, UVs and typed attributes with explicit vertex/corner/face domain. Use local f32 around an f64 origin, u32 indices. Validate topology and remaps before replacing a mesh. |
 | `cad.feature` | Plan named exact modelling operations in the offered family. Host owns topology history, tolerances and body references. Never rebuild exact solids from preview triangles. |
 | `material.node` | Resolve typed ports and each output's inherited dimensions, precision, addressing and seed before planning. Hash all of them. Cook with the same kernels as final maps. |
-| `paint.brush` | Stroke smoothing then dab generation, either or both, over ordered sample batches. Host stamps the tip, blends and commits one undo step. Target ≤1 ms per 16 samples and under one frame to display. |
-| `motion.modifier` | Batch stable indices, bounds, base values and time. Return per-unit deltas in input order. Target ≤1 µs per unit. |
+| `paint.brush` | Stroke smoothing then dab generation, either or both, over ordered sample batches. Host stamps the tip, blends and commits one undo step. Use fixed-step feedback where declared. |
+| `motion.modifier` | Batch stable indices, bounds, base values and time. Return per-unit deltas in input order. |
 | `table.function` | Pass ranges as typed columns with validity, per-cell errors and shape. Distinguish omitted, empty and zero. Vectorize independent formula calls. Host checks spill shape and conflicts. |
-| `expr.function` | Typed argument arrays in, values or typed errors out. Only explicit time and seed. Batch equivalent calls. Target ≤2 µs per scalar call for both value kinds. |
+| `expr.function` | Typed argument arrays in, values or typed errors out. Only explicit time and seed. Batch equivalent calls. |
 
 [MaterialCraft](apps/materialcraft.md) resolves `RelativeToInput`, `RelativeToParent` and `Absolute`
 per axis. Check signed log₂ offsets before shifts. Quantize at U8, U16, F16 or F32 port boundaries even
@@ -973,12 +932,18 @@ The wire registry fixes these versioned layouts ([D22](decisions.md)).
 |---|---|
 | `path segments` | Ordered contours of f64 cubic anchors with in and out handles and anchor kind (corner, smooth or symmetric). One closed flag per contour. Fill rule, document space and stable id per path. Topology revision on the handle. The host converts lines and quadratics to cubics. Reserve f32 verbs for flattened display work |
 | `colour values with space tag` | Each value in the array carries its own tag for named working RGB, profiled CMYK, spot ink identity and tint, or grey. A `color.transform` accepts pixels or these values |
-| `mesh` | f32 positions around an f64 origin, normals, up to eight UV sets, u32 indices, typed attributes per vertex, corner or face and optional stable vertex ids |
+| `mesh` | f32 positions around an f64 origin, normals, `mesh.uv` (8 UV sets), u32 indices, typed attributes per vertex, corner or face and optional stable vertex ids |
 
-For `material.node`, Label preserves exact `r32uint` identities with nearest sampling, Spline uses `path segments`
+Use `curves64` for exact f64 lines, arcs, conics and rational splines. Preserve trimmed spline faces until
+a requested tessellation tolerance is known. Under `entity@1` include generation with each entity ID.
+
+For `material.node`, use Grey, Colour, Vector2, Vector3, Value, Label, Spline and Mesh.
+Vector2 and Vector3 are signed float data. Never apply a colour transform to them.
+Label preserves exact `r32uint` identities with nearest sampling, Spline uses `path segments`
 and Mesh uses `mesh`. Declare input and parameter dependencies per output. Cook and invalidate only affected
 outputs. Volume buffers wait for a fixture.
 
+Run stroke and dab stages in compute. Accept optional tilt. End or cancel on overflow.
 A brush carries explicit stroke state, including spacing residual and seed counter across batches.
 Only `canvas-read@1` can obtain declared canvas tiles. Order overlapping dabs and expose earlier writes once.
 Cancel discards staged changes. Replay from recorded samples, tip digest, source snapshot and seed.
@@ -987,44 +952,239 @@ and seed explicitly and skip durable caching. The app owns dependency cycles and
 
 ## 9. Host services
 
-A plan uses typed methods on `Plan` lowering to §3 host nodes. Session code uses `cx.services()` with the
-same argument records and gated handles. Compute never calls this object. Session calls returning large
-data yield immutable result handles, paged into checked spans. Move long operations to a `job`.
+Plan methods on `Graph` lower to §3 nodes. Session code uses `cx.services()` for shared operations and the
+direct context methods below. Compute cannot call the host. Return large results by immutable handle and
+page them into checked spans. Move long operations to a Job.
 Service revisions, resource digests and parameters are dependencies. Count work and staging against the caller.
 The costs below exclude output storage. N counts samples, K taps, G glyphs, E edges and J intersections.
 
 | API on plan or session | Where and cost | Contract |
 |---|---|---|
-| `fft(x, axes, direction, norm)` | CPU/GPU O(N log N) | Complex f32 pairs, power-of-two axes up to 16,384, inverse scaled by transform length by default. Cache twiddles. |
+| `fft(x, axes, direction, norm)` | CPU/GPU O(N log N) | Complex f32 pairs, power-of-two axes with admitted scratch, inverse scaled by transform length by default. Cache twiddles. |
 | `resample(image, grid, filter)`, `rate(audio, from, to, phase)` | CPU/GPU image, CPU audio O(NK) | §4 filters or 64-tap polyphase sinc, rational phase, explicit delay and drain. Preserve channel layout. |
 | `convert(x, from, to, intent)` | CPU profile compiler, CPU/GPU O(N) | Tagged images or colour values. Cache matrices, curves and LUTs by profile bytes, intent, black-point rule and revision. |
-| `decode_image(blob, page, rect)`, `encode_image(x, spec)` | Codec workers O(decoded work + bytes) | Validate dimensions before allocation. Return orientation, profile and alpha facts. Charge full decode when cropping late. |
+| `decode_image(file)`, `encode_image(x, spec)` | Codec workers O(decoded work + bytes) | Validate dimensions before allocation. Return orientation, profile and alpha facts. Charge full decode when cropping late. |
 | `decode_audio(stream, sample_range)`, `encode_audio(bus, spec)` | Codec workers O(decoded samples + bytes) | Planar f32, priming, sample rate, channels, exact start, padding and final flush. |
 | `decode_video(stream, time, planes)`, `encode_video(frames, spec)` | Codec workers or offered hardware, cost of traversed frames | Seek to an earlier sync point, decode through reorder, preserve PTS, DTS, duration, colour and clean aperture. |
 | `shape(text, runs, fonts, language)`, `raster(glyphs, transform, grid)` | CPU shaper, CPU/GPU masks, work in runs, glyphs and coverage | Pin fonts, variations, direction, fallback order, features and shaper. Return clusters and advances. Cap G and font work. |
 | `boolean(a,b,op,tolerance)`, `offset(paths,d,join)` | CPU, O((E+J) log E) sweep plus curve subdivision | Adaptive exact orientation, bounded intersections, canonical winding and stable remaps. Fail unresolved degeneracy. |
-| `bvh(mesh)`, `raycast(tree,rays)` | CPU build O(N log N), CPU traversal up to N triangles per ray | Pin topology, coordinate basis, tie order, face IDs and barycentrics. Budget actual visits. |
-| `flow(a,b,spec)` | CPU/GPU, §4 pyramid | Cache ordered frame pair, grid and solver settings. Confidence travels with motion. |
-| `infer(model, tensors)` | CPU SIMD or wgpu, sum of admitted tensor operations | Fixed local model, named layouts, checked output shapes. No network. |
+| `flow(a, b)` | CPU/GPU, §4 pyramid | Cache ordered frame pair, grid and solver settings. Confidence travels with motion. |
+| `plan.infer(model, inputs)` | CPU SIMD or wgpu, sum of admitted tensor operations | Fixed local model, named layouts, checked output shapes. No network. |
 | `random(seed, stream, index)` | Inline CPU/WGSL O(1) | Pure counter sampling. No advancing shared generator. |
+| `cx.recognise(raster) -> Vec<Word>` | Session, only where a local recognition model is offered | Return words in reading order with boxes on the raster grid and confidence. Pin model, language and source revision. Split oversized requests into regions. |
+| `cx.fonts()` | Session font resolver | Resolve and match faces. Return handles, metrics and glyph outlines. Register validated `asset.font` faces for this session. Pin face digest, variation axes and fallback order. Math layout stays with the plugin. |
+| `cx.render(graph) -> RasterSource` | Session, validated Processor graph | Use the same scheduler, input grants, precision and failure rules as a placement. |
+| `cx.pixels(target, RenderSpec { region, scale, isolate, trim })` | Session, `media.read` | Return a pinned `RasterSource` or checked chunks. Preserve source coordinates after cropping. |
+| `cx.stats(target, StatSpec)` | Session, `media.read` | Compute regional histograms, counts, means, extrema or contrast on the host over pinned versions. Return summaries only. |
+
+### Render and statistics
+
+Pin the node, group, item or region and all evaluation dependencies before the first tile. Resolve isolation
+against that snapshot. Scale on the requested grid and trim against evaluated coverage. Keep the resulting
+origin and report empty coverage separately. Pin every version in a multi-item request before reducing.
+Key by ordered version IDs, regions, colour interpretation and statistic. Use §7 merge order and page summaries
+with their region and version. Never combine revisions. Reject stale handles and recheck grants before delivery.
+A screen-only `ui.preview(..)` passes no pixels to the entry and needs no media grant.
+
+A `RasterSource` is host-owned, tiled and scoped to that revision. Session code can also write all interiors
+through `cx.raster_writer(size, layout)`. Validate exact tile coverage, format and finite values before sealing.
+Reject overlaps, holes, cancelled writes or a revision change. Reserve document storage for the finished tiles
+and staging space before starting. Charge in-flight tiles under §3 and check `disk.reserve` (leave the smaller
+of 5 GiB or 5 % free). New layers, pixel replacement, mask writes and channel creation take the sealed source
+by reference. Only inline edit values count toward `draft.bytes` (8 MiB for a Command, View or Tool, 64 MiB
+per Job unit). On abort release unpublished content. [Document edits](document-api.md) own commit and undo.
+
+### Codecs
 
 Codecs consume authorized immutable sources or package assets. Plan encoders produce bounded bytes only.
 Only a session with a staged sink can publish. Keep the [`io.codec` contract](kinds.md) for incremental
 seek, reset, timestamp reorder, channel maps, backpressure and end-of-stream drain. Never treat a short chunk
-as EOF. Limit chunks to 8 MiB and charge decompressed bytes, frames traversed and scratch before delivery.
+as EOF. Use the admitted span and charge
+decompressed bytes, frames traversed and scratch before delivery. A codec or preview has session setup
+followed by pure buffer work.
 
-For `inference@1` accept `asset.model` with licence, tensor schema and one self-contained
-[ONNX](https://onnx.ai/onnx/repo-docs/IR.html) file, IR 8 and default-domain opset 17.
-Use a restricted importer in `craft-plugin-compute` and lower into its own tensor executor. This preserves
-the same work accounting, devices and math on web and desktop. No custom libraries or external tensor files.
-Accept static dense f32 tensors up to rank 4 and constant integer shapes. Support Conv, Add, Mul, Relu,
-Clip, Concat, Reshape, Transpose, MaxPool, MatMul and bilinear Resize with half-pixel coordinates.
-Reject other attributes or operations, dynamic shapes, training, recursion and invalid broadcasting.
-Start at 128 MiB weights, 512 operators, 64 MiB per tensor, 256 MiB total live and 8 billion multiply-adds
-per invocation under the tighter parent limits. Check shape products and intermediate costs before unpacking.
-Use NCHW images with explicit range, transfer, channels and padding. Tile only when dependency analysis
-proves a finite halo and stride alignment. Fixed accumulation gives E on CPU. Qualify GPU with T on the
-whole model and exact discrete outputs. Pin model, executor and backend. Fail unsupported models at binding.
+### Inference service
+
+Any app with a compute context may offer `inference@1`. The contract is `nn.profile` (`craft-nn-1`) and
+its fixtures. `plan.infer(model, inputs)` emits `Op::Infer` with the pinned model digest, profile, ordered
+named tensor references and declared results. Bind image planes, audio windows or checked typed buffers
+by name. Pack and unpack declared axes, channels and types explicitly. Preserve the §2 grid rule at the sink.
+A session entry can use `cx.services().infer(model, inputs)` under the same offer and gate.
+Both paths use the kit's scheduler and validator. Neither runs on live audio.
+A plugin provides the speech model, tokenizer and decoding policy. There is no host speech recognizer.
+
+`asset.model` names a licence, input and output schemas, dimension bounds and a graph with weights.
+For `nn.weights` allow `package.member` (256 MiB for an embedded file) or `model.pack` (4 GiB for the
+entire separate `.craftmodel`). The user installs a pack like a plugin. Match its content digest, schema,
+licence and profile to the package's declaration. A missing pack leaves that consumer unavailable with a
+local install action. No download, network, local service, executable operator or plugin device access.
+
+Use [ONNX IR](https://onnx.ai/onnx/repo-docs/IR.html) version 8, default domain opset 17, as the import
+format. An embedded `.onnx` must be self-contained. A pack may instead carry a graph and indexed weight
+members. Restrict [external data](https://onnx.ai/onnx/repo-docs/ExternalData.html) to exact indexed member
+names inside that verified pack. Require offset, length, element alignment, exact byte count and digest.
+Resolve from sealed ranges only. Reject paths, aliases, overlapping slices, URLs and unlisted bytes.
+Never hand a model loader a directory or let it reopen a name.
+
+### Tensor rules for craft-nn-1
+
+Use the [operator schemas](https://onnx.ai/onnx/operators/) effective at the imported opset, restricted below.
+Only these rows are legal. Optional attributes outside this subset must have their schema defaults.
+An omitted optional axis uses the schema default. Normalize negative axes against the relevant rank, reject out-of-range
+or repeated axes and require permutations to cover the rank. Use dense row-major tensors with fixed rank.
+`F` means f32 or f16. `Q` means signed i8. `I` means i32 or i64 indices. `D` means F, Q or I. Repeated type letters
+agree within a row unless it gives a conversion. Outputs keep input type and shape unless stated otherwise.
+Use finite floats. Check domains and outputs. Round f16 results once per logical node, nearest with ties to even.
+Accumulate floating products, sums and normalization in f32. No implicit narrowing, saturation or reassociation
+across a stored result. `B` broadcasts trailing axes of equal extent or extent one, padding leading ones.
+
+Declare each dynamic dimension as a shared symbol with inclusive positive minimum, maximum and step.
+A value is the minimum plus an integral multiple of the step, within range. Equal symbols bind identically.
+Bound batch, image sides, sample and token counts this way. Channels, heads, features, weights, kernel sizes
+and ranks are fixed. Shape arguments are constants except where a row explicitly allows inference from input
+extents. A scalar has one element. Reject empty axes, unknown extents, data-dependent sizes and unbounded state.
+Require the shape proof for the entire declared domain. Narrow the schema if divisibility or equality cannot
+be proved. At dispatch substitute actual dimensions and check again before allocation.
+
+For example, a speech encoder can declare input [batch,80,T] with T from 160 to 3,200 samples in
+steps of 160 samples. A stride-two convolution with three taps and one sample of padding at each end
+yields T/2 positions. Reject an input of 161 samples before binding. These are example model dimensions.
+
+`X` means batch, channels, then one signal axis or two image axes. Apply spatial formulae per axis.
+For extent n, kernel k, dilation d, stride s and explicit nonnegative pads l and r, let
+`e = 1 + d(k−1)` and `p = floor((n+l+r−e)/s)+1`. Require positive k, d and s. No automatic padding.
+Here l and r are the leading and trailing pads.
+Convolution uses zero extension and cross-correlation. Pools use unit dilation, floor rounding and at least
+one real sample per window. Group count g divides input channels C and output channels M.
+Optional convolution bias is F[M]. Bracketed letters in the table denote dimensions.
+Constant shape, split, pad, slice and axis input vectors are i64. Structural attributes use the imported schema.
+Normalize with `(x − mean) / sqrt(variance + epsilon)` before scale and bias. Use a max-shifted softmax.
+
+| Operator | Admitted tensors, shape and operation | Required fixture assertion |
+|---|---|---|
+| `Conv` | F X and F[M,C/g,k…] → X with M channels and sides p. Grouped and depthwise allowed. | A dilated depthwise impulse at an asymmetric pad reaches only its own channel and predicted taps. |
+| `ConvTranspose` | F X and F[C,M/g,k…] → M channels, sides `(n−1)s+e−l−r+a`, output padding `0 ≤ a < s`. No output shape override. | With stride two, overlap adds and an odd final edge matches the cropped scatter reference. |
+| `MaxPool` | F X → sides p, maximum over real taps, values only. | Negative edge windows never acquire padding zero. |
+| `AveragePool` | F X → sides p, mean over real taps only. | A constant stays constant in a partial corner window. |
+| `GlobalAveragePool` | F X → every spatial axis becomes one. | Unequal channel sums on an odd grid give independent means. |
+| `BatchNormalization` | F X with fixed scale, bias, mean and nonnegative variance, each F[C]. Inference only, positive epsilon, one result. | Compare folded and explicit transforms with unequal means and zero variance. |
+| `InstanceNormalization` | F X, F[C] scale and bias, positive epsilon. Population moments per batch and channel over space. | Two signals with different offsets normalize independently. |
+| `LayerNormalization` | F of positive rank, scale and optional bias of the normalized suffix shape. Normalize from axis to end with positive epsilon and f32 statistics. One result. | A constant suffix gives the bias. A nonconstant suffix uses population variance. |
+| `Resize` | F X, fixed positive f32 scales with batch and channel scales one. Sides `floor(n × scale)`. Linear half-pixel with edge replication or nearest asymmetric with floor. | Compare an odd ramp with a manual half-pixel interpolation and nearest index map. |
+| `DepthToSpace` | F[N,C,H,W], positive block b dividing channels by b² exactly → F[N,C/b²,Hb,Wb]. DCR or CRD order. | Label every channel and check both permutations for multiple output channels. |
+| `SpaceToDepth` | F[N,C,H,W], b divides H and W → F[N,Cb²,H/b,W/b]. | A labelled non-square image round-trips through DCR depth-to-space. |
+| `Pad` | F X, constant nonnegative spatial pads, sides n+l+r. Constant scalar, edge or reflect without repeating the edge. Reflection pads smaller than n. | Distinguish reflection from replication on a ramp at both ends. |
+| `MatMul` | F[…,M,K] and F[…,K,N] → F[…,M,N] with B on batch prefixes. | Broadcast a singleton head against distinct batches and verify every dot product. |
+| `Gemm` | F matrices, optional transpose per operand, aligned inner dimension, optional F bias broadcast into result. Apply finite alpha and beta. | A transposed rectangular weight and row bias give the scaled affine result. |
+| `Softmax` | F of positive rank along one axis. Subtract the slice maximum before exponentiation. | Large equal logits give equal probabilities and each slice sums to unity. |
+| `Add` | F pair with B. | A channel bias changes only its channel across two batches. |
+| `Sub` | F pair with B, left minus right. | A scalar left operand preserves subtraction order. |
+| `Mul` | F pair with B. | A singleton spatial mask scales every matching channel. |
+| `Div` | F pair with B, nonzero divisor. | Check signed quotients and reject a zero denominator. |
+| `Relu` | F elementwise positive part. | Negative and zero inputs become zero and a positive input survives. |
+| `LeakyRelu` | F elementwise, fixed finite negative-side slope. | Verify distinct slopes on opposite signs. |
+| `Sigmoid` | F elementwise logistic. | Opposite inputs sum to unity and extreme finite inputs stay finite. |
+| `Tanh` | F elementwise hyperbolic tangent. | Paired signs give opposite outputs and zero maps to zero. |
+| `Erf` | F elementwise error function. | Match reference values on both sides of zero and in the tails. |
+| `Exp` | F elementwise exponential. | Zero gives one and a negative input matches the reference. |
+| `Log` | Positive F elementwise natural logarithm. | One gives zero and a nonpositive input fails. |
+| `Sqrt` | Nonnegative F elementwise square root. | Check zero, a fractional square and rejection of negative input. |
+| `Clip` | F, fixed ordered scalar F bounds. | Both outliers clamp and interior values survive. |
+| `ReduceMean` | F over fixed nonempty axes. Drop axes or retain as ones. | Reduce nonadjacent axes with both output shapes and compare means. |
+| `ReduceSum` | F over fixed nonempty axes. Drop axes or retain as ones. | Compare signed cancellation and independent batch totals. |
+| `Reshape` | D, constant i64 shape, zero copies corresponding dimension, a single −1 may infer an exact quotient. Preserve element count and order. | Split a dynamic sequence into heads and reject a remainder. |
+| `Transpose` | D, fixed permutation reorders axes. | Swap time and heads then invert and recover identical bits. |
+| `Flatten` | D → matrix of products before and from the split axis. Empty product is one. | Split at the leading boundary and verify row order. |
+| `Unsqueeze` | D, constant output axes insert singleton dimensions. | Unsorted insertion axes resolve against the output rank. |
+| `Squeeze` | D, remove explicit constant singleton axes. | Reject an axis that can grow beyond one. |
+| `Concat` | D inputs of equal rank, identical off the join axis. Sum joined extents. | Append distinct key blocks in input order and refuse mismatched heads. |
+| `Split` | D on one axis with fixed positive lengths summing to its extent. | Uneven slices concatenate back exactly. |
+| `Slice` | D, fixed starts, ends, axes and positive steps. Normalize negative bounds and clip to each extent. Output lengths count selected indices. | A strided suffix of an odd axis selects the expected last index. |
+| `Gather` | D of positive rank and I indices. Replace the selected axis with the index shape. Normalize negative indices once. | Repeat a token, address the last row with −1 and reject an out-of-range ID. |
+| `Cast` | f16 to f32 or f32 to f16, finite result. | Halfway values round to even and overflow fails. |
+| `QuantizeLinear` | f32 → Q, same shape. Round x/scale to nearest even, add zero point and saturate to i8. | Check both saturation ends and signed halfway ties. |
+| `DequantizeLinear` | Q → f32, same shape, `(x − zero point) × scale`. | Two channel scales and nonzero zero points give distinct exact reference values. |
+| `ArgMax` | F of positive rank → i64 indices along one axis. Drop it or keep as one. First maximum wins. | A tied logit row selects the lowest index on both paths. |
+
+Quantization requires a fixed positive finite f32 scale and explicit i8 zero point. Both are scalars or vectors
+matching the same declared axis. Use explicit dequantization before float arithmetic. Charge expanded weights.
+Constants are initializers. Reject unlisted operators, extra results, functions, subgraphs and training records.
+
+For a depth, matte or segmentation head, join encoder features to resized decoder features. For denoise and
+upscaling, use residual adds and a depth-to-space head. For text recognition, use a spatial encoder then a
+sequence of logits. Speech can start with host spectral features and a signal convolution. For either sequence,
+gather tokens and positions, project with matrix products and split into heads. Form attention with scaled
+query times transposed key, an additive finite mask, softmax and a product with values. Residuals, layer
+normalization and a feed-forward block with an error-function activation complete the layer. Pass masks and
+positions as inputs. A Job owns bounded decoding steps and explicit key and value tensors between calls.
+No hidden state, model loop or implicit truncation. Check the cost of growing context at each step.
+
+### Model validation and admission
+
+1. `craft-ext check` and the installer independently run the same bounded reader and shape checker over the
+   actual bytes. Verify the content index, schema, licence declaration, version, sizes and digests before
+   decoding arrays. Check a separate pack as its own artifact. Checking the referring plugin alone verifies
+   only the reference and declared interface. Report the dependency as unresolved until the pack passes.
+2. Limit the graph to `nn.nodes` (16,384 operators). Require unique producers, initialized reads, acyclic
+   order, reachable outputs, exact types, known attributes and every shape rule above. Verify constant values
+   and checked ranges. Bound decoded counts from remaining input before allocation. Reject malformed lengths,
+   duplicate fields, sparse data, overflow and a shape proof that relies on input values. Stream the weight
+   check. Preflight rank and shape metadata against available validation memory. Use interval and divisibility
+   proofs over the graph instead of enumerating the Cartesian product of dynamic sizes.
+3. For each tensor multiply dimension upper bounds by element bytes with checked arithmetic. Apply `nn.tensor`
+   (1 GiB per tensor) to each logical tensor, including intermediates and initializers. A large image may
+   be a tiled source for bounded model calls. Never use tiling to hide an oversized tensor in one call.
+   Derive work from output extents, reduction lengths, taps and batches. Include recomputed overlaps.
+4. Compute the maximum simultaneous bytes along the validated schedule. Keep each result through its last
+   reader. Include packed and expanded weights while both live, inputs, outputs, alignment, padding, overlap,
+   scratch, conversions, validation, copies and pending submissions. Count aliases once. Report weight bytes,
+   largest tensor, work and peak RAM and device bytes for CPU and GPU schedules, including the minimum legal
+   tile and the declared maximum shape. Label estimates with backend and tile assumptions. Neither check nor
+   install executes the model or package. Recompute for the actual backend, shapes and concurrency at admission.
+5. Reserve both pools using §3. A backend must bound private workspace too. If a full pass cannot fit, try
+   legal tiles, then the permitted CPU path. Refuse with required and free bytes when neither fits.
+   `nn.time` uses the caller's `call.elapsed` (250 ms for preview, 15 s for offline Processors, 5 s for ordinary
+   Providers or Commands, 50 ms for per-keystroke Providers and 60 s per Job unit). Include queue-independent
+   staging and validation. A slow preview returns pending or offers a Job. No tile resets a deadline.
+   Check cancellation between tiles and decoding steps. Publish only complete validated results.
+
+### Tiling and agreement
+
+Declare tensor axis meanings, range, channel order, colour conversion, padding, output scale and coordinate
+origin in the model schema. The host walks backwards from disjoint output interiors. For a convolution interval
+`[a,b)` request `[as−l,(b−1)s−l+e)`. Compose these dependencies through strides, dilation, transposed kernels,
+resampling and branches. Union skips, align starts to the full grid's stride and shuffle phase, and extend only
+at real boundaries. The host fetches overlap, preserves global positional indices and discards halo outputs.
+For example, two successive unit-stride three-tap convolutions with centred padding need two extra samples
+on each side. Require the same result for odd edge tiles and a single full call.
+
+A global statistic requires a shared reduction. For attention split queries only with all corresponding keys,
+values, positions and mask columns available. Keep softmax over the entire key axis. Never normalize tiles
+independently. Where the host cannot prove equivalence, run the full dependency or refuse. Windowing a long
+recording is legal only when the declared model semantics specify those windows and how to join the results.
+
+Use the GPU when qualified and admitted. Every offer includes the deterministic CPU fallback. Select before execution,
+record profile, model, implementation, precision and backend in the key and receipt, and pin through export.
+If the device fails, discard unfinished work. A retry on CPU starts from pinned inputs under a new key and
+the path-change rule in §12. No silent switch during a run. Compare against the CPU reference after the
+specified rounding, including f16. Require exact shapes, quantized values, indices
+and discrete decisions. Any failed fixture disqualifies that backend for the profile.
+
+Use §12's `compute.agreement` (maximum normalized error 0.001, RMS 0.0001) for every float tensor.
+Each table row requires a versioned, independently calculated fixture with input bytes, attributes, expected
+type, dimensions and values or refusal. Exercise each allowed precision and mode, both dynamic ends and an
+invalid shape. Run through import, CPU, GPU and every legal tiled path. A new operator requires a new profile
+and fixtures. For an app offer, also require a representative end-to-end model on the app's real inputs.
+Include a depth or segmentation head, matte, denoiser, upscaler, speech recognizer and text recognizer in
+the kit corpus. Check masks and token IDs as well as intermediate float outputs.
+
+Leave the tensor execution library to the build. Compare candidate libraries and kit kernels on the same
+image encoder and decoder, tiled super-resolution, signal encoder and masked text decoder. Include cold load,
+warm latency, throughput, peak RAM and device bytes, transfers, cancellation and device loss on desktop and web.
+Exclude candidates that fail fixtures, isolation, bounded workspace or CPU fallback. Among passing choices
+prefer the lowest worst-case warm latency at the same admitted memory, with cold load as the tie-breaker.
+
+### Repeatable seeds
 
 Derive a placement seed once and save its u64 value. Derive each u32 stream seed from the low little-endian
 word of SHA-256 over the wire tuple (seed, stream ID, declared clock sample). Omit time for static streams.
@@ -1052,16 +1212,16 @@ A new gain can reuse a blur. A source edit invalidates the touched region expand
 all dependent global reductions and affected temporal prefixes. A moving mask invalidates old and new bounds.
 A new device generation drops all views. Disk results require a compatible recorded profile and intact checksum.
 
-Use the smaller of 1 GiB and one eighth of available desktop RAM for outstanding work, including idle instances,
-GPU allocations, in-flight copies and retained nodes. Initially cap evictable compute memory at one quarter
-of that pool. Evict cold unpinned entries before shrinking concurrency. Never evict a live loan.
-Private derived disk cache has 64 MiB per entry and 256 MiB per installation. Stream oversized results or skip
-retention. Keep frame ownership and media disk quotas with the app. Never duplicate a whole frame by default.
+Apply §3 to outstanding work. Evict cold unpinned results before shrinking concurrency. Never evict a live
+loan. Keep frame ownership with the app. The app may impose a lower limit. Stream or skip oversized results.
 
-- EffectCraft folds the fingerprint into its layer, stack prefix and RAM/disk frame keys.
-- FilmCraft includes clip, timeline and segment revisions. An alpha-flattened preview cannot answer a final sink.
-- PhotoCraft charges tiles against its 768 MiB desktop or 256 MiB web pool. MaterialCraft charges intermediates
-  against its 256 MiB graph cache. The tighter active limit governs. Other adapters use the same key extension.
+For session storage use `cx.store(Scope::Project)`, `Scope::Library` or `Scope::User` as appropriate.
+`.cache()` uses `store.cache` (1 GiB per package, at most 5 % of free disk). It is always evictable.
+`.index()` uses `store.index` (256 MiB per package per project or library) or `store.index.user` (256 MiB
+per package per app profile). The user can raise either. Declare expected size and whether the index is
+rebuildable. Show quota and Clear. Never silently evict an index.
+The store inherits sensitivity. Declare people-derived data, keep it only in the scoped store, clear it with
+that scope and release it only through a reviewed action. Clearing checkpoints affects cost alone.
 
 Stage new cache entries privately under the request generation. Publish only complete, validated results after
 a final cancellation and grant check. Commit disk data by verified temporary write and atomic index replacement.
@@ -1074,14 +1234,14 @@ fallback pictures and failure memos never satisfy a successful result key.
    Resolve the pinned manifest and path. Read the static description. Bind and plan on a worker.
 2. Resolve probes, validate, compute fingerprints and check coverage in app and node caches. On a miss request
    only outstanding needs through the adapter. Return pending on unfinished decode. Release workers while waiting.
-3. Lower compatible adjacent pointwise operations with archived `fuse.rs`, at most 14 operations and two
-   external inputs per group. Fold eligible resampling into a consumer as in `gpu.rs`. Preserve operation order,
+3. Lower compatible adjacent pointwise operations within the admitted program budget.
+   Fold eligible resampling into a consumer as in `gpu.rs`. Preserve operation order,
    edge semantics, stores that round, colour barriers, fan-out and observable intermediate results.
 4. Within the recorded placement choose resident storage, plan transfers, infer tiles backwards and allocate
    transient slots by last use. Share identical dependencies. A global reduction separates two waves of tiles.
 5. Schedule ready work by live brush and visible playhead, then adjacent frames, offline work and speculative
    caches. Age queued offline requests to prevent starvation. Audio has separate reserved execution.
-   Bound per-module checkouts by ready workers and memory. Split toward 2 ms CPU tiles and ≤10 ms GPU submissions.
+   Bound per-module checkouts by ready workers and memory. Adapt batch size to measured completion times.
 6. Cancel obsolete generations before dispatch. Detach one cancelled waiter without cancelling another valid
    consumer. Await fences asynchronously. Validate, settle, publish and return a receipt to the app.
 
@@ -1105,11 +1265,10 @@ a draft or a stale state prefix. Pin frame range, input snapshots, model and fon
 
 E requires equal finite bytes across CPUs, tiles, thread counts and Wasm engines. T targets repeatable bytes
 on the same adapter and driver. Across qualified GPUs compare every linear channel with
-`e = abs(actual−reference) / max(1,abs(reference))`. Require max e ≤0.001 and RMS e ≤0.0001
-per plane and frame, including alpha. Require exact IDs, branch decisions affecting topology and event offsets.
+`e = abs(actual−reference) / max(1,abs(reference))`. Apply `compute.agreement` (maximum e 0.001 and RMS e 0.0001)
+per plane and frame, including alpha, or per float tensor for inference.
+Require exact IDs, branch decisions affecting topology and event offsets.
 Test long feedback sequences too. A path exceeding tolerance cannot claim that profile.
-These are [study §9 targets](research/engine-perf.md#9-determinism-and-precision), still unmeasured.
-
 Preflight every farm worker. A shader job can use a qualified software wgpu device within the recorded profile.
 If exact driver repeatability is required, match that driver or refuse. A missing shader feature, native triple
 or pinned service stops the job before output. A change of implementation requires an explicit project choice,
@@ -1124,49 +1283,45 @@ Budget and timeout faults are `OverBudget`. Lost devices are `DeviceLost`. Never
 
 - Preview marks the placement and viewport. Show the kind's documented fallback, such as the unchanged source
   for a filter or a missing generator tile. Clear non-finite diagnostic samples to zero and count them in Health.
-  Three consecutive execution failures suspend the placement. A cancellation simply abandons the frame.
+  `call.overruns` (3 consecutive budget overruns) pauses the entry. Cancellation abandons the frame.
 - Final stops on execution, budget, capability and device failures. Only `Missing`, `Off` or `Denied` can use
   a slot's explicit `Warn` policy. List every substitution in the export result. Default to `Stop`.
   Derived output always stops on failure. Cancelled exports discard staged work.
-- Faulted live effects ramp to latency-matched dry over 64 samples. Instruments ramp to silence and release
-  owned notes. Clear outgoing note ownership on a note fault. Keep declared delay. Offline bounce stops.
+- For live audio follow [engine §§10–11](engine.md#10-budgets-and-stopping). Offline bounce stops on faults.
 
 ## 14. Performance contract
 
-M means measured in [study §§0–2, 8](research/engine-perf.md). T means a qualification target.
-The table separates warm resident work from transport. Charge each logical edge once, summing tiled bytes.
-Use the [engine](engine.md) copy counters. Count added full-payload copies relative to the direct host route.
-Also report initialization, physical device traffic, padding and waits. Zero added copies can still be expensive.
+Measure the following paths separately using [engine copy accounting](engine.md). Compare the same inputs,
+quality, implementation, device and pinned workers. Record initialization, latency distributions, physical
+device traffic, padding, waits and peak bytes. A resident edge can still be expensive. The
+[study](research/engine-perf.md) suggests comparison cases. All release evidence remains to be collected.
 
-| Path or quantity | M · baseline evidence | T · release criterion | Guard |
-|---|---|---|---|
-| Graph | No ratio measured | Same host kernel, 1× work, zero extra pixel copies on resident edges | Matched built-in graph and pass trace |
-| Plan | Unmeasured | ≤1 ms warm interactive plan, excluding probe evaluation | 128-node builder and validation |
-| Shader | Unmeasured | ≤1.10× trusted equivalent pass including guards and output checks, zero pixel readback while resident | Identical shader, grid, format, backend and warm pipelines |
-| Shader cold | Unmeasured | No compilation on a render or UI thread | Trace first validation, pipeline creation and first draw |
-| Kernel fast SIMD | 0.96–1.14× | Median ≤1.15×, each ≤1.30× | Gain, glow, blur, LUT, gather and power |
-| Kernel fast scalar SDK | 0.76–1.20× | ≤1.50× for comparable scalar code | Noisy max, clamp, select and math |
-| Kernel guarded | SIMD 1.3–1.9× | ≤2× in-cache SIMD, ≤1.5× DSP at ≥64 frames | Same suite plus synth |
-| Browser | Unmeasured | ≤1.5× native for SIMD | Chromium and Firefox on matching machines |
-| wasmi replay | 9–30× | Verification only | Cross-engine hashes |
-| Native | Unmeasured | Same native body plus one helper exchange per batch | End-to-end comparison including wake and validation |
-| Desktop copies | Archive two plus clear, about 38 ms for two 4K copies | Direct producer/consumer 0, same instance 0, different instance or keeper edge 1, isolated input plus output ≤2 | Byte counters and loan lifetimes |
-| Web copies | Unmeasured | Per direction 2 to app memory, 1 to GPU staging, 0 for resident shaders | Bridge counters |
-| Native copies | Unmeasured | 0 direct frozen, 1 output snapshot, 2 private input and output | [Native §5](native.md) four-band test |
-| Cold compile | 539 KB in 675 ms on one core | ≤1 s/MB on four cores at first enable | Uncached release module |
-| Cached module | 0.14 ms mapped | ≤1 ms plus digest check | Cold process, warm artifact |
-| New instance | 7.8 µs through first small call | ≤50 µs | Lazy checkout |
-| 30 modules, 200 placements | Unmeasured together | ≤50 ms plugin work on warm open, zero guest executions | Real document open and first evaluation separately |
-| Call | 30 ns bare, 3.7 ns fast import | ≤100 ns bare, zero imports during compute | Empty dispatch, header decode separately |
-| Warm allocations | Zero host allocations in 100,000 calls | Zero host allocations during warm kernel dispatch, zero on audio thread | Counting allocator, sealed growth test |
-| Normal cancellation | 0.05–0.9 ms measured tile work | CPU p95 ≤10 ms, GPU no new submission after cancellation observed | Random cancellation during tiled 4K |
-| Fast runaway | 57–66 µs after protection returned in four Linux trials | ≤1 ms after watchdog for memory-touching loop on qualified systems | Memory and register-only loops separately |
-| Guarded runaway | Unmeasured | Control within three configured ticks, audio per §8 | Epoch and worklet meter fixtures |
-| Stereo EQ 64 frames | Native/fast/guarded 523/572/669 ns | At 48 kHz period 1,333 µs, graph 667 µs, node 2 + 5 µs | Fixed work plus DSP |
-| Stereo EQ 128 frames | 1,098/1,146/1,340 ns | Period 2,667 µs, graph 1,333 µs, node 2 + 10 µs | Same sweep |
-| Stereo EQ 256 frames | Unmeasured | Period 5,333 µs, graph 2,667 µs, node 2 + 20 µs | Same sweep |
-| Native audio | Unmeasured | One block added, ready p99.9 <75% of period, max <period, zero misses | One hour per configuration under load |
-| Output | Selected CPU hashes equal on one machine | E and T per §12 | Cross-platform fixtures and farm replay |
+| Path | Qualification comparison |
+|---|---|
+| Graph | Match the built-in pass trace and work. Require no extra pixel copies on resident edges. Include plan creation and validation separately. |
+| Shader | Compare with the trusted equivalent, including guards and output validation. Separate first compile, creation and first draw. Keep compilation away from the UI and render threads. |
+| Kernel | Compare native, guarded, fast, browser and replay on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. |
+| Native | Compare the same body with and without helper exchange, wake and output validation. Include the [native bands](native.md) cases. |
+| Inference | Use §9's model bench. Record time per output tile or token, including overlap, packing and transfer. |
+| Scale | Separate cold compile, mapped module, first instance, warm checkout, open and first evaluation. Require zero guest execution on open. |
+| Interruption | Measure cancellation during tile work and in-flight dispatch. Separate guarded, memory-touching and register-only runaways. |
+| Audio | Use the roadmap DSP bench and §8. Compare native and portable EQ, convolution and synthesis with compensation, under load and offline. Require no callback allocations. |
+
+Retain the following proposed qualification thresholds from the [engine study](research/engine-perf.md).
+Use ratios of elapsed time to the matched trusted or native baseline. They govern qualification, never
+per-call admission. Use the copy definitions in [engine §8](engine.md#8-buffers).
+
+| Proposed limit | Value |
+|---|---|
+| `bench.plan` | 1 ms warm interactive planning and validation for a full graph, excluding probe execution |
+| `bench.shader` | 1.10× with guards and output checks, no resident pixel readback |
+| `bench.fast` | 1.15× median and 1.30× each for SIMD, 1.50× for comparable scalar SDK operations |
+| `bench.guarded` | 2× in-cache SIMD and 1.5× DSP for blocks of at least 64 frames |
+| `bench.browser` | 1.5× native for SIMD on matching machines |
+| `bench.start` | 1 s/MB cold compile on four cores, 1 ms cached load plus digest check, 50 µs first instance, 100 ns bare call |
+| `bench.open` | 50 ms warm plugin work for 30 modules and 200 placements |
+| `bench.stop` | CPU p95 cancellation 10 ms, memory-touching fast loop 1 ms after watchdog on qualified platforms, guarded control within three configured ticks outside live audio |
+| `bench.copies` | Desktop added payload copies per edge 0 for direct or same instance, 1 for keeper or different instance, 2 for isolated input and output together. Web per direction 2 to app memory, 1 to GPU staging, 0 for resident shaders. Native 0 direct frozen, 1 for output snapshot, 2 for private input and output together. |
 
 Enable fast Wasmtime on a platform only after its memory-protection stop test passes there.
 Only kit-owned workers running pixel tiles or offline audio may use it. Use guarded Wasmtime for every other
@@ -1178,7 +1333,7 @@ and keep resources charged until actual exit. Never lend it again. GPU work also
 
 ## 15. Qualification suite
 
-Run at least 31 paired interleaved repetitions in release mode on the same pinned core or adapter.
+Use `bench.repetitions` (at least 31 paired interleaved repetitions) in release mode on the same pinned core or adapter.
 Gate relative medians and exact counters in CI. Record absolute latency distributions and qualify absolute
 targets on named reference hardware. Cover Linux and Windows x86-64, macOS arm64 and both browsers.
 Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightly. A skipped backend earns no claim.
@@ -1196,10 +1351,10 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
 5. Poison pooled memory, globals, tables, padding and scratch. Alternate authorities and sizes. Inject traps,
    revoked grants, stale replies, span overflow, malformed layouts and NaNs. Compare with fresh instances.
 6. Reject hostile shaders with hidden bindings, nested loops, escaping pointers, excess work, invalid taps,
-   duplicate writes and conflicting storage. Exercise every loop guard on every pixel. Target submissions
-   ≤40 ms in this stress test. Inject device loss and late fences. Verify no success receipt or stale texture.
+   duplicate writes and conflicting storage. Exercise every loop guard on every pixel. Record submission duration.
+   Inject device loss and late fences. Verify no success receipt or stale texture.
 7. Render DSP with 1, 32, 64, 128, 256, 512 and irregular splits. Compare bounce including tails, automation,
-   note ownership and compensation. Test subnormals within 5% of normal cost, overload, seeks and bypass.
+   note ownership and compensation. Compare subnormal cost, overload, seeks and bypass.
    Run eight tracks of ten inserts for ten minutes at 64 frames. Require zero underruns on reference systems.
 8. Test 200 placements, cold and warm, including a serial chain and independent branches. Assert bounded
    checkouts, shared pipelines, cancellation fairness, cache isolation and a miss after changing any key field.
@@ -1209,350 +1364,134 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
 10. Bind core fragment, compute-only, draw-only and combined fixtures against each extension set. Reject a
     storage-only bypass. Check zero intermediate readbacks, two transfers for GPU to CPU to GPU and one more
     for a CPU sink. Run the fragment fixture on a web profile with no compute support.
-11. Reuse a cached probe, then change its input. Require a miss and a new plan. Reject a third probe and a
+11. Reuse a cached probe, then change its input. Require a miss and a new plan. Reject excess probe rounds and a
     saved-slot grid change. Follow a named plane by reference and invalidate it after a placement data edit.
+
+12. Change the selection epoch, mask revision, source stage, mosaic phase and spot order separately. Require
+    a cache miss each time. Refuse a profile that loses an ink. Exercise transparent endpoints, missing sides,
+    woven fields and the exact end of a transition.
+13. Split an analysed clip, slip it, retime it and relink. Check the stamp and plan-visible reason at each
+    step. Read an unaligned range spanning pages. Refuse out-of-range bytes, wrong installation and stale
+    commit. Cancel a raster write after its last tile and verify no document mutation.
+14. Exhaust local samples, then use a distant anchor. Check repeated atlas times, reversed maps, sound windows
+    straddling a sample and an unauthorized layer. Reorder nested children while animating a published field.
+    Reject recursion through a retime and charge all descendants to their parent.
+15. Replay particle history after eviction, device loss and clearing the project index. Compare all retained
+    lags to uninterrupted playback. Test rotated and mirrored tangent frames without a draw offer.
+16. Apply every §9 fixture at each advertised precision. Reject a cyclic graph, oversized tensor, bad pack
+    digest and an external location outside the pack at both gates. Compare predicted and observed peaks.
+    Force a CPU admission, a refusal on both paths and a lost device mid-tile. Check that no partial tensor
+    or stale statistics escape.
 
 ## 16. Eight worked entries
 
-The Rust blocks in this section form one library in order. Each WGSL block is the entire named shader member.
-The SDK generates bindings from the registered interface. All examples target the proposed API.
-The [EffectCraft render trace](research/effectcraft-audit.md) shows the migration boundary. Lumen Glow's
-`gpu.rs` already plans host passes. Keep its pyramid strategy for large radii. Plasma Beam's `render.rs`
-rebuilds paths for drawing. Resolve them once as geometry, then feed `path_mask` and the glow graph.
+These recipes trace the data and expected results. For complete Rust entries see [SDK examples](sdk-examples.md).
+Each fragment below uses the enclosing trait's typed arguments from [SDK §5](sdk.md).
 
 ### Multiscale glow · graph
 
-Extract HDR excess once with a soft knee. Blur independently at three scales, tint the wide tail and add a
-directional streak. Preserve the input coverage where the new light is dim. The slot clips to the source.
-
-```rust
-use craft_plugin as craft;
-use craft::prelude::*;
-use craft::raster::*;
-use craft::simd::F32x4;
-use craft::material::{Grey, Node, NodeCx, Ports};
-use craft::audio::{AudioDescription, AudioEffect, AudioEntry, AudioParams, Block, Prepare,
-    PrepareError, Prepared, Reserve, Status, Tail};
-#[derive(Params)]
-struct GlowParams {
-    #[param(default = 0.85, range = 0.0..=8.0)]
-    threshold: f32,
-    #[param(default = 24.0, range = 1.0..=64.0)]
-    radius: f32,
-    #[param(default = 1.2, range = 0.0..=8.0)]
-    gain: f32,
-}
-struct Glow;
-impl Raster for Glow {
-    type Params = GlowParams;
-    type Inputs = Source;
-    type Ext = ();
-    fn plan(&self, cx: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let p = cx.params();
-        let src = g.source();
-        let hot = g.soft_highlights(src, p.threshold, 0.3);
-        let core = g.blur(hot, Length::px(p.radius * 0.25));
-        let mid = g.blur(hot, Length::px(p.radius));
-        let far = g.blur(hot, Length::px(p.radius * 4.0));
-        let tail = g.tint(far, [1.0, 0.68, 0.35]);
-        let ray = g.directional_blur(core, 0.0, Length::px(p.radius * 6.0));
-        let sum = g.weighted_sum([(core, 0.35), (mid, 0.35), (tail, 0.2), (ray, 0.1)]);
-        let out = g.add_scaled(src, sum, p.gain);
-        g.output(out)
-    }
-}
-```
+Start with §3's Bloom. For a soft knee of width 0.3, implement §4's piecewise highlights rule. Blur at a
+quarter, one and four times the authored radius. Tint the wide tail with a diagonal matrix. Add a horizontal
+streak of length six times the radius. Weight core, middle, tail and streak by 0.35, 0.35, 0.2 and 0.1.
+Apply `add_light` once. A zero gain must return the original associated colour. Check the wide halo across
+tile boundaries and clip to the slot only at the end.
 
 ### Grain and halation · graph and `film.wgsl`
 
-The grain seed changes once per local frame. The blurred excess drives red scatter. Grain is centred on zero
-and fades with coverage. `tint` and `weighted_sum` above lower to matrix and arithmetic nodes.
+Change the grain seed once per local frame. Keep it fixed across subframes and tile cuts.
+The fragment adds warm scatter from halo luminance and centred noise times coverage. Raise alpha to cover
+new emission. The transparent margin outside the halo must stay clear.
 
 ```rust
-#[derive(Params)]
-struct FilmParams {
-    #[param(default = 0.035, range = 0.0..=0.25)]
-    grain: f32,
-}
-struct Film;
-impl Raster for Film {
-    type Params = FilmParams;
-    type Inputs = Source;
-    type Ext = (Req<Temporal>,);
-    fn plan(&self, _: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
-        let hot = g.highlights(src, 0.75);
-        let halo = g.blur(hot, Length::px(9.0));
-        let out = g.fragment(shader!("film")).frame_seed()
-            .read(src, Read::point()).read(halo, Read::point()).colour();
-        g.output(out)
-    }
-}
-```
-
-```wgsl
-fn craft_pixel(p: CraftPixel) -> vec4<f32> {
-    let c = src_load(p.xy);
-    let r = max(luma(aux_load(0u, p.xy).rgb), 0.0) * 0.22;
-    let n = (hash(bitcast<vec2<u32>>(p.xy), frame.seed) - 0.5) * params.grain;
-    let rgb = c.rgb + vec3<f32>(r, 0.18 * r, 0.04 * r) + vec3<f32>(n * c.a);
-    return vec4<f32>(rgb, max(c.a, min(r, 1.0)));
-}
+let src = g.read(inputs.source);
+let halo = g.blur(g.highlights(src, 0.75), cx.px(9.0));
+let image = g.shader(shader!("film"))
+    .input(src, Sampling::Point)
+    .input(halo, Sampling::Point)
+    .set("local_frame", cx.frame() as u32)
+    .run();
+g.output(image)
 ```
 
 ### Particle fountain · storage feedback and `fountain.wgsl`
 
-Each of 4,096 records holds normalized XY and velocity per second. The compute pass and storage buffers
-require `gpu-compute@1`. The host `sprites` kernel draws soft discs in index order. This is a graph operation.
-Replacing it with an indexed shader draw and depth attachment would also require `draw@1`.
-At 60 fixed steps/s update velocity before position. Respawn below the frame. Hold between steps.
-
-```rust
-struct Fountain;
-impl Raster for Fountain {
-    type Params = ();
-    type Inputs = ();
-    type Ext = (Req<Feedback>, Req<GpuCompute>);
-    fn plan(&self, _: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let state = g.history_array::<[f32; 4]>("pool", 4096, Step::hz(60), Initial::Clear);
-        let next = g.compute(shader!("fountain")).items(4096)
-            .records("old", state.previous()).write_records::<[f32; 4]>("next");
-        let image = g.discs_xy(next, Length::px(2.5), [0.8, 0.48, 0.16, 0.8]);
-        g.advance(state, next);
-        g.output(image)
-    }
-}
-```
-
-```wgsl
-fn craft_compute(id: vec3<u32>) {
-    let s = read_old(id.x);
-    let dt = 1.0 / 60.0;
-    var v = s.zw + vec2<f32>(0.0, 1.4 * dt);
-    var q = s.xy + dt * v;
-    if (frame.step_index == 0u || q.y >= 1.0) {
-        let k = vec2<u32>(id.x, frame.step_index);
-        q = vec2<f32>(0.5, 0.94);
-        v = vec2<f32>(hash(k, frame.seed) - 0.5, -0.7 - 0.8 * hash(k, frame.seed ^ 1u));
-    }
-    write_next(id.x, vec4<f32>(q, v));
-}
-```
+Register a raster generator with `type Ext = (Req<Feedback>, Req<GpuCompute>)`. Use §7's `history_array`
+of 4,096 XY and velocity records, initially clear. At 60 steps/s add gravity times the step to velocity,
+then advance position by the updated velocity times the step. For a first spawn or a particle below the
+frame, seed the new velocity from the placement, step and record index. Write one next record per invocation.
+Advance the array once and render discs from that result with `sprites` in stable index order. Hold between
+steps. Check a direct seek against playback. A planned indexed draw with depth would also require `draw@1`.
 
 ### Optical-flow retime · service and Wasm
 
-Use the mapped source time, including unequal VFR intervals. `bracket` coalesces exact hits.
-The kernel uses one inverse-warp estimate and blends back to a dissolve at low confidence.
-Bound XY motion to 32 delivered samples. The extra sample covers bilinear reconstruction.
+Declare `time_map` and obtain the source brackets with `Temporal::around`. Return the first image for an exact
+hit. Bind local frames with `Temporal::at` and distant brackets with `plan.anchor(input, time)`. Compute flow
+in both directions. Register a tile kernel with `k.tile("warp", warp)`. Give each image 33 px reach for
+32 px displacement and a bilinear neighbour. Both flow reads are pointwise.
 
 ```rust
-struct Retime;
-impl Raster for Retime {
-    type Params = ();
-    type Inputs = Source;
-    type Ext = (Req<Temporal>,);
-    fn kernels(&self, k: &mut Kernels<Self>) {
-        k.tile("warp", Self::warp);
-    }
-    fn plan(&self, cx: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let pair = cx.require::<Temporal>().bracket(cx.time().source())?;
-        let a = g.source_at(pair.left);
-        if pair.left == pair.right { return g.output(a); }
-        let b = g.source_at(pair.right);
-        let spec = Flow::new(4, 3, 3);
-        let ab = g.flow(a, b, spec);
-        let ba = g.flow(b, a, spec);
-        let reach = Read::halo(33).linear().clamp();
-        let out = g.kernel("warp").scalar(pair.fraction())
-            .read(a, reach).read(b, reach)
-            .read(ab, Read::point()).read(ba, Read::point()).colour();
-        g.output(out)
-    }
-}
-impl Retime {
-    fn warp(cx: &TileCx<'_, Self>, src: &[Tile<'_>], out: &mut TileMut<'_>) -> Result<()> {
-        let t = cx.scalar(0)?;
-        for p in cx.pixels() {
-            let f = src[2].motion(p)?;
-            let b = src[3].motion(p)?;
-            let a0 = src[0].load(p)?;
-            let b0 = src[1].load(p)?;
-            let a1 = src[0].linear(p.shift(f.xy.clamp_axes(32.0) * -t))?;
-            let b1 = src[1].linear(p.shift(b.xy.clamp_axes(32.0) * (t - 1.0)))?;
-            let w = f.confidence.min(b.confidence);
-            out.store(p, a0.lerp(b0, t).lerp(a1.lerp(b1, t), w))?;
-        }
-        Ok(())
-    }
-}
+let ab = g.flow(a, b);
+let ba = g.flow(b, a);
+let reach = Reach::uniform(33.0);
+g.output(g.kernel("warp")
+    .input(a, reach)
+    .input(b, reach)
+    .input(ab, Reach::None)
+    .input(ba, Reach::None)
+    .args(&near.weight)
+    .run())
 ```
+
+Read the weight t through `cx.args::<f32>()`. Clamp each motion component to the stated displacement.
+Sample the first image at p − t × forward and the second at p − (1−t) × backward. Mix with weight t.
+Blend from the unwarped dissolve to that result by the smaller confidence. Test unequal source intervals.
 
 ### Green key with spill suppression · `key.wgsl`
 
-The matte preserves source coverage. Suppress excess green in straight colour before reassociating.
-The second target is independently routable as coverage. The fragment pass needs only the shader core.
-Exposing its matte to other placements requires `outputs@1`.
+Register `Plugin::new().effect("key", Key).output("matte", Plane::Coverage)` with `Req<Outputs>`.
+Use a core fragment with generated colour and coverage fields in that order. In straight RGB subtract the
+larger of red and blue from green and take the positive part. Multiply input alpha by one minus a smooth ramp
+of that excess. Remove 85 % of the excess from green. Reassociate with the new alpha. The coverage port must
+equal the colour target's alpha exactly.
 
 ```rust
-struct Key;
-impl Raster for Key {
-    type Params = ();
-    type Inputs = Source;
-    type Ext = (Req<Outputs>,);
-    fn plan(&self, _: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
-        let (image, matte) = g.fragment(shader!("key")).read(src, Read::point()).colour_matte();
-        g.named_output("matte", matte)?;
-        g.output(image)
-    }
-}
-```
-
-```wgsl
-fn craft_pixel(p: CraftPixel) -> CraftTargets {
-    let c = unpremultiply(src_load(p.xy));
-    let excess = max(c.g - max(c.r, c.b), 0.0);
-    let a = c.a * (1.0 - smoothstep(0.04, 0.32, excess));
-    let clean = c.rgb - vec3<f32>(0.0, 0.85 * excess, 0.0);
-    return CraftTargets(vec4<f32>(clean * a, a), a);
-}
+let [image, matte] = g.shader(shader!("key"))
+    .input(g.read(inputs.source), Sampling::Point)
+    .targets(2)
+    .run_all();
+g.named_output("matte", matte);
+g.output(image)
 ```
 
 ### Median denoiser · SIMD kernel
 
-Sort nine samples in parallel across RGBA. Each compare-exchange has a fixed lane order.
-The median of alpha is zero only when at least five samples also have zero RGB.
-
-```rust
-struct Median;
-impl Raster for Median {
-    type Params = ();
-    type Inputs = Source;
-    type Ext = ();
-    fn kernels(&self, k: &mut Kernels<Self>) {
-        k.tile("median", Self::filter);
-    }
-    fn plan(&self, _: &PlanCx<'_, Self>, g: &mut Plan<'_>) -> Result<PlanReply> {
-        let src = g.source();
-        let out = g.kernel("median").read(src, Read::halo(1).mirror()).colour();
-        g.output(out)
-    }
-}
-impl Median {
-    fn filter(cx: &TileCx<'_, Self>, src: &[Tile<'_>], out: &mut TileMut<'_>) -> Result<()> {
-        for p in cx.pixels() {
-            let mut v = [F32x4::splat(0.0); 9];
-            for i in 0..9 {
-                v[i] = src[0].load(p.offset((i % 3) as i32 - 1, (i / 3) as i32 - 1))?;
-                for j in (1..=i).rev() {
-                    let (a, b) = (v[j - 1], v[j]);
-                    v[j - 1] = a.min(b);
-                    v[j] = a.max(b);
-                }
-            }
-            out.store(p, v[4])?;
-        }
-        Ok(())
-    }
-}
-```
+Register `k.tile("median", median)` and use a one-pixel reach. For each destination load the nine neighbours
+with `get` into RGBA vectors. Sort each lane by compare-exchange in fixed row order. Write the middle vector
+to the destination row. Outside the input use transparent black. A lone bright pixel on a clear grid vanishes.
+If the median alpha is zero, at least five samples had zero colour and each colour median must also be zero.
 
 ### Periodic material noise · graph
 
-The output inherits the parent grid. Each octave doubles its cell count and period together.
-The named height socket is part of the material contract. It depends on the parent grid and seed alone.
-
-```rust
-#[derive(Ports)]
-struct NoisePorts {
-    #[output(id = "height")]
-    height: Grey,
-}
-struct Noise;
-impl Node for Noise {
-    type Params = ();
-    type Ports = NoisePorts;
-    fn plan(&self, cx: &NodeCx<'_, Self>, g: &mut Plan<'_>) -> Result<()> {
-        let basis = Fractal::gradient([8, 8]).period([8, 8]).octaves(5, 2, 0.5);
-        let field = g.fractal(cx.grid(), cx.seed(), basis);
-        g.named_output("height", field)
-    }
-}
-```
+A `MaterialNode` declares a `Socket::Grey` height output. Start with a periodic gradient field of eight cells
+on each axis. Double the lattice and period together for five octaves and halve the weight each time.
+Wrap integer coordinates before hashing with `cx.seed()`. Deliver with `g.output_to(ports.height, field)`.
+Invalidate on grid or seed changes. Compare with an unclipped repeat as in §8.
 
 ### Biquad equaliser · audio kernel
 
-A stereo peak at 1 kHz, Q 1, gain +6 dB with sample-accurate wet mix. Prepare the normalized coefficients
-once. `main` borrows disjoint buses together. This profile requires rates ≥8 kHz and blocks ≤512.
-Declare an infinite IIR tail. The host's bounce limit governs termination.
-Only the build-time descriptor export calls `AudioEntry::describe` for the static bus and rate limits.
-At run time the host reads them from the manifest before preparation.
+Use `Plugin::new().audio_effect("eq", Eq::default)`. Implement `Entry` with a wet parameter and `Audio` with
+`AudioLayout::effect()`. In `prepare`, reject rates where the centre frequency reaches Nyquist. Reserve wet
+values for `cx.max_frames()` and a pair of delay values per channel. For a peak at 1 kHz, Q of one and gain
+of +6 dB, take A = 10^(6/40), w = 2π × 1 kHz divided by the sample rate and h = sin(w)/2.
+Divide the numerator `(1+hA, −2cos(w), 1−hA)` and denominator `(1+h/A, −2cos(w), 1−h/A)` by `1+h/A`.
+Return `Prepared { latency: 0, tail: Tail::Infinite }`.
 
-```rust
-#[derive(AudioParams)]
-struct EqParams {
-    #[param(id = "wet", range = 0.0..=1.0, default = 1.0, automate)]
-    wet: f32,
-}
-#[derive(Default)]
-struct Eq {
-    coeff: [f32; 5],
-    state: [[f32; 2]; 2],
-}
-impl AudioEntry for Eq {
-    type Params = EqParams;
-    type State = ();
-    type Patch = ();
-    fn describe() -> AudioDescription {
-        AudioDescription::stereo().min_rate(8000).max_frames(512)
-    }
-    fn prepare(s: &Prepare, _: &(), _: &mut Reserve) -> core::result::Result<Prepared<Self>, PrepareError> {
-        let (sin, cos) = craft::math::sin_cos(core::f32::consts::TAU * 1000.0 / s.sample_rate as f32);
-        let a = 1.4125376;
-        let h = sin * 0.5;
-        let d = 1.0 + h / a;
-        let coeff = [(1.0 + h*a)/d, -2.0*cos/d, (1.0 - h*a)/d, -2.0*cos/d, (1.0 - h/a)/d];
-        let processor = Eq { coeff, ..Eq::default() };
-        Ok(Prepared { processor, latency: 0, tail: Tail::Infinite })
-    }
-    fn reset(&mut self) { self.state = [[0.0; 2]; 2]; }
-}
-impl AudioEffect for Eq {
-    fn process(&mut self, block: &mut Block<'_, Self>) -> Status {
-        let n = block.frames();
-        let mut wet = [0.0; 512];
-        block.params().fill(EqParamsId::Wet, &mut wet[..n]);
-        let (input, mut output) = block.main();
-        let [b0, b1, b2, a1, a2] = self.coeff;
-        for ch in 0..2 {
-            let z = &mut self.state[ch];
-            let dst = output.channel_mut(ch);
-            for (i, &x) in input.channel(ch).iter().enumerate() {
-                let y = b0*x + z[0];
-                z[0] = craft::dsp::flush(b1*x - a1*y + z[1]);
-                z[1] = craft::dsp::flush(b2*x - a2*y);
-                dst[i] = x + wet[i]*(y - x);
-            }
-        }
-        Status::Continue
-    }
-}
-fn plugin() -> Plugin {
-    Plugin::new().effect("glow", Glow).effect("film", Film).generator("fountain", Fountain)
-        .effect("retime", Retime)
-        .effect("key", Key).output("matte", Plane::Coverage)
-        .effect("median", Median)
-        .material_node("noise", Noise).audio_effect("eq", Eq::default)
-}
-craft_plugin::export!(plugin);
-```
+In `process`, fill the reserved wet track and borrow `block.io(Port::MAIN)`. For each sample x compute
+`y = b0 x + z0`, then `z0 = b1 x − a1 y + z1` and `z1 = b2 x − a2 y`. Write `x + wet × (y − x)`.
+Return `Status::Continue`. Clear both delays on `reset`. Compare the impulse response for irregular splits,
+including an empty block, and check dry output at zero wet.
 
 ## Open
 
 - Which desktop builds can ship the software Vulkan adapter and pass the same shader qualification suite?
   Keep the software offer disabled on each platform until that test passes.
-
-## Spine change requests
-
-D37 settles fast worker ownership and runaway handling in §14. D38 settles GPU residency and transfer costs
-in §§5 and 7. No requests remain.
