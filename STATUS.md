@@ -36,8 +36,14 @@
 - Pass 06 applied D124–126 across six hosts. The [geometry review](docs/system/needs/checks/geometry-contract.md)
   links 600 proposed workflow checks and reassesses 68 product rows. SolidCraft S08 and S09 now have
   partial routes for a stated assembly model and an already decoded static body. No named decoder is
-  qualified. Across 322 assessed rows the [current count](docs/system/apps/README.md#checked-product-workflows)
-  is 111 buildable on paper, 158 with loss and 53 blocked. Next is EffectCraft and motion.
+  qualified. The pass 06 count was 111 buildable on paper, 158 with loss and 53 blocked.
+- Pass 07 applied D127–130. The [motion review](docs/system/needs/checks/motion-contract.md)
+  traces 226 proposed routes, one partial and seven exclusions across 234 operations. It exercises
+  keyed edits, retries, a nested builder, preset import and feedback with bounded calculations.
+  The [100 EffectCraft checks](docs/system/needs/checks/effectcraft-workflows.md) identify missing
+  projections. Nine of 56 product verdicts move to Loss. The [suite count](docs/system/apps/README.md#checked-product-workflows)
+  is now 102 buildable on paper, 167 with loss and 53 blocked across 322 rows. No runtime proofs.
+  Next are FilmCraft and AniCraft.
 
 ## Earlier revision 2 baseline on 2026-12-12
 
