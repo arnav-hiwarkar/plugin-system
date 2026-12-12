@@ -117,6 +117,12 @@ The L1 `vector.effect` slot advertises `input::Source::PreEffect` on isolated ob
 appearance rows, including the visible crop of placed images. Bind scale, layout and the limits
 in [§4](#geometry-boundary) per target. This input point needs no new extension or grant.
 
+At L2 offer [direct selection and width](#direct-selection-and-width). At L3 propose desktop
+send and receive for [static paths](../document-api.md#static-vector-transfer). Use absolute
+document points for anchors and controls. Reject selected subpaths that inherit a compound's
+appearance. Do not use native clipboard extraction for a whole-path request. VC092 needs motion
+hierarchy and VC093 needs surface mapping beyond this offer. No browser endpoint is assumed.
+
 ### Extension offers
 
 | Extension | On which kinds and slots | Level | Web |
@@ -183,10 +189,10 @@ need a new property and an owner decision.
 
 A whole-document scan reads `query.project::<T>()` pages of plain values (`query.page.rows`, 4,096 rows or 1 MiB a
 page) and holds no handles across pages; handle pages (`query.page()`, `query.page.handles`, 512) are leased (D57).
-Many independent edits go into one draft as list edits: `tx.set_many` for one property on many nodes and
-`tx.items_patch` for mixed rows. A list edit counts as one step against `draft.steps` (1,000) and is charged by bytes
-against `draft.bytes` (8 MiB for a Command, View or Tool; 64 MiB in one Job unit). Rename-all, Fix All and recolour
-over thousands of objects are one undo step (G-VEC-03).
+Use `tx.set_many` for one property on many nodes. A list costs one step against `draft.steps`
+and its full size against `draft.bytes`. Mixed repairs require their own operations. Refuse
+an oversized union before writing anything. The catalog operation `tx.items_patch` cannot
+perform appearance edits.
 
 ### Typed edit operations plugins most need
 
@@ -210,6 +216,26 @@ A transaction stages edits on a copy-on-write document (`Shared<…>` nodes) and
 one undo entry with the plugin's label; on error the document and selection are restored (`session/edit.rs:28`). The
 history entry gains the document revision so stale plans are refused. Paint, role and token links across entries are
 typed document references (D98, document-api.md §7.4); private placement bags stay private.
+
+### Direct selection and width
+
+D137 binds [vector parts](../document-api.md#74-vector) to `crates/doc/src/selection.rs:10–30,56–62`.
+A whole selected path has no anchor entry. Where segments are explicit, remove their movement-only
+endpoints from the projection. Reject ambiguous mixtures instead of inferring independent anchor
+intent. Continue a path only from a sole explicit open endpoint in a complete selection. A marquee
+counts. Hover alone does not. Reject a changed epoch, reversed path, hidden part or locked owner.
+Tool-local handle hits cannot be persisted as selected anchors.
+
+Map a stroke row to `crates/doc/src/appearance/profile.rs:5–10,25–38`. Advertise native monotone
+cubic Hermite interpolation independently per side between steps. Require increasing normalized
+stations in [0, 1]. Encode a step as exactly two points in incoming then outgoing order. Reject
+distinct stations the native editor would coalesce. Require positive length and base width,
+finite nonnegative factors and the exact appearance owner. The native handlers in
+`crates/engine/src/cmd/distortcmds.rs:216–232,389–404,488–524` can redirect or normalize input.
+Never silently pick a compound, sort, clamp or skip a missing stroke. On trim reparameterize
+the surviving arc and check the reconstructed curve against the declared tolerance, including
+one-sided limits. On reversal exchange sides and step order. Refuse an unrepresentable profile.
+Commit both paths, profiles and selection together, with a single inverse.
 
 ### Rendering on request
 
@@ -417,7 +443,7 @@ D83), nesting (D84), audio (D85, D86), widgets and shows (D87), tables (D89) and
 
 | Seam | Level | VectorCraft module or type | Work |
 |---|---|---|---|
-| Paged reads and list edits (D57) | L2 | adapter `doc/` over the node tree; `Session::edit` | Projection encoding of nodes and appearance rows; `tx.set_many` and `tx.items_patch` lowered to one staged edit |
+| Paged reads and list edits (D57) | L2 | adapter `doc/` over the node tree; `Session::edit` | Projection encoding of nodes and appearance rows; `tx.set_many` lowered to one staged edit |
 | Job units (D58, D106) | L2 | `cmd/fileio/action_batch.rs:202`; `ui-egui/src/export_progress.rs` | Units commit into one undo group per run; cursor saved per run; Resume in the progress view |
 | Placement data, blobs and stamps (D59–D61) | L1 | `Effect.placement`, `GeneratedArt`, `NodeExtras`; managed store in the v4 container | Per-document accounting; image source stamp from `links.rs`; relink marks stale |
 | Memory (D62) | L1 | `render/src/threads.rs` executors; web workers | Declared memory counted against the app pool |
@@ -502,17 +528,18 @@ the [inventory review](../needs/checks/vector-workflows.md) identifies tests and
 |---|---:|---:|---:|
 | After the check | 2 | 13 | 3 |
 | After revision 2 | 7 | 8 | 3 |
+| Pass 10 | 5 | 10 | 3 |
 
-| T | Product | Check → revision 2 | Decisions that moved it | Loss that remains |
+| T | Product | Check → revision 2 → pass 10 where changed | Current route | Loss that remains |
 |---|---|---|---|---|
-| T01 | VectorScribe | L → L | D81 part hits | A selection of several anchors does not survive a switch to a host tool; numeric edits work |
-| T02 | DynamicSketch | B → B | Fit and trim captured paths in a single tool draft | |
+| T01 | VectorScribe | L → L | D137 explicit anchor and segment picks | No durable multi-handle selection between tools |
+| T02 | DynamicSketch | B → B | D137 fit and trim two captured paths with width profiles in one draft | |
 | T03 | Stipplism | L → L | D111 samples a placed photo and repeats a path | Grouped symbols and exact clipping to prior effects are outside this input |
 | T04 | Phantasm | L → L | D93 ink names and D111 sampled colour | Distinct paints consume separate sources. No composited plate proof or backdrop read |
 | T05 | ColliderScribe | L → B | D81 `PointerEvent::Hover` | |
 | T06 | Texturino | L → B | D59–60 private placement mask, paged writes and a declared blob range in the effect | |
-| T07 | InkScribe | L → B | D81 hover for the moving segment preview, `Hit { part }` | |
-| T08 | VectorFirstAid | L → B | D91 `cx.fonts()` matching, D57 list edits for Fix All | |
+| T07 | InkScribe | L → B | D81 hover, D137 sole selected open endpoint | |
+| T08 | VectorFirstAid | L → B → L | Known glyph outlines and scoped path repairs | No enumeration with Unicode candidates or verified editable point-text reconstruction |
 | T09 | Autosaviour | X → X | | No in-place save for plugins; reminders only |
 | T10 | CADtools | L → L | D81 part hits, scale ratio in section 3 | A dimension attached to a point does not survive an anchor inserted before it: topology changes refuse, not remap |
 | T11 | DeskPack | L → L | D79 separation statistics, D93, D76 | Textured folding needs panel adjacency and a bound textured scene. Server jobs need network (D67) |
@@ -520,7 +547,7 @@ the [inventory review](../needs/checks/vector-workflows.md) identifies tests and
 | T13 | AxoTools | B → B | Project selected art and constrain lines to the chosen axes | |
 | T14 | Fontself | L → L | D91 | A font drawn in the document is not usable by native type until the user installs the exported file |
 | T15 | Pantone Connect | X → X | | Licensed live books need network (D67) |
-| T16 | Batch exporter | L → B | D79 isolated renders at each scale, D76 receipts | |
+| T16 | Batch exporter | L → B → L | D79 isolated raster and D76 receipts | No admitted isolated vector source for layered SVG or PDF output |
 | T17 | Datylon | L → L | D88 file links | Linked workbook refresh from an online source needs network |
 | T18 | creold scripts | X → X | | User scripts wait for O4 (D94) |
 

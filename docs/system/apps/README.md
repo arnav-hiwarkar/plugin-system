@@ -112,7 +112,7 @@ no revision 2 verdict. IDs are local to each study.
 | [FilmCraft](../needs/checks/film.md) | P01–P30 | 30 | 10 | 18 | 2 |
 | [PhotoCraft](../needs/checks/photo.md) | 3.1–3.28 | 28 | 14 | 12 | 2 |
 | [LightCraft](../needs/checks/light.md) | 1–28 | 28 | 12 | 11 | 5 |
-| [VectorCraft](../needs/checks/vector-fig.md) | T01–T18 | 18 | 7 | 8 | 3 |
+| [VectorCraft](../needs/checks/design-contract.md#vectorcraft-products) | T01–T18 | 18 | 5 | 10 | 3 |
 | [FigCraft](../needs/checks/design-contract.md) | T19–T35 | 17 | 1 | 10 | 6 |
 | [MaterialCraft](../needs/checks/material-texture-ani.md) | M1–M10 | 10 | 4 | 4 | 2 |
 | [TextureCraft](../needs/checks/material-texture-ani.md) | T1–T10 | 10 | 5 | 3 | 2 |
@@ -129,7 +129,7 @@ no revision 2 verdict. IDs are local to each study.
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
 | [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct current rows** | | **332** | **99** | **180** | **53** |
+| **Distinct current rows** | | **332** | **97** | **182** | **53** |
 
 **How to reproduce the count.** Count both After columns in [EffectCraft §8](effectcraft.md#checked-product-rows-after-revision-2).
 They give 18 buildable, 33 with loss and 5 blocked. Keep its [100 inventory checks](../needs/checks/effectcraft-workflows.md)

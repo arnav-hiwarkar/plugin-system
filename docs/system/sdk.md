@@ -3655,6 +3655,11 @@ the Job pages blocks from it, computes privately and writes the result back with
 
 **Vector, graph and scene.** Use `doc.vector()?.contours(path)?`, then `segments(contour, window)`.
 Use `tx.vector()?.path(parent, init)?` or `replace(path, geometry)` for the complete edit.
+Where offered, `doc.vector()?.selected_parts()?` pages explicit picks under `vector::SelectedParts`.
+Use `tx.select(SelectionDomain::VectorParts, &targets)?` with `SelectionTarget::VectorPart` and
+`common::SetSelection`. Read `doc.vector()?.stroke(path, row)?` with `vector::ReadStroke` and
+write `tx.vector()?.stroke(path, stroke)?` with `vector::SetStroke`. Check the captured row,
+geometry and topology even when replacing geometry in the same draft.
 The [vector](document-api.md#74-vector), [graph](document-api.md#78-graph) and
 [scene](document-api.md#79-scene) read and edit tables supply the remaining family methods.
 For a material export read `doc.graph()?.ports(node)?` in published order. A connected raster
@@ -3738,6 +3743,18 @@ files a package wrote; a mirror may replace or delete only those.
 Other clipboard formats are refused in the core and wait behind the app's offer. Moving a value to another Craft
 app is `transfer` (`transfer.value`, 64 MiB, consumed once); a larger hand-off is a file the host moves (D92).
 "Show in folder" is the host's button on a receipt.
+
+For [static vector transfer](document-api.md#static-vector-transfer) the user chooses both
+endpoints through trusted host UI. Declare `vector-paths@1` and `transfer::Send` with the scoped
+vector read at the source. Call `cx.transfer().offer(&paths, units, tolerance)?` on ordered
+`PathId` values. The host supplies the reviewed destination and returns a status receipt.
+The receiving command declares `transfer::Receive` and the vector path creation operation.
+`cx.transfer().receive()?` consumes its host-selected offer and returns a non-cloneable
+`IncomingPaths` for this invocation. In `doc.edit` call `tx.vector()?.insert_transfer(incoming)?`.
+This consumes the staged reference at the reviewed place and returns ordered draft path handles.
+No raw bytes, caller-chosen replacement destination or persistent channel. A receipt reports
+release separately from destination adoption. On `OutcomeUnknown` consult host activity before
+offering again.
 
 ### 7.9 Pixels in session code
 

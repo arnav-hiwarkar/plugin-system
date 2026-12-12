@@ -8,6 +8,8 @@ behavior. No host, kernel, device, file decoder or third-party product passed a 
 
 Use the current app tables for grades. Keep the [vector](vector-fig.md), [fabrication](cad-fab.md)
 and [material](material-texture-ani.md) checks as evidence of the earlier limits.
+The table below records pass 06. [Pass 10](design-contract.md#vectorcraft-products) revises
+T08 and T16 after checking the editable text and isolated vector output paths.
 
 | Host | Rows | Buildable | With loss | Blocked | Boundary that changes or preserves the grade |
 |---|---|---:|---:|---:|---|

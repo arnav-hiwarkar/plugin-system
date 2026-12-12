@@ -793,6 +793,11 @@ The kit owns `file.read` (4 MiB per read, no file size cap), `file.snapshot` (51
 It checks free space against `disk.reserve` (the smaller of 5 GiB or 5 % free) and uses `output.review`
 (file count, estimated bytes, first 100 names and a pattern for the rest). A `transfer.value` (64 MiB,
 consumed once) carries small hand-offs.
+For [D136](document-api.md#static-vector-transfer), negotiate per direction and target.
+`ShellHost` authenticates each foreground review. The broker owns staging and the consumption
+receipt. Each `DocumentPort` supplies its projection, coordinate map, closure and paint checks.
+Only the receiver has an adoption draft. Without durable consumption or authenticated local
+handoff, omit the offer. Do not synthesize it with clipboard data or guest networking.
 
 For shared widgets `PlacementHost` supplies the document-local author mapping, conditional journal
 and accepted order. The kit checks the record profile and merged capacity, recomputes public counts

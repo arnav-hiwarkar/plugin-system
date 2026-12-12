@@ -114,3 +114,69 @@ with live acquisition and [token sets](https://docs.tokens.studio/figma/export/t
 collection creation. T20, T27, T31, T32, T34 and T35 need their respective hosted operations.
 The [100 separate checks](figcraft-workflows.md) still include workflow assumptions.
 Manual sampling does not verify every plugin.
+
+## VectorCraft products
+
+At `98524ed58d7efe947d5ab7db386cf0527c9cff7c`, rechecked [T01–18](../../apps/vectorcraft.md#82-the-checked-rows)
+against [the earlier study](../vector-fig.md) and [100 workflow checks](vector-workflows.md).
+Keep T02, T05, T06, T07 and T13 buildable on paper under their named constraints. Move T08 and
+T16 to loss for **5/10/3** after D137, previously 7/8/3.
+
+- T01 and T07. The [pen guide](https://docs.astutegraphics.com/inkscribe/inkscribe-overview)
+  distinguishes continuing from one selected endpoint from joining two paths. Select an endpoint
+  by marquee, switch tools and hover. Repeat with its incident segment selected. The latter
+  must never continue a path. A handle hit cannot restore a persistent set of control handles.
+- T02. The [sketch guide](https://docs.astutegraphics.com/dynamicsketch/dynamic-sketch-overview/dynamic-sketch-panel)
+  separates joining and trimming. Use [the native width projection](../../apps/vectorcraft.md#direct-selection-and-width).
+  On a four-point stroke, physical sides of one and three points give factors 0.5 and 1.5.
+  Keep the middle half of a straight path. A step at 0.375 maps to 0.25, then 0.75 on reversal.
+  Reverse incoming and outgoing pairs and swap sides. Compare the two one-sided limits.
+  Cancel after staging the second trim. Neither original path or pressure profile may change.
+- T08. The [repair manual](https://docs.astutegraphics.com/vectorfirstaid/vectorfirstaid-panel)
+  includes conversion to editable text. Compare two distinct characters with the same outline.
+  Matching a known glyph does not enumerate the font's mappings or create editable point text.
+  Preserve the paths on ambiguous recovery. T14 exporting a font still gives no installation right.
+- T16. Native `crates/engine/src/cmd/fileio/screens.rs:1545–1565,1607–1620` distinguishes
+  enumerating names from isolating artwork. `fileio/export.rs:337–362` can expose containing layers.
+  Hide the parent of one requested layer. Refuse before preview or publication if isolation would
+  expose it. Test PNG at two scales and cancel a batch. Putting raster bytes in SVG or PDF cannot
+  prove isolated vector output.
+- T03–04 retain their sampled subsets without live groups or plate proof. T05 tests the second
+  contact after release, T06 a mask on its original texture only, T13 a nonsingular projection.
+  T10–12 lose durable point remapping, textured folds and rich motifs respectively. T17 retains
+  local refresh only. Keep T09, T15 and T18 blocked for in-place save, live licensed books and
+  foreign script execution.
+
+## Transfer checks
+
+Use all six directed pairs of the three [static path endpoints](../../document-api.md#static-vector-transfer).
+The following calculations and native counterexamples specify acceptance tests. No endpoints ran.
+
+1. FigCraft `crates/doc/src/vector.rs:64–73,103–120,258–282,339–343` uses relative handles,
+   region paints and a path conversion that can merge nearby ends. Send the open chain
+   (0,0) → (1,0) → (0,0). Require three distinct vertices, two segments, no region and no
+   closure. Repeat with the last point displaced by half the native merge threshold. A closed
+   version needs an explicit closed flag. A branching region is refused.
+2. DesignCraft `crates/doc/src/item.rs:53–57` maps inner to spread coordinates. VectorCraft
+   stores absolute document points. For the map (20 − 1.5x, 5 + 0.75y), anchor (4,8) and
+   offset (2,−4) give (14,11) and an absolute control (11,8). In a separate exhaustive check,
+   combine identity, X reflection, quarter turn or shear (x+y,y), translations (0,0) or (20,5),
+   scales 0.5, 0.75, 1 or 1.5, integer points in [−2,2]² and offsets in [−1,1]². In **7,200**
+   cases the difference of mapped points equals the linear map of the offset and its inverse
+   recovers the offset exactly. Translating that offset again fails all **3,600** translated cases.
+   These are dyadic inputs. Challenge rounding, winding and paint conversion on the real readers.
+3. VectorCraft `crates/engine/src/cmd/clipboard.rs:158–241,301–345,686–705` shows partial runs,
+   inherited compound appearance and ID reuse after undo. Reject a fragment with an omitted
+   dependency and a destination recreated under the old number. Repeat just below and above
+   `transfer.value` including framing. No automatic file or clipboard fallback.
+4. Enumerated all **120** orders of joint approval, two labelled release attempts, revocation
+   of both grants and one adoption attempt. Early attempts fail without queuing. Release once
+   after approval while active. Adopt only after release while still active. **30** orders
+   release once, **8** adopt, none release twice. In the hosts, also lose the reply, restart
+   the receiver, replay the same envelope, undo a successful paste and reopen. Require one
+   durable consumption, no duplicate artwork, no source mutation and no residual live link.
+   Repeat with one endpoint missing or a changed digest. Require zero releases.
+
+A native same-document move retains ownership. A cross-document widget copy loses interaction
+by explicit choice, or fails. A static path transfer never conveys author keys. An independent
+file import keeps no authority to acknowledge, discard or reissue the source's pending work.

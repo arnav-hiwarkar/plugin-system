@@ -125,6 +125,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `keys_set`, `keys_shift`, `keys_scale`, `keys_remove`, `set_expression`, `clear_expression`, `enable_expression`, `apply_fragment`, `relink` | `document.edit` on each resolved target. Check every binding and remap. `relink` also needs `files` for the picked input. |
 | Text `selection`, `windows`, `runs`, `comments`, `changes`, `fields`, `anchor`, `resolve` | `document.read` on the range, including any requested context and computed labels. |
 | `link_range` | `document.edit`. The link conveys no access. File refresh needs a live `files` grant (§6). The host alone refreshes sibling links. |
+| `vector::SelectedParts`, `vector::ReadStroke`, `vector::SetStroke` | Read explicit selection and appearance under `document.read`. Write only the checked row under `document.edit`. Changing the pick set needs `common::SetSelection`. |
 | Table `fork` and its block reads | Job only, `document.read` on every range. |
 | `rows_write`, `move_rows`, `create_sheet`, `rename_sheet`, `reorder_sheet` | `document.edit` on affected cells, rows, formatting and sheet structure. |
 | Page `print_facts`, `common::Structure`, `marks`, `measure_scale`, `signing_state` | `document.read` on those fields. Reparent, reorder, role and alt-text changes need `document.edit`. Only the user can apply redactions or sign through host UI. |
@@ -332,6 +333,12 @@ For larger hand-offs the host exports and imports a file under separate reviewed
 own host data source and scope. A transfer cannot refresh a link. No live handle, path, secret, executable dependency,
 callback or use of a remote app's commands travels with it. Destination edits need a separate
 authorized transaction or the user's explicit import action.
+
+Under [D136](document-api.md#static-vector-transfer) scope the receiving gesture to one pending
+envelope. Validate source read and both endpoints before release, then check destination edit,
+identity, expiry and live approval again before adoption. Cancellation after release cannot undo
+consumption. Retain a host status receipt without the payload. Never infer clipboard, linked-source
+access, source deletion or permission to retry from that receipt.
 
 ### `background`
 

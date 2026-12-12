@@ -144,6 +144,11 @@ Both targets propose the [L2 operations](#checked-design-operations) individuall
 Require native draft isolation and a complete effect resolver per binding. Omit preview where a
 separate, constrained player cannot be provided. No raw registry dispatch.
 
+At L3 propose desktop send and receive for [static paths](../document-api.md#static-vector-transfer)
+only. Rebuild explicit vertices and closure. Translate relative handles as vectors and preserve
+distinct coincident endpoints. No implicit region fill, component, interaction, widget or timer.
+Withhold the web endpoint until both reviews and consumption survive worker loss.
+
 ## 3. Document API
 
 ### Families offered
@@ -172,7 +177,7 @@ across entries are typed document references (D98); private placement bags stay 
 
 Whole-page scans read `query.project::<T>()` pages of plain values (`query.page.rows`, 4,096 rows or 1 MiB a page)
 with no handles; handle pages (`query.page()`, `query.page.handles`, 512) are leased (D57). Many independent edits are
-list edits: `tx.set_many` for one property on many layers (rename 1,001 layers, rebind 3,000 overrides) and
+list edits: `tx.set_many` for one property on many layers (rename 1,001 layers) and
 typed lists such as `style.apply` for different targets. `tx.items_patch` belongs to `catalog`. Each list costs one step
 against `draft.steps` and its full encoded size against `draft.bytes`. The whole draft commits through one
 `Session::grouped` checkpoint: one undo step.
@@ -529,7 +534,7 @@ queue (D72), `catalog` (D73), `cad` (D74), raster inputs (D80), temporal reads a
 
 | Seam | Level | FigCraft module or type | Work |
 |---|---|---|---|
-| Paged reads and list edits (D57) | L2 | adapter `doc/`; `Session::grouped` (`session/undo.rs:349`) | Projection encoding of layers, styles and variables; `tx.set_many` and `tx.items_patch` as one grouped checkpoint |
+| Paged reads and list edits (D57) | L2 | adapter `doc/`; `Session::grouped` (`session/undo.rs:349`) | Projection encoding of layers, styles and variables; `tx.set_many` and typed `style.apply` lists in one grouped checkpoint |
 | Job units (D58, D106) | L2 | `crates/engine/src/cmd/animation/video.rs:60,80` job runner | Units commit into one undo group per run; cursor saved per run; Resume in the job view |
 | Placement data, blobs and stamps (D59–D61) | L1 | `PluginStore`, `Node::plugin_data`; archive members in `crates/format` | Per-document accounting; image source stamps; stale badge |
 | Memory (D62) | L1 | kit pool on desktop; `memory.pool.web` (1 GiB) in `apps/figcraft-web` | Declared memory counted against the pool |

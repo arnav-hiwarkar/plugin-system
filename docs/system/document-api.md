@@ -1445,6 +1445,8 @@ buffer.
 
 ```rust
 impl Read<'_> {
+    pub fn selected_parts(&self) -> Result<Page<SelectedPart>>;
+    pub fn stroke(&self, path: PathId, row: StrokeRowId) -> Result<Stroke>;
     pub fn contours(&self, path: PathId) -> Result<Page<Contour>>;
     pub fn segments(&self, contour: ContourId, window: Window) -> Result<Buffer<Segment>>;
     pub fn bounds(&self, path: PathId, mode: BoundsMode) -> Result<Rect>;
@@ -1467,6 +1469,21 @@ Use the f64 path layout for ordered cubic contours with in and out handles, anch
 document space and topology revision. Keep exact non-cubic inputs in `curves64` (§7.11) until explicit conversion.
 Charge `vector.segments` (1,000,000 output segments by default, declarable to 16,000,000) once per instanced source.
 `Hit { part }` distinguishes `Part::{Anchor, HandleIn, HandleOut, Segment(t)}`. Recheck topology at acceptance.
+
+**Optional part and width operations (D137).** In the captured selection epoch return explicit
+whole paths, anchors or segments in path order. A part includes path generation, topology revision,
+contour, kind and ordinal. Reject incomplete projections for unique-pick operations. Never turn a
+segment into two anchor picks. `SelectionDomain::VectorParts` uses `SelectionTarget::VectorPart`
+for the same addresses. Change parent and part selection atomically under §9. Preserve independent
+tool hit results for handles. A host without this domain cannot claim direct selection from hits.
+
+A profiled `Stroke` carries its path, geometry and appearance revisions, row key, positive base
+width in document units and ordered normalized arc-length stations. Each has finite nonnegative
+left and right factors multiplying half the base width. Represent a discontinuity by separate
+incoming and outgoing pairs at one station. Offer the interpolation model explicitly and reject
+unrepresentable values. `PathInit` may carry the equivalent initial stroke without prior identities.
+Stage geometry and adjusted profile against the same base. Check the final pair together.
+See the [VectorCraft binding](apps/vectorcraft.md#direct-selection-and-width).
 
 **Appearance inputs (D111, D124).** The path input follows stack order. The optional raster point
 always precedes the bound element's entire effects stack. Resolve the admitted fill, stroke, image crop,
@@ -2254,9 +2271,9 @@ pub struct Context<'c, E: Entry> {
     pub time: Option<Time>,
     pub modifiers: Modifiers,
 }
-pub enum SelectionDomain { Project, LayerStack(CompId), Properties(CompId), Keys(CompId) }
+pub enum SelectionDomain { Project, LayerStack(CompId), Properties(CompId), Keys(CompId), VectorParts }
 pub enum SelectionEdit { Add, Remove }
-pub enum SelectionTarget { Object(Target), Property(PropertyRef<Value>), Key(KeyId), DraftKey(Made<KeyId>) }
+pub enum SelectionTarget { Object(Target), Property(PropertyRef<Value>), Key(KeyId), DraftKey(Made<KeyId>), VectorPart(SelectedPart) }
 ```
 
 A command captures the originating view id, selection epoch, active container, clicked target and clock together.
@@ -2274,9 +2291,10 @@ captured part order. Preserve its independently captured project, layer, field a
 `tx.select(domain, targets)` replaces the selection in that domain (SDK §7.3). Use
 `tx.adjust_selection(domain, edit, targets)` to add or remove explicit targets. The empty
 replacement clears it. It uses the captured selection epoch, rechecks each target and refuses a replace that
-would clear withheld parts. It does not change other domains. Accept draft objects and draft properties for
+would clear withheld parts. A vector path and its parts share a selection, with whole-path and
+part views updated together. Other independent domains stay unchanged. Accept draft objects and draft properties for
 replace or add once resolved. A change in focus never substitutes a new target. Select a new key by
-`SelectionTarget::DraftKey` from `keys_set`. Resolve it after the final curve solve or reject the draft. Read and edit native path vertex selection through §8.
+`SelectionTarget::DraftKey` from `keys_set`. Resolve it after the final curve solve or reject the draft. Use §7.4 for direct vector selection and §8 for EffectCraft shape vertices.
 
 A panel event adds the mount, widget id, event sequence and displayed revision. Validate a click against that view's
 target before issuing a new `Doc`. A tool event adds capture id, pointer samples, pressure, snap, transform generation
@@ -2429,6 +2447,43 @@ missing dependency requires an explicit flattened representation or refusal. Cli
 `text/plain` UTF-8 within `clipboard.text` (1 MiB) per fresh Copy or Paste gesture under directional
 `clipboard` authority. Other formats require
 an explicit offer. Show in Folder is a host button on a receipt. No guest reveal command exists.
+
+### Static vector transfer
+
+D136 narrows one Vector payload to `vector-paths@1`. Negotiate the profile, version, direction,
+entry and build target at both ends. An L3 foreground command sends ordered **whole independent**
+paths from a captured projection. The destination is a separately invoked foreground command.
+The [SDK operations](sdk.md#78-files-clipboard-media) exchange a sealed value, never an open
+document or an instruction to drive another app.
+
+1. Freeze geometry, visible paint, units, transforms, ordering, source dependencies and generation
+   under read authority. Encode path order, contour order, explicit closure, fill rule, anchor kind,
+   finite f64 cubic points and absolute controls in document space, Y down, with a positive rational
+   points-per-unit scale. Fold source transforms exactly once. Include one inline solid with tagged
+   sRGB and opacity or no fill, no stroke. Include reviewed target origin, scale and geometric tolerance.
+   Preserve even-odd versus nonzero winding and the relative orientation of holes under reflection.
+2. Reject a partial selection, branch, mixed region fills, compound dependency, live appearance,
+   unresolved asset, clipping ancestor or colour conversion the profile cannot represent. No silent
+   flattening. A separately reviewed static conversion can be sent as a new offer. The receiving host
+   previews its exact interpretation and losses. Charge the encoded value to `transfer.value`, geometry
+   to `vector.segments` and both materializations to their memory pools before release.
+3. Both hosts confirm the same immutable envelope including destination document, parent generation,
+   insertion position, transform and profile, digest, byte count, expiry and grant generations.
+   Recheck source stamp and both approvals at release. The receiver records consumption before
+   exposing the value. Replaying the same request returns its status only. Loss of the acknowledgement
+   means unknown until the receipt resolves. No automatic resend.
+4. Convert through the agreed map once. Verify invertibility, finite results, contour topology,
+   paint, transformed bounds and tolerance after native reconstruction. Allocate new identities in
+   one destination draft, recheck target and approval before commit and return one undo group.
+   The sealed content stays in host staging. Only the reference enters the draft. Charge decoded
+   native storage and undo separately. On cancellation or failed adoption discard staging and keep
+   the consumption receipt. Editing the source after release never refreshes the result. Source
+   deletion, if wanted, is a separate user action.
+
+Ordinary same-app fragments use [persistence §11](persistence.md#11-copy-drag-and-transfer).
+Keep unsupported components, live widgets and tables out of this profile. In particular it
+does not enable a service-backed handoff, a mapped 3D mock-up, motion hierarchy or editable
+publishing story.
 
 ## 12. Headless operation
 

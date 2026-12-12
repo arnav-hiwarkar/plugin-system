@@ -105,6 +105,12 @@ and device brokers are refused in the core. A typed recipe carries data only.
 | `chain@1` | `io.exporter` in the staged output filter slot | L2 |
 | `baseline@1` | `element.object` and `element.field` in a composed story | L3 |
 
+At L3 propose desktop send and receive for [static paths](../document-api.md#static-vector-transfer).
+Map the item's inner coordinates to spread space on send. Apply the inverse of the destination
+item transform exactly once on import. Use a fresh item and undo group. Reject a required spot
+plate or overprint that the profile cannot preserve. This does not transfer story bindings,
+linked fields or font rights. No web endpoint is assumed.
+
 ## 3. Document API
 
 Offer the common model and `page`, `text`, `vector`, `image` and `table` families. Scope

@@ -1194,6 +1194,11 @@ For larger hand-offs the host moves files. The core foreign clipboard flavor is 
 and other native formats require the host's offer and use the chosen fallback policy. The host reports when
 the destination drops live fields, keyframes or editable geometry.
 
+[D136](document-api.md#static-vector-transfer) persists only reconstructed native paths, paint
+and the destination's own history. Keep the consumption receipt outside both documents and
+independent of undo. Restore the last complete destination on a failed commit. A reviewed
+static widget copy follows [D134](#shared-widget-recovery), outside the path-only profile.
+
 ## 12. Caches and saved state
 
 A cache can be discarded before every open. Saved placement bytes, assets, data bags and

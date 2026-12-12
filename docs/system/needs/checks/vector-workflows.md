@@ -8,12 +8,12 @@ uncertain provenance of VC051, VC090 and VC095–097 and the built-in status of 
 
 ## Which outcomes survive
 
-The [18 product assessments](../../apps/vectorcraft.md#82-the-checked-rows) retain the [reported split](../../apps/README.md#checked-product-workflows) within their stated tasks. The earlier [counterexamples](vector-fig.md)
+The [18 product assessments](../../apps/vectorcraft.md#82-the-checked-rows) now use the [pass 10 recount](design-contract.md#vectorcraft-products). T08 and T16 move to Loss. The earlier [counterexamples](vector-fig.md)
 still apply to T01, T09–12, T14–15 and T17–18. T02 needs two selected paths, pressure and a reversible trim.
-T07 needs a no-button preview and a fresh endpoint hit. T08 requires an actual font outline match and
+T07 needs a no-button preview and a verified single endpoint selection. T08 requires a glyph candidate map and
 one reviewed bulk repair. For T13 project selected artwork and draw a constrained line on each axis.
 Undo the projection as one edit. Extrusion and view navigation are outside the assessed workflow.
-For T16, cancel after publishing the first isolated layer. Keep its receipt
+For T16, use isolated raster output. Cancel after staging the first layer under all-or-none or publishing it per item. Keep its receipt
 under `PerItem`. With `AllOrNone`, keep the original folder intact. Do not count the 100 rows as 100 passes.
 
 - **T05, VC001.** The [rotation manual, Dragging](https://docs.astutegraphics.com/colliderscribe/rotate-at-collision-tool)
@@ -50,7 +50,7 @@ and its marked fallback on failure. A declared app command still needs a verifie
 |---|---|---|
 | VC001 ColliderScribe | Snap and rotate paths | Tool solves contact, host maps the view and validates both contours. Invalidate on a competing edit. |
 | VC002 DynamicSketch | Sketch and trim | Fit pressure knots and intersect two selected paths in one gesture. Cancel restores both. |
-| VC003 InkScribe | Reshape cubic | Hit a handle, constrain it and replace the path. A split invalidates its index. |
+| VC003 InkScribe | Reshape cubic | Continue from a sole selected endpoint, then constrain a handle. Refuse segment-helper points and a stale split. |
 | VC004 MirrorMe | Mirror art | Stage remapped duplicates about a movable axis. Reject a locked child before adding any copy. |
 | VC005 Phantasm | Adjust colour and halftone | Separate pointwise colour from sampled vector dots. A conversion losing spot names cannot claim plates. |
 | VC006 Randomino | Vary a selection | Seed ordered transforms and paint edits in one draft. Reordering the selection invalidates preview. |
@@ -61,7 +61,7 @@ and its marked fallback on failure. A declared app command still needs a verifie
 | VC011 SubScribe | Construct tangent arc | Solve against picked spans, emit cubics within tolerance. Refuse degenerate picks and exact-arc claims. |
 | VC012 Texturino | Brush a texture | Stage the captured placement’s own mask pages. An unrelated native mask stays untouched. |
 | VC013 VectorFirstAid | Repair paths | Checker proposes, command edits reviewed targets. A changed final path cancels the whole repair. |
-| VC014 VectorScribe | Slide anchors and tune corners | Recheck part topology. A multi-anchor selection cannot transfer to a whole-node-only tool. |
+| VC014 VectorScribe | Slide anchors and tune corners | Recheck part topology. Transfer a multi-anchor selection to another part-aware tool. Reject unsupported handle sets. |
 | VC015 WidthScribe | Brush variable width | Stage arc-length knots on one stroke. Reverse the spine and invalidate the old mapping. |
 | VC016 InkFlow | Letter with vector ink | Fit pen samples to an editable stroke. Retain the final sample after coalescing. |
 | VC017 InkQuest | Inspect coverage | Read print facts and admitted plate statistics. Withhold coverage when only composite data exists. |
@@ -116,7 +116,7 @@ and its marked fallback on failure. A declared app command still needs a verifie
 | VC066 Dynamic VDP (Esko) | Produce variable versions | Connector pages keyed records. Stage each reviewed version and reject duplicate keys. |
 | VC067 PowerLayout Client (Esko) | Repeat onto a sheet | Validate placements and regenerate marks. Geometry alone misses changed ink dependencies. |
 | VC068 PowerTrapper Client (Esko) | Exchange a trapping job | Use a reviewed file and compare returned identities. Remote execution is excluded. |
-| VC069 Text Recognition (Esko) | Recover labels from outlines | Search font outlines and review matches. Ambiguous glyphs stay paths. |
+| VC069 Text Recognition (Esko) | Recover labels from outlines | Compare known font outlines. Missing glyph enumeration and point-text creation prevent full recovery. Ambiguous glyphs stay paths. |
 | VC070 Trapper (Esko) | Trap a layer | Build an ink-ordered adjacency graph. A stale boundary rejects the generated layer. |
 | VC071 Dynamic Content (Esko) | Link XML labels | Bind local fields to stable records. Missing keys leave the previous label flagged. |
 | VC072 Studio Designer (Esko) | Preview a carton | Map a scoped render to identified panels. A flat preview cannot prove textured folding. |
