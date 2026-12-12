@@ -1,16 +1,22 @@
 # Plugin system work queue
 
-**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 21.
-Use the [current design](system/README.md) and [decisions](system/decisions.md) through D182.
-Check contradictions across chapters with independent reviews of public calls, resource limits
-and host behavior. Resolve each finding at the chapter that owns the contract. Check examples
-and callers for stale aliases. Record remaining questions and evidence before the delivery review.
+**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 22.
+Bring the [architecture index](system/README.md), delivery plan and migration dependencies
+through [D189](system/decisions.md). Check archived behavior and resolved pins against the
+clean baselines. Assign each proof a repository, prerequisites, reviewer, observable outcome,
+refusal case and recovery check. Start with EffectCraft and FilmCraft, then WordCraft and
+DesignCraft. Account for all other hosts, including exclusions and deferred work.
+
+Carry the [contract review](system/research/contract-review.md) into the design. Require evidence
+for the effective target before crediting a slot. Specify caller tests for read budgets and
+publication failure. Keep render and output presets distinct, and check queue access independently
+from publisher receipts. The [18 product defaults](system/decisions.md#left-for-the-owner)
+remain proposals.
 
 Use the [pass 20 audit](system/needs/checks/coverage.md) to test any change to the
 [22 host plans](system/apps/README.md). Of 332 distinct product cases, 72 are buildable on
-paper, 207 have a loss and 53 are blocked. Check the text range patch against motion T03
-and design A51–52. Check recovery claims against D161 and D169, including an outside writer
-and uncertain file outcomes. Revisit a grade only with a supported route or a concrete gap.
+paper, 207 have a loss and 53 are blocked. Motion T03 remains partial and design A51–52
+remain missing. Revisit a grade only with a supported route or a concrete gap.
 
 Keep the four operation censuses (1,149 IDs), [141 API requirements](system/research/api-scope.md)
 and [2,300 inventory entries](system/needs/workflows.md) separate. The inventory has 2,000

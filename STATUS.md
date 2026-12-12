@@ -134,8 +134,13 @@
   The [evidence audit](docs/system/needs/checks/coverage.md) moves seven cases to loss,
   leaving **72 buildable on paper, 207 with loss and 53 blocked**. It separately checks
   1,149 operation IDs and corrects three text edits. Of 2,300 inventory entries, 266 still
-  have only grouped audio evidence. Host execution remains unverified. Pass 21 checks
-  consistency across contracts, limits and examples.
+  have only grouped audio evidence. Host execution remains unverified.
+
+- Pass 21 reconciled [D183–189](docs/system/decisions.md) across public calls, resource limits,
+  publication, queue handling and local host qualification. The [contract review](docs/system/research/contract-review.md)
+  records isolated Rust probes, bounded failure cases and the 2,300-ID recheck. No product grade changed.
+  The [18 owner choices](docs/system/decisions.md#left-for-the-owner) remain provisional. Pass 22
+  maps the revised contracts to delivery dependencies, reviewers and proof records.
 
 ## Earlier revision 2 baseline on 2026-12-12
 

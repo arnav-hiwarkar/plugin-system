@@ -73,6 +73,11 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [contract review](research/contract-review.md) follows the disputed calls through D189.
+  It distinguishes permission markers from live grants, submission from file delivery, and
+  offer compatibility from [local qualification](adapter.md#61-what-an-app-publishes). The bounded
+  checks preserve the product grades below. The [owner defaults](decisions.md#left-for-the-owner)
+  remain proposals.
 - The [coverage audit](needs/checks/coverage.md) matches 332 product cases to 22 plans.
   Through D182, 72 are buildable on paper, 207 have a named loss and 53 are blocked.
   It [recounts editor operations](needs/checks/coverage.md#operation-recount) separately
