@@ -717,11 +717,13 @@ type, never memory.
 - **Hosts.** GC cell formulas · DC authoring tables. Both at L1.
 - **Contract.** Arguments are scalars, ranges as typed arrays with per-cell errors, or omitted; result is a scalar, an
   array with a validated rectangle (spill), or an error. Flags: `pure` (default), `volatile` (receives the recalc
-  instant and seed as explicit inputs). Batches of independent calls share one call. See
+  instant and seed as explicit inputs). Batch only independent ready calls. Keep omissions
+  distinct from empty cells and stamp each result with its own invocation and generation. See
   [apps/gridcraft.md §4](apps/gridcraft.md#4-evaluation-integration). Bulk sheet compute where offered is a `job` on a
   `table.fork` snapshot (D89). DesignCraft offers document rows separately without a workbook fork (D138).
 - **Author.** The same `.function(..)` with table types, [sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction).
-- **Extensions.** `async@1` (pending, then value, off the calc owner).
+- **Extensions.** `async@1` (`.pending()` requests host scheduling off the calc owner.
+  One completion carries the ordinary scalar, rectangle or error. No guest callback).
 - **State.** None.
 - **Saved.** L: the formula names `package/function`. Fallback: retained typed values marked stale, else a named
   function error.
@@ -1403,7 +1405,8 @@ extension `preview@1` applies only to command drafts.
   in order, under `common::OwnFrames` (D60, D82); placement data and blobs of its own package under `common::OwnData`;
   files by range (`FileRef`) and folders by page (`FolderRef`), or a saved `Location` from `cx.location(name)` (D63,
   D64); the package store (D65); pixels on request under `media.read` (`cx.pixels`, `cx.stats`, D79); a
-  `table.fork` snapshot in GC (D89); `inference@1` service calls. **Outputs:** placement data, `RasterSource` layers
+  `table.fork` snapshot and separately offered [native trials](document-api.md#private-formula-trials)
+  in GC (D89, D144), `inference@1` service calls. **Outputs:** placement data, `RasterSource` layers
   (D77), staged files published after the transaction commits with an outcome per file (D26, D76). **Staleness
   (D61):** a result commits when the source stamp at commit equals the stamp at start, whatever else was edited;
   otherwise the host refuses it and keeps the run's checkpoint.
@@ -1891,7 +1894,7 @@ the core; **Not covered** with the reason.
 | K69 | Compare, diff, history | `job` + `workspace@1` + `ui.panel` + `command` | Covered |
 | K70 | Comment, review, approval | `command` + `ui.panel` on host annotations; review files through `io.importer` and `io.exporter` | Loss: no plugin network for service sync (D67) |
 | K71 | Redaction and sanitise | `job` + `doc.checker` + `page.marks()`; the removal is a host action with a report (D90) | Covered |
-| K72 | Accessibility checker and aid | `doc.checker` + `live@1`, `media::Stats` for contrast and a separate `color.transform` | Structure and annotation support varies by host. See FigCraft T24 |
+| K72 | Accessibility checker and aid | `doc.checker` + `live@1`, `media::Stats` for contrast and a separate `color.transform` | Loss: structure and annotation support varies by host. See FigCraft T24 |
 | K73 | Data merge, variable publishing | `data.connector` + `element.field` + `job` + `batch@1`; `TextRange` with `DataLink` (D88) | Loss: database servers need `native`; no plugin network (D67) |
 | K74 | Find and replace engine | `command` + `asset.preset` saved queries + `ui.panel` | Covered |
 | K75 | OCR and handwriting | `cx.recognise(raster)` host service where the host has a recognition model (PD); elsewhere `job` + `inference@1` + `asset.model` (D91) | Loss: raster words do not recognize stroke order or produce editable math |
@@ -1899,7 +1902,7 @@ the core; **Not covered** with the reason.
 | K77 | Formula function | `table.function` + `async@1` | Loss: no plugin network for market data (D67) |
 | K78 | Data connector and query | `data.connector` (`Connector { schema, pull }`) | Loss: database servers need `native`; no plugin network (D67) |
 | K79 | Chart type | `element.chart` | Covered |
-| K80 | Solver, simulation, statistics | `job` + `table.fork` (D89) + `table.function` | Covered |
+| K80 | Solver, simulation, statistics | `job` + `table.fork` + `table::Trials` (D144) | Loss: private native trials exclude dynamic dependencies, iterative models and other entries |
 | K81 | Audit and dependency trace | `doc.checker` + `ui.overlay` | Covered |
 | K82 | Range and table utility | `command` + `batch@1` | Covered |
 | K83 | Metadata, attribute, keyword | `command` + `ui.inspector` + `batch@1` | Covered |
@@ -1937,7 +1940,7 @@ the core; **Not covered** with the reason.
 | K115 | Toolbar, menu, shortcut set | Manifest placements; `asset.keymap` | Covered |
 | K116 | Theme, workspace, preference set | `asset.theme`, `asset.workspace`, `asset.preset` | Covered |
 | K117 | Colour picker, palette, swatch | `ui.panel` with canvas + `asset.palette` | Covered |
-| K118 | Collaborative widget | `element.widget` + `shared@1`, records per author (D134) | Public single choice can use native totals. Arbitrary merged artwork can be stale |
+| K118 | Collaborative widget | `element.widget` + `shared@1`, records per author (D134) | Loss: public single choice can use native totals. Arbitrary merged artwork can be stale |
 | K119 | Show-time and presenter | `element.widget` + `show@1` (`ShowEvent::{Visit, Reveal}`, tool admission) | Loss: no audience input from phones (`network`, `local-service`, D67) |
 | K120 | Alternate viewer, navigator | `ui.panel` | Loss: cannot replace the main canvas, by decision |
 | K121 | Importer | `io.importer` | Covered |
@@ -1963,8 +1966,9 @@ the core; **Not covered** with the reason.
 | K141 | Plugin developer tooling | `craft-plugin-test`, `craft-ext` | Not a kind: SDK requirement |
 
 [D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
-and K48 to Loss. The totals are **90 covered** including
-K93 by composition and K136 by the host, **43 with a named loss**, 1 after core (K131), 6 not covered
+and K48 to Loss. Count the stated limits on K09, K72 and K118 as losses too.
+D144 moves K80 to Loss. The totals are **86 covered** including
+K93 by composition and K136 by the host, **47 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
 re-based K16, K39, K71, K72, K75, K80, K89, K90, K92 and K96 on the decisions that now define them.
 

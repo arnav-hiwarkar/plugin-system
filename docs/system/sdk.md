@@ -1610,8 +1610,8 @@ and machine.
 
 ### 5.8 `expr.function` and `table.function`
 
-A function is a plain Rust function. One registration serves both kinds: the expression language of the animation
-apps and the formula language of GridCraft.
+Register a plain Rust function once. Generate only the kinds whose argument and result
+types fit. Shared scalar signatures work in both expression and worksheet languages.
 
 ```rust
 fn ease_out_back(t: f64, overshoot: f64) -> f64 {
@@ -1625,7 +1625,7 @@ fn plugin() -> Plugin {
 ```
 
 `Function<Args>` is implemented for every `Fn` of up to eight arguments whose types are `f64`, `i64`, `bool`,
-`String`, `Colour`, `Point2`, `Point3`, `Time`, `Vec<f64>` or `table::Range`, returning one of those or a `Result`
+`String`, `Colour`, `Point2`, `Point3`, `Time` or `Vec<f64>`, returning one of those or a `Result`
 of one. `Point2` and `Point3` are the two and three component vectors of kinds.md. An author never implements the
 trait by hand. The host calls the function by its id in the spelling of its language: `ease_out_back(t, 1.7)` in an
 expression, `EASE_OUT_BACK(A1, 1.7)` in a formula.
@@ -1635,8 +1635,24 @@ AniCraft offers a sampled ease slot only. Accept a scalar `f64` progress argumen
 [host grid](apps/anicraft.md#sampled-easing) once for that choice. No property expression grammar
 or live dependency comes with this slot. A signature needing a table range cannot bind there.
 
-Rules: no context, no host calls, no state, no randomness without an explicit seed argument. A function is
-deterministic, so the host may cache it and recalculate in any order. Errors: `Error::invalid(text)` becomes the
+For worksheet-only signatures, accept `table::Range` directly or use `table::Argument` for an omitted position, scalar or
+rectangular `table::Range`. Its variants are `Omitted`, `Scalar(CellValue)` and
+`Range(Range)`. A range exposes `shape()` and row-major `values()`. Preserve blank,
+empty text, Boolean, finite number, date with date system and cell error as distinct
+`table::CellValue` cases. Return a scalar, a cell error or `table::Array::new(rows,
+columns, values)?` with a checked nonzero shape and exactly that many cells. Errors
+inside an array keep their position. A range describes values only.
+
+A leading `table::Recalc` argument, supplied by the host outside the eight user arguments,
+declares volatility and exposes only `instant()` and `seed()`. Mark an expensive worksheet
+function with `.pending()` on the function registration. This requires `async@1`. Return
+the same ordinary result. The host schedules the call, owns Pending and completes the
+generation once. There is no guest continuation or callback. Reject mismatched signatures
+at binding, including worksheet-only arguments in an expression slot.
+
+Only independent ready calls may reorder. Cache deterministic outputs by the full
+[calculation key](apps/gridcraft.md#recalculation-and-cache). No host calls, mutable state
+or implicit randomness. Errors: `Error::invalid(text)` becomes the
 host's error value for that cell or expression. An expression that calls a function of a package that is missing
 or off keeps its last baked value and shows a diagnostic (D70); nothing is recomputed without the function.
 
@@ -3504,6 +3520,7 @@ if cx.watch(Topic::Selection).changed() {
 | `Topic` | Fires after |
 |---|---|
 | `Selection`, `Document`, `Time`, `Tool` | The selection, any committed transaction, the playhead, the active tool changed |
+| `Recalculated` | GridCraft settled the captured workbook generation. Read `cx.changes().calculation()` for its optional stamp. Resync requires a fresh read |
 | `Node(id)`, `Prop(id, key)` | One node or one property changed |
 | `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
 | `Pending` | The panel's private candidate changed or was discarded while the mount stayed admitted |
@@ -3726,6 +3743,38 @@ the Job pages blocks from it, computes privately and writes the result back with
 For `document-rows@1`, read `doc.table()?.rows(table_id)?` with `table::ReadRows` and use
 `tx.move_rows(&rows, before)?` with `table::MoveRows` under the [document table rules](document-api.md#76-table).
 The destination key remains stationary. Sheet creation, `rows_write` and `fork` need sheet offers.
+
+**GridCraft worksheet operations.** Use `doc.table()?.selection()?` for the ordered
+parts and `active_cell()?` for the separately admitted cell. `range.cell(row, column)?`
+takes zero-based offsets within a captured rectangle. `cells(range, fields)?` pages
+`CellBlock` projections including input, calculated status, display, number format,
+merge and spill owners when declared. `dependencies(cell, direction)?` pages admitted
+`Precedents` or `Dependents`. `spill(cell)?` returns the current rectangle if any.
+Use `tx.table()?.format(range, patch)?`, `fill(range, input, direction)?` and
+`recalculate(range)?` for the corresponding edits. A recalculation request carries no
+right to change persistent calculation settings. Watch `Recalculated` for settlement.
+
+For [native trials](document-api.md#private-formula-trials) declare `table::Fork`
+and `table::Trials` under document read in a Job. Construct
+`table::TrialModel { variables, objective, constraints }` from captured cells. Each
+constraint pairs a cell with a cell or finite constant and a relation (`Le`, `Eq`, `Ge`).
+Each `table::Candidate { key, values }` supplies a batch-local key and the complete
+ordered vector of `table::Number`. The model defines the column order in every reply.
+
+```rust
+let sheet = doc.table()?;
+let fork = sheet.fork(&ranges)?;
+let trials = fork.trials(&model)?;
+let batch = trials.evaluate(&candidates)?;
+let chosen = batch.select(key)?;
+doc.edit(t!("solve.keep"), |tx| tx.table()?.adopt_trial(chosen))
+```
+
+Inspect `batch.rows()` for the key, typed objective and ordered constraint operand
+pairs before choosing. `select` returns a host-checked single candidate from this batch.
+`table::AdoptTrial` requires a separate document edit grant and host review. It takes
+no caller-provided results. The final edit must fit one Job unit. A read-only optimizer
+can omit this operation entirely. No trial handles survive a checkpoint.
 
 **Page** (`doc.page()?`) (D90).
 

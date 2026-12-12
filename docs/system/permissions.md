@@ -241,6 +241,13 @@ projection, without values or wider counts. A subsequent read has its own check.
 no UI needs `background` as well. Traversal, search, sorting, counts, schema-backed property
 access and errors all use the same projection.
 
+GridCraft gates `table::Trials` separately from ordinary `table::Fork` reads. Cover all
+possible inputs and outputs, including named and conditional dependencies, within the
+admitted projection. Withhold the entire model on a hidden edge. No access follows from
+the ability to see a cached answer. `table::AdoptTrial` additionally requires
+`document.edit` for the exact variable set and its native effects plus a fresh decision
+on the [selected result](document-api.md#private-formula-trials).
+
 ### `document.propose`
 
 `findings.submit` and the finding-bearing Provider reply can attach a bounded diagnostic and a typed fix to a

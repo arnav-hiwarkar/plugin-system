@@ -18,7 +18,7 @@ It says nothing about other files, remote branches or dependency resolution.
 | CADCraft geometry | `3a0d1da22ca2d4239c56e21a1c2e00c5600004ed` | Cited files unchanged at `8273ef22d617` |
 | [Craft Anything](craft-anything.md) | `46ed8278a5bfaaf09c818c95bcdfd01e856014b2` | Same commit |
 | [DeckCraft](deckcraft.md) | `720c81d951b5e74f4c3d547334a27fc89d952405` | Same commit |
-| [GridCraft](gridcraft.md) | `a13d6261ae6585032c7150415f3609950eda4cc7` | Same commit |
+| [GridCraft](gridcraft.md) | `a13d6261ae6585032c7150415f3609950eda4cc7` | [Trial files](gridcraft.md#private-calculation-path) unchanged at `d5c81bc2b802`. Other comparisons refer to the earlier check |
 | [LoopCraft](loopcraft.md) | `ecb7062f08eaf81a3342d738ec7a806f8eb5dfba` | No local checkout. Commit and symbols unverified |
 | [MailCraft](mailcraft.md) domain | `81be7e70b928bf18e7c7abdc712f2f5f0eacc698` | Engine `session.rs` and `store.rs` changed by `4e80e1eed5c5`. Cited symbols still present |
 | MailCraft UI | `14cad0f656b337fec30542f317d22f7d97bc59c1` | Cited files unchanged at `4e80e1eed5c5` |

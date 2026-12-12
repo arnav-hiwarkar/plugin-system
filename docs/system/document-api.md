@@ -461,12 +461,15 @@ pub struct ChangeSet {
 }
 pub enum Change {
     Added(NodeId), Removed(NodeId), Moved(NodeId), Dirty(NodeId, Vec<PropertyKey>),
-    Selection(SelectionEpoch), Invalidated(Topic),
+    Selection(SelectionEpoch), Invalidated(Topic), Recalculated(CalcStamp),
 }
 ```
 
 `cx.watch(topic).changed()` reports an invalidation once. `cx.changes()` gives the delta. App state topics include
-`AppState::{Foreground, Background, Brush}`. The host derives the following filtered subscription internally.
+`AppState::{Foreground, Background, Brush}`. For sheets, coalesce to the last settled
+`Recalculated` stamp within the admitted projection. Return none from `calculation()` after reset,
+or if there is no such change. A pending array cannot settle a generation. In manual mode a
+committed value edit does not imply calculation. The host derives the following filtered subscription internally.
 
 Install the subscription and capture its initial projection in one ordered operation. Queue changes since that
 projection or send a reset. Empty filter lists mean no extra restriction. Union members within a filter and intersect
@@ -1719,7 +1722,8 @@ optional spill owner.
 impl Read<'_> {
     pub fn selection(&self) -> Result<Page<CellRange>>;
     pub fn cells(&self, range: CellRange, fields: CellFields) -> Result<Page<CellBlock>>;
-    pub fn dependencies(&self, cell: Cell) -> Result<Page<CellRange>>;
+    pub fn active_cell(&self) -> Result<Option<Cell>>;
+    pub fn dependencies(&self, cell: Cell, direction: EdgeDirection) -> Result<Page<CellRange>>;
     pub fn spill(&self, cell: Cell) -> Result<Option<CellRange>>;
 }
 impl Edit<'_, '_> {
@@ -1764,7 +1768,7 @@ traversal. A displayed value gives no access to formulas, notes, neighbouring te
 
 `table.fork` is a Job-only snapshot of declared ranges. Pin workbook, structure and calculation generations, inputs,
 formulas, formats, merges, spills and dependencies. Copy only permitted fields. Page blocks for private computation.
-Trials cannot trigger live recalculation or external refresh. Write the completed rectangle through `tx.rows_write`
+A fork alone cannot evaluate formulas. Write a guest-computed rectangle through `tx.rows_write`
 as one block in one unit. Recheck source and destination generations and expected inputs. A stale source, protected
 cell, incomplete block, cancellation or oversized result rejects the whole write. Release the fork on completion
 or cancellation. Reacquire on resume.
@@ -1781,6 +1785,52 @@ generation. Manual mode marks dirty until explicit recalculation. A `table.funct
 accordingly. External data arrives through a separate `data.connector`. Never confuse a missing function with a named
 formula fallback. Preserve its binding and surface the unavailable result. Reject late arrays after a formula, source
 revision, subscription or grant change.
+
+#### Private formula trials
+
+GridCraft can offer the [Job calls](sdk.md#77-family-calls) below independently of ordinary
+fork reads. A trial is a read against a hypothetical set of **constant** inputs. Changing a
+variable can expose another cell through a branch, an error or the objective itself.
+
+1. Bind one open workbook instance, captured scope, sheet and structure versions, calculation
+   generation and settings, name resolutions, engine version and source revision. Resolve
+   ordered distinct variables to admitted finite numeric literal cells on one sheet. Reject
+   aliases, merges, array members and calculated inputs. Bind one formula objective and
+   ordered pairs of constraint cells or constants. Freeze absolute addresses at this revision.
+2. Require a closed, acyclic graph of deterministic native scalar operations. Validate all
+   potential precedents, including both arms of a conditional, static names and complete
+   ranges against the declared fork and field grants. Refuse dynamic addresses, spills,
+   iterative or volatile nodes, unbound, external, pending and plugin calls. No delegated
+   calculation can reach a file, connector or another entry. Refuse incomplete authority
+   before evaluating a candidate. Give no outside address, count, value or branch hint.
+3. Start every vector from the same immutable base, with fresh private calculator state.
+   Recompute the admitted graph in dependency order even in manual mode. Never reuse a
+   manual cache as a settled input. Each row replaces **all** variables in declared order.
+   Reject malformed dimensions, nonfinite input or duplicate row keys before evaluation.
+   Return one keyed result per row in request order. Preserve typed errors, blanks, text
+   and booleans. Only finite numeric outputs qualify for selection. No coercion to zero.
+   The author compares the two sides of each constraint and ranks candidates. The host
+   makes no claim that the selection is feasible or optimal.
+4. Admit the expanded graph, scratch copies and reply before starting. Use one projection
+   page each for input and output per batch, including tags and keys. Charge one host call
+   to the [Job unit](limits.md#7-jobs). Bound native work by the remaining elapsed deadline
+   and admitted memory separately from guest CPU. Check cancellation between
+   rows and during graph walks. Refuse an indivisible evaluation that cannot be bounded.
+   Failure or cancellation returns no selectable prefix. No trial touches live cells,
+   dirty sets, calculation policy, events, caches, model names, reports or undo.
+5. A checkpoint can keep the optimizer cursor, seed, input stamp and best vector. Release
+   leases, reacquire the identical source and evaluate that vector again after Resume.
+   To adopt, bind one successful result to its exact vector and model. Re-evaluate it
+   privately and compare all typed outputs before presenting the variable diff and
+   calculated evidence. Recheck the displayed decision, source stamp, expected literals,
+   locks, authority and expanded native effects at commit. Consume once. Change just the
+   disjoint variable cells as one list in one otherwise empty draft. Preserve their
+   formatting and intervening cells. Invalidate once under the live mode. Manual results
+   stay visibly dirty. Undo restores the prior workbook. On conflict discard the choice.
+
+For example, vary A1 and C1 while B1 holds a comment and a formula. Reading the
+objective gives no authority to vary either input. Writing A1:C1 from a snapshot could
+erase B1. A selected trial carries the two original addresses and has no destination argument.
 
 ### 7.7 Audio
 

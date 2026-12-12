@@ -1,9 +1,10 @@
 # GridCraft
 
-Revision 2 · 12 December 2026 · D24, D56–D58, D63–D65, D68, D76, D78, D88–D89, D91, D94–D95, D99, D102 and D105.
+Revision 2 · 12 December 2026 · D24, D56–D58, D63–D65, D68, D76, D78, D88–D89, D91, D94–D95, D99, D102, D105 and D144.
 
 Design for Excel workflows. Nothing described in this chapter is built yet.
-All current app facts and source locations are **from study, not verified** in this workspace.
+Source claims are from the study except for [verified symbols](provenance.md)
+and the [private calculation path](#private-calculation-path) checked at the study pin.
 The source paths below point into the GridCraft tree named in the studies.
 [Spine](../00-spine.md) · [adapter](../adapter.md) · [document API](../document-api.md) ·
 [permissions](../permissions.md) ·
@@ -174,7 +175,10 @@ the formula engine's work. Account for range traversal and marshaled bytes.
 
 One vector call over a range uses typed contiguous buffers and the applicable Processor row in limits.md.
 Batch same-entry independent cells only when their plans, configuration and volatility
-agree. Bound dimensions and total bytes before allocating. Results are one scalar
+agree. Keep an opaque call slot per formula occurrence and generation. On completion validate
+a bijection to the requested slots before touching the graph. Derive any requested seed
+from the calculation seed and stable occurrence, independent of batch position. Keep
+omitted argument slots distinct from blanks. Bound dimensions and total bytes before allocating. Results are one scalar
 or an array with a validated rectangle. No plugin claims ownership of output cells.
 Standing arbitrates spill size, existing formulas, occupancy, merge and protected cells.
 Replace previous spill coverage atomically and propagate native `#SPILL!` behavior.
@@ -217,7 +221,12 @@ data fails with a stable native diagnostic.
 Async execution means scheduling an expensive pure call off the calculation owner.
 A pending result maps through the native `GettingData` or `Busy` state and propagates
 as pending to dependent calculations. One generation-checked completion dirties
-the reverse graph. Rate-limit invalidations and replace a job on changed inputs.
+the reverse graph. Key a pending slot by workbook instance, formula occurrence, resolved
+entry pin, argument digest and calculation generation. Retire it on input change, undo,
+disable, removal or close. Take one terminal answer, then serve the settled value on the
+resumed pass for this generation. Rescheduling the call here would loop. A stale or
+duplicate answer cannot shrink the current spill, clear a newer pending slot or emit
+a settled watch. Rate-limit invalidations and replace a job on changed inputs.
 When saving, preserve authored formulas and mark last committed results and spill bounds
 stale. Delivery either uses a matching admitted fallback or waits through the normal
 job UI and then blocks if there is no valid result.
@@ -244,14 +253,31 @@ Write-back produces a staged changeset for review and picked export in core.
 A later broker write uses a declared operation under the scoped grant and required release review. Keep its
 receipt independent of Workbook Undo.
 
-Solver and risk Jobs take a `table.fork` of their declared ranges. GridCraft pins workbook, structure and
-calculation generations and projects admitted inputs, formulas, styles, merges, spills and dependencies in
-pages. The entry runs trials on that private data with its own evaluator and seeds. The native solver in
-`crates/engine/src/cmd/solver.rs` provides an independent comparison for supported models. There is no guest
-call to run the workbook calculator on the fork. A checkpoint records the cursor and trial/seed position.
-Resume reacquires the fork and checks source generations before continuing. Cancel releases the snapshot.
-The accepted rectangle writes in one `tx.rows_write` block, after rechecking source and destination, expected
-values, spills and protection. The live workbook recalculates only after that block commits.
+### Private calculation path
+
+Offer [D144 trials](../document-api.md#private-formula-trials) on the desktop Job slot.
+An optimizer owns candidate generation, bounds, stopping and reproducible seeds. GridCraft
+owns the workbook result. A guest can also calculate its own model over forked pages,
+but must label those estimates separately. A projection alone cannot validate a solution.
+
+At `a13d6261ae65`, under `crates/engine/src/cmd/`, `whatif.rs:196–223` clones a base,
+selects automatic calculation privately and clones the workbook for each vector. The
+mutable calculator survives between vectors. `solver/problem.rs:24–64` converts blanks
+and Booleans to numbers and combines the constraint sides. Use the native evaluator
+below that conversion. Reset its graph state per candidate and restrict recalculation
+to the admitted closure. A clone of a live workbook can still contain unauthorized
+dependencies. Do not dispatch `data.solver` with Keep disabled. `solver.rs:288–324`
+can still save model names and insert report sheets. These files also match local
+`d5c81bc2b802`. This is static evidence only.
+
+Test A1 and C1 as variables with B1 a formula needed by the objective. Compare each
+vector with an independent fresh calculation, including A→B→A, a dirty predecessor
+in manual mode, a changed static name and a withheld false branch. Cancel at the final
+row. Observe no workbook changes, events, history, reports or names until adoption.
+For each batch measure graph construction, copied pages, peak scratch, evaluations
+and cancellation latency. Reuse immutable topology only after order-independence proof.
+
+### Workbook audit
 
 Audit as `doc.checker`. Supply formula AST and dependency graph only when explicitly
 granted. Compare structure and referenced values across authorized ranges, trace
@@ -389,7 +415,7 @@ snapshot pooling, staged UI and gate logic. GridCraft owns formula, range and ch
    Test picked source, changed schema, protected resize, cancellation and explicit refresh.
 7. **XL · Chart placement.** `model/src/features.rs`, chart render/raster, grid and XLSX.
    Test the same chart in zoomed grid, print/PDF and Excel output with missing package.
-8. **L · Findings and trials.** `cmd/solver.rs`, grid overlay, Watch and formula projection.
+8. **L · Findings and trials.** `cmd/whatif.rs`, `cmd/solver.rs`, grid overlay, Watch and formula projection.
    Compare trial results to independent calculations, then revoke or change the target.
 9. **L · Pane and command UX.** `framework.rs`, `panes.rs`, `grid/show.rs`, `ribbon.rs`.
    Test keyboard focus, clipping across frozen RTL panes, comments and replaced Watch recovery.
@@ -413,7 +439,7 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | Reference workload | Kinds | Document API level | Permissions and scope | Core outcome |
 |---|---|---|---|---|
 | GC001 Analysis ToolPak (Microsoft) | `table.function`, `command`, `job` | Family | `document.read` on chosen inputs and `document.edit` on output table; pure formula calls use no grant | L2 · Statistics, regression and histograms. |
-| GC002 Solver (Microsoft and Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` on model range and `document.edit` on approved decisions | With loss · Private trials for formulas the guest evaluator implements. |
+| GC002 Solver (Microsoft and Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` on model range and `document.edit` on approved decisions | With loss · D144 native trials on an admitted scalar graph only. |
 | GC003 Power Query (Get and Transform) | `data.connector`, `ui.panel`, `job` | Family | `files` for picked exports; `document.edit` to update a table; `network` for approved cloud or DB HTTPS requests | Partial · Local query preview, joins and refresh in core. |
 | GC004 Power Pivot data model | `data.connector`, `ui.panel`, `job` | Family | `files` for source data and `document.edit` for materialization; `network` for approved OLAP lookup | Partial · Local transforms; full model needs app-owned relations and measure engine. |
 | GC005 Spreadsheet Inquire | `doc.checker`, `ui.panel`, `ui.overlay` | Family | `document.read` for formula text and graph subset; `document.propose` for repairs | L2 · Explain only admitted precedents. |
@@ -423,7 +449,7 @@ Live refresh cannot run at any core adapter level. See [inventory](../../redesig
 | GC011 Linked data types (Stocks, Geography) | `data.connector`, `element.widget` | Family | `files` for a picked table, `document.edit` for imported data, `network` for named lookup | Partial · Snapshot-based offline linked values. |
 | GC012 Euro Currency Tools | `table.function` | Family | None for formula arguments | L1 · Pure currency conversion using supplied fixed rates. |
 | GC016 Excel Labs (advanced formula environment) | `ui.panel`, `command` | App command | `document.read` for selected formula and `document.edit` for edit | L2 · Named LAMBDA and formula tooling. |
-| GC019 Lumivero @RISK | `table.function`, `job`, `ui.panel` | Family | `document.read` on distribution input and `document.edit` to materialize result | With loss · Seeded trials over the admitted fork. Formula coverage is limited to the guest evaluator. |
+| GC019 Lumivero @RISK | `table.function`, `job`, `ui.panel` | Family | `document.read` on distribution input and `document.edit` to materialize result | With loss · Seeded trials over the admitted fork. Native evaluation excludes volatile functions and plugin distributions. |
 | GC020 PrecisionTree (Lumivero) | `job`, `element.chart`, `ui.panel` | Family | `document.read` for selected scenarios and `document.edit` to insert | L3 · Editable decision tree chart fallback. |
 | GC022 Evolver and RISKOptimizer (DecisionTools Suite) | `job`, `command` | App command | `document.read` for bounded model and `document.edit` to commit | L2 · Compare independent trial results. |
 | GC026 Analytic Solver (Frontline) | `job`, `command`, `ui.panel` | App command | `document.read` and `document.edit`; `files` for optional selected model artifact | L2 · Bounded optimization and result reports. |
@@ -462,7 +488,7 @@ The checked baseline is 0 / 9 / 1. See the [study](../needs/office-notes.md#3-te
 |---|---|---|
 | G4 XLSTAT | Buildable, up from loss | D89 and [Document API §7.6](../document-api.md#76-table) let a Job create a worksheet and write its local statistics report in the same draft. Numeric and format proofs are still owed. |
 | G1 Kutools, G2 ASAP Utilities | With loss | D89 adds sheet and row operations. The broader toolbars still need desktop shell or window actions outside the typed offer. |
-| G3 Solver, G5 @RISK | With loss | D89 defines the private snapshot and writeback. Private trials still need a guest evaluator, with numeric parity and coverage limits on formulas and other packages' functions. |
+| G3 Solver, G5 @RISK | With loss | D89 defines the private snapshot and writeback. D144 evaluates closed scalar models privately. Other packages’ functions, volatility, iterative models and dynamic dependencies remain outside it. |
 | G7 Power Query with SQL Server | With loss | D64 allows repeated local folder queries. SQL, source folding and remote write-back wait for D67 and a qualified service operation. |
 | G8 think-cell | With loss | D88 supplies native sibling-app links. Foreign app links and chart interchange still lose refresh or fidelity. |
 | G9 PerfectXL | With loss | D89 supplies workbook structure. A scoped audit still withholds unauthorized dependencies, including external ones. |
@@ -504,7 +530,7 @@ EffectCraft closes the first adapter proofs for the suite. Reuse its qualified k
    CSV load into a newly created report sheet, a rename and reorder that preserve references, and a row move
    that keeps formatting. Refuse a changed or protected destination with zero writes.
 4. **L2 · Solver and audit.** Run a private fork of an admitted model. Pause and explicitly resume with the
-   same seeds, reject a stale source and accept a completed block once. Compare against independent arithmetic
+   same seeds, reject a stale source and accept one sparse candidate once. Compare against independent arithmetic
    and prove withheld formula edges stay hidden.
 5. **L3 · Linked waterfall.** Send typed series to a sibling Craft host. Close with host-owned refresh, identical
    saved data in screen, PDF and XLSX fallbacks, and no guest execution during reopen.
