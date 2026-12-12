@@ -50,6 +50,15 @@ says "aligned", the named chapter may still show the older form.
 | D42 | Processor on-canvas controls. | They are the `interact@1` extension, the one session-side part of a Processor. The spine no longer calls it an `overlay` function. | One name. | ui.md, kinds.md | spine aligned |
 | D43 | Animatable parameters. | `anim@1` is a registry extension: a slot offers it when its parameters can be keyframed or automated. | ui.md already relies on it. | ui.md | kinds.md section 3.2 |
 | D44 | Where an entry's identity is written. | Decided with sdk.md: the form sdk.md uses is the author surface, and kinds.md, ui.md and tooling.md follow it. | The SDK chapter owns author-facing signatures. | ui/tooling alignment | after sdk.md lands |
+| D45 | Command questions, exact split. | Core for every `command` host: choice (keywords are choices), node pick, text and number. `prompts@1`: point, distance and angle, each recorded with its coordinate frame and snap references so a replay resolves the same place. This refines D18. | CAD commands need angles, keywords and typed values; every app can serve the core. | kinds alignment request 4 | kinds.md, sdk.md |
+| D46 | Reading of D11. | Coverage may be a mask generator's only output; ids, depth and motion stay available through `outputs@1`. `cad.feature` has SolidCraft as first host and CADCraft as planned second host. | Confirms the kinds chapter's reading. | kinds alignment requests 1, 2 | none |
+
+## Pending small fixes (applied with the review fix pass)
+
+| File | Fix |
+|---|---|
+| kinds.md | D39: core shader profile is fragment only; `gpu-compute@1` is compute passes and storage buffers. D43: add `anim@1` to section 3.2. D45: question split. Links to `ui.md#54-tools-toolpointer1`. D44 once sdk.md lands. |
+| engine.md | D37, D40, D41 once the chapter lands. |
 
 ## Left for the owner
 

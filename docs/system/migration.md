@@ -15,10 +15,11 @@ mechanisms where the contract still fits. Bring them into the current upstream t
 | `plugins-craft-launcher` | `86c8b48510cf2ad6f0aa4aa1aaab93e13fd9cd32` | `2be53f12b606`, old Plugins tab. The in-app Plugins window is the core surface. |
 | `craft-plugins`, `plugins-home` | Signed catalogue and design records in their own repositories | Preserve the catalogue and signing history. File installs need neither. |
 
-The archive ref in the kit and app is `archive/pre-redesign-20261212`. The archived app, its examples and
-the launcher resolved kit `85982bbafa479eb0733e019fcd71c276dabb961c`. The kit archive adds only CI config
-above that revision. FilmCraft starts at `05825bc05f5a007b2925fc7d830aa86eacabacdc` and PhotoCraft at
-`6f2c920b2f23cf8875bc81f5ac4932076c304ef0`. Use the recorded refs for every other host. [Baselines](../redesign/BASELINES.md)
+The archive ref in the kit and app is `archive/pre-redesign-20261212`. The archived app, its examples and the launcher
+resolved kit `85982bbafa479eb0733e019fcd71c276dabb961c`. The kit archive adds only CI config above that revision.
+FilmCraft starts at `05825bc05f5a007b2925fc7d830aa86eacabacdc` and PhotoCraft at
+`6f2c920b2f23cf8875bc81f5ac4932076c304ef0`. Use the recorded refs for every other host.
+[Baselines](../redesign/BASELINES.md)
 
 API 3 integrated Wasmtime without WASI, a native helper, a CPU/GPU plan runner, declared reads, digest
 leases, retained UI and typed undo batches. The last reported kit and launcher CI runs were green.
@@ -57,7 +58,8 @@ change its boundary. An archived test only carries forward if its API 4 assertio
 | `ext-core/src/id.rs` | 195 | Keep namespace validation. Use one PackageId validator for manifest and CLI. |
 | `ext-core/src/version.rs` | 192 | Keep tested version parsing where applicable. Route ranges through one validator. |
 
-Add binary message codec, shapes and kinds, operation registry, offer schema, checked layouts and canonical manifest schema.
+Add binary message codec, shapes and kinds, operation registry, offer schema, checked layouts and canonical manifest
+schema.
 
 ### `craft-plugin`
 
@@ -82,7 +84,8 @@ Add binary message codec, shapes and kinds, operation registry, offer schema, ch
 | `plugin-sdk/tests/prelude.rs` | 7 | Port public imports to the new prelude and family features. |
 | `plugin-sdk/tests/scene.rs` | 63 | Port projection tests to the scene feature. |
 
-Add Params derive as an SDK implementation detail, typed entry metadata, phase-specific contexts and Cargo features for families.
+Add Params derive as an SDK implementation detail, typed entry metadata, phase-specific contexts and Cargo features for
+families.
 
 ### `craft-plugin-engine`
 
@@ -93,7 +96,7 @@ Add Params derive as an SDK implementation detail, typed entry metadata, phase-s
 | `plugin-host/src/runtime/wasm.rs` | 494 | Keep epoch interruption and memory accounting. Rewrite copies and host-call routing. |
 | `plugin-host/src/runtime/helper.rs` | 485 | Keep crash accounting and teardown policy. Replace stream bulk payloads and global spawner state. |
 | `plugin-host/src/runtime/pixels.rs` | 74 | Replace the byte marshaler with checked typed Buffer layouts. |
-| `plugin-helper/src/wasm_cache.rs` | 311 | Keep integrity checks for compiled code. Key by engine, target and digest. Describe metadata moves to the host. |
+| `plugin-helper/src/wasm_cache.rs` | 311 | Keep integrity checks for compiled code. Key by engine, target and digest. Runtime metadata comes from the verified `plugin.json`. |
 | `plugin-host/src/measure.rs` | 122 | Keep per-call accounting. Put plan and GPU counters in compute. |
 | `plugin-host/tests/it/failures.rs` | 288 | Port trap, deadline and memory failure assertions to the portable runtime suite. |
 | `plugin-host/tests/it/package.rs` | 291 | Port package validation and archive bounds assertions. |
@@ -135,7 +138,8 @@ Add immutable Package and content index, runtime trait, Buffer validation, brows
 | `ext-manager/src/store.rs` | 571 | Move local operation execution behind the host store and gate. Drop catalogue jobs. UI owns pending display. |
 | `ext-manager/tests/store.rs` | 430 | Port local install, disable and profile scenarios. Retire marketplace scenarios. |
 
-Add checked activation generation, scoped grants, one gate, isolated Session and Job scheduling, local install store, audit log and typed drivers.
+Add checked activation generation, scoped grants, one gate, isolated Session and Job scheduling, local install store,
+audit log and typed drivers.
 
 ### `craft-plugin-compute`
 
@@ -151,7 +155,7 @@ Add checked activation generation, scoped grants, one gate, isolated Session and
 | `plugin-host/src/kernels/program.rs` | 177 | Port lowering to checked graph, shader and kernel passes. |
 | `plugin-host/src/kernels/tests.rs` | 968 | Keep CPU golden, fusion and boundary assertions where the kernels are unchanged. |
 | `plugin-wgpu/src/lib.rs` | 212 | Port executor and recorder seam. Describe capability and device limits. |
-| `plugin-wgpu/src/draw.rs` | 548 | Port depth and instancing as a declared shader interface. |
+| `plugin-wgpu/src/draw.rs` | 548 | Port depth and instancing through the `draw@1` extension. |
 | `plugin-wgpu/src/guard.rs` | 282 | Keep loop instrumentation as one validation check. Scope failures by digest and device. |
 | `plugin-wgpu/src/prelude.rs` | 145 | Port shader interface and diagnostics. |
 | `plugin-wgpu/src/run.rs` | 230 | Port dispatch, typed uniforms and retained scratch. |
@@ -163,7 +167,8 @@ Add checked activation generation, scoped grants, one gate, isolated Session and
 | `plugin-host/tests/it/render_cx.rs` | 296 | Port region and raster-context cases to plan inputs. |
 | `plugin-host/tests/it/motion_reads.rs` | 253 | Port temporal read and region cases to resolved inputs. |
 
-Add graph validation, a declared shader interface, shared resource identity and regional caches, and native-speed services.
+Add graph validation, a declared shader interface, shared resource identity and regional caches, and native-speed
+services.
 
 ### `craft-plugin-ui`
 
@@ -262,7 +267,7 @@ Add artifact-level validator harness, deterministic fixtures, denial and output 
 |---|---:|---|
 | `cli/build.rs` | 17 | Keep build-time pin capture semantics. Emit the reviewed kit revision for templates. |
 | `cli/src/args.rs` | 51 | Keep compact argument handling. Add test, inspect and validate subcommands. |
-| `cli/src/build.rs` | 128 | Keep Cargo artifact discovery. Select and report the target profile. |
+| `cli/src/build.rs` | 128 | Keep Cargo artifact discovery. Select the target profile, run the descriptor export once in the engine, and validate the result with `check`. |
 | `cli/src/bundle.rs` | 86 | Port staging. Share the package writer and verifier from engine. |
 | `cli/src/check.rs` | 333 | Port author diagnostics and smoke render. Use API 4 validators and fake host. |
 | `cli/src/dev.rs` | 243 | Replace time polling with watch events and route builds through installed-entry consent. |
@@ -280,7 +285,8 @@ Add artifact-level validator harness, deterministic fixtures, denial and output 
 | `cli/templates/tool.rs` | 54 | Port to viewport tool and pointer stream. |
 | `cli/tests/it/main.rs` | 893 | Port end-to-end author loop and pin assertions. Retire signing and legacy cases. |
 
-Add inspect, test and validate paths, cross-host receipts, and zero-execution manifest extraction.
+Add inspect, test and validate paths and cross-host receipts. Inspect reads the verified manifest without executing
+code.
 
 ## 3. Drop list
 
@@ -334,27 +340,34 @@ discovery, keys and launcher integration parked.
 
 ## 4. API 3 to API 4 for authors
 
-This table uses the public API 3 names, including re-exports and helpers guest code could import. The
-source is `crates/plugin-sdk/src` at the kit archive. Methods on the same type share a row where they move together. Rust names
-in the examples are the proposed spelling for this migration. The spine fixes the architectural contract.
-Lock the signatures with the author fixtures before porting the examples.
+This table uses the public API 3 names, including re-exports and helpers guest code could import. The source is
+`crates/plugin-sdk/src` at the kit archive. Methods on the same type share a row where they move together. Rust names in
+the examples are the proposed spelling for this migration. The spine fixes the architectural contract. Lock the
+signatures with the author fixtures before porting the examples.
 
 API 3 used manifest API 3 and C ABI 1. Its `craft_plugin_abi`, `craft_plugin_alloc`,
 `craft_plugin_free`, `craft_plugin_call` and native `craft_plugin_init` exports belong to that artifact.
 An API 4 package declares its manifest and code contract separately. Validate both during package
 verification. Reject a mismatched artifact before activation and direct its author to rebuild.
 
+The author registers entries through the existing `Plugin` builder and `craft_plugin::export!(plugin)`. Builder
+methods check the entry against its kind trait. `craft-ext build` runs the module's descriptor export once on the
+author's machine, in the engine with no host call served. The build runs `craft-ext check` to validate the descriptor
+against its typed operations, permission ceilings and extension declarations. `craft-ext pack` writes the result to
+`plugin.json`. Hosts, installers and `craft-ext inspect` use the packed manifest and never run code to describe it.
+There is no runtime description phase.
+
 | API 3 public item | Fate | API 4 author path |
 |---|---|---|
 | `prelude`, SDK root re-exports | Generalised | Common imports, with separate `raster`, `motion`, `scene` and other family features. Generated wire access sits under `wire` for tools. |
 | `Plugin::new` | Unchanged | Start one package builder. |
-| `Plugin::effect`, `panel`, `panel_each`, `tool` | Replaced | Register `Entry::raster_effect`, `Entry::panel` or `Entry::pointer_tool`. View registration owns a factory and per-projection state. |
-| `Plugin::command`, `command_on` | Generalised | `Entry::command` takes typed arguments and results. A unit argument and result support the simple case. |
+| `Plugin::effect`, `panel`, `panel_each`, `tool` | Generalised | Register with `Plugin::effect`, `Plugin::panel` or `Plugin::tool`. View registration owns per-mount state. A dialog uses `Plugin::page` for `ui.page` in the `dialog` slot. |
+| `Plugin::command`, `command_on` | Generalised | `Plugin::command` takes typed arguments and results. A unit argument and result support the simple case. |
 | `Plugin::on`, `every`, `hook`, `hook_files` | Replaced | Hook entries register events or a schedule. File resources arrive as handles. |
 | `Plugin::task` | Renamed | Job entry with typed arguments, progress, cancellation and completion. |
 | `Plugin::icon`, `place`, `size`, `keys`, `help` | Replaced | Entry metadata and a typed slot preference on the entry itself. |
 | `Plugin::menu`, `context`, `toolbar`, `options`, `shortcut` | Replaced | Entry slot requirements, typed parameter schema and advisory keybindings. |
-| `Plugin::{contributions,dispatch}`, `Contributions::{event_level,check,check_settings,localise,warnings}` | Replaced | Code declaration metadata generates the manifest. Export macro owns dispatch. |
+| `Plugin::{contributions,dispatch}`, `Contributions::{event_level,check,check_settings,localise,warnings}` | Replaced | Build-time descriptor supplies the manifest metadata. The export macro owns dispatch and the descriptor export used by the build. |
 | `Error`, `Result` | Generalised | Structured Error with a user-facing message and Result alias. |
 | `export!`, `log!`, `LogLevel` | Generalised | Preserve Rust macro calls. Export API 4 ABI. Session logging keeps levels and entry identity. Compute details come from bounded diagnostics. |
 | `abi::{HostFn,set_host,alloc_bytes,free_bytes,entry,Buffer}` and `Buffer::{copy_of,bytes,pixels}` | Replaced | SDK-owned shim and typed Buffer views. The ABI exports `craft_abi`, `craft_alloc`, `craft_free`, `craft_call` and imports `craft.host_call`. |
@@ -364,11 +377,11 @@ verification. Reject a mismatched artifact before activation and direct its auth
 | `Param::{slider,percent,range,soft,log,integer,number_text,angle,checkbox,choice,int,point,point3,color,text,custom,gradient,curve,channels}` | Replaced | Derive attributes encode units, bounds, defaults, variants and presentation. Dynamic schema generation uses the same typed descriptors. |
 | `Param::{layer,mask,file}`, `LayerParam::{image,image_at}`, `FileRef`, `FileKind` | Replaced | Typed input references resolve before compute. File values hold a broker-managed resource reference. |
 | `Param::{hidden,button,visible_when,enabled_when,visible,enabled}`, `Is::holds` | Generalised | Derive emits visibility and enabled predicates. An explicit action binding replaces a button-valued parameter. |
-| `Effect::{spec,layout,input,render,pass}` | Replaced | `RasterEffect::{describe,plan,run}`. Plan declares reach and inputs. `run` implements only custom CPU passes. |
+| `Effect::{spec,layout,input,render,pass}` | Replaced | The `Raster` trait supplies `plan` and any registered kernels. The builder and entry types supply static metadata at build. The plan declares reach and inputs. |
 | `Effect::{controls,overlay,drag,button}`, `Press`, `ControlsReply` | Replaced | `ui.param`, viewport tool or overlay, and typed action. Session handles UI and edits. |
 | `Effect::migrate` | Generalised | Pure versioned placement state migration, revalidated before explicit adoption. |
 | `EffectSpec::{new,version,param,params,group,preset}`, `Preset` | Generalised | Typed entry description and parameter schema. Presets are typed parameter sets and Asset entries where packaged separately. |
-| `EffectSpec::{time_dependent,reads,reads_other_frames,reads_scene,reads_aux,reads_masks,reads_param_history}`, `Read`, `ParamRef`, `GeometryKind`, `Read::profile`, `AppCap` | Replaced | Kind and family requirements in the manifest, explicit inputs and time in the plan, admission against the offer. |
+| `EffectSpec::{time_dependent,reads,reads_other_frames,reads_scene,reads_aux,reads_masks,reads_param_history}`, `Read`, `ParamRef`, `GeometryKind`, `Read::profile`, `AppCap` | Replaced | Kind, family and operation requirements in the manifest. Named kind extensions use `type Ext = (Req<A>, Opt<B>)`. The plan carries explicit time and inputs. Binding checks the slot offer. |
 | `EffectSpec::{identity_when,is_identity,shader,designer}`, `IdentityRule` | Generalised | Identity predicate on evaluated params. Declared package shader and independent compatible View slot. |
 | `Cx::{new,f,px,bool,index,list,point,point3,color,gradient,text,curve,curves}` | Replaced | Context exposes derived parameters. Evaluated units come from the host. |
 | `Cx::{padded,padded_sides,at,param_history,source_at,layer,layer_at,file,masks,mask_coverage,aux,scene,scene_at,layer_data,placement,placement_at}` | Replaced | Feed explicit resolved inputs or plan inputs. Move document reads to Session. Move bounds and colour data to raster. Move time or scene values to offered families. |
@@ -380,7 +393,7 @@ verification. Reject a mismatched artifact before activation and direct its auth
 | `Aux::{plane,at}`, `Channel::{components,unique,read_bytes}`, `AuxDesc`, `Plane::{values,at}`, `PlaneDesc` | Generalised | Versioned auxiliary raster layouts. Preserve plane sampling on checked data. |
 | `Plan::{new,scratch,buffer,texture,layer,source_at,pass,size_of,runs_on_cpu,check,validate}`, `PlanData`, `PlanImage`, `GpuTexture` | Generalised | Typed graph sources and scratch, separate shader bindings, runtime feature selection from checked plan. |
 | `PlanPass::{new,host,blur,box_blur,resample,blend_images,curves,convolve,warp,matrix,to_linear,to_srgb,transfer,brightness_curve,dither,light_alpha,dilate,erode,directional_blur,bilateral,noise,hsl_range,splat,flow}` | Generalised | Name a shader or kernel function explicitly, or a typed host graph node. Preserve the host operation math. |
-| `PlanPass::{draw,src,aux,floats,uints,reach,aux_reach}`, `Draw::{vertices,indices,instances,count,depth,blend,cull,clear}`, `Blend`, `Cull` | Generalised | Typed declarations for region, inputs, draw layout and uniform buffers. |
+| `PlanPass::{draw,src,aux,floats,uints,reach,aux_reach}`, `Draw::{vertices,indices,instances,count,depth,blend,cull,clear}`, `Blend`, `Cull` | Generalised | Typed declarations for region, inputs, draw layout and uniform buffers. Draws and depth use `draw@1`. |
 | `HostKernel::{name,pointwise,check}`, `Dab::{new,tiles}`, `Measure`, `Encoding`, `Negatives`, `BlurShape`, `Filter`, `BlendMode::ALL`, `Taps`, `histogram`, `flow_levels` | Generalised | Registered graph nodes and deterministic author helpers. Bounds are enforced by the plan validator. |
 | `Manifest::{parse,validate,effective_api,supports,is_data_only,has_wasm,native_file,can_choose_unsandboxed,mode,entry_file}`, `ManifestError`, `API`, `MANIFEST_FILE`, `native_target` | Replaced | `craft-ext` generates metadata from code and `Craft.toml`. Validators share the manifest schema, offer matching and target lookup. Keep the manifest filename. |
 | Manifest `Entry`, `Contributes::is_empty`, `ContributedPreset`, `RunMode`, `Permission::{ALL,name,summary}` | Replaced | Module locations and versioned entry declarations are separate. Asset entries are first class. The host writes scoped consent text and offers qualified execution profiles. |
@@ -401,7 +414,7 @@ verification. Reject a mismatched artifact before activation and direct its auth
 | `host::{read_file,write_file,list_files,pick_file}`, `Root`, `PickFile`, `FileErrorKind`, `FileError`, `ReadFailed::{of,other,from_reply}` | Replaced | Managed package resources, quota-limited entry storage and broker-approved file handles. Typed refusal reasons remain. |
 | `host::{cache_get,cache_put,cache_has,cache_remove,data,set_data,remove_data}`, `Place` | Replaced | Host-owned compute cache, entry settings, and scoped document attachment data. |
 | `host::{start,task,cancel,frame,audio}`, `FrameRequest`, `AudioRequest`, `AudioDesc`, `Audio`, `ParamsAt` | Generalised | Job handle and events. Resolved media and sampled properties have typed requests and layouts. |
-| `host::{form,show_panel,show_panel_for,close_panel,command_state,upload_image,remove_image,clipboard,set_clipboard}`, `ImageDesc` | Generalised | Typed slot, form, action state and image handles under one session gate. Clipboard operations require the scoped grant. |
+| `host::{form,show_panel,show_panel_for,close_panel,command_state,upload_image,remove_image,clipboard,set_clipboard}`, `ImageDesc` | Generalised | Typed slot, form, action state and image handles under one session gate. Plugin dialogs are `ui.page` in the `dialog` slot. Clipboard operations require the scoped grant. |
 | `Panel::ui`, `Ui::{label,heading,weak,mono,error,caption,strong,title,text,button,button_enabled,checkbox,slider,number,number_in,text_edit,popup,color,separator,space,row,column,group,keyed,canvas,image,scroll,scroll_rows,collapsing,tabs,progress,tooltip,grid,drop_target,drag_source,list,list_with,table,icon_button,icon_button_enabled,toggle,radio,text_area,menu,context_menu,panel_menu,split,curve,gradient,gap,name,focus}` | Generalised | Keep immediate-style view building. Stable keys, event routes and resource handles identify retained host widgets. |
 | `Ui::{new,finish,reply,available,keys,frame,on,every,after,key,instance,toggled,list_events}`, `Topic`, `AppEvent::topic` | Generalised | Explicit subscriptions, event consumption and wake-driven redraw. Constructors and output framing are internal. |
 | `Canvas::{line,bezier,rect,circle,text,polygon,image}`, `Menu::{item,item_enabled,check,separator,submenu}`, `Selection`, `Picked`, `ListOptions` | Generalised | Keyed display list and host widget operations. Selection survives incremental row updates. |
@@ -463,34 +476,27 @@ tile and declares the inputs before execution.
 
 ```rust
 use craft_plugin::prelude::*;
-use craft_plugin::raster::{Graph, Plan, PlanContext, RasterEffect, RasterSpec};
+use craft_plugin::raster::{host, Plan, PlanCx, PlanReply, Raster, Reach, Source};
 
 #[derive(Params)]
-struct Settings {
+pub struct Settings {
     #[param(unit = Unit::Px, range = 0.0..=200.0, default = 8.0)]
     radius: f64,
 }
 
-struct Blur;
+pub struct Blur;
 
-impl RasterEffect for Blur {
+impl Raster for Blur {
     type Params = Settings;
+    type Inputs = Source;
+    type Ext = ();
 
-    fn describe() -> RasterSpec<Settings> {
-        RasterSpec::new().category("Cookbook")
+    fn plan(&self, cx: &PlanCx<'_, Self>, plan: &mut Plan<'_>) -> Result<PlanReply> {
+        let radius = cx.px(cx.params().radius);
+        let input = plan.input(cx.inputs().source, Reach::uniform(radius));
+        let output = plan.node(host::blur(input, radius));
+        plan.output(output)
     }
-
-    fn plan(&self, cx: &PlanContext<'_, Settings>) -> Result<Plan> {
-        let radius = (cx.params().radius * cx.scale()) as f32;
-        let mut graph = Graph::new();
-        let input = graph.input();
-        let output = graph.blur(input, [radius; 2]);
-        Ok(graph.finish(output))
-    }
-}
-
-pub fn entry() -> Entry {
-    Entry::raster_effect("blur", "Blur", Blur)
 }
 ```
 
@@ -532,7 +538,7 @@ use craft_plugin::motion;
 use craft_plugin::prelude::*;
 
 #[derive(Default)]
-struct Follow;
+pub struct Follow;
 
 impl View for Follow {
     fn ui(&mut self, ui: &mut Ui<'_>) {
@@ -545,13 +551,6 @@ impl View for Follow {
             ui.label("Open a composition to follow its selection");
         }
     }
-}
-
-pub fn entry() -> Entry {
-    Entry::panel("follow", "Follow", Follow::default)
-        .requires_family(motion::FAMILY)
-        .watches(Topic::Selection)
-        .watches(Topic::Time)
 }
 ```
 
@@ -595,7 +594,7 @@ use craft_plugin::prelude::*;
 
 type RigOperations = (motion::ReadActiveComposition, motion::CreateNullLayer);
 
-fn add_rig(cx: &mut CommandContext<'_, RigOperations>, (): ()) -> Result<()> {
+pub fn add_rig(cx: &mut CommandContext<'_, RigOperations>, (): ()) -> Result<()> {
     let doc = cx.doc();
     let active = doc.active()?.ok_or_else(|| Error::message("Open a composition first"))?;
     let comp = CompId::try_from(active)?;
@@ -606,11 +605,6 @@ fn add_rig(cx: &mut CommandContext<'_, RigOperations>, (): ()) -> Result<()> {
         motion.layer(comp, LayerInit::null("Rig Aim"))?;
         Ok(())
     })
-}
-
-pub fn entry() -> Entry {
-    Entry::command("add-rig", "Add Rig", add_rig)
-        .requires_family(motion::FAMILY)
 }
 ```
 
@@ -626,20 +620,24 @@ use craft_plugin::prelude::*;
 
 fn plugin() -> Plugin {
     Plugin::new()
-        .entry(blur::entry())
-        .entry(follow::entry())
-        .entry(nulls::entry())
+        .effect("blur", blur::Blur)
+        .panel("follow", follow::Follow::default())
+        .watches(Topic::Selection)
+        .watches(Topic::Time)
+        .command("add-rig", nulls::add_rig)
 }
 
 craft_plugin::export!(plugin);
 ```
 
 Use the archived package id `org.craftkit.cookbook` and a new version in `Craft.toml`. Enable the SDK's
-`raster` and `motion` features at the exact kit rev. Blur's operation set asks for no permissions.
+`raster` and `motion` features at the exact kit rev. Keep the names and Cookbook category in entry metadata.
+Blur's operation set asks for no permissions.
 Follow's watch metadata requires `document.read` scoped to the selection and carries the motion clock
 from the hosted view. Add Rig's typed context contributes `document.read` scoped to the active composition
 and `document.edit` scoped to creating its null layers. In `Craft.toml`, set the per-entry reasons and
-maximum scopes. Pack checks the linked operation descriptors against those ceilings and generates the manifest.
+maximum scopes. Build validates the exported descriptor against those ceilings. Pack writes the manifest from that
+validated descriptor.
 
 ## 5. Generalise the EffectCraft-shaped parts
 
@@ -658,15 +656,16 @@ maximum scopes. Pack checks the linked operation descriptors against those ceili
 
 Each name denotes `plugins/<name>/` in EffectCraft. Effort is a planning estimate in engineer-days
 after the named kind, family or host service exists. Host implementation and app proof time are separate.
-The table names API 4 entries and paths. Grant scopes describe the maximum for the named entry, with
+The table uses kind names from [spine Appendix A](00-spine.md#appendix-a-kind-names-version-1). Grant scopes describe
+the maximum for the named entry, with
 read and edit issued separately. UI-only settings, packaged assets and the processor's bound input are free.
 
 | Package and source | API 4 entries and per-pass compute | Grants and UI | Effort and gain |
 |---|---|---|---|
-| `cookbook` · 756 Rust | Eight `raster.effect` entries. Tint matrix, Blur separable, and Glow resample/blur/resample/screen as graph. Posterize shader. Matte luma weighting, Gamma nearest LUT, Edges neighborhood and Spotlight falloff as kernels. Add Rig Command, Measure Brightness Job, Pin `tool.pointer@1`, Cold Asset. | Tint/Blur/Glow/Posterize/Edges/Gamma/Spotlight have no grant. Matte asks `media.read` for its bound matte. Measure asks scoped metadata and frame reads. Rig and Pin declare scoped motion creates. Follow reads/watches selection. Three views, registered actions and Spotlight handles. | 4–6 d. One package proves partial binding and separate grants. Blur is the first EffectCraft installed proof and a reusable graph fixture. |
+| `cookbook` · 756 Rust | Eight `raster.effect` entries. Tint matrix, Blur separable, and Glow resample/blur/resample/screen as graph. Posterize shader. Matte luma weighting, Gamma nearest LUT, Edges neighborhood and Spotlight falloff as kernels. Add Rig `command`, Measure Brightness `job`, Pin `tool.pointer`, Cold `asset.preset`. | Tint/Blur/Glow/Posterize/Edges/Gamma/Spotlight have no grant. Matte asks `media.read` for its bound matte. Measure asks scoped metadata and frame reads. Rig and Pin declare scoped motion creates. Follow reads/watches selection. Three views, registered actions and Spotlight handles. | 4–6 d. One package proves partial binding and separate grants. Blur is the first EffectCraft installed proof and a reusable graph fixture. |
 | `curves` · 916 Rust | `raster.effect` with graph LUT and per-channel curves. `ui.param` editor and preset `ui.panel`. | Effect free. Editor uses host-owned parameter drafts. Preset action has selected-placement `document.read` and `document.edit`. | 2–3 d. Typed curve data and independent editor state per projection. |
 | `ember` · 1,829 Rust | `raster.effect`. Kernel simulates particles from bounded replay input, then deposits sprites. Resolve mask/alpha, scene and history inputs in the plan. Use host-owned checkpoints keyed by inputs. | Free for own input, masks and time window. `media.read` only when requesting additional media or a wider range. Generated inspector. | 4–6 d. Random seek/preview/export reproducibility and bounded replay. |
-| `forge-3d` · 753 Rust + 80 WGSL | `raster.effect`. Validate and decode packaged mesh, use declared instanced shader draw with depth, then graph composite. | No grant for packaged Gem. A user-picked extra mesh uses a read handle. Generated inspector and named choices. | 3–4 d. Same shader on hardware and software wgpu, with reason when no qualified device exists. |
+| `forge-3d` · 753 Rust + 80 WGSL | `raster.effect` with `draw@1`. Validate and decode packaged mesh, use declared instanced shader draw with depth, then graph composite. | No grant for packaged Gem. A user-picked extra mesh uses a read handle. Generated inspector and named choices. | 3–4 d. Same shader on hardware and software wgpu, with reason when no qualified device exists. |
 | `generate` · 222 Rust | Three `raster.generator` entries. Field noise and matrix graph. Ramp row kernel. Dots coverage and fill kernel. Each declares bounds and empty source. | No grant. Generated inspectors. | 1–2 d. Native placement as a generator and explicit coverage. |
 | `glide` · 1,555 Rust | `ui.panel` and five Commands. No compute pass. Selection invalidates the view. Read selected motion key identity and apply adjacent-pair easing in one transaction. | `document.read` on selected keys and their paths. Each edit action requests `document.edit` on those keys. Keyed canvas, shortcuts and quota-limited presets. | 3–5 d. Correct same-count selection, atomic easing and stable dock restore. Cross-app motion proof where the second host offers the same key contract. |
 | `halo` · 1,054 Rust + 232 WGSL | `raster.effect`. Flare, occlusion and composite in one shader pass. Keep Rust parity oracle in tests. | `media.read` for assigned occluding media. No extra grant for the base effect. Look presets, point and radius viewport handles. | 2–3 d. One production shader and typed uniform layout. |
@@ -674,11 +673,11 @@ read and edit issued separately. UI-only settings, packaged assets and the proce
 | `organiser` · 464 Rust | `ui.panel` with file-assets and duplicate actions. No compute pass. Traverse and remap copies in a private draft. | `document.read` for relevant project nodes and `document.edit` for move/copy/remap. Dock view and one undo per action. | 2–3 d. Deep copy remaps aliases and leaves originals intact. |
 | `palette` · 589 Rust | `ui.panel` and open Command. No compute pass. Search offer-backed actions and applicable entry/preset metadata. | Scope metadata and edits to target. Host runs a chosen action with its own approval; the View receives no other entry's grant. Host-owned recent file rows, keyboard navigation and shortcuts. | 2–4 d. Search exposes only executable actions, with explicit user dispatch for another entry. |
 | `plasma-beam` · 1,768 Rust | `raster.effect`. Resolve mask path inputs and region before run. Kernel rasterizes path, beam glow and composite. | Own mask/inputs free. Extra bound media needs `media.read` if offered. Two-point overlay only in that source mode. | 2–4 d. Stable mask IDs, tile coverage and single-handle drag across scales. |
-| `presets` · 471 Rust | `ui.panel` plus Asset presets with animation. No compute pass. Stage effect placements, params and keys as one transaction. | Selection read and edit on intended targets. Packaged thumbnails via handles. Preview/apply grid in a dock. | 2–3 d. A data-only pack is visible and keeps key offsets across hosts. |
+| `presets` · 471 Rust | `ui.panel` plus `asset.preset` entries with animation. No compute pass. Stage effect placements, params and keys as one transaction. | Selection read and edit on intended targets. Packaged thumbnails via handles. Preview/apply grid in a dock. | 2–3 d. A data-only pack is visible and keeps key offsets across hosts. |
 | `pulse` · 445 Rust | `ui.panel` and analysis Job. FFT/windowing through the host audio service and custom envelope reduction in the Job. Emit keys through motion. | `media.read` for selected audio range, metadata `document.read`, `document.edit` for the new control and keys. Completion events and cancel in the panel. | 2–4 d. No polling and no dependency on `ec.control.slider`. Audio service proof before the SoundCraft port. |
 | `retro` · 1,010 Rust + 225 WGSL | Two `raster.effect` entries. CRT emit/display shader, separable convolution graph where equal to the archived CRT taps. Neon emit, both blur axes and composite shader using their authored semantics. | No grant. Generated controls. Archived CRT and Neon Rust renderers serve as reference oracles. | 3–4 d. One production implementation per shader pass and checked reach. Shader cross-app proof after Glow. |
 | `stroke` · 440 Rust | `raster.effect`. Host path samples and explicit mask input. Kernel rasterizes tapered coverage and composites. | Own mask free. Stable mask selector and generated controls. | 1–2 d. Named mask eligibility and curved-mask region proof. |
-| `timewarp` · 193 Rust | `raster.effect` with temporal family requirement. Graph nearest-source selection or matrix/blend, bidirectional flow, warp and blend. Speed integration is pure plan preparation. | Free within the bound input's time window. `media.read` for authorized expansion. Generated timing controls. | 2–3 d. Declare source times and handle reverse, trim and 200% stretch consistently. Cross-app temporal proof in EffectCraft and FilmCraft. |
+| `timewarp` · 193 Rust | `raster.effect` with the required `temporal@1` extension. Graph nearest-source selection or matrix/blend, bidirectional flow, warp and blend. Speed integration is pure plan preparation. | Free within the bound input's time window. `media.read` for authorized expansion. Generated timing controls. | 2–3 d. Declare source times and handle reverse, trim and 200% stretch consistently. Cross-app temporal proof in EffectCraft and FilmCraft. |
 | `tracker` · 686 Rust | `raster.effect`, `ui.panel` and tracking Job. Matching kernel runs per bounded frame region in the Job. Stabilization kernel resamples using committed track data. | Job needs scoped metadata and selected-frame `media.read`. Commit requires `document.edit` on the target track attachment/keys. Effect gets approved attachment in its plan. Point overlay, progress and cancel. | 3–4 d. Track results publish atomically and late completion cannot edit a different target. |
 
 For each port, rebuild the package at the kit pin and exercise its successful path and refusal path from the
@@ -700,7 +699,7 @@ own renderer, command registry, persistence and undo. Measure both adapter-only 
 | `effects.rs` | 1,148 | Parameter codecs, planning, staged outputs, failure status, coverage checks and dependency collection in host/compute. | Placed effects, map evaluated inputs, snapshot source reads and hand the renderer the plan or validated output. |
 | `gate.rs` | 554 | Permission checks, nested typed operation checks, broker, budgets and retry policy in host. | Expose exact operations and resolve scope and args through the engine. Apply to a private native draft. |
 | `panels.rs` | 1,218 | Queue proxies, tickets, reply ownership, retained views and gesture protocol in host/UI. | Register slots, publish revisioned app projections, bind focus, layout and redraw. |
-| `forms.rs` | 58 | Pending form state and response validation in UI. | Own the parent window and modal routing. |
+| `forms.rs` | 58 | Pending form state and response validation in UI. | Own the parent window and modal routing. Host plugin dialogs as `ui.page` in the `dialog` slot. |
 | `hooks.rs` | 192 | Hook driver, expiry, result validation and invocation accounting in host. | Map native lifecycle events and commit/export decisions. |
 | `viewer.rs` | 236 | Tool state, capture lifecycle and overlay bounds in UI. | Project coordinates, snap, route pointer priority and overlay draw target. |
 | `presets.rs` | 75 | Asset lookup, type checks and ownership in host. | Supply effect placement context and host application of a preset. |
@@ -757,6 +756,8 @@ real render seam. The production cutover exposes a single execution path.
 Use controlled fixtures and deterministic events. Start with the smallest test exercising the affected
 public boundary. The table names the test to add or port before repairing that boundary. Verify allowed
 cases in the same suite.
+
+Use [engine.md](engine.md) as the single definition for all runtime-boundary copy counts in these proofs and budgets.
 
 | API 3 defect and source | Test first | Fix and decisive assertion |
 |---|---|---|
@@ -817,27 +818,27 @@ assertion needs a different boundary. Work through the order with small commits 
 | 2 | Bring over pure values, validators and math | K wire `src/{id,version,layout}.rs`, SDK `src/{math,curve,gradient}.rs` | `scalar_reference_vectors_match`; reject invalid IDs, overflowing layouts and nonfinite values. | Stable value types. |
 | 3 | Register the nine shapes and first versioned kinds and operations | K wire `src/{kind,operation,offer}.rs` | `generated_ids_and_schema_fingerprints_are_unique`; all bindings come from that registry. | Manifests, typed calls and offers. |
 | 4 | Frame a bounded binary Call and Reply | K wire `src/{call,codec}.rs` | `call_codec_rejects_unknown_phase_and_bad_length`; round-trip golden vectors. | Same control protocol on each runtime. |
-| 5 | Generate the first entry and parameter descriptors | K SDK `src/{lib,plugin,params}.rs`, derive implementation, test fixtures for Blur | `blur_radius_id_default_and_scale_match_archive`; compile-fail mismatch and wrong shape modifier cases. | Static entry declarations. |
-| 6 | Verify and write deterministic packages | K engine `src/package.rs`, CLI `src/{pack,inspect}.rs` | `package_verifies_without_guest_execution`; reject duplicate/unsafe names, oversized entry data and digest mismatch. Two pack runs agree. | One install input for apps and tools. |
+| 5 | Type-check builder registration and generate the descriptor export | K SDK `src/{lib,plugin,params}.rs`, derive implementation, test fixtures for Blur | `blur_radius_id_default_and_scale_match_archive`; compile-fail mismatch and wrong shape modifier cases. | Typed entries and a descriptor export for the engine to run in step 8. |
+| 6 | Verify and write deterministic packages from validated manifest data | K engine `src/package.rs`, CLI `src/{pack,inspect}.rs` | `package_verifies_without_guest_execution`; reject duplicate/unsafe names, oversized entry data and digest mismatch. Pack the same fixture manifest twice and compare bytes. | One install input for apps and tools. Step 8 supplies code descriptors. |
 | 7 | Check Buffer views before exposing memory | K engine `src/buffer.rs`, SDK `src/abi.rs` | `buffer_bytes_do_not_enter_the_control_codec`, `invalid_tile_never_becomes_output`; fixed layout spans and untouched out-of-region input. | First Wasm pixel pass. |
-| 8 | Run, cancel and account for one desktop guest | K engine `src/{runtime,wasmtime,budget,cache}.rs` | `same_digest_compiles_once_and_traps_are_isolated`; budget stop and isolated two-host ownership. | Measurable processor calls. |
+| 8 | Run, cancel and account for a desktop guest. Add build-time descriptor extraction. | K engine `src/{runtime,wasmtime,budget,cache}.rs`, CLI `src/{build,check,pack}.rs` | `same_digest_compiles_once_and_traps_are_isolated`; budget stop and isolated two-host ownership. Build runs the export once with no host call served. Invalid descriptors fail the build. Pack and inspect execute no code. | Measurable Processor calls and a packed fixture for install. |
 | 9 | Stage and lease installed packages | K host `src/store.rs`, `tests/store.rs` | `install_is_atomic_off_and_preserves_live_lease`; crash/restart, concurrent readers and data-only install. | Installed rows and activation. |
-| 10 | Bind entries and create per-entry grants | K host `src/{binding,grants,lifecycle}.rs` | `sibling_entry_grants_never_combine`; same local source and equal/narrower permission set keeps a grant, widening asks. | Mixed packages with independent entries. |
+| 10 | Bind entries against slot versions and extensions, then create per-entry grants | K host `src/{binding,grants,lifecycle}.rs` | `sibling_entry_grants_never_combine`; test binding order and a missing required extension. Same local source and equal/narrower permission set keeps a grant, widening asks. | Mixed packages with independent entries. |
 | 11 | Enforce typed entry scope and file directions | K host `src/{gate,files}.rs`, adapter `src/access.rs` | `resolved_command_args_control_access`, `file_read_and_publication_use_distinct_handles`. | Safe document and media input seams. |
 | 12 | Use wake-driven Session and Job ownership | K host `src/{session,job,tickets,journal}.rs` | `cancel_wakes_pending_call_without_a_poll`, `one_store_commit_wakes_each_subscriber`, `late_reply_drops_after_close_or_revoke`. | Pending UI, cancellable jobs and safe reload. |
 | 13 | Draw and persist a Rust probe through the real compositor | EC `crates/render/src/pipeline.rs`, `crates/effects/src/dynamic.rs`; K adapter `tests/raster.rs` | `incomplete_raster_driver_fails_app_proof`; asymmetric changed pixels, tile coverage, transform and actual export. | A driver test that detects pass-through. |
 | 14 | Resolve raster inputs and graph at the real seam | K compute `src/{graph,kernels,cache}.rs`; EC adapter `src/raster.rs` | `render_cache_keys_resolve_without_scanning_pixels`; archive matrix and blur fixtures and transparent tiled parity. | Blur and Glow on the native CPU graph. |
-| 15 | Preserve an exact placement through a file round trip | L existing document/project preservation types; EC `crates/project/src/lib.rs`, adapter `src/persistence.rs` | `unknown_disabled_and_wrong_digest_roundtrip`; preserve values, keys, opaque state, fallback and file integrity. | Install, apply, save and reopen safely. |
+| 15 | Preserve unknown records before offering any level and round-trip an exact placement | L existing document/project preservation types; EC `crates/project/src/lib.rs`, adapter `src/persistence.rs` | `unknown_disabled_and_wrong_digest_roundtrip`; preserve values, keys, opaque state, fallback and file integrity. | Install, apply, save and reopen safely. |
 | 16 | Exercise the local lifecycle and positive render in EffectCraft | EC `crates/plugin-adapter/src/lib.rs`, engine `src/cmd/plugin.rs`, desktop and CLI startup; K CLI `src/dev.rs` | `unapproved_and_revoked_entries_never_render`, `dev_and_installed_entry_require_the_same_grant`, `saved_file_value_cannot_authorize_media_read`; Blur renders, undoes and reopens. | A complete first host slice at a pinned artifact. |
-| 17 | Connect final output and all render entry points | EC `crates/engine/src/{render_queue,output_guard}.rs`, `crates/export/src/pipeline.rs`, adapter `src/raster.rs` | `failed_plugin_frame_blocks_final_output`; GUI, headless, export worker and preview use the same generation and digest. | Credible Glow and missing-plugin proof. |
+| 17 | Connect all output paths and the L1 headless runner | EC `crates/engine/src/{render_queue,output_guard}.rs`, `crates/export/src/pipeline.rs`, adapter `src/raster.rs` | `failed_plugin_frame_blocks_final_output`; GUI, headless, export worker and preview use the same driver, generation and digest. Drive `test --app` and `validate --app`. | Credible Glow and missing-plugin proof and an L1 offer. |
 | 18 | Port GPU Graph execution | K compute `src/{gpu,program,fuse}.rs`, built-in shader files; EC `crates/gpu/src/{context,fx_plugin}.rs` | `graph_cpu_and_gpu_agree_on_odd_tiles`; hardware required on the device lane; qualified copy counters and mixed stacks. | GPU cross-app comparison. |
 | 19 | Port and prove Lumen Glow | EC `plugins/lumen-glow/src/{lib,gpu}.rs`, `Craft.toml`, app render fixtures | `lumen_glow_installed_preview_matches_export`; input-independent oracle distinguishes blur radius, alpha, halo and edge effects. | Cross-app proof artifact. |
 | 20 | Bind the same raster artifact in FilmCraft and PhotoCraft | FC and PC `crates/plugin-adapter/src/{lib,raster,persistence}.rs`, current clip/smart-filter pipeline tests | `same_glow_digest_changed_expected_pixels_in_three_hosts`; test fit, origins, unavailable digest, reopen and export in each. | Proved reusable raster kind and adapter limit. |
 | 21 | Bring over common node reads and motion projections | K wire `src/document.rs`, SDK `src/motion.rs`, host `src/document.rs`; EC adapter `src/document.rs` | `selection_snapshot_carries_actual_ids_and_time`; same-count changes and out-of-scope handles refused. | Follow and document reads. |
 | 22 | Stage a native transaction, then port Add Rig | K adapter `src/undo.rs`, host `src/transaction.rs`; EC `crates/engine/src/cmd/batch.rs`, adapter `src/document.rs`, `plugins/cookbook/src/nulls.rs` | `invalid_second_create_keeps_history_and_events`; stale base, lost grant and one undo after success. | Typed edit and action proofs. |
-| 23 | Bind retained views to Craft UI and port Follow | K UI `src/{view,painter,slots}.rs`; L Craft UI slots; EC dock and `plugins/cookbook/src/follow.rs` | `idle_view_has_zero_calls_and_stale_reply_cannot_remount`; keyed pointer, keyboard and restored pane with replacement recovery. | Other panels and editor bindings. |
+| 23 | Bind retained views to Craft UI and port Follow | K UI `src/{view,painter,slots}.rs`; L Craft UI slots; EC dock and `plugins/cookbook/src/follow.rs` | `idle_view_has_zero_calls_and_stale_reply_cannot_remount`; keyed pointer, keyboard and restored pane with replacement recovery. Exercise a `ui.page` in the `dialog` slot. | Other panels and editor bindings. |
 | 24 | Land the Plugins window and consent actions | K UI `src/{plugins_window,consent}.rs`; EC window and file install binding | `install_and_enable_are_distinct_window_actions`; mixed-kind app offer, live revoke and disabled startup. | The actual user-facing local flow. |
-| 25 | Connect validated shaders and WGSL draw | K compute `src/{shader,guard,draw}.rs`; EC `crates/gpu/src/fx_plugin.rs`, Cookbook Posterize | `same_shader_matches_oracle_on_hardware_and_software`; explicit device failure, bounded loops and invalid layout refusal. | Forge, Halo, Retro. |
+| 25 | Connect validated core shaders and the `draw@1` extension | K compute `src/{shader,guard,draw}.rs`; EC `crates/gpu/src/fx_plugin.rs`, Cookbook Posterize | `same_shader_matches_oracle_on_hardware_and_software`; explicit device failure, bounded loops and invalid layout refusal. | Forge, Halo, Retro. |
 | 26 | Qualify tools and animated raster inputs | K UI `src/{canvas,tools}.rs`, wire raster/motion layouts; EC viewer and render host reads | `capture_cancels_on_revision_change`; `planned_temporal_and_mask_inputs_match_native` with 200% stretch, half scale and feathers. | Beam, Stroke, Ember and Time Warp. |
 | 27 | Port the remaining Cookbook entries | EC `plugins/cookbook/src`, `Craft.toml` | `cookbook_binds_and_grants_each_entry`; exercise each role and a refused matte dependency. | Full mixed package. |
 | 28 | Port the three Generate entries | EC `plugins/generate/src`, `Craft.toml` | `generators_cover_requested_regions_without_source`; preserve alpha, bounds and odd-tile origins. | No-input graph and kernel dispatch. |
@@ -845,20 +846,20 @@ assertion needs a different boundary. Work through the order with small commits 
 | 30 | Port one panel package per change | EC `plugins/{curves,glide,presets}/src`; K UI parameter binding and Asset registration | `curves_and_glide_keep_key_targets_and_undo`, `animated_preset_reopens_at_original_offset`. | Bidirectional editing and code-free assets. |
 | 31 | Port one document utility per change | EC `plugins/{organiser,palette}/src`, adapter action registry | `copy_remaps_nested_refs_without_touching_originals`, `palette_activates_only_authorized_action`. | Deep edits and native action discovery. |
 | 32 | Port one media Job package per change | K host Job driver and compute audio service; EC `plugins/{pulse,tracker}/src` | `cancelled_analysis_never_commits_late_keys`; known audio band and measured tracked shift. | All 17 API 4 packages exercised. |
-| 33 | Finish author fixtures and CLI conformance | K test `src/{host,fixture,validator}.rs`; CLI `src/{new,check,build,dev,render,pin}.rs` | `new_build_test_pack_inspect_dev_at_one_rev`; deny API 3 artifacts, exercise Asset packaging and bench known digest. | Supported author loop and reproducible receipts. |
+| 33 | Finish author fixtures and CLI conformance | K test `src/{host,fixture,validator}.rs`; CLI `src/{new,check,build,dev,render,pin}.rs` | `new_build_test_pack_inspect_dev_at_one_rev`; compare the packed `plugin.json` with the checked build descriptor, deny API 3 artifacts, exercise Asset packaging and bench known digest. | Supported author loop and reproducible receipts. |
 | 34 | Qualify the browser runtime and wasmi replay | K engine `src/{browser,wasmi}.rs`, host scheduler tests; browser worker transport | `same_package_browser_and_replay_match_frame_oracle`; terminate stuck worker and reject unsupported target features at binding. | Browser offer and deterministic replay. |
 | 35 | Qualify the native helper one OS at a time | K helper `src/{native,launch,wire,sandbox}.rs` and platform modules; engine `src/helper.rs` | `native_helper_capability_and_budget_matrix`; crash teardown, stale shared buffer and containment fixtures from the packaged app. | Optional native bindings on qualified OSes. |
 | 36 | Add host-directed download to verified install | K UI Plugins window, host `src/store.rs`, engine verifier; EC download action binding | `download_and_file_install_share_digest_and_consent`; cancel and mismatch leave no installed entry. | Library install replacement. |
 | 37 | Route script extension capabilities through the kit | EC script extension entry routes, UI script extension dock, kit Hook/View/Job drivers and sandboxed script example | `script_extension_panel_and_lifecycle_use_entry_grants`; interactive script run and existing document expressions still work. | Script extension cutover. |
 | 38 | Remove the superseded EffectCraft execution paths | EC `crates/plugin`, old renderer registry, startup scans, library/settings routes and effect-only helper hooks | `app_registers_one_plugin_system`; old documents preserve unavailable data, all replacement capability receipts pass, video helper remains available. | Clean EffectCraft release candidate. |
-| 39 | Prove text Provider and rollout seams | WordCraft and DesignCraft read and proposal adapter paths; K test Provider fixtures | `same_text_checker_digest_proposes_and_accepts_in_two_hosts`; dismiss leaves unchanged, accept uses one undo. Use registered writable forks when authorized. | Reused non-raster shape and gate. |
+| 39 | Prove the `text.checker` rollout | WordCraft and DesignCraft read and proposal adapter paths; K test Provider fixtures | `same_text_checker_digest_proposes_and_accepts_in_two_hosts`; dismiss leaves unchanged, accept uses one undo. Prove record preservation before levels and the headless runner at the first code-running level. Use registered writable forks when authorized. | Reused non-raster shape and gate. |
 | 40 | Qualify offers and purge prior systems host by host | Host `crates/plugin-adapter`, `offers/<app>.json`, affected native seams and shared conformance | `offer_matches_real_host_and_removed_routes_have_receipts` per app. Repeat for each kind in that app's rollout. | Suite coverage without a flag day. |
 
 Steps 29–32 are repeatable units. Within each row, use the listed package order. Each change carries one
 package, its directly required adapter wiring and its named proof. In step 20, qualify FilmCraft first, then
-PhotoCraft against the same existing file. In step 40, each host progresses through the spine’s adapter
-levels. Start with the file install and Asset proof, then qualify Processor, Session and Element or
-replacement bindings where the app offers them.
+PhotoCraft against the same existing file. In step 40, each host first proves it keeps unknown records. Qualify file
+install and Assets, then the bindings its offer supports. A host may reach L2 without L1. It supplies the headless
+runner at its first code-running level. At L1 every output path uses the same driver.
 
 Run targeted `cargo check -p <crate> --all-targets`, Clippy with warnings denied, relevant
 `cargo nextest run -p <crate> <filter>` and formatting on each merged step. Run actual app proofs where
@@ -874,7 +875,7 @@ platform, runtime and observed outcomes in the owning evidence log. Update `STAT
 | API 4 accumulates a second protocol or permission source | Generate schema and lookup from wire. Deny wrong ABI at package verification. Test Cargo dependency and operation coverage. |
 | Feature or output disappears during purge | Assign each retired entry point a replacement receipt. Exercise preview, export, script extension use, recovery and old-document read/write before removing that route. |
 | A package passes in one host because that adapter supplied extra privileges | Keep one package digest, per-app entry grants and distinct offers. Test unsupported entries, device and grant differences in each real host. |
-| The new environment regresses raster quality or CPU/GPU latency | Test mathematical and image invariants before speed. Measure copy counts, p50/p95, memory and cache reuse for cold and warm, clipped and full-frame, preview and export. Record backend and costs separately. |
+| The new environment regresses raster quality or CPU/GPU latency | Test mathematical and image invariants before speed. Measure copy counts as defined in [engine.md](engine.md), p50/p95, memory and cache reuse for cold and warm, clipped and full-frame, preview and export. Record backend and costs separately. |
 | App-thread stalls and stale work survive the new Session | Use wake and deadline outcomes, immutable snapshots, revocable leases and typed checked publication. Test cancellation, document switch and restart under in-flight work. |
 | Same-media identity differs across hosts or an old generation publishes output | Use explicit producer generation and region identity. Specify quality, colour and source times in the plan. A stale generation is rejected at publication and cache use. |
 | Native enablement gets ahead of platform containment | Gate it by a packaged OS receipt. Session, graph and Wasm work can ship while an OS remains ineligible. |
@@ -884,17 +885,15 @@ platform, runtime and observed outcomes in the owning evidence log. Update `STAT
 
 ## Open
 
-1. Which package size, worker heap and target-feature limits survive representative browser workloads on each supported engine?
+1. Which package size, worker heap and target-feature limits survive representative browser workloads on each supported
+   engine?
 2. Which macOS and Windows containment mechanism passes the packaged-app proof for the native helper?
-3. Which EffectCraft library catalog sources and installed script extension behaviours have active users and need acceptance fixtures for removal?
-4. Which FilmCraft and PhotoCraft placement colour and coverage differences must be represented explicitly in their first raster offers?
+3. Which EffectCraft library catalog sources and installed script extension behaviours have active users and need
+   acceptance fixtures for removal?
+4. Which FilmCraft and PhotoCraft placement colour and coverage differences must be represented explicitly in their
+   first raster offers?
 
 ## Spine change requests
 
-- Distinguish one public SDK crate from its private proc-macro dependency in §2. Rust's derive implementation
-  needs a proc-macro crate. It adds no separate author dependency or runtime layer.
-- Change the permission family count in §12 to thirteen or name the missing family. Section 8 lists thirteen
-  grant-bearing families and absence of permission.
-- Define “no intermediate copy” in §4 at each runtime boundary. Measure population of guest linear memory,
-  output read, renderer transfer and native shared-memory traffic separately. Otherwise one copy-count target
-  applies to paths with different memory ownership.
+None open. D2 and spine §2 keep the derive implementation private to the SDK. Spine §12 gives the permission count.
+D7 assigns the copy count definition to [engine.md](engine.md).

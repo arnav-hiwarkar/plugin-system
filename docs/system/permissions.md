@@ -71,7 +71,7 @@ warning treatment. The gate uses the operation and scope.
 | Family | Scope | Sentence shown to the user | Risk | When asked |
 |---|---|---|---|---|
 | None | Bound input, own UI and private settings | “Uses only the input and controls you give it.” | Low | Never |
-| `document.read` | Selection or whole open document, allowed field set | “Read the selection in the open document.” or “Read the open document.” | Medium / High | On enable |
+| `document.read` | Selection or whole open document, allowed field set | “Read the selection in the open document.” or “Read the open document.” Show each named personal field class on its own consent line. | Medium / High | On enable |
 | `document.propose` | Open document, kinds of findings and fixes | “Suggest changes for you to review.” | Low | On enable |
 | `document.edit` | Open document, selection or whole document, allowed edit types | “Change the selection in the open document.” or “Change the open document.” | High | On enable |
 | `media.read` | Selected or explicitly bound media, channels and range | “Read [pixels / frames / samples] from [scope].” | High | On enable |
@@ -86,7 +86,7 @@ warning treatment. The gate uses the operation and scope.
 | `native` | Verified executable variant and qualified helper policy | “Run this entry's native code in a restricted helper process.” | High with a separate warning | On enable |
 
 Where supported, show the app's terms for the fields and operations in a second line. Example
-“Includes comments and speaker notes.” Scope labels describe only the fields the adapter
+“Includes comments.” Scope labels describe only the fields the adapter
 offers and the manifest declares. Scope narrowing in Permissions uses the same words.
 An invited optional permission can show the same grant row at first use (§7).
 
@@ -109,6 +109,12 @@ listed for the open document. Hidden content, notes and attachments require expl
 coverage. Credentials, raw file locations, other open documents and undo history are outside
 the public schema. Links and linked media are inert references.
 
+Location, faces, contacts and rights data are personal field classes. An entry must name each class it reads in
+its `document.read` declaration. Each named class gets its own consent line and must be covered by a live grant.
+The gate checks these classes within the approved selection or document scope. It applies the same rule to derived
+values, metadata, commands and family reads. Field aliases and broad field selectors cannot include an unnamed
+class. Filtering, sorting, counts, watches and errors cannot reveal fields the projection withholds.
+
 Watching is an operation scope under this family. It yields invalidations within the same
 projection, without values or wider counts. A subsequent read has its own check. Watching with
 no UI needs `background` as well. Traversal, search, sorting, counts, schema-backed property
@@ -116,11 +122,12 @@ access and errors all use the same projection.
 
 ### `document.propose`
 
-`findings.submit` and the finding-bearing Provider reply can attach a bounded diagnostic and
-an optional typed fix to a target authorized for that call. A bound input anchor supplies only the
-target and range the kind gave the call. Reading further needs `document.read`. The host resolves
-and checks the proposed range and revision, then draws the diff using trusted UI. The user
-accepts a specific diff. The app revalidates and applies that fix as a user transaction.
+`findings.submit` and the finding-bearing Provider reply can attach a bounded diagnostic and a typed fix to a
+target authorized for that call. A fix describes a staged transaction and may include declared structural edits,
+such as a tag-tree repair. A bound input anchor supplies only the target and range the kind gave the call. Reading
+further needs `document.read`. The app stages and checks the affected targets and revisions, then presents the
+exact diff in trusted UI. The user reviews it. The app revalidates and applies an accepted fix as one user
+transaction. The entry has no commit route.
 Proposals cannot apply themselves, synthesize acceptance, trigger an external action or attach
 deferred executable code. A snap suggestion follows the same host acceptance rule through its
 tool's actual user gesture.
@@ -135,6 +142,11 @@ need `document.read`. Adding a managed asset to one document is a typed edit. Re
 source file or decoding its samples needs a file or media input authorized for that use.
 The grant cannot save over the project file, run code through a command, contact a service or
 change global app preferences.
+
+Only session entries of the placement's package may write its placement data, in a transaction with `document.edit`
+covering that placement and edit operation. The gate checks the typed schema, version and payload limit. The host
+supplies the committed value to the Processor as a declared input. The Processor needs no permission for that input
+and has no placement read or write call. See [placement records](persistence.md#2-the-placement-record).
 
 ### `media.read`
 
@@ -207,6 +219,10 @@ approved for this entry. Document triggers stop at close. Document projections s
 get no fresh gesture. A job started by the user has its own budget and expiry. An unattended
 trigger cannot schedule a privileged action on someone else's behalf or open a consent prompt.
 
+A hook event may return a bounded, typed list of actions from its event contract. The host applies the list in order
+after checking each action against the entry's declaration, grants and origin. A check consumed before an irreversible
+host action, such as send or publish, gives the entry no transaction and no confirmation route.
+
 ### `ui.replace`
 
 `ui.bind_replacement` is a host action in the Plugins window. The permission attaches the
@@ -233,11 +249,16 @@ See [native execution](native.md).
 
 ## 3. Manifest and the SDK
 
-Keep `plugin.json`, its API version and `apps` ranges from `plugin-sdk/src/manifest.rs`.
-API 4 replaces the package-wide permission set with requirements on each entry. The verified
-package carries all contribution descriptors. Inspection and consent read those descriptors
-without calling guest `describe`. A runtime description can refine parameter data inside its
-declared contract only. It cannot add an entry, slot, operation, permission or resource.
+Keep `plugin.json`, its API version and `apps` ranges from `plugin-sdk/src/manifest.rs`. API 4 declares requirements
+per entry. Authors register entries with the existing `Plugin` builder and `craft_plugin::export!(plugin)`. The builder
+type-checks each registration against its kind trait. `#[derive(Params)]` supplies the parameter schema.
+
+On the author's machine, `craft-ext build` runs the built module's descriptor export once in the engine with no host
+call served. The build runs `craft-ext check` and validates the descriptor, including the operation set, permission
+rows, extensions, parameter defaults and entry ids. `craft-ext pack` writes the validated descriptor into
+`plugin.json`. Hosts, installers and `craft-ext inspect` read the packed manifest without executing package code.
+There is no runtime description phase. The runtime gate enforces the manifest even when the module sends requests
+that contradict its descriptor.
 
 `craft-plugin-wire` owns the operation schema and family IDs. Each operation descriptor declares
 its version, phases, argument and reply types, possible effects and scope schema. The generated
@@ -252,6 +273,8 @@ command's argument semantics. Examples below omit unrelated package and kind fie
     {
       "id": "com.example.linecheck/grammar",
       "kind": "text.checker@1",
+      "requires": [],
+      "uses": [],
       "operations": ["text.selection@1", "findings.submit@1"],
       "permissions": {
         "required": [
@@ -275,26 +298,32 @@ command's argument semantics. Examples below omit unrelated package and kind fie
 
 Every row has one generated scope variant selected by its family. The human reason is plain
 localized text, capped at 240 Unicode scalar values. SDK defaults describe the known operation.
-`Craft.toml` can supply a reason, narrower scope, or mark an affordance optional. The host's
-sentence stays primary. Reasons cannot change capabilities, show buttons, or introduce links.
+`Craft.toml` can supply a reason or narrower scope. An affordance can be marked optional only when the typed entry
+interface supports its absence. The host's sentence stays primary. Reasons cannot change authority, show buttons,
+or introduce links.
 An omitted permission list means empty. Duplicate or conflicting rows, unknown families or
 scope discriminants, unbounded dynamic ranges and unknown mandatory operations fail validation.
-An optional operation missing from this host's offer shows Unavailable here.
+An optional operation missing from this host's offer shows Unavailable here. An extension is a named, versioned
+addition to a kind. Slots offer extensions. The entry declares them with `type Ext = (Req<A>, Opt<B>)`. An extension
+can contribute operations, which in turn contribute permission rows and scopes. An extension offer grants no access.
+A contract specific to one app starts as `app.<app>.<name>@1` and moves to the shared registry when a second app needs
+it. See [kind extensions](kinds.md#14-core-and-extensions-in-author-code).
 
 The SDK derives the family and action from the entry's typed operation set. A kind's declared
 inputs, replies and triggers also contribute operations even if there is no guest call.
 Bind effectful calls through entry-scoped typed APIs. Their generated methods take witnesses
 for the operations they use. Entry registration infers the operation set from the interfaces
-of the composed steps. Each step type provides a generated static descriptor. Composition
+of the composed steps. Each step type provides generated operation metadata. Composition
 combines those descriptors and passes each step a context restricted to its own interface.
 Library code that needs a host service takes the same typed interface.
 For example, a selection-read step links a `text.selection@1` operation record, with its
 selection and field bounds. A fixed command binding contributes its exact id and maximum effect
-set. A named capability slot contributes its typed plan input requirement.
+set. A named extension can contribute a typed plan input requirement.
 
-`craft-ext check` resolves the entry and variant descriptors and compares operation records with
-their ceilings. `craft-ext pack` emits the same canonical result after checking final artifacts.
-The check needs no execution of guest code and claims no general proof of Rust reachability.
+`craft-ext check` compares the entry and variant operation records with their ceilings. The descriptor export carries
+the result of the typed declarations into the build, and `craft-ext pack` checks the final artifacts against that
+validated result. Checking someone else's packed file needs no execution of guest code. The author's own build runs
+the descriptor export. Neither check proves Rust reachability.
 Shared code has the operations of each entry that declares it as a step. Conditional and
 generic steps contribute the union of their possible operations **for that entry and variant**.
 An optional API takes an explicit optional witness and returns `Unavailable` or `Denied`.
@@ -321,6 +350,15 @@ row means the host must offer that broker. The user supplies the actual grant at
 An entry may stay Active when a picked object is missing. The action is unavailable until
 the user selects a replacement. Optional rows never gate activation. The host publishes
 only supported invocation phases and scopes for that entry in its binding.
+
+Binding checks each slot in this order. See [offers and binding](kinds.md#15-offers-entries-and-binding).
+
+1. Match kind id and major version. The slot minor must cover the entry minor.
+2. Match every required extension by name and major version, with a sufficient minor version.
+3. Check every required operation against the app's document and command offer for session kinds.
+4. Check that each required permission family is available in this app and build.
+5. Check each required compute path. Native needs a qualified helper and the `native` grant.
+6. Check declared minimum limits against the slot limits.
 
 ## 4. One gate
 
@@ -491,6 +529,12 @@ subtree and edit kinds. It cannot use the temporary id to refer to a live node o
 that draft. A later failure can discard all writes. Reads already delivered to the guest
 appear in the activity log. Separate external actions retain their own receipts.
 
+A command can ask for a point, a node, a distance or a choice through host UI. Each answer is invocation input and
+uses no separate permission family. Point and distance questions require the `prompts@1` kind extension. When an
+answer carries a document handle, the host checks the entry's declared operation, live grants and document scope
+before issuing it. A pick cannot widen those grants. Recorded answers used by macros and tests pass the same checks.
+They convey no gesture token for a privileged action.
+
 ### API 3 defects removed
 
 - **Union across effects.** `lifecycle.rs::needs` folds all effect profiles, and
@@ -605,7 +649,10 @@ target and a backend that enforces replacement of that target at commit. Offer c
 when that guarantee is absent. Do not publish to symlinks or swapped parents.
 
 A destination permits one publication. The final gate consumes it with its receipt under §8.
-The unit is one file. The receipt lists committed, refused and unknown outputs independently.
+The unit is one file. When a command also edits the document, it stages files through the broker and publishes them
+only after its document transaction commits. A failed transaction discards the stages. The document commit and each
+file publication have separate outcomes. Report each file as published, refused or failed, not attempted, or unknown.
+File failure leaves the committed document edit undoable. Document undo conveys no file authority.
 Stop discards any unpublished stage. Codec and importer jobs that only return private buffers
 need no destination. The consuming host action checks the picker grant before publication or
 a separate app edit before import.
@@ -669,6 +716,10 @@ permission or operation is unavailable. The user can refuse required standing ac
 leaving that entry off. Review high-risk combinations by entry. Example “This entry can read
 the whole document and save to destinations you choose. Those files can contain document
 text. People with access to a shared destination can see it.”
+
+Show a separate consent line for each requested personal field class, for example “Read location data in the
+selection.” Use the same treatment for faces, contacts and rights data. Grouping identical requests across entries
+keeps these lines visible. An approved base read scope grants none of the unnamed or unapproved classes.
 
 The host can offer an ungranted optional scope at first use from a clear user action. Use
 the same sentence, exact scope and “Allow” and “Don't allow” buttons. For an action involving
@@ -954,6 +1005,11 @@ be in a synced folder and recipients can forward data. Show known sharing contex
 block restricted flows by policy. Saving through the user's editor may carry plugin
 placement values and document-owned state. Store no grants, secret or private settings there.
 
+Every slot declares its audience, public for projection or private for the presenter. Notes and device capture stay
+presenter-private. A private slot supplies only its authorized input. A public slot cannot acquire presenter-only data
+through a handle, binding or replacement. The host keeps guest state, derived caches and UI results that have seen
+presenter-private data out of public execution and publication. The same boundary covers rendering and accessibility.
+
 No guest telemetry. No automatic upload of plugin activity, diagnostic output, document
 content, package identifiers or guest memory. An explicit diagnostic export uses a trusted
 preview. Drop guest strings from policy receipts. Record checked operational fields locally
@@ -1068,6 +1124,17 @@ side effects. Such a refusal does not qualify that feature.
 42. Reopen a project with crafted handles, grants or external references → preserved inert data and zero new authority.
 43. Exhaust reserved audit capacity → no sensitive publication can start.
 44. Include secrets in broker success and failure replies → guest results and logs stay redacted.
+45. Request location, faces, contacts or rights data under a whole-document grant without naming that class → no value.
+46. Name two personal field classes and approve only one → one consent line per class and no access to the refused
+    class.
+47. Probe a withheld class through a family read, filter, sort, count, command or watch → no value or existence leak.
+48. Pick or replay a node outside the command's grants → no handle or broader authority.
+49. Try to publish a file before the document commits, or retry after an uncertain handoff → no unauthorized
+    publication.
+50. Try to write placement data from another package, outside a transaction or without scoped edit → no saved change.
+51. Return a commit or confirmation request from a pre-action check → no draft, prompt or entry-initiated host action.
+52. Bind, replace or render a public slot with presenter notes or device capture → no private input or public output.
+53. Forge a call missing from a packed entry descriptor → no adapter or broker action, even with a matching grant.
 
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every
@@ -1083,8 +1150,5 @@ digest and host policy. A CI pass for the fake host is distinct from proof for a
 
 ## Spine change requests
 
-- Section 12 should say thirteen permission families plus the empty set. Section 8 already defines them.
-- Section 4 should state that a native helper can host placements only within one entry authority.
-  Retire and re-create the helper on an authority change, matching the native chapter.
-- Section 3's Provider row should explicitly allow declared proposal replies for propose-only kinds,
-  while preserving its restriction on host calls.
+None open. Spine §§3, 4 and 12 already cover proposal replies (D30 for staged fixes), native helper authority and
+the permission count. D1 and D31 cover descriptor extraction and extension binding in §3 of this chapter.
