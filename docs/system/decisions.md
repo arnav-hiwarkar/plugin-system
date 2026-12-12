@@ -1,8 +1,8 @@
 # Lead decisions
 
-Where two chapters disagree, the spine and this log win. Each row is one decision taken by the lead while the
-chapters were written, with the chapter that raised it. Chapters are brought in line in the review pass; until a row
-says "aligned", the named chapter may still show the older form.
+Apply the newest decision on the disputed point. Earlier entries record the reasoning at the time.
+The last column identifies affected chapters. See the [contract order](README.md#find-the-right-contract)
+for chapter ownership and the [product questions](#left-for-the-owner) for defaults awaiting confirmation.
 
 | # | Question | Decision | Why | Raised by | Chapters to align |
 |---|---|---|---|---|---|
@@ -203,45 +203,41 @@ Every number named below lives in [limits.md](limits.md) and nowhere else (D56).
 | D184 | What does a single crossing cost? | Refine D56–58, D99, D106, D166 and D181. Reserve each independent read before serving a batch. One ordered answer per ticket. Carry wall deadlines through queues for checks, render requests and Job units. Keep expiry distinct from count exhaustion. | Seventeen reads can fit one frame but exceed the per-keystroke allowance. A delayed check can otherwise approve a closed event. | [Batching](engine.md#93-batching), [budgets](limits.md#3-one-call-by-shape) | Engine, SDK, permissions, kinds, adapter, native, document API, migration and spine |
 | D185 | Which bytes have to fit together? | Refine D49, D56, D59, D165 and D174. Seal the complete call layout and maximum reply before checkout. Bound native transport overhead separately from the API frame. Charge blob submissions within one draft. Enforce the shader module bound on every packaged shader. | A late allocator can change a filled input. One file can fit its container yet exceed the shader profile. A saved blob can exceed one transaction’s available calls. | [Staging](engine.md#84-host-side-borrow-types), [native frames](native.md#control), [blobs](persistence.md#named-placement-blobs) | Engine, limits, native, SDK, compute, tooling, document API and persistence |
 | D186 | When does a guest know what landed? | Refine D26, D76, D128, D153, D161, D169 and D182. Return a provisional submission identity. Page authorized broker outcomes separately from stamped queue summaries. Guard recovery by object identity and keep completed items on cancellation. | A guest can trap after staging. An early failure has no file digest. A replacement can have identical bytes. | [Output](permissions.md#output), [queue](sdk.md#710-the-render-queue) | SDK, document API, permissions, persistence, adapter, UI, tooling, migration, kinds and spine |
+| D187 | What can the Plugins window claim? | Apply D27, D95, D159 and D164 to the displayed level, counts and per-slot reasons from a single effective offer revision. A static match cannot establish qualification or grant access. Keep the launcher parked. | Two installations with identical offer bytes can lose different mandatory sinks. | [Adapter levels](adapter.md#61-what-an-app-publishes), [proof record](roadmap.md#evidence-required-to-advance) | Spine, adapter and UI |
 
-## Pending small fixes (applied in revision 2)
+## Reading older decisions
 
-Revision 2 is one pass per chapter after the needs research in `needs/` has been checked. It applies D51 (every
-chapter uses sdk.md's names), the fixes below and the gap decisions that come out of `needs/`.
-
-| File | Fix |
-|---|---|
-| kinds.md | D39: core shader profile is fragment only; `gpu-compute@1` is compute passes and storage buffers. D43: add `anim@1` to section 3.2. D45: question split. Links to `ui.md#54-tools-toolpointer1`. D44 once sdk.md lands. |
-| engine.md | Reviewed by the lead (D108). |
-| tooling.md | Section 12 names native.md as the home of the call descriptor; it is engine.md (D49). Add diagnostic codes for a descriptor export that traps or exceeds 1 MiB. "Receipt" is still used for the validator report. Manifest example lacks `wire_min` and `code.wasm.revision`. |
-| all chapters | Kind and extension versions are written `@major.minor` in manifests and offers (`raster.effect@1.0`) and `@major` in prose. |
-| spine, native.md | D117 and D162 supersede D47. Use one authority per process for its lifetime. Require confirmed disposal before slot reuse. |
-| kinds.md, compute.md, tooling.md, ui.md | Author-facing signatures follow sdk.md (D44): plan API, audio trait methods, registration forms, named shader outputs, output ports. |
-| engine.md | The row above is wrong on one point: section 8.1 still lists f32 point pairs and lacks `r32uint` (X-091, D74, D96). |
-| all chapters | Replace every numeric limit with its limits.md name, value beside it (D56). Apply D57 to D99 and every Fix in needs/CONTRADICTIONS.md. |
-| app plans | Delete requests that decisions answered (X-102), move editable points off `ui.overlay` (X-103), recount coverage against needs/GAPS.md and add the inventory rows of its section 6. |
+The revision 2 checklist and [original contradictions](needs/CONTRADICTIONS.md) describe earlier
+reviews. Reproduce a discrepancy against the current contract before reopening it. Old SDK examples,
+estimates and superseded names create no aliases. Use [SDK](sdk.md) signatures and [limits](limits.md)
+for budgets. D158 restricts D56’s free-space explanation to trusted host UI. For kinds and extensions,
+`@major` in prose abbreviates the contract family. Serialize `@major.minor` in manifests and offers.
+Operation identities keep their own major as [tooling](tooling.md#11-versioning-and-compatibility-for-authors)
+and the wire registry specify.
 
 ## Left for the owner
 
-These are product calls. The design works without them; each is refused or off until decided.
+These are unresolved product choices. “On” means the proposed design includes a capability subject to
+its normal gates. It records neither approval nor a passing implementation. “Off” leaves it unavailable.
+Security, resource and platform checks still apply to every proposed default.
 
 | # | Question | Default in the design |
 |---|---|---|
-| O1 | Continuous online proofing in WordCraft and live data streams in GridCraft | Off. Each send is a reviewed action; streams wait for the network phase |
-| O2 | Support windows: two SDK minor versions and 12 months; 24 months for a kind version | As proposed in tooling.md |
+| O1 | Continuous online proofing in WordCraft and live data streams in GridCraft | Off. No sends or streams in the core, including after review (O12) |
+| O2 | Support windows: two SDK minor versions and 12 months; 24 months for a kind version | As proposed in [tooling §11](tooling.md#11-versioning-and-compatibility-for-authors) |
 | O3 | Publishing `craft-plugin` and `craft-plugin-test` to crates.io | No. Authors pin a kit revision |
-| O4 | Script tier language | Rhai, after the core |
+| O4 | Script tier language | Rhai proposed after the core. No core script runtime |
 | O5 | Packages carrying debug symbols | No. A separate symbol file |
-| O6 | Long jobs (D58): no total time or call cap for a Job that checkpoints | On. The user can pause or cancel at every unit; a Job that never checkpoints keeps `job.elapsed` |
-| O7 | Own data and own frames without a consent family (D60) | On, shown as a plain line at consent |
-| O8 | Larger memory, device memory, blob and store defaults (D59, D62, D65; values in limits.md) | The limits.md defaults; every raise past a default is a prompt that states the size |
-| O9 | No copy cap on picked files and no per-file cap on output (D63) | On; the review states count and bytes and the host checks free disk |
+| O6 | Long jobs (D58): no total time or call cap for a Job that checkpoints | On. Bound every unit through checkpoint or final return by `job.elapsed` and the per-unit limits. Cancel ends the run |
+| O7 | Own data and own frames without a consent family (D60) | On for declared operations on the bound placement or inputs under the exact digest and live generation. Show a plain line at consent |
+| O8 | Larger memory, device memory, blob and store defaults (D59, D62, D65; values in limits.md) | Use [limits](limits.md) and prompt for permitted resource raises. Fixed ceilings and machine admission still apply |
+| O9 | Uncapped picked file size and streamed output file size (D63) | On. Bound range reads and explicit snapshots. Review count and estimated bytes and check free disk and destination guarantees |
 | O10 | Saved folder locations (D64) | On, per package and app profile, listed and removable in the Plugins window |
 | O11 | Model packs: large weights installed by the user as a separate file (D66) | On. Plugins never download |
 | O12 | When to open the network, local-service and device phases, and whether a grant is per package and host as D67 designs it | Closed. Nothing in the core depends on it |
 | O13 | Offline licence files and the per-installation code (D68) | On. Without it, paid ports have no honest way to check a licence |
-| O14 | Native helpers with declared memory and worker threads above one (D86) | On for native packages, which already need the `native` permission |
+| O14 | Native helpers with declared memory and worker threads above one (D86) | On only for qualified helpers with `native` authorization, declared resources and successful admission |
 | O15 | "Edit in" external programs chosen by the user in settings (D92) | On as a host action; plugins only name a file type |
 | O16 | Consent wording for sensitive writes and data derived from people (D97) | As permissions.md drafts it |
 | O17 | Whether every new public operation needs the owner (GAPS section 7, item 10) | No. The lead adds operations inside the standing rules; caps, consent, network, licensing and scripts come here |
-| O18 | Automatic bypass of a plugin that keeps finishing late (D109) | Off. No host found does it; the meter shows the overload and the user decides |
+| O18 | Automatic bypass of a plugin that keeps finishing late (D109) | Off for lateness alone. Show overload on the meter. Enforce `audio.stop` and `audio.traps` independently |

@@ -184,7 +184,7 @@ params = [
 | `native.helper_memory`, `native.helper_threads` | Declared needs of the native helper (D86); see "Declared needs" below. |
 | `store.index_expected` | The expected size of the package's `index` store (D65); see below. |
 | `licence.key`, `licence.features` | The publisher's public key file and the feature names a licence may grant (D68); see below. |
-| `entry.<id>.permissions.<family>` | `reason` within `consent.reason` (`text.reason`, 240 Unicode scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
+| `entry.<id>.permissions.<family>` | `reason` within `consent.reason` (240 Unicode scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
 | `entry.<id>.needs` | Declared needs of one entry; see below. |
 | `[[entry.<id>.models]]` | Bind `asset` to a local model ID, `required` to a boolean and `inputs` and `outputs` to ordered port names. For image ports declare axes, channels, colour space, alpha handling, output scale and border in `image`. A shared mapping applies to all raster ports. For distinct mappings key `image` by port. See [Soften](sdk-examples.md#local-model-variant). |
 | `[[asset]]` | A no-code entry with `id`, an `asset.*` kind, name and optional category. Supply `file` for a member or `pack` for a separate model. An embedded model also requires a licence identity and any bounds the graph cannot supply. |
@@ -1638,7 +1638,7 @@ Eight numbers move independently, as prior-art C6 recommends:
 | Thing | Version | Rule |
 |---|---|---|
 | Package format | `format` | Changes only with a new installer; old formats stay readable. |
-| ABI | `api`, 4 | A new ABI is a new SDK major. Apps load every ABI listed in their offer. |
+| ABI | `api`, 4 | A new ABI is a new SDK major. An offered ABI is one prerequisite. Check each [slot and implementation](adapter.md#61-what-an-app-publishes) before loading. |
 | Call descriptor | Wasm revision or native ABI revision, 1 | A revision may only append fields to `CraftCall`; the host must support the manifest's `(api, revision)` pair ([engine.md](engine.md) section 7.7). |
 | Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every declared item, including optional references ([engine.md](engine.md) section 2.3). |
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
@@ -1795,17 +1795,9 @@ for each checked prior release when available. `pack --twice` compares the two b
 
 ## Open
 
-1. A `relaxed-simd` variant for entries that declare themselves non-deterministic and give up caching and goldens.
-2. Guest-only stepping through Wasmtime's gdbstub inside `craft-ext run`, once its embedding API is stable.
-3. A dev loop for web builds (browser worker runtime), with DWARF in browser developer tools.
-4. The cost of the headless runner in each adapter against `adapter.lines` (2,500 handwritten non-test lines).
-
-Left for the owner, with the design's default ([decisions.md](decisions.md) "Left for the owner"): the script tier
-language (O4, Rhai after the core), the support windows (O2, two SDK minors and 12 months; 24 months for a kind
-version), publishing `craft-plugin` and `craft-plugin-test` to crates.io (O3, no; authors pin a kit revision),
-packages carrying debug symbols (O5, no; a separate symbol file), larger declared memory, device memory and store
-defaults (O8), model packs (O11), offline licence files and the per-installation code (O13), and native helpers with
-declared memory and threads (O14).
+Guest-only stepping, a browser development loop and the measured cost of the headless runner
+remain unproved. The core profile excludes relaxed SIMD (D3), including for uncached entries.
+Track proposed product defaults in the [owner list](decisions.md#left-for-the-owner).
 
 ## Sources
 

@@ -1563,7 +1563,7 @@ never skips a case for an offered slot.
 | C16 | Queue and joined export | Offered queue or picture-and-sound source | Edits after enqueue leave the accepted snapshot unchanged. The renderer needs user confirmation or a reviewed batch, delivers ordered streams and reports the publication result |
 | C17 | Local assets | Asset browser at L2 | A bundled source lists pages and previews items without network access. A typed drop reaches the same guarded import path as a native drop |
 | A1 | Asset round trip | L0 | An asset entry appears in the app's library, is usable, and leaves on disable with no restart |
-| A2 | Offer is stable | All | Regenerate each build target twice. Both results equal its target-qualified file, including for the default. A different target's file cannot serve it |
+| A2 | Offer is stable | All | Regenerate each build target twice. Both results equal its target-qualified file, including for the default. A different target’s file cannot serve it. Run the missing-evidence control in §8 with unchanged bytes |
 | P1 | Every output path | Processor slots | The probe's mark is present in the output of every sink in the offer |
 | P2 | No silent pass | Processor slots | A forced failure is marked in preview, stops or warns in final as the slot says, and writes nothing in derived sinks |
 | P3 | Missing plugin round trip | Processor slots | With the package removed: open, edit something else, save, reopen. Record bytes are equal. Export stops or warns. Reinstall renders again |
@@ -1668,23 +1668,26 @@ once in kit code.
 | Preview, raster and element glue | Supply the page binding, preview target dispatch, tiled staging, hit and stroke events, display lists, record merging and transfer | Viewport transforms, native evaluation and drawing, input and native save hooks |
 | Device, model and audio-stream execution | Supply input and layout validation, kernels, model loading, replay, bus conversion, read-ahead, sample storage and meters | The app's device or CPU context, buffer views, source identities and native audio routes |
 
-**How the Plugins window reports it.** The header of the window, in every app, reads from the embedded offer:
+**How the Plugins window reports it.** Derive the header, distinct kind count and slot matches from one
+revision of the [locally qualified offer](#61-what-an-app-publishes). An illustrative result follows.
 
 ```text
- FilmCraft 0.9 · Plugin level L1 · hosts 4 kinds · verified build
+ FilmCraft 0.9 · Plugin level L1 · hosts 4 kinds
  ───────────────────────────────────────────────────────────────────────────────
  Paper Tools 1.2.0                                             On
    Soft Light       raster.effect    Runs here · Clip effect
    Film Burn        raster.transition  Runs here · Transition
-   Grain Panel      ui.panel         Not hosted here · FilmCraft has no panel slot yet (level L2)
+   Grain Panel      ui.panel         Not hosted here · FilmCraft has no panel slot here
    Stem Splitter    audio.effect     Not hosted here · no slot for audio.effect
 ```
 
-- "Runs here" names the slot's label from the offer. "Not hosted here" gives the binder's reason, and names the
-  level when a higher level would host it.
-- "Verified build" means the build embeds a conformance stamp for this offer's hash. Without it the header reads
-  "unverified build" and nothing else changes.
-- The launcher's Plugins tab shows the same table across installed apps, from the offers beside their binaries.
+- “Runs here” names a compatible slot. Show enablement, grants and current readiness separately.
+  “Not hosted here” gives the binder’s reason. A higher level cannot promise a missing slot.
+- A matching offer hash identifies static content only. Omit unproved routes before binding. Suppress the
+  level if even L0 lacks proof. Another app’s public offer permits a static comparison only.
+- Negative control for A2. Keep the offer bytes fixed and remove the only L1 slot’s mandatory export evidence.
+  The slot, all dependent bindings and L1 disappear together. Independent qualified L0 assets remain.
+  Restore the evidence with a mismatched build revision and expect the same refusal.
 
 ## 9. Shared changes made once in craft-libs
 
@@ -1703,7 +1706,7 @@ content, before any app uses it (workflow `extract-to-shared`).
 | 8 | `atomic` | `StagedSink`: staged write, cancel, publish or discard, multi-file manifest | `Guarded` |
 | 9 | `format` | `StableIds`: a persisted allocator for nodes that lack a durable id (FilmCraft effect instances, EffectCraft template instances, SoundCraft inserts) | Placement identity |
 | 10 | `control`, `automation` | `Origin` (user, shortcut, automation, script, plugin) carried through dispatch. A trusted modal root that app automation cannot drive | The gate's phase check, D3 |
-| 11 | `doc` | Header-only inspection: list the foreign records of a file without opening it | Launcher, recovery, missing reports |
+| 11 | `doc` | Header-only inspection: list the foreign records of a file without opening it | Recovery and missing reports |
 
 **craft-libs never depends on the kit.** None of these names a plugin, a package, a permission or a wire type.
 They speak of foreign records, contributed rows, owners and origins. The dependency runs one way and only from two
@@ -1745,10 +1748,11 @@ output ports there.
 
 ## 11. The 22 apps
 
-At L0 each app registers the data-only assets its native libraries accept. At L2 every app with an asset browser
-offers local `asset.source` for bundled content and granted folders, including LightCraft, SoundCraft and
+Plan L0 assets around each app’s native libraries. At L2 target every app with an asset browser
+for local `asset.source` for bundled content and granted folders, including LightCraft, SoundCraft and
 LoopCraft. The kit dispatches the Provider's paging, thumbnail and fetch work. The app supplies
-the browser mount and guarded native drop route. The launcher mounts the Plugins window with an empty offer.
+the browser mount and guarded native drop route. Withhold unqualified routes.
+The in-app Plugins window is the core surface. Launcher integration stays [parked](migration.md).
 
 The [app plans](apps/README.md) are the source of planned slots and their adoption levels. The generated
 offer files take over when adapters exist. This table estimates cumulative handwritten adapter lines with
@@ -1831,14 +1835,18 @@ What stays hard, and is app work outside the adapter crate:
 - Layer time against comp time for temporal needs, and the scale and offset of point parameters.
 - A typed argument schema for each command that is exposed as Normal.
 
-## Open
+## Decisions and remaining proof
 
-1. Typed argument schemas for app commands. Nine of the twelve local apps carry only parameter text. A command
-   without a schema stays Internal. Who writes the schemas, and in what order per app?
-2. The conformance stamp. How does a release build prove the suite passed for the offer it embeds: a CI-signed
-   stamp, a plain hash, or nothing beyond "unverified build"?
-3. Apps without Craft UI docking (AniCraft's own dock, MailCraft's and NoteCraft's fixed panels, SolidCraft's
-   vendored egui). Does each write `ShellHost` by hand, or move to Craft UI docking first?
-4. Apps with no frame cache. Does the kit offer an optional result cache, or must each such app add its own?
-5. The [source checks](apps/provenance.md) confirm selected symbols for nine study hosts. Recheck remaining
-   assumptions, LoopCraft's source and LightCraft's resolved pins before relying on the estimates in §11.
+- App command owners supply argument schemas and effect resolvers in order of the workflows being
+  qualified. Classify the whole registry. Keep an untyped command Internal even if the menu can run it.
+- Use the [target evidence](roadmap.md#evidence-required-to-advance) in §6.1. An offer digest alone
+  proves no behavior. Release attestation and signing remain outside this design review.
+- An existing dock or fixed panel can implement `ShellHost` at the app boundary. Prove the shared
+  Craft UI bridge at the resolved pin, focus and capture, lifetime, missing content and restoration
+  for each proposed mount. Omit unsupported slots. No app-wide dock replacement is a prerequisite.
+- Without a frame cache use `Driver::execute` directly. If the app adds a cache, use the
+  [same validation and ownership](#55-caches-and-cache-keys). The kit keeps no second output cache.
+
+The [source checks](apps/provenance.md) cover selected symbols. Recheck the remaining assumptions,
+LoopCraft’s source and LightCraft’s resolved pins. Measure each adapter against `adapter.lines`,
+including its runner. Estimates in §11 cannot qualify a target.

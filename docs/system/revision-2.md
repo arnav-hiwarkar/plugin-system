@@ -1,6 +1,9 @@
 # Revision 2: brief for the chapter pass
 
-12 December 2026 · Working brief, not part of the design · Under [the spine](00-spine.md)
+12 December 2026 · Historical working brief · Superseded by the [current contracts](README.md#find-the-right-contract)
+
+This file preserves the instructions and spellings for an earlier pass. The checklist has been retired.
+Use the [current SDK](sdk.md), including its [render notices](sdk.md#710-the-render-queue), for new work.
 
 Revision 2 brings every chapter in line with the decisions taken after the needs research. One agent revises one
 file. This brief is the whole instruction set those agents share; the task message adds only the file name.
@@ -10,8 +13,7 @@ file. This brief is the whole instruction set those agents share; the task messa
 You revise exactly one chapter of the Craft plugin system design (or one named group of app plans). The design is
 paper: nothing is built, no code runs, you run no builds. When you finish, your chapter must agree with:
 
-1. [decisions.md](decisions.md), all of D1 to D99. A later decision beats an earlier one. The table "Pending small
-   fixes" names edits owed by chapter.
+1. [decisions.md](decisions.md), all of D1 to D99. A later decision beats an earlier one. The original checklist assigned edits by chapter.
 2. [limits.md](limits.md). It is the only home of numeric limits (D56).
 3. The names in section 3 below.
 4. [00-spine.md](00-spine.md), except where a decision after D55 changes it; the lead is updating the spine in

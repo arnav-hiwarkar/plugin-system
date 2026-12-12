@@ -214,7 +214,7 @@ working set fits the cache, so compute overhead is no longer hidden behind memor
 | New store, instantiate, first call (small module): on demand / `InstancePre` / pooling allocator | 7.8 µs / 7.3 µs / 1.7 µs |
 | Copy one 4K RGBA32F frame (126.56 MiB) host to guest / guest to host | 18.7 ms / 19.2 ms (6.5 GiB/s) |
 | Gain kernel over that frame in the guest | 27.8 ms |
-| Alias input and output frames into guest memory with `mmap(MAP_FIXED|MAP_POPULATE)` / restore | 11.9 ms / 7.0 ms |
+| Alias input and output frames into guest memory with `mmap(MAP_FIXED\|MAP_POPULATE)` / restore | 11.9 ms / 7.0 ms |
 | Alias without populate: map / kernel with page faults | 0.009 ms / 67.8 ms |
 | wasmi 2.0.6 with `simd`, native host: blur / glow / gain / curves at 1080p | 170 / 258 / 167 to 201 / 434 to 452 ms |
 | wasmi against native: blur / glow / gain / curves / biquad 64 | 12× / 9.3× / 24 to 29× / 10× / 10× |

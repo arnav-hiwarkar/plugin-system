@@ -15,12 +15,12 @@ One plugin system for every Craft app.
 - An author writes Rust against one SDK crate, `craft-plugin`, and ships one file, `name.craftplugin`.
 - The file holds one or more **entries**. An entry is one thing a user can use: an effect, a transition, a panel, a
   tool, a text checker, an instrument, an exporter, a preset pack.
-- Each entry has a **kind**. A kind is a contract shared by every app that can host it. An app says which kinds it
-  hosts. A glow is a `raster.effect`, so it runs in EffectCraft, FilmCraft, PhotoCraft and every other app that hosts
-  `raster.effect`, from the same bytes.
+- Each entry has a **kind**. A kind is a contract shared by every app that can host it. The same `raster.effect`
+  bytes can supply a glow in EffectCraft, FilmCraft and PhotoCraft when each target has a compatible slot.
 - WebAssembly runs in a sandbox by default. For speed, plugins can describe a graph of host kernels, submit
   validated shaders or run custom SIMD code over bounded buffers. The optional native tier uses a contained helper.
-- A plugin can only touch what the user granted. A pure effect needs no grant and shows no prompt.
+- The gate limits each use to its declared inputs and authority. A pure Wasm effect using only its supplied
+  inputs needs no permission grant. Resource raises have their own review.
 - Every app has the same Plugins window: what is installed, what each entry can do in this app, what it may access,
   on and off switches, install from file, logs.
 
@@ -56,7 +56,9 @@ One plugin system for every Craft app.
 A layer calls only the layer below it. L0 to L3 and the shared UI live in the kit. L4 lives in each app. craft-libs
 gains a few small generic pieces (section 10) and never depends on the kit.
 
-### Crates (kit repo, evolved from the existing eleven)
+### Crates in the kit repo
+
+The “From” column identifies sources and splits for the [migration](migration.md) from API 3.
 
 | Crate | From | Owns |
 |---|---|---|
@@ -96,8 +98,8 @@ interface) is a first-class plugin. Two more files install the same way and carr
 - **Slot**: a place in an app that hosts a kind. EffectCraft's layer effect stack is a slot for `raster.effect`.
   PhotoCraft's smart filters are another slot for the same kind. An app publishes its slots as its **offer**
   (`offers/<app>.<target>.json`, one per build target, generated from its adapter).
-- **Binding**: an entry matched to a slot in one app. Binding is per entry, so an app can run a package's effect and
-  ignore its timeline panel.
+- **Binding**: an entry matched to a slot in one app. Keep eligible implementations per entry and slot.
+  Seal one authorized choice for each use. An effect can keep its generated controls when its editor cannot bind.
 
 A kind version is a promise. The core of a kind is what every host of that kind must do. Anything only some hosts
 can do, and anything added after release, is an **extension**: a named, versioned addition (`temporal@1` for frames
@@ -376,11 +378,13 @@ in a local activity log. Full design in [permissions.md](permissions.md).
   counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
   that changes what it was computed from marks it stale, and the placement shows it.
 - A file export requires a [qualified destination](permissions.md#output). A browser download alone
-  cannot confirm publication. A single file or a new folder lands whole. A set
-  of files lands all or none unless the entry declared per-item outcomes. Every file has a receipt.
+  cannot confirm publication. Require a whole switch for a single file, new folder or set, or for each complete
+  item when per-item outcomes were declared. Check each file’s broker outcome for confirmed delivery.
+  Recovery can leave an unconfirmed result or an outside replacement.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.
-- Every app format keeps plugin records it does not understand. This is fixed once, in craft-libs.
+- Share opaque record handling in craft-libs. Each app must protect every native reader, save root,
+  recovery path and cleanup route. Refuse incompatible work before it can lose data.
 - An explicit [upgrade](persistence.md#one-upgrade-plan) uses host mappings and optional pure entry conversions.
   Keep each brokered [transfer](persistence.md#11-copy-drag-and-transfer) single-use across retry and undo.
 
@@ -434,7 +438,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 
 | Topic | API 3 kit | ADR 0002 | This design |
 |---|---|---|---|
-| Starting point | — | New repository, old kit is evidence | Evolve the existing kit; API 4 |
+| Starting point | — | New repository, old kit is evidence | Build API 4 in the kit repo on the clean baseline, porting selected mechanisms |
 | Kinds | Effect, panel, tool, command, task, hook, shaped by EffectCraft | Four axes per entry | Nine shapes, a registry of kinds, slots per app |
 | Host calls | Synchronous, re-entrant on the caller's thread | No imports, request and resume turns | Synchronous for the author, one import, guest on its own thread, none in processors |
 | Pixels | Copied in and out, JSON control | Arena spans | Shared buffers, binary control |
@@ -448,9 +452,9 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 
 ## 13. Adapter levels
 
-An app adopts the system in levels. The Plugins window shows the level of the app it is open in. The offer is the
-truth and the level is a summary: an app with no pipeline to extend (a word processor whose first use is a
-`text.checker`) skips L1 and is still L2; it supplies the headless runner at the first level where it runs code.
+The Plugins window summarizes the [locally qualified offer](adapter.md#61-what-an-app-publishes).
+Recompute the level when a required route disappears. A level grants no authority and promises no specific
+slot. An app without a processing pipeline can skip L1 and supply its headless runner at L2 for a `text.checker`.
 One step comes before any level in every app: keep plugin records the build does not understand, because an older
 build will open files a newer one wrote.
 

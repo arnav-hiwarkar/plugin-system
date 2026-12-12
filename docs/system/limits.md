@@ -4,8 +4,8 @@
 [decisions.md](decisions.md)
 
 This is the only place a numeric limit is defined. Every other chapter cites a limit by its name and may print the
-value beside it; where they differ, this file wins. `craft-plugin-wire` carries the same table as constants, and a test
-in the kit compares the two.
+value beside it. Where they differ, this file wins. The kit must mirror the table in `craft-plugin-wire`
+constants and test agreement.
 
 No build, test or measurement stands behind these numbers yet. They are design defaults. The roadmap's proof set
 replaces any of them with a measured value.
@@ -24,11 +24,12 @@ replaces any of them with a measured value.
 4. **Scale comes from mechanism, not from a bigger number.** Paged reads, list edits, tiles, units with checkpoints,
    range reads and streamed writers remove the need for most caps. A cap stays only where it bounds one indivisible
    step.
-5. **Who may raise.** *Author*: declares a need in the manifest, up to the ceiling. *App*: lowers any default for its
-   slots in its offer, and may raise offline work and elapsed time. *User*: grants a raise past a default when prompted,
-   and can lower anything. The prompt states the size.
-6. **Owner calls.** Rows marked O are data caps the owner decides (decisions.md O6 to O11, O14). The default here is
-   the lead's working value.
+5. **Who may raise.** Each row controls who can change it. An author declaration requests capacity up to
+   the ceiling. Show the size for user approval of resource increases. Apply any narrower app or user budget
+   and check actual capacity again. Only the specified offline allowances can extend work or elapsed time.
+   An approval never lifts a fixed bound.
+6. **Owner calls.** O references mark [proposed product defaults](decisions.md#left-for-the-owner).
+   The mark grants no authority.
 
 ## 2. Framing
 
@@ -263,7 +264,7 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | Name | Value |
 |---|---|
 | `describe.elapsed` / `describe.memory` | 1 s / 64 MiB for the build-time descriptor call |
-| `text.description` / `text.reason` | 400 / 240 Unicode scalar values |
+| `text.description` | 400 Unicode scalar values |
 | `package.icon` | 256 KiB |
 | `package.categories` | 4 |
 | `log.rate` | 200 lines a second per entry; the rest are counted and dropped |
@@ -272,7 +273,7 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `shader.workgroup` | 256 invocations per compute workgroup |
 | `cancel.latency` | 100 ms cooperative return target after cancellation. Close publication immediately. Account teardown separately. |
 | `adapter.lines` | 2,500 handwritten non-test lines in an app adapter, counted as the spine section 10 defines |
-| `consent.reason` | 240 Unicode scalar values for the reason an entry gives for a permission (the same as `text.reason`) |
+| `consent.reason` | 240 Unicode scalar values for the reason an entry gives for a permission |
 | `command.depth` | 4 nested command calls |
 | `activity.age` / `activity.records` | the activity log keeps 30 days and 1,000 records per entry |
 
@@ -394,15 +395,15 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | Was | Now | Decision |
 |---|---|---|
 | 4,096 host calls and 10 minutes per Job | per-unit budgets, checkpoints, no total | D58 |
-| 128 or 512 rows a page | projection pages of 4,096 rows | D57 |
+| 128 or 512 rows a page | `query.page.rows` for projections, `query.page.handles` for handles | D57 |
 | 16 MiB placement data, rewritten whole | the same value plus paged blobs | D59 |
-| Instance 128 MiB; pool min(1 GiB, RAM ÷ 8) | declared up to 4 GiB; pool RAM ÷ 4 | D62 |
-| Picked file 512 MiB, copied and hashed | range reads, no copy | D63 |
+| Instance 128 MiB; pool min(1 GiB, RAM ÷ 8) | shape-specific `memory.declared`, bounded `memory.pool` and `memory.pool.web` | D62 |
+| Picked file 512 MiB, copied and hashed | range reads or an explicit `file.snapshot` | D63 |
 | 100 files, 2 GiB a file, 10 GiB a batch | streamed, reviewed by count and bytes | D63 |
 | Folder listing 1,000 entries, depth 8 | paged, depth 32 | D63 |
 | Cache 64 MiB an entry; no durable store | cache 1 GiB evictable; index store 256 MiB and up | D65 |
 | Eleven operators, 128 MiB weights | profile `craft-nn-1`, model packs to 4 GiB | D66 |
 | Temporal 64 in one chapter, 32 in two | 32, plus anchors and a layer atlas | D82 |
-| Audio: 25 % rule, three suspend thresholds | one deadline, late output kept, a meter, a stop | D85, D109 |
+| Audio: 25 % rule, three suspend thresholds | `audio.deadline`, deliver only into an open slot, `audio.meter` and `audio.stop` | D85, D109 |
 | Helper: one CPU, 512 MiB | declared threads and memory, admitted | D86 |
 | Hook checks 2 s in one chapter, 250 ms in two | 250 ms each, 2 s for one event | D99 |

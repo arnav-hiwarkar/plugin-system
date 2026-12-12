@@ -1370,7 +1370,8 @@ One trusted Craft UI view in `craft-plugin-ui`, the same in every app; the app s
 and navigation. Open it from the app menu (**Plugins…**), the command palette, any provider badge ("Show in
 Plugins"), in safe mode and before a document is open. It reads one revisioned snapshot of the install store and
 grants; every change carries an operation id and the expected revision. Plugin names, descriptions and author reasons
-are plain untrusted text; nothing in it is guest-drawn.
+are plain untrusted text. The host draws the entire window. Use one [effective offer revision](adapter.md#61-what-an-app-publishes)
+for this app’s level and bindings. Refresh on qualification changes and recheck before activation.
 
 ```text
 ┌ Plugins · EffectCraft ────────────────────────────────────────────────── [Install from file…] [Developer ○] ┐
@@ -1387,7 +1388,7 @@ are plain untrusted text; nothing in it is guest-drawn.
 │                               │ [●] Light tool        tool.pointer    Active                               │
 │                               │ [ ] Better Info       ui.panel        Off · replaces Info   [Use…]         │
 │                               │ [–] Light lanes       ui.lane         Not available here    [Why?]         │
-│                               │ Other offers   FilmCraft supports Soft light                               │
+│                               │ Other offers   FilmCraft static match only                                 │
 │                               │ [Turn off in this app]                  [Remove from this app…]            │
 └───────────────────────────────┴────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -1395,7 +1396,7 @@ are plain untrusted text; nothing in it is guest-drawn.
 **States per entry, app and profile** (spine lifecycle): Not available here (reason), Off, Waiting for access, Needs model
 pack (name), Active, Suspended (reason), Failed (stage, reason), Missing (referenced by an open document, not
 installed). Desired and effective state show separately during a change ("Turning on…", Cancel). **Why not available
-here** is one line from the binding step, generated from the offer and manifest, never author text, with the fix when
+here** is one line from the binding step, generated from the effective offer and manifest, never author text, with the fix when
 there is one: "does not host `ui.lane`", "needs `raster.effect@2`, this app has `@1`", "needs `taps@1`, which this
 panel slot does not offer", "needs `ui@1.3`, this app has `ui@1.1`", "needs the `scene` family", "native code is not
 allowed on this platform", "needs `network`, which this version of Craft does not allow" (D67).
