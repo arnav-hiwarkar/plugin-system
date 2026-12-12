@@ -658,7 +658,7 @@ Stage files on the destination volume before committing any associated edit. Dis
 After commit, recheck authority and publish as one `Publication`. A single file or new folder moves atomically.
 For `Publish::AllOrNone` (default), roll back a failed set in an existing folder and restore reviewed overwrites
 from backup. `Publish::PerItem` explicitly permits separate outcomes. Return a `Receipt` per file including skipped
-or restored files. An exporting package can read its item, version, digest, destination label and time. Reconcile
+or restored files. Project the publishing entry's permitted item, version, digest, destination label and time. Reconcile
 before retry. Publication failure leaves the document in history. Undo changes only the document.
 
 `cx.open_page(page, Bind::Draft(draft.id()))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
@@ -1290,8 +1290,7 @@ A later edit cannot change the queued output. Undo of a document
 edit cannot recall published files. Deliver stamped notices in run order. A terminal receipt identifies the
 stamp and publication outcomes by output id and file (§5), including a stopped or failed run with zero
 files. A retry allocates a fresh run id. `doc.motion()?.runs()?` pages admitted frozen run records
-and receipts under queue read even after row removal. Filter events separately to this package's
-submissions. Expose inert stamp comparisons across reopen without granting access to destinations. Reconcile by render stamp after
+and receipts under queue read even after row removal. Filter [events separately](permissions.md#who-can-observe-a-result) to this submitter and declared readers. Expose inert stamp comparisons across reopen without granting access to destinations. Reconcile by render stamp after
 reconnect. A pause and resume keep that stamp. Stop cancels unfinished work and reports already published files.
 Neither action lets the entry control a worker directly.
 

@@ -1980,7 +1980,7 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 | `shared::<T>()`, `shared_mut::<T>()` | One value per type, private to the current instance. Only its own views can wake | 5.12 |
 | `app_state(topic)`, `set_app_state(topic, value)` | The app's foreground colour, background colour and active brush | 5.13 |
 | `watch(topic)` | `Watched`: `changed()` is true once after each committed change | 7.4 |
-| `receipts(filter)` | `Result<Page<Receipt>>`: what this package published | 5.11 |
+| `receipts(filter)` | `Result<Page<Receipt>>`: this entry's visible publications | 5.11 |
 | `report(report)` | Shows a message in the host's own place for messages | 8.1 |
 | `cancelled()` | `true` when the user or the host gave up on this call | 8.2 |
 | `require::<X>()`, `optional::<X>()`, `offer()` | Extensions and the offer | 3.6 |
@@ -2360,8 +2360,8 @@ the destination. An export is one `Publication` (D76). Everything is staged on t
 moved into place. A single file or a new folder lands atomically. A set of files into an existing folder lands all
 or none under `Publish::AllOrNone`: if a move fails the host removes what it placed and restores any reviewed
 overwrite from its backup. An exporter that sets `const PUBLISH: Publish = Publish::PerItem` gets one outcome per
-item instead, for long batches. The result is one `Receipt` per file. The host keeps receipts, and a package reads
-its own with `cx.receipts(filter)`; "show in folder" is the host's button on a receipt, not a plugin call. Before
+item instead, for long batches. The result is one `Receipt` per file. Read this entry's [authorized rows](permissions.md#who-can-observe-a-result)
+with `cx.receipts(filter)`. The destination is a display label. Show in folder is a host control. Before
 writing, the review states the file count and estimated bytes (`output.review`) and the host checks free space
 (`disk.reserve`).
 
@@ -2745,7 +2745,7 @@ impl Job for Analyse {
 
 **Batches.** With `Req<Batch>` an importer, exporter, command or Job works over an item list (`batch@1`; D99,
 X-005). `batch.items()` gives the list, `batch.receipt(item, outcome)` records one `Receipt` per item (section
-5.11), and a resumed run skips the items that already have one. A headless batch uses recorded answers and grants
+5.11), and the host skips confirmed completed items on resume. Only the broker can confirm file outcomes. Reconcile unknown results first. A headless batch uses recorded answers and grants
 given ahead; a question with no recorded answer ends the item with `AnswerMissing`.
 
 **Placement data** is how the result of a job reaches a pure Processor (D32, D59). A placement may carry one
@@ -3581,10 +3581,10 @@ if cx.watch(Topic::Selection).changed() {
 | `Record(id)` | An authorized named session record changed (D117) |
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
 | `Job(handle)` | A Job of the package reported progress, paused or ended; `cx.job(handle)` reads its state |
-| `Render` | A render this package queued moved on; `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
+| `Render` | An authorized run changed (§7.10) and `cx.render_events()` drains the `RenderNotice` records (section 7.10) |
 | `Store(scope)` | The package's store in that scope changed, from this instance or a Job's (section 8.5) |
 
-Changes are coalesced: a view gets one turn after a transaction, whatever its size. A watch holds at most
+Filter by current audience and scope before coalescing. A view gets one turn after a visible transaction, whatever its size. A watch holds at most
 `watch.pending` (256) undelivered changes, then one resync notice. `cx.changes()` returns the `ChangeSet` since the
 view's last turn, for a view that updates incrementally.
 
@@ -4203,7 +4203,7 @@ impl<E: Entry> Tx<'_, E> {
 |---|---|---|
 | `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
 | Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
-| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for the renders this package queued. A hook listens with `events::Render` | none |
+| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for this entry's submissions. A hook declares `events::Render` with the permitted submitter IDs. Each route passes the [reader check](permissions.md#who-can-observe-a-result) | none |
 | Reading | `doc.motion()?.queue()` pages the rows: status, progress and any receipt the entry may see. A running row cannot be edited | `StaleSnapshot` |
 
 Each notice and terminal receipt carries the same `RenderStamp` with row, run, frozen queue version,

@@ -875,7 +875,8 @@ mode in an existing folder. See the [broker publication rules](permissions.md#ou
 the same all-or-none rule within that item.
 
 Return a `Receipt` per file, with its outcome and the report for any accepted substitution. The host retains
-catalogue item receipts with item, version, digest, destination and time for the exporting package to read.
+catalogue item receipts with item, version, digest, destination and time. Keep the full journal private.
+Check [entry visibility](permissions.md#who-can-observe-a-result) separately for every projected result.
 The host offers Show in Folder on a receipt. A document edit that stages files commits before file publication.
 The document transaction and the publication retain their own outcomes.
 
@@ -1280,6 +1281,13 @@ Apply `store.cache` (1 GiB per package, never more than 5 % of free disk) and `s
 per library or project). For `Scope::User` apply `store.index.user` (256 MiB per package per app profile).
 `Craft.toml` states the expected index size (`store.index_expected`) and a raise prompts with the requested size.
 User settings continue in the local settings store.
+
+Separate access to a local index from release into a document. Permit portable data only
+when the host has authorized the entire input set for that document, audience and lifetime
+under the document's ordinary commit policy. A portable flag, schema or digest alone cannot
+authorize this. Apply the same test to saved labels, previews, fallback text and opaque state.
+For unknown existing parts preserve the original bytes within the original protection boundary.
+Withhold a wider copy or projection when the host cannot establish that permission.
 
 Tie a library or project index to the scope's native identity. For portable index data, the managed index part
 travels with its library or project file. A folder or archive carries the part as a managed member. A flat

@@ -617,7 +617,7 @@ imposition, toolpath or placement writer from a pinned snapshot. A plan that cha
 checked draft commit. A machine post is an
 `io.exporter` that takes the toolpath and emits the machine's text. The kit runs `chain@1` filters on another
 exporter's staged output in order, validates each handoff and keeps item receipts with item, version, digest,
-destination and time. The exporting package can read its receipts. The kit serves `out.read_back(name, range)`
+destination and time. Expose only [authorized entry receipts](permissions.md#who-can-observe-a-result). The kit serves `out.read_back(name, range)`
 from that exporter's own stage only, under `file.read` (4 MiB per read). This exposes no destination contents.
 
 One export creates one `Publication`. The kit owns staging, review, destination identity checks and commit.

@@ -1087,7 +1087,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   folder lands all or none, and on a failed move the host removes what it placed and restores any reviewed overwrite
   from its backup. An exporter that declares `const PUBLISH: Publish = Publish::PerItem` gets a per-item outcome
   instead, for long batches. The result is a `Receipt` per file (item, version, digest, destination, time), readable
-  by the exporting package. The review states file count and estimated bytes (`output.review`); the host keeps
+  by the publishing entry under the [receipt policy](permissions.md#who-can-observe-a-result). The review states file count and estimated bytes (`output.review`); the host keeps
   `disk.reserve` free. The entry never holds the destination. Job lane.
 - **Author.** `.exporter("lottie", Lottie::default)` with `impl Exporter`, [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** `batch@1` (many outputs, per-item receipts) · `chain@1` (filter another exporter's output).

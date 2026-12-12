@@ -157,10 +157,10 @@ binding or action. A call that combines rows must pass each applicable check.
 | `cx.render`, `g.source`, `cx.recognise`, raster `size`, `layout`, `read` | Inherit the caller's live source rights and revision. No new family. No screen, preview or unbound graph input. |
 | `cx.raster_writer`, `write_tile`, `finish` | No family for private tiles made by the caller. Check complete, finite, non-overlapping coverage. Publishing requires the destination operation. |
 | `tx.enqueue`, `doc.motion()?.queue()` | `motion::Enqueue` needs `document.edit` and `files::Location` with a saved `files` destination grant. Queue snapshots need `document.read`. |
-| `Topic::Render`, `events::Render`, `cx.render_events()` | Only events and authorized receipts for renders this package queued. No queue read or worker control. A background hook needs `background`. |
+| `Topic::Render`, `events::Render`, `cx.render_events()` | Only visible notices for a submitting entry or its declared reader (§6). No queue read or worker control. A background hook needs `background`. |
 | `Streams`, `MuxPlan`, `sound.sound(g, source, window)` | Bound exporter input, validated output plan or declared `sound@1` input only. No extra family within the binding. Publication still needs its destination. |
 | Settings, store, `cx.entitlement()`, `ui.preview(..)` | No family. Check owner and scope (§§6, 10). Preview is display only. |
-| `out.read_back(name, range)`, `cx.receipts(filter)` | No new family. Only this exporter's own written stage ranges or this package's own publication receipts (§6). |
+| `out.read_back(name, range)`, `cx.receipts(filter)` | No new family. Only this exporter's own written stage ranges or this entry's visible publication receipts (§6). |
 | `.derives(Derived::People)` | Required declaration for people data derived from pixels (§6). Adds no read or release authority. |
 | `transfer::Send`, `transfer::Receive`, `every(..)`, background event, `.replaces(panel)`, native variant | `transfer` for each direction, `background` for timers and background events, `ui.replace` for the chosen panel, `native` for the exact variant. |
 | `net::Fetch`, `local::Connect`, `devices::Midi` | `network`, `local-service`, `devices` respectively. All refused in the core (§9). |
@@ -939,7 +939,7 @@ later item fails or the user stops the batch.
 
 Consume the destination under §8 for that publication. Give a `Receipt` per file and report refused, failed,
 unattempted or unknown outcomes where appropriate. A published file's receipt records the item and version,
-digest, destination and time. The exporting package can read its receipts through the host. The trusted receipt
+digest, destination and time. The trusted receipt
 offers “Show in folder” for its own file. The guest gets no directory handle, path or shell action from that button.
 
 When a command also edits a document, stage the files through the broker and publish only after the document
@@ -947,6 +947,31 @@ transaction commits (D26). A failed transaction discards the stages. Record the 
 separately. File failure leaves the committed edit undoable. Undo gives no file authority. Cancel discards any
 unpublished stage. A codec or importer that returns private buffers needs no destination. The consuming host
 action checks the picker grant before publication or a separate app edit before import.
+
+### Who can observe a result
+
+Keep the complete publication journal in the host. Treat a guest receipt as a projection (D153).
+Bind each file outcome to the publishing entry and each render notice to the submitting entry,
+including exact installation, digest, app, profile, run and audience. A chain filter does not
+own the publication. Keep the destination identity private. Expose only the approved display
+label. A receipt authorizes no later operation, including replacement or catalogue adoption.
+
+- Apply `cx.receipts(filter)` to this entry's visible file outcomes. Check the source restrictions
+  and current entitlement to every projected field, including failed items. Omit a row that
+  cannot satisfy the required shape. A consumed destination still permits its approved result
+  to reach the named recipient for the stated lifetime. It permits no further file use.
+- Bind `events::Render` to named submitters in the same installed digest at registration.
+  Show those routes in consent inspection. Require an independently enabled reader and
+  authorize the full payload at dispatch and delivery under the session record rules.
+  Without such a route only the submitter can watch its own runs. Queue history uses the
+  separate queue read projection. Apply its field policy even to a removed row.
+- Filter before sorting, paging, counts, coalescing, overflow, resync and wakeup. Scope cursors
+  and visible revision sequences to the admitted projection. Hidden changes cannot advance
+  them. Recheck before delivery. Apply the same rule to Job progress, store and record
+  events. Keep the host's reconciliation keys independent of these filtered views.
+- For a resumed batch consult the host journal by run, item and attempt. Skip confirmed
+  completions, reconcile unknown outcomes before retry and reauthorize unfinished items.
+  An empty guest page proves nothing about prior publication.
 
 ### Edit in
 
@@ -1662,10 +1687,10 @@ and cannot mint a live handle. Run each named variant in the cases below separat
      at a successful checkpoint → one saved unit, no next unit or further access from the unwinding call.
 116. Ask an `expr.function` or a controls entry using `g.passthrough()` for an extra property or input →
      no document query or additional media.
-117. Filter `cx.receipts` by a foreign package's output → no receipt, count or destination label.
+117. Filter `cx.receipts` by a foreign package or sibling entry → no receipt, count, page change or destination label.
 118. Submit a fix with a hidden edit in a list or the host's Apply All selection → no out-of-scope edit.
 119. Present a sibling's grant through shared state or a pending page → no new call or publication right.
-     Retire the shared instance on revocation before any of its entries can use retained data again.
+     Retire every dependent instance on revocation before retained data can reach a different scope.
 
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every

@@ -477,7 +477,7 @@ data and simulation (D82, D83), nesting (D84), audio (D85, D86), widgets (D87), 
 | Inference (D66) | L1 nodes, L2 Session | `crates/gpu` device; model install beside `denoise.models.install` | Compute context; `asset.model` and `.craftmodel`; desktop offer only |
 | Licences (D68) | L0 | Plugins window of L2 | `.craftlicence` import and display |
 | `catalog` family (D73) | L2 | adapter `doc/catalog.rs` over `model.rs`, `query.rs`, keyword ops | The nine operations, published schemas, vocabulary merge into `keyword.import` |
-| Plans, chains and publication (D75, D76) | L2 | `crates/engine/src/export/{prepare,batch,encoding}.rs` | Exporter filters ordered after the encoder; item receipts per photo and version readable by the exporting package |
+| Plans, chains and publication (D75, D76) | L2 | `crates/engine/src/export/{prepare,batch,encoding}.rs` | Exporter filters ordered after the encoder; item receipts per photo and version visible to the publishing entry under [D153](../permissions.md#who-can-observe-a-result) |
 | Large pixels (D77) | L2 | merge output path in `cmd/merge.rs`; `crates/raster` buffers | `cx.raster_writer` tiles become a staged derivative file |
 | Bound pages and host preview (D78, D102) | L2 | placement editor seam: stage row Edit in `panels/right.rs` and `panels/edit`; loupe in `panels/detail.rs` | Pair page and loupe state; render `PreviewSource::{Placement, Item}` through `render_display` |
 | Evaluated pixels and statistics (D79) | L2 | `RenderJob` (`media/render.rs`), `panels/histogram.rs` statistics | Resolve photo version and region at a scale; reductions over pinned versions |
