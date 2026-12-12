@@ -169,16 +169,26 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 
 ## 12. Audio
 
-| Name | Value |
-|---|---|
-| `audio.deadline` | one block period per `process` call |
-| `audio.late` | 3 late blocks within 1 s bypass the placement |
-| `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |
-| `audio.fault` | a late block counts toward `audio.late` only when the call's own thread time passed the block period; a block the system delayed is a dropout, counted and shown apart |
-| `audio.meter` | the user's meter marks a processor whose 99th percentile passes 25 % of the block; advisory |
-| `audio.quantum` | 16 samples between control updates of a ramp |
-| `audio.agreement` | engines agree within −120 dBFS; the same engine is bit-identical |
-| `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory. On the web it counts inside `memory.pool.web` |
+Decided by D85, D86, D109 and D110. [engine.md](engine.md) holds the one definition of live-audio timing.
+
+| Name | Value | O |
+|---|---|---|
+| `audio.deadline` | the device period of the path a placement runs in. A host that splits a block does not shorten it |  |
+| `audio.stop` | a live call still running after the longer of 2 device periods and 20 ms of its own thread time is ended; that is a trap |  |
+| `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |  |
+| `audio.meter` | the user's meter shows the peak and the 99th percentile of each processor's share of the period, and marks an overload when a call finishes late. Advisory: a late call's output is kept and nothing is bypassed | O18 |
+| `audio.events` | 4,096 events per block per placement |  |
+| `audio.quantum` | 16 samples between control updates of a ramp |  |
+| `audio.agreement` | engines agree within −120 dBFS on test content that includes a decaying feedback tail; the same engine is bit-identical |  |
+| `audio.resident` | a live instance's committed memory and its armed preload pages are touched before arm and kept resident |  |
+| `stream.pool` | sample pages live in a host pool beside `memory.pool`: one quarter of RAM by default; the user raises it when prompted, and the two pools together never pass three quarters of RAM. On the web it counts inside `memory.pool.web` | O8 |
+| `stream.slots` | 1,024 streams per placement |  |
+| `stream.preload` | 8,192 frames of each region held in memory by default; an author declares up to 65,536 |  |
+| `stream.page` | 4,096 frames per stream page |  |
+| `stream.fill` | the host copies only the frames a stream will consume in the block, at most 1 MiB per block per placement |  |
+| `stream.requests` | 64 stream starts, stops and seeks per block |  |
+
+`memory.declared` up to 4 GiB is a desktop figure; a web engine may hold a Wasm memory to 2 GiB.
 
 ## 13. Later phases
 
@@ -336,10 +346,6 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `fast.park` | 100 ms | Time a fast call may outlive its memory protection before its worker is parked | Nobody |
 | `job.lanes` | 4 per app | Job lane threads | App may lower |
 | `log.journal` | 512 lines, 64 KiB, 4 KiB a line | The journal of one entry | Nobody |
-| `audio.stop` | 2 block periods | How long a live `process` call may run before it is stopped | Nobody |
-| `stream.page` | 64 KiB | One stream page | Nobody |
-| `stream.requests` | 64 per block | Page requests of one `process` call | Nobody |
-| `stream.fill` | 1 MiB per block | Bytes copied into a page window before one live block | Nobody |
 
 ## 19. What changed from revision 1
 
@@ -355,6 +361,6 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | Cache 64 MiB an entry; no durable store | cache 1 GiB evictable; index store 256 MiB and up | D65 |
 | Eleven operators, 128 MiB weights | profile `craft-nn-1`, model packs to 4 GiB | D66 |
 | Temporal 64 in one chapter, 32 in two | 32, plus anchors and a layer atlas | D82 |
-| Audio: 25 % rule, three suspend thresholds | one deadline, one late rule, a meter | D85 |
+| Audio: 25 % rule, three suspend thresholds | one deadline, late output kept, a meter, a stop | D85, D109 |
 | Helper: one CPU, 512 MiB | declared threads and memory, admitted | D86 |
 | Hook checks 2 s in one chapter, 250 ms in two | 250 ms each, 2 s for one event | D99 |
