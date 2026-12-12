@@ -10,12 +10,15 @@ there, writes a build sheet for each on our kinds, and ranks what is missing. No
 |---|---|---|
 | [ae-render.md](ae-render.md) | After Effects: effects, generators, 3D, particles, trackers, keyers, retimers | EffectCraft |
 | [ae-session.md](ae-session.md) | After Effects: scripts, panels, rigging, expressions, workflow, import and export | EffectCraft |
+| [ae-ops.md](ae-ops.md) | After Effects: 234 script and panel operations, checked against the motion API in `checks/ae-ops.md` | EffectCraft |
 | [film.md](film.md) | Premiere Pro, DaVinci Resolve, Final Cut | FilmCraft |
 | [photo.md](photo.md) | Photoshop | PhotoCraft |
 | [light.md](light.md) | Lightroom, raw developers, photo libraries | LightCraft |
 | [vector-fig.md](vector-fig.md) | Illustrator, Figma | VectorCraft, FigCraft |
 | [design-deck-pdf.md](design-deck-pdf.md) | InDesign, PowerPoint, Acrobat | DesignCraft, DeckCraft, PdfCraft |
 | [audio.md](audio.md) | Logic Pro, Pro Tools, FL Studio | SoundCraft, LoopCraft |
+| [audio-proof.md](audio-proof.md) | Real-time audio hosts and samplers: what the audio contract must prove | SoundCraft, LoopCraft |
+| [models.md](models.md) | Published trained models of sixteen classes: operators, sizes and limits | every app that offers inference |
 | [material-texture-ani.md](material-texture-ani.md) | Substance 3D Designer and Painter, Animate | MaterialCraft, TextureCraft, AniCraft |
 | [office-notes.md](office-notes.md) | Word, Excel, Outlook, note apps | WordCraft, GridCraft, MailCraft, NoteCraft, Craft Anything |
 | [cad-fab.md](cad-fab.md) | AutoCAD, SolidWorks and Fusion, cutting and laser tools | CADCraft, SolidCraft, StencilCraft |

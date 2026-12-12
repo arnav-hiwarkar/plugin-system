@@ -162,8 +162,8 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | Name | Value | O |
 |---|---|---|
 | `nn.profile` | `craft-nn-1`, defined in compute.md |  |
-| `nn.nodes` | 16,384 operators per graph |  |
-| `nn.tensor` | 1 GiB per tensor, admitted against `memory.pool` or the device budget | O8 |
+| `nn.nodes` | 16,384 compute nodes per graph, counted after `check` folds constants and drops identities (D114) |  |
+| `nn.tensor` | 1 GiB per tensor, admitted against `memory.pool` or the device budget, never under `device.array`; the host slices attention that would pass it | O8 |
 | `nn.weights` | `package.member` in a package; `model.pack` as a pack | O11 |
 | `nn.time` | the calling shape's `call.elapsed`; a model too slow for a preview runs as a Job or returns a pending result |  |
 
