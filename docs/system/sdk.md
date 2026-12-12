@@ -728,7 +728,8 @@ pub trait Raster: Entry + Sync {
 }
 
 pub struct Source { pub source: Input }
-pub struct FromTo { pub from: Input, pub to: Input, pub progress: f32 }
+pub enum TransitionDirection { Forward, Reverse }
+pub struct FromTo { pub from: Input, pub to: Input, pub progress: f32, pub direction: TransitionDirection }
 pub struct SrcDst { pub src: Input, pub dst: Input }
 
 pub type TileKernel<E> = fn(cx: &RunCx<'_, E>, src: &[Tile<'_>], out: &mut TileMut<'_>) -> Result<()>;
@@ -890,7 +891,7 @@ not use statics, tile indices or the order of calls.
 impl Temporal {
     pub fn at(&self, g: &Graph<'_>, input: Input, time: Time) -> Image;
     pub fn frame(&self, g: &Graph<'_>, input: Input, offset: i32) -> Image;
-    pub fn around(&self, input: Input, time: Time) -> Around;
+    pub fn around(&self, input: Input, time: Time) -> Result<Around>;
     pub fn anchor(&self, g: &Graph<'_>, input: Input, time: Time) -> Image;
     pub fn atlas(&self, g: &Graph<'_>, input: Input, times: &[Time]) -> Atlas;
     pub fn clamp(&self, time: Time) -> Time;
@@ -958,7 +959,7 @@ impl InferNode {
 | Call | Does | Limit | Error or empty result |
 |---|---|---|---|
 | `temporal.at`, `frame` | A sample of the input at another time | `temporal.samples` (32 a request) inside `temporal.window` (±10 s) | `TooLarge` past the count; a time outside the window is clamped, as `clamp` reports |
-| `temporal.around` | The two source frames next to a time and the weight between them, so a retime needs no frame arithmetic | none | none |
+| `temporal.around` | Checked presentation brackets for the supplied source time. At an exact hit both times coincide and weight is zero. For a declared retime pass `input.source_time()` unscaled. | Resolved samples count under local or anchor limits | `OutOfRange` for missing support, `InvalidArgument` for an ambiguous timestamp. Pending inputs defer the plan |
 | `temporal.anchor` | A frame anywhere in the clip, beside the samples: a reference frame, a clean plate | `temporal.anchors` (4 a step) | `TooLarge` |
 | `temporal.atlas` | The input at many times in one image, one cell per time (`Op::LayerAtlas`) | `temporal.atlas` (32 times) | `TooLarge` |
 | `.time_map(map)` on the builder | Declares which source times an output time needs, so the host can fetch and cache them: a speed parameter, a remap curve, or a map stored in placement data | none | a plan that reads outside its declared map fails with `InvalidArgument` |
@@ -1158,8 +1159,8 @@ sampling quality, never in layout.
 
 ### 5.2 `raster.generator`, `raster.transition`, `raster.blend`
 
-The same trait, with a different `Inputs` type. A generator has none. A transition has `from`, `to` and `progress`.
-A blend mode has `src` and `dst`.
+The same trait, with a different `Inputs` type. A generator has none. A transition has `from`, `to`, `progress`
+and `direction`. A blend mode has `src` and `dst`. The symmetric zoom below works in either direction.
 
 ```rust
 impl Raster for Zoom {
@@ -1182,9 +1183,11 @@ graph may hold only point nodes and one point shader or point kernel.
 
 Transition rules (D98). `progress` is (t − start) ÷ duration: 0 on the first frame and never 1 inside the span, so
 it lies in `0.0..1.0`. The end point is the frame after the span, where the host shows `to` alone. A side that is
-missing (a transition at the head or tail of a clip) is valid only for an entry registered with `.empty_sides()`;
-that side then arrives with empty bounds. The host never freezes a frame to fill a side, and an entry without
-`.empty_sides()` does not bind there.
+missing at a declared empty slot edge is valid only for an entry registered with `.empty_sides()`.
+That side arrives with empty bounds. The host never freezes a frame to fill a side. Ports stay in timeline
+order. `TransitionDirection::Reverse` tells the author to reverse the treatment once. For an asymmetric
+kernel run it on swapped inputs and complemented progress as in [compute §2](compute.md#time-and-stages).
+A required missing side or a failed read is an error even for an entry accepting empty edges.
 
 A controls entry is a `raster.effect` whose `plan` returns `g.passthrough()` (D71). It holds parameters that rigs,
 expressions and other placements read, has no pixel pass, and costs nothing to render because the host takes it out
@@ -1597,6 +1600,11 @@ fn plugin() -> Plugin {
 of one. `Point2` and `Point3` are the two and three component vectors of kinds.md. An author never implements the
 trait by hand. The host calls the function by its id in the spelling of its language: `ease_out_back(t, 1.7)` in an
 expression, `EASE_OUT_BACK(A1, 1.7)` in a formula.
+
+AniCraft offers a sampled ease slot only. Accept a scalar `f64` progress argument first and a scalar
+`f64` result. Bind any remaining numeric scalar arguments to validated constants at Apply. Run the
+[host grid](apps/anicraft.md#sampled-easing) once for that choice. No property expression grammar
+or live dependency comes with this slot. A signature needing a table range cannot bind there.
 
 Rules: no context, no host calls, no state, no randomness without an explicit seed argument. A function is
 deterministic, so the host may cache it and recalculate in any order. Errors: `Error::invalid(text)` becomes the
@@ -2773,8 +2781,8 @@ impl EventHook<player::StepEntered> for LoopSection {
         reply: &mut Reply<'_, player::Action>,
     ) -> Result<()> {
         let p = cx.params();
-        if step.frame == p.last && self.rounds < p.repeats {
-            self.rounds += 1;
+        if step.frame == p.last && step.rounds < p.repeats {
+            reply.push(player::Action::SetRounds(step.rounds + 1))?;
             reply.push(player::Action::GoTo(p.first))?;
             reply.push(player::Action::Play)?;
         }
@@ -2782,6 +2790,16 @@ impl EventHook<player::StepEntered> for LoopSection {
     }
 }
 ```
+
+`craft::app::anicraft::player` defines `StepEntered` for an explicit Test Movie binding.
+`Step` carries a single-use opaque continuation, the addressed occurrence, scene and zero-based
+local `frame: u32`, and `rounds: u32` initially zero. The example uses u32 first, last and repeats.
+`Action` is closed to `GoTo(u32)`, `Play`, `Stop` and `SetRounds(u32)`, a typed assignment to that
+binding's loop variable. GoTo queues a new entry for settlement after the list. The host validates
+the whole list, including the frame and remaining budgets, before applying it to private player state.
+A failed step cannot consume a repeat. No authoring, Job, storage or media calls. Apply the stricter
+`player.reply` aggregate and stop that player operation on a miss. A fresh invocation
+has only the event projection and pinned parameters. See [player ordering](apps/anicraft.md#test-movie).
 
 | Hook | Budget | On a miss |
 |---|---|---|
@@ -2958,9 +2976,10 @@ transfer per crossing, so keep each side contiguous. A plan stays within `plan.g
 edges and 8 streams) and `shader.passes` (16 custom shader nodes).
 
 The order of the rows follows the costs recorded in [research/engine-perf.md](research/engine-perf.md) for one
-laptop: a SIMD Wasm kernel at 0.96 to 1.14 times the time of the same native code, about 30 ns for a host-to-guest
-call, and 18.7 ms and 19.2 ms to copy a 4K frame into and out of a helper process. The copy is why Native is the
-last row.
+laptop. The epoch-guarded SIMD glow tile took 1.28 times the direct native time. The
+[paired scalar measurements](../redesign/pair/cost.md) timed a different implementation. Require
+independent receipts for the [coverage graph](roadmap.md#what-the-video-comparison-must-show)
+and custom entry. Helper round trips also include explicit transfers.
 
 ### 6.2 The graph and the host kernel library
 
@@ -3063,7 +3082,7 @@ shader passes.
 There is no recursion, and no derivative crosses a tile edge. An `asset.shader` uses a shorter convention so that
 a file is one function (D54): `fn effect(p: vec2<i32>) -> vec4<f32>`, `fn generate(p: vec2<i32>) -> vec4<f32>` or
 `fn transition(p: vec2<i32>, progress: f32) -> vec4<f32>`, with `from_load`, `to_load`, `from_sample` and
-`to_sample` in a transition. The build wraps it in `craft_pixel`. Its `Craft.toml` table names the interface:
+`to_sample` and `transition_reversed() -> bool` in a transition. The build wraps it in `craft_pixel`. Its `Craft.toml` table names the interface:
 `interface = "image"`, `"canvas"` or `"surface"`.
 
 ### 6.4 Writing kernels
@@ -3380,6 +3399,8 @@ A list edit changes many targets in one call and is one step of the draft (D57):
 | List edit | Changes | Family |
 |---|---|---|
 | `tx.set_many(prop, &values)` | One property on many nodes | common |
+| `tx.timeline()?.extract(sequence, &targets, &spans)` | One reviewed ripple over original sequence spans. `Propose` in a checker fix or edit in a private draft. Resolve all linked and synced effects before commit | [timeline](document-api.md#72-timeline) |
+| `tx.timeline()?.retime(clip, map)` | Checked document `timeline::TimeMap` over the existing span. `doc.timeline()?.map(clip)` and `source_at(clip, at)` report the mapping and source state. A raster `TimeMap` only samples pictures | timeline |
 | `tx.keys_set(target, &keys, mode)` | Insert, upsert or replace a span. Return `Vec<Made<KeyId>>` in input order for `SelectionTarget::DraftKey` | motion |
 | `tx.keys_shift(&keys, delta)`, `tx.keys_scale(&keys, pivot, factor)`, `tx.keys_remove(&keys)` | Move, retime or remove listed keys, keeping ids, values and flags | motion |
 | `tx.rows_write(&rows)` | Rows of typed values or formulas, as one block | table |
@@ -4006,7 +4027,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `plugin` | `Plugin`, `Entry`, `Req`, `Opt`, `Offer`, `Icon`, `Format`, `PageSlot`, `Entitlement` | `Plugin` kept; the run-time `Describe` call is gone |
 | `params` | `Params`, `ParamEnum`, `ParamId`, `Anim`, `Migrate`, `SavedState`, `SavedValue`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
 | `data` | `Data`, `Plain`, `Projection` | replaces author use of `wire` |
-| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap`, `Temporal`, `Feedback`, `Initial`, `Origin`, `Step`, `Nest`, `Nested`, `Compound`, `Child`, `ChildId`, `PublishedId`, `Setting`, `Published`, `PublishedParam`, `ChildField` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
+| `raster` | `Raster`, `Source`, `FromTo`, `TransitionDirection`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap`, `Temporal`, `Feedback`, `Initial`, `Origin`, `Step`, `Nest`, `Nested`, `Compound`, `Child`, `ChildId`, `PublishedId`, `Setting`, `Published`, `PublishedParam`, `ChildField` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
 | `input` | `Source`, the declared input points | new |
 | `color` | `ColorTransform`, `PointGraph`, `Lut1d` | new |
 | `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `PieceId`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |

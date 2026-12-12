@@ -174,8 +174,16 @@ A `raster.blend` receives placed foreground and a read-only backdrop. Its nodes 
 pixel of each input. The host applies layer opacity once.
 A `raster.transition` gets ordered endpoints on the same grid. With positive duration, progress is
 `(t − start) / duration`. It starts at zero and stays below one inside the half-open span. Test the end separately.
-An entry registered with `.empty_sides()` receives a missing side with empty bounds and transparent black.
-Without that registration the placement does not bind when a side is missing. Pending media waits. Never freeze.
+Compute membership, sample identity and the fraction from exact host time **before** conversion to
+Processor ticks. Round the fraction to nearest binary32, ties to even. For an interior sample keep it
+strictly between zero and one (largest allowed value `0x3f7fffff` as bits). Use exact zero at start.
+The endpoint probe receives one and never schedules a presentation sample. Keep chronological A and B
+and progress p even for reverse. `FromTo.direction` describes the authored transition. To run the same
+kernel backward use (B, A, 1−p) once inside the effect, with all metadata and temporal ports following
+their images. For interior samples bound that complement the same way. A reverse start thus evaluates
+the original kernel at one. The timeline still shows A first. Playback direction never changes this choice.
+Only an explicitly empty slot edge with `.empty_sides()` supplies empty bounds and transparent black.
+A required missing side fails. Pending media waits. Never freeze to supply a handle.
 At progress 0.5, a dissolve from opaque red to half-alpha blue gives premultiplied (0.5,0,0.25,0.75).
 
 ## 3. The plan
@@ -270,9 +278,26 @@ Under `temporal@1`, use `temporal.at(g, input, time)` or `temporal.frame(g, inpu
 neighbours, to `temporal.samples` (32 frames per request). Clamp local sample times to `temporal.window` (±10 s),
 as `temporal.clamp(time)` reports. `temporal.anchor(g, input, time)` binds an exact frame anywhere in the clip
 under `temporal.anchors` (4 frames per step) beside the local samples.
-A retime uses `.time_map(map)` to declare its speed parameter, remap curve or stored map. Resolve the map before
-scheduling, including reverse, holds and variable-rate brackets. A read outside the declared map fails with
-`InvalidArgument`. Anchor distant support explicitly.
+A picture retime declares `.time_map(map)`. Resolve each bound timed port once before planning.
+Let H(t) be the host's exact requested source instant after its occurrence, edit, reverse and hold rules,
+before choosing decoder samples. Speed s uses `a + (H(t) − a) × s`, anchored at a, the port's admitted
+span start. Use the exact stored finite speed and checked arithmetic. Remap and Stored instead supply
+a single-valued mapping of H(t) in that same clock, with interpolation and support declared. Reject
+holes, overflow and unsupported compositions. A still has no moving clock. A speed of one leaves H(t)
+unchanged. The result drives `Input::source_time()`, the default read and the local window. Keep
+parameter time, feedback steps, duration, audio and the document map unchanged. An editorial retime
+is a separate [timeline edit](document-api.md#72-timeline). Never apply either map twice.
+
+Resolve brackets from presentation timestamps on the same authorized upstream branch. An exact hit
+uses one sample. Otherwise require a unique earlier and later sample and weight `(wanted−before)/(after−before)`.
+Reject unresolvable ties, gaps across excluded ranges, a discontinuity without interpolation support
+and an absent required neighbour. Decode order never breaks ties. Keep exact sample identities and
+weights through scheduling and cache keying. Project absolute times to D53 ticks once, nearest even.
+A rounded tick is no lookup key. Bind the input's projected current tick back to its exact request.
+If distinct required timestamps alias in the public read interface, refuse that plan until representable.
+A mapped request beyond its authorized support fails before any window clamp. Bind distant support
+with explicit anchors. Charge each distinct port, stage and resolved sample, including both brackets.
+A missing decode or authorization change cannot degrade a two-frame plan to one.
 
 `temporal.atlas(g, input, times)` adds `Op::LayerAtlas` for one authorized layer and stage under `temporal.atlas`
 (32 times per atlas). Resolve each time under the same sample or anchor rules and share duplicate reads. The `Atlas`
@@ -804,7 +829,7 @@ without executing it. Binding uses the same identity. There is no Wasm module or
 
 | Interface | Entry and host action |
 |---|---|
-| `image` | `effect` or `generate` takes an integer pixel coordinate. `transition` also takes progress and gets `from_load`, `to_load`, `from_sample` and `to_sample`. Wrap the returned RGBA in a full-screen `craft_pixel` pass for the matching raster kind. |
+| `image` | `effect` or `generate` takes an integer pixel coordinate. `transition` also takes chronological progress and gets `from_load`, `to_load`, `from_sample`, `to_sample` and `transition_reversed()` (D131). Wrap the returned RGBA in a full-screen `craft_pixel` pass for the matching raster kind. |
 | `canvas` | A view supplies a bounded drawing rectangle and the required non-shader drawing. |
 | `surface` | `craft_surface` returns the typed channels in §5. The viewport supplies the mesh and the flat fallback. |
 
@@ -1571,6 +1596,13 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
    odd sizes, translated grids, interlaced time, non-square pixels, wide gamut, masks and exact IDs.
    A red (10,0,0,1) impulse on transparent black, threshold 1, radius-one box and gain 0.5 gives
    (10.5,0,0,1) at centre and (0.5,0,0,0.5) on each of eight neighbours.
+   For [paired coverage](../redesign/pair/README.md#coverage-fixture-v1), extract **associated**
+   RGB with `channels` into data planes. Subtract one and max with zero using `arithmetic`. Sum
+   each 3×3 neighborhood with unit taps in row order (`convolve`, explicit zero border), multiply
+   by gain and divide by nine. Add to the original RGB. Pack with alpha `a + (1−a) × clamp(peak,0,1)`
+   using the peak of the **added** channels. No extent growth. The same neighbor with base alpha
+   0.25 and zero RGB must end at 0.625. `highlights` uses straight values and `add_light` uses
+   maximum coverage. Their composition implements a different glow.
 2. Compare full frame, bands, 64², 256², irregular crops and randomized tile order with 1, 2 and 4 workers.
    Test transparent, clamp, wrap, mirror, odd mip chains, inverse maps, halo corners and fusion on/off.
 3. Compare every advertised CPU/GPU pair and software adapter against §12. Check the actual post-conversion

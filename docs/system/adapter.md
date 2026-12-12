@@ -397,7 +397,14 @@ check the source digest in `tx.relink(asset, &file, expected)` and return one `I
 `tx.duplicate_tree(roots, mode)` for `CopyMode::{Deep, Linked, Local}`. A controls placement is a `raster.effect`
 whose `plan` returns `g.passthrough()`. Keep its parameters and remove the pass from rendering.
 
-The app publishes its expression grammar and version. `expr.authored()` reads the saved plan without evaluation.
+For [timeline edits](document-api.md#72-timeline) the app computes the complete consequences of one
+extraction or exposure split on a private copy. Check the expanded targets before disclosing a diff.
+Revalidate the reviewed revision and effects at acceptance. Never hold a native undo group open across
+a suspended callback. The adapter owns exact clocks and the kit projects processor times only after
+[admission](compute.md#time-dependencies). Preserve ordered transition inputs even for reverse.
+
+Publish an expression grammar and version only for live evaluation. A sampled scalar ease can bind
+without a grammar. Store the checked native table. For live expressions `expr.authored()` reads the saved plan without evaluation.
 `expr.evaluated(time)` and the single-call `expr.sample(&times)` use a pinned snapshot with per-sample diagnostics.
 Validate type, scope, times and cycles even on disabled plans. Resolve `DraftRef` for earlier draft properties.
 Apply set, clear and enable without losing authored keys. Evaluate on the render thread when a function or colour
@@ -1047,6 +1054,10 @@ The format stores the foreign record (section 9, change 1). [Checks FC-01](../re
 ## 4. Registration and lifecycle from the app's side
 
 ### 4.1 Events
+
+[Player continuations](apps/anicraft.md#test-movie) suspend just that player's transition. Retain
+its original stamp and remaining budgets across mailbox turns. The app drops the suspended candidate
+on cancel or drain. The kit never delivers its response to the next occupant of the slot.
 
 ```text
  start ──► Bound ──attach(g)──► Attached(g) ──entry off, updated or app exit──► Draining(g) ──leases = 0──► detach(g)

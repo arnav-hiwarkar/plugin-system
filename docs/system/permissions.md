@@ -345,6 +345,11 @@ An Opened event waits for the first admitted demand of the session. Opening the 
 A hook event may return a bounded, typed list of actions from its event contract. The host applies the list in order
 after checking each action against the entry's declaration, grants and origin. A check consumed before an irreversible
 host action, such as send or publish, gives the entry no transaction and no confirmation route.
+A [Test Movie step](apps/anicraft.md#test-movie) can affect only the calling player's bound occurrence.
+Supply an opaque target and the minimum step fields as event inputs. Deny every import, including
+settings, session records, questions, Jobs, document reads and edits. Require an active user-started
+player, an enabled exact binding and the event subscription. A hidden or closed player cannot become
+an unattended trigger. The reply grants no gesture, file access or permission to publish.
 
 ### `ui.replace`
 

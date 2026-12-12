@@ -1340,6 +1340,7 @@ impl Edit<'_, '_> {
     pub fn split(&mut self, clip: ClipId, at: Time) -> Result<Made<ClipId>>;
     pub fn trim(&mut self, clip: ClipId, edge: TrimEdge, to: Time, ripple: Ripple) -> Result<()>;
     pub fn retime(&mut self, clip: ClipId, map: TimeMap) -> Result<()>;
+    pub fn extract(&mut self, sequence: SequenceId, targets: &[TrackId], spans: &[Span]) -> Result<()>;
     pub fn transition(&mut self, cut: Cut, spec: Transition) -> Result<Made<TransitionId>>;
 }
 
@@ -1352,6 +1353,31 @@ multiple intervals. Never pick one silently. `split` retains the left id and ret
 synchronized material by new end minus old end. In-trim changes source entry and closes or opens the gap at the cut.
 Resolve linked streams, nested sequences, handles, markers, collisions and sync locks on the draft. Refuse the whole
 trim if the shift would cross scope or violate timeline rules.
+
+**FilmCraft extraction (D132).** `timeline.extract` is a single list edit on one sequence, available
+as a reviewed §6 fix or staged edit. Supply distinct target tracks and positive, frame-aligned spans
+in the original sequence clock. Reject an empty list, mismatched clock or out-of-range member by
+index. Normalize touching and overlapping intervals after snapping. Never transform later arguments
+through the earlier edits. Remove intersections on targets and their affected linked members, then
+close each gap once, including on synced caption lanes. Sync-only tracks can shift following material
+but cannot lose content implicitly. If an item there straddles a cut or intersects removed time, require
+explicit inclusion or refuse. Follow links to closure, reject inconsistent deltas, locked or unauthorized
+effects, protected spans and collisions. Leave independent tracks and absolute markers untouched.
+Apply from right to left and validate the resulting adjacencies and all transition support before review.
+Show the expanded diff including split identities, moved cues and removed transitions. A transition
+removal needs specific acceptance. A stale diff or over-budget result publishes nothing. Use §5's
+commit result to resolve new ids. A property list write cannot substitute for this operation.
+
+`timeline.retime` replaces the map over an unchanged destination span. Require a supported solution
+for every affected stream or refuse. Duration or pitch changes use a separately offered host edit.
+A raster `time_map` changes only requested pictures ([compute §2](compute.md#time-dependencies)).
+A source projection keeps occurrence, stream, exact request and contributing timestamps distinct.
+Never infer source identity from rounded display ticks, a transcript gap or the first inverse match.
+
+**AniCraft exposures.** Offer the [typed app operations](apps/anicraft.md#exposure-edits) through §8
+for holds and graphic playback. Their owner is a scene or symbol timeline, their coordinates are whole
+local frames. They have no media handles or A/V ripple capability. Negotiate property expressions
+separately from sampled easing. A rendered pose supplies no editable property or implicit definition grant.
 
 FilmCraft keeps clips editable while their media is pending. A trim or move can use committed spans, time maps and
 source metadata. An edit that needs unavailable evidence, such as an unverified source handle for a transition,

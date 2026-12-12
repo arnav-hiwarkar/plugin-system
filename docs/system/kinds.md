@@ -424,8 +424,9 @@ type, never memory.
   All at L1.
 - **Contract.** `Inputs = FromTo`: `from` (outgoing) and `to` (incoming), each at its own clip time, plus `progress`
   and `direction`. **Progress (D98)** is (t − start) ÷ duration: 0 on the first frame of the span and never 1 inside
-  it; the end point is tested separately. The host owns duration, handles and alignment. **A missing side (D98)** is
-  valid only where the slot declares it empty (transparent); the host never freezes a frame to fill one. A slot that
+  it. Test the end separately. Keep chronological ports. Reverse treatment uses the
+  [D131 orientation rule](compute.md#time-and-stages) once. The host owns duration, handles and alignment.
+  **A missing side (D98)** requires both an empty slot edge and `.empty_sides()`. A slot that
   needs both sides refuses a transition without handles before render.
 - **Author.** `.transition("lens-dissolve", LensDissolve)` with `impl Raster<Inputs = FromTo>`,
   [sdk.md §5.2](sdk.md#52-rastergenerator-rastertransition-rasterblend).
@@ -439,7 +440,7 @@ type, never memory.
   declared. Plugin: at progress 0 output equals `from`, and the output evaluated at the end point equals `to`, within
   tolerance.
 - **Conformance.** Progress is 0 on the first frame and below 1 on the last frame inside the span · end-point identity
-  tested at the end point · swapped sides with reversed direction · a missing side in a slot that does not declare it
+  tested at the end point · asymmetric reverse kernel with chronological ports · a missing side in a slot that does not declare it
   empty is refused before render, never frozen · duration change does not plan with a stale progress.
 
 #### `raster.blend@1`
@@ -685,14 +686,16 @@ type, never memory.
 - **Purpose.** A named pure function callable from the host's expression or property-function evaluator: easing,
   physics, noise, inverse kinematics, wiggle variants (iExpressions, Ease and Wizz functions, Duik solvers,
   function graphs).
-- **Hosts.** EC expression editor · FG Motion expressions · AC · MC parameter functions · CC and SO parameter
+- **Hosts.** EC expression editor · FG Motion expressions · [AC sampled easing only](apps/anicraft.md#sampled-easing) · MC parameter functions · CC and SO parameter
   expressions. All at L1.
 - **Contract.** Typed arguments (number, vector 2 and 3, colour, boolean, string, number arrays) to a typed value or
   an error. Time and seed arrive only as explicit arguments. Vectorised calls allowed: the host may pass arrays. An
   expression is an `ExpressionPlan { source, bindings, enabled }` in the host's language (D70); session code reads it
   with `expr.authored()`, `expr.evaluated(time)` and `expr.sample(times)` and edits it through the `motion` family
   ([document-api.md §7.1](document-api.md#71-motion)). An expression that calls a function of a missing package keeps
-  its last baked value and shows a diagnostic.
+  its last valid bake for the requested occurrence and time or reports missing, with a diagnostic.
+  The sampled ease slot consumes scalar calls at Apply. The native table survives removal. It cannot
+  satisfy a request for an expression grammar or for live reevaluation.
 - **Author.** `.function("ease_out_back", ease_out_back)`: any plain Rust function whose argument and result types
   implement the value traits, checked at compile time ([sdk.md §5.8](sdk.md#58-exprfunction-and-tablefunction)). When
   every type is a table type the same registration also yields a `table.function`: one function, two kinds.
@@ -1426,9 +1429,14 @@ Hook traits are in [sdk.md §5.15](sdk.md#515-hooks). One entry listens to one e
   so the Opened event of a document arrives at the first admitted demand of the session for an entry already on, never
   as part of the open. With `reactor@1`, a hook runs inside the triggering transaction (§3.2). **Replies (D19):** an
   event may define a typed, bounded reply: an ordered list of actions from that event's own vocabulary (an AniCraft
-  player step offers go to frame, play, stop, set variable), at most the event's declared count. The host validates and
+  player step offers go to frame, play, stop and set a loop variable), at most the event's declared count. The host validates and
   applies the list in order; if the step that raised the event is cancelled first, the host drops the reply. An event
   with no vocabulary has an empty action type.
+  **Exception for player steps (D133).** A host can suspend its own uncommitted player operation at
+  a key start. Use only [the typed reply](sdk.md#515-hooks) in a fresh, player-scoped invocation.
+  No reactor, generic session edits or host calls. Count hook budgets across the entire operation.
+  A miss stops that operation with a diagnostic. Persist the document binding separately from the
+  subscription. Discard pending replies on restart, seek, rebind or revoke.
 - **Author.** `.on("relink", Event::AssetMissing, Relink::default)`; a second event is a second entry.
 - **Extensions.** `reactor@1` · `scripts@1`.
 - **State.** Session.
@@ -1813,7 +1821,7 @@ the core; **Not covered** with the reason.
 | K18 | Multi-image merge and sheet | `job` + `batch@1` making one derivative | Covered |
 | K19 | Expression function and library | `expr.function`; library as `asset.snippet` | Covered |
 | K20 | Keyframe assistant | `command` (motion family) + `ui.panel` | Covered |
-| K21 | Rig and controller | `command` + `expr.function` (`ExpressionPlan`, D70) + `motion.modifier` + `tool.pointer` | Loss: expression parts only in hosts of `expr.function` (EC, FG, AC, MC, CC, SO) |
+| K21 | Rig and controller | `command` + `expr.function` (`ExpressionPlan`, D70) + `motion.modifier` + `tool.pointer` | Loss: requires an expression grammar (EC, FG, MC, CC, SO). AC samples eases only |
 | K22 | Shape and text animator | `motion.modifier` + `geometry@1` | Covered |
 | K23 | Title and motion template | `asset.template` + optional `raster.generator`, `motion.modifier` | Covered |
 | K24 | Caption, subtitle, transcript | `io.importer`, `io.exporter`, `job` + `inference@1` with a speech model in `craft-nn-1` (D66), `ui.panel`, `command` | Loss: existing captions can be edited. Fresh speech requires a qualified front end, split decoding and time alignment |

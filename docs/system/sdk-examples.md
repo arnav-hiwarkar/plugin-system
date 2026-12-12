@@ -288,15 +288,10 @@ impl Raster for Retime {
     fn plan(&self, cx: &PlanCx<'_, Self>, inputs: &Source, g: &Graph<'_>) -> Result<()> {
         let p = cx.params();
         let temporal = cx.require::<Temporal>();
-        let Some(range) = inputs.source.time_range() else {
+        let Some(wanted) = inputs.source.source_time() else {
             return g.output(g.read(inputs.source));
         };
-        let elapsed = cx.time() - range.start;
-        let wanted = range.start + elapsed.scale(p.speed, Round::NearestEven);
-        if wanted.count < range.start.count || wanted.count >= range.end.count {
-            return Err(Error::new(ErrorCode::OutOfRange, t!("retime.outside")));
-        }
-        let near = temporal.around(inputs.source, wanted);
+        let near = temporal.around(inputs.source, wanted)?;
         let read = |time: Time| {
             if temporal.clamp(time) == time {
                 temporal.at(g, inputs.source, time)
@@ -325,8 +320,10 @@ fn plugin() -> Plugin {
 }
 ```
 
-Use a constant speed about the span start. The host resolves the declared map and valid brackets before
-scheduling. At weight 0.75 Nearest chooses the later frame. Flow uses both directions with confidence and
+Use a constant speed about the admitted source span start. The host resolves the declared map once
+([D131](compute.md#time-dependencies)). On a held source the output key clock may advance while
+`wanted` remains fixed. Multiplying `cx.time()` by speed here would use the wrong clock and could
+retime a second time. At weight 0.75 Nearest chooses the later frame. Flow uses both directions with confidence and
 a 32 px displacement bound. A distant pair uses two of `temporal.anchors` (4 per step) instead of truncating
 the requested time to `temporal.window` (±10 s). Test unequal frame intervals and a still. A request past the
 half-open source span fails visibly. This effect leaves clip duration and sound alone.

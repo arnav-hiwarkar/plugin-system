@@ -260,6 +260,8 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `snap.items` | 4,096 snap candidates per query |
 | `decorations.item` | 4 decorations per item |
 | `timer.min` | 1 s shortest period of a `hook.timer` |
+| `player.reply` | AniCraft Test Movie uses at most 256 actions per list. Share one Hook notify work, elapsed and reply byte allowance across all continuations of one start, step or input. Zero host calls. |
+| `player.step` | Retain AniCraft's native ceilings per operation including 256 input events, 1,000 frame entries, 10,000 actions and 256 sound starts. Refuse before truncation. See [host sources](apps/anicraft.md#test-movie). |
 | `compute.agreement` | CPU and GPU results agree within a maximum normalised error of 0.001 and an RMS of 0.0001 |
 | `shader.module` | 256 KiB per member, 64 functions, call depth 32, 32,768 IR expressions, 64 KiB private storage per invocation |
 | `shader.bindings` | 8 sampled textures including tables, 8 samplers, 4 write targets, 16 KiB of uniforms, 4 author storage buffers |
