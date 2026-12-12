@@ -122,6 +122,9 @@ Every number named below lives in [limits.md](limits.md) and nowhere else (D56).
 | D103 | Exporter read-back; app slots. | An `io.exporter` may read back its own staged output by range, for checks. A slot only one app has (CADCraft's paper-space decorations) is that app plan's to offer and needs no decision. Modulation links in visual apps are not in version 1. | Its own bytes; D35 already makes slots per app. | kinds.md Open | sdk.md, apps/designcraft.md, apps/cadcraft.md |
 | D104 | Two things named Preview. | `Preview` is the host-rendered preview of D78. The trait of the `io.preview` kind is `FilePreview`. | One name, one meaning. | ui.md | sdk.md, kinds.md |
 | D105 | Offers per build target. | An app has one offer per build target: `offers/<app>.<target>.json` (desktop, web). | The web build cannot offer what the desktop does. | adapter.md | tooling.md, spine |
+| D106 | Units and calls. | A unit is one budgeted step with its own budget, clocks and receipt, but the units of an uninterrupted run share one entry into the guest: `cx.checkpoint` is called inside the author's loop and may return `Paused` or `Cancelled` after saving. Pause and resume always use a new instance, and `cx.cursor` is read once at the start. `job.elapsed` is wall time between two checkpoints, waits included. This refines D58. | A Wasm guest cannot return to the host and keep its loop. | engine.md | sdk.md, kinds.md, limits aligned |
+| D107 | Live audio, the edges of D85. | A live call still running after `audio.stop` is ended. A late block counts toward bypass only when the call's own thread time passed the block period (`audio.fault`); a block the system delayed is a dropout, counted and shown apart, and never bypasses a plugin. In a web worklet only the stop exists, because a block cannot be timed there. | D85 named no stop, and system load must not switch a correct plugin off. | engine.md | engine.md, kinds.md, compute.md, native.md, sdk.md |
+| D108 | Three earlier engine additions. | Kept: a scope's caller waits and runs no task, and the UI thread cannot open a scope, so an app that renders on its UI thread needs a render thread; web audio is metered by a rewrite at install; an audio instance is never checkpointed, and what must survive a save is placement data. | Each follows from D37, D9 or D62. Reviewed by the lead. | engine alignment pass | adapter.md |
 
 ## Pending small fixes (applied in revision 2)
 
@@ -131,7 +134,7 @@ chapter uses sdk.md's names), the fixes below and the gap decisions that come ou
 | File | Fix |
 |---|---|
 | kinds.md | D39: core shader profile is fragment only; `gpu-compute@1` is compute passes and storage buffers. D43: add `anim@1` to section 3.2. D45: question split. Links to `ui.md#54-tools-toolpointer1`. D44 once sdk.md lands. |
-| engine.md | Done in the engine alignment pass. Lead to review: scope callers that wait, web audio metering, removal of stream checkpoint and restore. |
+| engine.md | Reviewed by the lead (D108). |
 | tooling.md | Section 12 names native.md as the home of the call descriptor; it is engine.md (D49). Add diagnostic codes for a descriptor export that traps or exceeds 1 MiB. "Receipt" is still used for the validator report. Manifest example lacks `wire_min` and `code.wasm.revision`. |
 | all chapters | Kind and extension versions are written `@major.minor` in manifests and offers (`raster.effect@1.0`) and `@major` in prose. |
 | spine, native.md | Check the helper rule against D47: a helper serves one authority context at a time and is retired and reaped before it serves another. |

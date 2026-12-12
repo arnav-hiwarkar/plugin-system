@@ -104,7 +104,7 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 |---|---|---|
 | `job.unit` | the Job row of section 3, per unit |  |
 | `job.cursor` | 1 MiB checkpoint cursor |  |
-| `job.elapsed` | 10 minutes for a Job that never checkpoints. None for one that does: it runs until done, paused or cancelled | O6 |
+| `job.elapsed` | 10 minutes of wall time from one checkpoint to the next, waits included (a parked question, a queue, a host render). A unit's running time is still `call.elapsed`. A Job that keeps checkpointing has no total | O6 |
 | `job.calls` | none in total; `call.host_calls` per unit | O6 |
 | `job.concurrent` | 2 running Jobs per installation; more wait in the queue |  |
 | `job.parked` | a parked user action expires after 5 minutes |  |
@@ -174,10 +174,11 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `audio.deadline` | one block period per `process` call |
 | `audio.late` | 3 late blocks within 1 s bypass the placement |
 | `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |
+| `audio.fault` | a late block counts toward `audio.late` only when the call's own thread time passed the block period; a block the system delayed is a dropout, counted and shown apart |
 | `audio.meter` | the user's meter marks a processor whose 99th percentile passes 25 % of the block; advisory |
 | `audio.quantum` | 16 samples between control updates of a ramp |
 | `audio.agreement` | engines agree within −120 dBFS; the same engine is bit-identical |
-| `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory |
+| `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory. On the web it counts inside `memory.pool.web` |
 
 ## 13. Later phases
 
@@ -304,7 +305,43 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `param.string` | 64 KiB per `String` parameter |
 | `param.custom` | 256 KiB per `Custom<T>` value |
 
-## 18. What changed from revision 1
+## 18. Engine, packages and modules
+
+[engine.md](engine.md) says what each bounds. "Framing" rows are part of the wire format.
+
+| Name | Value | What it bounds | Who may change it |
+|---|---|---|---|
+| `wire.host_spans` | 8 spans | One host call | Nobody: framing |
+| `wire.batch` | 64 items | One batch host call | Nobody: framing |
+| `wire.log` | 4 KiB | The log tail of one reply | Nobody: framing |
+| `wire.error` | 1,024 bytes a message, 8 fields | One error or panic record | Nobody: framing |
+| `wire.string` | 4,096 bytes | A string field with no declared maximum | Nobody: framing |
+| `package.archive` | 512 MiB | A package archive, and its unpacked total | Nobody |
+| `package.members` | 4,096 members | One archive | Nobody |
+| `package.manifest` | 1 MiB | `plugin.json` | Nobody |
+| `package.module` | 64 MiB | The Wasm module | Nobody |
+| `package.shaders` | 256 files of 1 MiB | Shaders in one package | Nobody |
+| `package.path` | 240 bytes, 8 levels, 64 bytes a segment | A member path | Nobody |
+| `module.initial` | 64 MiB | Initial linear memory | Nobody |
+| `module.tables` | 4 tables of 65,536 elements | Function tables | Nobody |
+| `module.functions` | 100,000 | Functions in a module | Nobody |
+| `module.data` | 1,024 | Data segments in a module | Nobody |
+| `module.custom` | 4 MiB | Custom sections other than the three known ones | Nobody |
+| `module.stack` | 256 KiB | Native stack for guest code (P§1.3) | Nobody |
+| `session.mailbox` | 256 messages or 4 MiB | Queued messages of one session actor | Nobody |
+| `session.stalled` | 5 s | Age of the oldest queued message before "not responding" | App may lower |
+| `call.queue_wait` | 2 s | A host call's wait for the app pump before `Busy` | App may lower |
+| `call.cancel_grace` | 500 ms | Time a cancelled call has to return before it is stopped | Nobody |
+| `call.traps` | 3 within 60 s, or 8 in one session | Traps, panics, bad outputs and protocol faults before an entry is suspended | App may lower |
+| `fast.park` | 100 ms | Time a fast call may outlive its memory protection before its worker is parked | Nobody |
+| `job.lanes` | 4 per app | Job lane threads | App may lower |
+| `log.journal` | 512 lines, 64 KiB, 4 KiB a line | The journal of one entry | Nobody |
+| `audio.stop` | 2 block periods | How long a live `process` call may run before it is stopped | Nobody |
+| `stream.page` | 64 KiB | One stream page | Nobody |
+| `stream.requests` | 64 per block | Page requests of one `process` call | Nobody |
+| `stream.fill` | 1 MiB per block | Bytes copied into a page window before one live block | Nobody |
+
+## 19. What changed from revision 1
 
 | Was | Now | Decision |
 |---|---|---|
