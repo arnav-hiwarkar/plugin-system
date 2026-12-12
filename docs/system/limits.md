@@ -259,7 +259,48 @@ Two families are defined in [compute.md](compute.md) and nowhere else, because t
 contract and not resource limits: `kernel.*` (the parameter domain of each host kernel, section 4) and `bench.*` (the
 performance targets, section 14). Other chapters cite them by name the same way.
 
-## 17. What changed from revision 1
+## 17. Views, canvas and parameters
+
+Fixed by the host. [ui.md](ui.md) says what each bounds.
+
+| Name | Value |
+|---|---|
+| `ui.queue` | 256 records or 256 KiB of queued input per mount |
+| `ui.queue.terminal` | 16 of those records reserved for terminal events |
+| `ui.gestures` | 16 active gestures per mount |
+| `ui.timer` | 100 ms shortest period of a view timer |
+| `ui.live.rate` | 30 Hz for `.live()` updates and live `interact@1` marks |
+| `ui.tap.rate` | 30 Hz highest frame-tap rate |
+| `ui.memo` | 16 KiB of presentation state per mount |
+| `ui.frame.share` | 4 ms of UI-thread service per frame for all mounts, shared fairly by package |
+| `ui.first_reply` | 250 ms before a replacement body shows its skeleton |
+| `ui.activation` | 2 s from a user activation to opening a dialog or page |
+| `ui.reply` | 50,000 live nodes, depth 64, 20,000 patch operations per reply |
+| `ui.strings` | 64 KiB per string, 4 MiB per mount |
+| `ui.list.inline` | 1,024 rows in an inline `List` |
+| `ui.list.page` | 128 rows per view page; 4 pages per reply |
+| `ui.row.nodes` | 16 nodes and 4 KiB per row template |
+| `ui.menu` | depth 4; 256 items per menu |
+| `ui.drag.own` | 64 KiB per package-private drag payload |
+| `ui.icon` | 16 KiB per package SVG icon |
+| `ui.form.fields` | 256 fields in a generated form |
+| `ui.toasts` | 3 notifications a minute per entry |
+| `ui.popover.size`, `ui.hud.size`, `ui.status.width`, `ui.card.size` | 480 × 640 lp; 320 × 160 lp; 320 lp; 360 × 200 lp |
+| `ui.badges.shown`, `ui.quick.shown` | 2 badges per item; 3 quick actions |
+| `ui.preview.full`, `ui.preview.thumbs`, `ui.preview.thumb` | 4 full-scale previews and 64 thumbnails per mount; 256 lp longest thumbnail side |
+| `canvas.verbs` | 20,000 verbs per path |
+| `canvas.dashes`, `canvas.stops` | 16 dash entries; 16 gradient stops |
+| `canvas.mesh` | 65,536 vertices per mesh |
+| `canvas.uses` | 10,000 symbol instances per mount |
+| `canvas.mount` | 50,000 items, 400,000 path verbs, 20,000 hit regions, 5,000 semantic nodes, 32 layers, 8 group and 4 clip levels per mount |
+| `canvas.images` | 64 MiB of images per mount; 8 MiB uploaded per turn |
+| `canvas.shader` | 64 uniform slots and 4 textures per shader canvas |
+| `tool.ticks` | 60 Hz highest rest-tick rate |
+| `param.list` | 256 stops, knots, steps or list items |
+| `param.string` | 64 KiB per `String` parameter |
+| `param.custom` | 256 KiB per `Custom<T>` value |
+
+## 18. What changed from revision 1
 
 | Was | Now | Decision |
 |---|---|---|
