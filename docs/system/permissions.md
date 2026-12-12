@@ -758,6 +758,29 @@ a separate explicit scope and defaults to create-new. The app's picker grant, OS
 bookmark alone gives no authority to an entry. Exclude providers that cannot prove confined acquisition and
 publication under rename races. See [limits.md](limits.md#10-files) for file and folder limits.
 
+### Audio source verification
+
+Binding samples is a distinct user action. Show the supplying command, receiving instrument, placement
+and exact regions. Require `common::OwnData` for a session edit and recheck each external `files` scope.
+A host picker can bind the selected regions directly. Only decoded frames from those regions become
+processor inputs. No folder authority crosses entries. Tie the lease to the supplying authorization,
+receiver, placement and source generation through final audio handoff. Reopening restores identities alone.
+
+For a [bank](persistence.md#bank-index-version-1), verify the expected encoded digest before activation.
+For a direct binding compute and pin it. An authenticated immutable managed asset can supply this identity.
+For a mutable source, a cancellable host verification pass hashes the entire held file and records a private
+ordered digest per `file.read` chunk including the last length. Validate the stamp around reads. Later,
+verify each complete touched chunk in private memory **before** decoding any bytes from it, including
+headers and seek tables. Discard changed or partial data. A matching stamp alone cannot establish content.
+Scope the index to the same authority and identity. Charge index and scratch against `memory.pool`.
+Refuse a provider that cannot support this or stable managed input.
+
+Keep long verification in a user-started host preparation step with progress and cancellation, outside
+the guest transaction. Resume binding only under fresh invocation and revision checks. Never enlarge a
+command budget or `file.snapshot` for a library. Invalidate the index, prepared onset copies, dependent
+instances, pending reads and queued results on revocation (§8). Order handoff with revocation at the final
+sink, including for audio already in a host queue.
+
 ### Saved locations
 
 A user can save a picked folder grant as a named `Location` for one package and app profile. The broker keeps
@@ -1042,8 +1065,8 @@ in per-item mode. Finish the winning unit and record its outcome. Drop later uni
 
 Cancel a render or Job if a required grant is withdrawn. Drop any derived tile still in
 flight. Replace preview with the kind's visible fallback or bypass and show the reason.
-Invalidate dependent store entries before another draw can use them. Audio uses an atomic
-generation check at handoff to its ready ring or device callback. Retire queued older blocks.
+Invalidate dependent store entries before another draw can use them. Audio checks generations both
+when queuing and atomically at final device handoff. Retire queued older blocks.
 Use latency-matched bypass or silence without allocation or waiting on a lock. Already played
 samples stand. An export checks every output at publication and reports completed files and
 stopped work. When a required plugin output is missing, follow the kind's warning or stop
@@ -1269,7 +1292,7 @@ interrupt independently of work metering. Replay uses deterministic work account
   of the call's own thread time) triggers bypass. Substitute dry signal or silence for missing output on a trap,
   stop or missed helper block. Revoke separately retires all affected audio under §8.
 - For `streaming@1`, validate the root or installed pack before arm. Check its generation at every delivery.
-  Pin and charge preload heads. For live streams the host reads ahead and copies consumed frames under `stream.fill`
+  Pin and charge preload heads. For live streams the host reads ahead and stages scheduled source intervals and admitted random pages under `stream.fill`
   (1 MiB per block per placement). Never map pool pages into the guest. Revocation retires the slots and
   pending fills, including any resident heads.
 - User-started imports and exports run in the Job lane. Import and export probes and thumbnails use the Provider

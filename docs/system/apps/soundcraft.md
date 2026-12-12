@@ -1,6 +1,6 @@
 # SoundCraft
 
-Revision 2 · 12 December 2026 · D9–D10, D14, D51, D56–D69, D76, D78, D85–D86, D94–D95, D99, D102 and D105–D110.
+Revision 2 · 12 December 2026 · D9–D10, D14, D51, D56–D69, D76, D78, D85–D86, D94–D95, D99, D102, D105–110 and D115–121.
 Design only. No app proof or performance measurement yet. See the [spine](../00-spine.md) and
 [decisions](../decisions.md).
 
@@ -185,14 +185,12 @@ content root or sound pack. Before arm, load, touch and pin the declared head of
 against `stream.pool` (one quarter of RAM by default, outside instance memory). On web that pool counts
 inside `memory.pool.web` (1 GiB). Refuse an unadmittable preload with the requested and free bytes.
 
-Start at the requested offset and rate. Route starts, seeks and stops without blocking. The host loader
-reads ahead and decodes supported lossless formats. Other decoders require a qualified helper. Copy only
-frames consumed by this block under `stream.fill` (1 MiB per block per placement). Never map a page into
-the guest. Reject stale completions on file or generation changes. For sequential playback,
-`block.read` returns `StreamFrames` with `pending: true` while at least a fade length remains.
-Fade the live voice and show the disk meter. Offline workers wait and never print a fade. An unresolved
-source blocks delivery. Reserve `PageState::Pending` for random `block.request` calls.
-Test the split fade in [Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
+Use [bank version 1](../persistence.md#bank-index-version-1) and [engine §6.6](../engine.md#66-stream-pages-streaming1).
+Keep the full set order, even for repeated digests. Verify every candidate before swapping the program.
+Exercise [Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) through
+a live instrument track, stem bounce and session recovery. Check a swapped file, a split fade,
+a fractional read with no new samples, a refused release burst and revocation after staging. Meter
+capacity and disk separately. A changed source needs rebind. A cancelled offline wait cannot publish.
 
 ### 3.10 Note effects
 
@@ -526,8 +524,8 @@ Use original fixtures from [the audio study](../needs/audio.md). Keep package by
 
 A late return can already have lost device time. Count audible dropouts independently of placement bypass.
 Check that an unavailable analyser follows the saved-audio rule. Never present silence as a verified bounce.
-Measure consumed frame copies, misses, preload residency and callback scheduling. The
-[proof study](../needs/audio-proof.md) predates D109. Keep P17's workload and use the revised engine outcomes.
+Measure staged bytes separately from cursor progress, misses, preload residency and callback scheduling.
+Use the revised [proof set](../needs/audio-proof.md#5-the-proof-set).
 A test must distinguish a completed late block from a missing helper reply and a trap.
 
 ## 12. First work packages
@@ -553,7 +551,7 @@ controls playback.
 4. **Streaming.** P12–P14 cover resident mixing, cold disk and pool pressure. Measure copied bytes and delayed
    requests at each voice count. Check a changed file and generation swap. Require clean offline audio or
    explicit failure. Distinguish a preload that cannot fit from eviction of an ordinary cached page.
-5. **Helper and scale.** P15–P16 compare empty hops and shared-helper scaling. Verify impulse delay per node
+5. **Helper and scale.** P15–P16 compare empty hops and exclusive helper scaling. Verify impulse delay per node
    under load and no callback wait. P18 stresses a full session. Require an uninterrupted reference run and
    record all misses. Withhold a failing live path pending a design review.
 6. **Web and replay.** P19 and P21 repeat the selected fixtures in two browsers. Check the metered worklet,

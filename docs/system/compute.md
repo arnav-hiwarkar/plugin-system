@@ -927,22 +927,12 @@ takes analysis audio through `side_input()`.
 - Render offline from reset on guarded workers. Preserve compensation and tails. Carry cancellation
   through each wait and the staged output handoff. Never fill gaps with emergency live output.
 
-D110 defines sample streaming with [engine §6.6](engine.md#66-stream-pages-streaming1) and SDK §5.9.
-Under `streaming@1`, declare `StreamSpec { slots, preload, fade }` through `AudioLayout::streams`. The host loads
-each region's preload head before arm under `stream.preload` (8,192 frames by default, declared up to 65,536).
-Bind regions from an authorized content root or installed sound pack with `tx.bind_streams(&placement, id, &files)`.
-The host loader decodes supported lossless formats into `stream.page` (4,096 frames per page). Other formats need
-the native helper. `stream.pool` defaults to one quarter of RAM outside `memory.pool`. The user can raise it up to
-the combined ceiling of three quarters of RAM. On the web it counts inside `memory.pool.web` (1 GiB).
-
-Use `block.start(slot, offset, rate)`, `block.seek(stream, offset)` and `block.stop(stream)` under `stream.slots`
-(1,024 streams per placement) and `stream.requests` (64 stream starts, stops and seeks per block, shared with page
-requests). The rate is in source frames per output frame. The host reads ahead of the play head and copies only
-the frames the stream consumes under `stream.fill` (1 MiB per block per placement).
-`block.read(stream, frames)` returns `StreamFrames { samples, pending }`. On a miss it signals pending while at least
-the declared fade length remains. The voice fades and the disk meter shows the miss. Offline the loader waits
-between blocks and the voice plays without a miss fade. `block.request(slot, page)` remains for random access
-and returns `PageState::Ready` with a borrow of the instance copy or `PageState::Pending`. `asset.bank` indexes presets.
+[Engine §6.6](engine.md#66-stream-pages-streaming1) owns sample admission and copying. For
+`streaming@1`, reserve whole decoded pages, a private onset table and per-cursor staging credits.
+Count every crossing of the boundary including unused staged suffixes and full random pages.
+Preserve fixed-point source phase across spans. A refused command changes no cursor. Keep the live
+fade reserve through a delayed read. Offline either delivers the exact scheduled interval or fails.
+Test with the [two-program sampler](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
 
 ### Geometry, materials, strokes and values
 

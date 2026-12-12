@@ -203,7 +203,7 @@ paper.craftplugin                 a ZIP
   native/<triple>/<library>       optional native variants (native.md)
   shaders/*.wgsl                  plugin shaders
   assets/**                       data the entries read as package resources, model weights included
-  presets/<entry>/*.toml          parameter presets
+  presets/<entry>/*.craftpreset   checked parameter presets
   locales/<tag>.toml              messages
 ```
 
@@ -281,7 +281,7 @@ Each entry:
 | `derives` | Optional. The kinds of data derived from pixels about people that a session entry declares (D97). Shown at consent |
 | `model` | An embedded `asset.model` declares `{ profile, schema, licence, operators, weights, estimate }`. The author supplies the ordered input and output tensor schema with types and dimension bounds and the exact licence identity. Check the graph against this declaration. Record `craft-nn-1`, the compute node count after conversion, weight bytes and memory estimate from `craft-ext check` ([compute.md](compute.md) section 9) |
 | `pack` | An external `asset.model` declares `{ id, content, profile, schema, licence, estimate }` in place of a member. Copy the interface and licence from the checked pack at build. Its content digest covers the manifest and all indexed members. The referring package declares the expected interface even when the pack is absent (section 12.4) |
-| `stream` | For an entry that requires `streaming@1`: one record per stream set the entry declares with `AudioLayout::streams`, `{ id, slots, preload, fade }`. `slots` is within `stream.slots` (1,024); `preload` is the frames of each region held before arm, within `stream.preload` (8,192 by default, up to 65,536); `fade` is the frames an entry fades a voice over on a miss (section 6.6) |
+| `stream` | For an entry that requires `streaming@1`: one record per stream set the entry declares with `AudioLayout::streams`, `{ id, slots, preload, fade }`. Positive `slots` across sets sum to at most `stream.slots` (1,024). `preload` counts positive source frames per region under `stream.preload` (8,192 default, up to 65,536). `fade` counts positive output frames (section 6.6) |
 | `slots[]` | Slots the entry wants, by slot class and preference. Absent means every slot of its kind |
 | `shaders[]` | `{ id, path, stage, inputs, targets }` for shaders the entry's plans may name |
 | `assets[]`, `presets[]`, `file` | Member paths the entry may read as package resources; presets under `presets/<entry>/`; for an Asset kind, the member that is the asset |
@@ -331,7 +331,8 @@ Two archives that differ only in compression have the same digest. The SHA-256 o
    native variant's metadata, and each `asset.model` member against the profile `craft-nn-1`
    ([compute.md](compute.md) section 9). No guest code runs, `craft_descriptor` included. No module is compiled and no
    model is evaluated.
-7. Check the manifest against itself and the registry (section 3.2).
+7. Check the manifest against itself and the registry (section 3.2). Validate bundled preset pins and
+   [bank indexes](persistence.md#bank-index-version-1) against those exact members.
 8. Mark every file read-only, sync, and return `Staged { digest, manifest, folder }`.
 
 The store then renames the staging folder to `packages/<digest>/` in one step. If that folder exists, the staging
@@ -680,62 +681,63 @@ Retirement never calls into the guest. There is no shutdown callback to hang in.
 
 ### 6.6 Stream pages (`streaming@1`)
 
-A sampled instrument plays from files far larger than an instance may hold, and its `process` call can neither wait
-for a disk nor make a host call. D86 and D110 settle the shape: the samples live, decoded, in a host pool outside
-instance memory; the head of every region is loaded before arm; a playing stream is read ahead by a host loader; and
-before each block the host copies into the instance only the frames each stream will consume in that block. Nothing
-is mapped. This section is the engine's half. The author's half (`StreamSpec`, `StreamSlot`, `block.start`,
-`block.seek`, `block.stop`, `block.read` with `StreamFrames { samples, pending }`, and `block.request(slot, page)` with
-`PageState::{Ready, Pending}`) is in [sdk.md](sdk.md) section 5.9.2, and the extension is in [kinds.md](kinds.md)
-section 3.2.
+D110 and D121 apply to the [SDK stream calls](sdk.md#59-audioeffect-audioinstrument-noteeffect).
+The processor never waits, imports a service or maps a page. All operations below use storage reserved
+before arm. The same limits apply to a native variant and to offline playback.
 
-| Part | Where it lives | Rule |
-|---|---|---|
-| **Slot** | Declared by the entry; bound by session code with `tx.bind_streams`; resolved at `arm` | One region of sampled audio: one file in a content root, a saved location or an installed sound pack. A placement has at most `stream.slots` (1,024) slots. At `arm` the kind driver resolves each through the gate, off the audio thread, and hands the engine a `SampleSource` that decodes frames by index. The engine never sees a path or a grant |
-| **Page** | The pool | `stream.page` (4,096 frames) of one region, decoded to interleaved `f32` in the region's channel order. A stereo page is 32 KiB. The last page of a region is zero-filled past its end |
-| **Pool** | Host memory, outside every instance | `stream.pool`: one quarter of RAM by default, beside `memory.pool`; the two together never pass three quarters of RAM, and the user raises it when prompted. A page is keyed by authority, file identity and page index, so streams of one package share a page and no other package can reach it. Pages that are not pinned are evicted least recently used first. Pool bytes are charged to no instance and not to `memory.pool` |
-| **Preload head** | The pool, pinned | The first `preload` frames of every bound region, within `stream.preload` (8,192 frames by default, up to 65,536). Loaded at `arm`, before the stream may play, pinned, counted against `stream.pool` and kept resident (`audio.resident`). If the pool cannot hold every head, `arm` fails with `OutOfMemory` stating the bytes asked and free, and the user is offered a raise |
-| **Onset table** | Instance memory, filled once before arm | The first `min(preload, 2 × max_frames, region length)` frames of each slot. This copy lets a newly started voice sound during the starting call. At 1,024 stereo slots and 1,024 frames per block the upper bound is 16 MiB. Count it separately from playback staging |
-| **Staging area** | The instance's own memory, reserved at `arm` | Where the frames of each playing stream are copied before a block, at most `stream.fill` (1 MiB) per block per placement. It counts in the instance's `memory` |
-| **Stream table** | An input span on every `process` call | One record per playing stream: slot, play head, frames staged, where they lie in the onset table or the staging area, and the `pending` flag. At most `stream.slots` (1,024) streams play at once. The SDK answers `read` from it |
-| **Request list** | An output span on every `process` call | The SDK writes starts, seeks, stops and page requests in order into a fixed list bounded by `stream.requests` (64 per block). It mirrors the remaining capacity before accepting each operation. On exhaustion report a miss, leave existing positions unchanged and issue no request. An unaccepted start reads no samples and a refused page request returns `Pending` |
+**Binding.** A set names exactly `slots` ordered regions. Resolve the whole [program](persistence.md#bank-index-version-1)
+under [verified authority](permissions.md#audio-source-verification). Require nonempty sources, positive
+channel counts and finite positive sample rates. Validate format, lengths, seek bounds, decoder workspace
+and finite decoded samples. Tag every request and completion with the binding, source content and
+authority generations plus cursor generation and requested interval. Match again before use. A digest
+alone grants nothing. The loader sees gated `SampleSource` objects. The guest sees opaque slots.
 
-The path of one block, with the thread that does each step:
-
-| Step | Thread | What happens |
-|---:|---|---|
-| 1 | Audio | Stage each admitted stream's scheduled source interval for this block and admitted random pages. Refer directly to the onset table where available. Write the stream table. The admission rule below guarantees the complete live batch fits `stream.fill` |
-| 2 | Audio, in the guest | `block.read(stream, frames)` exposes interleaved samples from the reservation and advances the cursor. A start inside the onset table can sound immediately under the rule below. Queue other starts and seeks for the next block. `block.request(slot, page)` returns `Ready` for an already staged page. A first request returns `Pending` |
-| 3 | Audio | Validate the request list, issued stream identities and consumption counts against the reservations. Commit cursor advances, starts, seeks and stops in order. Tag loader work with source and stream generations. A full work ring leaves the request due for the next block. Never reuse stale results after a seek, stop, rebind or revocation |
-| 4 | Loader | Read ahead at the admitted rate. Prioritise streams with the least playable time left. Maintain at least the next two blocks plus the fade reserve while the source permits. Decode whole pages in the pool, serve requested pages and post completions to the audio thread's ring |
-
-**Live admission.** A stream consumes source frames at its finite positive rate. Carry the fractional source
-position across blocks so splitting a block does not round twice. For a block of `n` output frames and rate
-`r`, reserve at most `ceil(n × r) × channels × 4` bytes using checked arithmetic. Charge only the scheduled
-source interval actually staged. The guest keeps interpolation history across calls. No extra interpolation
-frames cross the boundary. The current call can use a shorter prefix on a stop or seek. Report actual cursor
-movement separately from copied bytes. A new start commits to its schedule before sounding.
-
-Reserve against the maximum armed block size. Protect existing voices first. Admit a start or seek only
-when its schedule, including any voice still fading, fits in the remaining staging space and has a playable
-head. A random page needs room for its complete payload too. The SDK mirrors the reservations in the input
-table so it cannot start an immediate voice that would have to go silent in the next block. A refused start
-stays silent, a refused seek leaves the old stream playing and a deferred page remains `Pending`. Report
-capacity pressure separately from disk misses. A stream cannot lose its reservation to another voice.
-The loader keeps a reserved tail for each sounding voice, long enough to fade at the declared rate.
-When a region ends naturally, stop at its last frame.
-
-| Rule | Detail |
+| Reservation | Admission and charge |
 |---|---|
-| Nothing waits | Both rings are fixed-size, single-producer and single-consumer, and reserved at `arm`. The audio thread takes no lock, allocates nothing and makes no system call for a stream. The only copy it makes is step 1, bounded by `stream.fill` |
-| No mapping | The loader owns the pool and never writes into the guest. Only the thread running the instance writes its staging area. Section 8.7 counts the copies |
-| A miss | Before spending the fade reserve, set `pending` if the contiguous playable supply cannot cover this block, the next and the declared fade. Protect the remaining frames from eviction while the voice fades. The entry fades to silence over `fade` frames. Thereafter reads return silence until data is available. Show a disk miss on the placement meter. It adds no trap, bypass or quarantine count |
-| Starting at once | `block.start(slot, offset, rate)` can sound immediately if admitted and the onset table covers the rest of this block, with the required reserve available in the pinned head. Otherwise request the source interval and begin on the first subsequent block that has the required supply. Before the voice sounds, reads have no samples |
-| Offline | Wait between blocks for every scheduled interval, up to `call.elapsed`. Subdivide the work before processing if the staging area would overflow. Preserve the device timeline, event offsets and source positions. If no legal subdivision fits or the source fails, fail the render with a reason. Sequential reads never fade or report `pending`. A newly requested random page still returns `PageState::Pending` in the requesting block, then must be ready for the next one |
-| A file that changed | `SampleSource` reports `Changed` under D63. Discard work from the old stamp. Live playback may finish its armed head and fade from the previously reserved tail, then reports `pending` until the session rebinds the slot. Notify the session with `FileError::Changed`. Offline fails. Revocation closes the route and invalidates even pinned data |
+| Regions and cursors | `stream.slots` (1,024) bounds the sum of declared regions and separately the active playback cursors per placement. Several cursors can read one region. Count waiting and fading voices too. Reserve cursor records and both bounded single-producer/single-consumer rings before arm |
+| Host pages | Interleaved f32 in source channel order. Charge whole `stream.page` pages (4,096 frames), including the zero-padded last page. Share only identical authorized content, decode profile, channel order and page number under the same effective authority. Evict only unprotected pages |
+| Preload | Pin `ceil(min(preload, length) / stream.page)` pages per region under `stream.preload` (8,192 source frames by default, up to 65,536). Padding never extends playable length. Keep heads and live instance memory resident under `audio.resident` |
+| Pool | Charge distinct pinned pages plus reserved read-ahead, random pages and protected fades to `stream.pool`. Default one quarter of RAM, raised by prompt within the combined three-quarter limit. On web charge inside `memory.pool.web`. Refuse an insufficient pool before arm with requested and free bytes |
+| Onset table | Copy the first `min(preload, 2 × M, length)` frames per region into private instance memory once, where M is the prepared maximum call size. At M = 1,024, 1,024 stereo regions require at most 16 MiB. This enables an immediate start without touching the loader |
+| Staging | Reserve up to `stream.fill` (1 MiB) per graph block per placement for scheduled source intervals plus whole random pages. Charge both onset and staging to `needs.memory_max`. Count transport copies separately. Reusing the onset table costs no new copy |
+| Commands | `stream.requests` (64 per graph block) shared by starts, seeks, stops and new random requests across all spans. Mirror remaining credits in the SDK. Refusal returns a typed error without changing the cursor. Report capacity separately from disk misses. A refused stop leaves the token live for retry |
+
+**Positions and admission.** Use checked arithmetic throughout. Convert a finite positive rate in source
+frames per output frame once to unsigned Q32.32, nearest with ties to even. Refuse overflow or rounding
+to zero. Keep a u64 whole position plus fractional phase, using widened products. From position p a read
+of n output frames covers source indices `[ceil(p), ceil(p + n × rate))`, clipped at EOF. Advance by
+the exact fixed-point product. At half speed the first two one-frame reads supply sample zero then no
+new sample. Both advance. Keep causal interpolation history in the guest and include any filter delay
+in reported latency. At EOF report only the output frames up to the end, then retire the cursor.
+
+1. Before each call, stage each accepted interval and any due random page once. Give the guest a table
+   of tokens, positions, availability, source spans and remaining credits. Bound cumulative reads of each
+   cursor by the span's output length. A stop may leave a staged suffix unused. Report actual copied bytes
+   and cursor advances separately. Across spans use adjacent endpoints without rounding twice.
+2. Admit a start only when `ceil(M × rate) × channels × 4` bytes fit alongside existing reservations
+   and accepted random pages. Reserve pool credit for the worst page alignment of two maximum spans plus
+   the declared fade at this rate. Preserve existing voices first. Retain block charges already spent on
+   a stopped voice. Reuse only freed future credits. Admit a seek only after securing its replacement
+   schedule. Refuse invalid offsets, rates, unavailable slots and capacity before changing anything.
+3. During a call the SDK reads only the supplied tables and accumulates an ordered request list. Validate
+   identities, capacities, lengths and cursor advances independently on return. Commit once with the
+   validated output. A malformed list traps. Keep accepted work due if the loader ring is temporarily full.
+   Coalesce superseded reads by cursor. A seek takes effect at the next graph block boundary. Stop ends access
+   immediately. Retire old cursor generations on seek, stop or reset and ignore delayed replies.
+4. A kit loader prioritizes the least remaining playable time. Issue bounded cancellable broker reads
+   independently of render workers. A slow source cannot monopolize the loader. Drop old generations
+   on return. Hold charges for blocked I/O through disposal. Refuse admission when isolation of other
+   sources or timely cancellation of the waiter cannot be demonstrated.
+
+| Case | Required outcome |
+|---|---|
+| Immediate start | Require onset coverage from the requested offset for the first call and contiguous protected supply for two maximum spans plus `fade` output frames, clipped at true EOF. Otherwise queue the accepted start for a later graph block. Before onset, live reads advance zero frames. No invented attack |
+| Live shortage | Before each span test supply for this span plus **M** plus `fade` at the carried phase, or the whole remainder to EOF. On shortage latch `pending` before consuming the protected fade. Keep that reserve until the entry finishes fading over exactly `fade` output frames, even across calls. Then end the cursor. Never restart from a late page. Natural EOF needs no fade. Show one disk miss per episode, with no trap |
+| Random access | Validate the page number against real length. Reserve its entire payload and a command before accepting. First request returns `Pending` through this graph block even if cached. Stage for the next block, or keep pending live until ready. Repeated requests for an outstanding page share the reservation. A `Ready` borrow ends at the next mutable block operation. Release staged page credits after the delivery block. Cancel outstanding pages on reset or retirement. |
+| Offline | Under [§11.7](#117-offline-audio-and-cancellation) wait between blocks for every due interval and page. The first random request still returns `Pending`, with delivery due next block. A start outside onset may be scheduled for that next block. An early read, refused command or stale cursor fails the render even if guest code ignores the error. No silent shift, retry of advanced DSP, capacity loss, pending sequential read or disk fade. Choose a smaller graph block **before** preparing if necessary and record its control schedule. Splitting an admitted block cannot refill credits |
+| Changed | On a changed file close new starts and reads from that source. Retire outstanding fills. Live voices may only drain already protected verified samples into a fade. Notify the session with `FileError::Changed` and require rebind. Abort offline. Revocation instead closes all delivery immediately, including onset copies, queued output and fades. Retire every dependent instance |
 | Formats | The host loader decodes these lossless formats, and only these: WAV, as RIFF or RF64 and including Broadcast Wave and the extensible header, with integer PCM of 8, 16, 24 or 32 bits or IEEE float of 32 or 64 bits; AIFF and AIFF-C, uncompressed integer PCM or `fl32` and `fl64` float; and native FLAC. `tx.bind_streams` refuses any other format for a Wasm entry with `Unsupported`. A region in another format plays only through an entry's native variant, whose helper decodes it ([native.md](native.md) section 8) |
-| Memory | Charge onset and staging storage to the instance under `needs.memory_max`. Charge preload heads, fade reserves and read-ahead to `stream.pool`. Evict only unprotected pages. Check space for pinned pages and the live reservations before playback. The web pool counts inside `memory.pool.web` |
-| Native helper | The host copies the frames a block consumes into the helper's prepared region for that block, as it copies them into an instance; nothing is mapped (D110). A live native placement exclusively occupies that package’s document slot (`helper.count`, D117). Reject incompatible concurrent leases. Its audio workers run with real-time scheduling and join the device's audio workgroup where the system has one; a profile that cannot grant that runs the native variant offline only ([native.md](native.md) section 8) |
+| Native helper | Copy the same scheduled intervals and admitted random pages into the exclusive helper's prepared region. Apply [native §8](native.md#8-real-time-audio) for transport, scheduling and admission |
 | Web | The pool and the loader live on the app side. The frames of step 1 reach the worklet through a shared ring when the page is cross-origin isolated, otherwise through the worklet port between quanta, and are copied into the instance in the worklet |
 
 ## 7. The ABI
@@ -2015,9 +2017,9 @@ pub trait SampleSource: Send + Sync {
     fn frames(&self) -> u64;
     fn channels(&self) -> u8;
     fn rate(&self) -> f64;
-    fn read(&self, first_frame: u64, interleaved: &mut [f32]) -> Result<(), SampleError>;
+    fn read(&self, first_frame: u64, interleaved: &mut [f32], cancel: &Cancel, deadline: Instant) -> Result<(), SampleError>;
 }
-pub enum SampleError { Changed, Revoked, Unavailable }
+pub enum SampleError { Changed, Revoked, Unavailable, Cancelled, Timeout }
 impl Job {
     pub fn pause(&self);
     pub fn cancel(&self);

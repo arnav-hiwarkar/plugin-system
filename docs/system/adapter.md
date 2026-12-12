@@ -1340,25 +1340,13 @@ Route notes in the same graph block where required and controls at the next grap
 Wire declared note, key, side and auxiliary ports. Route lock-free feeds, voice counts and sleep status
 to the mixer. For `clip@1` supply the pinned clip and native time map at prepare.
 
-**Streaming (D110).** `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` declares the routes.
-`AudioDriver` binds the sources from §2.5 and returns ordered regions through `cx.stream_slots(id)`.
-
-1. Enforce `stream.slots` (1,024 streams per placement). Load and pin each region's head under `stream.preload`
-   (8,192 frames by default, up to 65,536). The kit loader decodes WAV, AIFF, AIFF-C and FLAC within the lossless
-   profiles in [engine §6.6](engine.md#66-stream-pages-streaming1) into `stream.page` (4,096 frames per page).
-   Other formats require the native helper.
-   Charge `stream.pool` (one quarter of RAM by default, raised by prompt, both pools together at most three
-   quarters of RAM). On web charge it inside `memory.pool.web` (1 GiB).
-2. Route `block.start(slot, offset, rate)`, `block.seek(stream, offset)` and `block.stop(stream)` through the
-   armed queue under `stream.requests` (64 starts, stops and seeks per block). The loader reads ahead at the
-   supplied source frames per output frame. `block.read(stream, frames)` returns interleaved
-   `StreamFrames { samples, pending }`. Copy only the frames consumed under the live `stream.fill` budget
-   (1 MiB per block per placement), including in a helper. Never map pool pages. Random access uses
-   `block.request(slot, page)` with `PageState::{Ready, Pending}`. Page requests share the same queue and
-   count against the same limit. A first request is pending for the rest of that block.
-3. A live miss signals `pending` with at least one fade length left. The voice fades to silence. Count misses on
-   the disk meter, never as traps. A changed file keeps its preload head, then stays pending until rebind.
-   Tell the session side to rebind. Offline waits without fading and fails if the source cannot be served.
+**Streaming (D110, D121).** Bind every declared set under §2.5. Resolve the
+[program manifest](persistence.md#bank-index-version-1) and [verified sources](permissions.md#audio-source-verification).
+Return ordered slots from `cx.stream_slots(id)`. The kit owns all [engine §6.6](engine.md#66-stream-pages-streaming1)
+admission, phase tracking, error handling and read-ahead. Reserve full pages, onset copies, current
+and future staging, and fades before promising sound. Show disk misses separately from capacity
+refusals. Rebind a changed source explicitly. Retire the entire affected generation on revocation.
+A refused replacement cannot partially update parameters, the program manifest or the running unit.
 
 For [native audio](native.md#8-real-time-audio), add one block of latency. Never wait for the reply in the
 callback. Supply device workgroup membership where available. The kit requires real-time scheduling and that
@@ -1512,7 +1500,7 @@ never skips a case for an offered slot.
 | U2 | Latency and tail | Audio | An impulse through a latent probe stays aligned with a dry path. The tail is in the bounce |
 | U3 | State and offline | Audio | Restore saved state on a fresh unit and compare from reset. Include a decaying tail under `audio.agreement` (bit-identical on the same engine, within −120 dBFS between engines) |
 | U4 | Live handoff | Audio | Split a device block. Finish late repeatedly with valid output and keep every result. Check peak, percentile and overload. Distinguish preemption from a thread-time stop. Check substitution on a missed helper slot without bypass, bypass on trap or stop, package turn-off and no publication on failed bounce |
-| U5 | Sample streams | `streaming@1` | Refuse an unadmitted preload. Check first sound, offset, rate, seek, stop, consumed-frame copies and revoked or changed sources. Force a live miss with time to fade and a disk indication. Offline waits and matches the complete source |
+| U5 | Sample streams | `streaming@1` | Refuse an unadmitted preload. Check first sound, offset, fractional progress, refused stop, shared request credits, scheduled copies and revoked or changed sources. Force a live miss with time to fade and a disk indication. Offline waits and matches the complete source |
 | V1 | Stale answers | Providers | An answer for an old revision is never shown. Typing is never blocked |
 | V2 | Proposals | Providers | A finding changes nothing until the user accepts its fix |
 | D1 | Permission denial | L2, media | For each permission the app's slots can use: without the grant the call is refused and `touched` is unchanged |

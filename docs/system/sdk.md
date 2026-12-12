@@ -1685,14 +1685,16 @@ outside instance memory.
 
 ```rust
 impl<E: Audio> Block<'_, E> {
-    pub fn start(&mut self, slot: StreamSlot, offset: u64, rate: f64) -> Stream;
-    pub fn seek(&mut self, stream: Stream, offset: u64);
-    pub fn stop(&mut self, stream: Stream);
+    pub fn start(&mut self, slot: StreamSlot, offset: u64, rate: f64) -> Result<Stream, StreamError>;
+    pub fn seek(&mut self, stream: Stream, offset: u64) -> Result<(), StreamError>;
+    pub fn stop(&mut self, stream: Stream) -> Result<(), StreamError>;
     pub fn read(&mut self, stream: Stream, frames: u32) -> StreamFrames<'_>;
-    pub fn request(&mut self, slot: StreamSlot, page: u32) -> PageState<'_>;
+    pub fn request(&mut self, slot: StreamSlot, page: u32) -> Result<PageState<'_>, StreamError>;
+    pub fn stream_requests_left(&self) -> u32;
 }
 
-pub struct StreamFrames<'a> { pub samples: &'a [f32], pub pending: bool }
+pub enum StreamError { Invalid, Retired, Capacity }
+pub struct StreamFrames<'a> { pub samples: &'a [f32], pub advanced: u32, pub pending: bool }
 pub enum PageState<'a> { Ready(&'a [f32]), Pending }
 
 impl StreamSlot {
@@ -1704,32 +1706,27 @@ impl StreamSlot {
 
 | Step | Call | Notes | Limit |
 |---|---|---|---|
-| Declare | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })`, with `Req<Streaming>` in `Ext` | The number of slots, the preload head of each region and the fade length, in frames, are fixed at build | `stream.slots` (1,024 a placement); `stream.preload` (8,192 frames by default, up to 65,536) |
-| Bind | `tx.bind_streams(&placement, id, &files)` in a session entry, under `common::OwnData` | The files are `FileRef`s from a content root: a picked folder, a saved location or an installed sound pack (section 7.8). The loader decodes the lossless formats engine.md names; any other format needs the native helper | `stream.pool` |
-| Arm | `cx.stream_slots(id)` in `prepare` | One copyable `StreamSlot` per region. Its preload head is loaded before arm, pinned and kept resident (`audio.resident`), so a sound starts at once | `stream.preload` |
-| Play | `block.start(slot, offset, rate)`, then `block.read(stream, frames)` in each block | `rate` is source frames per output frame. The host reads ahead of the play head and copies into the instance only the frames the stream will consume in the block; nothing is mapped. `read` returns interleaved samples and moves the play head | `stream.fill` (1 MiB a block a placement) |
-| Move, end | `block.seek(stream, offset)`, `block.stop(stream)` | A seek outside what is loaded is served from the next block | `stream.requests` (64 starts, stops and seeks a block) |
-| One page | `block.request(slot, page)` | Random access for granular and wavetable reads: `Ready` borrows one page for the rest of the call. A page first asked for in a block is `Pending` in that block | `stream.requests` |
+| Declare | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` with `Req<Streaming>` | Exact region count, preload in source frames and fade in output frames, all positive | `stream.slots`, `stream.preload` |
+| Bind | `tx.bind_streams(&placement, id, &files) -> Result<()>` | Ordered `FileRef` values under `common::OwnData` and the supplying file grants. Validate every slot and expected digest. Only verified decoded input reaches the instrument | [File checks](permissions.md#audio-source-verification) |
+| Arm | `cx.stream_slots(id)` in `prepare` | One slot per admitted region. Load and pin the heads before arm. Resolve every set or refuse the whole generation | `stream.pool`, `audio.resident` |
+| Play | `block.start(slot, offset, rate)`, `block.read(stream, frames)` | Offset in source frames. Rate in source frames per output frame. Read takes output frames and returns the new interleaved source interval. Hold interpolation history locally | `stream.fill` |
+| Move or end | `block.seek(stream, offset)`, `block.stop(stream)` | Apply a seek next graph block. Stop immediately. Stopping a cursor that just reached EOF or finished its fade in this call succeeds without another command | `stream.requests` |
+| Random | `block.request(slot, page)` | Use a zero-based page. First accepted request returns `Ok(PageState::Pending)` for this graph block. `Ready` borrows only the staged copy | `stream.requests`, `stream.fill` |
 
-A session entry calls `tx.bind_streams(&placement, id, &files) -> Result<()>` with an ordered
-slice of `FileRef` values. Check the placement, stream set, content authority, expected region
-digests for a bank program and format before publishing any binding. A caller cannot transfer
-folder access to an instrument. Revalidate at arm and delivery (D117).
+`StreamSlot`, `Stream` and `NoteId` are copyable tokens within their binding. Copies of a stream share
+one cursor. Reset retires cursors. `Invalid` covers bad ranges or rates, `Retired` an obsolete token and
+`Capacity` a reservation or queue refusal. Check `stream_requests_left()` across spans. Reserve stops
+before starts. A refused command makes no change. Keep a refused stop for retry. Release borrowed samples
+before the next mutable block operation. A stale read produces no data or progress and reports the stale
+token to the driver. A forged token in a returned command is invalid output.
 
-`StreamSlot`, `Stream` and `NoteId` are copyable tokens within their live binding. Copying a stream
-refers to the same play head. A reset retires playback cursors. For a newly requested stream a read
-can be empty before onset. Do not advance the voice on an empty read. Arm, refusal, request accounting
-and offline subdivision follow [engine §6.6](engine.md). Release the borrow of `samples` before the
-next mutable block operation. `block.emit(offset, Event::NoteEnd { note })` reports completion to the
-host even on instruments without a routed note output. On `Full` the driver reports the overflow and
-resets affected notes. Keep this separate from the stream request budget.
-
-A miss is an answer, not an error. `read` reports `pending: true` when the loader is behind while at least `fade`
-frames of audio remain, so the entry fades the voice over them; after that the samples are silence. An offline
-render waits for the loader and never reports `pending`. Misses show on the user's disk meter and count toward no
-trap. After `FileError::Changed`, live output may finish the armed head and fade from the old reserve until
-rebind. Offline output fails. Revocation invalidates even the pinned head (section 7.8). Preset banks
-are `asset.bank` files with an index (section 5.17).
+Use `advanced` for progress in output frames. At half speed the second frame can advance without any
+new source sample. Before a deferred onset it is zero. On live `pending`, fade once over the protected
+tail. A disk miss alone never traps. Offline waits between graph blocks. Request an offset outside onset
+one block ahead or fail when attempting to read early. Refusal, lost supply, changed content or cancellation
+must never silently shorten a bounce. Follow [engine §6.6](engine.md#66-stream-pages-streaming1) for the
+exact interval, fade, EOF and admission rules and [persistence §9](persistence.md#bank-index-version-1)
+for program selection. See [Bells](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
 
 #### 5.9.3 Rules for `process`
 
@@ -2747,7 +2744,7 @@ kinds. Each file is at most `package.member` (256 MiB).
 | `asset.pattern` | `.png` or `.svg` | `asset.snippet` | `.toml` text with fields |
 | `asset.template` | The app's own document file | `asset.macro` | `.toml` recorded steps |
 | `asset.model` | Inference weights in the `craft-nn-1` profile | `asset.locale` | `.toml` messages |
-| `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences | `asset.bank` | `.toml` index of presets, for instruments and effects |
+| `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences | `asset.bank` | [Versioned TOML index](persistence.md#bank-index-version-1) of instrument or effect presets |
 | `asset.font` | A font file, registered for the session through `cx.fonts()` | | |
 
 ```toml
@@ -3739,7 +3736,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `paint` | `Brush`, `Sample`, `Tilt`, `Dab`, `Step`, `SampleSink`, `DabSink`, `StrokeTarget` | new |
 | `modifier` | `Modifier`, `Units`, `Deltas`, `Delta` | new |
 | `function` | `Function`, `Value`, `table::Range` | new |
-| `audio` | `Audio`, `AudioLayout`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `MeterKind`, `NoteId`, `VoiceInfo`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `PageState` | new |
+| `audio` | `Audio`, `AudioLayout`, `Channels`, `Port`, `PrepareCx`, `Prepared`, `Block`, `Bus`, `BusMut`, `Timed`, `Event`, `Transport`, `ParamTrack`, `Status`, `Tail`, `FeedSpec`, `MeterKind`, `NoteId`, `VoiceInfo`, `Reserved`, `StreamSpec`, `StreamSlot`, `Stream`, `StreamFrames`, `StreamError`, `PageState`, `Full`, `Expression`, `TransportChange` | new |
 | `simd`, `dsp` | Sections 6.4 and 5.9 | new |
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
@@ -3829,8 +3826,6 @@ chapters follow its names. What is left needs a ruling.
    `Source` in the prelude is the raster input struct. The audio channel enum is `Channels`, because `Layout` is
    the colour layout. `Block::reprepare()` replaces `request(AudioRequest::Reprepare)`, because `request` is the
    stream call. Each needs the lead's confirmation.
-7. **Stream calls.** D110 fixes the behaviour of a stream but not its Rust names. Section 5.9.2 uses
-   `block.start`, `seek`, `stop` and `read` with `StreamFrames { samples, pending }`, beside the fixed
-   `block.request(slot, page)`. engine.md must name the lossless formats the loader decodes.
+7. **Stream calls.** D121 fixes the error and progress forms in §5.9.2. Engine §6.6 names the lossless profiles.
 8. **Raw messages.** D109 adds raw MIDI to the event layout. Section 5.9.2 delivers `Event::Midi` only for a
    short message the host did not map to another event. Whether an entry may ask for all raw messages is open.

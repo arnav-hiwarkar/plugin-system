@@ -977,6 +977,12 @@ named as the SDK names them: `values`, `state` and `stages`. Null represents an 
 - `stages` is an ordered list of further entries, each with its own `values`, for a stack of effects or develop
   stages. A stage has a stable stage ID. In a catalogue each stage follows the published recipe schema.
 
+For a preset bundled with its own target, write `pin.package_digest` as null **only inside the
+verified package**. All other pin fields must match the enclosing entry. Resolve the digest from
+the enclosing package after verification, before use or extraction. This avoids hashing a member
+that embeds the hash of the archive contents including itself. A loose preset, copied program or
+placement must carry the full pin. Reject null there.
+
 Resolve packaged resources by digest. An external reference becomes a named empty slot in `refs`, keyed by
 `RefId`, with its expected contract and display label. The user binds the slot through the host.
 Automation capture is opt-in. Rebase it to zero in the placement's clock and select the anchor time on apply.
@@ -1013,12 +1019,45 @@ different parent is a different term. If an alias would resolve to more than one
 term, show the conflict for review. Apply the reviewed merge in one edit. Existing photo assignments keep
 their native term IDs. Removing terms is a separate native edit.
 
-An `asset.bank` is a `.toml` index of presets, for instruments and effects. It indexes its presets by stable
-preset ID and resolves sample resources by digest. The host can browse the index without decoding the samples.
-Applying a program copies its `values` and `state` into the placement like any preset, so the saved document does
-not depend on the bank. A live instrument reads samples through its declared `streaming@1` slots as
-[sdk.md §5.9](sdk.md#59-audioeffect-audioinstrument-noteeffect) specifies. The host copies the frames a stream
-consumes into the instance. Sample pages stay in the host pool and are never part of the document (D110).
+### Bank index version 1
+
+An `asset.bank` is one inert UTF-8 TOML index under `assets/`. Its asset entry supplies the bank ID and
+name. The same validator runs at check, pack and install without opening any external sample. See the
+[complete Bells index](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank).
+
+| Key | Contract |
+|---|---|
+| `version` | Integer 1 |
+| `entry` | Local ID of an `audio.instrument` or `audio.effect` in this package |
+| `[[program]]` | Nonempty ordered list. Each row below belongs to the current program |
+| `id` | Unique within the bank, using the SDK entry ID grammar. Resolve exactly `presets/<entry>/<id>.toml` at source and the corresponding indexed `.craftpreset` in that entry’s `presets` list at install. Take the display name and schema-checked payload from it |
+| `[program.streams]` | Required exactly when the target declares stream sets. Each set ID maps to an array of SHA-256 digests in binding order, one per declared slot. Hash the entire encoded file, using §2’s lowercase spelling. Equal hashes may name distinct slots |
+
+Reject unknown or duplicate keys, repeated IDs, missing or extra sets, wrong cardinality, malformed
+digests, unsupported targets and missing or incompatible presets. No path field, implicit search or
+cross-package reference. Bound reads and counts by `package.member`, `package.members`, `wire.depth`
+and `stream.slots`. Reject an invalid bank as a unit. External availability is a separate playback check.
+
+**Selection and repair.** Selecting a program creates a host draft for one pinned target. Apply the
+ordinary Merge or Replace rules above. For a streaming program stage expected digests with the draft.
+Resolve matching existing bindings or use the host picker for new files. Match every set before
+committing. A command on an existing placement uses `tx.bind_streams` for a direct binding or to repair
+the saved identities without the bank. Check [file authority](permissions.md#inputs-and-folders), format and exact bytes, then prepare a
+replacement off the callback if playing. Recheck target revision, both entries, grants and resources at
+commit. Switch the whole program in one undo step at a graph boundary. A cancelled picker, failed arm or
+stale result leaves the previous program and graph intact. Revoke still retires affected work immediately.
+
+**Saved dependencies.** Use one `SavedRef::Asset` with role `audio_program` for the host-owned selection
+manifest, including for a direct stream binding. Its digest covers §2 canonical JSON with `version` 1,
+`bank` (local ID), `program` (preset ID), `name` (preset name) and `streams` (the ordered digest arrays
+keyed by set ID). For a direct binding the three selection fields are null. Use an empty map for a bank
+without samples. Resolve the entry from the placement pin. Bound the name by `placement.display.name`
+and the manifest by `placement.value`. Validate set counts before allocating. Visit every array element
+as an external dependency during validation, copy, relink, undo, render fingerprinting and recovery.
+One manifest lets 1,024 regions fit without exceeding `placement.refs` (512). A missing manifest blocks
+dependent playback. Preserve the original on save. Keep the applied values, state and stages on the
+placement. Store no sample pages, filesystem routes, authority or signal state. Loss of the bank alone
+cannot invalidate an applied sound. Missing content needs fresh authorized resolution before playback.
 
 ## 10. Plugin-owned data on nodes and documents
 

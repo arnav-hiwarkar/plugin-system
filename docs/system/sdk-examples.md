@@ -1,7 +1,7 @@
 # The author SDK in twelve examples
 
 **Revision 2 · 12 December 2026.** These API 4 designs apply D45, D51, D54–55, D57–61, D78, D81–82,
-D86, D99, D102, D106, D109–110 and D117–118. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
+D86, D99, D102, D106, D109–110 and D117–121. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
 defines package fields and [UI](ui.md) defines the widget and drawing vocabulary. All checks below are
 expected results for future fixtures. No plugin here has been compiled or run.
 
@@ -1091,7 +1091,7 @@ the page still offers the effect with generated controls. See [UI §8](ui.md).
 
 Build a monophonic pad for a [SoundCraft](apps/soundcraft.md) or [LoopCraft](apps/loopcraft.md) slot
 offering `streaming@1`. Every key plays the selected recording at its original pitch. A new strike
-replaces the sounding note. Use two long stereo PCM WAV regions at the device rate. Index two programs
+replaces the sounding note. Use two stereo PCM WAV regions at the session rate. Index two programs
 under stable preset IDs. The bank stores references, never a folder grant or the sample bytes.
 
 ```toml
@@ -1102,13 +1102,35 @@ file = "assets/bells.toml"
 name = "Bells"
 ```
 
-[Persistence §9](persistence.md) defines the identities in the bank index. These are the two records
-the packer must resolve. The exact TOML keys inside the index are still unspecified.
+Write this [version 1 index](persistence.md#bank-index-version-1) to `assets/bells.toml`. The hashes
+below are for deterministic **headless test signals**. For actual recordings replace both arrays
+with the digests of the encoded files. Keep the same order even when the program changes.
 
-| Preset ID | Source preset | Program | Ordered region identities for `hits` |
-|---|---|---|---|
-| `glass` | `presets/bells/glass.toml` | Glass, region 0 | Digest of the glass recording, digest of the brass recording |
-| `brass` | `presets/bells/brass.toml` | Brass, region 1 | Same two digests in the same order |
+```toml
+version = 1
+entry = "bells"
+
+[[program]]
+id = "glass"
+[program.streams]
+hits = [
+  "27febcbe40c6eb78b3c9604cd78cde966eafe41083adb2f166b9aee5474e85f1",
+  "fb93ce539f25c866a75046472c8ea6d432010bd35cafddf7d2817a0d9aa84c50",
+]
+
+[[program]]
+id = "brass"
+[program.streams]
+hits = [
+  "27febcbe40c6eb78b3c9604cd78cde966eafe41083adb2f166b9aee5474e85f1",
+  "fb93ce539f25c866a75046472c8ea6d432010bd35cafddf7d2817a0d9aa84c50",
+]
+```
+
+Build each test file with a 44-byte little-endian RIFF/WAVE header, only a 16-byte PCM format
+chunk and a data chunk. Use 48 kHz, two signed 16-bit channels and 16,384 frames. At zero-based
+frame i both channels contain 16,384 + i for Glass or 8,192 + i for Brass. Each file is 65,580 bytes.
+Put these two presets in `presets/bells/glass.toml` and `presets/bells/brass.toml`, respectively.
 
 ```toml
 name = "Glass"
@@ -1122,10 +1144,11 @@ name = "Brass"
 region = 1
 ```
 
-**Bind off the audio thread.** A user starts the command on the Bells placement. Names locate candidates
-inside the chosen root. Require the host to resolve the selected program and verify both files against
-its ordered digests and supported formats before accepting the transaction. Refuse substitutions and fail
-the whole edit on mismatch. The instrument receives only the bound slots. It cannot list the root.
+**Bind off the audio thread.** Select Glass through the host bank browser and supply both recordings
+in its picker. Cancel or a digest mismatch leaves the previous program intact. The following command
+repairs an existing binding on a user-selected placement. File names locate candidates. The host
+compares both verified identities with the saved program, even if the index has since disappeared.
+The instrument cannot list the root.
 
 ```rust
 struct BindBells;
@@ -1191,7 +1214,11 @@ impl Entry for Bells {
 impl Bells {
     fn end(&mut self, block: &mut Block<'_, Self>, offset: u32) {
         if let Some(v) = self.voice.take() {
-            block.stop(v.stream);
+            if block.stop(v.stream).is_err() {
+                self.voice = Some(v);
+                self.overflow = true;
+                return;
+            }
             self.overflow = block.emit(offset, Event::NoteEnd { note: v.note }).is_err();
         }
     }
@@ -1199,7 +1226,7 @@ impl Bells {
     fn render(&mut self, block: &mut Block<'_, Self>, start: u32, end: u32) {
         let Some(v) = &mut self.voice else { return; };
         let count = v.remaining.min(u64::from(end - start)) as u32;
-        let StreamFrames { samples, pending } = block.read(v.stream, count);
+        let StreamFrames { samples, pending, .. } = block.read(v.stream, count);
         if pending && v.fade.is_none() {
             v.fade = Some(FADE);
         }
@@ -1251,7 +1278,6 @@ impl Audio for Bells {
         let n = block.frames();
         self.mix[..n].fill([0.0; 2]);
         let mut cursor = 0u32;
-        let mut starts = 0u32;
         for index in 0..block.events().len() {
             if self.overflow {
                 break;
@@ -1271,7 +1297,7 @@ impl Audio for Bells {
                     }
                 Event::NoteOn { note, velocity, .. } => {
                     let (note, gain) = (*note, *velocity);
-                    if starts == 31 {
+                    if block.stream_requests_left() < 2 + u32::from(self.voice.is_some()) {
                         self.overflow = block.emit(at, Event::NoteEnd { note }).is_err();
                         continue;
                     }
@@ -1280,10 +1306,13 @@ impl Audio for Bells {
                         break;
                     }
                     if let Some(slot) = self.slot {
-                        starts += 1;
+                        let Ok(stream) = block.start(slot, 0, 1.0) else {
+                            self.overflow = block.emit(at, Event::NoteEnd { note }).is_err();
+                            continue;
+                        };
                         self.voice = Some(Voice {
                             note,
-                            stream: block.start(slot, 0, 1.0),
+                            stream,
                             remaining: slot.frames(),
                             gain,
                             fade: None,
@@ -1330,10 +1359,12 @@ mix (2,048 bytes). These are payload costs only. Check residency, read-ahead and
 Failure to admit the selected resources prevents arm. No page mapping, allocation or waiting in `process`.
 
 - Strike at offset 17 in a 256-frame block. The first 17 frames stay silent. The next block starts at
-  source frame 239. Use the reserved onset copy immediately. A split render must reproduce the same samples.
+  source frame 239. At unit gain Glass begins that block at 16,623 / 32,768 on both channels. Use the reserved onset copy immediately. A split render must reproduce the same samples.
   The host copies at most `stream.fill` (1 MiB per block per placement) into staging.
-- Retrigger the same key under a new ID. The old release cannot stop the new note. At most one carried
-  stop and 31 start/stop pairs cost 63 of `stream.requests` (64 per block). An excess strike ends silently
+- Retrigger the same key under a new ID. The old release cannot stop the new note. Reserve a stop for the
+  current voice plus a start and its future stop. With a carried voice, 31 pairs plus one stop cost
+  63 of `stream.requests` (64 per graph block). From idle, 32 pairs fit exactly. Check remaining
+  credits across splits. An excess strike ends silently
   with its own `NoteEnd` and leaves the existing voice alone. On output overflow the driver must report
   and reset affected notes before reuse.
   Reset retires host streams as well as clearing the local voice. Never send a block-end offset.

@@ -815,28 +815,14 @@ in `stream.pool` under `stream.preload` (8,192 frames by default, up to 65,536 f
 table into the instance at arm so a start within its prepared frames can sound in the current block. An indexed
 `asset.bank` names presets and conveys no file authority.
 
-1. In `process`, `block.start(slot, offset, rate)` starts a host play head at a source-frame offset. `rate` is in
-   source frames per output frame. `block.seek` moves it and `block.stop` ends it. `block.read(stream, frames)` returns
-   `StreamFrames { samples, pending }` and advances the play head. `block.request(slot, page)` uses the same reserved
-   request area for random access, within `stream.requests` (64 starts, stops and seeks per block, shared with page
-   requests as in the SDK). It returns `PageState::Ready` for a staged page and `PageState::Pending` if absent or the
-   request area is full. A request made in one block can supply a later block. These operations need no allocation,
-   wait or synchronous host call.
-2. The host bridge validates the generation, placement, issued handle, ranges, rate and current grant before any
-   read. The host loader reads ahead off the audio path and decodes the lossless formats named in
-   [engine section 6.6](engine.md#66-stream-pages-streaming1) into `stream.page` (4,096 frames per page).
-   Formats outside that set need native decoding on an admitted non-audio worker from brokered bytes. Source paths,
-   source file descriptors and pool mappings stay in the host. `stream.pool` (one quarter of RAM by default) sits
-   beside `memory.pool`. The user may raise it when prompted. Together the pools may use at most three quarters of RAM.
-3. The bridge copies only the frames the block will consume into prepared transport slots, including a page
-   explicitly requested for random access. The helper copies those frames into private instance buffers before
-   `process`. `stream.fill` (1 MiB per block per placement) bounds the sample payload. Pool pages stay exclusively in
-   host memory. Charge the transport and instance copies to `memory.pool`. Drop stale completions on seek or revoke.
-   If the file stamp changes, retain the armed preload head and report pending after it runs out until the session
-   entry binds the slot again. Retire the helper on revocation before reusing its backing.
-4. A live `read` reports `pending: true` while at least `fade` frames remain so the entry can fade the voice to silence.
-   Count misses on the disk meter. They do not count as late calls, transport misses or traps. The offline worker
-   waits for the loader between calls and never fades for a miss. If the loader fails, fail the offline render.
+Use [engine §6.6](engine.md#66-stream-pages-streaming1) for stream calls, admission, offset, phase,
+read-ahead, page delivery and cancellation. The bridge revalidates the approved region, cursor and
+generation at each boundary. Decode other formats only on an admitted non-audio worker from brokered
+bytes. The helper receives no source descriptors, paths or pool mappings. Copy scheduled intervals
+and random pages into prepared transport storage and then private instance memory. Charge both copies
+and enforce `stream.fill` on the payload. Never accept commands for an expired presentation.
+Retire and reap the helper on revocation. A live shortage uses the protected fade. The offline worker
+waits between blocks under the same cancellation and elapsed budget as its dispatch.
 
 ### Wakeups and priority
 

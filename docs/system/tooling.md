@@ -382,7 +382,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
 | `entries[].requires`, `uses` | descriptor | Extensions, `name@major.minor`, from the entry's `Ext` type ([kinds.md](kinds.md) section 1.5). Binding compares them with each slot's offer. |
 | `entries[].needs.memory_max`, other `needs`, `layouts` | `Craft.toml` | Entry memory in bytes, other resource requests and ordered colour layouts as in “Declared needs”. |
-| `entries[].stream` | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` | One `{ id, slots, preload, fade }` record per declared set under `Req<Streaming>`. Check total `slots` against `stream.slots` (1,024 per placement) and `preload` against `stream.preload` (8,192 frames per region by default, up to 65,536). `fade` is the voice fade length in frames. |
+| `entries[].stream` | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` | One `{ id, slots, preload, fade }` record per declared set under `Req<Streaming>`. Check total `slots` against `stream.slots` (1,024 per placement) and `preload` against `stream.preload` (8,192 frames per region by default, up to 65,536). All counts are positive. `preload` uses source frames and `fade` uses output frames. |
 | `entries[].derives` | `.derives(Derived::People)` | The session entry declares derived data about people. The host applies D97 even when the entry requests no sensitive document fields. |
 | `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
 | `entries[].state`, `operations`, `fallback` | descriptor | State version and `max_bytes` for a stateful entry, required and optional operations, `name@major`; the kind's fallback (spine section 9). |
@@ -925,7 +925,7 @@ becomes `EffectRun`, `PanelTest` becomes `ViewDriver`, `Picture` becomes `Image`
 | Files (D63) | `host.pick_file(TestFile::bytes(name, bytes))` returns a `FileRef`; `host.file_changed(&file)` moves the file under the reader so the next `read(range)` fails with `FileError::Changed`; `host.pick_folder(TestFolder::with(names))`; `host.location(name, folder)` saves a location |
 | Licences (D68) | `host.entitlement(Entitlement::Trial { until })` sets the state directly; `host.licence_file(path)` adds a real `.craftlicence` through the host's verifier, with `host.install_code()` and the test clock deciding the term |
 | Audio timing (D109) | `host.audio(id).late_blocks([n, ..])` delays completion without spending thread time. Compare output with the on-time run and assert that `bypassed()` stays false. Use `trap_at(block)` to test bypass separately. |
-| Streams (D110) | `host.audio(id).pages(slot, PagePolicy::Pending { from, blocks })` delays the loader for those blocks. Observe `StreamFrames { samples, pending }` from `block.read` and `PageState::Pending` from random access with `block.request`. `PagePolicy::Ready` supplies the control run with resident pages. |
+| Streams (D110) | `host.audio(id).pages(slot, PagePolicy::Pending { from, blocks })` delays the loader for those blocks. Observe `StreamFrames { samples, advanced, pending }` from `block.read` and `Ok(PageState::Pending)` from random access with `block.request`. `PagePolicy::Ready` supplies the control run with resident pages. |
 | Publication (D76) | `host.folder(name, existing)` is a destination with files already in it; `fail_move_at(k)` fails the k-th move; `names()`, `receipts()`; an exporter with `Publish::AllOrNone` leaves `names()` unchanged after a failure, one with `Publish::PerItem` reports each item |
 | Failure | `host.denials(entry).each(f)`, `host.revoke(entry, family)`, `host.on_next_host_call(op, f)`, `host.budget(entry, budget)`, `host.fail_next(op, error)` |
 | Properties | `check(strategy, f)` over proptest; `arb::params::<P>()`, `arb::image(w, h)`, `arb::tilings(w, h)`, `arb::blocks(max)`, `arb::text()`, `arb::doc_edits(&doc)` |
@@ -1160,22 +1160,32 @@ capture for `run --capture`.
 | 9 Lifecycle and concurrency | C7801 enable, use, disable 20 times: no growth in registrations, timers, subscriptions or memory. C7802 20 reloads with views open: one click gives one action (prior-art B4). C7803 8 parallel pool instances give the results of 1. C7804 teardown leaves no jobs, handles or callbacks. C7805 closing the document during a job: no completion reaches a recycled handle. | 3-8 min |
 | 10 Fuzz and soak | C7901 inputs within the schema: empty and 1-pixel images, inputs at `span.bytes` (64 MiB) and at `device.texels` (268,435,456 texels), NaN and infinity, extreme parameter mixes. C7902 event orders for views and tools: begin without end, cancel mid-drag, events for removed keys. C7903 document shapes from `arb::doc_edits`. C7904 soak for `--duration` (default 10 min); p99 time and memory drift under 10 %. | 10+ min |
 
+**C7007.** Resolve [bank version 1](persistence.md#bank-index-version-1) without external reads.
+Check the same source and packed program identities, pin resolution and preset schemas during install.
+Mutate one of the [Bells](sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) fields at
+a time. Reject duplicate IDs, unknown keys, extra or missing sets, wrong lengths, malformed digests,
+wrong targets and incompatible presets. Swapped well-formed digests require a **binding** failure
+against the original file order. A missing folder leaves the index browsable.
+
 **C7711.** Compare an on-time render with forced late completions, including split blocks and repeated
 preemption. `audio.deadline` is the path's device period even for a short call. Keep all completed late output,
 mark the overload and keep processing. Verify the peak and 99th percentile on `audio.meter`. Exercise
 `audio.stop` separately by exceeding the longer of 2 device periods and 20 ms of the call's own thread time.
 A stop counts as a trap. Under `audio.traps`, one trap bypasses the placement and three in a session turn the
-plugin off. Only a trap, stop or missed helper block substitutes dry effect input or instrument silence.
+plugin off. Test matched substitutes separately from revoked delivery and event overflow.
 A missed helper block alone leaves the placement active. Offline renders have no live deadline.
 
 **C7712.** Check `audio.resident` by touching committed memory and pinning each preload head before arm.
 Use `block.start(slot, offset, rate)`, `block.seek`, `block.read` and `block.stop`. Check read-ahead in pages of
-`stream.page` (4,096 frames), `stream.requests` (64 starts, stops and seeks per block) and `stream.fill`
-(only consumed frames copied, at most 1 MiB per block per placement). Delay the loader. A live read returns
+`stream.page` (4,096 frames), `stream.requests` (64 starts, stops, seeks and new page requests in total) and `stream.fill`
+(scheduled intervals and whole requested pages, at most 1 MiB per graph block per placement). Delay the loader. A live read returns
 `pending: true` with at least `fade` frames left. Check that the voice fades to silence without waiting, the
 disk meter counts the miss and no trap occurs. Offline, the host waits and the result matches a resident run
 without a fade. Exercise random page reads separately. A newly requested page returns `PageState::Pending`
-in the requesting block.
+in the requesting block. Refuse a 33rd full stereo page. Check a half-rate read that advances
+with no new source samples. Force a stop refusal and retry. Cancel while waiting for a due page,
+revoke with a filled queue and stop after the final span before publication. Reject late fills,
+keep charges until cleanup and verify an independent unit progresses.
 
 With `--app`, levels 2 to 7 also run in the app's headless runner, checking binding, determinism, tiling,
 layouts and Job resume on the real adapter.

@@ -756,10 +756,10 @@ ownership, exact ramp phase and each direction's capacity through splits. `Trans
 play state, signature and tempo where available. A jump establishes a new position at the span start.
 Latency and tail change only through a new `prepare`. True bypass belongs to the host.
 
-**Large content (D86).** Sample libraries are not package members. With `streaming@1` an entry declares stream slots
-(`StreamSlot`) over files in a content root the user picked or a sound pack; `process` posts
-`block.request(slot, page)` without waiting and reads `PageState::{Ready, Pending}`; the host loader fills pages from
-`stream.pool`, outside instance memory, and a miss fades the voice. Preset banks are `asset.bank`.
+**Large content (D121).** A sampler binds [ordered regions](persistence.md#bank-index-version-1)
+before arm. [Engine §6.6](engine.md#66-stream-pages-streaming1) reserves pinned attacks, read-ahead,
+staging and protected fades. Use sequential playback for continuous voices. Random pages use separate
+readiness under the same budgets. A failed binding cannot replace a playing program.
 
 #### `audio.effect@1`
 
@@ -1601,7 +1601,7 @@ The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 | `asset.macro` | A typed list of command steps with saved arguments, typed stops and conditions (D94), replayed by the host. Script programs are not macros | EC, FC, PC, VC, FG, AC, TC, SC, WC, DC, GC, DK, PD, CC, ST, MA, NC, CA | D |
 | `asset.model` | Inference weights for `inference@1` only (D83): a model in the `craft-nn-1` profile with input and output tensor schema and licence, validated at check and install with its memory stated (D66) | EC, FC, FG, AC, LC, MC, TC, SC, WC, DC, DK, PD, SO, ST, MA, NC, CA at L0; PC at L1 | D |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences (D83) | EC, MC, TC, SO (new in revision 2; the app plans add the rows) | D |
-| `asset.bank` | A preset bank with an index, for instruments and effects (D86) | SC, LP (new) | D |
+| `asset.bank` | A [version 1 preset index](persistence.md#bank-index-version-1) for instruments and effects | SC, LP (new) | D |
 | `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, PC, VC, FG, AC, WC, DC, GC, DK, PD, NC (new) | D, embedded where the format allows |
 | `asset.locale` | Strings for the package's entries | All except LP | D |
 
@@ -1681,7 +1681,7 @@ never conditional (D95).
 | `clip@1` | `audio.effect`, `ui.lane`, `job` | Random access to the whole clip's source audio, clip-to-timeline and tempo maps, per-clip placement data that follows splits, moves and copies (D86) | SC, LP, FC | Melodyne, VocAlign |
 | `control-out@1` | Audio kinds | Routing of control output ports (D10), read from the next block | SC, LP | LFO tools, envelope followers |
 | `modulation@1` | Audio kinds | `Event::Modulation` offsets per parameter and per voice, separate from the base value | SC, LP | Any modulatable synth |
-| `streaming@1` | `audio.instrument` | `StreamSlot`s over files in a content root or sound pack; `block.request(slot, page)` returns `PageState::{Ready, Pending}` from a page pool of `stream.pool` outside instance memory; a miss fades the voice (D86) | SC, LP | Large sampled instruments |
+| `streaming@1` | `audio.instrument` | Bound `StreamSlot` regions, checked starts, seeks, stops and random pages. Live starvation fades. Offline waits or fails (D121) | SC, LP | Large sampled instruments |
 | `mesh-maps@1` | `material.node`, raster kinds in TC, `mesh.effect` | Baked mesh maps with provenance: curvature, occlusion, position, normal, thickness, id | TC, MC | Smart masks, edge wear |
 | `canvas-read@1` | `paint.brush` | Read canvas tiles under the stroke and write tiles directly | PC, TC | Mixer brushes, smudge |
 | `pick3d@1` | `paint.brush`, `tool.pointer` | The surface hit under the pointer: position, normal, UV and part (D81) | TC | Projection painting, mesh picks |
@@ -1693,7 +1693,7 @@ never conditional (D95).
 | `prompts@1` | `command` | Point, distance and angle questions with frame and snap references, keyword options up to `prompt.keywords` (8) (D45, D81) | CC, SO, ST | Express Tools, Lee Mac |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` (D99, X-005) | Item list, `Receipt` per item, resume from checkpoint, recorded answers, grants given ahead, headless runner | All 22 | Templater, PitStop Server, Image Processor |
 | `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC | Watermark, metadata policy, resize |
-| `scripts@1` | `command`, `note.effect`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | GC, CA, CC, SC, LP | Scripter, LISP consoles |
+| `scripts@1` | `command`, `note.effect`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | GC, CA, CC. No SC or LP offer | Scripter, LISP consoles |
 | `reactor@1` | `hook.event` | Runs inside the triggering transaction in declared order with a loop guard; staged edits merge into the same undo step | SO, VC | Associative text, parametric rules |
 | `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | `cx.tap(spec)` on viewer output and audio buses at a reduced rate; needs `media.read` | EC, FC, PC, LC, SC | Scopes, vectorscopes |
 | `view3d@1` | `tool.pointer`, `ui.overlay`, `geometry.snap`, `element.object`, `ui.panel`, `ui.page` | 3D view space: rays, picks on faces, edges and vertices, 3D handles | MC, TC, SO, CC, EC | Gizmos, UV tools |
@@ -1755,7 +1755,7 @@ the host composes them. Compute paths: G graph, S shader, K Wasm kernel, N nativ
 | 26 | Preflight suite (PitStop) | `doc.checker` with staged fixes the app applies; `hook.check` before export; `asset.preset` profiles ×20; `command` batch fixes; `job` report | `live@1`, `batch@1` (command, job) | Values | `document.read`, `document.propose`, `document.edit` (batch fix command) |
 | 27 | Parametric EQ (Pro-Q) | `audio.effect` EQ; `ui.inspector` editor with `Spectrum` and curve canvas | `sidechain@1`, `telemetry@1`, `modulation@1`, `anim@1` | K (SIMD in the callback) | None |
 | 28 | Wavetable synth (Serum) | `audio.instrument`; `ui.page` in `instrument-window`; `command` import wavetable into placement data; `asset.bank` | `note-expression@1`, `multi-out@1`, `modulation@1`, `telemetry@1` | K | `document.edit` for the import command; the wavetable is the user's pick |
-| 29 | Sampler with a large library (Kontakt) | `audio.instrument`; `asset.source` library browser; `ui.page` editor; `note.effect` with `scripts@1` for instrument scripts; `asset.bank` | `streaming@1`, `multi-out@1`, `note-expression@1` | K | `files` (a content root or saved `Location`) |
+| 29 | Sampler with a large library (Kontakt) | `audio.instrument`, `ui.page` editor and `asset.bank`. Neither audio host offers instrument scripts | `streaming@1`, `multi-out@1`, `note-expression@1` | K | `files` (a content root or saved `Location`) |
 | 30 | Pitch-correction clip editor (Melodyne) | `audio.effect` render; `job` note analysis into placement data; `ui.lane` in `clip-editor` with `PianoRoll`; `command` correct to scale | `clip@1`, `telemetry@1` | K + host FFT | `common::OwnFrames` and `common::OwnData` for the job (X-068) |
 | 31 | CAD toolset (Express Tools) | `command` ×40; `element.object` entities; `geometry.snap`; `hook.event` reactors where `reactor@1` is offered (SO); `asset.snippet` block library | `prompts@1`, `entity@1`, `reactor@1` | Values | `document.read`, `document.edit` |
 | 32 | Material node pack (Dete Node Pack) | `material.node` ×40; `asset.snippet` graph fragments; `asset.preset` | `mesh-maps@1` | G + S | None |

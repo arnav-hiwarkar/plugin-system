@@ -169,7 +169,7 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 
 ## 12. Audio
 
-Decided by D85, D86, D109, D110 and D120. [engine.md](engine.md) holds the one definition of live-audio timing.
+Decided by D85, D86, D109, D110 and D120–121. [engine.md](engine.md) holds the one definition of live-audio timing.
 
 | Name | Value | O |
 |---|---|---|
@@ -182,11 +182,11 @@ Decided by D85, D86, D109, D110 and D120. [engine.md](engine.md) holds the one d
 | `audio.agreement` | engines agree within −120 dBFS on test content that includes a decaying feedback tail; the same engine is bit-identical |  |
 | `audio.resident` | a live instance's committed memory and its armed preload pages are touched before arm and kept resident |  |
 | `stream.pool` | sample pages live in a host pool beside `memory.pool`: one quarter of RAM by default; the user raises it when prompted, and the two pools together never pass three quarters of RAM. On the web it counts inside `memory.pool.web` | O8 |
-| `stream.slots` | 1,024 streams per placement |  |
+| `stream.slots` | 1,024 declared regions summed over all sets and 1,024 simultaneous cursors per placement |  |
 | `stream.preload` | 8,192 frames of each region held in memory by default; an author declares up to 65,536 |  |
 | `stream.page` | 4,096 frames per stream page |  |
-| `stream.fill` | the host copies only the frames a stream will consume in the block, at most 1 MiB per block per placement |  |
-| `stream.requests` | 64 stream starts, stops and seeks per block |  |
+| `stream.fill` | 1 MiB of scheduled source intervals and whole random pages per graph block per placement, shared across spans |  |
+| `stream.requests` | 64 starts, seeks, stops and new page requests combined per graph block per placement |  |
 
 `memory.declared` up to 4 GiB is a desktop figure; a web engine may hold a Wasm memory to 2 GiB.
 

@@ -1,6 +1,6 @@
 # LoopCraft
 
-Revision 2 · 12 December 2026 · D9–D10, D14, D51, D56–D69, D76, D78, D85–D86, D94–D95, D99, D102 and D105–D110.
+Revision 2 · 12 December 2026 · D9–D10, D14, D51, D56–D69, D76, D78, D85–D86, D94–D95, D99, D102, D105–110 and D115–121.
 Design only. No app proof or performance measurement yet. See the [spine](../00-spine.md) and
 [decisions](../decisions.md).
 
@@ -154,16 +154,12 @@ tail drain and verify no file or stale progress reaches a replacement job.
 | Desktop native | Require a grant and a [qualified helper](../native.md). Use `helper.count` (one 64-bit helper per package per document), `helper.memory` (512 MiB default) and `helper.threads` (1 worker by default, up to half the cores and at most 8 workers). Admit declared resources as a placement arms. A second placement of the same package cannot use that pinned helper. Qualify a separate Wasm path or decline the new arm (D117). Require real-time scheduling and device workgroup membership where available, otherwise offline only. |
 | Helper timing | Require one fixed quantum per device cycle or decline live native. Present block N in block N + 1 without waiting. Add one block per serial node to the delay plan, including bounce. Discard a helper result after its presentation slot. |
 
-Use the [SDK](../sdk.md) `StreamSlot` under `streaming@1` for authorized content roots and sound packs.
-Resolve the `asset.bank` preset ID and sample digests first. Pin each region head before activation. Count pages
-against `stream.pool` (one quarter of RAM by default, outside instance memory). Web also charges
-`memory.pool.web` (1 GiB). Start at an offset and rate. The host reads ahead, decodes named lossless formats
-and copies only consumed frames under `stream.fill` (1 MiB per block per placement). Other decoders need a qualified
-helper. Stop or seek through the same bounded queue. Reject old-generation replies. Sequential
-`block.read` returns `StreamFrames` with `pending: true` while at least one fade length remains.
-Fade a live miss and show the disk meter. Offline waits, never fades. Reject unavailable final sources.
-Random `block.request` calls use `PageState::Pending`. Test the two routes separately with the
-[Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) bank.
+Use [bank version 1](../persistence.md#bank-index-version-1) and [engine §6.6](../engine.md#66-stream-pages-streaming1).
+Keep the full set order, even for repeated digests. Verify every candidate before swapping the program.
+Exercise [Bells](../sdk-examples.md#l-bells-a-streaming-instrument-with-a-preset-bank) through
+a rack channel, two pattern occurrences and playlist export. Check a swapped file, a split fade,
+a fractional read with no new samples, a refused release burst and revocation after staging. Meter
+capacity and disk separately. A changed source needs rebind. A cancelled offline wait cannot publish.
 
 Remove the foreign scanner, loaders, main-thread pump, editor and installed-plugin commands in `crates/plugins`
 and `engine/src/hosting.rs`. No foreign binary runs via the kit or a separate menu. Preserve old references as
@@ -251,7 +247,7 @@ copy, save, recovery and undo. Never store grants or start a guest on open.
 Store the [framed placement](../persistence.md) on each rack generator, insert, note slot or playlist effect.
 Keep `Target::Placement` keyed by placement and parameter IDs. Index targets remain for built-ins. Preserve
 unknown lanes and show unresolved links. Copy a program by value and share immutable blobs by digest.
-A missing bank or moved library requires explicit repair. A filename cannot substitute for a content digest.
+A missing bank alone leaves applied values intact. Repair unresolved content through fresh authorization. A filename cannot substitute for a content digest.
 
 The clip editor is an `audio.effect` with `clip@1`. A sibling analysis Job reads the bound source and time map
 off the callback under `common::OwnFrames`. Under `common::OwnData` write the model with `tx.set_placement_data`
@@ -371,8 +367,8 @@ Reuse the [SoundCraft fixtures](soundcraft.md) byte for byte. Verify their route
 The source study may be stale. In particular, verify the version gate, UI dependency, render partitioning and
 existing slide curve. Compare the curve sample by sample with the host glide. Measure file growth and edit latency
 on a 50,000-note pattern. Preserve existing fingerprints for projects using only built-ins.
-Measure consumed frame copies, misses, preload residency and callback scheduling. The
-[proof study](../needs/audio-proof.md) predates D109. Keep P17's workload and use the revised engine outcomes.
+Measure staged bytes separately from cursor progress, misses, preload residency and callback scheduling.
+Use the revised [proof set](../needs/audio-proof.md#5-the-proof-set).
 A test must distinguish a completed late block from a missing helper reply and a trap.
 
 ## 12. First work packages
@@ -399,7 +395,7 @@ controls playback.
 4. **Streaming.** P12–P14 cover resident mixing, cold disk and pool pressure. Measure copied bytes and delayed
    requests at each voice count. Check a changed file and generation swap. Require clean offline audio or
    explicit failure. Distinguish a preload that cannot fit from eviction of an ordinary cached page.
-5. **Helper and scale.** P15–P16 compare empty hops and shared-helper scaling. Verify impulse delay per node
+5. **Helper and scale.** P15–P16 compare empty hops and exclusive helper scaling. Verify impulse delay per node
    under load and no callback wait. P18 stresses a full session. Require an uninterrupted reference run and
    record all misses. Withhold a failing live path pending a design review.
 6. **Web and replay.** P19 and P21 repeat the selected fixtures in two browsers. Check the metered worklet,
