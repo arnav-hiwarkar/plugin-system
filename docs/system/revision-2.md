@@ -104,3 +104,32 @@ End with a short report, in this order:
 3. New names or limits you introduced.
 4. Things another chapter must change for yours to hold, one line each with the file name.
 5. Checks you ran and what they showed.
+
+## 7. App plans
+
+This section applies only to agents revising files in `apps/`. An app plan says what one app offers and how its
+adapter is built. In revision 2 each plan must:
+
+1. **State its offer in one place.** A table of the kinds the app hosts with the slot and the adoption level, and a
+   second table, "Extension offers", listing every extension the app offers, on which kind, at which level. Start from
+   the host columns of kinds.md sections 2, 3.2 and 6, which are the registry's proposal for your app, and confirm or
+   refuse each row. No offer is conditional (D95): it is offered at a named level or it is not offered. Where you
+   refuse what kinds.md lists, or offer what it does not, say so in your report.
+2. **Apply the decisions.** D56 to D99 and the lead decisions after them, the names in section 3, limits by name.
+   Remove requests a decision answered (X-102) and every promise no shared chapter backs. Editable points are tool or
+   `interact@1` handles, never `ui.overlay` (X-103). Fix every row of needs/CONTRADICTIONS.md that names your files.
+3. **Say where each new host obligation lands in the app.** adapter.md sections 2 to 5 list the seams revision 2 adds
+   (paged reads, Job units, blobs and stamps, saved locations, the store, inference, RasterSource, bound pages and
+   host preview, publication, and the family additions). For each one your app needs, name the app module or type
+   that will carry it, from the app's source where the repository is in the workspace
+   (/home/ash/Projects/artCraft/work/plugin-system/plugins-<app>/, read only), and its level.
+4. **Recount coverage honestly.** Read the needs study and its check for your ecosystem (needs/README.md names them)
+   and the themes of needs/GAPS.md that name your app. Replace the plan's coverage claims with three counts for the
+   checked product rows of your app: buildable, buildable with a stated loss, blocked, each after revision 2, with
+   the decision that moved each row. A row moves only if a named contract in a shared chapter now backs it. Rows
+   that need the network, devices or scripts stay blocked or lossy and say so.
+5. **List recommended inventory additions.** needs/GAPS.md section 6 has a row per app. Add them as a short table
+   "Recommended inventory additions" (the inventories in docs/redesign/ are not yours to edit).
+6. **Keep the first steps concrete.** End with the ordered first work packages for the app's adapter, each with the
+   proof that closes it. After Effects work (EffectCraft) comes first in the suite; say what your app can reuse
+   from it.
