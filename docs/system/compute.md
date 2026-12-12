@@ -834,7 +834,7 @@ memory for state, stack, output, inputs and scratch together. Use §3 admission 
 deadline. `call.host_calls` (0) applies to both Processor phases.
 Advertise progress by completed interiors weighted by planned work. Check cancellation before each acquisition,
 between passes and before publication. Split a long iterative method into bounded steps to improve responsiveness.
-Normal cancellation abandons late results. The engine watchdog owns runaway handling (§14).
+Normal cancellation abandons late results. The [engine](engine.md) owns interruption and teardown (§10).
 
 ### Arithmetic
 
@@ -927,7 +927,7 @@ bus API. A note input on an effect uses `AudioLayout::note_input()`. A side inpu
   `tanh`, `exp`, `sin`, `log` and `pow`, oversampling, a split-mode FFT and a non-uniform partitioned convolver.
   The split FFT and the convolver spread transform work across blocks. Size them in `prepare`.
 - Use guarded desktop execution live and a metered AudioWorklet on web. Native adds one block of latency.
-  Keep delay compensation and declared tails in bounce. Only qualified kit workers may run fast offline (§14).
+  Keep delay compensation and declared tails in bounce. Use guarded kit workers for offline audio (§14).
 
 D110 defines sample streaming with [engine §6.6](engine.md#66-stream-pages-streaming1) and SDK §5.9.
 Under `streaming@1`, declare `StreamSpec { slots, preload, fade }` through `AudioLayout::streams`. The host loads
@@ -1478,7 +1478,7 @@ device traffic, padding, waits and peak bytes. A resident edge can still be expe
 |---|---|
 | Graph | Match the built-in pass trace and work. Require no extra pixel copies on resident edges. Include plan creation and validation separately. |
 | Shader | Compare with the trusted equivalent, including guards and output validation. Separate first compile, creation and first draw. Keep compilation away from the UI and render threads. |
-| Kernel | Compare native, guarded, fast, browser and replay on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. |
+| Kernel | Compare native, guarded, browser and replay on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. |
 | Native | Compare the same body with and without helper exchange, wake and output validation. Include the [native bands](native.md) cases. |
 | Inference | Use §9's model bench. Record time per output tile or token, including overlap, packing and transfer. |
 | Scale | Separate cold compile, mapped module, first instance, warm checkout, open and first evaluation. Require zero guest execution on open. |
@@ -1493,21 +1493,19 @@ per-call admission. Use the copy definitions in [engine §8](engine.md#8-buffers
 |---|---|
 | `bench.plan` | 1 ms warm interactive planning and validation for a full graph, excluding probe execution |
 | `bench.shader` | 1.10× with guards and output checks, no resident pixel readback |
-| `bench.fast` | 1.15× median and 1.30× each for SIMD, 1.50× for comparable scalar SDK operations |
+| `bench.simd` | Optimization goal with guards enabled. 1.15× median and 1.30× each for SIMD, 1.50× for comparable scalar SDK operations |
 | `bench.guarded` | 2× in-cache SIMD and 1.5× DSP for blocks of at least 64 frames |
 | `bench.browser` | 1.5× native for SIMD on matching machines |
 | `bench.start` | 1 s/MB cold compile on four cores, 1 ms cached load plus digest check, 50 µs first instance, 100 ns bare call |
 | `bench.open` | 50 ms warm plugin work for 30 modules and 200 placements |
-| `bench.stop` | CPU p95 cancellation 10 ms, memory-touching fast loop 1 ms after watchdog on qualified platforms, guarded control within three configured ticks outside live audio |
+| `bench.stop` | CPU p95 cancellation 10 ms. For ordinary Wasm target detection within three `epoch.tick` intervals after the stop decision. Report scheduling, bulk work and unwind separately. |
 | `bench.copies` | Desktop added payload copies per edge 0 for direct or same instance, 1 for keeper or different instance, 2 for isolated input and output together. Web per direction 2 to app memory, 1 to GPU staging, 0 for resident shaders. Native 0 direct frozen, 1 for output snapshot, 2 for private input and output together. |
 
-Enable fast Wasmtime on a platform only after its memory-protection stop test passes there.
-Only kit-owned workers running pixel tiles or offline audio may use it. Use guarded Wasmtime for every other
-desktop Wasm call, including every thread the kit does not own and every call on an unqualified platform.
-For a stuck fast call the watchdog protects linear memory. The next memory access traps. A register-only loop
-cannot trap this way. Park its worker at idle priority, replace the worker and turn off the plugin. A second
-such loop moves the package to the guarded engine permanently. Abandon the result, quarantine the instance
-and keep resources charged until actual exit. Never lend it again. GPU work also lacks a hard interruption guarantee.
+Use the same guarded Wasmtime configuration for all desktop calls, including production benchmarks.
+Measure end-to-end cancellation and complete resource reclamation on every target. A late result cannot
+publish even when an import or GPU operation is still completing. Keep all reservations until actual unwind
+or device retirement. GPU submission has no general hard interruption guarantee. See [D115](decisions.md)
+and [the stop tests](research/interrupt-audit.md).
 
 ## 15. Qualification suite
 
@@ -1537,9 +1535,9 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
    fades on a stream miss and offline waits. Check `stream.fill` (1 MiB per block per placement) and the disk meter.
 8. Test 200 placements, cold and warm, including a serial chain and independent branches. Assert bounded
    checkouts, shared pipelines, cancellation fairness, cache isolation and a miss after changing any key field.
-9. Force two register-only loops in the same package across re-enablement. Check worker priority, replacement,
-   retained charges, initial disable and permanent guarded selection after the second loop. Check memory-access
-   traps separately and assert guarded selection on app-owned workers.
+9. Stop calls both with and without data accesses across different package digests. Assert the worker count
+   stays bounded, loans persist until unwind and all charges return to baseline. Then run a fresh eligible
+   entry on that pool. Delayed or missing retirement fails qualification (D115).
 10. Bind core fragment, compute-only, draw-only and combined fixtures against each extension set. Reject a
     storage-only bypass. Check zero intermediate readbacks, two transfers for GPU to CPU to GPU and one more
     for a CPU sink. Run the fragment fixture on a web profile with no compute support.

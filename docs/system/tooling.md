@@ -623,6 +623,9 @@ manifest records each one's id and content identity. Reopen the file with the in
 identities (C0420). This requires builds and cannot be combined with `--no-build`.
 Print the content identity and the transport digest (SHA-256 of the file), as in section 1.
 
+Refuse precompiled Wasm artifacts and compiler caches at pack, inspection and install. The code path accepts
+only the declared core module under the static profile. Assets never supply runtime cache entries (D116).
+
 **A model pack** (D66, D114). Apply the model checks above. Write a deterministic `.craftmodel` archive with the
 `model.json` fields and indexed graph and weights of [compute.md section 9](compute.md#9-host-services).
 Include id, version, profile, tensor schema, licence, converted node count, weight bytes and memory estimate.
@@ -718,7 +721,7 @@ by unit and prints each checkpoint's cursor size against `job.cursor` (1 MiB). `
 
 ```text
 craft-ext bench [<entry>]... [--size WxH]... [--block <frames>]... [--rounds <n>] [--save <file>] [--compare <file>] [--threshold <percent>]
-craft-ext bench --set audio [--engine fast|guarded|both] [--save <file>] [--compare <file>]
+craft-ext bench --set audio [--save <file>] [--compare <file>]
 ```
 
 Kept from `cli/render.rs` and extended to every processor kind and to sessions. It prints the machine load first
@@ -740,7 +743,7 @@ and section 6.6 (D109, D110). In particular, P17 must keep completed late output
 | P19 to P21 | P19 browser worklet, P20 memory at arm, P21 sample agreement |
 
 Compare the same source on guarded Wasm and native with the machine's full vector set. Interleave runs on one
-core per CPU family. Label any fast-engine comparison separately. Record the CPU, browser or disk where relevant,
+core per CPU family. Keep production interruption enabled. Record the CPU, browser or disk where relevant,
 rate, block sizes, flush mode, ratio to native and median, 99.9th percentile and maximum share of the device
 period. Report missing cases and platforms explicitly. A partial run cannot qualify the set.
 

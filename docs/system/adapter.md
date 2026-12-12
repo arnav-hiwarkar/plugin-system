@@ -200,7 +200,7 @@ An offered vocabulary import maps reviewed paths and aliases to native term ids 
 At the first code level, `Plugins::start` sets `EngineOptions.memory_pool` from machine capacity and user settings.
 Use `memory.pool` (one quarter of RAM, minimum 1 GiB, maximum 16 GiB) or `memory.pool.web` (1 GiB). The kit admits
 instances, helpers and CPU tensors together. Show requested and free bytes on refusal. The kit drains completions
-and `Engine::reports` into Health and the Plugins window, including parked workers, quarantine and audio faults.
+and `Engine::reports` into Health and the Plugins window, including stalled execution domains, quarantine and audio faults.
 
 ### 2.3 `ParamBridge`: the app's value model to the kit's
 
@@ -1218,7 +1218,7 @@ precision and quality rules with the placement. A path change requires explicit 
 ### 5.6 Cancellation and failure
 
 The app advances `Cancel` when a frame is no longer wanted. The kit checks between tiles and passes and
-delegates runaway calls to the runtime's watchdog ([compute section 14](compute.md#14-performance-contract)).
+uses the [engine stop policy](engine.md) for runaway calls (D115).
 A cancelled `execute` returns `Cancelled` and has written nothing the app can see.
 
 ```rust

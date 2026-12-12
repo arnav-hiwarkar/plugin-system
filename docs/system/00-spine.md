@@ -2,14 +2,11 @@
 
 12 December 2026 · Design, not yet built · Lead document for `docs/system/`
 
-This page fixes the shape of the whole system and the words every other page uses. When another page in
-`docs/system/` disagrees with this one, this one wins until it is changed here. It builds on the kit that already
-exists (API 3, eleven crates, the EffectCraft adapter and 17 plugins on `archive/pre-redesign-20261212`) and on the
-two research passes in `docs/redesign/`. It replaces [ADR 0002](../decisions/0002-portable-plugin-kit.md) where the two
-differ; the differences are listed in section 12.
-
-Revision 2 (12 December 2026) applies decisions D56 to D99, which came from testing the design against real plugins of
-the source products ([needs/](needs/README.md)). Every numeric limit lives in [limits.md](limits.md) and nowhere else.
+This page defines the architecture and vocabulary. Later [decisions](decisions.md) amend earlier ones
+and take precedence over chapter text. [Limits](limits.md) owns resource limits. The [index](README.md)
+separates the current proposal from studies and implementation evidence. Section 12 records differences
+from [ADR 0002](../decisions/0002-portable-plugin-kit.md) and API 3 on `archive/pre-redesign-20261212`.
+The [migration plan](migration.md) identifies mechanisms to reimplement on the clean upstream snapshots.
 
 ## 1. What we are building
 
@@ -21,9 +18,8 @@ One plugin system for every Craft app.
 - Each entry has a **kind**. A kind is a contract shared by every app that can host it. An app says which kinds it
   hosts. A glow is a `raster.effect`, so it runs in EffectCraft, FilmCraft, PhotoCraft and every other app that hosts
   `raster.effect`, from the same bytes.
-- Plugins run sandboxed as WebAssembly by default. Heavy work runs at native speed because the host does it: the
-  plugin describes the work (a graph of host kernels and its own shaders) or runs its own SIMD kernel on memory the
-  host shares with it. A native tier exists for the few workloads that need it.
+- WebAssembly runs in a sandbox by default. For speed, plugins can describe a graph of host kernels, submit
+  validated shaders or run custom SIMD code over bounded buffers. The optional native tier uses a contained helper.
 - A plugin can only touch what the user granted. A pure effect needs no grant and shows no prompt.
 - Every app has the same Plugins window: what is installed, what each entry can do in this app, what it may access,
   on and off switches, install from file, logs.
@@ -148,7 +144,7 @@ The engine knows five things.
 | Concept | Meaning |
 |---|---|
 | **Package** | Verified, immutable, addressed by digest. |
-| **Module** | The compiled code of a package for one runtime. Compiled once per digest and cached on disk. |
+| **Module** | The compiled code of a package for one runtime. Compile once per compatible digest and reuse authenticated snapshots where available (D116). |
 | **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context: a package's session entries under one user profile share one session instance, a running Job has its own, and the gate still checks every call against the entry that made it. |
 | **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
 | **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. Admission is relative to the machine and a refusal states the bytes ([limits.md](limits.md)). |
@@ -159,19 +155,18 @@ One trait, three implementations, the same wire messages on all three.
 
 | Runtime | Where | Notes |
 |---|---|---|
-| Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks) for pixel tiles and offline audio on worker threads the kit owns, and **guarded** (epoch interruption) for everything else, including every thread the kit does not own. A stuck fast call is stopped by protecting its memory. A loop that touches no memory cannot be stopped that way: its worker is parked at idle priority and replaced, the plugin is turned off, and a second such loop moves the package to the guarded engine for good. The fast configuration is enabled per platform only after the memory-protection stop passes its qualification test there; until then that platform runs guarded. |
-| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. Session entries that make host calls need a worker that can block (a cross-origin isolated page or stack switching); where the page has neither, they bind as not hosted and say why. wasmi is kept only for pinned replay checks. |
+| Wasmtime | Desktop | Cranelift with SIMD, authenticated compiled cache and epoch checks for all calls (D115–116). Deadlines cover guest execution and host work separately. Live audio uses its own CPU-time stop policy (D109). |
+| Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. Session entries that make host calls need a worker that can block (a cross-origin isolated page or stack switching); where the page has neither, they bind as not hosted and say why. The pinned wasmi replay profile also serves bounded pure state migration. |
 | Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one authority context at a time and is retired and reaped before it serves another. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
-Measured on one laptop ([research/engine-perf.md](research/engine-perf.md)): Wasm kernels written with SIMD operations
-run at 0.96 to 1.14 times native on the fast engine, a host-to-guest call costs about 30 ns, and a new instance
-is ready in about 8 µs. The earlier 8.3 times figure came from one scalar code pattern, not from the engine. These
-become promises only when the CI benchmarks pass on all three desktop systems.
+On one laptop, [the engine study](research/engine-perf.md) measured a SIMD glow tile at 1.28 times the
+native kernel time with epoch checks. The unguarded result is historical. Qualify installed packages with
+production validation, scheduling, buffer transfers and cancellation enabled on each target.
 
 ### ABI
 
 A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
-`craft_call`, and imports exactly one function, `craft.host_call`. API 4 keeps API 3's alloc, free and call
+`craft_call`, and may import only `craft.host_call`. Import-free modules are valid. API 4 keeps API 3's alloc, free and call
 pattern. One more export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
 time, and a host never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
@@ -220,17 +215,16 @@ it answers with a **probe**: a short list of reductions from a fixed set (conten
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
 calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
 
-The deadline of an audio call is the device period of the path it runs in. The output of a call that finishes late
-is kept, and the meter marks the overload; lateness never switches a plugin off. The host substitutes the dry signal
-or silence only when there is no output: a trap, or a call still running long after its deadline, which is ended.
-Either one bypasses the placement and tells the user. On the web an audio
-processor runs inside the audio worklet from a module metered at install. A native audio processor is a node with
+The deadline of an audio call is the device period. Keep a completed late block and show the overload.
+A missing helper slot gets dry signal or silence for that slot. Only a trap or CPU-time stop bypasses the
+placement (D109). Web live audio needs a qualified worklet that meets the same stop rule. Without that
+proof, offer offline audio only. A native audio processor is a node with
 exactly one block of added latency, because the audio callback never waits on another process. A sampled instrument
 keeps the head of each sample in memory and starts streams without waiting; a host loader reads ahead of each voice
 into a page pool outside the instance's memory and copies in only the frames the next block will use.
 [engine.md](engine.md) holds the one definition every chapter cites.
 
-## 5. Compute: how plugins get native speed
+## 5. Compute paths and their costs
 
 An author picks per pass. One effect can mix all four.
 
@@ -238,7 +232,7 @@ An author picks per pass. One effect can mix all four.
 |---|---|---|---|
 | **Graph** | A plan: nodes from the host kernel library (blur, convolve, warp, composite, colour, keying, noise, distance fields, optical flow, FFT, resample) wired together with parameters | Its own optimised CPU and GPU kernels, fused and tiled | About the same |
 | **Shader** | WGSL fragment functions with a declared interface; parameters arrive as uniforms. Compute passes are the `gpu-compute@1` extension, draws of geometry the `draw@1` extension | The shader on its own device, in passes the plan lists, with feedback buffers, mips and multiple targets | GPU speed. No readback between GPU passes |
-| **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Measured 0.96 to 1.14 times native with SIMD operations; ceiling 1.3 |
+| **Kernel** | A Wasm function over tiles or blocks, written with the SDK's vector and math types | Calls it on the compute pool with buffers lent in the guest's own memory | Check guarded SIMD and scalar paths against a native build using the full vector set |
 | **Native** | The same kernel built for the host triple | Calls it in the helper over shared memory | Native, plus transport |
 
 Rules that keep it fast and honest:
@@ -438,7 +432,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Host calls | Synchronous, re-entrant on the caller's thread | No imports, request and resume turns | Synchronous for the author, one import, guest on its own thread, none in processors |
 | Pixels | Copied in and out, JSON control | Arena spans | Shared buffers, binary control |
 | GPU | Host kernels plus guarded passes | Third-party shaders deferred | Plugin WGSL shaders are a first-class path |
-| Web | Not covered | wasmi worker | Browser engine in a worker; wasmi for replay only |
+| Web | Not covered | wasmi worker | Browser engine in a worker; wasmi for replay and bounded migration |
 | Native | Helper, partial containment | Deferred until proofs | Designed in full, off until each OS passes its containment tests |
 | Permissions | Five, per plugin | Many, per entry with generations | Thirteen families with scopes, plus none; per entry, one gate |
 | Document access | Motion-shaped `doc_core` | Typed operations per family | Common node model, families, app commands |

@@ -327,7 +327,7 @@ Show “Waiting for a native helper” with Cancel. Do not present queue pressur
 
 ### Failure and retirement
 
-The Wasmtime fast and guarded engines do not apply to native code. On a hard stop the supervisor kills
+Native code runs outside Wasmtime. On a hard stop the supervisor kills
 and reaps the whole helper, including every worker. A late audio block follows section 8. The document keeps its records
 and last validated checkpoints. Mark every affected placement failed in Health, show the kind's fallback in
 preview, stop final and derived output and discard unpublished results.

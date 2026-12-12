@@ -234,7 +234,7 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `panic.message` | 1 KiB |
 | `dev.native_wait` | 60 s for a developer to attach to a native helper |
 | `shader.workgroup` | 256 invocations per compute workgroup |
-| `cancel.latency` | a cancelled call stops within 100 ms |
+| `cancel.latency` | 100 ms cooperative return target after cancellation. Close publication immediately. Account teardown separately. |
 | `adapter.lines` | 2,500 handwritten non-test lines in an app adapter, counted as the spine section 10 defines |
 | `consent.reason` | 240 Unicode scalar values for the reason an entry gives for a permission (the same as `text.reason`) |
 | `command.depth` | 4 nested command calls |
@@ -341,9 +341,9 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `session.mailbox` | 256 messages or 4 MiB | Queued messages of one session actor | Nobody |
 | `session.stalled` | 5 s | Age of the oldest queued message before "not responding" | App may lower |
 | `call.queue_wait` | 2 s | A host call's wait for the app pump before `Busy` | App may lower |
-| `call.cancel_grace` | 500 ms | Time a cancelled call has to return before it is stopped | Nobody |
+| `call.cancel_grace` | 500 ms | Outer escalation bound for a call still outstanding after immediate cancellation. Reap native helpers or report a stalled domain. | Nobody |
 | `call.traps` | 3 within 60 s, or 8 in one session | Traps, panics, bad outputs and protocol faults before an entry is suspended | App may lower |
-| `fast.park` | 100 ms | Time a fast call may outlive its memory protection before its worker is parked | Nobody |
+| `epoch.tick` | 1 ms target | Cadence of the desktop interruption clock during active guest calls. Scheduling and unwind delay are measured separately. | Nobody |
 | `job.lanes` | 4 per app | Job lane threads | App may lower |
 | `log.journal` | 512 lines, 64 KiB, 4 KiB a line | The journal of one entry | Nobody |
 

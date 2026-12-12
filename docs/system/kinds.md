@@ -216,7 +216,7 @@ promises to meet.
 | K · per keystroke | Runs while the user types, never blocks typing | Provider per keystroke: `call.work` 20 ms, `call.elapsed` 50 ms (D99, X-108) | Findings for visible text ≤ 300 ms after a commit |
 | P · per frame | Inside the viewer's frame budget | Processor preview: `call.work` 100 ms, `call.elapsed` 250 ms | `plan` ≤ 1 ms; CPU kernel ≤ 2 ms per 256 × 256 tile |
 | O · offline | Long work with progress and cancel | Processor offline: 5 s / 15 s per call; Job: `job.unit` per unit, `job.cursor`, `job.elapsed` | Progress at least every 500 ms; cancel honoured within 100 ms |
-| RT · real-time audio | One audio block | `audio.deadline` (one block period), `audio.late` (3 late blocks in 1 s bypass), `audio.traps`; `audio.meter` is advisory (D85) | Zero allocations in `process` |
+| RT · real-time audio | One audio block | `audio.deadline` uses the device period. Retain completed late blocks. CPU-time stops and traps follow D109. | Zero allocations in `process` |
 | E · event time | Inside a save, export or change | Hook notify: 50 ms / 250 ms. Hook check: `hook.check.each` (250 ms), all checks of one event share `hook.check.total` (2 s) (D99) | A miss applies the moment's policy |
 
 Three overruns in a row pause the entry (`call.overruns`). A Job that checkpoints has no total time or call cap (D58).
@@ -297,7 +297,7 @@ stamp and probe answers.
 |---|---|---|---|
 | Graph | Host kernel library nodes; a family may publish its own node library (`cad` modelling nodes for `cad.feature`) | Host CPU and GPU twins, fused and tiled; global operations (blur pyramids, glow, flow) tiled by the host (D62) | [compute.md §4](compute.md#4-host-kernel-library). Inference is `plan.infer(model, inputs)` under `inference@1` |
 | Shader | A plan shader node naming `shaders/name.wgsl` | Host-owned wgpu pass, naga-validated. **Core profile: full-screen fragment passes only** (D39). `gpu-compute@1` adds compute passes, storage buffers and `Op::Sort`, `Op::Bin`, `Op::Scan`; `draw@1` adds draws of host-owned vertex, index and instance buffers with a depth attachment | Each shader names an interface (D23, D54, D96): `image` (pixels in a plan), `canvas` (drawing in a view) or `surface` (material shading in a lit viewport), [compute.md §5](compute.md#5-plugin-shaders). A software device runs the core profile where no GPU exists |
-| Kernel | A plan kernel node naming a registered kernel and its reach | Entry's Wasm function per tile, SIMD on, on the fast engine | Target within 1.5× native |
+| Kernel | A plan kernel node naming a registered kernel and its reach | Entry's Wasm function per tile, SIMD on, under guarded execution | Measure against `bench.guarded` and the optimization goal `bench.simd` in [compute](compute.md). |
 | Native | A plan native node | Same kernel built for the host triple, in the helper over shared memory | Needs the `native` grant |
 
 Preview and export run the same plan on the same path. A path is a project setting, never a silent fallback. The
@@ -730,15 +730,15 @@ boundary.
 
 **Contexts.** `layout` is a declaration read at build time. `prepare` runs on the graph-building thread, never the
 audio thread, and may allocate; it reports latency and tail (`Tail::Frames`). `process` runs on the audio thread in
-a pre-grown instance on the guarded engine (the fast engine for offline renders): no allocation, no lock, no host
+a pre-grown instance on the guarded engine (including offline renders): no allocation, no lock, no host
 call. The host sets flush-to-zero where the engine can; engines agree within `audio.agreement` (−120 dBFS) and the
 same engine is bit-identical. Parameter and placement-data changes arrive as events or resources at block boundaries.
 
-**Budget (D85).** The deadline of a `process` call is `audio.deadline`, one block period. A call that misses it is
-late: its output is discarded and the placement passes its dry signal for that block. `audio.late` (three late
-blocks within 1 s) or one trap bypasses the placement and tells the user; `audio.traps` (three traps in a session)
-turns the plugin off. `audio.meter` marks a heavy processor for the user and is advisory. Offline render has no
-deadline. On the web the processor runs inside the audio worklet from a metered module. A native audio processor is a
+**Budget (D109).** Keep completed blocks past `audio.deadline` and flag overloads on the peak and p99 meter.
+Use aligned dry signal or silence only when output is absent. A missing helper slot affects that slot. A trap
+or CPU-time stop bypasses the placement and counts toward `audio.traps`. Follow [engine §11.6](engine.md)
+for the exact timing and recovery rules. Offline renders use the offline budget. A metered browser worklet
+requires separate proof of the stop contract before offering live processing. A native audio processor is a
 node with exactly one block of added latency, reported in the placement's latency. A native helper is a 64-bit
 process with declared memory (`helper.memory`) and worker threads (`helper.threads`), admitted like any other (D86).
 
@@ -789,7 +789,7 @@ a host without a tempo map. Latency and tail change only through a new `prepare`
 - **Conformance.** Null test at default parameters for declared-transparent effects · latency report matches measured
   impulse delay · zero allocations over 100,000 blocks · sample-accurate parameter step lands on the right sample ·
   block sizes 1, 17, 128 and 4,096 give the same output · a control output written in block N is read at N + 1 for
-  both render orders · a late block passes dry signal and three in a second bypass the placement · a clip edit
+  both render orders · a late block stays audible and a trap bypasses the placement · a clip edit
   follows a split into both halves.
 
 #### `audio.instrument@1`
@@ -2049,8 +2049,8 @@ conformance/
     view/        idle cost, key stability, placeholder
 ```
 
-The shared audio cases follow §2.5: a block that misses `audio.deadline` passes the dry signal, `audio.late` late
-blocks bypass the placement, and a trap bypasses it and counts against `audio.traps`. Rules for every case: a fresh
+The shared audio cases follow §2.5. A late block retains its result. A trap bypasses the placement and
+counts against `audio.traps`. Every case needs a fresh
 worker per case, shuffled order, a known-bad entry that must fail it (a broken restore, an out-of-region write, an
 allocation in `process`), and results recorded against the exact package digest, kit revision and app revision.
 Each kind section in §2 lists its first cases; the suite holds all of them. A slot is offered only after its host

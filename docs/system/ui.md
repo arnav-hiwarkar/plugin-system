@@ -1423,11 +1423,11 @@ For audio entries the Resources part, and the app's mixer insert slot, show a me
 time as a share of the block. It marks a processor that passes the `audio.meter` mark (25 % of the block); the mark
 is advisory and takes no action (D85).
 
-A placement that misses `audio.deadline` (one block period) on `audio.late` (3 late blocks within 1 s), or traps
-once (`audio.traps`), is bypassed: its dry signal passes. The insert slot shows "Bypassed: missed the audio deadline
-3 times in 1 second" or "Bypassed: the plugin crashed" with Turn back on and Details, and a notice appears once. Three
-traps in a session turn the plugin off; the Plugins window shows it Suspended with that reason. The audio thread
-never waits on UI: it posts these through a lock-free queue the UI thread reads.
+When a completed block misses `audio.deadline`, retain its output. Show the overload and the peak and p99
+costs. Count missed helper slots and disk misses separately. A trap or `audio.stop` bypasses the placement.
+Show the reason once with Turn back on and Details. At `audio.traps` turn the package off for this app and
+show why in the Plugins window. The audio thread posts bounded notices to a lock-free queue. It never waits
+for the UI. See [engine §11.6](engine.md).
 
 ## 10. Consent sheets and trusted UI
 
@@ -1594,7 +1594,7 @@ From [limits.md](limits.md): the View, Tool row of section 3 (`call.memory`, `ca
 `call.output`, `call.host_calls`, `call.overruns`), `draft.steps`, `draft.bytes`, `query.page.rows`, `prompt.keywords`,
 `job.cursor`, `job.elapsed`, `job.concurrent`, `job.parked`, `placement.records`, `data.document`, `store.cache`,
 `store.index`, `file.read`, `folder.page`, `output.review`, `disk.reserve`, `transfer.value`, `package.member`,
-`model.pack`, `memory.declared`, `memory.pool`, `audio.deadline`, `audio.late`, `audio.traps`, `audio.meter`.
+`model.pack`, `memory.declared`, `memory.pool`, `audio.deadline`, `audio.stop`, `audio.traps`, `audio.meter`.
 
 The view runtime, canvas and parameter limits (`ui.*`, `canvas.*`, `tool.ticks`, `param.*`) are in limits.md section 17.
 The host fixes each one; none is raised by author, app or user. The activity log keeps `activity.age` (30 days) and
@@ -2152,7 +2152,7 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T36 | Plugins window: Clear data, remove a saved location, Clear index, add an expired licence, a refusal on the Limits part | Bytes stated; location revoked at once; the index warning when not rebuildable; one plain refusal line; refusal states bytes asked and free |
 | T37 | Publication review of 1,204 files, one failing; all-or-none and per-item | All-or-none restores overwrites and places nothing; per-item places the others; receipts per file; Show in folder works |
 | T38 | "Edit in" round trip: save in the program, then close the document mid-edit | New version in one undo step; the watch ends on close; the plugin never sees a program or path |
-| T39 | Audio: 3 late blocks in 1 s, then one trap, then 3 traps | Bypass notice each time; plugin off after the third trap; the audio thread never waits on UI |
+| T39 | Completed late blocks, one missed helper slot, then traps through `audio.traps` | Overload only for completed blocks, one aligned substitution for the missing slot, bypass on trap, package off at the threshold. No UI wait. |
 | A1-A18 | Section 11 | As stated |
 | P1 | Same panel built natively and as a plugin, same document and device; local echo | Median frame-cost ratio ≤ 1.2; plugin UI ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz); echo next frame p95, correction within two frames p95 |
 
