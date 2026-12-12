@@ -3487,6 +3487,17 @@ A package Job started by `start_job` uses `JobHandle`. See [host operations](doc
 only in that app unless the operation is wrapped: `Opt<layer::NewNullOp>` binds everywhere and the call returns
 `Unsupported` elsewhere.
 
+With `app-figcraft`, use `craft::app::figcraft` and the
+[design operation schemas](apps/figcraft.md#checked-design-operations). Generate the final segment
+in snake case and its marker in Pascal case plus `Op`. A Query takes the captured document, an Edit
+takes the draft and an Action takes the foreground context. Each takes one generated argument record
+named after the operation. For example, use `proto::read(doc, proto::Read { page, revision })?` to
+obtain the graph and its stamp. Build `proto::Patch { expected: graph.revision, changes }`, where
+`changes` contains `AddFlow`, `UpdateFlow`, `ReplaceInteractions` or `ClearPage`. Call
+`proto::patch(tx, patch)?` inside `doc.edit`. After commit, a separate gesture may call
+`proto::preview(cx, proto::Preview { view, flow, revision })?` with the committed revision.
+Declare `(proto::ReadOp, proto::PatchOp, proto::PreviewOp)`. A read alone never starts playback.
+
 ### 7.6 Typed access
 
 `Entry::Access` is a tuple of operation types. An operation type is a zero-sized marker, one per operation in the

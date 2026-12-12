@@ -140,6 +140,10 @@ selection, not typing (check row 9). `nest@1`, `feedback@1`, `temporal@1`, `outp
 **Added beyond kinds.md.** `ui.decorations` for layer badges (D33; the old plan put them in `ui.lane`). `asset.font`
 was in kinds.md and is now in this plan.
 
+Both targets propose the [L2 operations](#checked-design-operations) individually under D135.
+Require native draft isolation and a complete effect resolver per binding. Omit preview where a
+separate, constrained player cannot be provided. No raw registry dispatch.
+
 ## 3. Document API
 
 ### Families offered
@@ -169,8 +173,8 @@ across entries are typed document references (D98); private placement bags stay 
 Whole-page scans read `query.project::<T>()` pages of plain values (`query.page.rows`, 4,096 rows or 1 MiB a page)
 with no handles; handle pages (`query.page()`, `query.page.handles`, 512) are leased (D57). Many independent edits are
 list edits: `tx.set_many` for one property on many layers (rename 1,001 layers, rebind 3,000 overrides) and
-`tx.items_patch` for mixed rows. A list edit counts one step against `draft.steps` (1,000) and is charged by bytes
-against `draft.bytes` (8 MiB for a Command, View or Tool; 64 MiB in one Job unit). The whole draft commits through one
+typed lists such as `style.apply` for different targets. `tx.items_patch` belongs to `catalog`. Each list costs one step
+against `draft.steps` and its full encoded size against `draft.bytes`. The whole draft commits through one
 `Session::grouped` checkpoint: one undo step.
 
 ### Typed edits
@@ -189,12 +193,12 @@ Under `media.read`, session code asks for the evaluated pixels of a frame, group
 `cx.pixels(target, RenderSpec { region, scale, isolate, trim })` and gets a `RasterSource` (D79). `render_part`
 (`crates/render/src/lib.rs:170`) serves it with the file's largest backdrop radius, so glass and blur behind an
 isolated frame match the canvas. `cx.stats(target, StatSpec)` gives contrast inputs (luminance per region, extrema)
-without pixels; a contrast checker needs no pixel grant. A preview shown in the plugin's page needs no permission
+without pixels. Require `media::Stats` under `media.read` even for the checker. A preview shown in the plugin's page needs no permission
 (D78).
 
 ### App commands
 
-Classify each descriptor as Query, Edit or Job. Only commands marked Normal can enter the guest offer. Resolve
+Classify each descriptor as Query, Edit, Action or Job. Only commands marked Normal can enter the guest offer. Resolve
 arguments and all indirect reads and writes per invocation, including substituted asset values. Keep raw export,
 preferences, plugin admin, collaboration controls, library publishing and script evaluation in the host. Regenerate
 and check the live ID census for desktop and web before publishing the offer. Unknown IDs stay closed. The following
@@ -231,6 +235,69 @@ Treat `instance.swapAt` (`component.rs:258`) as an editor action backed by the s
 previously resolved instance and expected definition. Keep version restore and branch merge in native UI. Opening a
 document, receiving remote updates and previewing branches run no plugin code; the Opened event arrives at the first
 admitted demand of the session (D24, X-011).
+
+### Checked design operations
+
+D135 extends the initial review with generated `app.figcraft.*@1` imports. Use the
+[SDK app bindings](../sdk.md#75-app-commands). All reads are paged in the captured projection.
+An edit names exact targets and their expected generations in one document. Check snapshot,
+selection when used, field revisions, locks, dependencies and the final resolved draft. A list
+costs one step, including the full encoded payload in the draft byte limit. An unavailable
+required field, unsupported variant or stale last row rejects the entire list. Native identifiers
+below locate source seams. None of their permissive argument parsers become guest APIs.
+
+| Generated operation | Inputs and observable result |
+|---|---|
+| `select.layersAt` Query | View, page point and captured epoch. Return selectable hits in front-to-back order with deepest eligible descendant before its enclosing frame. Respect masks, clipping, locks and withheld ancestors. Use `tx.select` separately. |
+| `layout.suggest` Query | Ordered siblings and parent slot. Return a candidate wrap rectangle, child order, frame and child sizing rules, measured dependency stamp and proposed placement. No mutation, dirty bit, selection change or undo. |
+| `layout.apply` Edit | Existing frame or captured sibling wrap candidate, expected parent order, frame rules and keyed child rules. Return the frame target, including a draft handle on creation. Recompute dependent text and layout. Refuse an unstable solve or missing font. |
+| `layout.setTrack` Edit | Frame, grid revision, axis, stable track key and finite positive fixed extent. Compare the ordered track list before converting to a native index. |
+| `paint.solids` Edit | List of shape, expected stack revision, append or replace a named unlinked solid occurrence, tagged colour and opacity. Preserve all other paints. No implicit unlinking, editing a source style, text override or gradient replacement. |
+| `style.apply` Edit | List of layer, expected prior link or absence, fill, stroke, text or effect role and compatible style definition. Show any displaced direct styling. Reject hidden changes to character overrides and protected uses. Radius remains a separate lint finding. |
+| `variable.bind` Edit | Typed pairs of variable and target. Permit colour → keyed gradient stop, number → layout gap, string → plain characters, Boolean → visibility. Verify stack, stop and run revisions and reject loss of styling. `variable.setMode` takes a collection and either a member mode or `Inherit` to remove the override. |
+| `instance.swap` Edit | Instance, expected definition, new definition or set with full axis tuple, and a one-to-one override map. Return the resolved definition. Apply the same exact lookup in `instance.setProperties`. |
+| `proto.read` Query | Page and revision. Return keyed flows with start, name and description, ordered source interactions with triggers and ordered actions, and the graph revision. Withheld or unknown branches make that scope incomplete. |
+| `proto.patch` Edit | Expected graph revision and ordered changes. Add a flow with a fresh key, update a named flow, replace the complete interactions of explicit sources, or clear a fully authorized page. Return created flow keys. An empty interaction list removes edges only. |
+| `proto.preview` Action | Fresh foreground action, view, flow key and committed graph revision. Start a private inline player and return admission status only. Stop on navigation out of preview, invalidation, revocation or close. |
+
+**Layout.** Expose the same rules on the frame projection and edit. A frame has clipping,
+horizontal or vertical flow, wrap, finite gap and four insets. Child rules name participation
+(flow or absolute), per-axis fixed extent, content size or fill, and optional finite ordered
+minimum and maximum. On a free axis expose start, end, fixed opposing insets or proportional
+constraints with the original parent extent and offsets. Refuse a zero proportional reference
+or circular content and fill dependency. Preserve omitted fields. Grid spans, reserved holes,
+baseline rules and border participation stay outside this write. Never call the mutating
+suggestion handler to answer the query.
+
+**Components.** Project the set revision, axes, value keys, each sibling's complete tuple
+and the overridden property keys by nested occurrence. Match by identity and exact equality,
+independent of display order. Refuse zero or multiple matches, type changes, collisions,
+omitted overrides, ambiguous child correspondence or cycles. Revalidate the definition and
+each mapped occurrence after resolving the full draft. A literal text override outside the
+axes stays a text edit. Creating sets, fixing duplicate tuples, mode-driven variant switching
+and updating a foreign master stay unavailable. The point-based editor swap may filter
+overrides, so reuse only its validated mutation after these checks.
+
+**Prototype.** Persist stable flow, interaction and action keys through native save, branch
+and recovery. A start must be a distinct top-level frame on that page. Moving it preserves
+flow identity. Hotspots have one list per trigger. Offer click, drag and elapsed milliseconds
+from frame entry. Execute in order from a closed vocabulary. Permit setting or toggling a
+Boolean, adding a finite number to a numeric value, changing a page collection mode, testing
+a Boolean with two lists of actions, and terminal navigation to an admitted frame or Back.
+Use current effective mode for value changes. Permit one conditional level. Validate **both**
+branches, reject trailing actions after navigation and refuse unknown actions even on a branch
+that would not run. Preserve unsupported edges outside the replaced sources. Refuse replacing
+opaque content. Clear requires complete page visibility and explicit review of the removed set.
+Navigation loops between frames are legal. Never recursively execute the destination on entry.
+
+Keep the player on an immutable snapshot. Start each preview with design values, empty history
+and a fresh visit ID. Evaluate one trigger privately against its captured visit, including prior
+assignments in that list. Commit player state together or discard on invalid arithmetic, empty
+Back stack or stale visit. Push only forward navigation onto history. Retire timers on exit,
+check elapsed time on the host clock and admit only positive delays. Charge state, event work and
+history to `player.preview` in [limits](../limits.md). Stop at exhaustion. No remote fetch, external URL, nested
+widget call, file action or playback write to document, selection, history, journal or export.
+This subset cannot record deterministic movies or simulate device, media or overlay behavior.
 
 ## 4. Evaluation integration
 
@@ -489,8 +556,8 @@ queue (D72), `catalog` (D73), `cad` (D74), raster inputs (D80), temporal reads a
 
 Use the [311 operations](../needs/figma-ops.md) and [100 individual checks](../needs/checks/figcraft-workflows.md)
 to challenge the revision 2 estimates below. The levels describe intended delivery. In particular, FG019 and
-FG027 need safe override handling, FG049 and FG079 lack a complete player route, FG090 lacks a group clock
-and FG092 still needs the merged fallback proof. Keep the 17 assessed product rows separate pending pass 10.
+FG027 require exact overrides, FG049 has a local player subset, FG079 lacks a replay trace, FG090 lacks a group clock
+and FG092 still needs the merged fallback proof. Use the [pass 10 recount](../needs/checks/design-contract.md) for current grades.
 
 ### 8.1 Reference plugins
 
@@ -509,7 +576,7 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG013 Similayer | `command` | — | common | R · host applies selection | L2 |
 | FG014 Rename It | `command` | — | common, `tx.set_many` | R + E | L2 · one undo for ordered names |
 | FG015 Design Lint | `doc.checker` with `live@1`, `ui.overlay` | kernel predicates | common | R + P | L2 |
-| FG016 Find and Replace Colors | `command`, `ui.panel` | — | common, `tx.set_many` | R + E | L2 |
+| FG016 Find and Replace Colors | `command`, `ui.panel` | — | `paint.solids` | R + E | L2 partial, inline solids only |
 | FG019 Design System Organizer | `command`, `ui.panel`, `doc.checker` | — | app | R + P + E | L2 |
 | FG021 Tokens Studio | `data.connector`, `command`, `ui.panel` | kernel alias validation | app | R + E + F · local token JSON | L2 with loss · no repository sync |
 | FG022 Styles to Variables | `command` | — | app | R + E | L2 |
@@ -517,12 +584,12 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG027 Master | `command` | — | app | R + E | L2 |
 | FG031 Google Sheets Sync | `data.connector`, `job`, `command` | kernel table parse | family table + app | F + R + E · CSV offline | L2 with loss · no live sync |
 | FG032 data.to.design | `data.connector`, `command` | — | family table + app | F + E · local rows | L2 with loss · no source refresh |
-| FG034 Table Creator | `element.object`, `ui.inspector` | graph layout | family table, vector + app; native grid children (D98) | R + E | L3 |
+| FG034 Table Creator | `element.object`, `ui.inspector` | graph layout | family table, vector + app; native grid children (D98) | R + E | L3 partial, no table structure edits |
 | FG038 Chart | `element.chart`, `data.connector`, `ui.inspector` | kernel layout · graph draw | family table, vector | R + E + F | L3 |
 | FG042 Autoflow | `element.object`, `tool.pointer` | kernel route · graph geometry | family vector | R + E | L3 |
 | FG045 Mermaid in Figma | `io.importer`, `command` | kernel diagram layout | family vector | F + E | L2 |
 | FG047 ProtoPie | `io.exporter`, `job` | — | app | R + F · static bundles | L2 with loss · foreign interaction semantics |
-| FG049 Prototyper | `command`, `element.field` | — | app | R + E | L3 |
+| FG049 Prototyper | `command` | — | app | R + E, explicit preview | L2 partial, local flow subset |
 | FG051 html.to.design | `io.importer` | kernel parse | family text, vector + app | F + E · picked capture | L2 with loss · no live capture |
 | FG052 Figma to Code | `io.exporter`, `job` | — | common + app | R + F | L2 · code artifact and loss report |
 | FG053 Anima | `io.exporter`, `job` | — | common + app | R + F · local bundle | L2 with loss · no publishing service |
@@ -535,8 +602,8 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG073 Artboard Mockups | `asset.source`, `raster.effect`, `io.exporter` | graph warp · shader effect | family image, motion | R + M + F · local mock-ups | L2 with loss · no hosted catalogue |
 | FG075 Figmotion | `command`, `ui.lane`, `motion.modifier` | kernel ease | family motion | R + E | L2 |
 | FG076 LottieFiles | `io.importer`, `io.exporter`, `io.preview` | kernel encode and decode | family motion, vector | R + E + F · local subset | L2 with loss · Lottie semantics, no cloud library |
-| FG079 Export to GIF/Video | `io.codec`, `io.exporter`, `job` | graph render · kernel codec | family motion + app | R + F | L2 · desktop for video |
-| FG080 Stark | `doc.checker`, `ui.overlay`, `color.transform` | graph simulation · `cx.stats` contrast | common + app | R + P + M | L2 |
+| FG079 Export to GIF/Video | `io.codec`, `io.exporter`, `job` | graph render · kernel codec | family motion + app | R + M + F | Partial, desktop video lacks prototype trace |
+| FG080 Stark | `doc.checker`, `ui.overlay`, `color.transform` | graph simulation · `cx.stats` contrast | common + app | R + P + M | L2 partial, missing semantic annotations |
 | FG085 Include by eBay | `doc.checker`, `command`, `ui.overlay` | kernel checks | common | R + P + E | L2 |
 | FG088 Text Resizer | `doc.checker`, `ui.overlay` | graph layout trial | family text + app | R + P | L2 |
 | FG090 FigJenda | `element.widget`, `hook.timer` | — | common | Own record, `background` for unattended timer | L3 partial, no shared clock |
@@ -559,21 +626,22 @@ proposed checks for all 100 inventory tasks.
 |---|---:|---:|---:|
 | After the check | 1 | 10 | 6 |
 | After revision 2 | 5 | 6 | 6 |
+| Pass 10 | 1 | 10 | 6 |
 
-| T | Product | Check → revision 2 | Decisions that moved it | Loss that remains |
+| T | Product | Check → revision 2 → pass 10 where changed | Current route | Loss that remains |
 |---|---|---|---|---|
 | T19 | Iconify | L → L | D95 local `asset.source`, D57 paging | No live catalogue or drag-time fetch (D67) |
 | T20 | Unsplash | X → X | | Live search and delivery need network (D67) |
 | T21 | Content Reel | L → L | | Private team collections need the account backend |
 | T22 | Autoflow | B → B | | |
 | T23 | Tokens Studio | L → L | D57 list edits, D98 token links | A pull connector does not push a repository commit |
-| T24 | Stark | L → B | D79 evaluated frame pixels and `cx.stats` over images and blends | |
-| T25 | Design Lint | L → B | D57 list edits; reviewed Apply All as one step | |
-| T26 | Rename and replace | L → B | D57 `tx.set_many` | |
+| T24 | Stark | L → B → L | `media::Stats` for contrast, separate simulation | No complete focus order, landmark or alt annotation workflow |
+| T25 | Design Lint | L → B → L | D135 lists link compatible styles | No radius style role. Independent fixes can exceed the reviewed union budget |
+| T26 | Rename and replace | L → B → L | `tx.set_many` for names and D135 inline solids | No replace across all gradients, overrides and linked uses |
 | T27 | Visual Copilot | X → X | | The hosted mapping and conversion service (D67) |
 | T28 | LottieFiles | L → L | D76 | No mapping for interactive prototype state; no hosted upload |
 | T29 | Chart | L → L | D88 file links | Remote refresh needs network |
-| T30 | Table Creator | L → B | D98 native child edits in generated grids | |
+| T30 | Table Creator | L → B → L | D98 native child edits by slot | Missing table constructor, structural row and column edits and cell spans |
 | T31 | Remove BG | X → X | | The named service; a local model through D66 is a different product, and none is qualified |
 | T32 | Lokalise | X → X | | Account projects and contextual screenshots need network |
 | T33 | lil poll | L → L | D134 public single choice | Editors without the package see results only. No private reveal or shared close barrier |

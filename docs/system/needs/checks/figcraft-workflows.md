@@ -147,7 +147,7 @@ O13–21 as cross-cutting controls for shared edits even when a row lists only i
 | FG046 Visual Sitemap · Lay out a hierarchy of pages as a sitemap | import EF | W33 | Validate a chosen hierarchy before creating the subtree. Refuse a cycle and keep node labels editable after reopen. |
 | FG047 ProtoPie · Transfer design layers to an interactive prototype project | export RM | F05 F09 | Write selected frame geometry, text and authorized assets. Enumerate missing interactive states in the artifact. No direct project transfer. |
 | FG048 Axure · Bring design layers into a separate prototyping workflow | export R | A03 A14 | Serialize local and page transforms of a nested selection. Native project adoption remains unproved. Do not replace the hierarchy with a screenshot. |
-| FG049 Prototyper · Add behavior to a static screen prototype | command RE | F05 F29 F30 | Edit one typed connection and play it twice with a different condition. No binding for the action list or isolated preview exists yet. |
+| FG049 Prototyper · Add behavior to a static screen prototype | command RE | F05 F29 F30 | Patch an ordered action list and start a fresh preview twice. Change the condition in only one run. Neither assignment may survive exit. D135 excludes device, media and overlay actions. |
 | FG050 Interactive Input Fields · Prototype a screen with text inputs | field RE | F08 | Place a labelled field with a readable fallback. Verify validation and focus in presentation. Typed text must disappear on exit. No system keyboard capture. |
 
 ### Handoff and import
@@ -193,16 +193,16 @@ O13–21 as cross-cutting controls for shared edits even when a row lists only i
 
 | Inventory task | Route | Related operations | Required result or gap |
 |---|---|---|---|
-| FG080 Stark · Audit contrast and document intended accessibility semantics | checker RP | H01 H06 | Use scoped statistics for composited contrast, add M only for pixels. Test text on a button over a third colour. Review semantic marks separately from visual findings. |
-| FG081 Contrast by Roman Nurik · Check contrast of text and overlapping backgrounds | panel R | H02 | Resolve the foreground and actual overlapping backdrop. Use admitted statistics. If the backdrop lies outside the grant, report unavailable. |
+| FG080 Stark · Audit contrast and document intended accessibility semantics | checker RPM | H01 H06 | Use admitted statistics for composited contrast. Test text on a button over a third colour. Review semantic marks separately from visual findings. No checker pixel read. |
+| FG081 Contrast by Roman Nurik · Check contrast of text and overlapping backgrounds | panel RM | H02 | Resolve the foreground and actual overlapping backdrop. Use admitted statistics. If the backdrop lies outside the grant, report unavailable. |
 | FG082 Focus Orderer by Tiffany Chen · Annotate and reorder intended keyboard navigation stops | object command RE | H04 H06 | Store intended focus order as owned links. Move one stop and delete another. Flag dangling targets. Do not change the host’s own keyboard order. |
 | FG083 Able · Compare selected colors while changing selections | panel R | S36 H02 | Coalesce selection changes and compare two resolved colours. Drop an old preview after a selection generation changes. |
 | FG084 Color Blind by Sam Mason · Preview how color-vision differences affect the selected design | panel RM | H20 | Simulate colour perception on the admitted frame buffer. Label each view and discard it on close. Confirm no saved layer or automatic export. |
 | FG085 Include by eBay · Annotate designs with reading order headings and touch targets | object command RE | H06 H07 | Generate visible reading-order, heading and target markers bound to their layers. Check a moved layer on a peer without the package. Native semantics remain unproved. |
-| FG086 axe for Designers · Find accessible contrast target-size and structure issues in designs | checker RP | H01 H02 | Report undersized targets and missing structure alongside contrast. Accept only reviewed in-scope marks. Report unprojected semantics as unknown. |
+| FG086 axe for Designers · Find accessible contrast target-size and structure issues in designs | checker RPM | H01 H02 | Report undersized targets and missing structure alongside contrast. Accept only reviewed in-scope marks. Report unprojected semantics as unknown. |
 | FG087 Accessibility Design Tools (Second Edition) by SAP · Specify intended landmarks headings and navigation order | object export RE | H06 H26 | Validate an ordered landmark graph. Reject cycles. Verify labels and order in the printed rendition without claiming native accessibility tags. |
 | FG088 Text Resizer · Check whether enlarged text fits an interface layout | checker RP | A25 A56 | Request a private enlarged-type layout trial. Measure actual clipping after reflow. A scaled screenshot fails. Withhold the result without a host trial. |
-| FG089 Adee Comprehensive Accessibility Tool · Inspect visual accessibility using contrast and simulation | checker RP | H02 H20 | Combine colour findings with an optional M-scoped simulation. Declining media access leaves only supported findings. Persist marks only after review. |
+| FG089 Adee Comprehensive Accessibility Tool · Inspect visual accessibility using contrast and simulation | checker RPM, transform | H02 H20 | Require M for picture statistics. A separate transform simulates appearance. Declining measurement leaves only supported findings. Persist marks only after review. |
 
 ### Shared board workflows
 

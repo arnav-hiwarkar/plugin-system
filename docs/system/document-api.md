@@ -2137,6 +2137,17 @@ Map into wire schema types during export. A wrapper records its exact import for
 escape. At bind, a missing required import reports “Not hosted here · EffectCraft layer.newNull@1 missing” for that
 entry. An optional import yields `None`. A retired registry generation invalidates work.
 
+#### Design host operations
+
+Use the [FigCraft list](apps/figcraft.md#checked-design-operations) and [generated names](sdk.md#75-app-commands)
+for D135. The query stamp covers native list order, owners and dependent schema generations, including
+references behind overrides and both arms of a player branch. Resolve an ordinal only after comparing
+that stamp. A selection hit grants no new scope. Recheck every write in a candidate including derived
+geometry before adoption. Replicate the resulting native edit once. Preserve flow and action keys
+through undo and map internal destinations on duplicate. A partial copy with an unresolved destination
+must refuse live behavior or show the lost edge for explicit static conversion. Preview consumes a
+fresh host action and the committed projection only. It cannot be an Edit, checker fix or background job.
+
 #### Motion host operations
 
 The following are proposed EffectCraft offers. Each name takes the prefix `app.effectcraft.` and major version

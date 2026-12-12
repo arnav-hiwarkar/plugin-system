@@ -936,7 +936,8 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **State.** Session; Cached projection digests.
 - **Saved.** N, or a report file. Fallback: native checks stay; plugin checks show unavailable; Block only when a
   delivery policy requires the result.
-- **Permissions.** `document.read` and `document.propose`.
+- **Permissions.** `document.read` and `document.propose`. Require `media::Stats` under `media.read`
+  for picture statistics. The checker cannot read pixels.
 - **UI.** Host findings list (shared with native checks), overlays on anchors, status count.
 - **Performance.** K with `live@1`, O for full audits.
 - **Obligations.** Host: one findings list per document, stale removal, fix review. Plugin: anchors only from the
@@ -1880,7 +1881,7 @@ the core; **Not covered** with the reason.
 | K69 | Compare, diff, history | `job` + `workspace@1` + `ui.panel` + `command` | Covered |
 | K70 | Comment, review, approval | `command` + `ui.panel` on host annotations; review files through `io.importer` and `io.exporter` | Loss: no plugin network for service sync (D67) |
 | K71 | Redaction and sanitise | `job` + `doc.checker` + `page.marks()`; the removal is a host action with a report (D90) | Covered |
-| K72 | Accessibility checker and aid | `doc.checker` + `live@1` + `common::Structure` and contrast as `cx.stats` (D90); `color.transform` vision simulation | Covered |
+| K72 | Accessibility checker and aid | `doc.checker` + `live@1`, `media::Stats` for contrast and a separate `color.transform` | Structure and annotation support varies by host. See FigCraft T24 |
 | K73 | Data merge, variable publishing | `data.connector` + `element.field` + `job` + `batch@1`; `TextRange` with `DataLink` (D88) | Loss: database servers need `native`; no plugin network (D67) |
 | K74 | Find and replace engine | `command` + `asset.preset` saved queries + `ui.panel` | Covered |
 | K75 | OCR and handwriting | `cx.recognise(raster)` host service where the host has a recognition model (PD); elsewhere `job` + `inference@1` + `asset.model` (D91) | Loss: raster words do not recognize stroke order or produce editable math |
