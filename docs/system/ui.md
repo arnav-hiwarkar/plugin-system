@@ -1282,7 +1282,7 @@ on a surviving mount. Nothing enters autosave, export, history or shared caches 
 ### 8.3 Jobs list
 
 The Jobs list is a host window opened from the status-bar Jobs item, the Window menu and the Plugins window (filtered
-to one package). It shows every Job of every package in this app (D58).
+to one package). It shows Jobs in the current app profile. Filter target, progress, reports and actions by current audience before mounting a row (D153).
 
 ```text
 ┌ Jobs ───────────────────────────────────────────────────────────────────────────────────┐
@@ -1301,10 +1301,9 @@ to one package). It shows every Job of every package in this app (D58).
   together, `cx.checkpoint(&cursor)` can return `Paused` or `Cancelled` (D106, `job.cursor` up to 1 MiB).
   Hide Pause for a run that does not checkpoint. Unit budgets still apply within `job.elapsed`
   (10 minutes between checkpoints including waits).
-- **Cancel** outside publication drops the open unit. If a checkpoint is publishing, finish its atomic
-  decision first. A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last
+- **Cancel** stops new commits and ends the run. Keep a checkpoint only if its commit won the race. A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last
   checkpoint or Discard the run's undo group. Never publish new work during cancellation.
-- **Resume** requires a user action, new instance, rechecked grants, fresh handles and a saved cursor.
+- **Resume** requires a user action, new instance, rechecked grants, fresh handles and an [eligible local cursor](permissions.md#job-units-pause-and-resume).
   Read `cx.cursor::<T>()` once at entry. Without a cursor offer Restart. If the source stamp changed,
   offer Start over or Discard. Reopening a document never resumes a Job.
 - **Waiting for you.** A parked user action expires after `job.parked` (5 minutes). Open takes the user

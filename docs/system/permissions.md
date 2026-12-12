@@ -1467,20 +1467,37 @@ budget (30 s work, 60 s elapsed and 256 host calls by default). Apply `job.elaps
 waits included) between checkpoints. A checkpointing Job has no total time or call cap (`job.calls`).
 Apply `job.concurrent` (2 running Jobs per installation).
 
-In the loop, `cx.checkpoint(&cursor)` commits the validated transaction and plain cursor together under
-`job.cursor` (1 MiB). Release leases. A failed checkpoint advances neither edit nor cursor. After saving,
-return `Paused` or `Cancelled` when requested, otherwise admit the next unit. The host shows progress and lets
-the user pause or cancel at each unit. Cancellation discards uncommitted work and offers the last checkpoint's
-result. The Job can return `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`. All units
-join the run's native undo group. File publications stay separate, with receipts under §6.
+A guest cursor is arbitrary data, even when its type is a number. Accumulate restrictions
+from every private input available to the segment, including start arguments, previous units,
+the incoming cursor and inherited results. Releasing a lease or resetting counters cannot
+remove them from a live heap. Retire the segment on scope loss. Apply the same restrictions
+to reports, partial results and progress. Show only authorized fields to observers.
 
-A paused or interrupted Job appears with Resume. Only the user's Resume starts another admission. It gets a
-fresh instance and reads `cx.cursor::<T>() -> Option<T>` once at the start. The host can identify the
-package, entry, intended document, completed units and receipts and re-resolve recorded stable ids. Check the
-current document, source revisions and policy before using them. A cursor is data. It cannot resume guest memory,
-reuse a handle or token, replay a review or restore an invocation grant. Fresh calls still need current standing
-permissions. Only a saved `Location` may supply prior file authorization, with a newly resolved handle under §6.
-Other files, destinations and gestures need new user decisions. Document reopen starts no Job.
+Before accepting `cx.checkpoint(&cursor)` check `job.cursor` (1 MiB) and local retention under
+**all** those sources. Require durable permission for this exact recovery use. A document-owned
+clip admitted for persistent placement analysis can qualify. A one-time picker alone cannot.
+A people-derived result cannot enter a cursor (§6). Reject an ineligible checkpoint with
+`Denied` before any unit edit. Check known incompatibilities at start. Use an admitted managed
+input, or finish within one unit without a cursor. Do not claim resumable support otherwise.
+
+Order each checkpoint with §8. If cancel or retirement wins, discard the open unit. If
+publication wins, commit the edit, local cursor and checkpoint identity together, then release
+unit leases. A failed commit advances neither edit nor cursor. Recover a lost acknowledgment
+by the durable run and unit identity, without repeating the edit. File outcomes remain separate.
+Check retirement, cancellation and pause in that order before admitting another unit. Pause
+requests a save. Cancel closes admission now. A committed checkpoint can therefore return
+`Cancelled` without permitting more work. Offer Keep or Undo for the committed group.
+Never consume a new guest result to extend it. Cancel ends the run.
+
+Offer Resume only for a paused or interrupted run with an eligible local checkpoint.
+Revalidate the original installation, entry pin, variant, app profile, source stamps,
+effective chain, audience, target, undo group and recovery permissions before delivering
+any bytes. Invalidate recovery on revocation, expiry, lost lineage, undo or discard.
+A later grant cannot revive invalidated bytes. A changed source requires a fresh run.
+Retain independently committed document results under their normal history rules.
+Only a user Resume starts a fresh instance. Read `cx.cursor::<T>()` once. Reissue live
+handles, including any saved location under §6. Reacquire other files, destinations and
+gestures separately. Document reopen starts no Job.
 
 ### What the user sees
 
@@ -1683,8 +1700,8 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 113. Change each signed licence field independently, including trial status or absence of an installation code,
      or expire a cached plan's entitlement → no licensed feature from the altered file or stale plan.
 114. Make a call after opening a bound page, widen its draft, or revoke before OK → no extra action or commit.
-115. Fault between validation and checkpoint publication → neither cursor nor edit advances. Pause or cancel
-     at a successful checkpoint → one saved unit, no next unit or further access from the unwinding call.
+115. Fault or cancel before checkpoint publication → neither cursor nor edit advances. Pause at a successful
+     checkpoint or cancel immediately after its commit → one saved unit, no further service. Only pause can resume.
 116. Ask an `expr.function` or a controls entry using `g.passthrough()` for an extra property or input →
      no document query or additional media.
 117. Filter `cx.receipts` by a foreign package or sibling entry → no receipt, count, page change or destination label.

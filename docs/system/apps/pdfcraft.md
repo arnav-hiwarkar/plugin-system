@@ -397,7 +397,7 @@ conformance harness when they qualify. PdfCraft starts its code runner at L2. Ve
    Review a tag-tree repair on plain and certified input. Prove one undo of an Apply All union and reject stale
    page hashes or incomplete evidence.
 4. **Preflight and imposition, L2.** Use the same booklet entry as DesignCraft. Compare the approved plan,
-   mixed page boxes, crop, numbering and spot plates across preview and PDF. Cancel a batch, resume it and
+   mixed page boxes, crop, numbering and spot plates across preview and PDF. Cancel one batch. Pause and resume another and
    verify publication rollback or declared per-item receipts on write failure.
 5. **Native release, L2.** Mark seeded private text, images and prior revisions. Require an independent read
    of the exact derivative and refuse incomplete coverage. Invoke host signing separately and verify public

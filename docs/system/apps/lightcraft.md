@@ -180,7 +180,7 @@ with no handles, so a 100,000-photo scan needs at least 25 pages and holds no ha
 (`query.page()`, `query.page.handles`, 512) are leased and released at the next page unless pinned. Library-scale
 work runs as a Job of units (D58, D106): each unit reads its pages, writes its results into the package's
 `cx.store(Scope::Library).index()` (D65) and calls `cx.checkpoint(&cursor)` with a cursor of at most `job.cursor`
-(1 MiB). A paused or interrupted scan is listed with Resume and starts again at the cursor with fresh handles.
+(1 MiB). For a paused or interrupted scan require [durable source permission](../permissions.md#job-units-pause-and-resume) before saving a cursor. Resume with fresh handles.
 
 The pinned `Version` in `crates/catalog/src/model.rs:320–328` has a name, creation stamp,
 settings and auto flag. Assign persistent identities to the current slot and saved versions

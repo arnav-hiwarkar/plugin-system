@@ -596,7 +596,7 @@ Enforce `job.unit` (30 s work, 60 s elapsed, 256 host calls by default) on each 
 has no cumulative time or call cap. `job.elapsed` (10 minutes) measures wall time between checkpoints, including
 waits. Show progress and allow pause or cancel at each unit. A checkpoint can save the unit and then return
 `Paused` or `Cancelled`. On cancel discard any open unit and offer to keep the last checkpoint or undo the group.
-Resume is a user action with a new instance, fresh grants, snapshot and handles. Read `cx.cursor::<T>()` once at
+Only a paused or interrupted run with an [eligible checkpoint](permissions.md#job-units-pause-and-resume) can resume by user action with a new instance, fresh grants, snapshot and handles. Read `cx.cursor::<T>()` once at
 the start of the run. It returns `Option<T>`. Reopening a document never resumes it.
 
 For ordinary work check the base revision or prove the same dependencies, including negative results, order,
@@ -3064,7 +3064,7 @@ dirty state, events, peer diff and receipts.
 | Questions and fixes | Replay a pick with a stale or out-of-scope node. Reject an unreviewed structural fix. Apply an accepted tag-tree fix in one undo step. |
 | Separate publication | Abort a document edit with staged files, then commit with a failure on the second file. Check each file receipt and the document undo step. |
 | Bulk access | Scan past the live handle budget by projection and by released pages. Verify one call per page, expired handles, explicit pins, final-row failures and byte charges for lists. |
-| Jobs | Cancel mid-unit, keep a checkpoint, reopen and resume explicitly. Undo the run once without undoing intervening user edits. |
+| Jobs | Cancel mid-unit and keep committed work. Separately pause at a checkpoint, reopen and resume explicitly. Undo the run once without undoing intervening user edits. |
 | Placement data | Use own data and bound frames with only their markers. Refuse another installation and unbound frames. Share a blob on split. Race unrelated edits, retime and relink against commit. Reopen with the package missing. |
 | Expressions | Drive a new pin from a new controller. Reject a forward reference and evaluated cycle. Compare sampled values and errors with single reads. Remove the function with and without a bake. |
 | Motion copies | Copy a shared composition once. Rename controls, fit protected spans, reopen and verify all bindings. Preserve originals. Reverse an ease on unequal intervals. Reject colliding shifted keys. |

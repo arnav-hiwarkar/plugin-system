@@ -1317,10 +1317,15 @@ An index is never a required asset for opening or saving the native document.
 - **Paused Jobs.** A running Job that keeps checkpointing has a `job.unit` budget per unit. It can keep going
   until done, paused or cancelled. At `cx.checkpoint(&cursor)`, commit the unit's transaction into the run's undo
   group and save the cursor under `job.cursor` (1 MiB). The host keeps a local recovery record for the same
-  document, target and entry pin. It holds the cursor, the undo group ID, the run's starting source stamp when
+  document, target and entry pin. Partition by app profile, installation and variant. Bind the
+  [source and retention checks](permissions.md#job-units-pause-and-resume) to the same checkpoint.
+  Keep recovery outside portable files, autosave, undo payloads and sync. Use one host journal
+  decision for both sides. If that is unavailable, withhold resumable commits. It holds the cursor, the undo group ID, the run's starting source stamp when
   applicable, and a reference to the last checkpoint's committed partial result, if any. Record them with the
   unit's commit so recovery finds one complete checkpoint.
-  Uncommitted work is dropped after interruption. Paused and interrupted Jobs with a checkpoint show **Resume**.
+  Uncommitted work is dropped after interruption. Cancel ends recovery. Keep only the committed
+  history and independent outcome records. After pause or interruption show **Resume** for an
+  eligible checkpoint. If retention expires remove the cursor and its dependent recovery data.
   Reopening shows the committed result and runs no Job. Resume is a user action. Re-admit the exact entry and
   target, obtain fresh handles and read the saved cursor through `cx.cursor::<T>() -> Option<T>`. Continue in the
   same undo group. Source-dependent analysis still uses the run's original stamp at commit.
@@ -1567,7 +1572,7 @@ Carry these relations into `craft-plugin-test` and adapter conformance.
 - Trim, slip and source-keyed retime → covered source times reuse analysis. Relink or changed upstream input
   → stale badge. Unrelated edit during a Job → an unchanged source stamp allows commit.
 - Missing page or Clear → required data is missing and the kind fallback applies. Undo of Clear restores references.
-- Pause, close and reopen → the last committed unit is visible with Resume. Explicit Resume gets the cursor and
+- Pause, close and reopen with durable eligibility → the last committed unit is visible with Resume. Explicit Resume gets the cursor and
   fresh handles. Opening sends no Job call.
 - Failure moving a file in an all-or-none publication → journal recovery restores reviewed overwrites and removes
   newly placed files. Per-item publication keeps the completed items and records outcomes per file.

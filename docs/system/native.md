@@ -254,7 +254,7 @@ See [engine section 11.5](engine.md#115-jobs-units-checkpoints-pause-and-resume)
    (256 calls). Each unit has its own clocks, counters and receipt. Parallel work shares the unit budget.
 2. Call `cx.checkpoint(&cursor)`. The cursor fits `job.cursor` (1 MiB). It can name versioned solver state in
    `cx.store(Scope::Project).index()` and record the input stamp and next iteration.
-   Never save process pointers or live handles.
+   Require [durable recovery eligibility](permissions.md#job-units-pause-and-resume). Never save process pointers or live handles.
    Send large cursor bytes in a prepared span. The host validates the result and input stamp and commits the
    unit's transaction and cursor together into the run's undo group. A failed commit advances neither.
    Retain the previous solver state until the new checkpoint commits. Discard unreferenced staged state.
@@ -265,7 +265,7 @@ See [engine section 11.5](engine.md#115-jobs-units-checkpoints-pause-and-resume)
    still apply. A run that keeps checkpointing has no total time cap. The finish forms are
    `JobEnd::{Done, DoneWith(report), Partial(result)}`. On cancel discard unfinished work and offer to keep the
    last checkpoint's result.
-4. After pause or interruption list the Job with **Resume**. Drop uncommitted work even if the helper died
+4. After pause or interruption offer **Resume** for eligible checkpoints only. Drop uncommitted work even if the helper died
    before acknowledging a commit. The host's last committed cursor decides where to continue. Only the user
    can resume. Reopening a document runs nothing. Recheck the binding, grants, input stamp and referenced
    state, then admit a fresh instance with fresh handles. Read `cx.cursor::<T>() -> Option<T>` once at the start of
@@ -415,7 +415,10 @@ Apply `wire.frame` (256 KiB per control frame), `wire.spans` (64 spans per messa
 shape's host-call budget. Preallocate bounded queue space from the reservation, including replies and cancellation.
 Reject queue overflow before assigning a buffer. Coalesce superseded previews. Never drop an accepted edit.
 An expired queued call releases its reservation. Cancel an executing call by invalidating its output first.
-Cancel is advisory. Require acknowledgement by terminal Reply within the remaining budget or kill the helper.
+Close publication and wake waiters immediately. Target cooperative return within `cancel.latency`
+(100 ms). Terminate on the earlier of the hard deadline and `call.cancel_grace` (500 ms from
+cancellation) if no terminal reply. Never restart that interval on progress. A terminal reply
+cannot release a retiring slot. Keep the process charged until confirmed reap.
 Revoke, protocol failure and a hard deadline kill immediately. A peer that stops reading cannot delay them.
 
 ### Region ownership
@@ -1051,8 +1054,8 @@ An absent offer passes only its refusal test. Record the unrun positive qualific
 - Switch authority context → retirement and confirmed reaping before a new generation can use the slot.
 - Solve while a panel receives clicks → independent Job instance, live panel and progress events.
 - Interrupt on either side of checkpoint commit → cursor and edits advance together or neither advances.
-- Checkpoint with pause or cancel pending → saved unit and receipt, `Paused` or `Cancelled` returned from the
-  checkpoint, segment ended. On an uninterrupted run, the next unit uses fresh counters in the same call.
+- Pause at checkpoint → saved unit. Cancel before publication → neither cursor nor edit advances.
+  Cancel just after commit → retain the receipt and unit, end the run without Resume. On an uninterrupted run, the next unit uses fresh counters in the same call.
 - Reopen after interruption → no work until Resume, then fresh handles and no repeated edits.
 - Change solver input before Resume → conflict. Cancel mid-unit → only committed results offered, one undo group.
 - Revoke while the spawn reply is blocked → late child reaped and zero registered instances.

@@ -663,7 +663,7 @@ Each unit gets a fresh draft, budget, clocks and receipt. Use `job.unit` (`call.
 `job.elapsed` (10 minutes) bounds wall time between seams, waits included. A checkpointing run has no total
 time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per installation).
 
-1. At `cx.checkpoint(&cursor)`, the kit validates `job.cursor` (1 MiB). The app commits the edit and local
+1. At `cx.checkpoint(&cursor)`, the kit checks [all retained inputs](permissions.md#job-units-pause-and-resume) and `job.cursor` (1 MiB) under the commit guard. The app commits the edit and local
    recovery record together through `DocumentPort::publish`. Keep the pin, target, original stamp, cursor,
    partial result and undo key. A refusal advances neither. Release leased handles after success.
 2. A saved checkpoint can return `Paused` or `Cancelled`. Otherwise the same instance continues. A cancelled
@@ -673,7 +673,7 @@ time or call cap (`job.calls`). Queue under `job.concurrent` (2 running Jobs per
    unfinished run stops it and invalidates its cursor.
 3. The kit posts progress and completion to the Jobs list and the package's separate session actor. A parked
    question expires at `job.parked` (5 minutes). Close interrupts the run. Resume is a user action. Recheck
-   the pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()` once at
+   the eligible local cursor, pin, source and grants, then start a fresh segment with fresh handles. Read `cx.cursor::<T>()` once at
    entry. A changed source needs a restart or discard. Document open never resumes work.
 4. The kit records a requested Job capture as a folder of per-unit `.crec` files with seam markers. The
    headless runner uses the same adapter for `run --from-unit`.

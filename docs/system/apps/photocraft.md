@@ -533,7 +533,7 @@ temporal data and simulation (D82, D83), audio (D85, D86), shared widgets (D87),
 | Seam | Level | PhotoCraft module or type | Work |
 |---|---|---|---|
 | Paged reads and list edits (D57) | L2 | adapter `doc/` over `LayerTree` and `Document.channels`; `Session::edit_with` | Revision-pinned projections of layers, masks, channels and guides; list edits lowered to one `edit_with` |
-| Job units (D58) | L2 | `crates/engine-core/src/jobs.rs:74,297`; `DocState` history | Units commit into one undo group per run; cursor persisted with the document session; Resume listed in the status bar |
+| Job units (D58) | L2 | `crates/engine-core/src/jobs.rs:74,297`; `DocState` history | Units commit into one undo group per run; keep eligible cursors in local profile recovery only. Offer Resume in the status bar after pause or interruption |
 | Placement data, blobs and source stamps (D59–D61) | L1 | `crates/format/src/manifest.rs`, `L/crates/pcraft-format` blob members; `SmartFilter` and `Adjustment::Plugin` records | Blob pages stored zstd beside tiles; a stamp from the layer's content revision; duplicate layer shares the blob |
 | Picked files and saved locations (D63, D64) | L2 | `crates/ui-egui/src/file_dialog`, `file_open.rs`; preferences in `prefs/` | Native pickers return broker handles; location management page; batch and Image Processor store location names |
 | Scoped store (D65, D97) | L2 | app profile folder used by `crates/automation/src/live.rs` `config_dir`; one `Library` scope per open document folder | `cx.store(Scope::User)` and `Scope::Project`; no `Library` scope (no catalogue). No people-derived data is offered by any PhotoCraft projection |

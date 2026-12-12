@@ -199,10 +199,11 @@ The app never waits on a session call. It sends, shows the pending state and app
 removes the deadlock and re-entrancy problems of API 3 and makes the same protocol work in a browser worker and a
 helper process.
 
-A Job is a sequence of **units**. Each unit is one call with the unit budget, ends at a checkpoint and commits its
-own transaction into one undo group for the run. A Job that keeps checkpointing has no total time or call limit; the
+A Job is a sequence of **units** in one guest call per uninterrupted segment (D106).
+A successful checkpoint commits a unit and [eligible local cursor](permissions.md#job-units-pause-and-resume)
+together. Group the run's committed edits for undo. A Job that keeps checkpointing has no total time or call limit; the
 user can pause or cancel at any unit, and resume is always the user's action, never the result of opening a document.
-On cancel the host offers to keep the last checkpoint's result.
+Cancel ends the run and offers to keep the last committed result. Only eligible paused or interrupted work can resume.
 
 A processor has up to two phases at run time: **plan** (given parameters, time and output request, return what to
 read and what graph to run; pure, cheap, cached) and **run** (only for custom CPU kernels: fill output buffers from

@@ -1199,8 +1199,8 @@ new files. Before the first save in package 2, enable the typed placement writer
 10. **Jobs, own frames and blobs (L2).** Job units, `common::OwnFrames`, `common::OwnData` and commit by stamp:
     change item 18. Plugin: Planar pin, EC026. *Proof:* solve a known track from the bound clip with no
     `media.read` grant. Write the result as a blob and return cubic masks and corner keys through the apply
-    command. Delete or relink the source before completion and prove zero writes. Cancel after a checkpoint, resume
-    by user action, then undo the whole run as one step.
+    command. Delete or relink the source before completion and prove zero writes. Cancel after a checkpoint and
+    verify only committed work remains. In a separate run pause, resume by user action and undo once.
 11. **Pages, preview and 3D (L2).** Bound pages, `ui.preview(..)`, `interact@1` and `view3d@1`: change items 17
     and 18. Plugin: Flare designer, EC004. *Proof:* a `workspace` page bound to the placement and the viewer show
     the same pending state. Drag a handle through a half-resolution nested view, cancel once, then commit one undo.

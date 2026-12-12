@@ -2704,15 +2704,17 @@ its transaction if any. For a [trial adoption](document-api.md#private-formula-t
 `Done` ends guest work and hands the final transaction to the host for review before
 publication. A read-only checkpoint may save a cursor without publishing placement data.
 Acquire the target again after every checkpoint, including in an uninterrupted run (D106).
+All inputs the segment could read must allow [local recovery](permissions.md#job-units-pause-and-resume)
+before a guest cursor can persist. A one-time read alone cannot support a resumable checkpoint.
 
 | Part | Rule | Limit | Error |
 |---|---|---|---|
 | Unit | Runs within the Job unit row of section 5.0. It holds one transaction, opened with `cx.doc().edit(..)` | `job.unit`: 256 MiB, 30 s of work, 60 s elapsed, 256 host calls, `draft.bytes` (64 MiB in a Job unit) | `OverBudget` |
-| `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `TooLarge`; `Cancelled`; `Paused`; `Conflict` when the source stamp changed |
+| `cx.checkpoint(&cursor)` | Ends the unit, inside the author's loop: the units of an uninterrupted run share one call into the entry (D106). Commits the unit's transaction into the run's undo group, so one run is one undo step. Saves the cursor, releases leased handles and starts a fresh unit budget | `job.cursor` (1 MiB) | `Denied` for ineligible retention, `TooLarge`, `Cancelled`, `Paused`, `Conflict` when the source stamp changed |
 | `cx.cursor::<T>()` | Read once, at the start of `run`. `None` on a first run. On a resume, the cursor of the last checkpoint. A resume is a user action: always a new instance, fresh handles, starting at the cursor. Reopening a document never resumes a Job (D24) | none | `WrongType` when the saved cursor does not decode as `T` |
 | `cx.progress(fraction, text)` | Updates the host's progress row. Free: not a host call | Call it at least once a unit | none |
 | Total | A Job that keeps checkpointing has no total call or time cap. `job.elapsed` (10 minutes) is the wall time allowed from one checkpoint to the next, waits included | `job.concurrent` (2) Jobs run per installation; more wait in the queue | `OverBudget` |
-| Pause and cancel | The user may pause or cancel at any unit. `checkpoint` saves the cursor and then returns `Paused` or `Cancelled`, as does every later host call; pass it up with `?`. A paused or interrupted Job is listed with Resume | `job.parked` (5 minutes) for a parked question | none |
+| Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
 | End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` states what was finished. On cancel the host offers to keep the result of the last checkpoint or discard the run | none | none |
 
 A running Job has its own instance, so the package's panels stay live. It reaches them through progress events
@@ -4420,7 +4422,7 @@ fn glow_does_not_depend_on_tiling() -> Result<()> {
 | Command | `host.command(id)` | One undo step; replay with recorded answers gives the same document; a headless run asks nothing |
 | Provider | `host.checker(id)`, `importer`, `exporter`, `connector`, `codec`, `source` | A stale reply is dropped; every fix applies to the revision it was made for; a failed `AllOrNone` export leaves nothing |
 | View, Tool | `host.view(id).mount()`, `host.tool(id)` | An idle view takes no turns; every control has a name; cancel restores the base; hover makes no edit |
-| Job | `host.job(id)` | Cancel is honoured within `cancel.latency` (100 ms); a run interrupted at any checkpoint and resumed from `cx.cursor` gives the same result as an uninterrupted run |
+| Job | `host.job(id)` | Cancel is honoured within `cancel.latency` (100 ms); an eligible run interrupted at any checkpoint and resumed from `cx.cursor` gives the same result as an uninterrupted run |
 | Hook | `host.hook(id)` | A repeated event changes nothing; a check answers inside `hook.check.each` (250 ms) |
 | Element | `host.element(id)` | The measured fallback matches the rendition's size, ascent, descent and baseline |
 | Every entry | `host.denials(id)` | No call outside `Access`; a declared operation that no test used is a warning |

@@ -1398,8 +1398,8 @@ extension `preview@1` applies only to command drafts.
   §3), ends with `cx.checkpoint(&cursor)` (the cursor at most `job.cursor`, 1 MiB) and commits its own transaction into
   the run's undo group, so one run is one undo step. A Job that keeps checkpointing has no total call or time cap; one
   that never checkpoints keeps `job.elapsed` (10 minutes). At most `job.concurrent` (2) Jobs run per installation;
-  more wait in the queue. The user sees progress and can pause or cancel at any unit. A paused or interrupted Job is
-  listed with Resume; resume is a user action, gets fresh handles and starts from `cx.cursor::<T>()`. Reopening a
+  more wait in the queue. The user sees progress and can pause or cancel at any unit. A paused or interrupted Job with an
+  [eligible local cursor](permissions.md#job-units-pause-and-resume) is listed with Resume, resume is a user action, gets fresh handles and starts from `cx.cursor::<T>()`. Reopening a
   document never resumes one (D24). A running Job has **its own instance** with its own scoped authority, so the
   package's panels stay live; it talks to them through progress events and the store. The run ends with
   `JobEnd::Done`, `JobEnd::DoneWith(report)` or `JobEnd::Partial(result)`: on cancel the host offers to keep the last
