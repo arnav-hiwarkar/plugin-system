@@ -134,6 +134,82 @@ fn check_pixels(mut run: impl FnMut(&[u8]) -> Option<Vec<u8>>) {
     assert!(run(&request(1005, 0, 0, 5)).is_some());
 }
 
+#[derive(Debug, PartialEq)]
+enum ReplyFault {
+    Rejected,
+    Length,
+    Sequence,
+    Layout,
+    NonFinite,
+}
+
+fn checked_output<'a>(
+    request: &[u8],
+    arena: &'a [u8],
+    reply_len: u32,
+) -> Result<&'a [u8], ReplyFault> {
+    match reply_len {
+        0 => return Err(ReplyFault::Rejected),
+        4 => {}
+        _ => return Err(ReplyFault::Length),
+    }
+    if request.len() != arena.len() || request.len() < INPUT as usize {
+        return Err(ReplyFault::Layout);
+    }
+    if arena[HEADER as usize..INPUT as usize] != request[8..12] {
+        return Err(ReplyFault::Sequence);
+    }
+    let width = u32::from_le_bytes(request[28..32].try_into().unwrap()) as usize;
+    if !(1..=128).contains(&width) {
+        return Err(ReplyFault::Layout);
+    }
+    let start = INPUT as usize + (width + 2) * 3 * 16;
+    if start + width * 16 != arena.len() {
+        return Err(ReplyFault::Layout);
+    }
+    let output = &arena[start..];
+    if output
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .any(|word| !f32::from_le_bytes(*word).is_finite())
+    {
+        return Err(ReplyFault::NonFinite);
+    }
+    Ok(output)
+}
+
+#[test]
+fn malformed_guest_replies_do_not_replace_the_last_good_pixels() {
+    let original = request(47, 0, 0, 1);
+    let mut valid = original.clone();
+    valid[HEADER as usize..INPUT as usize].copy_from_slice(&47u32.to_le_bytes());
+    let start = valid.len() - 16;
+    valid[start..start + 4].copy_from_slice(&0.5f32.to_le_bytes());
+    let mut stale = valid.clone();
+    stale[HEADER as usize] = 46;
+    let mut invalid = valid.clone();
+    invalid[start..start + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+    let mut forged = valid.clone();
+    forged[16..44].fill(0xff);
+    let mut published = vec![7; 16];
+    for (arena, n, fault) in [
+        (&valid[..], 0, ReplyFault::Rejected),
+        (&valid[..], 3, ReplyFault::Length),
+        (&valid[..], u32::MAX, ReplyFault::Length),
+        (&stale[..], 4, ReplyFault::Sequence),
+        (&invalid[..], 4, ReplyFault::NonFinite),
+        (&valid[..start], 4, ReplyFault::Layout),
+    ] {
+        let publish =
+            checked_output(&original, arena, n).map(|bytes| published.copy_from_slice(bytes));
+        assert_eq!(publish, Err(fault));
+        assert_eq!(published, [7; 16]);
+    }
+    published.copy_from_slice(checked_output(&original, &forged, 4).unwrap());
+    assert_eq!(published, valid[start..]);
+}
+
 macro_rules! exercise {
     ($instance:ident, $store:ident) => {{
         let memory = $instance.get_memory(&mut $store, "memory").unwrap();
@@ -162,14 +238,11 @@ macro_rules! exercise {
             let n = dispatch
                 .call(&mut $store, (base, HEADER, base + HEADER, 4))
                 .unwrap();
-            let output = if n == 4 {
-                let data = &memory.data(&$store)[base as usize..end];
-                assert_eq!(&data[HEADER as usize..INPUT as usize], &request[8..12]);
-                let width = u32::from_le_bytes(request[28..32].try_into().unwrap());
-                Some(data[data.len() - width as usize * 16..].to_vec())
-            } else {
-                assert_eq!(n, 0);
-                None
+            let arena = &memory.data(&$store)[base as usize..end];
+            let output = match checked_output(request, arena, n) {
+                Ok(bytes) => Some(bytes.to_vec()),
+                Err(ReplyFault::Rejected) => None,
+                Err(fault) => panic!("unexpected guest reply: {fault:?}"),
             };
             release.call(&mut $store, (base, total)).unwrap();
             output

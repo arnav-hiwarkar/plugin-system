@@ -25,7 +25,7 @@ The reader first compares to known fixture bytes, including a one-byte negative.
 
 The import-free guest has no start section. It uses a **test-only** 12-word header with width in the input layout field, a four-byte sequence reply and a bounded reservation. One request supplies three rows of linear RGBA32F with a one-pixel border for one output row. For each RGB channel add the 3×3 mean of positive excess over 1 to the center and keep center alpha. This deliberately exercises **emission**. The independent oracle uses known contributions of isolated and overlapping impulses, including negative components and a non-half-precision sample.
 
-Wasmtime 51.0.0 and wasmi 2.0.6 on the same machine each matched all 105 checked dispatches for a 9×5 source, output from (−1,−1) through (9,5) inclusive, across partitions of 11, 4+4+3 and eleven 1s per row. Width 128 and a final recovery call checked success. Width 129, seven bad header forms, truncated and surplus bytes, nonfinite halo and interior samples, oversize and outstanding reservations were rejected. These cases test the known guest. Next inject a bad **reply** from the other side and demand typed rejection, no visible pixels and recovery. The fixture uses store-level fuel. Per-turn metering, browser execution and malicious resource use remain open.
+Wasmtime 51.0.0 and wasmi 2.0.6 on the same machine each matched all 105 checked dispatches for a 9×5 source, output from (−1,−1) through (9,5) inclusive, across partitions of 11, 4+4+3 and eleven 1s per row. Width 128 and a final recovery call checked success. Width 129, seven bad header forms, truncated and surplus bytes, nonfinite halo and interior samples, oversize and outstanding reservations were rejected. These cases test the known guest. The second passing test `malformed_guest_replies_do_not_replace_the_last_good_pixels` exercises the same host reply validator using synthetic arenas. Refused, short, oversized, stale, nonfinite and truncated replies leave the last good bytes untouched. A subsequent valid reply uses the host's original layout even when the guest-side header is changed. A faulting executable in a real host remains an E3 check. The fixture uses store-level fuel. Per-turn metering, browser execution and malicious resource use remain open.
 
 The small [control probe](../PROBE.md) did not expose a debug stack overflow seen on the larger guest using wasmi with only `std,validate`. Enabling `portable-dispatch` let the same exercise complete. The checked fixture also uses eager translation. This is a configuration observation, with no isolated root cause or speed inference. EffectCraft already uses portable dispatch. Test each resolved feature set and worker stack separately. See [wasmi's dispatch discussion](https://github.com/wasmi-labs/wasmi/issues/2039) and [Wasmtime's security model](https://docs.wasmtime.dev/security.html).
 
@@ -41,13 +41,15 @@ The small [control probe](../PROBE.md) did not expose a debug stack overflow see
 
 The executed functions were EC `crates/raster/src/warp.rs::composite_warp_changed` using default options and FC `crates/render/src/blend.rs::composite_at` using Normal. They establish a limit of these paths. No inference about every mode or accelerator. This is why the first live operation has [coverage semantics](README.md) and fixed output. Until emission separately passes placement, flattening, masks and output, refuse that requirement. A pre-composite pixel comparison alone would have missed the problem.
 
+**Follow-up control.** I implemented the [coverage equation](README.md) as a scratch Rust function and fed its output through both of the actual placement paths above. The neighboring sample [0.5,0,0,0.5] produced [0.5,0,0,1] over black and [1,0.5,0.5,1] over white in both. The math checks also passed for the highlight center, zero strength, a partially covered neighbor and refusal of emission. This verifies the proposed arithmetic and two placements on these samples. It does not measure or exercise a packaged coverage guest.
+
 ## Will an older project reader preserve plugin state?
 
 No for both tested typed records. Inject `plugin: {entry: "halo", state: 1, blob: [1,2,3]}` into EC `PropGroup` and FC `EffectInstance`. The real deserializers accepted them. Both serializers retained the existing effect ID `x` and dropped the new field. This is a typed round trip only. The [format gates](formats.md) must also exercise entire documents, recovery and interchange.
 
 ## Will the framework keep a missing panel?
 
-Yes **if a host placeholder stays registered**. At craft-libs `10b2df659eae8a3be83c52cd13114c821bfb8873` an owned string key opened alongside an inspector. A locked close and a protected close were both refused without changing serialized bytes. JSON reload followed by `Workspace::reconcile` retained both positions byte-for-byte when both keys were registered. With only the host registered, the result was just the inspector. The separate three-case binding predicate below illustrates how a built-in can keep its dock key. That predicate is test logic. The test covers neither rendering nor real authorization. See [panel identity](panels.md).
+Yes **if a host placeholder stays registered**. At craft-libs `10b2df659eae8a3be83c52cd13114c821bfb8873` an owned string key opened alongside an inspector. A locked close and a protected close were both refused without changing serialized bytes. JSON reload followed by `Workspace::reconcile` retained both positions byte-for-byte when both keys were registered. With only the host registered, the **visible** result was just the inspector. A further reload and re-registration left the extra panel hidden. An explicit `set_visible` reopened it with exactly the original serialized bytes. Reconcile retains a bounded hidden location. Re-registration alone does not reshow an ordinary closable tab. The separate three-case binding predicate below illustrates how a built-in can keep its dock key. That predicate is test logic. The test covers neither rendering nor real authorization. See [panel identity](panels.md).
 
 ## Reproduce the source-level checks
 
@@ -82,6 +84,7 @@ pub mod image;
 use effectcraft_geom::{Mat3, vec2};
 use effectcraft_raster::{Image, WarpOpts, composite_warp_changed};
 fn main() {
+    coverage_controls();
     let background = [0.25, 0.5, 0.75, 1.0];
     for alpha in [0.0, 0.5, 1.0] {
         let fore = [1., 0., 0., alpha];
@@ -116,6 +119,69 @@ fn main() {
             assert_eq!(ec == reference, alpha > 0.);
         }
     }
+}
+fn coverage(input: &[[f32; 4]; 9], strength: f32) -> Option<[f32; 4]> {
+    if !(0.0..=1.0).contains(&strength)
+        || input.iter().any(|p| {
+            !p.iter().all(|v| v.is_finite())
+                || !(0.0..=1.0).contains(&p[3])
+                || (p[3] == 0.0 && p[..3] != [0.0; 3])
+        })
+    {
+        return None;
+    }
+    let mut out = input[4];
+    let mut peak = 0.0_f32;
+    for c in 0..3 {
+        let excess = input.iter().map(|p| (p[c] - 1.0).max(0.0)).sum::<f32>();
+        let light = strength * excess / 9.0;
+        out[c] += light;
+        peak = peak.max(light);
+    }
+    out[3] += (1.0 - out[3]) * peak.min(1.0);
+    out.iter().all(|v| v.is_finite()).then_some(out)
+}
+fn coverage_controls() {
+    let mut samples = [[0.0; 4]; 9];
+    samples[4] = [10., 0., 0., 1.];
+    assert_eq!(coverage(&samples, 0.5), Some([10.5, 0., 0., 1.]));
+    samples.swap(4, 3);
+    assert_eq!(coverage(&samples, 0.), Some([0.; 4]));
+    let neighbor = coverage(&samples, 0.5).unwrap();
+    assert_eq!(neighbor, [0.5, 0., 0., 0.5]);
+    for b in [0.0, 1.0] {
+        let bg = [b, b, b, 1.];
+        let expected = [0.5 + 0.5 * b, 0.5 * b, 0.5 * b, 1.];
+        let mut ec = Image::new(3, 1);
+        ec.data.fill(bg);
+        let mut src = Image::new(1, 1);
+        src.data[0] = neighbor;
+        composite_warp_changed(
+            &mut ec,
+            &src,
+            &Mat3::translate(vec2(1., 0.)),
+            &WarpOpts::default(),
+            None,
+        );
+        let mut fc = image::Image::filled(3, 1, bg);
+        blend::composite_at(
+            &mut fc,
+            &image::Image::filled(1, 1, neighbor),
+            1,
+            0,
+            1.,
+            blend::Blend::Normal,
+        );
+        assert_eq!(ec.data[1], expected);
+        assert_eq!(fc.get(1, 0), expected);
+        assert_eq!(ec.data[0], bg);
+        assert_eq!(fc.get(2, 0), bg);
+        println!("coverage b={b} EC={:?} FC={:?}", ec.data[1], fc.get(1, 0));
+    }
+    samples[4] = [0., 0., 0., 0.5];
+    assert_eq!(coverage(&samples, 0.5), Some([0.5, 0., 0., 0.75]));
+    samples[3][3] = 0.;
+    assert!(coverage(&samples, 0.5).is_none());
 }
 ```
 
@@ -197,5 +263,13 @@ fn main() {
         saved.layout().panels(),
         dropped.layout().panels()
     );
+    let mut reopened: Workspace<String> = from_slice(&to_vec(&dropped).unwrap()).unwrap();
+    reopened.reconcile(|_| true, allow, &base);
+    assert_eq!(reopened.layout().panels(), [&host]);
+    reopened
+        .set_visible(extra.clone(), true, None, false, allow)
+        .unwrap();
+    assert_eq!(reopened.layout().panels(), [&host, &extra]);
+    assert_eq!(bytes, to_vec(&reopened).unwrap());
 }
 ```
