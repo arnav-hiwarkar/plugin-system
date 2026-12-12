@@ -1,0 +1,198 @@
+# Limits
+
+12 December 2026 · Part of the plugin system design, under [the spine](00-spine.md) · Decided by D56 in
+[decisions.md](decisions.md)
+
+This is the only place a numeric limit is defined. Every other chapter cites a limit by its name and may print the
+value beside it; where they differ, this file wins. `craft-plugin-wire` carries the same table as constants, and a test
+in the kit compares the two.
+
+No build, test or measurement stands behind these numbers yet. They are design defaults. The roadmap's proof set
+replaces any of them with a measured value.
+
+## 1. Rules
+
+1. **A limit is a name, a default and a ceiling.** The default applies when nobody asks for more. The ceiling is how far
+   the named party may raise it. Nobody raises a framing limit.
+2. **Admission is relative to the machine.** Memory is a share of RAM, device memory a share of the adapter's budget,
+   disk a share of free space. A laptop and a workstation get different answers from the same table.
+3. **A refusal states numbers.** "Needs 396 MiB, 210 MiB free in the plugin pool" and the action that would help.
+4. **Scale comes from mechanism, not from a bigger number.** Paged reads, list edits, tiles, units with checkpoints,
+   range reads and streamed writers remove the need for most caps. A cap stays only where it bounds one indivisible
+   step.
+5. **Who may raise.** *Author*: declares a need in the manifest, up to the ceiling. *App*: lowers any default for its
+   slots in its offer, and may raise offline work and elapsed time. *User*: grants a raise past a default when prompted,
+   and can lower anything. The prompt states the size.
+6. **Owner calls.** Rows marked O are data caps the owner decides (decisions.md O6 to O11, O14). The default here is
+   the lead's working value.
+
+## 2. Framing
+
+Fixed. Part of the wire format.
+
+| Name | Value |
+|---|---|
+| `wire.frame` | 256 KiB per control frame |
+| `wire.depth` | 32 levels of nesting |
+| `wire.spans` | 64 spans per message |
+| `wire.descriptor` | 1 MiB for the build-time descriptor |
+| `wire.key` | 128 bytes per settings or store key |
+
+## 3. One call, by shape
+
+`work` is CPU time inside the guest. `elapsed` is wall time from admission to the validated reply, without queue and
+user waits. A Processor makes no host calls.
+
+| Shape | `call.memory` default | `call.work` / `call.elapsed` | `call.output` | `call.host_calls` |
+|---|---:|---|---|---:|
+| Processor, preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
+| Processor, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
+| Processor, live audio | fixed at arm | the block deadline (`audio.deadline`) | the block | 0 |
+| Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
+| Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
+| Provider, per keystroke | 128 MiB | 20 ms / 50 ms | 256 KiB | 16 |
+| View, Tool | 64 MiB | 100 ms / 500 ms | 2 MiB | 64 |
+| Job, one unit | 256 MiB | 30 s / 60 s | 64 MiB a chunk | 256 |
+| Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
+| Hook, check | 32 MiB | 250 ms each (`hook.check.each`), 2 s for all checks of one event (`hook.check.total`) | 256 KiB | 16 |
+
+An Element charges its Processor part and its View part to the placement, each at its own row. An Asset runs no code.
+"Larger offline" is a user choice per entry that doubles `call.work` and `call.elapsed` for offline Processors and Job
+units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
+
+## 4. Memory
+
+| Name | Default | Ceiling and who | O |
+|---|---|---|---|
+| `memory.declared` | the shape's `call.memory` | Author declares `memory_max`: up to 4 GiB for Processors, Jobs and audio (the limit of 32-bit Wasm); 512 MiB for Commands and Providers; 256 MiB for Views and Tools; Hooks fixed | O8 |
+| `memory.pool` | one quarter of RAM, at least 1 GiB, at most 16 GiB, for all plugin memory in one app | User may lower it. Idle instances are retired before a refusal | O8 |
+| `memory.pool.web` | 1 GiB | Fixed by the platform |  |
+| `span.bytes` | 64 MiB per span | Author declares whole-frame spans up to 1 GiB, admitted against the pool | O8 |
+| `helper.memory` | 512 MiB per native helper | Author declares more; admitted against `memory.pool`. The helper is a 64-bit process | O14 |
+| `helper.threads` | 1 worker | Author declares up to half the cores, at most 8; scales with armed placements | O14 |
+| `helper.count` | one helper per package per document |  |  |
+
+## 5. Device (GPU)
+
+| Name | Default | Ceiling and who | O |
+|---|---|---|---|
+| `device.step.alloc` | 256 MiB of new allocations per placement step | Author declares up to 2 GiB, admitted against half the adapter's memory budget | O8 |
+| `device.array` | 64 MiB per storage array | Author declares up to 1 GiB | O8 |
+| `device.texels` | 268,435,456 input texels per step | Fixed; larger work is tiled by the host |  |
+| `device.instances` | 1,048,576 instances per draw step | Fixed |  |
+| `device.triangles` | 4,194,304 triangles per draw step | Fixed |  |
+| `device.readback` | 64 KiB small result (D38) | Fixed |  |
+
+## 6. Time and history
+
+| Name | Value |
+|---|---|
+| `temporal.samples` | 32 frames per request |
+| `temporal.window` | ±10 s around the request time for those samples |
+| `temporal.anchors` | 4 frames per step anywhere in the clip, beside the samples |
+| `temporal.atlas` | 32 times of one layer in one `LayerAtlas` |
+| `feedback.history` | 8 previous outputs |
+| `probe.rounds` | 2 probe rounds per plan |
+| `replay.interactive` | 32 steps kept |
+| `replay.offline` | 4,096 steps kept; checkpoints beyond that go to the store (`store.index`) |
+
+## 7. Jobs
+
+| Name | Value | O |
+|---|---|---|
+| `job.unit` | the Job row of section 3, per unit |  |
+| `job.cursor` | 1 MiB checkpoint cursor |  |
+| `job.elapsed` | 10 minutes for a Job that never checkpoints. None for one that does: it runs until done, paused or cancelled | O6 |
+| `job.calls` | none in total; `call.host_calls` per unit | O6 |
+| `job.concurrent` | 2 running Jobs per installation; more wait in the queue |  |
+| `job.parked` | a parked user action expires after 5 minutes |  |
+
+## 8. Document reads and edits
+
+| Name | Value |
+|---|---|
+| `query.page.handles` | 512 nodes with handles per page |
+| `query.page.rows` | 4,096 rows or 1 MiB per page of a projection read (plain values, no handles) |
+| `query.collect_all` | 4,096 rows; past that, page |
+| `handles.live` | 65,536 live handles per session; a page lease releases its handles when the next page is fetched |
+| `draft.steps` | 1,000 steps; a list edit is one step |
+| `draft.bytes` | 8 MiB of inline values in a Command, View or Tool draft; 64 MiB in one Job unit. Raster and blob content is by reference and not counted |
+| `fix.edits` | 32 steps per alternative; a list edit is one step |
+| `fix.findings` | 128 findings per page |
+| `prompt.keywords` | 8 keyword options on a question |
+| `vector.segments` | 1,000,000 segments of output; an author declares up to 16,000,000. Instanced output does not count copies |
+
+## 9. Plugin data
+
+| Name | Default | Ceiling and who | O |
+|---|---|---|---|
+| `placement.value` | 16 MiB typed value per placement (D32) | Fixed |  |
+| `placement.records` | 16,384 placement records per document, or per item in a catalogue | Fixed |  |
+| `blob.page` | 1 MiB | Fixed |  |
+| `blob.bytes` | 4 GiB per blob | Fixed |  |
+| `data.document` | 1 GiB of blobs per package per document | User raises when prompted | O8 |
+| `settings.value` / `settings.entry` / `settings.install` | 1 MiB / 8 MiB and 1,024 keys / 32 MiB | Fixed |  |
+| `bag.value` / `bag.package` | 64 KiB / 8 MiB | Fixed |  |
+| `store.cache` | 1 GiB per package, never more than 5 % of free disk; the host may evict it at any time | User may lower it | O8 |
+| `store.index` | 256 MiB per package per library or project | User raises when prompted; the manifest states the expected size | O8 |
+
+## 10. Files
+
+| Name | Value | O |
+|---|---|---|
+| `file.read` | by range through the handle, 4 MiB per read; no size cap on the file | O9 |
+| `file.snapshot` | 512 MiB for an explicit stable copy |  |
+| `folder.page` | 1,000 entries per listing page; no total cap |  |
+| `folder.depth` | 32 levels |  |
+| `output.file` | no cap; streamed by the host | O9 |
+| `output.review` | the review states the file count and estimated bytes; it lists the first 100 names and a pattern for the rest | O9 |
+| `disk.reserve` | the host refuses a write that would leave less than 5 GiB or 5 % free, whichever is smaller |  |
+| `transfer.value` | 64 MiB, consumed once; larger hand-offs are files moved by the host |  |
+| `package.member` | 256 MiB per file in a package |  |
+| `model.pack` | 4 GiB per model pack | O11 |
+
+## 11. Inference
+
+| Name | Value | O |
+|---|---|---|
+| `nn.profile` | `craft-nn-1`, defined in compute.md |  |
+| `nn.nodes` | 16,384 operators per graph |  |
+| `nn.tensor` | 1 GiB per tensor, admitted against `memory.pool` or the device budget | O8 |
+| `nn.weights` | `package.member` in a package; `model.pack` as a pack | O11 |
+| `nn.time` | the calling shape's `call.elapsed`; a model too slow for a preview runs as a Job or returns a pending result |  |
+
+## 12. Audio
+
+| Name | Value |
+|---|---|
+| `audio.deadline` | one block period per `process` call |
+| `audio.late` | 3 late blocks within 1 s bypass the placement |
+| `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |
+| `audio.meter` | the user's meter marks a processor whose 99th percentile passes 25 % of the block; advisory |
+| `audio.quantum` | 16 samples between control updates of a ramp |
+| `audio.agreement` | engines agree within −120 dBFS; the same engine is bit-identical |
+| `stream.pool` | sample pages live in a host pool of one quarter of RAM, at most 8 GiB, outside instance memory |
+
+## 13. Later phases
+
+The network, local-service and device brokers are refused in the core. Their limits are set when the owner opens the
+phase (D67, O12): per grant, declared by the package and shown at consent, with streamed bodies. The earlier figures
+(256 KiB out, 2 MiB in, 15 s, 10 requests a minute) are withdrawn.
+
+## 14. What changed from revision 1
+
+| Was | Now | Decision |
+|---|---|---|
+| 4,096 host calls and 10 minutes per Job | per-unit budgets, checkpoints, no total | D58 |
+| 128 or 512 rows a page | projection pages of 4,096 rows | D57 |
+| 16 MiB placement data, rewritten whole | the same value plus paged blobs | D59 |
+| Instance 128 MiB; pool min(1 GiB, RAM ÷ 8) | declared up to 4 GiB; pool RAM ÷ 4 | D62 |
+| Picked file 512 MiB, copied and hashed | range reads, no copy | D63 |
+| 100 files, 2 GiB a file, 10 GiB a batch | streamed, reviewed by count and bytes | D63 |
+| Folder listing 1,000 entries, depth 8 | paged, depth 32 | D63 |
+| Cache 64 MiB an entry; no durable store | cache 1 GiB evictable; index store 256 MiB and up | D65 |
+| Eleven operators, 128 MiB weights | profile `craft-nn-1`, model packs to 4 GiB | D66 |
+| Temporal 64 in one chapter, 32 in two | 32, plus anchors and a layer atlas | D82 |
+| Audio: 25 % rule, three suspend thresholds | one deadline, one late rule, a meter | D85 |
+| Helper: one CPU, 512 MiB | declared threads and memory, admitted | D86 |
+| Hook checks 2 s in one chapter, 250 ms in two | 250 ms each, 2 s for one event | D99 |
