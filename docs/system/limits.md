@@ -207,7 +207,21 @@ What one placement record and one document may hold. [persistence.md](persistenc
 | `preset.amount` | a factor from 0 to 2 |
 | `migration.memory` / `migration.fuel` / `migration.elapsed` | 64 MiB / 10 million units / 1 s for one saved-state migration |
 
-## 15. What changed from revision 1
+## 15. Packages, tools and text
+
+| Name | Value |
+|---|---|
+| `describe.elapsed` / `describe.memory` | 1 s / 64 MiB for the build-time descriptor call |
+| `text.description` / `text.reason` | 400 / 240 Unicode scalar values |
+| `package.icon` | 256 KiB |
+| `package.categories` | 4 |
+| `log.rate` | 200 lines a second per entry; the rest are counted and dropped |
+| `panic.message` | 1 KiB |
+| `dev.native_wait` | 60 s for a developer to attach to a native helper |
+| `shader.workgroup` | 256 invocations per compute workgroup |
+| `cancel.latency` | a cancelled call stops within 100 ms |
+
+## 16. What changed from revision 1
 
 | Was | Now | Decision |
 |---|---|---|
