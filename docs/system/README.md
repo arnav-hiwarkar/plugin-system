@@ -72,6 +72,10 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [isolation and consent review](research/authority-review.md) follows a two-page export
+  from verified choice through delegation, cancellation, recovery and observation. It pairs
+  host scenarios with ten bounded calculations. [Required tests](permissions.md#14-negative-relations-required-in-ci)
+  still need observations outside each guest.
 - The [inventory](../redesign/README.md) is 2,300 workflow samples, including historical extensions, modules,
   integrations, built-ins and adjacent tools. It cannot establish a popularity ranking or current compatibility.
 - The [product assessments](apps/README.md) use a smaller, separately graded sample. The operation censuses

@@ -1802,6 +1802,36 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 118. Submit a fix with a hidden edit in a list or the host's Apply All selection → no out-of-scope edit.
 119. Present a sibling's grant through shared state or a pending page → no new call or publication right.
      Retire every dependent instance on revocation before retained data can reach a different scope.
+120. In a generated command expansion let the first and last commands read both pages.
+     Limit the middle step to A → no read of B. Revoke that step before outer commit → no edit.
+121. Race Job admission against use of the same one-use destination by a sender alias →
+     at most one writer. Failed admission preserves the sender's unused right. Cancel never restores a move.
+122. Add a private failed export between two visible receipts → identical guest pages, revision,
+     accessibility labels and wakeups. Keep distinct outcomes in the host journal.
+123. Read a one-time input, drop its lease and checkpoint a counter → no save or edit.
+     Separately checkpoint a durable input and withdraw its authority during the next unit →
+     no second commit or recovery even when the second unit reads only public data.
+124. Lose the acknowledgment of a committed checkpoint and cancel → recover exactly one edit,
+     no Resume. Repeat with a crash alone → offer Resume only after validating the original pin and inputs.
+125. Update a disabled entry or add a render reader to an enabled one → no automatic activation
+     of the disabled entry or new reader. A prepared native variant has no running helper.
+126. Return to the same profile name with an old queued reply and a reused slot number →
+     no reply, accessible content or diagnostic crosses generations.
+127. Change only a private caption in a trap or an expired handle's former label → identical
+     host diagnostic fields or guest denial respectively. Try adding a real source during a fixture
+     capture → reject before access, no replay from a partial trace.
+128. Replay a recorded action after its pick expires or change its declared Job target →
+     no inherited decision or resource. A fresh verified choice binds only the displayed recipient.
+129. Write the same key under two disjoint source bindings with space available. Replace and
+     remove it in one → no value, usage, watch or revision change in the other. Bind a second
+     authorized reader to the first partition as the positive control.
+130. Vary private occupancy while the same reservation fails both times → same guest error and
+     tool projection. The authorized host can explain the different free amounts. Test crossing
+     the admission threshold separately under the required contention policy.
+
+Use the [paired host cases](research/authority-review.md#paired-host-cases) to test the same
+rules across local edits, public display, document release and native delivery.
+
 Run the same entry digest through EffectCraft and FilmCraft for installation, preview, export,
 disable and reopen. Prove selection and proposal in WordCraft and DesignCraft. For every
 exposed app command, generate argument branch, origin and missing-effect tests from the

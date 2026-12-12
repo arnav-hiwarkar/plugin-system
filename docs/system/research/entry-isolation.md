@@ -1,8 +1,10 @@
 # Can two entries safely share a session instance?
 
-**Proposal for D47 and D58.** Keep one package mailbox and immutable compiled code. Give each entry its own mutable state, further separated by live document and access scope. An entry grant can govern new host calls in a shared instance. It cannot govern access to bytes already there.
+**Historical review of D47 and D58.** D117 adopted separate mutable instances. The [later review](authority-review.md) follows authority across host calls, recovery and retirement.
 
-[Engine §§6.2–6.4](../engine.md#62-authority-contexts) puts all session entries for a package and profile in one instance across documents. [Permissions §4](../permissions.md) explicitly concedes the consequence. Suppose a command reads a private caption in document A and keeps its last result for redraw. A panel with no caption access in document B can see that result without requesting a read. Conversely, a panel can change a pending choice that the command later uses with its own rights. Both grants can be valid throughout. Rechecking handles, clearing transfer spans, hiding SDK methods and retiring on revocation all miss this case.
+Keep one package mailbox and immutable compiled code. Give each entry its own mutable state, further separated by live document and access scope. An entry grant can govern new host calls in a shared instance. It cannot govern access to bytes already there.
+
+The earlier design put all session entries for a package and profile in one instance across documents. The current [engine §§6.2–6.4](../engine.md#62-authority-contexts) and [permissions §4](../permissions.md#4-one-gate) separate them. Suppose a command reads a private caption in document A and keeps its last result for redraw. A panel with no caption access in document B can see that result without requesting a read. Conversely, a panel can change a pending choice that the command later uses with its own rights. Both grants can be valid throughout. Rechecking handles, clearing transfer spans, hiding SDK methods and retiring on revocation all miss this case.
 
 ## Where to draw the boundary
 
