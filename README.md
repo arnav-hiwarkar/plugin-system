@@ -1,15 +1,15 @@
 # Craft plugin system: home
 
-Start here. This repo holds the rules, the map of every repository, the status, the history and the plans for the
-Craft plugin system. Code lives in the `plugins-*` repositories listed in [REPOS.md](REPOS.md); this folder is also
-the workspace that holds their clones (ignored by git).
+Start with the [API 4 design](docs/system/README.md), the [22 app plans](docs/system/apps/README.md)
+and the [implementation roadmap](docs/system/roadmap.md). The design is under review. For measured results
+and pending checks see the [status](STATUS.md). Product code lives in the separate [repositories](REPOS.md).
 
 | Read | For |
 |---|---|
 | [AGENTS.md](AGENTS.md) | The workspace brief for every agent: how work flows, machines, providers. Claude loads it through [CLAUDE.md](CLAUDE.md). |
 | [RULES.md](RULES.md) | The rules every person and agent follows. Read first. |
-| [docs/goals.md](docs/goals.md) | Where we stand, the current milestone (steps 0-9), non-goals, trade-off order. |
-| [docs/architecture.md](docs/architecture.md) | The system layer by layer, one render call, known holes. |
+| [docs/goals.md](docs/goals.md) | Earlier milestones and product priorities. |
+| [docs/architecture.md](docs/architecture.md) | Architecture of the earlier implementation. |
 | [docs/runbooks/catalogue-resign.md](docs/runbooks/catalogue-resign.md) | Owner runbook: re-sign the catalogue (due by 2026-12-21). |
 | [REPOS.md](REPOS.md) | Every repository: new ones, old superseded ones, branches, remotes. |
 | [STATUS.md](STATUS.md) | What is built, what state each branch is in, what is next. |

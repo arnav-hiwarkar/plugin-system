@@ -1,0 +1,123 @@
+# Architecture review programme
+
+12 December 2026 at 12:48 UTC through 13 December at 00:48 UTC. Times are start targets.
+This is design review work. The [delivery roadmap](roadmap.md) describes later work in the kit and apps.
+
+Each pass starts from the latest committed design and the running record below. Recheck claims against
+the cited app revision, public user documentation or the relevant primary standard. If a pass was missed,
+carry its highest-impact finding to the next related pass. Preserve a visible gap where evidence runs out.
+A scheduled start is no evidence that the work ran.
+
+For a contract change identify the author operation, host binding, refusal, persistence and performance
+impact. Amend [decisions](decisions.md) and the owning chapters together. Include at least one example
+that would fail with the old design. Keep each review independent from the verdict it checks. Record
+an unresolved objection if a reviewer and author disagree. Separate observations, expected tests and
+measured results. No implementation or publication is part of these passes.
+
+## Record of completed work
+
+Append a line per finished pass with relevant files, checks and remaining work. Use the actual work
+completed even when part of a brief moved to a later pass.
+
+| Pass | Evidence and outcome | Remaining work |
+|---|---|---|
+| 01 | Recovered nine revised chapters and two operation studies. [Host index](apps/README.md), [source checks](apps/provenance.md), [motion recount](needs/checks/motion-recount.md), [interruption review](research/interrupt-audit.md). Verified 604 operation IDs and verdict totals. Adopted D115–117, including [entry isolation](research/entry-isolation.md) and scoped Ruler measurements. | Check SDK examples first. Reassess motion identity and the ten AniCraft rows. Test all proposed contracts in real hosts during implementation. |
+
+## Design and review assignments
+
+### 01 · Recovery and runtime review · 12:48 UTC
+
+Preserve interrupted work. Reconstruct the strongest claims independently. Check scope, evidence, failure
+contracts and the order of the first proofs. Build an entry point across the design, evidence and delivery plan.
+
+### 02 · Author examples · 13:18 UTC
+
+Complete the missing sdk-examples.md alignment against sdk.md per revision-2 §8. Review every example and add the required designer and streaming instrument cases. Cross-check all names against sdk.md and correct mismatches.
+
+### 03 · Craft UI · 13:48 UTC
+
+Reconcile ui.md with all current decisions including D115–117, SDK examples and the Craft UI framework at real pins, with focus, custom drawing, menu, gesture, dock/augment/replace, accessibility and fail-closed trusted prompts. Verify section 8 of revision-2.
+
+### 04 · Audio timing and streaming · 14:18 UTC
+
+Close live and offline audio contracts across engine, compute, SDK, adapters and SoundCraft/LoopCraft plans. Independently challenge deadlines, event layouts, late-block retirement, streaming bank admission and cancellation using needs/audio-proof.
+
+### 05 · Models and inference · 14:48 UTC
+
+Audit inference D114 against the graphs actually cited in needs/models. Correct claims and align model import, byte limits, runtime, kinds, author examples, tooling, offline operations, feature refusals and tests. Check arithmetic with original published evidence.
+
+### 06 · Geometry and fabrication · 15:18 UTC
+
+Reconcile vector, CAD, material and geometry contracts D111–113 across document-api, kinds, SDK, VectorCraft, CADCraft, SolidCraft, StencilCraft, MaterialCraft and TextureCraft. Audit claimed product outcomes, merge duplicate APIs and specify refusals with examples.
+
+### 07 · EffectCraft and motion · 15:48 UTC
+
+Finish motion API alignment in SDK, kinds and EffectCraft using independent AE recount. Test the design with an actual end-to-end Sapphire-class builder, temporal history and keyframe editing walkthrough. Close unanswered cases or record exact exclusions.
+
+### 08 · FilmCraft and AniCraft · 16:18 UTC
+
+Finish FilmCraft and AniCraft source-to-output plans. Independently review EC/FC/AC references, cover transitions, retime, ripple edits, timeline, player and expression semantics. Align roadmap with the measured earlier pair studies. Check exact source pins.
+
+### 09 · Figma operations · 16:48 UTC
+
+Research and write the missing Figma operation census comparable to needs/ae-ops with 200+ distinct meaningful sourced user-level operations and explicit coverage against the current design. Focus FigCraft shared objects, offline collaboration, ownership, widgets and digital product authoring. Avoid duplicating an existing census if recovered.
+
+### 10 · Collaborative design · 17:18 UTC
+
+Independently check the Figma operation census and real design-suite product rows. Resolve top gaps in FigCraft, VectorCraft and DesignCraft and corresponding profiles. Reconcile local collaboration, cross-app transfer and explicit exclusions. Add concrete proofs.
+
+### 11 · Photo and RAW · 17:48 UTC
+
+Independently review recovered Photoshop operation census, sample primary sources and trace each grade to a real operation. Reconcile PhotoCraft and LightCraft plans, close high-value gaps in projections, masks, tools, RAW, file flows, private conversions, codecs and local inference.
+
+### 12 · Word and spreadsheets · 18:18 UTC
+
+Independently review recovered Office operation census against primary sources. Reconcile GridCraft and WordCraft adapter, SDK and document API. Cover native formula trials, formatting-preserving anchored edits, tracked review and data bindings. Audit honest coverage.
+
+### 13 · Other hosts · 18:48 UTC
+
+Audit remaining host plans DeckCraft, PdfCraft, MailCraft, NoteCraft, Craft Anything and publishing tools against their studies and actual pinned sources. Resolve privacy, preservation, UI and special domain gaps. Ensure all 22 hosts are reflected.
+
+### 14 · Authority and isolation · 19:18 UTC
+
+Challenge the design for isolation and consent using benign conformance examples only. Reconcile permissions, persistence, delegated resources, nested scope, cancellation, helper authority, lifecycle, profile separation, denial and redaction. Verify primary defensive documentation.
+
+### 15 · Platform qualification · 19:48 UTC
+
+Cross-platform and native design review. Prove coherent choices on Linux, macOS, Windows, web workers, mobile constraints, native worker and foreign-format retirement, offline support and fallbacks. Verify primary platform documentation. Resolve unsupported cases.
+
+### 16 · Performance · 20:18 UTC
+
+Performance and compute architecture audit. Reconcile execution, limits and scheduling with actual earlier probes. Analyze costs of high-res, mixed GPU/CPU, memory pressure, UI and realtime. Design reproducible comparison fixtures and realistic regression criteria. No blanket performance claims.
+
+### 17 · Saved data and migration · 20:48 UTC
+
+Reconcile persisted state, versioning, undo, migration, collaboration, multi-host transfers and partial failures across SDK, runtime, format crates, app plans and old fork history. Add old/new reader examples and exact acceptance matrix.
+
+### 18 · Author workflow · 21:18 UTC
+
+Follow a plugin author's complete workflow against sdk.md, sdk-examples, tooling, plugin.json and permissions. Fix contradictions in descriptors, ABI, failures, CLI, hot reload, migration and debugging. Include a checked end-to-end multi-entry package example in the design.
+
+### 19 · API scope · 21:48 UTC
+
+Evaluate public API minimality and extension process. Reconcile kinds, SDK and document-api for all families. Consolidate duplicate operations and document how authors request a genuinely new capability, plus difficult plugin classes current design still cannot support. Verify choices against user needs.
+
+### 20 · Evidence recount · 22:18 UTC
+
+Conduct an independent evidence and coverage audit of all 22 app plans vs 332 product checks and separate operation censuses. Recalculate counts deterministically, report sources and limitations, correct stale or unsupported verdicts, and update the app index. Do not conflate product rows, operations or earlier inventory cases.
+
+### 21 · Contract reconciliation · 22:48 UTC
+
+Cross-chapter contradictions review using Codex reviewers with distinct scopes. Resolve outstanding decisions and limits conflicts, remove stale names or aliases, ensure a single source of truth. Check independent blocker findings against evidence. Update status and unresolved questions.
+
+### 22 · Delivery plan · 23:18 UTC
+
+Finish the implementation roadmap and architecture index against revised contracts. Detail dependencies, repository ownership, first usable EffectCraft and FilmCraft then WordCraft and DesignCraft and all remaining hosts, gates, reviewers, proof receipts, work allocation, risk and deferrals. Review archive behavior and actual pins.
+
+### 23 · Independent challenge · 23:48 UTC
+
+Independent final design challenge with Codex agents. Try to break author workflows, host UI, rendering, failure handling, permissions and adapter promises. Close high-impact gaps, audit unresolved owner topics with recommended defaults and verify links, counts, source records and evidence boundaries.
+
+### 24 · Integration and handoff · 13 December at 00:18 UTC
+
+Final integration before deadline. Check the entire recorded work programme and resolve omissions or stale references. Finalize docs/system/README.md, roadmap.md, STATUS, NEXT-WORK, app index, project notes. Run relevant deterministic checks, inspect clean state, give the user a concise linked report of actual work, pending proof and limitations. No future scheduling.

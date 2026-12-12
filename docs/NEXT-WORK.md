@@ -1,6 +1,12 @@
 # Plugin system work queue
 
-**12 December 2026.** Begin with the [new design](redesign/README.md), [captured baselines](redesign/BASELINES.md) and [proof sequence](redesign/DELIVERY.md). For the first two adapters follow the [specific queue](redesign/pair/queue.md). Start E0, D-read and R together. Before guest work, pass A in both editors. Qualify trusted input before approval and private drafts before editing. See [SDK, panels and host index](redesign/pair/README.md). The November queue below documents the archived implementation and earlier trade-offs.
+**12 December 2026.** Work from the [current system design](system/README.md) and
+[design programme](system/work-plan.md). Continue at the first unfinished assignment. Follow the latest
+[decisions](system/decisions.md), including D115–117. Keep the design calculations separate from runtime proofs.
+For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
+and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
+consent, private drafts before editing, and a real changed frame before accepting package identity as evidence.
+The November queue below documents the archived implementation.
 
 Updated 2026-11-29. The four reviews this queue asked for are written, and their decisions are folded into
 [D-SUITE §2.11](reference/designs/D-SUITE.md#211-decisions-forced-by-the-2026-11-29-survey). Implementation is

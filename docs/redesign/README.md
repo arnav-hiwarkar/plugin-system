@@ -1,6 +1,10 @@
 # Craft plugin system · design and research
 
-12 December 2026 · Proposed architecture · 22 apps · 23 studies · 2,300 workflow cases
+12 December 2026 · Earlier proposal · 22 apps · 23 studies · 2,300 workflow cases
+
+**Use the [current API 4 design](../system/README.md) for decisions and implementation order.**
+The advice below applies to this earlier study. Keep the research, pinned baselines and experimental
+results as evidence. In particular, the repository, permission and runtime proposals below have changed.
 
 **Build a single Rust SDK and host kit in a dedicated repository, provisionally `craft-plugin-kit`.** Give authors one `.craftplugin` file. Each app advertises typed operations and admits the entries it supports. A glow can work across still images and video. A feedback effect in the same package can require prior frames. The user sees which parts work and what each one can access before enabling anything.
 

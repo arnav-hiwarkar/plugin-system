@@ -1,0 +1,96 @@
+# Getting the first package through two editors
+
+This is the implementation order for API 4. All gates are pending. The [migration ledger](migration.md)
+lists files and tests by step number. Those numbers identify work. The dependencies below decide what
+can start in parallel and what has to pass first. Within an app use its [host plan](apps/README.md).
+A step is complete only for the targets and paths named in its evidence.
+
+## Who owns each change
+
+| Owner | Build once | Boundary an independent checker exercises |
+|---|---|---|
+| Kit in `plugins-craft-extensions` | Wire registry, Rust SDK, descriptor extraction, loader, engines, authority gate, typed drivers, parameter model, host UI, compute and tools | A new kind cannot require a new package reader, permission bypass, raw app command tunnel or UI toolkit dependency in a guest |
+| Shared library in `plugins-craft-libs` | Generic record preservation and format gates, trusted input origin, Craft UI slots and lifecycle, generic gestures and accessibility | Two apps with different dependency pins use one source. Verify the resolved types in each dependency graph and require the old reader to refuse unsafe writes |
+| Each writable app mirror | Adapter, actual document semantics, undo, source identity, render or evaluation graph, native writers, shell and headless driver | The same package, operation and failure use the same gate on every app path. A new native domain operation belongs to that app |
+| Reference author and independent verifier | Port examples from the [archive](../redesign/BASELINES.md), derive expected outputs independently and record exceptions | Install the exact artifact in clean profiles. Deliberately route one consumer around the driver and require the check to detect it |
+| Planning repository | Decisions, studies, coverage, dependencies, acceptance criteria and evidence pointers | Reconcile every changed contract across wire, SDK, drivers, offers, fixtures and user-visible errors |
+
+Keep the catalogue and signing work separate. Host download feeds the same verifier as Install file.
+Local development needs only file install. Replace existing host download behavior before retiring it. Use only writable project branches for implementation.
+WordCraft's current checkout is a read-only reference. Its adapter needs a writable fork before changes.
+
+## First dependency graph
+
+| Gate | Depends on | Work and exit test |
+|---|---|---|
+| Baselines | Captured [revisions](../redesign/BASELINES.md) | Record resolved app, library and UI revisions. Inventory every existing loader, automatic activation path, saved field and output consumer. Build a known-good native-only reference and an intentionally wrong result for each proof. Record pre-existing failures. |
+| Wire and package | Baselines | Kit steps 1–8. From one typed descriptor generate wire, SDK and inspector data. Pack twice, compare content identities, inspect with zero execution, refuse an invalid member and run a bounded guarded guest. Prove cancellation during initialization and cleanup. Retain charges through unwind and recover pool capacity. Exercise authenticated immutable cache hits, changes during load and the no-disk-reuse path (D115–116). |
+| Reader safety | Baselines | Start step 15 and each host's §9 reader prerequisites immediately. Preserve an unknown placement through unrelated edits, undo, recovery and all writers. Check the old reader against the resulting file. A failed gate blocks even L0. |
+| Attachment | Baselines | Step 13 is an in-memory Rust fixture. Pass an asymmetric HDR source through the real effect attachment. Fail on unchanged pixels, a skipped tile or a wrong mask position. Start FilmCraft route inventory here while EffectCraft proves the first binding. |
+| Trust and UI foundation | Baselines | Exercise trusted actions, keyboard and assistive input on the exact framework revisions. Exclude injected app automation. Demonstrate a persistent dock key, safe detach, built-in recovery and a private preview. This precedes exposing an approval action. |
+| Local installation | Wire and package, reader safety, trust and UI foundation | Steps 9–12 and the install/consent portion of step 23. Install off, reopen, enable the pure entry separately, deny the panel and verify an unsupported sibling remains inert. Change authority between request and completion. Prove that no pending result then publishes. Repeat across sibling entries, documents, projections and grant generations. A private marker must never appear in a weaker context, even with one package mailbox (D117). |
+| EffectCraft | Attachment and local installation | Steps 14–19. Fulfil [EffectCraft §9](apps/effectcraft.md) packages 1–4, pulling the typed writer forward before the first save. Test the full artifact and missing or disabled entries. Do not advertise L1 before every sink passes. Freeze the bytes and expected vectors. |
+| Motion and custom UI | EffectCraft | Steps 20–23. Add a rig, keys and an expression, then a bound custom page. Reject a bad last edit with zero partial writes. Cancel the page during autosave. Restore a replaced panel after a failure. Exercise a tool and panel using separate authorities and one scoped record. |
+| FilmCraft | EffectCraft for attachment and install, motion and custom UI for integrated comparison | Step 24 first half. Hand off one artifact without rebuilding. Verify [FilmCraft §9](apps/filmcraft.md) packages 1–4 including flat and folder history, a second placement and independent grants. Check the first transition separately. |
+| PhotoCraft | FilmCraft | Step 24 second half. Reuse the glow on a masked smart filter. Check tile halos and non-RGB refusal or a declared compatible path. Missing code must not silently flatten a document or change export. |
+| Further author proofs | Shared features qualified in the first pair | Steps 25–35 cover guarded shader work, tools, the other archived packages, author fixtures, browser and native qualification. Run browser and helper checks by target. A platform failure withdraws only affected offers. |
+| Host download | Local installation | Step 36. Check failure and cancellation on host-owned downloads, compare file and download verification, and prove no guest obtains a network capability. Required before replacing the existing library. |
+| Cutover | App-specific replacement evidence and step 36 where replacing a download route | Steps 37–38 and 40. Prove parity for each replaced behavior, disable the old dispatch at the source, remove obsolete activation and rescan paths and reopen historical projects. Preserve non-plugin scripting and inert records. No dual live system. |
+
+### What the video comparison must show
+
+Use the same `.craftplugin`, module and entry schema in both apps. Match the delivered grid, premultiplied
+linear color, sample time, mask and edge condition. Keep a distinct exercise for the app's ordinary color
+and quantization rules. An incompatible delivery must produce the declared conversion or refusal.
+At threshold 1, radius one delivered sample and strength 0.5, the central red impulse `(10,0,0,1)` in a
+clear surround must give `(10.5,0,0,1)` at the center and `(0.5,0,0,0.5)` in the adjacent sample.
+Check this against an independent oracle. A matching file hash establishes identity only.
+
+Run both a graph assembled from host kernels and a guest SIMD implementation to separate dispatch from
+pixel work. Compare rendered results before measuring. Exercise EffectCraft preview, CLI, still, render
+queue and direct encode. Exercise FilmCraft clips, adjustments, proxies, nested and multicam sources,
+monitor and both off-screen export branches. A cache hit must name the exact dependencies. Replace a
+package on disk, change an upstream key, revoke between frames, fail one tile and remove a dependency of
+only the second placement. Require an accurate diagnostic at the affected placement and no partial final
+output. See the [path checks](../redesign/pair/checks.md) and [format study](../redesign/pair/formats.md).
+
+### How to decide whether the first design generalizes
+
+- **Second editor.** If the author needs an application branch for the glow math, inspect the typed input
+  and grid definitions before extending the SDK. An editor's choice of effect position remains local.
+- **Second domain.** As soon as the video comparison and draft gate pass, start step 39 independently of
+  the other ports. Use the same repeated-word checker in WordCraft and DesignCraft. Require unchanged
+  formatting, target verification after edits, trusted review, dismissal and a single undo. Run it across
+  story boundaries, split styles and protected text. Keep findings out of the wrong document on a switch.
+- **Second audience.** Mount the same UI on the editor and a projected display. Deny private input in the
+  public binding. Drop a pending response after rebind and recover the original panel after a crash.
+- **Second implementation.** Before adding another kind, try a different combination of existing operations,
+  extension offers and slots. If the semantic invariant is genuinely new, state the author input, target,
+  output, refusal, persistence and two host proofs. Record any single-host exception in the decision log.
+
+## Expand by reusable behavior
+
+Begin repository inspection and format checks independently. Bind an entry only after its own host prerequisites
+pass. Each row links to the changes, examples and negative cases for that host. Explicitly recheck study-only
+source claims in [the revision ledger](apps/provenance.md).
+
+| Shared work | Hosts and the independent second check |
+|---|---|
+| Time, expression evaluation and sampled state | [EffectCraft](apps/effectcraft.md) proves cold seek versus sequential history. [FilmCraft](apps/filmcraft.md) checks retiming and both sides of a cut. [AniCraft](apps/anicraft.md) checks symbol instances, undo and published playback separately. |
+| Raster and raw inputs | [PhotoCraft](apps/photocraft.md) proves editable content. [LightCraft](apps/lightcraft.md) checks the same glow at a declared develop stage and a batch that fails halfway. |
+| Text and publishing | [WordCraft](apps/wordcraft.md) and [DesignCraft](apps/designcraft.md) lead. [MailCraft](apps/mailcraft.md) forbids sending and hidden recipients. [NoteCraft](apps/notecraft.md) invalidates stale findings on a sync edit. [PdfCraft](apps/pdfcraft.md) proves signed-byte preservation, sidecar detachment and sanitized release. |
+| Data, graphics and presentation | [GridCraft](apps/gridcraft.md) checks formula recalculation, spills and delayed replies. [DeckCraft](apps/deckcraft.md) takes the shared chart only when series bindings match. [FigCraft](apps/figcraft.md) shares the icon picker and public poll with DeckCraft. Qualify private and public state separately. |
+| Curves and production | [VectorCraft](apps/vectorcraft.md) proves path edits and live painted effects. [CADCraft](apps/cadcraft.md) checks exact units and snap generations. [SolidCraft](apps/solidcraft.md) validates imported solids. [StencilCraft](apps/stencilcraft.md) compares the nesting plan with a native preview. Hardware dispatch remains with the host. |
+| Graphs, texture and tools | [MaterialCraft](apps/materialcraft.md) checks deterministic node output and invalidation. [TextureCraft](apps/texturecraft.md) reuses a node, then proves tile seams, preemption and brush cancellation. |
+| Audio | [SoundCraft](apps/soundcraft.md) and [LoopCraft](apps/loopcraft.md) run the same gain and note cases. Require a full block schedule, latency alignment, late-block retention, overload and disk reporting, bounded arm and offline equivalence before adding instruments. |
+| Project tools | [Craft Anything](apps/craft-anything.md) checks local analysis and reviewed generation. An unexecuted check must remain visibly unexecuted. |
+
+## Evidence required to advance
+
+For each feature, attach the exact app, library and kit revisions, resolved offer and target, package and
+entry identities, fixture inputs, runtime and device, reference outputs and tolerances, observed outputs,
+negative control, resource and latency data, recovery state and outstanding exclusions. Record the failing
+stage when a test cannot run. Distinguish **planned**, **source checked**, **component exercised**, **app
+verified** and **qualified on a named target**. A test of a same-named built-in or a skipped backend earns no
+plugin evidence. A second reviewer should be able to change the expected pixel, grant or saved ID and see
+the gate fail for the right reason.

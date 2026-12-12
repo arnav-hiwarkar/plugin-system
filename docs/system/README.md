@@ -1,0 +1,82 @@
+# Building plugins for the Craft suite
+
+**API 4 is a proposal for 22 hosts.** An author should be able to write one Rust package, install the same
+file in several apps and know which parts each app can run. The first test is one floating-point effect in
+EffectCraft and FilmCraft. A text checker in WordCraft and DesignCraft tests whether the same approach
+works for documents, edits and review. No host has passed those tests yet.
+
+## Find the right contract
+
+| If you need to… | Start here | Check against |
+|---|---|---|
+| Understand the architecture or introduce a new capability | [System outline](00-spine.md), [decisions](decisions.md) | [Limits](limits.md), [kind contracts](kinds.md) |
+| Author, debug and package a plugin | [SDK](sdk.md), [worked examples](sdk-examples.md), [tools and diagnostics](tooling.md) | [Build and install protocol](engine.md), app offer in the [host index](apps/README.md) |
+| Add a panel, augment a built-in inspector or supply a replacement | [UI §§1–8](ui.md), [Craft UI audit](research/ui-audit.md) | [Adapter](adapter.md), [consent](permissions.md), the host's §5 |
+| Read a selection or change a project | [Document API](document-api.md), [SDK §7](sdk.md) | [Permissions](permissions.md), [save, recovery and interchange](persistence.md) |
+| Extend a render, audio, geometry or inference pipeline | [Compute](compute.md), [engine](engine.md), [native helper](native.md) | [Performance measurements](research/engine-perf.md), [interruption review](research/interrupt-audit.md), [audio cases](needs/audio-proof.md), [models](needs/models.md) |
+| Implement or review an app binding | [Host plans](apps/README.md), [source audit](apps/provenance.md) | [Rollout and proof dependencies](roadmap.md), [migration steps](migration.md), [pinned baselines](../redesign/BASELINES.md) |
+| Check a real workflow or challenge a coverage claim | [Studies](needs/README.md), [independent checks](needs/checks/README.md) | [Gaps](needs/GAPS.md), [original conflicts](needs/CONTRADICTIONS.md), [current design work](work-plan.md) |
+
+For conflicts use the newest applicable decision, then the system outline, then the chapter that owns the
+contract. Resource ceilings come from the limits table. Compute owns its named kernel domains and benchmark
+targets. The SDK supplies public spellings. A disagreement between a host operation and the SDK blocks an
+author claim until a complete supported call is shown. Examples and study verdicts cannot add permissions,
+operations or slots. The older [pair study](../redesign/pair/README.md) remains evidence for fixtures and
+source behavior. Use the current design for package syntax, runtime and grants.
+
+## One package from source to screen
+
+1. **Declare entries.** Register each contribution with the `Plugin` builder. Use typed parameters, stable IDs
+   and the narrowest access an entry needs. A package may contain code-free assets only. Treat a preset, an
+   effect and an editor as separately bindable entries. The editor being unavailable must leave an effect
+   usable through generated controls if its own requirements are met.
+2. **Build on the author's machine.** `craft-ext` compiles and validates the descriptor. Pack a deterministic
+   `.craftplugin` with its generated `plugin.json`. Describe content with a digest. Keep host-specific paths,
+   grants, caches and precompiled Wasm out of the package. Declared native libraries are separate
+   variants and require a qualified helper and explicit authorization.
+3. **Resolve per target.** Every adapter generates `offers/<app>.<target>.json`. Match kind and version, slot,
+   extensions, operations, layouts, resource needs and execution variant. Record a reason on each unmatched
+   entry. Recheck dynamic requirements at use. A desktop match gives no browser capability.
+4. **Install locally.** The host checks bytes without executing them, stores the package and leaves entries
+   off. The Plugins window explains availability, grants and dependencies. Enable each entry separately.
+   A pure effect needs no permission sheet. The host owns any future file download and feeds the same
+   verifier. Guest networking, local services, device access and a marketplace are outside this core.
+5. **Run by kind.** A processor receives explicit inputs and produces a plan or bounded outputs. A session
+   entry can ask for typed snapshots and propose a draft. A long Job checkpoints work in units. A view
+   returns data to the host UI. The app interprets clocks, selection, layout, undo and final output. Each
+   successful path needs a negative test that would expose an omitted driver.
+6. **Recover.** Save a stable placement identity, version, digest, typed parameters, opaque state and a usable
+   fallback where the kind allows it. A missing or disabled placement remains visible and recoverable.
+   Opening never runs guest code. An unresolved dependency must never silently change final output. Keep
+   permission continuity, selecting an update for new uses and migrating existing placements separate.
+
+## Two author journeys that test different promises
+
+**A glow and its custom designer.** Target `raster.effect` in both [EffectCraft](apps/effectcraft.md)
+and [FilmCraft](apps/filmcraft.md). Give the effect a threshold, radius and strength. The common inspector
+supports automation immediately. Bind a designer page to the placement. While the page is open, the host
+renders a draft for preview. Autosave, export and other observers see the committed revision. Cancel produces
+no edit. OK revalidates the target and commits one undo item. A page that cannot bind leaves the built-in
+inspector in place. Check the same digest, expected changed pixels, source space, mask order, cache identity,
+reopen behavior and output failures independently in each app.
+
+**Offline writing assistance.** A `text.checker` receives admitted text and stable anchors. It returns findings
+and suggested changes. The host owns presentation, target verification, tracked edits and acceptance. Test a
+concurrent insertion, changed quoted text, a mixed-style run, a protected range and a stale fix. A suggestion
+must never become an unrestricted write. [WordCraft](apps/wordcraft.md) owns tracked review and preserved
+foreign parts. [DesignCraft](apps/designcraft.md) owns stories, reflow and overset. A cloud grammar service
+does not fit this offline contract.
+
+## What the evidence supports
+
+- The [inventory](../redesign/README.md) is 2,300 workflow samples, including historical extensions, modules,
+  integrations, built-ins and adjacent tools. It cannot establish a popularity ranking or current compatibility.
+- The [product assessments](apps/README.md) use a smaller, separately graded sample. The operation censuses
+  ask a different question. Can an author construct every argument, identify a target and observe the result
+  using the public surface? The [motion recount](needs/checks/motion-recount.md) shows why those distinctions matter.
+- The [pair probes](../redesign/pair/experiments.md) and [kernel study](research/engine-perf.md) measured
+  isolated components. Production requires guarded execution, actual editor workloads, output comparison,
+  cancellation and resource accounting. One fast kernel cannot qualify an app.
+- The [kit history](research/kit-audit.md) and [EffectCraft history](research/effectcraft-audit.md) explain
+  which mechanisms to recover from the archived branches. API 4 starts at the recorded clean baselines.
+  A port must demonstrate the original behavior and pass the new host proofs before retirement.

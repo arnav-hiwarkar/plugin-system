@@ -1,6 +1,23 @@
 # Status
 
-## 2026-12-12 · One system design in `docs/system/`, revision 2
+## 2026-12-12 · API 4 review in progress
+
+- Start at the [design index](docs/system/README.md). Use the [roadmap](docs/system/roadmap.md) for
+  implementation dependencies and the [review programme](docs/system/work-plan.md) for remaining design work.
+  This is local architecture work in `plugins-home`. The product repositories remain at their snapshots.
+- Recovered the interrupted runtime and video host revisions, plus [Photoshop](docs/system/needs/photo-ops.md)
+  and [Office](docs/system/needs/office-ops.md) studies. The [host index](docs/system/apps/README.md) recounts
+  322 of 332 product rows against the revised plans. The initial count is 114 buildable on paper, 153 with
+  loss and 55 blocked. AniCraft still needs ten reassessments. [Source checks](docs/system/apps/provenance.md)
+  cover selected symbols in nine more hosts. LoopCraft lacks a local checkout.
+- The [independent motion check](docs/system/needs/checks/motion-recount.md) found 176 of 234 operations
+  consistent across two API chapters at the reviewed revision. Seventeen have SDK disagreements, 36 lack a
+  complete operation and five remain excluded. These are design judgments. No production host has passed.
+- [Decisions](docs/system/decisions.md) D115–117 require guarded desktop execution, authenticated immutable
+  compiled snapshots and separate mutable guest state per effective authority. A shared package mailbox and
+  explicit session records retain coordinated UI. The old unguarded measurements cannot qualify this runtime.
+
+## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve
   chapters (SDK, kinds, engine, compute, UI, permissions, native, document API, persistence, adapter, tooling,
