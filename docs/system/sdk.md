@@ -382,6 +382,7 @@ time. The extensions used in this chapter:
 | `Prompts` | `prompts@1` | Point, distance and angle questions | 5.10 |
 | `Batch` | `batch@1` | An item list with receipts, for importers, exporters, commands and jobs | 5.14 |
 | `Chain` | `chain@1` | An exporter that filters another exporter's staged output | 5.11 |
+| `Taps` | `taps@1` | Bounded viewer or bus inputs under `media.read` | 5.12 |
 | `View3d` | `view3d@1` | A view that shows its own `draw@1` render | 5.12 |
 | `Pick3d` | `pick3d@1` | The host's surface query under the pointer, for 3D brushes | 5.13 |
 | `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
@@ -416,7 +417,7 @@ struct GlowParams {
     mode: Mode,
     #[param(range = 0.0..=1.0, default = 0.8, show_if = eq(mode, Mode::Screen), group = "colour")]
     threshold: f32,
-    #[param(handle = point(Space::Layer), default = Point2::CENTRE)]
+    #[param(handle = point(Space::BoundLayer), default = Point2::CENTRE)]
     centre: Point2,
     #[param(static, default = Seed::FIXED)]
     seed: Seed,
@@ -541,7 +542,7 @@ A unit is part of the value. The host shows it, converts typed input (`12 mm`) a
 | `Percent`, `Degrees`, `Kelvin`, `Stops` | Plain number | |
 | `None` | Plain number | Default |
 
-A point or rectangle carries a `Space` (section 8.6). `handle = point(Space::Layer)` stores layer coordinates;
+A point or rectangle carries a `Space` (section 8.6). `handle = point(Space::BoundLayer)` stores layer coordinates;
 `cx.to_pixels(point)` maps it into the render grid, including scale and pixel aspect.
 
 ### 4.4 Animation
@@ -1067,7 +1068,7 @@ pub trait Handles: Entry {
 ```rust
 impl Handles for Glow {
     fn handles(&self, _cx: &ToolCx<'_, Self>, _params: &GlowParams, marks: &mut Marks<'_>) {
-        marks.space(Space::Layer);
+        marks.space(Space::BoundLayer);
         let centre = Pt::param(GlowParams::CENTRE);
         marks.circle(centre, Len::param(GlowParams::RADIUS));
         marks.handle(centre).bind(Bind::param(GlowParams::CENTRE));
@@ -1785,7 +1786,7 @@ The six session contexts dereference to `SessionCx<'_, E>`:
 |---|---|
 | `CommandCx` | `ask(question)`, `target()`, `invocation()`, `open_page(page, bind)`, `edit_in(file_type, mode)`, `host_flow(flow)` |
 | `ProviderCx` | `fix(label, build)`, `deadline()`, `source::<S>()` |
-| `ViewCx` | `instance::<P>()`, `bound()`, `open_page(page, bind)`, `seek(time)`, `size_class()`, `first_turn()`, `close(result)` |
+| `ViewCx` | `instance::<P>()`, `bound()`, `open_page(page, bind)`, `seek(time)`, `size_class()`, `first_turn()`, `close(result)`, plus panel staging, scheduling, projection, tap and image methods in §5.12 |
 | `ToolCx` | `viewport()`, `instance::<P>()` |
 | `JobCx` | `progress(fraction, text)`, `target()`, `checkpoint(&cursor)`, `cursor::<T>()` |
 | `HookCx` | `deadline()`, `in_background()` |
@@ -2190,7 +2191,10 @@ pub trait Lane: Entry {
 
 `Ui` holds widgets and nothing else, so a helper function takes `&mut Ui<'_>` and works in any view. `ViewCx`
 holds everything that reaches outside the view. `ui` is called for a turn: when the view is mounted, when the
-user acts in it, and when something it watches changes. It is never called every frame.
+user acts in it, or when a subscription delivers input. Repaint alone never triggers a call. A discrete
+activation is delivered once, even across the two SDK passes and host layout reruns ([UI §1](ui.md)).
+On input the SDK consumes events and results, then builds the published tree without delivering them
+again. Save any notice on the view. With no input it builds just once.
 
 The [widget reference](ui.md) defines layout and drawing. Build the grid in (k) with `ui.row` and
 `ui.column`, assigning a stable `.key(k)` at each repeated level. `ui.button(text).clicked()` includes
@@ -2202,7 +2206,7 @@ Use `c.text(at, text, TextStyle::Caption)` inside the canvas. A viewport overlay
 |---|---|---|
 | `ui.panel` | `View` | A docked panel |
 | `ui.inspector` | `View` | A section of the inspector for the `.targets(..)` node types or for a placement of this package |
-| `ui.page` | `View` | A host-owned frame: `.slot(PageSlot::Dialog)`, `Workspace`, `ClipEditor`, `InstrumentWindow`, `Settings` (D35, D36) |
+| `ui.page` | `View` | A host-owned frame: `.slot(PageSlot::Dialog)`, `Workspace`, `ClipEditor`, `InstrumentWindow`, `Settings`, `Import`, `Export`, `Welcome` (D35, D36) |
 | `ui.status` | `View` | One item in the status bar |
 | `ui.param` | `ParamEditor` | The control of a parameter that names it with `editor = "…"` |
 | `ui.overlay` | `Overlay` | Marks over the app's canvas for the `.targets(..)` node types |
@@ -2242,6 +2246,47 @@ For a placement editor, check `Bound::Placement(_)` before calling `cx.instance:
 `get() -> P` and `set(id, value) -> Result<()>`. On this page `set` stages a typed parameter under
 `common::OwnData`. Host controls use `ui.bound(Bind::param_of(&placement, id))` on the same pending
 values. Only the host can commit. See [example (k)](sdk-examples.md) and [UI §8](ui.md).
+
+**Bindings and view services (D119).** `Bind::Draft(id)` and `Bind::Placement(id)` are page arguments.
+The associated constructors `Bind::param(id)`, `Bind::param_of(&placement, id)`, `Bind::prop(node, prop)`
+and `Bind::free(id)` return typed control targets, never page arguments. Check property targets and
+placement ownership at bind and commit. A free tool handle routes to the tool. A free processor handle
+uses `.free(id)` and `Handles::drag`. A host-opened unbound page sees `Bound::None`.
+
+| View call | Contract |
+|---|---|
+| `cx.first_turn() -> bool`, `cx.size_class() -> SizeClass` | First build only, then the current `Compact`, `Regular` or `Wide` class. Calling the latter subscribes to class changes |
+| `cx.after(ms)`, `cx.every(ms)` | Declare one-shot or repeating wakeups keyed by mount and call site. Rebuilding the same declaration does not duplicate or postpone it. Observe `ui.timer` (100 ms minimum period). No wake gives user activation |
+| `cx.projection::<P>() -> Option<&P>` | Borrow the host's declared slot projection for this turn. With `slots::INFO_BODY` and `common::SelectedNames`, `InfoProjection::selected_name() -> Option<&str>` exposes the single selected name, empty for no or multiple selection. Withhold the projection on failed access |
+| `cx.tap(spec: Tap<K>) -> Option<TapFrame<'_, K>>` | Subscribe to a declared `Tap::viewer()` or `Tap::audio_bus()` under `Taps` and `media::Frames` or `media::Samples` respectively. Borrow only this turn's delivered buffer. `None` means no frame. Recheck the source for every delivery |
+| `cx.images().put(key, data) -> Result<ImageHandle>` | Upload `ImageData` to this mount. Check format, stride and size before copying. Return `TooLarge` for excess bytes. Replace the old version only on successful publication |
+| `cx.open_page(page, bind) -> Result<()>` | A view can request an independently admitted placement page on a fresh user action. Only a command hands off a command draft. `cx.close(result)` requests dismissal of an unbound page. It cannot accept a host decision or commit a bound edit |
+
+The source fixes `K`. Only a viewer tap exposes `.size(256).format(TapFormat::Rgba8)` and a
+`pixels() -> &[u8]` frame with packed RGBA rows. Only a bus tap exposes `samples() -> &[f32]` in
+the offered bus layout. Both accept `.max_hz(30)` within `ui.tap.rate`. Reject a mismatched payload
+before dispatch. The host supplies the exact source and drops old deliveries. Never tap private drafts.
+Use `ImageData::rgba8`, `r32f` or `rgba16f` with width, height and a packed slice for uploads.
+`ImageHandle::asset(path)` refers only to a packaged asset. See [UI §4.6](ui.md#46-images-textures-and-frame-taps).
+
+A panel's pending edit belongs to the mount. Use these methods only in a docked panel, with the ordinary
+transaction access bounds. The host refuses an ineligible slot. Command drafts use `LivePreview` (§5.10).
+A bound page uses `cx.bound()`. No second pending transaction is available inside it.
+
+```rust
+impl<E: View> ViewCx<'_, E> {
+    pub fn stage(&mut self, label: impl Into<Text>, build: impl FnOnce(&mut Tx<'_, E>) -> Result<()>) -> Result<()>;
+    pub fn has_pending(&self) -> bool;
+    pub fn commit_pending(&mut self) -> Result<()>;
+    pub fn cancel_pending(&mut self) -> Result<()>;
+}
+```
+
+`stage` replaces the private candidate from its captured base. A failed restage invalidates it.
+Commit requires a fresh Apply action for the displayed candidate and revalidates access, target and
+revision. A stale action gives `Conflict`. Cancel is idempotent for the addressed candidate.
+Observe `Topic::Pending` for updates and automatic invalidation. [UI §8.2](ui.md#82-staged-preview-in-a-panel)
+shows the three distinct actions. These methods give no new document access.
 
 A view shows the host's own render with the `Preview` widget (D78). The pixels go to the screen and never to the
 plugin, so it needs no permission.
@@ -2284,7 +2329,7 @@ impl<E: Entry> ViewCx<'_, E> {
 | Call | Does | Needs | Errors |
 |---|---|---|---|
 | `ui.preview(&preview)` | Shows the host's render of a placement, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
-| A staged preview in a panel | Lives until it is committed, cancelled or the document changes | none | none |
+| `cx.stage(label, build)` in a panel | Private until commit, cancel, binding loss or document change | The staged operations' own access | `Denied`, `Conflict`, `TooLarge` |
 | `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>`; the shader has the required non-shader fallback drawing (D6) | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
 | `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
 
@@ -2337,6 +2382,15 @@ the last restated change becomes one undo step. `GestureTx` has the transaction 
 | Ticks | `g.event()` is `PointerEvent::Tick` in `gesture` | Sent at up to `tool.ticks` (60 Hz) while a button is down and the pointer rests, so an airbrush keeps building up |
 | Surface query | `cx.require::<Pick3d>().surface(at)` | The host's 3D surface under a screen point, for 3D brushes (`pick3d@1`). `None` off the surface |
 | App state | `cx.app_state(AppState::Foreground)`, `cx.set_app_state(topic, value)`, `cx.watch(Topic::App(topic))` | Reads and sets the app's foreground colour, background colour and active brush. Tool state, not document state: no permission. Operations `common::AppState` and `common::SetAppState` |
+
+Use `.cursor(Cursor::Crosshair)` and `.snap(SnapPolicy::points().guides())` on a tool. The policy can
+also include `.grid()` and `.pixel()`. The host supplies snapped `g.start()` and `g.latest()` in the
+declared space, including the release position. `cx.viewport()` gives the current map. A tool's
+`cx.instance::<P>()` returns the captured compatible placement, if any. `placement.node()` names its
+admitted layer for `Space::Layer(id)`. Use `Space::BoundLayer` in parameter declarations and marks
+relative to the current placement. Reject it without an admitted layer. `tx.set_param(id, value)` targets only the captured
+placement under `common::OwnData`. A Cancel requires no writes. For `tx.stroke(&samples)` submit each
+ordered chunk once. The host stages the complete stroke from its retained prefix ([UI §5.5](ui.md)).
 
 Brush stages follow section 5.6. A tool may be admitted in a show with `Req<Show>` or `Opt<Show>` (section 5.16).
 Errors: an error from `gesture` cancels the gesture and restores the base. Rules: the Tool row of section 5.0.
@@ -2998,12 +3052,24 @@ impl<T> Page<T> {
 
 | Type | Main calls |
 |---|---|
-| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `selection`, `query`, `catalogue(kinds)`, `assets(folder)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
+| `Doc<'_, E>` | `revision`, `root`, `active`, `own`, `node(id)`, `save_link(id)`, `resolve_link(&link)`, `selection`, `query`, `catalogue(kinds)`, `assets(folder)`, `convert(time, clock, round)`, `transform(from, to, at)`, `batch`, `edit`, one accessor per enabled family |
 | `Node<'_>` | `id`, `ty`, `parent`, `children`, `get(prop)`, `at(prop, time)`, `source(prop)`, `anchor(fields)` |
 | `Prop<T>` | A typed property constant such as `common::NAME: Prop<String>`, `common::BOUNDS: Prop<Rect>` |
 | `Selection<'_>` | `nodes`, `single`, `len`, `primary` |
 | `Query<'_>` | `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit(n)`, `project::<T>()`, `page()` |
 | `ReadState<T>` | `Ready(T)`, `Empty`, `Missing`, `Pending`: for reads that may lack data (D14) |
+
+For a durable target, `doc.save_link(id)?` emits an inert `SavedNode`. `doc.resolve_link(&link)?` gives
+a freshly checked `Option<Node<'_>>` in the current call. Never save the original handle with a row.
+[Document API §2](document-api.md#2-the-common-node-model) defines identity and expiry. The [Finder panel](ui.md#142-dock-panel-with-a-searchable-virtual-list-that-edits-the-selection)
+uses `common::Names` for the whole-document name query, `common::SetSelection` for selection and
+`common::SetVisible` for the writable `common::VISIBLE: Prop<bool>` on hosts offering that property.
+`ListSource::doc(query).text(common::NAME)` supplies a virtual list of names. A list bound to durable
+objects stores `ListSelection<SavedNode>` on the view. Its `explicit_keys() -> Result<&[SavedNode]>`
+returns the picked links. This is separate from the call-scoped document `Selection<'_>`. Reject unexpanded
+selections. Resolve the links in the action's authorized snapshot. `tx.select(domain, targets)` replaces
+that domain's selection. Use `tx.adjust_selection` with `SelectionEdit::Add` or `Remove` for a delta
+under the same operation and scope ([document API §9](document-api.md#9-selection-focus-and-invocation)).
 
 Family reads return pages the same way: `doc.motion()?.selected_keys()?`, `doc.text()?.runs(range)?`,
 `doc.page()?.print_facts()?`.
@@ -3044,6 +3110,7 @@ impl<'c, E: Entry> Tx<'c, E> {
     pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
     pub fn link(&mut self, node: impl Into<Target>, prop: Prop<NodeId>, to: Target) -> Result<()>;
     pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
+    pub fn adjust_selection(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
     pub fn require(&mut self, revision: Revision) -> Result<()>;
 }
 
@@ -3099,6 +3166,7 @@ if cx.watch(Topic::Selection).changed() {
 | `Selection`, `Document`, `Time`, `Tool` | The selection, any committed transaction, the playhead, the active tool changed |
 | `Node(id)`, `Prop(id, key)` | One node or one property changed |
 | `Instance` | The placement a view was opened for changed, including its data state (section 5.14) |
+| `Pending` | The panel's private candidate changed or was discarded while the mount stayed admitted |
 | `Shared` | An instance-local `shared_mut` value changed |
 | `Record(id)` | An authorized named session record changed (D117) |
 | `App(state)` | The app's foreground colour, background colour or active brush changed (section 5.13) |
@@ -3555,7 +3623,7 @@ simulation's long history is kept by the host in `store.index` past `replay.offl
 
 | `Space` | Coordinates of |
 |---|---|
-| `Document`, `Layer(id)`, `Comp` | The document; one layer; the composition |
+| `Document`, `Layer(id)`, `BoundLayer`, `Comp` | Document, named layer, placement’s own layer or composition |
 | `Page(id)`, `Spread(id)` | A page or spread in layout apps |
 | `Timeline`, `Track(id)` | Time by track in editing apps |
 | `Cell`, `Graph`, `Uv(tile)`, `Scene3d` | A table, a node graph, a texture tile, a 3D scene |
@@ -3643,12 +3711,12 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
 | `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
-| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
-| `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
+| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
+| `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
 | `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId` | new |
-| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
+| `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |

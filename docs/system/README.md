@@ -11,7 +11,7 @@ works for documents, edits and review. No host has passed those tests yet.
 |---|---|---|
 | Understand the architecture or introduce a new capability | [System outline](00-spine.md), [decisions](decisions.md) | [Limits](limits.md), [kind contracts](kinds.md) |
 | Author, debug and package a plugin | [SDK](sdk.md), [worked examples](sdk-examples.md), [tools and diagnostics](tooling.md) | [Build and install protocol](engine.md), app offer in the [host index](apps/README.md) |
-| Add a panel, augment a built-in inspector or supply a replacement | [UI §§1–8](ui.md), [Craft UI audit](research/ui-audit.md) | [Adapter](adapter.md), [consent](permissions.md), the host's §5 |
+| Add a panel, augment a built-in inspector or supply a replacement | [UI §§1–8](ui.md), [locked Craft UI sources](research/ui-audit.md#settled-input-and-saved-places) | [Trusted prompts](ui.md#10-consent-sheets-and-trusted-ui), [adapter](adapter.md), [consent](permissions.md), the host's §5 |
 | Read a selection or change a project | [Document API](document-api.md), [SDK §7](sdk.md) | [Permissions](permissions.md), [save, recovery and interchange](persistence.md) |
 | Extend a render, audio, geometry or inference pipeline | [Compute](compute.md), [engine](engine.md), [native helper](native.md) | [Performance measurements](research/engine-perf.md), [interruption review](research/interrupt-audit.md), [audio cases](needs/audio-proof.md), [models](needs/models.md) |
 | Implement or review an app binding | [Host plans](apps/README.md), [source audit](apps/provenance.md) | [Rollout and proof dependencies](roadmap.md), [migration steps](migration.md), [pinned baselines](../redesign/BASELINES.md) |

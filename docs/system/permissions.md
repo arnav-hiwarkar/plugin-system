@@ -102,13 +102,13 @@ binding or action. A call that combines rows must pass each applicable check.
 | SDK operation | Gate |
 |---|---|
 | `cx.doc()`, `cx.app::<A>()`, family accessors on `Doc` and `Tx`, `cx.files()`, `cx.clipboard()`, `cx.media()` | No family to obtain the interface. The offer selects the available operations. |
-| `revision`, `root`, `active`, `own`, `node`, `catalogue`, `assets`, `convert`, `transform` | `document.read` for the requested projection. `own` does not follow from placement access. `assets` lists document items, never disk files. Catalogue entries grant no right to invoke a command. |
+| `revision`, `root`, `active`, `own`, `node`, `save_link`, `resolve_link`, `common::Names`, `catalogue`, `assets`, `convert`, `transform` | `document.read` for the requested projection. `own` does not follow from placement access. `assets` lists document items, never disk files. Catalogue entries grant no right to invoke a command. |
 | `selection`, `nodes`, `single`, `len`, `primary`, `common::SelectedNames`, `common::SelectedBounds`, `motion::SelectedKeys` | `document.read` on the selection and declared fields. |
 | Node `id`, `ty`, `parent`, `children`, `get`, `at`, `source`, `anchor` | `document.read` on the projected fields and reachable targets. An id or anchor supplies no further access. |
 | `query`, `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit`, `project::<T>()`, `page`, `batch` | `document.read` at execution for each predicate, sort key, projected field and nested read. |
 | Page `iter`, `len`, `more`, `pin`, `collect_all` | Inherit the producing operation. Walking delivered values is local. Every fetch or pin checks the original scope and lease (§5). |
 | `edit`, `require`, `Made`, `made.property`, `DraftRef` | Bound to the pending transaction and its authorized steps. Check `require` against its captured revision. No independent read or edit right. |
-| `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName` and `common::Translate` each cover only their own edit. |
+| `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `set_value`, `link`, `select`, `adjust_selection` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName`, `common::SetVisible`, `common::SetSelection` and `common::Translate` each cover only their own edit. |
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
 | `Instance`, `Shared`, `Record(id)`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's local state, an admitted session record, this package's admitted Job or the visible store partition (§6). |
@@ -132,6 +132,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | `cx.location`, `Location::name`, `Location::folder` | `files::Location` and the saved `files` grant in a user-started run. The name is a label. Listing and reading children still need their own operations. |
 | `create(&file)`, writer `write`, `publish` | `files::Save` and the live `files` destination approval. See §6 for exporter stages. |
 | `read_text`, `write_text` | `clipboard::Read` or `clipboard::Write` with the corresponding `clipboard` grant and gesture. |
+| `cx.tap(spec)` | `taps@1` and `media.read` for the exact viewer or bus with `media::Frames` or `media::Samples`. Check at subscription and every delivery. Exclude private drafts, chrome and overlays. |
 | `frames`, `frame`, `samples` | `common::OwnFrames` for bound picture or audio input. Otherwise `media.read` with `media::Frames` for pictures or `media::Samples` for sound. |
 | `cx.pixels`, `cx.stats`, `Layers` | `media.read` with `media::Pixels`, `media::Stats` or `Layers` respectively. Statistics return only the approved reductions. |
 | `cx.render`, `g.source`, `cx.recognise`, raster `size`, `layout`, `read` | Inherit the caller's live source rights and revision. No new family. No screen, preview or unbound graph input. |
@@ -160,7 +161,10 @@ For `common::AppState` show “Reads [current colours / active brush]”. For `c
 or view. Neither marker covers brush files, preferences, document content or the active tool itself.
 
 A page receives only its host binding through `cx.bound()`. A Command opens it as its last act (D102).
-`Bind::Draft` keeps the originating Command's edit ceiling and grants. The page cannot widen them.
+`Bind::Draft` requires the page's own authorization intersected with the originating Command's ceiling
+and current grants. A page inherits no private input. Revalidate both principals at handoff and OK.
+A panel's `stage` and `commit_pending` use its normal edit checks on the exact displayed draft.
+`has_pending`, `cancel_pending` and `Topic::Pending` refer only to that mount.
 `Bind::Placement` gives the page no edit authority by itself. Recheck on OK. Cancel drops the draft.
 
 ### Own placement access
@@ -333,7 +337,9 @@ host action, such as send or publish, gives the entry no transaction and no conf
 
 `ui.bind_replacement` is a host action in the Plugins window. The permission attaches the
 entry's view tree to one replaceable panel in the offer. The built-in is one click away.
-Replacement conveys only the proposed view's normal input and drawing coverage.
+Bind the choice to the exact workspace, slot, installation, digest, variant and entry. Updates cannot
+carry it over. Require separate approval of the provider's read scopes. Replacement conveys only the
+proposed view's normal input and drawing coverage.
 It cannot borrow the built-in's data access or render over the consent sheet, save prompts
 or the Plugins window. Adding to a slot or using a named extension point needs only the
 binding that the app offers. Revoke brings the built-in back.
@@ -948,6 +954,9 @@ and policy generation. One use. Dismissal, focus loss, target or policy change c
 Render, audio, hook, timer and unattended Job paths cannot open a modal. A request needing a user returns `NeedsUser`.
 Plugin buttons may request the host action. Plugin code, synthetic events and document macros
 cannot press Allow. Host keyboard and assistive actions use the same token checks.
+Follow [UI §10](ui.md#10-consent-sheets-and-trusted-ui) from L0. Preserve provenance before merging
+input streams. An accessibility request type, elapsed time or widget result cannot prove who acted.
+If the host cannot isolate all windows or verify the action, withhold approval. No alternate guest route.
 
 ```text
 Plugins  /  Line Tools  /  Grammar checker  /  Permissions
@@ -1150,7 +1159,7 @@ At verified update, compare operation versions, effective scope ceilings, varian
 policy and offer. Use subset checks over normalized scopes, not rank or reason text.
 If the new digest asks for the same or less and continuity holds, write a grant for the
 new exact key with only the intersection of the already approved scope and the new
-declaration. Preserve refusals and off state. Pickers, action tokens, accounts, session
+declaration. Preserve refusals and off state. Replacement choices, pickers, action tokens, accounts, session
 handles and pending work never carry over. Native's exact library and policy are part of
 its scope. Broadening, a new entry, ambiguous comparison or lost continuity requires review
 before the target can become Active. An optional addition can be declined in that review.

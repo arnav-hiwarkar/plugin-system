@@ -517,7 +517,8 @@ impl<'c, E: Entry> Tx<'c, E> {
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
     pub fn link<T: NodeField>(&mut self, node: impl Into<Target>, prop: Prop<T>, to: Target) -> Result<()>;
     pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
-    pub fn select(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
+    pub fn select(&mut self, domain: SelectionDomain, targets: &[SelectionTarget]) -> Result<()>;
+    pub fn adjust_selection(&mut self, domain: SelectionDomain, edit: SelectionEdit, targets: &[SelectionTarget]) -> Result<()>;
     pub fn set_data(&mut self, owner: Option<Target>, key: DataKey, value: Option<Bytes>) -> Result<()>;
     pub fn require(&mut self, revision: Revision) -> Result<()>;
 }
@@ -656,9 +657,10 @@ from backup. `Publish::PerItem` explicitly permits separate outcomes. Return a `
 or restored files. An exporting package can read its item, version, digest, destination label and time. Reconcile
 before retry. Publication failure leaves the document in history. Undo changes only the document.
 
-`cx.open_page(page, Bind::Draft(draft))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
+`cx.open_page(page, Bind::Draft(draft.id()))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
 placement. A Command opens its bound page as its last act (D102). The host holds the draft until OK or Cancel.
-Keep preview caches separate. A panel preview lasts to acceptance, cancellation or a changed base.
+Intersect the command and page authorities at handoff and publication. Keep preview caches separate.
+A panel preview ends at acceptance, cancellation, scope loss, document switch or any committed edit.
 Each gesture update replaces the previous preview from its base. Drop late replies. OK or release submits the final
 change once. Escape, lost capture, closure, revoke or trap discards it. Preview has no history, autosave, peer,
 export or watch effects. Never hold a native lock across events.
@@ -2076,7 +2078,7 @@ pub struct Context<'c, E: Entry> {
     pub modifiers: Modifiers,
 }
 pub enum SelectionDomain { Project, LayerStack(CompId), Properties(CompId), Keys(CompId) }
-pub enum SelectionEdit { Replace, Add, Remove }
+pub enum SelectionEdit { Add, Remove }
 pub enum SelectionTarget { Object(Target), Property(PropertyRef<Value>), Key(KeyId) }
 ```
 
@@ -2092,7 +2094,8 @@ Keys are in that property order and increasing local time. Filter without changi
 order is independent of click order. A primary part is recorded separately. A mixed view selection uses the
 captured part order. Preserve its independently captured project, layer, field and key parts.
 
-`tx.select(domain, edit, targets)` replaces, adds or removes explicit targets in that domain. The empty
+`tx.select(domain, targets)` replaces the selection in that domain (SDK §7.3). Use
+`tx.adjust_selection(domain, edit, targets)` to add or remove explicit targets. The empty
 replacement clears it. It uses the captured selection epoch, rechecks each target and refuses a replace that
 would clear withheld parts. It does not change other domains. Accept draft objects and draft properties for
 replace or add once resolved. A change in focus never substitutes a new target. Select a newly keyed value in a

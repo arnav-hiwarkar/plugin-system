@@ -288,7 +288,7 @@ Fixed by the host. [ui.md](ui.md) says what each bounds.
 | `ui.tap.rate` | 30 Hz highest frame-tap rate |
 | `ui.memo` | 16 KiB of presentation state per mount |
 | `ui.frame.share` | 4 ms of UI-thread service per frame for all mounts, shared fairly by package |
-| `ui.first_reply` | 250 ms before a replacement body shows its skeleton |
+| `ui.first_reply` | 250 ms before showing a loading indicator. Added panels use a skeleton. Keep the built-in body live while a replacement loads |
 | `ui.activation` | 2 s from a user activation to opening a dialog or page |
 | `ui.reply` | 50,000 live nodes, depth 64, 20,000 patch operations per reply |
 | `ui.strings` | 64 KiB per string, 4 MiB per mount |

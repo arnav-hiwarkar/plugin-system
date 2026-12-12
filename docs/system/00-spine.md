@@ -307,14 +307,15 @@ The plugin describes; the host draws with Craft UI. Nothing is drawn by guest co
 | Layer | What the author writes | What the host does |
 |---|---|---|
 | **Parameters** | A parameter struct with a derive | Builds the inspector, keyframing, presets, undo, automation, dynamic visibility |
-| **Views** | `fn ui(&mut self, ui: &mut Ui)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An idle panel costs no plugin calls |
+| **Views** | `View::ui(&mut self, ui, cx)`, the existing immediate-style builder; it produces a keyed tree of host widgets | Keeps the tree, diffs it, lays out, draws, scrolls, edits text, animates, exposes accessibility. Runs `ui` again only when the plugin's state changed or an event it handles fired. An idle panel costs no plugin calls |
 | **Canvas** | A display list (paths, text, images, gradients, clips, hit regions) or a shader, inside a view | Draws it natively; hit-tests without a call |
 | **Viewport** | Overlays, handles and tools in the app's coordinate spaces | Draws over the document view, captures the pointer, snaps |
-| **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, workspace (a full-window page), timeline row, clip editor, instrument window, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
+| **Slots** | Where a view goes: dock panel, inspector section, toolbar, tool palette, menu, context menu with quick actions, command palette, status bar, dialog, import page, export page, preferences page, welcome screen, workspace (a full-window page), timeline row, clip editor, instrument window, node palette, element properties | Places it, saves layout, keeps a placeholder when the plugin is missing |
 
 A plugin can **add** to any slot, **extend** a built-in panel through named extension points, and **replace** a
 replaceable built-in panel when the user chooses it in the Plugins window. The built-in stays one click away.
-Consent, save prompts and the Plugins window are never replaceable. Full design in [ui.md](ui.md).
+Consent, save prompts and the Plugins window are never replaceable. Require a verified fresh action
+on the current trusted review from L0. Withhold approval where that route cannot be proved (D119). Full design in [ui.md](ui.md).
 
 A page can be bound to a command's draft or to a placement. The page and the canvas then show the same pending state,
 and OK commits once. Inside it the host renders a live preview with the plugin's parameter overrides; those pixels go

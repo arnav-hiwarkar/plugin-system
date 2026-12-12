@@ -192,7 +192,9 @@ Other queued calls expire with `Busy` at `call.queue_wait` (2 s). Never run a ne
 At L0, `Startup` binds the profile, UI thread, native picker and trusted window root. Mount Plugins in the menu,
 palette, provider badges and safe mode, even without a document. Route real user and platform accessibility
 actions to the trusted root. While a sheet is active the kit makes plugin surfaces inert across all windows,
-drops queued input and rejects synthetic approval. The app supplies navigation, locale, theme and display scale.
+drops queued input and rejects synthetic approval. Preserve origin before events merge and the original
+action through discarded layout passes. Verify the actual platform route and fail closed under
+[UI §10](ui.md#10-consent-sheets-and-trusted-ui). The app supplies navigation, locale, theme and display scale.
 `SlotTable` routes validated asset descriptors into native libraries. The kit indexes `asset.bank`
 presets by stable id and sample digest, registers `asset.font` only for this session and checks pack identities.
 An offered vocabulary import maps reviewed paths and aliases to native term ids in one edit.
@@ -484,7 +486,7 @@ connects the following parts of [the UI](ui.md#8-windows-and-dialogs). L3 adds p
 
 | Seam | App and kit responsibilities |
 |---|---|
-| Mount | The app gives `shell::Dock` the native frame, focus and keymap, settled input, IME commits, theme, scale and accessibility root. The kit scopes every mount by audience, window, document and generation. Retire its whole subtree on close. Preserve the place key. At L3 keep host chrome and restore the built-in on failure or revoke |
+| Mount | The app gives `shell::Dock` the native frame, focus and keymap, settled input, IME commits, theme, scale and accessibility root. The kit scopes every mount by audience, window, document and generation. Retire its whole subtree on close. Register inert saved places before layout reconciliation. At L3 keep host chrome and restore the built-in on failure or revoke |
 | Viewport | Supply exact forward and inverse mappings, snap candidates, pointer capture and the ordered bands of [UI §5](ui.md#52-bands). Keep marks out of output. Editable points use a tool or `interact@1`. The kit replaces each gesture preview from its base, commits once on release and cancels on lost capture, authority or target |
 | Media | Supply viewer and bus feeds through the kit's `taps@1` bridge under `media.read`. Drop oldest, skip hidden mounts and never stall playback. Route `cx.seek(time)` to the native viewer as view state only |
 | Jobs and messages | Mount the kit's Jobs list from status, Window and Plugins. Route host prompts, attributed dialogs, notifications, findings, quota questions and receipt navigation through the same shell |
@@ -495,6 +497,7 @@ the draft after the command returns. A further host call from the command fails 
 returns `NeedsUser`. A placement page uses `Bind::Placement(id)`. The page reads `cx.bound()` as
 `Bound::Draft(&mut EditDraft)`, `Bound::Placement(instance)` or `Bound::None`. A binding adds no authority.
 
+Admit a command draft only within the intersection of the page and command scopes. Recheck both at OK.
 The page restates the whole change against its base. The inspector, handles and pending canvas band share that
 private state. Undo stays local. OK rechecks the target, revision and grants and publishes once. Cancel, close,
 an outside edit to the target or lost authority drops everything, including a proposed new placement. A panel's
@@ -1509,7 +1512,7 @@ never skips a case for an offered slot.
 | V2 | Proposals | Providers | A finding changes nothing until the user accepts its fix |
 | D1 | Permission denial | L2, media | For each permission the app's slots can use: without the grant the call is refused and `touched` is unchanged |
 | D2 | Stale draft | L2 | Change a required dependency between `begin` and `publish`. Expect `Conflict` and no plugin edit. A bad receipt, trap after seal or failed history insertion also leaves no change |
-| D3 | Origins | L2 | Automation, CLI and synthetic input cannot enable an entry or approve consent |
+| D3 | Origins | L0 and later | Pair a genuine assistive action with an injected request for the same node. Only the fresh verified action can approve. Test keyboard and pointer, held keys, floats, stale sheets, unavailable bridge, automation and CLI ([UI §10](ui.md#10-consent-sheets-and-trusted-ui)) |
 | E1 | Element fallback | L3 | Preserve fallback metrics, accessible text and record without the plugin. Check grips, snaps, anchored reflow, print and plot with it active |
 | E2 | Replace and restore | L3 | A replaced panel returns to its native body on disable, trap and missing owner |
 
@@ -1557,7 +1560,7 @@ implementations in that crate.
 
 | Level | The offer holds | The app implements | Estimated adapter lines, cumulative | Conformance |
 |---|---|---|---:|---|
-| L0 | Asset slots and the Plugins window | `AppHost`, `SlotTable` routes to native libraries and a Plugins window mount. Its format keeps foreign records before this level | 150–250 | A1, A2, C7, P4 |
+| L0 | Asset slots and the Plugins window | `AppHost`, `SlotTable` routes to native libraries and a Plugins window mount. Its format keeps foreign records before this level | 150–250 | A1, A2, C7, P4, D3 |
 | L1 | Processor or audio slots, and sinks | `ParamBridge`, `Medium` and `ProcessorHost` or `AudioHost`, `PlacementHost`, `OutputHost::scope`, headless runner. Every sink evaluates through the driver and writes through `Guarded` | 420–1,180 | L0 plus applicable C3, C5, P1–P13 and U1–U5 |
 | L2 | Document schema, commands, views, providers, hooks and media | The Session seams listed in section 3.1. Command exposure. Headless runner if this is the first code level | 1,240–2,240 | L0 and any offered L1 slots, plus applicable C1, C2, C4, C6–C8, C10–C17, D1–D3, V1, V2 |
 | L3 | Elements, replaceable slots and transfer endpoints | Native element layout, fallback and interaction, `ShellHost::swap` and transfer targets. The kit provides record merging, display-list handling and transfer authority | 1,430–2,510 | L2 plus applicable E1 and E2 |

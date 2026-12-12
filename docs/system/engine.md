@@ -625,7 +625,7 @@ It grants no cross-entry access.
 | Instance | Lazy guarded instance per live authority. Charge every instance separately. Reuse only on exact identity, retire on scope loss. |
 | Mailbox | Bounded by `session.mailbox`: 256 messages or 4 MiB of request bytes, whichever comes first |
 | Order | One message at a time, in send order. A reply is posted before the next message starts |
-| Classes | *Ordered* (commands, clicks, text input, lifecycle) is never dropped or reordered. *Latest* (pointer moves, selection or time changes, redraw requests) carries a key; a queued message with the same key is replaced in place, so a Latest stream holds one slot however fast it is sent |
+| Classes | *Ordered* (commands, clicks, text input, lifecycle) is never dropped or reordered. *Latest* (pointer moves, selection or time changes, redraw requests) carries a key; replace only the contiguous tail with the same authority, mount, generation, target, gesture and revision. Never move an update ahead of an intervening message or replace ordered brush samples ([UI §1](ui.md)) |
 | Back-pressure | `Session::send` never blocks. With the mailbox full, an Ordered message returns `Busy`. When the oldest queued message is older than `session.stalled` (5 s), the host marks the plugin's mounts "not responding" and offers Stop, which retires the actor's instances |
 | Replies | Each completion carries the caller's token. The host drops a completion whose plugin generation, document or mount is gone (`forward.rs:157-204`, `Bound`, kept) |
 | Life | Until the app session ends, the entry set is retired, a call fails hard (trap, hard stop, protocol fault) or a hot reload swaps it |

@@ -2,22 +2,17 @@
 
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
-**Revision 2 (12 December 2026).** Applies D51 (sdk.md signatures: `View::ui(&mut self, ui, cx)`, the `Tool` trait
-of sdk.md section 5.13, `Marks`, constructors in the builder), D56 (limits by name, section 12.1), D57, D58 (Jobs
-list), D59 to D61 (plugin data, plain consent lines, stale badge), D63 to D66 (publication review, saved locations,
-store, model packs), D68 (licences), D75 (plan previews), D76, D78 (bound pages, `Preview`, staged preview in a panel,
-`view3d@1` orbit), D79, D80 (`IdMatte`), D81 (hover, parts, stroke targets, rest ticks, `pick3d@1`, app state,
-keywords, show tools), D84, D85 (audio meter and bypass), D87 (show events), D92 ("Edit in"), D97, D98, and the rows
-of needs/CONTRADICTIONS.md that name this chapter: X-002, X-009, X-014, X-022, X-043, X-046, X-061, X-073, X-074,
-X-077, X-103, X-104.
+**Revision 2, reviewed 12 December 2026.** Use [SDK §§5.10–13](sdk.md) for author signatures,
+[limits](limits.md) for ceilings and [decisions](decisions.md) through D119 for conflicts. This pass applies
+D102, D104, D109–110 and D115–119. [Pin evidence](research/ui-audit.md#settled-input-and-saved-places)
+separates existing Craft UI behavior from the bridge still needed.
 
 Everything a plugin can put on screen in a Craft app, and how the host runs it. It uses the spine's words and builds on
 the archived kit (`archive/pre-redesign-20261212` of `plugins-craft-extensions`: `crates/plugin-sdk/src/{ui,
 viewer,wire}.rs`, `crates/plugin-host/src/panel.rs`, `crates/plugin-ui/`) and on
 [research/ui-audit.md](research/ui-audit.md). Nothing here is built and nothing was measured. Limits are cited by
-their name in [limits.md](limits.md) with the value beside them; limits this chapter needs that limits.md lacks are
-proposed in section 12.1. Cost figures marked "est." come from the audit's cost model: one small turn ≈ 0.25 ms codec
-+ 0.75 ms guest + 0.5 ms apply ≈ 1.5 ms. Author-facing names and signatures are sdk.md's (D51).
+name in [limits.md](limits.md). The audit estimates 1.5 ms for a small turn, with 0.25 ms for the codec,
+0.75 ms for guest work and 0.5 ms to apply the result. Author signatures follow [the SDK](sdk.md) (D51).
 
 Words this chapter adds (all inside the spine's View and Tool shapes):
 
@@ -64,9 +59,9 @@ pub trait View: Entry {
 `ui.param`, `ui.overlay` and `ui.lane` use the sibling traits `ParamEditor`, `Overlay` and `Lane` of sdk.md section
 5.12 (sections 2.8 and 5.3 here).
 
-**State lives in three places.** The plugin owns its `View` struct (model, query, selection, sort) for the life of
-the mount. The host owns presentation state keyed by node key (scroll, expansion, focus, caret, preedit, column
-widths, split ratio, preview pan and zoom, drafts, loaded pages); bounded presentation preferences survive in the
+**State lives in three places.** Each live mount owns its `View` struct (model, query, selection, sort).
+The plugin loses that state on retirement. The host tracks each node's scroll, expansion, focus, caret, preedit, column
+widths, split ratio, preview pan and zoom, drafts and loaded pages. Bounded presentation preferences survive in the
 workspace. The app owns the document, undo and selection. A widget showing a plugin value takes `&mut` to the field
 (`ui.slider(&mut self.gain, 0.0..=4.0)`): the host shows a draft while the user edits and the SDK writes the
 committed value into the field in the next turn. A widget bound to app data (`Bind::param_of`, `Bind::prop`) never
@@ -79,41 +74,57 @@ archived bug UI-9, ids hashed from label text, `ui.rs:24-29`). Repeated content 
 site. Keys are 64-bit hashes on the wire; a duplicate in one mount rejects the reply. A key that changes kind,
 parent, or is removed and re-added gets a fresh incarnation: its host state goes and its queued events are dropped.
 
-**Events.** The host sends only events a node has interest in. Interest comes from what the last pass read: calling
-`.clicked()` marks click interest, a `&mut` widget always has commit interest, a canvas declares pointer interest.
-Other events are handled locally and cost nothing. Events arrive in order in the next turn.
+**Settle input before dispatch.** A Craft UI layout pass can be discarded after consuming the only release.
+Capture each source edge once with its original window, input origin, sequence, mount generation, action,
+node incarnation and data revision. Keep that identity through reruns. At the final pass validate the original
+target against the settled tree, including clipping, focus or capture and modal state. If it disappeared,
+discard the activation or cancel its gesture. Never hit-test the release again onto a new target.
+Measurement, paint, accessibility enumeration and discarded passes cannot invoke guest code or commit edits.
 
-**One or two passes per turn.** If the batch holds events, pass 1 runs `ui` with them visible (`&mut` widgets write
-committed values, `.clicked()` is true) and its tree is discarded; pass 2 runs with no events and its tree is the
-reply. Text that depends on a value edited further down is therefore always current. A turn without events runs one
-pass. Never more than two.
+**Deliver in source order.** The last accepted tree declares interest. Reading `.clicked()` subscribes to
+activation, a mutable widget subscribes to commit, and a canvas opts into pointer events. Apply host-local
+input immediately. End a batch at each discrete guest action, including a text commit, a key, Begin or a
+terminal event. Two presses on B followed by one on A must yield B, B, A even if A is built first.
+Within a segment coalesce only consecutive replaceable updates of the same target, gesture and revision.
+Never coalesce ordered brush samples. Do not acknowledge a discarded action as an edit.
+
+**One or two SDK passes per turn.** A turn with input consumes it once, then rebuilds with no events so
+earlier labels reflect later edits. Only the final tree is sent. Deliver first-turn flags, changed watches,
+tap frames and action results once in the consuming pass. Keep needed display state on the view. The rebuild
+may describe bindings and subscriptions again but cannot repeat a write, open a page or issue another
+action. A turn without input builds once. Both passes share one call budget. These passes are independent
+of Craft UI frame reruns. The guest controls its own loop, so the gate never trusts a pass number.
+Assign a single publication identity to the admitted interaction. Stage changes under that identity,
+validate the complete output before publication and refuse repeated consumption, even from a malformed
+module. An empty rebuild has no new user action. The host owns timers and deduplicates subscriptions.
 
 | Re-runs `ui` (one turn per batch) | Never re-runs `ui` |
 |---|---|
-| An event with interest: click, commit, selection, activate, drop, menu pick, page request | Repaint, hover, focus moves, scrolling inside loaded pages |
+| An event with interest: click, commit, selection, activate, drop, menu pick, page request | Repaint, ordinary hover and focus without interest, scrolling inside loaded pages |
 | A watched topic changed (`cx.watch(Topic::Selection)`, document revision, the slot's own projection, app state) | Resizing within a size class (`Compact` < 240 lp, `Regular`, `Wide` > 480 lp) |
 | A timer it set fired (`cx.after(ms)`, `cx.every(ms)`, period at least `ui.timer` (100 ms)) | Theme, scale or locale change (host resolves tokens and messages) |
-| Instance-local `Topic::Shared` or admitted `Topic::Record(id)` changed (D117) | Tooltips, host animation, accessibility queries, measurement passes |
+| Instance-local `Topic::Shared` or admitted `Topic::Record(id)` changed (D117) | Static tooltips, host animation, accessibility queries, measurement passes |
 | A job or host call it started completed; a frame tap delivered (at most the declared rate) | Dock moves within one window |
 | The size class changed and the view read `cx.size_class()` | Preview pan, zoom, compare split, render progress |
 | The host dropped the mount's pending state (`Topic::Pending`, section 8.2) | |
 
 **Threads and admission.** `ui` runs on the plugin's session actor (spine section 4). The app UI thread never waits:
 it paints the last accepted tree and local drafts. Replies are decoded and validated on a kit worker and swapped at
-the next frame boundary together with hit regions and accessibility nodes. One turn is in flight per mount. Motion
-and latest-value updates coalesce by node and gesture; clicks, keys, text commits, Begin, Commit and Cancel never
-coalesce and never cross a terminal event. Per mount the queue holds `ui.queue` (256 records or 256 KiB) with
+the next frame boundary together with hit regions and accessibility nodes. One turn is in flight per mount.
+The mount queue holds `ui.queue` (256 records or 256 KiB) with
 `ui.queue.terminal` (16) records reserved for terminal events, and `ui.gestures` (16) active gestures; when full the
-host greys the mount's actions and shows Busy before refusing input. Cancel and revoke use a fixed-size signal
-outside the queue.
+host greys the mount's actions and shows Busy before refusing input. Reserve a terminal record **and bytes**
+before Begin. A release that cannot fit cancels the gesture. Cancel and revoke use a fixed-size signal
+outside the queue. Sequence gaps in an ordered stroke cancel it.
 
 A turn is a call of the View row of [limits.md](limits.md) section 3: `call.memory` (64 MiB), `call.work` (100 ms),
-`call.elapsed` (500 ms), `call.output` (2 MiB), `call.host_calls` (64). `call.overruns` (3) overruns in a row suspend
-the mount (section 7.3). Host work for all mounts shares `ui.frame.share` (4 ms per frame).
+`call.elapsed` (500 ms), `call.output` (2 MiB), `call.host_calls` (64). At `call.overruns` (3 consecutive overruns)
+pause the entry (section 7.3). Host work for all mounts shares `ui.frame.share` (4 ms per frame).
 
 **Text.** Every visible string is a `Text`: `t!("msg.id", name = value)` from `locales/<tag>.toml`, or
-`Text::data(s)` (user data, never translated, always bidi-isolated; `&str` converts to it). `cx.memo::<T>(key)`
-keeps up to `ui.memo` (16 KiB) of presentation state per mount in the workspace, never document data.
+`Text::data(s)` (user data, never translated, always bidi-isolated; `&str` converts to it). Only the host
+persists presentation preferences, up to `ui.memo` (16 KiB) per mount. Allow typed layout choices such as
+column widths. Exclude guest bytes, content, row keys, selection, drafts, handles and grants.
 
 ### 1.1 Cost per interaction
 
@@ -122,22 +133,22 @@ Plugin calls per mount. Estimates assume 1.5 ms per small turn (est.).
 | Interaction | Plugin calls | Host work |
 |---|---|---|
 | Idle visible panel, 10,000 repaints; hidden panel | 0 | Paints the retained tree; a hidden mount gets one turn on reveal if a watch changed |
-| Hover, tooltip, focus ring, scroll inertia, theme switch | 0 | Local |
+| Ordinary hover, static tooltip, focus ring, scroll inertia, theme switch | 0 | Local |
 | Generated parameter slider, 240-sample drag | 0 UI calls | Draft and preview render through the processor's plan (compute, not UI); one transaction on release |
 | Slider on a bound page (`Bind::param_of`), 240-sample drag | 0 | Draft in the page's pending state; canvas and `Preview` re-render from it (section 8.1) |
-| Custom slider on a plugin field | 1 on release; `.live()`: Begin + up to `ui.live.rate` (30 Hz) + End | Draft echo every frame |
+| Custom slider on a plugin field | 1 on release; `.live()`: Begin + up to `ui.live.rate` (30 Hz) + Commit or Cancel | Draft echo every frame |
 | Text field, 20 characters typed | 1 on commit (Enter or blur); `.on_change()`: 1 in flight, latest text | Caret, selection, IME, local undo |
 | Search field | 1 per 150 ms typing pause, plus 1 on Enter | As text field |
-| 100,000-row virtual list, 40 visible | Pages 0-1 in the mount reply; 0 inside loaded cover; 1 per new page frontier; End: 1 (pages 780-781); full scan 781 (pages of `ui.list.page`, 128 rows) | Page cache, anchors, focus pinning, skeletons |
-| Same list from a host source (`ListSource::doc`) | 0 | Reads app data directly |
+| 100,000-row virtual list, 40 visible | Pages 0-1 in the mount reply; 0 inside loaded cover; 1 per new page frontier; End: 1 (pages 780-781); full scan 781 turns including mount if each later reply adds one page (`ui.list.page`, 128 rows) | Page cache, anchors, focus pinning, skeletons |
+| Same list from a host source (`ListSource::doc`) | 0 guest paging calls | Project only declared fields under the entry's current read scope |
 | Button click; static context menu pick | 1 | Press feedback, menu, keyboard |
 | Canvas at 120 Hz with host animation, feeds or bound handles | 0 per frame | Animates declared properties |
-| Canvas scene change; `request_frame(120)` | 1 per change; at most display rate, one outstanding | Skips frames when the plugin is slow |
-| `Preview`: pan, zoom, compare split, playhead move | 0 | Renders the source on the GPU (compute charged to the source, not the view) |
+| Canvas scene change on a watched topic | 1 per delivered change batch, one outstanding | Skips frames when the plugin is slow |
+| `Preview`: pan, zoom, compare split, playhead move | 0 | Charge render compute to the source |
 | Preset grid: 24 thumbnails with overrides | 1 to set the overrides | 24 thumbnail renders, visible first (section 3.9) |
 | Tool drag (`Samples::Latest`) | Begin + 1 in flight while moving + Commit | Handles and rubber band echo locally |
 | Brush stroke (`Samples::All`) | Ordered sample chunks, 1 in flight; rest ticks at the declared rate | Host-drawn stroke echo |
-| Tool hover (`.hover()`) | 1 in flight, latest only | Host hit test with parts (section 5.4) |
+| Tool hover (`Tool::hover`) | 1 in flight, latest only | Host hit test with parts (section 5.4) |
 | Frame-tap scope at 30 Hz | Up to `ui.tap.rate` (30 Hz) while playing; 0 paused or hidden | Drop-oldest; playback never waits |
 
 ### 1.2 Mount lifecycle
@@ -148,9 +159,22 @@ Closed ── open / restore / slot shown ──► Mounting ── first valid 
    └── close / entry off / revoked ◄── Suspended(why) [Retry] [Details] ◄─────┘ trap, call.overruns, failed resync
 ```
 
-The host-issued mount token binds profile, app, digest, entry, slot, workspace, window, document incarnation and
-generation; the plugin sees only an opaque id, the slot id and the size class. Closing a mount drops the `View`, host
-state, drafts, pending state, captures, popups, IME, pages and accessibility children together (section 13.1 item 1).
+A mount belongs to one [engine authority](engine.md#62-authority-contexts) plus slot, workspace, window,
+audience, target and mount generation. A package mailbox serializes turns. Each entry and exact input scope
+has isolated mutable state (D117). A narrower selection, new document incarnation, different presentation
+audience, changed grant or new private draft retires the old binding before the next frame. A value change
+within an unchanged scope invalidates dependent projections and actions by revision. Never infer equality
+from the same displayed name. Opening a file restores places only. Mount on admitted demand.
+
+| Transition | Host action before the next dispatch |
+|---|---|
+| Hide, same authority | Cancel active gestures, composition and popups. Release capture and focus. Detach actions and accessibility children. Pause timers, taps and page requests. On reveal revalidate before showing cached content and coalesce dirty watches |
+| Move between windows, close, replace or lose scope | Close admission and publication, invalidate outstanding renders, actions and watches, retire focus, resources, drafts and semantic children together. A new mount starts with a fresh token and snapshot. Never copy a guest heap into a float |
+| Slow call, trap or revoke | Restore usable host UI immediately (§7.3). Guard desktop Wasm before entry and bound host work separately (D115). Cancel waiting work, discard late replies and hold resources through unwind or confirmed termination. No cleanup call on a stopped instance. Retry requires fresh admission and available capacity |
+
+Only validated immutable code can be shared directly. Reuse compiled bytes only under
+[engine §5.3](engine.md) (D116). If authentication or compatibility fails, compile verified module bytes.
+Neither a saved layout nor a retained drawing can restore code, authority or a live resource.
 
 ### 1.3 Data and edits from a view
 
@@ -166,8 +190,8 @@ package; `common::OwnFrames` lets it read the frames of the inputs bound to its 
 consent family (section 10.1).
 
 Prefer watched topics to polling: `Topic::Selection`, `Document`, `Time`, `Tool`, `Node(id)`, `Prop(id, key)`,
-`Instance`, `Shared`, `Pending`, `Findings`, and app state `Topic::App(AppState::Foreground)`, `Background`, `Brush`
-(section 5.4). A panel may move the app's viewer with `cx.intent(Intent::seek(time))`, a host action with no
+`Instance`, `Shared`, `Pending`, `Record(id)`, and app state `Topic::App(AppState::Foreground)`, `Background`, `Brush`
+(section 5.4). A panel may move the app's viewer with `cx.seek(time)`, a host action with no
 permission (D98).
 
 ## 2. Parameters
@@ -198,7 +222,7 @@ pub struct GlowParams {
     pub tint_amount: Percent,
     #[param(group = "colour")]
     pub tint_mode: TintMode,
-    #[param(handle = point(Space::Layer))]
+    #[param(handle = point(Space::BoundLayer))]
     pub centre: Point2,
 }
 ```
@@ -226,7 +250,8 @@ variant is compatible; removing one needs a migration.
 ### 2.2 Parameter types
 
 The types and their wire forms are sdk.md section 4.2. The host draws each with a generated editor and keeps a fallback
-editor, so a parameter stays editable in an app without the specialist widget.
+editor, so a parameter stays editable in an app without the specialist widget, except for the explicit opaque-value
+limitation below.
 
 | Rust type | Generated editor | Fallback |
 |---|---|---|
@@ -244,6 +269,7 @@ editor, so a parameter stays editable in an app without the specialist widget.
 | `NodeRef<K>`, `ParamRef<T>`, `AssetRef<K>` | Host picker filtered to K + pick-in-view; missing state | Picker list |
 | `IdMatte` | Picks an id from the input's id plane with an eyedropper in the viewer (D80) | Id list |
 | `FileRef` | Host file field: Choose, Reveal, Clear, missing state; the picker is the grant (closes S1) | Same |
+| `Location` | Host menu of saved folder names for this package | Choose a location |
 | `PathValue` | Draw-on-canvas path | Anchor table |
 | `Button` | Button; starts the `action` entry | Same |
 | `Group<T>`, `List<T>` | Collapsible section; repeating group with add, remove, reorder, at most `param.list` (256) items | Same |
@@ -327,7 +353,7 @@ A concurrent accepted edit to the same value wins by revision; the draft is drop
 | `Bind::param_of(&placement, id)` | A parameter of a named placement | Views, pages, tool marks, HUD readouts |
 | `Bind::prop(node, prop)` | A document property; needs the edit operation in `type Access` | Any host-bound control |
 | `Bind::free(id)` | Nothing: drags go to the tool's `gesture` | Tool marks |
-| `Bind::Placement(id)`, `Bind::Draft(pending)`, `Bind::Unbound` | What a page shares its pending state with | `cx.open_page` (section 8.1) |
+| `Bind::Placement(id)`, `Bind::Draft(id)` | What a page shares its pending state with | `cx.open_page` (section 8.1) |
 
 A bound control uses the path above with no plugin calls. Inside a bound page (section 8.1) it edits the page's
 pending state instead of committing.
@@ -345,23 +371,24 @@ pub trait ParamEditor: Entry {
 ```
 
 `Draft<T>` has `get`, `begin`, `set` (update inside a gesture: echo and preview), `commit`, `cancel` and `set_once`.
-Host widgets given the draft (`ui.curve(value)`) drive it themselves with zero calls until commit. A compound editor
-declares every field it writes (`#[params(editor = "light-rig", fields(pos, aim, cone))]`); they commit together.
-On a trap, overrun or missing entry the cell shows the generated editor; the row menu always offers it.
+Host widgets given the draft (`ui.curve(value)`) drive it themselves with zero calls until commit. For compound edits,
+use a single typed group value. A cell cannot declare arbitrary sibling fields writable.
+On a trap, overrun or missing entry the cell shows the generated editor. The row menu always offers it.
+For an opaque `Custom` value retain the summary and Reset even if the editor fails.
 
 ### 2.9 On-canvas parameter controls
 
 1. **Declared handles** (`handle = …`): drawn by the host over the viewer while the instance is selected, mapped
    through the app's space transform, snapped, edited as a draft, one undo step. Zero plugin calls.
-2. **The overlay function (`interact@1`).** A processor entry may implement `overlay`, the one session-side part of
-   a Processor (D42). It runs in the session (not the compute pool) when the instance is selected and after each
-   commit. The entry lists `interact@1` in `type Ext`; a slot that does not offer it shows the declared handles
-   only. Geometry may reference parameters symbolically so the host redraws it during a drag without a call:
+2. **Custom handles (`interact@1`).** Implement `Handles` and register `.interact()` (D42, SDK §5.1.8).
+   The host calls `handles` in the session on selection and after each commit. Use `Opt<Interact>` to
+   retain ordinary handles in a slot without it. A required extension must bind. Symbolic geometry lets
+   the host redraw a drag without a call.
 
 ```rust
-fn overlay(&self, _params: &BeamParams, marks: &mut Marks<'_>) {
+fn handles(&self, _cx: &ToolCx<'_, Self>, _params: &BeamParams, marks: &mut Marks<'_>) {
     let (a, b) = (Pt::param(BeamParams::START), Pt::param(BeamParams::END));
-    marks.space(Space::Layer);
+    marks.space(Space::BoundLayer);
     marks.line(a, b).stroke(Stroke::hairline(Ink::Accent));
     marks.handle(a).bind(Bind::param(BeamParams::START));
     marks.handle(b).bind(Bind::param(BeamParams::END));
@@ -370,7 +397,7 @@ fn overlay(&self, _params: &BeamParams, marks: &mut Marks<'_>) {
 ```
 
 `Pt::param`, `Len::param`, `Angle::param`, `.plus`, `.plus_x`, `.times`, `.rotate` are the only symbolic operations.
-Anything else is recomputed by calling `overlay` on commit, or during a drag at up to `ui.live.rate` (30 Hz) when the
+Anything else is recomputed by calling `handles` on commit, or during a drag at up to `ui.live.rate` (30 Hz) when the
 function calls `marks.live()`. `interact@1` handles also draw in a `Preview` of the placement and edit the same
 pending state (section 3.9). Editable points belong here or in a tool, never in a passive `ui.overlay` (X-103).
 
@@ -401,8 +428,9 @@ published parameter the author later drops keeps its value and is listed as "No 
 
 ## 3. Widget and layout catalogue
 
-Each node lowers to one Craft UI component the host already has (source index in the ui-audit,
-`plugins-craft-libs/crates/ui-widgets/src/…` and siblings). The archived `Widget` enum (37 kinds,
+The host lowers each supported node to a Craft UI component or composition. The source index in
+[the audit](research/ui-audit.md) lists candidates at a reference revision. Each binding needs proof at its pin. The
+archived `Widget` enum (37 kinds,
 `crates/plugin-sdk/src/wire.rs:2437-2624`) is replaced by this catalogue at `ui@1.0`; every archived kind has a row.
 
 **Common properties** on every node: key, `tooltip(Text)`, `enabled(bool)` with `why(Text)`, `visible(bool)`,
@@ -411,28 +439,29 @@ Each node lowers to one Craft UI component the host already has (source index in
 context requested (when a context menu is attached), activate.
 
 **Edit(T)** means Begin, Update(T), Commit(T), Cancel. Default delivery is Commit only; `.live()` adds Begin, Updates
-at up to `ui.live.rate` (30 Hz) and End. **Pick(K)** selects by stable key. **Selection** carries keys, lead and
+at up to `ui.live.rate` (30 Hz) and one Commit or Cancel. **Pick(K)** selects by stable key. **Selection** carries
+keys, lead and
 anchor. A screen index is never an action id (fixes archived menu indices, `crates/plugin-sdk/src/ui.rs:1098`).
 
 ### 3.1 Layout
 
 | Node | SDK | Properties | Events | Role |
 |---|---|---|---|---|
-| Column | `ui.column(|ui| …)` | gap token, padding, sticky header and footer child | — | group (none if no name) |
-| Row | `ui.row(|ui| …)` | gap, baseline align, overflow: wrap, scroll or shrink | — | group |
-| Wrap | `ui.wrap(|ui| …)` | row gap, column gap, min item width | — | group |
-| Grid | `ui.grid(cols, |g| …)` | tracks: `Fixed(lp)`, `Auto`, `Fr(n)`; spans; gaps | — | grid when cells are interactive, else group |
-| Stack | `ui.stack(|ui| …)` | layered children, alignment, clip | — | group |
-| Box | `ui.boxed(style, |ui| …)` | surface role, border role, radius role, inset | — | none |
-| Responsive | `ui.responsive(|r| r.compact(…).regular(…).wide(…))` | alternatives by size class, each keyed | class changed (no turn; host picks) | none |
+| Column | `ui.column(\|ui\| …)` | gap token, padding, sticky header and footer child | — | group (none if no name) |
+| Row | `ui.row(\|ui\| …)` | gap, baseline align, overflow: wrap, scroll or shrink | — | group |
+| Wrap | `ui.wrap(\|ui\| …)` | row gap, column gap, min item width | — | group |
+| Grid | `ui.grid(cols, \|g\| …)` | tracks: `Fixed(lp)`, `Auto`, `Fr(n)`; spans; gaps | — | grid when cells are interactive, else group |
+| Stack | `ui.stack(\|ui\| …)` | layered children, alignment, clip | — | group |
+| Box | `ui.boxed(style, \|ui\| …)` | surface role, border role, radius role, inset | — | none |
+| Responsive | `ui.responsive(\|r\| r.compact(…).regular(…).wide(…))` | alternatives by size class, each keyed | class changed (no turn; host picks) | none |
 | Space, Separator | `ui.space(Space::M)`, `ui.separator()` | token or flex; axis, optional heading | — | separator |
-| Scroll | `ui.scroll(axes, |ui| …)` | axes, anchor key, reveal key, max extent | edge reached (interest) | scroll area |
-| Section | `ui.section(title, |ui| …)` | summary text, open, collapsible | expanded changed (interest) | group with expanded state |
-| Group | `ui.group(legend, |ui| …)` | legend, description, invalid summary | — | group (fieldset) |
-| Tabs | `ui.tabs(&mut key, |t| …)` | keyed labels, icons, closable, reorderable | Pick, close request, reorder | tab list, tab, tab panel |
-| Split | `ui.split(axis, |a| …, |b| …)` | min sizes, ratio (host state, or `&mut f32`), collapse side | ratio Edit when bound | splitter (value = ratio) |
-| PropertyGrid | `ui.properties(|p| …)` | keyed rows: label + editor, label width, filter | reset, filter | group of labelled controls |
-| Field | `ui.field(label, |ui| …)` | label, hint, error, unit, trailing actions | help | label relation to its editor |
+| Scroll | `ui.scroll(axes, \|ui\| …)` | axes, anchor key, reveal key, max extent | edge reached (interest) | scroll area |
+| Section | `ui.section(title, \|ui\| …)` | summary text, open, collapsible | expanded changed (interest) | group with expanded state |
+| Group | `ui.group(legend, \|ui\| …)` | legend, description, invalid summary | — | group (fieldset) |
+| Tabs | `ui.tabs(&mut key, \|t\| …)` | keyed labels, icons, closable, reorderable | Pick, close request, reorder | tab list, tab, tab panel |
+| Split | `ui.split(axis, \|a\| …, \|b\| …)` | min sizes, ratio (host state, or `&mut f32`), collapse side | ratio Edit when bound | splitter (value = ratio) |
+| PropertyGrid | `ui.properties(\|p\| …)` | keyed rows: label + editor, label width, filter | reset, filter | group of labelled controls |
+| Field | `ui.field(label, \|ui\| …)` | label, hint, error, unit, trailing actions | help | label relation to its editor |
 
 **Flex rules.** Children take their measured minimum. Leftover space on the main axis goes to children with
 `grow > 0` in proportion. When minimums exceed the space: Row with `wrap` wraps; Row with `shrink` shrinks children
@@ -445,7 +474,7 @@ is a theme token; no raw pixel gaps outside canvas. Logical start and end are us
 | Node | SDK | Properties | Events | Role |
 |---|---|---|---|---|
 | Text | `ui.label(t)`, `ui.heading(t)`, `ui.text(t).style(TextStyle::Caption)` | type role (body, caption, heading, title, strong, weak, mono, error), wrap, line cap, selectable | copy (local) | label / heading with level |
-| RichText | `ui.rich(|r| r.span(t).strong(t).code(t).link(key, t))` | spans, language per span | Activate(link key) | text with links |
+| RichText | `ui.rich(\|r\| r.span(t).strong(t).code(t).link(key, t))` | spans, language per span | Activate(link key) | text with links |
 | Icon | `ui.icon(Icon::Warning)` | host icon id or a package SVG asset (at most `ui.icon` (16 KiB), sanitised), tint role, description | — | image (or none if decorative) |
 | Image | `ui.image(handle)` | logical size, fit, crop, sampling, alt text | activate (interest) | image |
 | Thumbnail | `ui.thumbnail(source)` | node or asset reference, requested size, placeholder, badge; host-drawn, no permission (D79) | activate | image + button |
@@ -453,7 +482,7 @@ is a theme token; no raw pixel gaps outside canvas. Logical start and end are us
 | Badge | `ui.badge(t)` | status role, icon (never colour alone) | — | status |
 | KeyHint | `ui.key_hint(command)` | host command reference; renders the current platform chord | — | none (text) |
 | Readout | `ui.readout(Bind)` | a bound parameter or property with unit; updates with no call | — | status |
-| Empty | `ui.empty(title, |ui| …)` | explanation, one action | activate | group |
+| Empty | `ui.empty(title, \|ui\| …)` | explanation, one action | activate | group |
 | Notice | `ui.notice(severity, t)` | details, actions, dismissible | Activate(action), dismiss | alert (polite or assertive by severity) |
 
 ### 3.3 Inputs
@@ -462,7 +491,7 @@ is a theme token; no raw pixel gaps outside canvas. Logical start and end are us
 |---|---|---|---|---|
 | Button | `ui.button(t)` | icon, variant (primary, normal, quiet, danger), busy | activate | button |
 | IconButton | `ui.icon_button(icon, name)` | required name, pressed state | activate | button / toggle button |
-| SplitButton | `ui.split_button(t, |m| …)` | primary action, keyed menu | activate, Pick(item) | button + menu button |
+| SplitButton | `ui.split_button(t, \|m\| …)` | primary action, keyed menu | activate, Pick(item) | button + menu button |
 | Link | `ui.link(t, Dest)` | host destination: help page in package, entry, command; no URLs in core | open | link |
 | CheckBox | `ui.checkbox(&mut bool, t)` | tri-state with `Option<bool>` | Edit(bool) | checkbox |
 | Switch | `ui.switch(&mut bool, t)` | on/off descriptions | Edit(bool) | switch |
@@ -498,11 +527,11 @@ revisioned deltas reach the plugin. A stale delta (older revision or broken UTF-
 
 | Node | SDK | Properties | Events | Role |
 |---|---|---|---|---|
-| List | `ui.list(&mut Selection<K>, |l| …)` | up to `ui.list.inline` (1,024) keyed rows inline; icons, badges, row actions, rename, reorder | Selection, Activate(K), rename(K, text), move(keys, before) | list, list item (position of total) |
-| VirtualList | `ui.virtual_list(&mut Selection<K>)` | `total` (known or at least n), `revision`, row height hint, row template | page request, Selection, Activate, rename, move | list (virtual, set size) |
-| Tree | `ui.tree(&mut Selection<K>)` | paged rows with depth, has-children, expansion (host or bound) | expand(K), children page request, Selection, move, rename | tree, tree item with level |
-| Table | `ui.table(&mut Selection<K>)` | columns (id, title, width, min, sortable, pinned), sort (`&mut Sort`), paged rows of cells, editable cells | sort, column resize (host), page request, Selection, Edit(cell) | grid with row and column headers |
-| TileGrid | `ui.tiles(&mut Selection<K>)` | paged tiles, aspect, min tile size, caption | page request, Selection, Activate, size changed (host) | grid of images |
+| List | `ui.list(&mut ListSelection<K>, \|l\| …)` | up to `ui.list.inline` (1,024) keyed rows inline; icons, badges, row actions, rename, reorder | Selection, Activate(K), rename(K, text), move(keys, before) | list, list item (position of total) |
+| VirtualList | `ui.virtual_list(&mut ListSelection<K>)` | `total` (known or at least n), `revision`, row height hint, row template | page request, Selection, Activate, rename, move | list (virtual, set size) |
+| Tree | `ui.tree(&mut ListSelection<K>)` | paged rows with depth, has-children, expansion (host or bound) | expand(K), children page request, Selection, move, rename | tree, tree item with level |
+| Table | `ui.table(&mut ListSelection<K>)` | columns (id, title, width, min, sortable, pinned), sort (`&mut Sort`), paged rows of cells, editable cells | sort, column resize (host), page request, Selection, Edit(cell) | grid with row and column headers |
+| TileGrid | `ui.tiles(&mut ListSelection<K>)` | paged tiles, aspect, min tile size, caption | page request, Selection, Activate, size changed (host) | grid of images |
 
 Rows in VirtualList, Tree, Table and TileGrid are **templates**: up to `ui.row.nodes` (16 nodes, 4 KiB) from a
 restricted set (Icon, Text, Badge, Thumbnail, CheckBox, Toggle, IconButton, Swatch, Progress, a small Canvas). This
@@ -516,10 +545,13 @@ with different keys for one row are a protocol error. (4) The plugin bumps `revi
 change; the host drops pages, keeps the anchor by key and intra-row offset, and asks again. (5) End asks for the last
 two pages together (100,000 rows: 780-781). (6) Unloaded rows are skeletons with no actions, announced once; a
 keyboard jump to an unloaded key loads, then focuses. (7) Selection is by key; Select all is
-`Selection::All { except }` at a revision. (8) `ListSource::doc(query)` and `ListSource::findings_own()` are host
-sources: the host fills declared templates from the app's data and the plugin gets no page turns. The `rows` closure
-runs only for requested pages (section 14.2). A plugin that fills rows from the document reads them with
-`query.project::<T>()`, whose pages of `query.page.rows` (4,096 rows) cover 32 view pages per host call.
+`ListSelection::All { except }` at a revision. (8) `ListSource::doc(query)` is a host source. Fill templates under the
+entry's declared read access.
+The plugin gets no page turns. Keep review lists host-owned (§14.6). For a guest source, the `rows` closure
+runs only for requested pages. Section 14.2 uses the host source. A plugin that fills rows from the document reads
+them with
+`query.project::<T>()`, whose pages of `query.page.rows` (4,096 rows) cover up to 32 view pages per host call,
+subject to the 1 MiB cap.
 
 ### 3.5 Specialist controls
 
@@ -537,7 +569,7 @@ runs only for requested pages (section 14.2). A plugin that fills rows from the 
 | Meter | `ui.meter(feed)` | unit, thresholds, hold, orientation | reset peaks | meter (value polite, not per tick) |
 | Histogram | `ui.histogram(data)` or `ui.histogram_of(target, StatSpec)` | channels, log scale, clip markers; `histogram_of` is computed and drawn by the host, values never reach the plugin, no permission | probe | image with summary |
 | Scope | `ui.scope(kind, feed)` | waveform, parade, vectorscope (host implementation `imaging/src/ui/scopes/*`) | probe | image with summary |
-| Plot | `ui.plot(|p| …)` | keyed series, axes, legend, ranges | probe, Edit(range), toggle series | figure with table alternative |
+| Plot | `ui.plot(\|p\| …)` | keyed series, axes, legend, ranges | probe, Edit(range), toggle series | figure with table alternative |
 | Preview | `ui.preview(&preview)` | the host's render of a placement, entry, stack, item or plan; overrides, region, scale, before and after, pan and zoom, orbit with `view3d@1` (section 3.9) | activate (interest); none while playing | image with summary |
 | FrameViewer | `ui.frame_viewer(clip)` | frames of a clip with a host transport, zoom and pan; tools scoped to it | gestures only | image + transport |
 | Viewer3d | `ui.viewer3d(scene)` | host meshes, paths and points in 3D with host orbit, lights and picking | picks only | image with summary |
@@ -558,7 +590,7 @@ wait on UI.
 |---|---|---|---|---|
 | Progress | `ui.progress(f32)` or `ui.job_progress(&job)` | determinate or not, stage text; for a job: Pause, Cancel, Resume as in the Jobs list (section 8.3) | pause, cancel | progress bar |
 | Busy | `ui.busy(t)` | reason; static symbol under reduced motion | — | status |
-| Toast | `cx.notify(Toast)` (section 8) | severity, message, one action, dedupe key | activate, dismiss | alert |
+| Toast | `cx.report(Report::info(text))` (section 8) | severity, attributed message | dismiss | alert |
 | StatusItem | inside `ui.status@1` views | text, icon, priority | activate | button or status |
 
 ### 3.7 Menus and context menus
@@ -571,28 +603,45 @@ ui.menu_button(t!("sort"), |m| {
 ui.button(t!("layer")).context_menu(|m| { m.item("rename", t!("rename")).shortcut(Chord::F2); });
 ```
 
-Menus are declared in the tree, so opening one costs no call. Items have stable keys, check and radio state,
-disabled reasons, host command references (`m.command(cmd)` shows the command's label and chord and runs it through
-the host), and submenus, within `ui.menu` (depth 4, 256 items per menu). `menu.lazy()` asks the plugin for items in
-one turn when opened, for menus that depend on fresh data. Panel menus (`ui.panel_menu(|m| …)`) merge into the
-host's panel header menu below the host's own items. Right-click and Shift+F10 open the context menu of the focused
-node. Right-click on a list row selects it first (archived conformance case).
+Opening a static menu costs no call. The host owns placement, traversal, mnemonics and dismissal.
+Render keyed items, checks, radio state, disabled reasons and submenus within `ui.menu` (depth 4,
+256 items per menu). Merge `ui.panel_menu(|m| …)` below host items. Put quick actions in the same
+context command group, with the same rules when shown beside the selection.
+
+1. Right-click selects the clicked row first. Shift+F10 uses the focused row. Resolve host selection and
+   enablement before opening. If a guest selection must settle, wait for its acknowledgement with a
+   noninteractive loading row. Bind the menu to this opening, mount, row key, projection and revision.
+2. `menu.lazy()` requests items in one turn. Discard replies after dismissal or target change. Arrow keys
+   navigate, Enter picks once and Escape closes one level. Restore focus to the live opener or pane header.
+3. On pick recheck identity, predicate, availability and grant before dispatch. A reorder never redirects
+   a pick by index. Close stale menus. A plugin item receives its key. A typed `m.command(cmd)` routes
+   through the [Normal command gate](permissions.md) with the originating entry, arguments and effects.
+   A physical click cannot promote a guest reference to a host management action. No string dispatch.
+4. A host menu, palette, shortcut or toolbar launching a registered entry resolves one catalog action.
+   Keep the actual input origin. A chord suggestion binds only after user assignment. Release a panel's
+   command scope when its mount loses focus or retires. Never promote a missing scope to app-global.
 
 ### 3.8 Drag and drop, tooltips, popovers
 
-`node.drag_source(Payload)` and `node.drop_target(accept)` take typed payloads: `Payload::nodes(ids)`, `text`,
-`colour`, `asset(handle)`, `own(type_id, bytes)` (same package only, at most `ui.drag.own` (64 KiB)). The host draws
-preview, insertion marker and forbidden state with zero calls; a drop is one turn with a `Dropped` value re-validated
-at drop time. OS files dropped on an entry that declares `files::Open` arrive as read-only `FileRef` handles for
-exactly those files (the drop is the pick); without it nothing is delivered (fixes EffectCraft `plugin_view.rs:920`).
+`node.drag_source(Payload)` and `node.drop_target(accept)` describe typed offers. The host draws insertion
+feedback locally. Recheck both endpoints and the exact offer at drop. Reissue authorized node or asset handles
+under the receiver. Plain text, colour and `own(type_id, bytes)` stay inside the same live authority
+(`ui.drag.own`, 64 KiB for private bytes). Package identity alone cannot authorize delivery. Use an admitted
+typed record for cross-entry coordination, with no grant or raw handle attached.
+
+An OS drop is a one-shot pick. Require the actual user drop, a declared `files::Open` action and a disposable
+invocation from the start (§8). Only that action gets read-only `FileRef` handles for those files.
+A reusable mount receives no bytes, paths or handles. Refuse an unbound action.
 Every drag has a keyboard alternative (Ctrl+↑/↓, or Cut and Paste). `.tooltip(t)` is static and free;
 `.tooltip_lazy()` costs one turn after the hover delay, cached by revision. `ui.popover(anchor, &mut open, |ui| …)`
 shows a body within `ui.popover.size` (480 × 640 lp) that closes on Escape, outside click and focus leaving.
 
 ### 3.9 Preview
 
+`FilePreview` implements the `io.preview` provider for file thumbnails (D104, SDK §5.11).
 `ui.preview(&preview)` shows the host's own render of a source inside a view
-(D78). The host renders it on the GPU with the plan an export would use, at preview quality, and draws it. The pixels
+(D78). The host renders it on an admitted backend with the plan an export would use, at preview quality, and draws
+it. The pixels
 go to the screen, never to the plugin: no `ViewTurn` carries them, and a preview needs no permission (D79). A plugin
 that needs the numbers asks for them under `media.read` with `cx.pixels(target, RenderSpec { region, scale, isolate,
 trim })` or `cx.stats(target, StatSpec)` ([document-api.md](document-api.md) section 10).
@@ -604,7 +653,7 @@ under the mount's current authority. Overrides do not grant access to another pl
 |---|---|---|
 | `Placement(id)` | The placement's output: the pending state of a page bound to it (section 8.1), otherwise the committed state | Filter designers, smart-filter editors |
 | `Entry(entry_ref)` | An entry of this package applied to a node that has no placement of it | "What you will get" before applying; look browsers |
-| `Stack(node)` | The node's evaluated stack, with any pending state | Before and after of a whole layer or clip |
+| `Stack(node)` | The node's evaluated stack, with pending state only in its authorized preview | Before and after of a whole layer or clip |
 | `Item(node)` | A catalogue item (a library photo or clip) with its develop settings | Culling and retouch views in LightCraft (G-LGT-15) |
 | `Plan(plan)` | A typed export plan (`FamilyPlan`, D75) drawn by the host's plan viewer: imposition sheets with marks, a toolpath simulation, a planar placement layout | Imposition and CAM previews before export (X-022) |
 
@@ -632,8 +681,11 @@ orbit camera to that entry's plan as the view camera for this preview only; the 
 view lists `view3d@1` in `type Ext` and the slot must offer it; EffectCraft offers it in `workspace` and `dialog`
 pages (D78).
 
-**Progress and failure.** While a render is out the last frame stays with a host progress ring. A failed render shows
-the entry's error card. Rendering is compute charged to the source's placement, not to the view's turn.
+**Progress and failure.** Match mount, authority, source stamp, draft revision, overrides, region, scale,
+time and request generation before display. While waiting, retain a prior image only for that same authorized
+source with an explicit stale indicator. On lost scope clear it immediately. An error shows the host card.
+Charge compute to the render source. For a view's own 3D graph use `view3d.show(ui, &camera, build)` with
+`Req<View3d>` and `Req<Draw>` (SDK §5.12). A host orbit control does not give the view a draw graph.
 
 **Audience.** A preview in a public slot shows only what the audience surface already shows (section 6.3).
 
@@ -652,7 +704,9 @@ let out = ui.canvas(Size::fill_width(180.0), |c| {
     c.group(Affine::translate(8.0, 8.0), |c| { c.text(Pt::ZERO, t!("scope.label"), TextStyle::Caption); });
     for (i, k) in self.knots.iter().enumerate() {
         c.circle(k.at, 4.0).fill(Ink::Accent);
-        c.hit(i as u32, HitShape::circle(k.at, 8.0)).cursor(Cursor::Grab).drag().role(Role::Slider).name(t!("knot.n", n = i + 1));
+        c.hit(k.id, HitShape::circle(k.at, 12.0))
+            .cursor(Cursor::Grab).drag().role(Role::Slider)
+            .name(t!("knot.n", n = i + 1)).value(k.level).range(0.0..=1.0);
     }
 });
 for ev in out.events() {
@@ -662,8 +716,10 @@ for ev in out.events() {
 }
 ```
 
+Here each knot has a stable `u32` ID and a bounded vertical value. The slider also exposes increment,
+decrement and a numeric field in the knot table. Changing the row number cannot reassign the ID.
 Coordinates are logical points with the origin at the canvas's top-left (or a declared `view_box`). The plugin never
-sees physical pixels; `c.scale()` gives the device scale read-only for hairline decisions. A canvas hit region's
+sees physical pixels; use `Stroke::hairline(ink)` for a single device pixel. A canvas hit region's
 geometry is a `HitShape`; `Hit` is the host's hit on a document path (section 5.4).
 
 ### 4.2 Display list items
@@ -688,15 +744,26 @@ children of the canvas with their bounds. Decorative drawing has no hits.
 
 **Limits per mount** (`canvas.mount`): 50,000 items, 400,000 path verbs, 20,000 hit regions, 5,000 semantic nodes,
 32 layers, 8 group and 4 clip levels; `canvas.images` (64 MiB of images per mount, 8 MiB uploaded per turn).
-Reservations are charged across all mounts of a package before decoding. Over a limit the reply is rejected whole and
-the last good list stays.
+Charge reservations before decode. Count both regions and semantic nodes. A drawing with 5,001
+interactive parts cannot fit by dropping the last semantic child. Reject duplicate identities, cyclic
+symbol references, out-of-range indices, nonfinite transformed bounds and excess expanded work. Count
+nested uses, geometry, depth and clips after expansion with checked arithmetic before allocating. A malformed
+reply fails as in §7.3. Include uploads in `call.output` (2 MiB for the complete reply and output spans).
+The independent image ceiling never raises a call budget.
 
 ### 4.3 Retained versus rebuilt
 
-The closure runs in every pass that builds its parent, but the wire carries only change. `c.retained(key, rev, f)`
-skips `f` and sends "keep" when `rev` is unchanged: use it for grids, graticules and backgrounds. Other items are
-diffed by the SDK against the last acknowledged list; an unchanged list sends nothing. The host caches tessellation
-by layer key, geometry revision, zoom band, scale and device epoch.
+`c.retained(key, rev, f)` can skip rebuilding an acknowledged layer at the same revision.
+The host keeps validated logical data by authority, mount, canvas incarnation, layer and revision.
+A missing base requires resynchronization. Cache tessellation separately by geometry, zoom band, scale
+and device epoch. Re-resolve tokens, locale, fonts, clips and image versions on change. Device loss
+invalidates GPU objects even on a keep. A theme change never asks the guest to recolour semantic ink.
+
+At each presented frame derive paint, hit regions, keyboard stops, visible focus rings and semantic bounds
+from the same transforms, including animation and nested clips. Reject singular input transforms. Omit
+hidden parts from traversal. Capture stays on its original part, even if another shape moves over it.
+Retiring the part cancels capture. A shader, cached image or guest callback cannot supply hit results,
+change clipping or paint over trusted controls.
 
 ### 4.4 Host-side animation of declared properties
 
@@ -730,14 +797,15 @@ mapped to colour).
 
 ### 4.6 Images, textures and frame taps
 
-- `cx.images().put(key, ImageData::rgba8(w, h, &bytes))` returns an `ImageHandle`; bytes travel in an output buffer
+- `cx.images().put(key, ImageData::rgba8(w, h, &bytes))` returns `Result<ImageHandle>`. Bytes travel in an output buffer
   of the turn, not in the message, and count against `canvas.images`. `r32f` and `rgba16f` exist for shader data.
   `ImageHandle::asset(path)` names a package asset the host decodes once.
 - `cx.tap(Tap::viewer().size(256).format(TapFormat::Rgba8).max_hz(30))` subscribes to the app's viewer output,
   reduced on the GPU and delivered drop-oldest as a turn input buffer, at most `ui.tap.rate` (30 Hz). Taps are the
   `taps@1` extension of `ui.panel`, `ui.page`, `ui.status` and `ui.lane` ([kinds.md](kinds.md) section 3.2): the
   entry lists it in `type Ext`, the slot must offer it, and it needs `media.read` because these pixels reach the
-  plugin. A tap never delays playback; hidden mounts get nothing. `Tap::audio_bus()` delivers sample blocks the same
+  plugin. Use committed media only. Exclude pending edits, overlays, chrome, other audiences and private sources.
+  A tap never delays playback. Hidden mounts get nothing. `Tap::audio_bus()` delivers sample blocks the same
   way. To show pixels without reading them, use `Preview` (section 3.9).
 - `Feed::playhead()`, `Feed::meter(bus)` give host-drawn data with zero calls.
 
@@ -756,14 +824,14 @@ mapped to colour).
 
 **Capture, focus, IME.** A press on a `drag` hit region or a canvas with drag interest captures the pointer for the
 mount until up or cancel; one capture per pointer. A canvas with key interest or interactive hit regions is focusable:
-Tab enters, arrows move between hit regions, Enter activates, Escape leaves; the host draws the focus ring.
+Tab enters or leaves, arrows move between hit regions, Enter activates; the host draws the focus ring.
 `c.text_input(rect)` marks an IME area: the host places the candidate window at the caret, keeps preedit local and
-delivers commits only. Cancel comes with the last point on Escape, blur, hide, modal, capture loss or revoke; a
-display change mid-drag re-maps.
+delivers commits only. Escape, blur, hide, modal, capture loss or revoke cancels in the host. Send the last point
+only to a still-admitted guest. A display change mid-drag remaps input.
 
 ### 4.8 Scale and theme tokens
 
-Geometry is in logical points; `Stroke::hairline()` is one physical pixel at any scale; images declare logical and
+Geometry is in logical points; `Stroke::hairline(ink)` is one physical pixel at any scale; images declare logical and
 pixel size. `Ink` tokens: `Surface`, `SurfaceRaised`, `SurfaceSunken`, `Text`, `TextWeak`, `TextDisabled`, `Line`,
 `LineWeak`, `Accent`, `AccentWeak`, `AccentText`, `Focus`, `Selection`, `Ok`, `Warn`, `Error`, `Info`,
 `Series(0..8)`, mapped to Craft theme roles (`theme/src/tokens/color.rs:7-145`); type roles to `TypeRole` and motion
@@ -786,7 +854,7 @@ time) and `map(from, to)` between spaces.
 | Space | Apps | Notes |
 |---|---|---|
 | `Document` | all 2D apps | canvas, pasteboard or artboard origin, document unit |
-| `Layer(id)` | EC, FC (clip), PC, AC, FG, VC, TC | layer pixels, layer transform at the evaluation time |
+| `Layer(id)`, `BoundLayer` | EC, FC (clip), PC, AC, FG, VC, TC | Named layer or the current placement's layer in pixels, transformed at evaluation time. Reject a missing binding |
 | `Comp` | EC | comp pixels |
 | `Page(id)`, `Spread(id)` | DC, WC, PD, DK, NC | pt; a text range maps to one or more line-box rects |
 | `Timeline`, `Track(id)` | EC, FC, SC, AC, LP | rational time × row or lane |
@@ -802,7 +870,8 @@ A space the app does not offer makes the tool or overlay unavailable there, with
 
 Bottom to top: document content; pending state (bound pages, staged previews, gestures); passive overlays; app
 annotations (guides, grids, selection outline); the active tool's marks; handles; HUD; host chrome (rulers,
-scrollbars, warnings). A plugin draws only in its band and cannot cover the selection outline, warnings or chrome.
+scrollbars, warnings). Clip each plugin band to its allotted region. Redraw protected outlines, warnings and chrome
+above it.
 Marks never reach exported pixels.
 
 ### 5.3 Marks, overlays and handles
@@ -814,8 +883,8 @@ to a space point; `marks.handle(pt).style(Square|Circle|Diamond|Rotate).bind(tar
 
 | Who draws | Trait | Handles | Hits, capture, keys | Tooltip regions |
 |---|---|---|---|---|
-| A tool | `Tool::overlay` (5.4) | Yes | Through the tool's `gesture`, `pointer` and `key` | Yes |
-| A processor with `interact@1` | `overlay` (2.9) | Yes, bound to its parameters | Handles only | Yes |
+| A tool | `Tool::overlay` (5.4) | Yes | Through `gesture`, `hover` and `key` | Yes |
+| A processor with `interact@1` | `Handles::handles` (2.9) | Bound parameters or `.free(id)` routed to `Handles::drag` | Handles only | Yes |
 | A passive `ui.overlay@1` | `Overlay::draw(&mut self, cx, view, marks)` | No | No | Yes |
 
 A passive overlay has no handles, hits, capture or keys. It may declare tooltip regions: the host hit-tests them on
@@ -832,18 +901,11 @@ pick cursor and snapping answer it, and it does not drive a plugin tool ([kinds.
 [adapter.md](adapter.md); X-014). Such a question may carry keyword options (`.keywords(&[..])`, at most
 `prompt.keywords` (8)), which the host shows on the prompt line and as a menu; the answer is then the keyword (D81).
 
-The trait is sdk.md section 5.13's, with one addition, `pointer`:
-
-```rust
-pub trait Tool: Entry {
-    fn gesture(&mut self, cx: &mut ToolCx<'_, Self>, g: &Gesture<'_>, tx: &mut GestureTx<'_, Self>) -> Result<()>;
-    fn overlay(&mut self, _cx: &ToolCx<'_, Self>, _view: &Viewport, _marks: &mut Marks<'_>) {}
-    fn pointer(&mut self, _cx: &mut ToolCx<'_, Self>, _event: &PointerEvent) {}
-    fn key(&mut self, _cx: &mut ToolCx<'_, Self>, _key: &KeyPress) -> KeyFlow {
-        KeyFlow::Pass
-    }
-}
-```
+Implement [SDK §5.13](sdk.md#513-toolpointer). Register `.tool("spot-tool", SpotTool::default)`.
+Use `gesture` for edits, `hover` for no-button motion, `overlay` for marks and `key` for unclaimed keys.
+The host routes reserved chords, modal and popup navigation, composition, text editing and focused widgets
+first. Bind a remaining key to one focus generation. `KeyFlow::Pass` may continue only the original unhandled
+route while still current. Never wait for the guest or inject a new key into whoever now has focus.
 
 The tool's `Params` are its options: the host shows them in the app's tool options bar as a generated row, or with
 `editor = "…"` through a `ui.param` entry. A tool declares its icon, name, cursor role, spaces, sample mode
@@ -856,12 +918,12 @@ What D81 adds to the pointer contract:
 
 | Need | Contract |
 |---|---|
-| Hover | A tool registered with `.hover()` receives `PointerEvent::Hover { at, hit }` and `PointerEvent::Leave` through `pointer` while no button is down: one in flight, latest only. A turn may change the tool's state; the host then calls `overlay` again |
-| Parts of a path | `hit` is `Option<Hit>`, the host's hit test on document paths of the tool's target kinds: `Hit { node, contour, anchor, part }` with `Part::{Anchor, HandleIn, HandleOut, Segment(t)}`, `t` in 0..1 from that anchor to the next. `g.hit()` gives the same at Begin. Reading the path itself still needs the read operation |
-| Stroke targets | A brush tool declares `.stroke_targets(&[StrokeTarget::Layer, StrokeTarget::Mask, StrokeTarget::Channel, StrokeTarget::Selection])`. The host adds the choice to the options bar and `g.stroke_target()` gives the chosen target with its node; dabs and edits go there. A target the app lacks is not offered |
-| Rest ticks | A tool registered with `.ticks(hz)`, at most `tool.ticks` (60 Hz), gets an `Update` with no new samples while the pointer is pressed and still; `g.tick()` returns how long it has rested. Brushes use it for build-up. Outside a gesture nothing ticks |
-| 3D surface | Under `pick3d@1`, `cx.require::<Pick3d>().at(point)` returns the rendered surface under a viewport point: node, position, normal, UV and depth. MaterialCraft and TextureCraft offer it for 3D painting |
-| App state | `cx.app_state(AppState::Foreground)`, `Background` and `Brush` return a `StateValue`; `Topic::App(..)` watches them; `cx.set_app_state(state, value)` sets the app's current colour or brush. It is a host action with no undo and no permission, accepted only in a turn caused by the user's input in that tool or view |
+| Hover | `hover(cx, g)` sees `g.event() == PointerEvent::Hover`. One outstanding, latest only. Repaint highlights from `overlay`. Clear on leave without a transaction |
+| Parts of a path | `g.hit()` returns `Option<Hit>` with `Hit { node, contour, index, part }`. Use `Part::{Body, Anchor, HandleIn, HandleOut, Segment(t)}`. For a segment, t ranges from 0 to 1. Reading the path needs its own operation |
+| Stroke targets | Declare `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` or include `Channel` and `Selection` as supported. Show the intersection with the offer. Capture `g.target()` at Begin and route `tx.stroke(&samples)` there |
+| Rest ticks | `g.event() == PointerEvent::Tick` is an Update inside the existing gesture, only while pressed and still. Use the offered cadence up to `tool.ticks` (60 Hz). No new pointer sample or transaction |
+| 3D surface | `cx.require::<Pick3d>().surface(at)` under `pick3d@1` returns `None` off surface or a `SurfaceHit` with node, position, normal, UV and tile. This is separate from the 3D viewport mapping |
+| App state | `cx.app_state(AppState::Foreground)`, `Background` and `Brush` require `common::AppState`; `Topic::App(..)` watches them; `cx.set_app_state(state, value)` under `common::SetAppState` sets the app's current colour or brush. It is a host action with no undo and no permission, accepted only in a turn caused by the user's input in that tool or view |
 | Shows | A tool that lists `show@1` may be admitted in a show (section 6.3) |
 
 Brush stages follow D17: a tool that paints through a `paint.brush` entry hands it samples; the host runs the stroke
@@ -874,18 +936,22 @@ Begin ───► host opens a gesture transaction on the captured target (base
            tool.gesture(Begin, tx): tx stages edits relative to base
 Update ──► host discards staged edits; tool.gesture(Update, tx) stages the full delta from base again;
            host shows the staged result as pending state (never saved, exported or undoable)
-Commit ──► tool.gesture(Commit, tx) ─► host validates and commits once ─► one undo step named by tx.label()
-Cancel ──► host drops staged edits; tool.gesture(Cancel) for cleanup; zero history
+Commit ──► restate with the release position, validate and publish the final delta once
+Cancel ──► host drops staged edits and releases capture immediately, with zero history
 ```
 
-Restating from base makes coalescing safe (a skipped update loses nothing) and avoids drift. Brushes append samples
-instead; the host keeps every sample of a committed stroke and cancels the stroke if samples were dropped. Pan and
-zoom during a drag are re-projected; a changed target, time map or singular transform cancels. A gesture's staged
-edits are a draft of `draft.steps` (1,000) and `draft.bytes` (8 MiB).
+A Commit can carry the only sample after Begin. Restate from the base even then. For a stroke the host
+retains ordered sample chunks and builds the complete candidate from the base plus the accepted prefix
+and new suffix. Sequence each chunk once. Never append a duplicate or connect across a loss. A gap cancels
+the stroke. Map each sample with its captured transform. Pan and zoom may change between samples.
+Cancel on ambiguous mapping. A gesture shares `draft.steps` (1,000) and `draft.bytes` (8 MiB).
+A host control that emits a single Set without a drag uses one validated edit, or updates the enclosing
+page draft. Do not infer a second edit from a changed value on the next frame.
 
 ### 5.6 Snapping, cursors, HUD, options bar
 
-- **Snapping.** The tool declares a policy (`Snap::points().guides().grid().pixel()`). The host gathers candidates
+- **Snapping.** The tool declares a policy (`.snap(SnapPolicy::points().guides().grid().pixel())`). The host gathers
+  candidates
   from the app (guides, grid, bounds, anchors, keyframes, beats, cell edges), visible marks and the tool, resolves
   with a screen tolerance (6 lp), stable tie order and hysteresis, draws the winning guide with an accessible
   readout, and passes raw and snapped positions. The app's snap-override modifier disables it for the gesture.
@@ -901,12 +967,13 @@ edits are a draft of `draft.steps` (1,000) and `draft.bytes` (8 MiB).
 
 Zero history on: Escape; another tool selected; capture lost; window blur; a modal opening; target deleted, locked
 or hidden; undo during the gesture; an ambiguous mapping after a time-map or transform change; device reset; entry
-off or grant revoked; the tool's turn failing or overrunning. The tool gets `Cancel` when its session is alive; the
-host drops staged edits either way.
+off or grant revoked; the tool's turn failing or overrunning. Deliver `Phase::Cancel` only to a still-admitted,
+responsive instance.
+Cleanup cannot write. Cancellation wins against a queued release until publication, even with a full queue.
 
 ## 6. Slots
 
-The adapter registers its slots; `offers/<app>.json` lists them with version, projection, audience (section 6.3),
+The adapter registers slots in `offers/<app>.<target>.json` with version, projection, audience (§6.3),
 the extensions each offers, limits and obligations. Commands fill menus, toolbars and palettes; views fill panels and
 sections; tools fill the tool palette. Two view kinds cover every framed and docked surface (D36): `ui.panel@1` is a
 view the user docks, and `ui.page@1` is any view in a frame the host owns (import, export, settings, welcome, dialog,
@@ -923,7 +990,7 @@ workspace, clip editor, instrument window), chosen with `.slot(PageSlot::…)`. 
 | Tool palette | R | `tool.pointer@1` | Tool | Many | Grouping, selection, shortcut |
 | Tool options bar | R | The tool's `Params` | Generated row or `ui.param` editor | One per tool | Bar chrome, stroke-target choice |
 | Main menu | M | Command | Item in a named group (`file.export`, `layer.new`, `effect.category`) | Many | Top-level menus, ordering, mnemonics |
-| Context menu by target | C | Command with `target = Layer|Clip|Track|Path|Node|Text|Cell|Page|Asset|Keyframe|Canvas` | Item, visible when the target matches | Many, in a plugin section | Section, order, root |
+| Context menu by target | C | Command with `target = Layer\|Clip\|Track\|Path\|Node\|Text\|Cell\|Page\|Asset\|Keyframe\|Canvas` | Item, visible when the target matches | Many, in a plugin section | Section, order, root |
 | Status bar / footer | S | `ui.status@1` | A compact view within `ui.status.width` (320 lp) | Many | Position, overflow, priority, the Jobs item (8.3) |
 | Timeline / track row | L | `ui.lane@1` | A lane view in `Timeline` space | Many | Row header, height, collapse, solo/mute |
 | Clip editor (`clip-editor`) | Ce | `ui.lane@1` with `clip@1`, or `ui.page@1`, for a clip that holds an `audio.effect` placement with `clip@1` (D86) | A lane or page under one clip, in clip time | One open per clip | The clip's span and tempo map, transport, zoom and scroll, the placement that follows splits, moves and copies |
@@ -931,7 +998,7 @@ workspace, clip editor, instrument window), chosen with `.slot(PageSlot::…)`. 
 | Item badge | B | `ui.decorations@1`, a Provider (D33) | Icon, tone, tooltip, count per item id, answered as data, never a view | Many; `ui.badges.shown` (2) shown per item | Placement, overflow, drawing |
 | Export page | X | `ui.page@1` (+ `io.exporter`) | A page with its own params | One per exporter | Dialog, destination picker, review and Export button (10.2) |
 | Import page | Im | `ui.page@1` (+ `io.importer`) | A page | One per importer | Dialog, file picker, Import button |
-| Settings page | P | `ui.page@1`, `PageSlot::Settings` | A page of the entry's settings | One per package | Window, search, Restore defaults |
+| Settings page | P | `ui.page@1`, `PageSlot::Settings` | An attributed page with entry-specific typed fields | One host section per package | Only trusted controls commit a user-selected field. Keep search, defaults and namespaces in the host |
 | Welcome screen | W | `ui.page@1` card, Command | A card within `ui.card.size` (360 × 200 lp) or actions | Many | Layout, dismiss |
 | Command palette | Q | Command | Searchable name, keywords | Many | Search, ranking, chord display |
 | Quick actions | Qa | Command | Item near the selection | `ui.quick.shown` (3) shown | Mini toolbar |
@@ -960,17 +1027,15 @@ workspace, clip editor, instrument window), chosen with `.slot(PageSlot::…)`. 
 | DesignCraft | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | ✓ | + | ✓ | ✓ | ✓ | + | — | ✓ |
 | WordCraft | ~ task pane | ✓ | ✓ ribbon | ? | ✓ | ✓ | ✓ | — | ✓ nav | ✓ | + | ✓ | ✓ | ✓ | ✓ mini | — | ✓ |
 
-**Planned** (seams from studies, not code, [research/app-seams.md](research/app-seams.md)): LoopCraft, GridCraft,
-DeckCraft, PdfCraft, CADCraft, SolidCraft, StencilCraft, MailCraft, NoteCraft, Craft Anything. Each gets D, I, M, C,
-Q, P and V at adoption, plus L in LoopCraft; their plans in [apps/](apps/README.md) own the final row. Im and Qa need
-one shared Craft UI seam each (section 13.1 items 12, 13) before any app offers them.
+For LoopCraft, GridCraft, DeckCraft, PdfCraft, CADCraft, SolidCraft, StencilCraft, MailCraft, NoteCraft
+and Craft Anything see the [app plans](apps/README.md). The earlier [seam survey](research/app-seams.md)
+was a study. A located call site does not establish an offer. Verify each slot, audience and target
+before publishing it. Import pages and quick actions need shared framing and command routing (§13.1).
 
-The four host-framed slots added by D35 and D36 are not columns above. Every app that offers views offers `dialog`
-(the existing modal frame, section 8). `workspace` is offered by every app that offers views, once the shared
-full-window frame exists (section 13.1 item 16). `clip-editor` is offered by SoundCraft, LoopCraft and FilmCraft, and
-`instrument-window` by SoundCraft and LoopCraft; SoundCraft's plugin windows (`plugin_windows.rs:77,217`) are the
-seam for both. Pages bound to a placement (section 8.1) need the placement-editor seam of section 13.2 in each app
-with processor slots.
+Check `dialog` and `workspace` individually. SoundCraft and LoopCraft plan `instrument-window`, and both
+plus FilmCraft plan `clip-editor`. LoopCraft's two specialized frames imply no general dialog or workspace.
+Use SoundCraft's `plugin_windows.rs:77,217` as a candidate seam. A placement editor also needs the
+placement binding in §13.2. The host supplies the frame even when an editor fails to load.
 
 ### 6.3 Audience and shows
 
@@ -992,10 +1057,11 @@ admitted tools. They are notifications with no reply. A widget shows its saved f
 its package is on; its state is per-author records merged by author (D87, [persistence.md](persistence.md) section
 13), so two presenters' votes never overwrite each other.
 
-A `tool.pointer` that lists `show@1` is admitted in a show (D81, X-009): it appears in the presenter's show toolbar
-and takes only the presenter's own input in the private slot. Its marks draw in the host's show band on both the
-presenter and the audience surfaces, so show ink is seen by the audience. Any edit it commits follows section 5.5 and
-reaches the audience surface only as document content does. It gets no keys the show uses for navigation.
+A private toolbar may select an admitted `show@1` tool (D81). In public ink mode the host maps only
+intentional drawing samples inside the slide to a separate public invocation for this show and visit.
+It sees only public inputs and produces marks the host can mirror to the presenter. Never copy private marks,
+notes, caches or accessibility nodes to the audience. Without a public binding keep ink private. Cancel on
+navigation or blanking. Show navigation keys stay with the host. Document edits take the ordinary edit path.
 
 DeckCraft shows are the first case ([apps/deckcraft.md](apps/deckcraft.md)): presenter and audience overlays bind as
 different slots, and its conformance cases send a private note canary through every public path.
@@ -1004,22 +1070,31 @@ different slots, and its conformance cases send a private note canary through ev
 
 ### 7.1 Extension points
 
-A built-in panel may publish named extension points `<app>.<panel>.<point>@<major>`
+**Add.** Decode a saved place independently of the live provider. Validate the layout and register an
+inert spec for each valid missing panel **before** dock reconciliation. Keep a stable place key (workspace,
+slot and instance), dock path, tab order, split sizes and float bounds. A duplicate or malformed key cannot
+claim a built-in. Recover the affected layout with a visible diagnostic. Reopening or importing a workspace
+restores no grant, live command scope or replacement. Hydrate the same place on first authorized demand.
+
+**Augment.** A built-in panel may publish named extension points `<app>.<panel>.<point>@<major>`
 (`ec.effect_controls.after_effect@1`, `fc.export.after_format@1`, `pc.layers.row_badge@1`,
 `wc.review.after_comments@1`). Each declares its shape (section, row accessory, footer, column, menu group),
 cardinality, maximum height, projection and accepted actions. An extension point is a place in one built-in panel, not
 an extension of a kind. The host composes its own content, then plugin sections in user order (then package id, entry
 id), each with a provider strip. A plugin cannot traverse surrounding widgets or suppress host actions. Wrapping is
-host-composed before and after sections around an untouched host body; there is no interception.
+host-composed before and after sections around an untouched host body. A replacement hides points inside that body.
+Retire their mounts and restore eligible sections with fresh generations when the built-in returns. Keep
+host-owned header groups independent. A failed section never takes down the surrounding panel.
 
 ### 7.2 Replacement
 
 A replaceable panel publishes a **body slot** with an explicit projection and obligations; an entry registers
-`.replaces(slots::INFO_BODY)`. Initial allowlist: Info in EffectCraft and FilmCraft (projection: selected item and
-focused effect summaries; no pixel readout, no media paths). Candidates after proof, each with its own projection
-and obligation fixtures: PhotoCraft histogram, navigator, scopes, DesignCraft Track Changes list, WordCraft Review
-pane. Layer lists, timelines and document views wait until a provider can meet selection, reveal, locks, filtering,
-reordering, keyboard and unavailable-row obligations. The host keeps the dock key and layout identity, tab, title
+`.replaces(slots::INFO_BODY)`. Qualify Info first in EffectCraft and FilmCraft with the shared selected-name
+projection in §14.5. Explain lost native readouts before the user chooses. The [pin
+check](research/ui-audit.md#settled-input-and-saved-places)
+lists different omissions for each app. Other L3 candidates in the app plans need their own offer, obligations
+and negative tests for selection, reveal, locks, ordering, keyboard access and missing rows. The host keeps the dock
+key and layout identity, tab, title
 with provider badge, close, float, resize, header menu, shortcut, help, and **Restore built-in** in the header menu,
 Window menu, palette and Plugins window. It never draws the built-in body invisibly.
 
@@ -1029,24 +1104,28 @@ Window menu, palette and Plugins window. It never draws the built-in body invisi
  replacement does not ("pixel readout under the cursor"), and [Use in this workspace] [Cancel]
 ```
 
-Choosing **Use in this workspace** is the user activation that grants `ui.replace` for that entry, slot and
-workspace (spine section 8: "When the user chooses it"). It also grants any `document.read` scope the replacement
-declares, on the same sheet. The choice is stored per profile, app, workspace, slot major, package digest and entry.
-Install, enable, opening a document or importing a workspace never chooses a replacement. A new digest needs a new
-choice. Two eligible providers never auto-select; the default is always built-in.
+Header, palette and Window routes open the same trusted review in Plugins. Preview shows resolved metadata
+without running an unapproved provider. **Use in this workspace** grants only `ui.replace`. Require independent
+approval of every necessary read scope, even on a combined sheet. A refused read keeps the built-in available.
+Bind the choice to profile, app, installation, digest, variant, entry, workspace and exact slot and major.
+A new digest requires a new choice. Install, enable and restore never select a provider. Two eligible providers
+still default to the built-in. Restore clears the choice, cancels pending activation and restores host focus
+even when the worker is stopped. An old first reply can never reverse Restore.
 
 ### 7.3 Missing, off, slow or crashed
 
 | Situation | Added panel or section | Replacement body |
 |---|---|---|
 | Package missing or entry off | Panel: inert placeholder in its saved place with Locate, Details, Remove from layout. Section: absent; the extension point shows nothing | Built-in body immediately, header note "Better Info is off" with Show in Plugins |
-| First reply slower than `ui.first_reply` (250 ms) | Skeleton with the entry name; host chrome usable | Built-in body until the first valid reply, then swap |
-| Turn over budget once | Keep last good tree, actions greyed, Busy | Same |
-| `call.overruns` (3) overruns in a row, trap, malformed reply, failed resync | Suspended: last good tree removed, "Stopped: <reason>" with Retry and Details | Built-in body immediately; Retry in the header menu |
-| Grant revoked or scope narrowed | Content removed at once, then remount with the new scope | Built-in body |
+| First reply slower than `ui.first_reply` (250 ms) | Skeleton with the entry name; host chrome usable | Keep built-in interactive with a loading indicator in the header. Swap atomically only after a valid reply and current choice, outside active native edits |
+| Turn over budget once | Inert Busy state. Discard stopped instance | Restore built-in. Require explicit retry |
+| `call.overruns` (3 consecutive, pause the entry), trap, malformed reply, failed resync | Suspended: last good tree removed, "Stopped: <reason>" with Retry and Details | Built-in body immediately; Retry in the header menu |
+| Grant revoked or scope narrowed | Remove old content at once. Rebind only under admitted authority | Built-in body. Recheck choice and required access |
 | Crash at startup (recovery journal marker) | Starts suspended; user retries | Starts with built-in |
 
-Safe mode (Start without plugins) opens every built-in body and no plugin view.
+A mount fault removes that surface immediately. Separately count failures per entry and authority under
+[engine §10.6](engine.md#106-failure-memo-and-quarantine). `call.traps` suspends at 3 within 60 s or 8
+in one session. Retry never overrides a revoked grant. Safe mode opens built-in bodies only.
 
 ### 7.4 Never replaceable
 
@@ -1062,31 +1141,31 @@ toolbar or overlay item can cover them.
   and provider badge; dialog titles read "<Dialog title> — <Entry name>"; hovering a badge shows package id, version
   and Show in Plugins.
 - **Pages and dialogs.** A dialog is a `ui.page@1` in the `dialog` slot (D36); there is no dialog kind.
-  `cx.open_page(page, bind)` opens one of the package's pages in its host frame, with `Bind::Unbound`, or bound to a
-  placement or a command's pending transaction (section 8.1). A dialog is modal to its app window only, at most one
-  plugin modal per window. Opening needs a user activation in the same plugin within `ui.activation` (2 s): a click on
-  its UI, its command, its tool. Otherwise the page appears as a notification "Example wants to show a dialog" with
-  Open. Escape and close always deliver `Cancel`. The host owns the button row
-  (`ui.dialog_buttons(&[Btn::primary("apply"), Btn::cancel()])`). A command that previews its result live while its
-  dialog is open uses `preview@1` (`LivePreview`): the host shows the staged result, Cancel restores, OK commits once.
+  A host action may open an unbound page. A command or view uses `cx.open_page(page, bind)` for an admitted
+  binding (§8.1). One plugin modal per app window. Require a live activation for that exact originating
+  entry, window, action and binding within `ui.activation` (2 s). Time alone grants nothing. Without it
+  return `NeedsUser`. A nonmodal host notice may offer a fresh Open action for an available page. Never
+  queue a pending transaction for later approval. The host owns OK and Cancel. Escape at page level and close discard
+  pending work without waiting for guest acknowledgement. A page cannot accept its own edits.
 - **Workspaces.** A `ui.page@1` in the `workspace` slot fills a host window and follows the dialog rules above (user
   activation, attribution, Escape delivers `Cancel`). The host owns the window chrome, the transport and the Done and
   Cancel buttons; Cancel drops the page's pending state, and closing mid-gesture cancels the gesture with zero history.
   Its previews are the host widgets of section 3.5, never a plugin-drawn copy of the render.
-- **Forms.** `cx.form::<T: Params>(t!("title")).on_submit(|cx, value: T| …)` shows a dialog generated from a params
-  struct with zero UI calls; the continuation runs in a later turn. It holds no transaction and no blocked thread.
-  This replaces the archived 64-field `Form` (`crates/plugin-sdk/src/wire.rs:1823-1889`); a form has at most
-  `ui.form.fields` (256) fields.
+- **Forms.** Use command `Params` for a generated form with at most `ui.form.fields` (256) fields,
+  or a registered page for a custom form. No saved closure or guest call waits on a page.
 - **File pickers.** `cx.files().pick_open(filter)` and `cx.files().pick_save(filter, name)` open the host's native
   picker; the result is a `FileRef`, or a `FolderRef` for a folder, scoped to the chosen item. The picker is the
   grant. No path is ever passed in or out. A file is read by range (`FileRef::read(range)`, `file.read` (4 MiB per
   read)); a folder is listed by page (`FolderRef::list(page)`, `folder.page` (1,000 entries)) (D63). The picker shows
   the package's saved locations and offers to save the chosen folder as one (section 9.2).
+  A picker, clipboard read or file drop that can supply new private input must start in a disposable
+  invocation ([engine §6.2](engine.md#62-authority-contexts)). A reusable view can offer a declared command
+  for this action. No return into its heap. Require a fresh gesture, independent admission and a live
+  delivery check. Cancellation yields no handle. No automatic retry on the view's second pass.
 - **Jobs.** A Job reports `cx.progress(fraction, text)`; the host shows it in the Jobs list (section 8.3) and as a
   bar in any view that shows `ui.job_progress(&job)`.
-- **Notifications.** `cx.notify(Toast::info(t))`: attributed, at most `ui.toasts` (3 a minute per entry),
-  deduplicated by key, one optional action that calls back into the plugin. Errors from a plugin go to its log and a
-  Problems badge in the Plugins window, not to modal alerts.
+- **Notifications.** The host presents `cx.report(Report::info(text))` with attribution and deduplication,
+  at most `ui.toasts` (3 a minute per entry). Errors reach the log and Problems badge without a modal alert.
 - **Floating panels.** A panel can float as a host window. The host creates OS windows; the plugin never sees window
   handles. Floats clamp to visible displays on restore.
 
@@ -1097,8 +1176,8 @@ A `ui.page` can share one pending state with the canvas and commit once (D78). F
 
 | Binding | Opened by | The page edits | Commit |
 |---|---|---|---|
-| `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a session entry of the same package | The placement's parameters and, under `common::OwnData`, its placement data and blobs | OK commits one transaction, one undo step named after the entry |
-| `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(label)?`, restates its draft and ends with `cx.open_page(page, Bind::Draft(draft.id()))` (D102) | The command's pending transaction | OK commits it as the command's one transaction |
+| `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a command or view of the same installation | The placement's parameters and, under `common::OwnData`, its placement data and blobs | OK commits one transaction, one undo step named after the entry |
+| `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(label)?`, restates its draft and returns `cx.open_page(page, Bind::Draft(draft.id()))` as its last act (D102) | The command's pending transaction | OK commits it as the command's one transaction |
 
 A raster effect, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
 For example (k), `.effect("diffusion", Diffusion).editor("diffusion-designer")` refers to
@@ -1107,16 +1186,19 @@ If it is unavailable, retain the generated inspector.
 
 Rules:
 
-1. **One pending state.** While a bound page is open the host holds one pending state for its target. The page's
-   widgets, the inspector rows of that placement, its declared and `interact@1` handles, every `Preview` of it and
-   the canvas render all read and write that state. An edit in any of them shows in all of them in the next frame.
+1. **One pending state.** While a bound page is open the host holds one pending state for its target. Only
+   participating controls in that authorized workflow share it. The host routes the page,
+   local inspector and handles through the same draft. The canvas and participating `Preview` widgets render it.
+   Other views, documents, guest taps, audience surfaces and observers see committed state only.
+   Echo the edited value in the next frame. Show progress while rendering catches up.
    Nothing is journaled until commit.
 2. **Edits.** Widgets bound with `Bind::param_of(&placement, id)` drive the pending state with zero plugin calls
-   (section 2.7). On a bound page `cx.instance::<P>()` reads the pending values, and `cx.doc().edit(label, |tx| …)`
-   adds its steps to the pending transaction instead of committing. The pending state holds `draft.steps` (1,000)
-   and `draft.bytes` (8 MiB) of inline values; rasters and blobs go by reference (`RasterSource`, D77).
-3. **Private render.** The render of pending state is a preview: never saved, exported or cached as final. The app's
-   viewer and playback show it.
+   (§2.7). Read `cx.bound()` first. For `Bound::Placement(_)` use `cx.instance::<P>()` to read or stage
+   pending parameters. For `Bound::Draft(draft)` use `draft.restate` to replace the whole candidate from
+   its base. `Bound::None` is the host's unbound page. Do not start a separate document edit from a bound
+   page. The shared draft holds `draft.steps` (1,000) and `draft.bytes` (8 MiB) of inline values.
+3. **Private render.** The render of pending state is a preview: never saved, exported or cached as final. Only the
+   authorized viewer and its local playback show it.
 4. **Commit and cancel.** OK (Done in a workspace) revalidates binding, ranges, target, grants and base revision, and
    commits once. Cancel, Escape, closing the frame, the target deleted, the entry turned off or a grant revoked drop
    the pending state with zero history. Undo inside the page steps back through the pending state, not document
@@ -1125,32 +1207,47 @@ Rules:
 5. **New placements.** When the page opens for a new placement, the placement itself is part of the pending state;
    Cancel leaves no placement behind.
 6. **One page per target.** Opening the editor again focuses the open page.
-7. **Access.** A binding grants nothing. Editing a placement of the page's own package needs `common::OwnData`
-   (D60); a command's pending transaction is limited to the command's `type Access`. The command's `preview@1`
-   extension, when offered, is what shows its pending transaction on the canvas; without it the canvas shows the
-   committed state until OK and the page's `Preview` still shows the pending one.
+7. **Access.** A binding grants nothing. Require `common::OwnData` for the page's own placement edits.
+   A command draft requires the command's `preview@1`. At handoff check the independently enabled page,
+   declared effects and actual inputs against both entries. Keep the narrower authority for each operation.
+   A page cannot read a command's selections or borrowed handles just because it can restate the draft.
+   If it cannot legally reproduce the edit, fail the handoff without a commit. The host owns pending data
+   and rechecks both generations at OK. The command returns immediately and cannot wait for the page.
 
-### 8.2 Staged preview in a panel (`preview@1`)
+### 8.2 Staged preview in a panel
 
-A docked `ui.panel` or a `ui.page` with `LivePreview` in `type Ext` may hold one staged preview across turns
-(G-PHO-05): a luminosity mask shown before it is made, a look tried on the canvas.
+A docked `ui.panel` may stage one private candidate using [SDK §5.12](sdk.md#512-views) and its own
+declared edits (D78). The `preview@1` extension is for commands. `ui.preview(&preview)` displays a
+render and never starts a transaction. This fragment belongs inside `View::ui`. The mask builder
+returns a complete change against the base through the supplied transaction.
 
 ```rust
-let pending = cx.pending(t!("mask.undo"), |tx| self.build_mask(tx))?;
-cx.show_pending(pending)?;
-if ui.button(t!("mask.apply")).clicked() {
-    cx.commit_pending()?;
+cx.watch(Topic::Pending);
+if let Some(message) = &self.error {
+    ui.label(message.clone());
 }
-if ui.button(t!("mask.cancel")).clicked() {
-    cx.cancel_pending();
-}
+let ready = cx.has_pending();
+let stage = ui.button(t!("mask.preview")).clicked();
+let apply = ui.button(t!("mask.apply")).enabled(ready).clicked();
+let cancel = ui.button(t!("mask.cancel")).enabled(ready).clicked();
+let result = if stage {
+    cx.stage(t!("mask.undo"), |tx| self.build_mask(tx))
+} else if apply {
+    cx.commit_pending()
+} else if cancel {
+    cx.cancel_pending()
+} else {
+    return;
+};
+self.error = result.err().map(|_| t!("mask.retry"));
 ```
 
-The host draws it in the pending band (section 5.2) without journaling it. Showing another one replaces it. It lives
-until the panel commits or cancels it, or the document changes: any committed transaction, a switch of active
-document, the document closing. It also ends when the mount closes, the entry turns off or a grant is revoked. When
-the host drops it the view gets a turn with `Topic::Pending` changed. Commit is one transaction and one undo step;
-its edits are limited to the entry's `type Access`. One staged preview per mount.
+The host renders only the accepted candidate in the pending band. Restage replaces it from the base.
+A failed restage disables Apply and removes the superseded preview. Bind Apply to the revision displayed
+when pressed. Reject a stale Apply even if a newer preview is ready. Only a successful, changed commit
+creates one undo step. Cancel, any committed document transaction, switching or closing the document,
+closing the mount, disabling the entry or losing authority discards it. Notify `Topic::Pending` only
+on a surviving mount. Nothing enters autosave, export, history or shared caches before commit.
 
 **What sections 3.9, 8.1 and 8.2 serve.** The twenty rows of needs/GAPS.md theme T-23:
 
@@ -1180,18 +1277,18 @@ to one package). It shows every Job of every package in this app (D58).
 
 - **Rows.** Entry, package badge, document, target, stage text and fraction from `cx.progress`, unit count, elapsed
   time. At most `job.concurrent` (2) Jobs run per installation; others wait in the queue in order.
-- **Pause and Cancel** act at the next unit boundary, after `cx.checkpoint(&cursor)` (`job.cursor`, 1 MiB); the row
-  shows "Pausing…" until then. A Job that never checkpoints has no Pause; Cancel sets its cancel flag and it ends at
-  its next check or at `job.elapsed` (10 minutes).
-- **Keep partial result.** When a cancelled Job ends with `JobEnd::Partial(result)`, the host asks "Keep the result up
-  to 63 %?" with **Keep partial result** and **Discard**. Keep leaves the committed units and the partial result.
-  Discard reverts the run's undo group as one step. A Job's units join one undo group per run (D57), so Undo after the
-  run treats it as one step either way.
-- **Resume** is a user action only. It gets fresh handles and starts at the saved cursor (`cx.cursor::<T>()`).
-  Reopening a document never resumes a Job (D24); an interrupted Job stays listed with Resume. If the source stamp
-  changed since the run started (D61), Resume offers Start over or Discard instead.
-- **Waiting for you.** A Job parked on a user action (a pick, a quota prompt) shows Open; it expires after
-  `job.parked` (5 minutes) and the Job pauses with that reason.
+- **Pause** shows Pausing until the next successful checkpoint. After saving the edits and cursor
+  together, `cx.checkpoint(&cursor)` can return `Paused` or `Cancelled` (D106, `job.cursor` up to 1 MiB).
+  Hide Pause for a run that does not checkpoint. Unit budgets still apply within `job.elapsed`
+  (10 minutes between checkpoints including waits).
+- **Cancel** outside publication drops the open unit. If a checkpoint is publishing, finish its atomic
+  decision first. A `JobEnd::Partial(result)` can describe committed work. Offer Keep through the last
+  checkpoint or Discard the run's undo group. Never publish new work during cancellation.
+- **Resume** requires a user action, new instance, rechecked grants, fresh handles and a saved cursor.
+  Read `cx.cursor::<T>()` once at entry. Without a cursor offer Restart. If the source stamp changed,
+  offer Start over or Discard. Reopening a document never resumes a Job.
+- **Waiting for you.** A parked user action expires after `job.parked` (5 minutes). Open takes the user
+  to a host action with fresh checks. A Job cannot open its own picker or modal prompt.
 - **Saved locations.** A recipe or watch that uses a saved location (section 9.2) is listed as "Ready" with Start
   and runs only after the user starts it in this session (D64).
 - **Receipts.** A Job that published files shows its receipt (section 10.2) with the host's Show in folder button
@@ -1200,7 +1297,7 @@ to one package). It shows every Job of every package in this app (D58).
 ### 8.4 Edit in
 
 "Edit in" is a host action (D92). The user chooses external editors in the app's settings (Settings ▸ External
-editors: program, file type, bit depth). A plugin names only a file type and a mode with
+editors: program, file type, bit depth). A command names only a file type and a mode with
 `cx.edit_in(file_type, EditMode)`; it never names a program, path or argument. The host action also appears in the
 app's own menus (`Layer ▸ Edit in ▸ <program>`).
 
@@ -1214,8 +1311,9 @@ app's own menus (`Layer ▸ Edit in ▸ <program>`).
 
 The host exports the file, starts the program and watches that one file while the document is open. The item shows
 an "Editing in Retouch Studio" badge with Stop watching. When the file is saved, the host validates it (format,
-size, pixel grid) and imports it as a new version in one undo step; the plugin that asked learns only the new
-version's id. Closing the document ends the watch. Large hand-offs between Craft apps also go through the host as
+size, pixel grid) and imports it as a new version in one undo step; the command receives only
+`Result<()>` for starting the action. Closing the document ends the watch. Large hand-offs between Craft apps also
+go through the host as
 files, not through `transfer.value` (64 MiB).
 
 ### 8.5 Placement data state
@@ -1229,8 +1327,8 @@ inspector header) (D61). `cx.data_state()` gives the entry the same state.
 | `Stale(reason)` | "Analysis out of date": footage relinked, source changed upstream, clip retimed without source-keyed data | Re-run, Details, Clear data |
 | `Missing` | "No analysis yet", only when the entry declares the data required | Run |
 
-Re-run and Run start the Job the processor names for its data (`.data::<TrackData>().made_by("track")`); without one
-they are absent. The plan decides what it renders from stale data; the badge is the host's. Trim, slip, move and
+Offer Run only for an explicitly bound, eligible analysis Job. Do not infer it from a data type.
+The plan decides what it renders from stale data; the badge is the host's. Trim, slip, move and
 split keep data fresh (D61). Sizes and Clear per document are in the Plugins window (section 9.1).
 
 ## 9. The Plugins window
@@ -1278,17 +1376,21 @@ allowed on this platform", "needs `network`, which this version of Craft does no
 | Jobs | The Jobs list filtered to this package (8.3) |
 | Limits | Declared needs, pool use, raises and the last refusal in bytes (9.6) |
 | Licence | Shown when the package names a publisher key (9.5) |
-| Activity | The local activity log (spine section 8): time, entry, what it did with a grant ("Changed 3 properties in Scene 1", "Read brush.png you picked", "Wrote 1,204 files to Exports"). Filters; `activity.age` (30 days) and `activity.records` (1,000 records per entry); no document values |
+| Activity | The local activity log (spine section 8): time, entry, what it did with a grant ("Changed 3 properties", "Read one picked file", "Wrote 1,204 files"). Filters; `activity.age` (30 days) and `activity.records` (1,000 records per entry); no document values |
 | Resources | Per entry, last minute and session: CPU, peak memory, turns, turn time p50/p95, queue high-water, skipped frames, GPU time, open Jobs, last limit hit; for audio entries the meter of 9.7. Unmeasured shows "unknown", never 0 |
 | Versions | Installed digests, active one per app, documents pinned to each, Roll back (old grants must still hold) |
 | Log, Problems | Failed stage (verify, bind, compile, mount, turn, plan), entry, version, time, count, last success; Retry, Turn off, Open log, Copy report (local, redacted: no paths, text or values) |
 
 **Install from file.** Choose or drop a `.craftplugin`, a model pack (`.craftmodel`, section 9.4) or a licence
 (`.craftlicence`, section 9.5). The host stages and verifies a package off the UI thread (archive limits, members up to
-`package.member` (256 MiB), manifest, digest, kinds against the offer) without running code, then shows the consent
-sheet (section 10). The same digest opens its details. The same id with a new digest shows **Update** with a
-side-by-side of version, entries, access changes and pinned documents; grants that ask for the same or less from the
-same source carry over. No download or catalogue (owner decision of 3 December 2026: local install first).
+`package.member` (256 MiB), manifest, digest, kinds against the offer) without running code. Install off. Offer
+review on Enable
+for entries requiring standing grants. Show plain disclosures without a prompt for grant-free entries.
+The same digest opens details. A changed digest shows Update with versions, entries, access changes
+and pinned documents. Follow [continuity checks](permissions.md) including installation, local source slot
+or signer, variant and effective scopes. Retain only approved intersections and preserve refusals and off
+state. Never migrate action tokens, live picks, pending work or replacement choices. An explicit future
+host download must enter the same verifier. Guests have no network access.
 
 ```text
 ┌ Developer · Paper Light (dev build, /work/paper) ────────────────────────────────────────────────┐
@@ -1302,12 +1404,15 @@ same source carry over. No download or catalogue (owner decision of 3 December 2
 └───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Developer mode** is a per-profile switch that grants nothing: unpacked dev builds from a folder, reload and file
+**Developer mode** uses a separate development profile with no production grants. It supports unpacked dev builds
+from a folder, reload and file
 watching, the view-tree inspector (keys, kinds, props, host state, interest, call sites, rejections), turn traces
-with replay against synthetic projections, logs, and a host-drawn performance overlay per mount (turns/s, turn time,
+with replay against synthetic projections, redacted logs, and a host-drawn performance overlay per mount (turns/s,
+turn time,
 bytes, nodes, skipped frames). A reload stages the new digest beside the running one, re-checks access and swaps
-only on success; dev builds take the same consent as installed ones (fixes `Lifecycle::load_for_session` granting
-every permission). Narrow windows use list → detail → sheet pages with Back restoring query, scroll and focus.
+only on success. Keep trusted input, sheets and private values out of traces. Development builds use
+the same consent rules as installed ones. Narrow windows use list → detail → sheet pages with Back restoring query,
+scroll and focus.
 
 ### 9.1 Plugin data per document
 
@@ -1330,8 +1435,8 @@ the limit does.
 ### 9.2 Saved locations
 
 A folder the user picks may be saved as a named location for one package in one app profile (D64). The picker offers
-"Remember this folder for Web Export as [Exports]"; `cx.location(name)` returns the saved `Location` or asks the user
-to choose one. The Access part lists them:
+"Remember this folder for Web Export as [Exports]"; `cx.location(name)` returns the saved `Location` or `None`.
+Choose is a separate user action. The Access part lists them:
 
 ```text
 Locations · Web Export
@@ -1355,8 +1460,9 @@ Storage · Photo Finder
 ```
 
 The cache is `store.cache` (1 GiB per package, never more than 5 % of free disk) and the host may evict it at any
-time; Clear cache acts at once. The index is `store.index` (256 MiB per package per library or project); Clear index
-asks first and warns when the index is not rebuildable. Data derived from people is marked (D97); it leaves the store
+time; Clear cache acts at once. The index is `store.index` (256 MiB per package per library or project) or
+`store.index.user` (256 MiB per package per app profile). Clear index asks first and warns when the index is not
+rebuildable. Data derived from people is marked (D97); it leaves the store
 only through a reviewed action. A raise past a default is a size prompt (section 10.3).
 
 ### 9.4 Model packs
@@ -1409,10 +1515,12 @@ The Plugins window and mixer insert slot show `audio.meter` as the peak and 99th
 `process` time divided by the device period (D109). Splitting a block preserves the denominator.
 
 When a completed block misses `audio.deadline`, retain its output. Show the overload and the peak and p99
-costs. Count missed helper slots and disk misses separately. A trap or `audio.stop` bypasses the placement.
-Show the reason once with Turn back on and Details. At `audio.traps` turn the package off for this app and
-show why in the Plugins window. The audio thread posts bounded notices to a lock-free queue. It never waits
-for the UI. See [engine §11.6](engine.md).
+costs. A missed helper slot gets aligned dry signal or silence for that slot only. Show a separate disk
+meter for stream misses (D110), distinct from helper misses and CPU overload. A live pending stream may
+fade. Offline playback for export waits and never fades. A trap bypasses the placement. `audio.stop`
+counts as a trap after the longer of two device periods and 20 ms of the call's own thread time.
+Show Turn back on and Details once. At `audio.traps` (3 in one session) turn the package off.
+Post bounded notices without blocking the audio thread. See [engine §11.6](engine.md#116-live-audio-timing).
 
 ## 10. Consent sheets and trusted UI
 
@@ -1437,25 +1545,38 @@ Rules:
 1. Only the host draws consent and access review, Use-in-this-workspace, file pickers, the Plugins window, provider
    badges and strips, dialog attribution, Restore built-in, Suspended and placeholder states, safe mode, the log,
    publication review and receipts, size prompts, "Edit in" and the Jobs list.
-2. Trusted surfaces sit in a trusted modal root (section 13.1 item 7): every plugin surface in every window is inert,
-   queued plugin input is discarded, focus starts on Cancel, keys pressed before the sheet appeared are ignored, and
-   the accept button arms after 600 ms.
-3. Approval needs real user input. Synthetic input, app automation, plugin events, forwarded drops and replayed
-   traces cannot press a trusted button; platform accessibility actions can.
-4. The SDK has no API for consent styling, shields, lock icons or provider strips; trust icons are host-only.
-5. Plugin content never overlaps host chrome or a trusted root: views clip to their slot, marks to their band,
-   popovers to their window; plugin dialogs always carry the attribution title.
-6. Sheet facts come from resolved operations, not manifest prose. Author text is labelled plain text, at most
-   `consent.reason` (240 Unicode scalar values), no links.
+2. Ordinary host chrome remains reachable without freezing the app. A trusted **decision** requires the
+   following modal protocol, including when entered from Plugins, a floating window or a plugin page.
+   An entry may request a host action. Only the host can construct or approve the review.
+3. Clip plugin content and popovers below protected chrome, including on child surfaces. Use host-only
+   trust icons and attribution. Facts come from resolved effects. Label author text as plain text,
+   without links, within `consent.reason` (240 Unicode scalar values).
+
+**One review, one decision.** A layout result, focus ID or accessibility event type alone cannot establish
+the source of an action. See the [pinned input paths](research/ui-audit.md#settled-input-and-saved-places).
+
+| State | Host requirement | Failure |
+|---|---|---|
+| Prepare | Snapshot the actual principal, origin, operation, reviewed arguments, policy generation and target. Allocate a fresh sheet identity. Save a focus return target. Close menus, end composition without committing, release capture and cancel gestures. Fence input and queued UI actions in every window including floats and newly opened children | If any surface cannot be made inert for pointer, keyboard, commands and assistive actions, do not offer approval |
+| Present | Expose the trusted root alone for interaction. Set explicit initial focus on Cancel, disable default Enter acceptance, contain traversal and show the exact scope. Wait for the final visible frame and its matching semantic tree. Discard prior input and held-key repeats | A missing accessible path, failed presentation or changed facts invalidate the review |
+| Activate | Preserve origin before input streams merge. Accept a fresh press and release on the same visible enabled button, a fresh nonrepeating activation of the focused button, or a verified platform assistive action aimed at that current button. Require the same sheet, window and action generation. Injected actions, automation, replay, macros and forwarded drops cannot approve | Unknown or mixed origin, an old action, or a release from the opening click creates no token. Waiting cannot make it valid |
+| Decide | Consume the host-only action token once while rechecking identity, eligibility, facts, grants, policy and target under the gate. Publish only the reviewed choice. A duplicate completion has no effect | Cancel, Escape, dismissal, window focus loss or stale scope closes the token. Changed facts require a fresh review |
+| Exit | Retire all sheet IDs and swallow the matching release. Restore only still-authorized surfaces. Restore the live opener if valid, otherwise its host pane header or the host's next safe stop | Never forward a leftover click, key, assistive request or pending plugin activation into the restored window |
+
+A route that cannot prove isolation, provenance or accessible operation leaves the action unavailable
+with a host explanation. Preserve Cancel and recovery. Never substitute a plugin dialog, inferred user
+origin, timing threshold or unrestricted automation. Test genuine assistive activation as a positive
+control alongside injected input with identical payload. An OS picker uses its own verified completion
+bound to the original request. Never treat focus returning from the picker as approval.
 
 ### 10.1 Plain lines for own data and own frames
 
 `common::OwnData` and `common::OwnFrames` are not consent families (D60). The sheet shows each as a plain line under
 its entry, with no switch: "Keeps its own data on the layers you apply it to" and "Analyses the layers you apply it
 to". They need no grant because the user placed the entry on that layer and the entry has no channel out without
-another grant. Sensitive reads (D15) and sensitive writes (D97: location, people or faces) each get their own bullet
-with its own switch: "Change the location, people or faces recorded in the open document". An entry that declares
-data derived from people says so: "Keeps data about people's faces in its own store, for this library".
+another grant. Show each sensitive read and write separately. For example, changing location and changing
+faces need distinct switches. Show a separate disclosure for derived people data and the scoped store
+that holds it. Use the [permission wording](permissions.md) for detailed scopes and refusals.
 
 ### 10.2 Publication review and receipts
 
@@ -1502,13 +1623,30 @@ listed in the Limits part, where the user can lower it.
 
 ## 11. Accessibility, keyboard, localisation, right to left, scaling, theming
 
-Each requirement is a test in section 15 (prefix A).
+Each requirement is a test in section 15 (prefix A). For web targets check
+[WCAG 2.2 keyboard escape](https://www.w3.org/TR/WCAG22/#no-keyboard-trap),
+[focus visibility under overlays](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum)
+and [single-pointer alternatives](https://www.w3.org/TR/WCAG22/#dragging-movements).
+The native thresholds below are Craft design targets. Verify the actual platform bridge independently.
+
+The host owns one focus path per window. Identify each stop by mount generation, node incarnation and
+stable subpart or row key. Preserve it across relabels and same-parent moves. On removal, cancel the old
+editor and move to the next live sibling, previous sibling or host header. Reveal a covered stop before
+activation. A request to focus an unloaded row records the current navigation sequence, source revision
+and row key. Moving on, changing filter, opening a sheet or closing the mount cancels that request.
+A late page may populate a live cache but cannot steal focus or trigger an action.
+
+Use ordinary Tab to enter and leave a composite. Escape consumes only the innermost action, in order of
+active composition, popup, drag, local editor and enclosing page. Trusted review owns input exclusively
+while open. Semantic actions follow the same enabled state, clipping, revision and authority checks as
+pointer actions. If an interactive canvas cannot expose its controls, use an equivalent host list or
+fields with the same actions. Withhold that binding if neither route works.
 
 | # | Requirement |
 |---|---|
 | A1 | Every interactive node and every canvas hit region has a unique AccessKit node with role, a name starting with its visible label, state, value with unit, range, actions and its shortcut. The host builds it from the same tree that paints; no second tree |
-| A2 | A view whose interactive node lacks a name is rejected by `craft-ext check`; at runtime the host names it "Unlabelled control" and logs an error |
-| A3 | Tab and Shift+Tab move in visual order; arrows move inside composites (lists, grids, radio groups, tabs, canvas hit regions); F6 cycles panes; Enter activates; Escape closes the innermost popup, then returns focus to the panel |
+| A2 | A view whose interactive node lacks a name is rejected by `craft-ext check`; the host rejects a dynamic violation before exposing the tree or actions |
+| A3 | Tab and Shift+Tab move in visual order; arrows move inside composites (lists, grids, radio groups, tabs, canvas hit regions); F6 cycles panes; Enter activates; Escape unwinds one level and returns to the live opener |
 | A4 | Every drag has a single-pointer and keyboard alternative: list moves by Ctrl+arrow, handles by numeric fields and arrow nudges (Shift ×10), curve knots by a table, preview pan and zoom by keys |
 | A5 | Virtual rows expose position and set size; focus on an unloaded key loads then focuses |
 | A6 | Live regions: errors, Job completion and audio bypass announced once; meters expose a value on demand, never per tick |
@@ -1530,9 +1668,9 @@ Each requirement is a test in section 15 (prefix A).
 All types live in `craft-plugin-wire` (spine section 2), in the compact binary encoding, with JSON for tools.
 
 ```rust
-pub struct ViewTurn { pub mount: MountToken, pub base: Rev, pub events: Vec<Event>, pub projections: Vec<Projection>,
+pub struct ViewTurn { pub turn: u64, pub mount: MountToken, pub base: Rev, pub events: Vec<Event>, pub projections: Vec<Projection>,
     pub pages: Vec<PageRequest>, pub timers: Vec<TimerId>, pub size_class: SizeClass }
-pub struct ViewReply { pub mount: MountToken, pub acked: Seq, pub base: Rev, pub next: Rev, pub tree: TreeBody,
+pub struct ViewReply { pub turn: u64, pub mount: MountToken, pub acked: Seq, pub base: Rev, pub next: Rev, pub tree: TreeBody,
     pub pages: Vec<Page>, pub watch: Vec<Topic>, pub timers: Vec<TimerSpec>, pub intents: Vec<Intent> }
 pub enum TreeBody { Same, Snapshot(Vec<Node>), Patch(Vec<PatchOp>) }
 pub struct Node { pub key: Key, pub kind: Kind, pub props: Props, pub children: u32 }
@@ -1553,10 +1691,16 @@ pub struct Event { pub key: Key, pub incarnation: u32, pub seq: Seq, pub kind: E
 - The SDK sends a snapshot first, then patches against the last tree the host **acknowledged** (`base`). A stale base
   is rejected and the host asks once for a snapshot. A reply is applied in a scratch tree, validated whole (one root,
   unique keys, legal parent kinds, no cycles, finite numbers, valid ranges, handles owned by this mount, limits) and
-  swapped at a frame boundary. Nothing is applied partially. `acked` is the last event sequence processed; drafts
-  newer than it stay on screen.
-- An `Intent` carries an idempotent invocation id: open a page (`cx.open_page`), pick a file, run a host command
-  reference, reveal a node, seek the viewer (`Intent::seek`, D98), edit in (`cx.edit_in`).
+  swapped at a frame boundary with hits, semantic children and action routes. Recheck admission at swap.
+  Match the unique outstanding `turn`, mount, generation and base even on `Same`. Allocate sequence numbers
+  after coalescing. Require `acked` to match the contiguous delivered prefix ending at the last event sent,
+  unchanged for an empty batch. Never wrap or reuse a live identity. Keep newer drafts visible.
+- The host keeps original input and effect identities outside guest control. An acknowledgement consumes
+  input only. A separate host receipt determines whether an edit committed. After a lost reply, reconcile
+  the receipt and request a fresh snapshot without resending the click or replaying its side effects.
+  Never replay an action after a generation change.
+- An `Intent` names an idempotent action such as opening a page, invoking an admitted command or seeking
+  with `cx.seek(time)`. Bind it to the original interaction. A new guest ID cannot extend an expired gesture.
 - A `Preview` node carries its source, overrides, region and scale as props; the host's render never travels in a
   `ViewTurn`.
 - A reply is at most `call.output` (2 MiB), carried in wire spans; a larger tree uses virtual lists and pages. The
@@ -1576,9 +1720,11 @@ replaces `ui_level` and `Widget::Unknown` (`crates/plugin-sdk/src/wire.rs:213,24
 ### 12.1 Limits this chapter uses
 
 From [limits.md](limits.md): the View, Tool row of section 3 (`call.memory`, `call.work`, `call.elapsed`,
-`call.output`, `call.host_calls`, `call.overruns`), `draft.steps`, `draft.bytes`, `query.page.rows`, `prompt.keywords`,
+`call.output`, `call.host_calls`, `call.overruns`, `call.traps`), `draft.steps`, `draft.bytes`, `query.page.rows`,
+`prompt.keywords`,
 `job.cursor`, `job.elapsed`, `job.concurrent`, `job.parked`, `placement.records`, `data.document`, `store.cache`,
-`store.index`, `file.read`, `folder.page`, `output.review`, `disk.reserve`, `transfer.value`, `package.member`,
+`store.index`, `store.index.user`, `file.read`, `folder.page`, `output.review`, `disk.reserve`, `transfer.value`,
+`package.member`,
 `model.pack`, `memory.declared`, `memory.pool`, `audio.deadline`, `audio.stop`, `audio.traps`, `audio.meter`.
 
 The view runtime, canvas and parameter limits (`ui.*`, `canvas.*`, `tool.ticks`, `param.*`) are in limits.md section 17.
@@ -1596,14 +1742,14 @@ Paths under `plugins-craft-libs/crates/`. Generic changes only; no plugin types 
 2. **Runtime command scopes**: owned, generation-tagged panel scopes in `keymap/src/scope.rs::CommandScope`,
    `ui-panels/src/docking/spec.rs::PanelSpec` and `ui-contract/src/runtime/commands/mod.rs::AppCatalog`.
 3. **Settled event batch** with stable ids across discarded passes and floats (`runtime/frame.rs::will_rerun`,
-   `contract/mod.rs` `Outbox`).
+   `contract/memo_view.rs` `Outbox`).
 4. **Interactive canvas parts**: hits, focus, keyboard lead, cursor and `SubNode` semantics for
    `ui-canvas/src/canvas/display_part.rs:17-48` (`runtime/access.rs:593,690-801`).
 5. **Async paged item source** in `behavior/src/item_source.rs::ItemSource` (total, missing ranges, reveal by key,
    focus pinning, anchors), adopted by `ui-widgets/src/{list/view,table/view,tile_grid/grid,pickers/tree_picker}.rs`.
 6. **Edit phases** (`behavior/src/value.rs::EditEvent`) in `color-ui/src/ui/gradient/editor.rs`,
    `imaging/src/ui/curve/graph.rs`, `ui-widgets/src/graph/mod.rs`, `timeline/src/ui/{graph,keyframes}.rs`.
-7. **Trusted modal root**: inert siblings across floats, synthetic input discarded, arming delay
+7. **Trusted modal root**: inert siblings across floats, origin retained before events merge, fresh action (§10)
    (`ui-panels/src/dialog/{modal,blocking}.rs`).
 8. **Bounded scene replay** with device invalidation (`ui-contract/src/primitives/content.rs`,
    `ui-canvas/src/canvas/app_paint.rs`).
@@ -1619,8 +1765,9 @@ Paths under `plugins-craft-libs/crates/`. Generic changes only; no plugin types 
 14. **Shader surface**: a clipped wgpu content surface in `ui-canvas` (model `canvas/raster/mod.rs::RasterDisplay`)
     the kit fills; no shader validation in craft-libs.
 15. **One stack per app**: the 12 apps resolve 11 craft-ui pins and 7 egui sources (ui-audit). One kit renderer
-    source compiles against each pin with feature probes; each app bumps craft-libs to a revision with items 1-14
-    and 16-17 before it offers views.
+    source must compile against the app's resolved stack. Check each required feature and target separately.
+    Withhold a slot until its dependencies pass. The trusted root is required from L0. See the
+    [pin evidence](research/ui-audit.md#settled-input-and-saved-places).
 16. **Full-window page frame** for the `workspace` slot: a host window with chrome, transport, Done and Cancel and a
     modal relation to its document window, built on the dialog frame of item 7 (`ui-panels/src/dialog/`).
 17. **Image view with compare**: a generic surface with pan, zoom, 1:1, Fit, linked views, a split or side-by-side
@@ -1663,13 +1810,14 @@ pending state shared by a bound page, the inspector and the canvas (section 8.1)
 The `plan` side of effects is in [compute.md](compute.md); registration and `Craft.toml` in [sdk.md](sdk.md) section 3
 and [tooling.md](tooling.md) section 2. Every example registers entries the one way: a `plugin` function returning
 the `Plugin` builder, named in `craft_plugin::export!(plugin)` (D2, D51). Stateful entries are passed as constructors.
-`cx.report(result)` shows an error as an inline notice at the top of the mount and logs it; `Ok` shows nothing.
+Fragments omit surrounding types and assets where indicated. Handle a failed action with an inline error
+or `cx.report(Report::error(text))`. Never turn an error into a second attempt in the rebuild pass.
 
 ### 14.1 Effect with a generated inspector and one custom curve editor
 
-The inspector comes from `GlowParams` (section 2.1). Only the curve cell is plugin UI. A knot drag costs no call
-(the host curve widget drives the draft); `.live()` refreshes the ramp at up to `ui.live.rate` (30 Hz) while
-dragging.
+The inspector comes from `GlowParams` (section 2.1). Only the curve cell is plugin UI. The host drives a knot drag
+locally. This editor opts into `.live()` to refresh the ramp
+at up to `ui.live.rate` (30 Hz) during a drag. Without it, the editor sees only the commit.
 
 ```rust
 use craft_plugin::prelude::*;
@@ -1717,67 +1865,65 @@ craft_plugin::export!(plugin);
 
 ### 14.2 Dock panel with a searchable virtual list that edits the selection
 
-Access: reads of node names in the whole document and edits of visibility and selection, so `document.read` and
-`document.edit`. A refresh costs one host call per page of `query.page.rows` (4,096 rows); typing costs one turn per
-150 ms pause, scrolling one turn per new view page, Hide one transaction and one undo step.
+Finder uses a host-backed virtual list. Search the project domain by name with `common::Names`
+(whole-document read). In a host offering both operations, Select replaces the project selection and
+Hide sets visibility under `common::SetSelection` and `common::SetVisible` (document edit).
+The host retains row identities and supplies inert links only for explicitly picked durable targets.
+No `NodeId` survives a turn. A `Projection` containing one would be invalid.
 
 ```rust
-#[derive(Data, Clone)]
-pub struct NameRow { id: NodeId, name: String, kind: NodeKind }
-
 #[derive(Default)]
-pub struct Finder { query: String, rows: Vec<NameRow>, rev: u64, picked: Selection<NodeId> }
+struct Finder {
+    query: String,
+    picked: ListSelection<SavedNode>,
+}
 
 impl Entry for Finder {
     type Params = ();
-    type Access = (common::Names, common::SetVisible, common::SetSelection);
+    type Access = (common::Names, common::SetSelection, common::SetVisible);
     type Ext = ();
 }
 
 impl Finder {
-    fn refresh(&mut self, cx: &mut ViewCx<'_, Self>) -> Result<()> {
-        self.rows.clear();
-        let mut page: Page<NameRow> = cx.doc().query().name_contains(&self.query).project::<NameRow>()?;
-        loop {
-            self.rows.extend(page.rows().iter().cloned());
-            match page.next()? {
-                Some(next) => page = next,
-                None => break,
-            }
+    fn apply(&self, cx: &ViewCx<'_, Self>, hide: bool) -> Result<()> {
+        let doc = cx.doc();
+        let mut ids = Vec::new();
+        for link in self.picked.explicit_keys()? {
+            let node = doc.resolve_link(link)?.ok_or_else(|| Error::user(t!("finder.stale")))?;
+            ids.push(node.id());
         }
-        self.rev += 1;
-        Ok(())
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let label = if hide { t!("finder.hide") } else { t!("finder.select") };
+        doc.edit(label, |tx| {
+            tx.require(doc.revision())?;
+            if hide {
+                let values: Vec<_> = ids.iter().map(|id| (*id, false)).collect();
+                tx.set_many(common::VISIBLE, &values)
+            } else {
+                let targets: Vec<_> = ids.iter().map(|id| SelectionTarget::Object((*id).into())).collect();
+                tx.select(SelectionDomain::Project, &targets)
+            }
+        })
     }
 }
 
 impl View for Finder {
     fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        let doc_changed = cx.watch(Topic::Document).changed();
+        let changed = cx.watch(Topic::Document).changed();
         let typed = ui.search(&mut self.query).placeholder(t!("finder.search")).changed();
-        if doc_changed || typed || cx.first_turn() {
-            let r = self.refresh(cx);
-            cx.report(r);
+        if changed || typed {
+            self.picked = ListSelection::default();
         }
-        ui.label(t!("finder.count", n = self.rows.len()));
-        let rows = &self.rows;
-        let list = ui.virtual_list(&mut self.picked).total(rows.len()).revision(self.rev).rows(|range, out| {
-            for n in &rows[range] {
-                out.row(n.id, |r| {
-                    r.icon(n.kind.icon());
-                    r.text(Text::data(&n.name));
-                    r.text(n.kind.label()).style(TextStyle::Weak);
-                });
-            }
-        });
-        let activated = list.activated().is_some();
+        let doc = cx.doc();
+        let query = doc.query().name_contains(&self.query);
+        ui.virtual_list(&mut self.picked).source(ListSource::doc(query).text(common::NAME));
         let any = !self.picked.is_empty();
-        if ui.button(t!("finder.select")).enabled(any).clicked() || activated {
-            let r = cx.doc().select(self.picked.keys());
-            cx.report(r);
-        }
-        if ui.button(t!("finder.hide")).enabled(any).clicked() {
-            let r = cx.doc().edit(t!("finder.hide"), |tx| tx.set_many(self.picked.keys(), common::VISIBLE, false));
-            cx.report(r);
+        let select = ui.button(t!("finder.select")).enabled(any).clicked();
+        let hide = ui.button(t!("finder.hide")).enabled(any).clicked();
+        if (select || hide) && self.apply(cx, hide).is_err() {
+            cx.report(Report::error(t!("finder.retry")));
         }
     }
 }
@@ -1788,6 +1934,15 @@ pub fn plugin() -> Plugin {
 
 craft_plugin::export!(plugin);
 ```
+
+Here `.source(ListSource::doc(query).text(common::NAME))` uses the offered project list, with
+`ListSelection<SavedNode>::explicit_keys()` returning a fallible slice of picked links. Disable editing
+for unsupported rows. Keep selection local to the list until Select. Invalidate action routes on filter,
+scope, membership or revision changes **before** delivering a click. Recheck at commit. A stale link,
+a locked last row or a handle or call budget failure means no edit. Reject an unexpanded Select all
+with `TooLarge` and offer a smaller selection. Never truncate. Charge each resolve and edit against
+`call.host_calls` (64). Test scrolling 100,000 results with zero guest page turns, then hide two
+same-named items and undo once. A sorted row at the old screen position must stay unchanged.
 
 ### 14.3 A vectorscope fed by frames
 
@@ -1813,18 +1968,46 @@ impl View for Vectorscope {
                 let (u, v) = chroma(px);
                 self.density[usize::from(v) * 256 + usize::from(u)] += 1.0;
             }
-            self.image = Some(cx.images().put("density", ImageData::r32f(256, 256, &self.density)));
+            let data = ImageData::r32f(256, 256, &self.density);
+            self.image = cx.images().put("density", data).ok();
+            if self.image.is_none() {
+                cx.report(Report::error(t!("scope.upload_failed")));
+            }
         }
         let gain = ui.slider(&mut self.gain, 0.5..=16.0).scale(Scale::Log).label(t!("scope.gain")).node();
-        let image = self.image.clone();
+        let Some(image) = &self.image else {
+            ui.label(t!("scope.no_frame"));
+            return;
+        };
         ui.shader(Size::square_fill(), &shaders::VECTORSCOPE, |u| {
-            image.iter().for_each(|img| u.texture("density", img));
+            u.texture("density", image);
             u.bind("gain", gain);
         })
-        .fallback(t!("scope.fallback"))
+        .fallback(t!("scope.fallback"), |c| {
+            for y in 0..16 {
+                for x in 0..16 {
+                    let mut count = 0.0_f32;
+                    for row in y * 16..y * 16 + 16 {
+                        let start = row * 256 + x * 16;
+                        count += self.density[start..start + 16].iter().sum::<f32>();
+                    }
+                    let w = c.width() / 16.0;
+                    let left = x as f64 * w;
+                    let top = y as f64 * w;
+                    let level = (count * self.gain as f32 / 256.0).min(1.0);
+                    c.rect(Rect::new(left, top, left + w, top + w)).fill(Ink::grey(level));
+                }
+            }
+        })
         .overlay(|c| c.retained("graticule", 1, draw_graticule));
     }
 }
+
+pub fn plugin() -> Plugin {
+    Plugin::new().panel("scope", || Vectorscope { density: Vec::new(), image: None, gain: 1.0 })
+}
+
+craft_plugin::export!(plugin);
 
 fn chroma(px: &[u8]) -> (u8, u8) {
     let [r, g, b] = [px[0], px[1], px[2]].map(|c| f32::from(c) / 255.0);
@@ -1835,12 +2018,19 @@ fn chroma(px: &[u8]) -> (u8, u8) {
 }
 ```
 
+Supply the named shader and graticule drawing with the example. A 256 × 256 single-channel f32 upload
+is 262,144 bytes before framing. The non-shader path sums 256 disjoint bins of 16 × 16 samples each.
+Use a view-local image version and present a labelled empty state until a valid frame arrives. Drop the
+image and its derived density on authority loss. The fallback gain updates on commit.
+
 ### 14.4 A viewport tool with handles
 
 Access: `common::OwnData`, so no permission and a plain consent line: the tool edits only placements of its own
 package. The centre and radius handles are declared on `SpotParams` (`handle = point(..)`, `handle = radius(centre)`)
 and dragged by the host. A drag with the tool sets the centre and radius of the selected Spotlight instance as one
-transaction and one undo step. The tool's option is its `Params`, shown in the options bar.
+transaction and one undo step. The host supplies `Spotlight`'s captured layer and the options bar. Here
+`SpotParams::CENTRE` is a
+`Point2` and `RADIUS` is `f64` in layer pixels. Supply the effect implementation and icon separately.
 
 ```rust
 #[derive(Params, Default)]
@@ -1860,12 +2050,16 @@ impl Entry for SpotTool {
 
 impl Tool for SpotTool {
     fn gesture(&mut self, cx: &mut ToolCx<'_, Self>, g: &Gesture<'_>, tx: &mut GestureTx<'_, Self>) -> Result<()> {
-        let Some(spot) = cx.instance::<SpotParams>() else { return Ok(()) };
-        tx.label(t!("spot.place"));
-        let start = g.snapped_start();
-        tx.set_param(&spot, SpotParams::CENTRE, start)?;
+        if matches!(g.phase(), Phase::Cancel) {
+            return Ok(());
+        }
+        if cx.instance::<SpotParams>().is_none() {
+            return Err(Error::user(t!("spot.missing")));
+        }
+        let start = g.start();
+        tx.set_param(SpotParams::CENTRE, start)?;
         if !cx.params().keep_radius {
-            tx.set_param(&spot, SpotParams::RADIUS, start.distance(g.snapped_latest()))?;
+            tx.set_param(SpotParams::RADIUS, (g.latest() - start).length())?;
         }
         Ok(())
     }
@@ -1888,7 +2082,7 @@ pub fn plugin() -> Plugin {
         .icon("icons/spot.svg")
         .cursor(Cursor::Crosshair)
         .samples(Samples::Latest)
-        .snap(Snap::points().guides())
+        .snap(SnapPolicy::points().guides())
 }
 
 craft_plugin::export!(plugin);
@@ -1896,8 +2090,9 @@ craft_plugin::export!(plugin);
 
 ### 14.5 A replacement for the built-in Info panel
 
-Access: selection reads (`document.read`, selection scope) and `.replaces(..)` (`ui.replace`), both granted on the
-Use-in-this-workspace sheet. The slot hands `InfoProjection`; the view re-runs only when it changes.
+The user chooses the provider in Plugins. Review the selection name read independently from
+`ui.replace`. This view receives only the admitted primary name for a single selection, with an empty
+state for no or multiple selection. The host restores the built-in if the projection becomes unavailable.
 
 ```rust
 #[derive(Default)]
@@ -1905,28 +2100,20 @@ pub struct BetterInfo;
 
 impl Entry for BetterInfo {
     type Params = ();
-    type Access = (common::SelectedNames, common::SelectedBounds);
+    type Access = (common::SelectedNames,);
     type Ext = ();
 }
 
 impl View for BetterInfo {
     fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        let info = cx.projection::<InfoProjection>();
-        let Some(item) = info.selection() else {
-            ui.empty(t!("info.nothing"), |ui| ui.label(t!("info.hint")));
+        let Some(info) = cx.projection::<InfoProjection>() else {
+            ui.label(t!("info.unavailable"));
             return;
         };
-        ui.heading(Text::data(item.name()));
-        ui.properties(|p| {
-            p.row(t!("info.kind"), |ui| ui.label(item.kind_label()));
-            p.row(t!("info.size"), |ui| ui.label(t!("info.px", w = item.size().w, h = item.size().h)));
-            p.row(t!("info.effects"), |ui| ui.label(t!("info.n", n = item.effect_count())));
-            if let Some(s) = item.span() {
-                p.row(t!("info.span"), |ui| ui.label(t!("info.time", from = s.start, to = s.end)));
-            }
-        });
-        if let Some(fx) = info.focused_effect() {
-            ui.link(t!("info.open_controls", name = fx.name()), Dest::reveal(fx.id()));
+        if let Some(name) = info.selected_name() {
+            ui.heading(Text::data(name));
+        } else {
+            ui.label(t!("info.select_one"));
         }
     }
 }
@@ -1967,8 +2154,9 @@ with the designer disabled. Test the same flow with a saved preset using `tx.app
 
 ## 15. Conformance
 
-`craft-plugin-ui` ships the suite; every app runs it against its own Craft UI pin through the real renderer with the
-test kit's frame clock. Timing studies (P1) are separate from the deterministic cases.
+These are acceptance tests to build in `craft-plugin-ui`. Run them against the consuming app's resolved stack
+and target, with its real renderer, separate windows, platform accessibility bridge and test frame clock.
+Timing studies (P1) are separate. The pin inspection does not pass any of these tests.
 
 **Carried forward: the 42 archived painter cases** (`crates/plugin-ui/src/conformance.rs:386-733`), re-expressed as
 view trees and event traces with the same expected events: icon by hint; pending image in a nested grid; toggle;
@@ -1991,36 +2179,47 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T5 | "a" reply arrives after "ab" typed | Field keeps "ab"; acked range correct |
 | T6 | Queue saturation with discrete input only | Busy shown before admission fails; Cancel still works |
 | T7 | Mount close, float twice, reparent, 100 reloads | All host state released; memory flat |
-| T8 | 100,000-row list: End, sort, filter, deleted lead, select all | Page counts per section 3.4; no activation of a reused row; `All{except}` selection |
+| T8 | 100,000-row list: End, sort, filter, deleted lead, select all | Page counts per section 3.4; no activation of a reused row; `ListSelection::All { except }` at the current revision |
 | T9 | Generated param drag of 240 samples, Escape mid-drag | Zero UI calls; one undo on release; zero history on Escape |
 | T10 | Visibility predicate hides a parameter being edited | Edit cancelled; value kept |
 | T11 | Custom editor traps | Generated editor shown in the same cell; row chrome intact |
 | T12 | Bound handle drag; symbolic `interact@1` geometry | Zero calls during drag; geometry follows |
 | T13 | Tool gesture: restate, coalesced updates, Commit; then each cancel trigger of section 5.7 | One transaction equal to the uncoalesced run; zero history on each cancel |
+| T14 | Release in a discarded pass, then rerun without edges. Repeat after replacing the focused control | One terminal edit in the first case, cancellation in the second. Same-pass Set never produces a second undo |
 | T15 | Brush stroke with dropped samples | Stroke cancelled, never smoothed across the gap |
 | T16 | Canvas hit regions: reverse paint order, clip, keyboard traversal | Same hit as pointer; accessible names present |
 | T17 | Host animation, reduced motion on and off | Zero calls; final state under reduced motion |
-| T18 | Shader canvas: validator rejects storage write; device loss | Rejected at pack; fallback shown on loss |
+| T18 | Shader canvas: validator rejects storage write; device loss | `build`, `check` and `dev` reject the invalid shader. A valid canvas shows its fallback on loss |
 | T19 | Frame tap during playback with a slow plugin | No playback stall; drop-oldest; zero taps when hidden |
 | T20 | Replacement: choose, trap, revoke, missing package, safe mode, digest change | Built-in restored at once each time; choice not inherited by new digest or imported workspace |
 | T21 | Added panel missing at workspace load | Inert placeholder in place; Remove from layout works |
-| T22 | Trusted sheet with injected, replayed, automation and pre-sheet input; a dialog without user activation | No approval, accessible Cancel works; the dialog shows as a notification |
+| T22 | Trusted sheet with injected, replayed, automation and pre-sheet input; a dialog without user activation | No approval, accessible Cancel works. `NeedsUser` for unactivated open. A notice conveys no pending authority |
+| T23 | Repeat pointer, keyboard and assistive Allow in the main window and a float. Pair each with identical injected input, a change of facts and a lost bridge | Exactly one decision for the live genuine action. No decision on injection, stale review, focus loss or failed isolation. Cancel and host recovery remain available |
 | T24 | Version negotiation: unknown optional prop, unknown required prop, `Choice` node | Ignored; fallback; first supported branch |
-| T25 | OS file drop on entries with and without `files::Open` | Handles for the dropped files only; nothing without it |
+| T25 | OS file drop on entries with and without `files::Open` | Only a disposable invocation receives checked handles. No private input reaches a reusable view |
 | T26 | Revoke mid-drag and mid-turn | Capture released, draft dropped, late reply discarded |
 | T27 | Page bound to a placement: slider drag on the page, handle drag on the canvas, inspector edit, then Done; again with Cancel; again with the placement deleted from outside | Page, inspector, canvas and `Preview` show the same pending values each frame; Done gives one undo step; Cancel and outside deletion give zero history; a new placement leaves nothing on Cancel |
 | T28 | Command opens a page bound to its pending transaction; OK, then Cancel | OK commits the command's one transaction; Cancel leaves zero history; edits outside `type Access` fail to compile |
-| T29 | Panel staged preview: restage three times, then a committed edit elsewhere, then a document switch | One preview shown at a time; dropped on the edit and on the switch, with a `Topic::Pending` turn; never journaled, saved or exported |
+| T29 | Panel staged preview: restage three times, then a committed edit elsewhere, then a document switch | One preview shown at a time; drop on edit and switch. Notify `Topic::Pending` only on surviving scope. Rebuild after Cancel stages nothing. Stale Apply cannot commit a newer candidate |
 | T30 | `Preview` of each source kind, with overrides, compare, pan, zoom and `.orbit()` | No `ViewTurn` carries pixels; pan, zoom, split and orbit cost zero calls; overrides never reach the document; counts past `ui.preview.full` and `ui.preview.thumbs` show placeholders |
 | T31 | Plan preview of an imposition and a toolpath | The host plan viewer draws the plan; the plugin receives nothing back |
-| T32 | Tool hover over a path: anchor, in handle, out handle, segment; rest ticks during a held stroke | `Hit { part }` matches the host hit test; one hover in flight; ticks at the declared rate only while pressed and still |
+| T32 | Tool hover over a path: anchor, in handle, out handle, segment; rest ticks during a held stroke | `Hit { node, contour, index, part }` matches the host hit test; one hover in flight; ticks at the declared rate only while pressed and still |
 | T33 | Passive overlay with a tooltip region; an overlay that sends a handle | Tooltip drawn by the host, no event to the plugin; the handle reply is rejected |
 | T34 | Show tool in a deck show; private note canary | Ink visible on the audience surface; no private data on any public path; navigation keys stay with the show |
 | T35 | Jobs list: pause, resume, cancel with a partial result, reopen with an interrupted Job, parked action expiry | Pause at a unit boundary; Resume from the cursor with fresh handles; Keep and Discard behave as section 8.3; reopening never resumes |
 | T36 | Plugins window: Clear data, remove a saved location, Clear index, add an expired licence, a refusal on the Limits part | Bytes stated; location revoked at once; the index warning when not rebuildable; one plain refusal line; refusal states bytes asked and free |
 | T37 | Publication review of 1,204 files, one failing; all-or-none and per-item | All-or-none restores overwrites and places nothing; per-item places the others; receipts per file; Show in folder works |
 | T38 | "Edit in" round trip: save in the program, then close the document mid-edit | New version in one undo step; the watch ends on close; the plugin never sees a program or path |
-| T39 | Completed late blocks, one missed helper slot, then traps through `audio.traps` | Overload only for completed blocks, one aligned substitution for the missing slot, bypass on trap, package off at the threshold. No UI wait. |
+| T39 | Split a block, finish late, miss one helper slot, force a disk miss, then a trap and CPU-time stops | Keep late output and show peak, p99 and overload. Substitute for the missing slot. Show a distinct disk meter. Only traps and stops bypass and count toward package turn-off. No UI wait |
+| T40 | Two B clicks then A, one layout rerun, then a duplicate reply and a forged future acknowledgement | Deliver B, B, A exactly once. No duplicate write. Reject out-of-range acknowledgement. Keep newer drafts |
+| T41 | Right-click an unselected row, open lazy submenu, sort, close and reopen. Try a management command in a normal item | Target the clicked row only. Ignore old answers. No stale action, privilege gain or double dispatch from forwarded keys |
+| T42 | End on an unloaded list, then Tab to the next pane. Return the page, remove the focused child and reveal a renamed row | No focus theft. Preserve live identity across rename. Announce the actual focused control. No action on a recycled key |
+| T43 | Animate and clip overlapping hit regions, change scale, remove a captured knot, exceed semantic budget, lose GPU | Paint, focus and hits agree. Cancel rather than retarget. Reject overflow. Fallback remains named and operable |
+| T44 | Restore an absent floating panel twice, trap an appended section, switch body, choose Restore during load, then receive the old reply | Preserve place and bounds. Isolate the failed section. Built-in and focus return immediately. No revived provider or hidden actions |
+| T45 | Revoke during a view call or narrow its selection. Deliver old image, action, accessibility update and typed record afterwards | No stale publication or cleanup on stopped instance. Hold charges until unwind. A fresh mount cannot recover old bytes. Unrelated entry remains usable |
+| T46 | Open command draft with a weaker page. Attempt to restate an unauthorized edit, then revoke the command before OK | Handoff or operation refused. No inherited handles or wider access. Zero commits |
+| T47 | Exhaust the byte budget before the last free input slot and then release. Run again with an ordered stroke gap | Refuse Begin without a reserved terminal. An admitted gesture terminates exactly once or cancels out of band. No partial stroke |
+| T48 | Change the Ruler record in a second window before publication or reject a Diffusion preset. Rebuild without events, then retry successfully | The panel or page retains the failure notice through the rebuild. No second write. The next success clears the notice |
 | A1-A18 | Section 11 | As stated |
 | P1 | Same panel built natively and as a plugin, same document and device; local echo | Median frame-cost ratio ≤ 1.2; plugin UI ≤ 2 ms p95 at 60 Hz (≤ 1 ms at 120 Hz); echo next frame p95, correction within two frames p95 |
 
@@ -2028,20 +2227,10 @@ First proofs, in order: generated glow inspector, dock panel and appended Effect
 FilmCraft with the same digest; the Info replacement in both; the suggestions pane in WordCraft and DesignCraft; a
 designer page bound to a placement in PhotoCraft (section 14.7).
 
-## Spine change requests
-
-Requests 1 to 3 and 5 of revision 1 are settled: "mount" is in the spine's words; D28, D33, D35 and D36 fixed the view
-kinds and slots; D42 names the processor's session part `interact@1`; D43 registers `anim@1`. One stays open:
-
-4. **Quick actions slot.** Section 6.1 has a quick actions slot (Qa) that spine section 7's slot list lacks. Add it,
-   or fold it into the context menu slot.
-
 ## Open
 
-1. **Turn cost.** The 1.5 ms per small turn is an estimate. Measure Wasmtime and browser-worker turns with real
-   trees before the View row of limits.md section 3 and `ui.frame.share` are confirmed.
-2. **Replaceable panels beyond Info.** Which panels the owner wants opened next, in which apps.
-3. **Craft UI pin convergence.** Items 1-14, 16 and 17 of section 13.1 need one craft-libs revision per app, and the
-   web accessibility bridge (`attach_accessibility_canvas`) exists only on newer pins; the owner decides whether
-   apps bump to a common revision before any app, desktop or web, offers views.
-4. **Shortcut ownership.** May plugins suggest default chords, or only appear in the palette until a user assigns one?
+1. **Turn cost.** The 1.5 ms per small turn is an estimate. Measure guarded Wasmtime and browser-worker turns
+   with real trees before confirming the View budget and `ui.frame.share`.
+2. **Additional replacements.** Qualify the obligations for each candidate in the app plans independently.
+3. **Pins.** Verify the missing LightCraft object and each app's resolved features. Exercise input provenance,
+   bridge failure and resource release at each supported pin before exposing the corresponding routes.

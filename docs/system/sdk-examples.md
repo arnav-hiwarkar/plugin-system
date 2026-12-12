@@ -580,7 +580,7 @@ struct TrackData {
 
 #[derive(Params)]
 struct StabiliseParams {
-    #[param(handle = rect(Space::Layer), static)]
+    #[param(handle = rect(Space::BoundLayer), static)]
     region: Rect,
     #[param(action = "track")]
     analyse: Button,
@@ -781,7 +781,9 @@ impl Tool for Ruler {
 }
 
 #[derive(Default)]
-struct MeasurePanel;
+struct MeasurePanel {
+    retry: bool,
+}
 
 impl Entry for MeasurePanel {
     type Params = ();
@@ -792,7 +794,10 @@ impl Entry for MeasurePanel {
 impl View for MeasurePanel {
     fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
         cx.watch(Topic::Record(LINES.id()));
-        if let Some(Err(_)) = cx.record_result(LINES) {
+        if let Some(result) = cx.record_result(LINES) {
+            self.retry = result.is_err();
+        }
+        if self.retry {
             ui.label(t!("ruler.retry"));
         }
         let snapshot = cx.record(LINES);
@@ -863,7 +868,7 @@ One build, three entries, each binding where its kind is offered.
 ```rust
 #[derive(Params)]
 struct VignetteParams {
-    #[param(handle = point(Space::Layer), default = Point2::CENTRE)]
+    #[param(handle = point(Space::BoundLayer), default = Point2::CENTRE)]
     centre: Point2,
     #[param(range = 0.0..=4000.0, default = 300.0, unit = Unit::Px)]
     inner: f32,
@@ -1000,7 +1005,9 @@ impl Raster for Diffusion {
 }
 
 #[derive(Default)]
-struct Designer;
+struct Designer {
+    retry: bool,
+}
 
 impl Entry for Designer {
     type Params = ();
@@ -1051,9 +1058,10 @@ impl View for Designer {
             }).key(row_key);
         }
         if let Some(radius) = picked {
-            if placement.set(DiffusionParams::RADIUS, radius).is_err() {
-                ui.label(t!("designer.retry"));
-            }
+            self.retry = placement.set(DiffusionParams::RADIUS, radius).is_err();
+        }
+        if self.retry {
+            ui.label(t!("designer.retry"));
         }
     }
 }

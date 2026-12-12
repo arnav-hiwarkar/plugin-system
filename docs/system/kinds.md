@@ -1185,7 +1185,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   (`cx.host_flow(Flow::Sign)`, `page.signing_state()`, D90), a render (`tx.enqueue(RenderRequest)` with
   `RenderEvent::{Started, Progress, Finished(Receipt), Failed}`, D72; the user confirms the start unless a reviewed
   `batch@1` run covers it), an external edit (`cx.edit_in(file_type, EditMode)`, D92) and a page bound to its draft
-  (`cx.open_page(page, Bind::Draft(draft))`, D78).
+  (`cx.open_page(page, Bind::Draft(draft.id()))` as its last act, D102).
 - **Author.** `.command("stagger", Stagger)` with `impl Command`,
   [sdk.md §5.10](sdk.md#510-session-entries-and-command).
 - **Extensions.** `preview@1` (staged live preview while a dialog, page or question is open; Cancel restores) ·
@@ -1214,7 +1214,8 @@ display frame, within the View row of limits.md §3 · **Obligations** host neve
 stable. **Previews (D78).** Any view may show a host-rendered `ui.preview(..)` of `Preview { source, overrides,
 region, scale }` with `PreviewSource::{Placement, Entry, Stack, Item, Plan}`; the pixels go to the screen, not to the
 plugin, and need no permission. A panel's staged preview lives until it is committed, cancelled or the document
-changes.
+changes. Use `cx.stage`, `cx.commit_pending` and `cx.cancel_pending` (SDK §5.12). The command
+extension `preview@1` applies only to command drafts.
 
 #### `ui.panel@1`
 
@@ -1260,12 +1261,13 @@ changes.
 - **Purpose.** A page in a host frame: export and import option pages, preferences, welcome cards, modal dialogs and
   wizards, designer windows, and full-window **workspaces** that hold a self-contained editor with a real preview
   (Nik window, Mocha workspace, Particular designer, Looks).
-- **Hosts.** Every app except LP, at L2: export page, import page, preferences, welcome, `dialog`, and the
-  `workspace` slot (D35); SC also in the `instrument-window` slot; SC, LP and FC in the `clip-editor` slot.
+- **Hosts.** At L2 check the offered frame for each page (D35). SC and LP plan `instrument-window`.
+  SC, LP and FC plan `clip-editor`. LP offers only those two frames. Other hosts may offer export, import,
+  preferences, welcome, `dialog` and `workspace` individually.
 - **Contract.** A `View` with the page's projection, in any frame the host owns; a `ui.panel` is the docked view. A
   dialog is a `ui.page` in the `dialog` slot, and there is no dialog kind (D36). In a dialog the host owns the button
   row, Escape and Cancel. **Binding (D78):** a page may be bound to a command's draft
-  (`cx.open_page(page, Bind::Draft(draft))`) or to a placement (`Bind::Placement(id)`); the page and the canvas show
+  (`cx.open_page(page, Bind::Draft(draft.id()))` as the command's last act) or to a placement (`Bind::Placement(id)`); the page and the canvas show
   the same pending state, and OK commits once. In a workspace the host owns the window chrome and transport; the page
   may hold `Preview`, `FrameViewer`, `Viewer3d`, `Spectrogram` and `PianoRoll` widgets and canvas tools scoped to
   them.
@@ -1330,15 +1332,16 @@ changes.
   [sdk.md §5.13](sdk.md#513-toolpointer): gesture phases with ordered samples (all samples for pen tools),
   host-snapped positions and a staged transaction; the host shows staged edits as a private preview and commits once
   at the end. **Pointer contract (D81):** `PointerEvent::Hover` without a button; hits name a part,
-  `Hit { part }` with `Part::{Anchor, HandleIn, HandleOut, Segment(t)}`; a stroke names its target,
+  `Hit { node, contour, index, part }` with `Part::{Body, Anchor, HandleIn, HandleOut, Segment(t)}`; a stroke names its target,
   `StrokeTarget::{Layer, Mask, Channel, Selection}`; `PointerEvent::Tick` arrives at a fixed rate while the pointer
-  rests; app-state topics (`AppState::{Foreground, Background, Brush}`) give the current colours and brush. With
+  rests in an active stroke on a host offering ticks. App-state topics (`AppState::{Foreground, Background, Brush}`) give the current colours and brush. With
   `pick3d@1` the host answers a surface query under the pointer. With `show@1` a tool may be admitted during a show.
 - **Author.** `.tool("width", WidthTool::default)` with `impl Tool`.
 - **Extensions.** `view3d@1` (rays and picks in 3D views) · `pick3d@1` · `show@1`.
 - **State.** Session (tool state); gesture state discarded on cancel.
 - **Saved.** B. Fallback: gesture cancelled; earlier commits stay.
-- **Permissions.** `document.read` near the gesture and `document.edit` of the captured target.
+- **Permissions.** Require declared operations for document reads and edits on the captured target.
+  Measuring gesture coordinates alone requires neither. An own-placement tool can use `common::OwnData`.
 - **UI.** Tool palette, options bar, cursor, handles.
 - **Performance.** I at input rate: an update turn ≤ 8 ms.
 - **Obligations.** Host: one undo step per gesture; cancel restores; hover and ticks never open a transaction.
@@ -1693,7 +1696,7 @@ never conditional (D95).
 | `chain@1` | `io.exporter` | Takes another exporter's staged output as its input (D75) | EC, FC, PC, LC | Watermark, metadata policy, resize |
 | `scripts@1` | `command`, `note.effect`, `hook.event` | Runs a user script in the entry's interpreter; consent shows the script source and the entry's grants | GC, CA, CC, SC, LP | Scripter, LISP consoles |
 | `reactor@1` | `hook.event` | Runs inside the triggering transaction in declared order with a loop guard; staged edits merge into the same undo step | SO, VC | Associative text, parametric rules |
-| `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | `ui.tap` on viewer output and audio buses at a reduced rate; needs `media.read` | EC, FC, PC, LC, SC | Scopes, vectorscopes |
+| `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | `cx.tap(spec)` on viewer output and audio buses at a reduced rate; needs `media.read` | EC, FC, PC, LC, SC | Scopes, vectorscopes |
 | `view3d@1` | `tool.pointer`, `ui.overlay`, `geometry.snap`, `element.object`, `ui.panel`, `ui.page` | 3D view space: rays, picks on faces, edges and vertices, 3D handles | MC, TC, SO, CC, EC | Gizmos, UV tools |
 | `entity@1` | `element.object` | Display representations per view and scale, explode to native geometry, style tables, ids with a generation; block insertions map grips, snaps and plot lists with no entry call | CC, SO | Walls, doors, ARCTEXT |
 | `baseline@1` | `element.object`, `element.field` | Inline placement in a text line with ascent, descent and baseline | WC, DC, DK, NC | MathType inline |
@@ -1704,7 +1707,7 @@ never conditional (D95).
 
 | Widget | What it shows | Plugin calls |
 |---|---|---|
-| `Preview` | `ui.preview(Preview { source, overrides, region, scale })` with `PreviewSource::{Placement, Entry, Stack, Item, Plan}`, on the GPU, with before and after split (D78) | None while playing; a turn on parameter change |
+| `Preview` | `ui.preview(&Preview { source, overrides, region, scale })` with `PreviewSource::{Placement, Entry, Stack, Item, Plan}`, on the GPU, with before and after split (D78) | None while playing; a turn on parameter change |
 | `FrameViewer` | Frames of a clip with a host transport, zoom and pan; tools scoped to it | Gestures only |
 | `Viewer3d` | Meshes, paths and points in 3D with host orbit, lights and picking | Picks only |
 | `Spectrogram` | Time-frequency view of audio with selection by brush, lasso and box | Selection commits |
@@ -1953,8 +1956,8 @@ in §2.13.
 | `io.exporter` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 21 |
 | `io.codec`, `io.preview` | ● | ● | ● | ● | ● | ● | ● | ● | ● |   |   |   | ● |   | ● |   | ● | ● | ● |   |   |   | 14 |
 | `ui.decorations` | ● | ● |   |   |   | ● |   | ● | ● |   |   | ● |   | ● |   | ● | ● | ● |   | ● | ● | ● | 13 |
-| `command`, `ui.panel`, `ui.inspector`, `ui.param`, `job`, `hook.event` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 22 |
-| `ui.page`, `ui.status`, `ui.overlay`, `hook.check` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 21 |
+| `command`, `ui.panel`, `ui.inspector`, `ui.param`, `ui.page`, `job`, `hook.event` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 22 |
+| `ui.status`, `ui.overlay`, `hook.check` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | 21 |
 | `ui.lane` | ● | ● |   |   | ● | ● |   |   | ● | ● |   |   | ● |   | ● |   |   |   |   |   |   |   | 8 |
 | `tool.pointer` | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |   | 20 |
 | `hook.timer` | ● | ● | ● | ● | ● | ● | ● | ● | ● |   |   |   | ● |   | ● |   | ● |   |   |   |   |   | 12 |
