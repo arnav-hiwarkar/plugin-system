@@ -8,6 +8,9 @@ exists (API 3, eleven crates, the EffectCraft adapter and 17 plugins on `archive
 two research passes in `docs/redesign/`. It replaces [ADR 0002](../decisions/0002-portable-plugin-kit.md) where the two
 differ; the differences are listed in section 12.
 
+Revision 2 (12 December 2026) applies decisions D56 to D99, which came from testing the design against real plugins of
+the source products ([needs/](needs/README.md)). Every numeric limit lives in [limits.md](limits.md) and nowhere else.
+
 ## 1. What we are building
 
 One plugin system for every Craft app.
@@ -86,7 +89,8 @@ runs at install. The manifest is generated from the code and `Craft.toml`; autho
 no host call served, and `craft-ext pack` writes the result into `plugin.json`. A host reads only `plugin.json`: it
 never runs code to learn what a package contains, and it refuses any call, entry, parameter or permission the
 manifest does not list. A package with no code (presets, LUTs, templates, brushes, palettes, shaders with a declared
-interface) is a first-class plugin.
+interface) is a first-class plugin. Two more files install the same way and carry no code: a model pack
+(`name.craftmodel`, large model weights) and a licence file (`name.craftlicence`, checked offline by the host).
 
 ### Entry, kind, slot
 
@@ -145,9 +149,9 @@ The engine knows five things.
 |---|---|
 | **Package** | Verified, immutable, addressed by digest. |
 | **Module** | The compiled code of a package for one runtime. Compiled once per digest and cached on disk. |
-| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context: a package's session entries under one user profile share one session instance, and the gate still checks every call against the entry that made it. |
+| **Instance** | One live copy of a module with its own memory. Belongs to one plugin in one authority context: a package's session entries under one user profile share one session instance, a running Job has its own, and the gate still checks every call against the entry that made it. |
 | **Call** | `call(instance, entry, phase, message, buffers) -> reply`. The only way code runs. |
-| **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. |
+| **Budget** | Memory, work time, elapsed time, output size and call count for one call. Exceeding it ends the call, never the app. Admission is relative to the machine and a refusal states the bytes ([limits.md](limits.md)). |
 
 ### Runtimes
 
@@ -157,7 +161,7 @@ One trait, three implementations, the same wire messages on all three.
 |---|---|---|
 | Wasmtime | Desktop | Cranelift at speed, SIMD on, compiled code cached by digest. Two engine configurations: **fast** (no interruption checks) for pixel tiles and offline audio on worker threads the kit owns, and **guarded** (epoch interruption) for everything else, including every thread the kit does not own. A stuck fast call is stopped by protecting its memory. A loop that touches no memory cannot be stopped that way: its worker is parked at idle priority and replaced, the plugin is turned off, and a second such loop moves the package to the guarded engine for good. The fast configuration is enabled per platform only after the memory-protection stop passes its qualification test there; until then that platform runs guarded. |
 | Browser | Web builds | The browser's own WebAssembly engine in a worker (an audio worklet for audio), driven through a thin bridge. Session entries that make host calls need a worker that can block (a cross-origin isolated page or stack switching); where the page has neither, they bind as not hosted and say why. wasmi is kept only for pinned replay checks. |
-| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one entry's authority at a time and is retired and reaped before it serves another. There is no in-process native tier. |
+| Native helper | Desktop, opt in | A contained child process per plugin and document that loads `native/<target>` and speaks the call protocol over shared memory. Placements are instances inside it. It serves one authority context at a time and is retired and reaped before it serves another. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
 Measured on one laptop ([research/engine-perf.md](research/engine-perf.md)): Wasm kernels written with SIMD operations
 run at 0.96 to 1.14 times native on the fast engine, a host-to-guest call costs about 30 ns, and a new instance
@@ -167,9 +171,9 @@ become promises only when the CI benchmarks pass on all three desktop systems.
 ### ABI
 
 A plugin is a core WebAssembly module. No WASI. It exports `craft_abi`, `craft_alloc`, `craft_free` and
-`craft_call`, and imports exactly one function, `craft.host_call`. API 4 keeps API 3's alloc, free and call pattern. One more
-export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build time, and a host
-never does. A module must
+`craft_call`, and imports exactly one function, `craft.host_call`. API 4 keeps API 3's alloc, free and call
+pattern. One more export, `craft_descriptor`, returns the module's description; only `craft-ext` calls it, at build
+time, and a host never does. A module must
 fit the feature profile **`craft-wasm-1`**: fixed-width SIMD (`simd128`), bulk memory, sign extension, saturating
 conversions, multi-value, mutable globals and reference types (function tables only; no host reference crosses
 the boundary) are in; relaxed SIMD, threads, shared memory, memory64, exceptions and
@@ -193,12 +197,17 @@ crossing.
 
 | Context | Used by | Threading | State | Host calls |
 |---|---|---|---|---|
-| **Session** | Commands, views, tools, hooks, providers, jobs | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Lives for the session; the plugin's own state | Synchronous from the author's side; the guest thread blocks, the app never does |
+| **Session** | Commands, views, tools, hooks, providers; Jobs, each in its own instance | One actor per plugin per app session: calls are serialised, never on the app's UI or render thread | Lives for the session; the plugin's own state | Synchronous from the author's side; the guest thread blocks, the app never does |
 | **Compute** | Processors | Pixels, geometry and values: a pool of interchangeable instances, one call per tile or frame, on render threads. Audio: one instance pinned to each placement, one call per block, on the thread that renders audio | Pooled instances keep nothing between calls except a declared state the host owns and checkpoints. A pinned audio instance keeps its signal state in its own memory; what must survive a save is declared and host-owned | None. Everything was resolved by the plan |
 
 The app never waits on a session call. It sends, shows the pending state and applies the reply when it arrives. This
 removes the deadlock and re-entrancy problems of API 3 and makes the same protocol work in a browser worker and a
 helper process.
+
+A Job is a sequence of **units**. Each unit is one call with the unit budget, ends at a checkpoint and commits its
+own transaction into one undo group for the run. A Job that keeps checkpointing has no total time or call limit; the
+user can pause or cancel at any unit, and resume is always the user's action, never the result of opening a document.
+On cancel the host offers to keep the last checkpoint's result.
 
 A processor has up to two phases at run time: **plan** (given parameters, time and output request, return what to
 read and what graph to run; pure, cheap, cached) and **run** (only for custom CPU kernels: fill output buffers from
@@ -211,10 +220,13 @@ it answers with a **probe**: a short list of reductions from a fixed set (conten
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
 calls `plan` again. Two probe rounds at most; an entry that needs more over-requests instead.
 
-A budget for an audio call is a deadline for the block. Missing it is counted, and a placement that keeps missing
-is suspended by policy; only a runaway call is interrupted. On the web an audio processor runs inside the audio
-worklet from a module metered at install. A native audio processor is a node with exactly one block of added
-latency, because the audio callback never waits on another process.
+The deadline of an audio call is one block period. A call that misses it is late: its output is discarded and the
+placement passes its dry signal for that block. A few late blocks in a second, or one trap, bypass the placement and
+tell the user. The share of the block a processor uses is a meter the user sees, not a rule. On the web an audio
+processor runs inside the audio worklet from a module metered at install. A native audio processor is a node with
+exactly one block of added latency, because the audio callback never waits on another process. A sampled instrument
+asks for sample pages without waiting; a host loader fills them from a page pool outside the instance's memory.
+[engine.md](engine.md) holds the one definition every chapter cites.
 
 ## 5. Compute: how plugins get native speed
 
@@ -244,11 +256,19 @@ Rules that keep it fast and honest:
 - Audio processors run on the audio thread in a pre-grown instance: no allocation, no host call, events with sample
   offsets, declared latency and tail.
 - Host **services** give Wasm plugins native-speed building blocks: FFT, resampling, colour transforms, image and
-  audio decode, text shaping, geometry booleans, tensor inference with a model from the package. They are plan
-  nodes or session calls. An audio processor cannot call out, so its FFT, resampling and oversampling come from
+  audio decode, text shaping, a font resolver, text recognition, geometry booleans, and tensor inference on the
+  operator profile `craft-nn-1` with a model from the package or from an installed model pack. They are plan nodes
+  or session calls. An audio processor cannot call out, so its FFT, resampling and oversampling come from
   `craft::dsp`, a library linked into its module.
 - The Graph path is not only for pixels. A family may publish its own node library, so a `cad.feature` plans exact
   modelling operations and a `material.node` plans host graph nodes the same way.
+- A plan can bind more than frames: a range of a placement blob, the active selection or a mask as coverage, the
+  layer's source before effects, a window of audio samples (`sound`), a few anchor frames anywhere in the clip, one
+  layer at many times, and another entry of the same package or a host effect as a node (`nest`).
+- An entry may accept other colour layouts than `rgba32f` (CMYK, Lab, grey, spot planes). The host converts, or
+  refuses and says why.
+- Simulations keep state in feedback history the host checkpoints, and get host sort, bin and scan operations under
+  `gpu-compute`.
 
 Details and the performance contract are in [compute.md](compute.md).
 
@@ -261,8 +281,8 @@ Plugins that read or change a document use three levels. All three go through th
    document with one API: `doc.selection()`, `node.get(prop)`, `tx.set(node, prop, value)`. Edits happen in a
    **transaction**: staged, validated by the app, committed as one undo step or dropped.
 2. **Families.** Typed, portable wrappers over the common model for a domain: `motion` (layers, keyframes), `timeline`
-   (tracks, clips), `image` (layers, masks), `vector` (paths), `text` (stories, ranges, anchors), `table` (cells,
-   ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and patterns), `graph` (nodes, ports),
+   (tracks, clips), `image` (layers, masks, selection, channels), `vector` (paths), `text` (stories, ranges,
+   anchors), `table` (cells, ranges), `audio` (tracks, regions, and one `notes` view shared by MIDI regions and patterns), `graph` (nodes, ports),
    `scene` (cameras, lights, meshes), `page` (spreads, frames), `cad` (entities, constraints), `catalog` (library
    items, versions, collections, keywords, ratings). A plugin written against a family runs in every app that
    offers it. A read that may not have data yet answers ready, empty, missing or pending, never a silent blank.
@@ -272,6 +292,16 @@ Plugins that read or change a document use three levels. All three go through th
 
 Propose-only kinds (checkers, preflight, snaps) need no edit grant: they return findings and fixes; the app applies a
 fix when the user accepts it.
+
+Four rules make this scale. Reads are paged, and a projection read returns plain values with no handles, so a scan of
+100,000 rows costs a few dozen calls. Edits take lists (keys, rows, items), so one user action is one step and one
+undo. Large pixels never pass through a transaction: session code gets a host-owned `RasterSource` by running a graph
+or writing tiles, and image edits take it by reference. Session code can ask the host for the evaluated pixels or
+statistics of a node, item or region.
+
+The `motion` family is the first to ship and is specified furthest: ordered shape contents, keys with ease and stable
+ids, expressions that can be written, read back and sampled, markers, pins, stored animation fragments, relink, deep
+duplicate and the render queue. The `cad` family carries exact curves (`curves64`), not cubic approximations.
 
 ## 7. Plugin UI
 
@@ -289,18 +319,22 @@ A plugin can **add** to any slot, **extend** a built-in panel through named exte
 replaceable built-in panel when the user chooses it in the Plugins window. The built-in stays one click away.
 Consent, save prompts and the Plugins window are never replaceable. Full design in [ui.md](ui.md).
 
+A page can be bound to a command's draft or to a placement. The page and the canvas then show the same pending state,
+and OK commits once. Inside it the host renders a live preview with the plugin's parameter overrides; those pixels go
+to the screen, not to the plugin. This is how a filter with its own designer window is built.
+
 ## 8. Permissions
 
 A short list, enforced at one gate, shown in one place.
 
 | Permission | Lets an entry | Prompt |
 |---|---|---|
-| none | Compute on inputs the host hands it, draw its own UI, keep its own settings | Never |
+| none | Compute on inputs the host hands it, draw its own UI, keep its own settings and store. When declared: write its own data on its own placements and read the frames of its own inputs | Never; a plain line at consent |
 | `document.read` | Read the open document (scope: selection, or whole document; personal fields such as location, faces and contacts only when named) | On enable |
 | `document.propose` | Offer findings and fixes the user reviews; the app applies an accepted fix | On enable |
 | `document.edit` | Change the open document through transactions | On enable |
 | `media.read` | Read pixels, frames and samples of items other than its own input | On enable |
-| `files` | Read or write files the user picks, or a folder the user grants | The picker is the grant |
+| `files` | Read files the user picks by range, write through a host-streamed sink, or use a folder the user grants and may save as a named location | The picker is the grant |
 | `clipboard` | Read and write the clipboard | On enable |
 | `network` | Reach named hosts through the host's broker | On enable, with the host list |
 | `local-service` | Reach a named local port | On enable |
@@ -310,8 +344,10 @@ A short list, enforced at one gate, shown in one place.
 | `ui.replace` | Replace a built-in panel | When the user chooses it |
 | `native` | Run native code in the helper | On enable, with a warning |
 
-Private settings storage with a quota needs no permission. `network`, `local-service` and `devices` are designed
-in full and ship after the core; until then the gate refuses them.
+Private settings and a private store (an evictable cache and a kept index, with a quota the user sees) need no
+permission. `network`, `local-service` and `devices` are designed in full and ship after the core; until then the
+gate refuses them. A paid plugin reads `cx.entitlement()`: the host checks a licence file offline. Sending a file to
+another program is a host action the user sets up; a plugin never names a program.
 
 Grants are per entry, per app, per profile. The consent sheet lists entries with what each asks, in plain words.
 Files are reached only through broker handles; a path is never an argument. Everything a plugin did with a grant is
@@ -334,6 +370,11 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 - Where the app's own file cannot carry records (a signed PDF), they live in a sidecar inside a portable bundle.
 - An app raises its file format version before it first writes placement records, so an older app version refuses
   the file instead of dropping them.
+- A placement may own named **blobs** beside its typed data: paged, content-addressed, stored with the document,
+  counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
+  that changes what it was computed from marks it stale, and the placement shows it.
+- An export is one **publication**: staged, then moved into place. A single file or a new folder lands whole; a set
+  of files lands all or none unless the entry declared per-item outcomes. Every file has a receipt.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.
 - Every app format keeps plugin records it does not understand. This is fixed once, in craft-libs.
@@ -377,6 +418,13 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Handle | An unforgeable reference the host issued for a resource |
 | Transaction | A staged set of edits committed as one undo step |
 | Fallback | What a document shows for a placement when its plugin is not there |
+| Blob | Large data a placement owns, written and read by page |
+| Unit | One budgeted step of a Job, ending at a checkpoint |
+| Location | A folder grant the user saved by name for one package |
+| Store | A package's private cache and index, with a quota |
+| Model pack | A separately installed file of model weights |
+| Publication | One export: staged files moved into place together, with receipts |
+| Limit | A named number in limits.md |
 
 ## 12. What changes from the existing kit and from ADR 0002
 
@@ -424,7 +472,7 @@ These names are fixed for all chapters. [kinds.md](kinds.md) owns each contract.
 | Job | `job` |
 | Hook | `hook.event`, `hook.timer`, `hook.check` |
 | Element | `element.object`, `element.field`, `element.widget`, `element.chart` |
-| Asset | `asset.preset`, `asset.lut`, `asset.palette`, `asset.gradient`, `asset.brush`, `asset.pattern`, `asset.template`, `asset.theme`, `asset.workspace`, `asset.keymap`, `asset.shader`, `asset.dictionary`, `asset.snippet`, `asset.macro`, `asset.model`, `asset.locale` |
+| Asset | `asset.preset`, `asset.lut`, `asset.palette`, `asset.gradient`, `asset.brush`, `asset.pattern`, `asset.template`, `asset.theme`, `asset.workspace`, `asset.keymap`, `asset.shader`, `asset.dictionary`, `asset.snippet`, `asset.macro`, `asset.model`, `asset.mesh`, `asset.font`, `asset.bank`, `asset.locale` |
 
 Notes on the less obvious ones:
 
@@ -442,7 +490,10 @@ Notes on the less obvious ones:
   on-canvas controls. It is the only part of a Processor that runs in the session.
 - A placement can carry **placement data**: a typed, versioned blob of bounded size saved with it. Session entries
   of the same package write it in a transaction; the Processor reads it as an input. This is how a denoise
-  profile, track data or a synth program reaches a pure Processor.
+  profile, track data or a synth program reaches a pure Processor. Large data goes in named blobs beside it.
+- An effect whose plan is a pass-through is a **controls** entry: parameters a rig or expression reads, at no render
+  cost.
+- `asset.model` is model weights for inference; `asset.mesh` is 3D geometry, with timed sequences.
 - `ui.page` is a view in a frame the host owns: import, export and preferences pages, welcome cards, modal dialogs
   and full-window workspaces. `ui.panel` is a view the user docks. There is no separate dialog kind.
 - The extensions of each kind are listed in [kinds.md](kinds.md) section 3.2. A kind or extension missing from this
@@ -453,8 +504,11 @@ Notes on the less obvious ones:
   output takes effect at the start of the next block in every host, so render order never changes the result.
 - `paint.brush` has two stages in one kind: a stroke stage (samples in, samples out) and a dab stage (samples in,
   dabs out). An entry implements either or both.
-- `command` can ask typed questions while it runs (pick a point, pick a node, enter a distance). Answers are
-  recorded, so a macro or a test replays the command without the user.
+- `command` can ask typed questions while it runs: a choice, a node, text or a number everywhere; a point, a
+  distance or an angle where the app offers `prompts`, each with optional keywords. Answers are recorded, so a
+  macro or a test replays the command without the user.
+- `io.exporter` writes bytes to a staged sink, takes picture and sound together, returns a typed plan the host
+  previews and executes (imposition, toolpath, placement), or filters another exporter's staged output (`chain`).
 - A hook event can define a typed, bounded reply (an ordered list of actions from that event's vocabulary) that the
   host applies. A check the host consumes before an irreversible action (send, publish) gives the entry no
   transaction and no confirmation route.
