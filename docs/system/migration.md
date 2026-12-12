@@ -387,7 +387,16 @@ API 3 decoder branches, `ui_level` and `event_level` gates, bare-list panel repl
 compatibility. Preserve the API 4 forward-compatibility rules for unknown records and optional UI items.
 A legacy document keeps unavailable plugin state through its format's preservation seam. It never acquires
 an API 4 activation automatically. A user can install a rebuilt artifact and explicitly replace a legacy
-placement. The entry's own versioned state migration is a pure API 4 operation.
+placement. Distinguish three operations in the [reader checks](research/persistence-review.md#reader-examples).
+
+1. A native format migration upgrades an envelope under its owning library's version gate.
+   Capture archived fields by original owner before projecting a typed model. Keep the original
+   bytes through the first verified incompatible save. Do not replay legacy relinking.
+2. A [placement upgrade](persistence.md#one-upgrade-plan) starts only with API 4 data.
+   Replace the old interactive value-map dispatch with a checked host plan and bounded
+   private converters. A previous installation or shared ID never suffices to change a pin.
+3. An installation update changes eligibility for new uses. Retire the archived store
+   importer. A developer reload, recovery scan or grant comparison cannot perform step 2.
 
 For [foreign audio records](research/platform-review.md#foreign-records), prove old-reader refusal,
 lossless inert saves, coverage, built-in parity and removal of every discovery and execution
@@ -446,7 +455,7 @@ There is no runtime description phase.
 | `Param::{hidden,button,visible_when,enabled_when,visible,enabled}`, `Is::holds` | Generalised | Derive emits visibility and enabled predicates. An explicit action binding replaces a button-valued parameter. |
 | `Effect::{spec,layout,input,render,pass}` | Replaced | `Raster::plan` takes `PlanCx`, typed inputs and `Graph`. Registered kernels take `RunCx`. `Entry` and the builder supply static metadata. |
 | `Effect::{controls,overlay,drag,button}`, `Press`, `ControlsReply` | Replaced | Use `ParamEditor` for `ui.param@1`, `interact@1` for editable effect controls and `Tool` for standalone pointer tools. Bind buttons to commands with arguments. |
-| `Effect::migrate` | Generalised | `Migrate` maps versioned placement state in a pure call. The host revalidates before adoption. |
+| `Effect::migrate` | Generalised | The host maps whole lanes. `Migrate` converts one private channel per pure call. Revalidate the complete group before adoption. |
 | `EffectSpec::{new,version,param,params,group,preset}`, `Preset` | Generalised | `Entry::Params` and builder metadata. An `asset.preset@1` packs TOML as `.craftpreset`. A payload has parameters, optional state and optional stages. Apply with `PresetMode::{Merge, Replace}`. |
 | `EffectSpec::{time_dependent,reads,reads_other_frames,reads_scene,reads_aux,reads_masks,reads_param_history}`, `Read`, `ParamRef`, `GeometryKind`, `Read::profile`, `AppCap` | Replaced | Kind, family and operation requirements in the manifest. Named kind extensions use `type Ext = (Req<A>, Opt<B>)`. The plan carries explicit time and inputs. Binding checks the slot offer. |
 | `EffectSpec::{identity_when,is_identity,shader,designer}`, `IdentityRule` | Generalised | Pass-through in `Graph`, declared package shader and a `ui.page@1` with `cx.open_page(page, Bind::Draft(draft.id()))` or `Bind::Placement(id)`. Show host-rendered `Preview` with `ui.preview(..)`. |
@@ -927,7 +936,7 @@ are ready. Network, local-service and device access stay refused in the core.
 | 12 | Use wake-driven Session and Job ownership | K host `src/{session,job,tickets,journal}.rs` | `cancel_wakes_pending_call_without_a_poll`, `one_store_commit_wakes_each_subscriber`, `late_reply_drops_after_close_or_revoke`. Exercise a Job checkpoint and explicit Resume. | Pending UI, cancellable Jobs and safe reload. |
 | 13 | Draw an in-memory Rust probe through the real compositor | EC `crates/render/src/pipeline.rs`, FC `crates/render/src/lib.rs` clip and adjustment, K adapter `tests/raster.rs` | `incomplete_raster_driver_fails_app_proof`; asymmetric changed pixels, tile coverage, transform and actual export. | A driver test that detects pass-through. |
 | 14 | Resolve raster inputs and graph at the real seam | K compute `src/{graph,kernels,cache}.rs`; EC adapter `src/raster.rs` | `render_cache_keys_resolve_without_scanning_pixels`; archive matrix and blur fixtures and transparent tiled parity. | Blur and Glow on the native CPU graph. |
-| 15 | Preserve unknown records before offering any level and round-trip an exact placement | L existing document/project preservation types; EC `crates/project/src/lib.rs`, adapter `src/persistence.rs`; K host data store | `unknown_disabled_and_wrong_digest_roundtrip`; preserve values, keys, opaque state, blob references, source stamps and fallback. | Install, apply, save and reopen safely. |
+| 15 | Preserve unknown records before offering any level and round-trip an exact placement | L existing document/project preservation types; EC `crates/project/src/lib.rs`, adapter `src/persistence.rs`; K host data store | `unknown_disabled_and_wrong_digest_roundtrip` plus the [acceptance matrix](research/persistence-review.md#acceptance-matrix). Require protected recovery, prior reader rejection and reversible edits. | Install, apply, save and reopen safely. |
 | 16 | Exercise the local lifecycle and positive render in EffectCraft | EC `crates/plugin-adapter/src/lib.rs`, engine `src/cmd/plugin.rs`, desktop and CLI startup; K CLI `src/dev.rs` | `unapproved_and_revoked_entries_never_render`, `dev_and_installed_entry_require_the_same_grant`, `saved_file_value_cannot_authorize_media_read`; Blur renders, undoes and reopens. | A complete first host slice at a pinned artifact. |
 | 17 | Connect all output paths and the L1 headless runner | EC `crates/engine/src/{render_queue,output_guard}.rs`, `crates/export/src/pipeline.rs`, adapter `src/raster.rs` | `failed_plugin_frame_blocks_final_output`; GUI, headless, export worker and preview use the same driver, generation and digest. Drive `test --app` and `validate --app`. | Credible Glow and missing-plugin proof and an L1 offer. |
 | 18 | Port GPU graph execution and device admission | K compute `src/{gpu,program,fuse}.rs`, built-in shader files; EC `crates/gpu/src/{context,fx_plugin}.rs` | `graph_cpu_and_gpu_agree_on_odd_tiles`; hardware required on the device lane. Check declared pools, copy counters and mixed stacks. | GPU execution in EffectCraft. |

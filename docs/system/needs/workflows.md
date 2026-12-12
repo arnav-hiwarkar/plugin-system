@@ -53,6 +53,10 @@ Manual sampling and runtime qualification remain separate. The earlier plan join
 describes the historical evidence only. Pass 15 checks [nine foreign-format exclusions and mobile
 project exchange](../research/platform-review.md#affected-workflows) within the existing audio groups.
 
+Pass 17 adds [saved-data checks](../research/persistence-review.md#bounded-checks) for
+EC026, FC022, FG092, WC008, MC081 and VC093. A shared package alone gives no project
+exchange. Recheck the native format and each handoff independently.
+
 ## Evidence to keep with each review
 
 1. Keep each inventory ID and plugin name attached to the task. Expand products with several distinct

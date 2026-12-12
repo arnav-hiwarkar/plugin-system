@@ -72,6 +72,10 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [saved data review](research/persistence-review.md) compares archived and current readers,
+  backup retention and two different results after a failed folder flush. Use its
+  [acceptance matrix](research/persistence-review.md#acceptance-matrix) for old files, upgrades,
+  shared undo, handoffs and interrupted writes. Only the isolated probes have run.
 - The [platform review](research/platform-review.md) follows one package across desktop, browser
   and mobile deployments. It tests the design against unavailable runtimes, suspended workers,
   offline recovery and retired audio formats. Platform documentation identifies requirements.

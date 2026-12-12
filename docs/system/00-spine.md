@@ -357,23 +357,23 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 
 ## 9. Documents that use plugins
 
-- A document stores, for each plugin instance: package id, entry id, entry version, package digest, parameter values
-  and animation by stable parameter id, an opaque state blob, and a fallback.
+- The native owner stores one [framed placement](persistence.md#2-the-placement-record) with stable identity,
+  pin, authored lanes and keys, references, private state and fallback. Keep typed values as managed assets.
 - A placement pins four things: the kind version, the entry's saved-state version, the package version and the
   package digest. Updating an installed plugin leaves every document's pin alone until the user upgrades the
   placement, which is one undoable step.
 - Opening a document never runs or enables a plugin, even one that is already on. The app shows saved or cached
   results. Plugin code runs when the app next evaluates (a render, a recalculation, playback), and only for entries
   this user already turned on. A document cannot turn a plugin on.
-- A placement record separates what the app can merge (parameter values by stable id) from the entry's opaque
-  state, which is replaced whole. Apps with live collaboration merge the first and pick one writer for the second.
+- Merge independent parameter and key edits only when the full result is valid. Keep opaque writes whole.
+  [Shared undo](persistence.md#undo-and-shared-history) checks every accepted write identity in the group.
   For shared widgets keep the latest accepted whole write per verified editor. Recheck the saved
   picture and accessible text against the merged inputs before use ([D134](persistence.md#shared-widget-recovery)).
 - A fallback an app must lay out without the plugin (an inline field, an anchored object) carries its measured
   size, baseline, ascent, descent and accessible text.
 - Where the app's own file cannot carry records (a signed PDF), they live in a sidecar inside a portable bundle.
-- An app raises its file format version before it first writes placement records, so an older app version refuses
-  the file instead of dropping them.
+- Gate every [reader and cleanup route](research/persistence-review.md#reader-examples) before live writes.
+  Include history and recovery. Distinguish committed edits, visible saves and confirmed durability (D168–169).
 - A placement may own named **blobs** beside its typed data: paged, content-addressed, stored with the document,
   counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
   that changes what it was computed from marks it stale, and the placement shows it.
@@ -383,7 +383,8 @@ in a local activity log. Full design in [permissions.md](permissions.md).
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.
 - Every app format keeps plugin records it does not understand. This is fixed once, in craft-libs.
-- An entry migrates its own saved state between versions with a pure function.
+- An explicit [upgrade](persistence.md#one-upgrade-plan) uses host mappings and optional pure entry conversions.
+  Keep each brokered [transfer](persistence.md#11-copy-drag-and-transfer) single-use across retry and undo.
 
 Full design in [persistence.md](persistence.md).
 
