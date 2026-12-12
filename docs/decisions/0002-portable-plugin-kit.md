@@ -43,6 +43,7 @@ author → craft-plugin SDK ← generated types and operation descriptors → ho
 | `crates/host` | Bundle intake, immutable release leases, policy, resolution, session state, queue, staged edits and replay checks. Start as modules. | Marketplace, launcher, signing, app model |
 | `crates/wasm`, `workers/native`, `crates/media` | Runtime-specific setup, containment, block and tile execution, validation of graph and resource use. Keep heavy dependencies optional and target-specific. | Unchecked authority, document mutators, UI thread |
 | `crates/ui` and `crates/conformance` | Semantic controls, plugin window state, accessibility, fixtures and generated adapter checks. | App theme implementation, registry globals |
+| `integrations/craft-ui` | Optional trusted renderer built from one source against the host's qualified Craft UI pin. Generic framework primitives remain in craft-libs. | Guest execution, authority decisions, duplicate UI runtime |
 | `crates/cli`, binary `craft-ext` | New, check, build, test, pack, inspect, local dev, compatibility and proof reports. | Ability to enable by packaging or bypass host consent |
 | Each app's `crates/plugin-adapter` and existing subsystems | Translate typed operations, edit, render, history, project records, menus, focus and job integration. | Archive parsing, guest runtimes, approval persistence, duplicate policy |
 
@@ -98,6 +99,6 @@ See [contracts and adversarial fixtures](../redesign/contracts.md) for handle li
 
 ## Decision tests
 
-Adopt the [sequence and stop conditions](../redesign/DELIVERY.md). First prove an installed effect in EffectCraft and the **same bytes** in FilmCraft. In parallel with the second host, prove an offline writing assistant in WordCraft and a second text projection. A pixel-only pass cannot establish the document architecture. A contract fails if the second host requires an app-name conditional in shared policy, a plugin-specific branch in the engine, or an undisclosed permission. Split the operation or revise its semantics. Keep the proof negative cases as fixtures.
+Adopt the [sequence and stop conditions](../redesign/DELIVERY.md) refined by the [pair decisions](../redesign/pair/README.md), [panel contract](../redesign/pair/panels.md) and [work queue](../redesign/pair/queue.md). First prove an installed effect in EffectCraft and the **same bytes** in FilmCraft. In parallel with the second host, prove an offline writing assistant in WordCraft and a second text projection. A pixel-only pass cannot establish the document architecture. A contract fails if the second host requires an app-name conditional in shared policy, a plugin-specific branch in the engine, or an undisclosed permission. Split the operation or revise its semantics. Keep the proof negative cases as fixtures.
 
 No old ABI compatibility, implicit project execution, marketplace, distribution service, plugin network, or public API freeze is part of this proposal. The previous kit is source evidence. Its host kernels, conformance examples and UI semantics are candidates to port after review. Its unproved behaviors are tests to write.

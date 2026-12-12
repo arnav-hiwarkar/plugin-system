@@ -1,5 +1,12 @@
 # Status
 
+## 2026-12-12 · SDK, panels and host implementation plans
+
+- [Start here](docs/redesign/pair/README.md) for the proposed SDK and host plan. [Author reference](docs/redesign/pair/author-api.md), [panel decisions](docs/redesign/pair/panels.md), [Craft UI bindings](docs/redesign/pair/framework.md) and [drawing](docs/redesign/pair/drawing.md) cover generated controls, custom views, append slots, user-selected replacement and recovery. All 22 apps have adapter notes. The [work queue](docs/redesign/pair/queue.md) starts with EffectCraft and FilmCraft, then WordCraft and DesignCraft.
+- The plan lookup joins 2,300 workflow samples, including 200 individual first steps and refusals for the two video hosts. From this repository run `cargo run --quiet --locked --manifest-path tools/xtask/Cargo.toml -- plan docs/redesign EC008`. The workspace workbook is a convenience export.
+- [Component checks](docs/redesign/pair/experiments.md) confirmed the same test file on two engines, missing-field loss in both project types, emission loss on two placement paths, the proposed coverage arithmetic and saved dock behavior. The [126-trial benchmark](docs/redesign/pair/cost.md) favors native execution of validated recipes for common work. Custom Wasm needs independent qualification. No production SDK, GUI, end-to-end app, browser, native isolation or near-native performance claim.
+- No product repo, baseline, pin, remote or catalogue changes in this design round. New gate order and proposed semantics supersede earlier research alternatives.
+
 ## 2026-12-12 · Design restart and local upstream snapshots
 
 - **Current starting point.** The owner asked for a fresh design, the existing plugin work preserved, WordCraft included and the app forks brought to Storytold main. See the [design index](docs/redesign/README.md) and [exact archive and main refs](docs/redesign/BASELINES.md). All 14 local plugin mirrors now have clean upstream project branches. WordCraft is a read-only upstream checkout. Remote refs, the signed catalog and app code were left alone.

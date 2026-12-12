@@ -6,6 +6,8 @@
 
 Read the [architecture decision](../decisions/0002-portable-plugin-kit.md) first. The [SDK and file format](SDK.md) define the public proposal. These take precedence over alternatives, draft names, limits and open questions in the research notes. The [implementation plan](DELIVERY.md) spells out the changes and acceptance tests. The kit, adapters and window are designs awaiting implementation.
 
+**Start implementation planning with [one plugin in two editors](pair/README.md).** The second study adds [author APIs](pair/author-api.md), [panel replacement and drawing](pair/panels.md), [specific host changes](pair/README.md#all-22-host-plans), [ordered proofs](pair/queue.md) and [CPU measurements](pair/cost.md). Search the joined implementation map from plugins-home with `cargo run --quiet --locked --manifest-path tools/xtask/Cargo.toml -- plan docs/redesign EC008`. Omit the ID for all 2,300 rows.
+
 ## What the host should guarantee
 
 - **Fast computation.** Start with Wasmtime on desktop and a wasmi worker on web. Plan dependencies up front, then process tiles and blocks without host calls. Use host-owned GPU operations. Keep a pinned replay profile for values that must be recomputed. Enable an optional native helper only where containment and resource enforcement pass platform tests.

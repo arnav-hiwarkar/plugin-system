@@ -2,6 +2,8 @@
 
 The [architecture decision](../decisions/0002-portable-plugin-kit.md) defines the boundaries. This plan turns them into a sequence of observable results. **All host proofs below are pending.** The previous [17 example projects](history.md) remain regression requirements. Rebuild their behaviors in original fixtures. Do not publish old binaries or import their permissions.
 
+For steps 0–4, use the more detailed [pair queue](pair/queue.md) and [panel contract](pair/panels.md). Test both hosts' attachment semantics before guest execution. The unchanged EC file becomes the FC candidate, with the operation contract provisional until both pass.
+
 ## Two hard cases that should drive the SDK
 
 ### A visual suite in EffectCraft, FilmCraft and PhotoCraft
