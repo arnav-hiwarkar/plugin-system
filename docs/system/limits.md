@@ -122,6 +122,10 @@ units. Three budget overruns in a row pause the entry (`call.overruns` = 3).
 | `fix.edits` | 32 steps per alternative; a list edit is one step |
 | `fix.findings` | 128 findings per page |
 | `prompt.keywords` | 8 keyword options on a question |
+| `query.batch` | 64 reads in one batched call |
+| `watch.pending` / `watch.hops` | 256 undelivered changes per watch, then one "resync" notice; 4 hops of derived change |
+| `fix.alternatives` | 8 alternatives per finding |
+| `clipboard.text` | 1 MiB of plain text |
 | `vector.segments` | 1,000,000 segments of output; an author declares up to 16,000,000. Instanced output does not count copies |
 
 ## 9. Plugin data

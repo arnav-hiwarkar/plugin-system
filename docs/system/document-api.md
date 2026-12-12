@@ -1,6 +1,9 @@
 # The document API
 
-API 4 design · 12 December 2026 · Nothing described here is built yet.
+API 4 design · Nothing described here is built yet.
+
+**Revision 2 · 12 December 2026.** Applies [D14, D15, D21, D26, D30, D43, D51–D53, D56–D65, D67, D70–D82,
+D88–D93 and D97–D99](decisions.md). [Limits](limits.md) owns all budgets.
 
 ## 1. One document, three ways to work
 
@@ -24,40 +27,43 @@ This command prefixes names in EffectCraft, PhotoCraft and VectorCraft. Each exp
 The same package and entry work with layers or paths.
 
 ```rust
-use craft_plugin as craft;
-use craft::prelude::*;
+use craft_plugin::prelude::*;
 
-type MarkNames = (common::SelectedNames, common::SetName);
+struct MarkReview;
 
-fn mark_review(cx: &mut CommandContext<'_, MarkNames>, (): ()) -> Result<()> {
-    let doc = cx.doc();
-    let rows = doc.selection()?.nodes().project(common::NAME).all()?;
-    doc.edit("Mark for review", |tx| {
-        for node in rows {
+impl Entry for MarkReview {
+    type Params = ();
+    type Access = (common::SelectedNames, common::SetName);
+    type Ext = ();
+}
+
+impl Command for MarkReview {
+    fn run(&self, cx: &mut CommandCx<'_, Self>, _: &()) -> Result<()> {
+        let doc = cx.doc();
+        let nodes = doc.selection()?.nodes().page()?.collect_all()?;
+        let mut changes = Vec::new();
+        for node in nodes {
             let name = node.get(common::NAME)?;
             if !name.starts_with("Review · ") {
-                tx.set(node.id(), common::NAME, format!("Review · {name}"))?;
+                changes.push((node.id(), format!("Review · {name}")));
             }
         }
-        Ok(())
-    })
+        doc.edit(t!("review.undo"), |tx| tx.set_many(common::NAME, &changes))
+    }
 }
 
 fn plugin() -> Plugin {
-    Plugin::new().command("mark-review", mark_review)
+    Plugin::new().command("mark-review", MarkReview)
 }
 
 craft_plugin::export!(plugin);
 ```
 
-The examples use the local name `craft` for the `craft-plugin` dependency. The builder checks each entry's kind
-and typed operations. `craft-ext build` runs the descriptor export once with no host call served and validates it.
-`craft-ext pack` writes it to `plugin.json`.
-
-The entry requires selection reads of identity and name, and selection edits of name. The projection fetches names by
-page. `get` then uses local data. Unsupported targets reject the group. An empty or already marked selection makes no
-history. Undo restores the old names. The command never chooses a tab, reads a project file or calls the app's undo
-command.
+The [SDK](sdk.md) supplies the prelude and checks the entry's declared access. `craft-ext build` runs the descriptor
+export once with no host call served. `craft-ext pack` writes the result to `plugin.json`. The selected-name read
+includes names on the handle page. The list edit changes the selection's names together. An unsupported target
+rejects the group. An empty list makes no history. A report that only needs names can use `project::<String>()`
+with the name field selected, without acquiring edit targets.
 
 A checker can instead return a finding for each missing prefix. The user chooses a fix. A Processor has no `Doc`. Its
 plan and input buffers describe all the data it gets.
@@ -105,18 +111,19 @@ revision. The SDK never supplies the host's stable key or exposes a nonce constr
 ### Public Rust surface
 
 These are rustdoc-style signatures. Private fields are omitted. `'c` is the current call. `Result<T>` carries
-`craft::Error`. `NodeId`, `Revision`, `Prop<T>` and typed id wrappers are `Copy`. `NodeAnchor` and `TextAnchor` are also
+`craft::Error`. `E` is the calling entry. Gated methods omit their inferred `E::Access` bounds here.
+`NodeId`, `Revision`, `Prop<T>` and typed id wrappers are `Copy`. `NodeAnchor` and `TextAnchor` are also
 copyable opaque evidence handles. A `Doc` is a cheap borrowed view. Views and transactions cannot escape the call. The
 `craft-plugin` prelude includes common types.
 
 ```rust
 pub struct NodeId(Handle<NodeIdentity>);
 pub struct Revision(Handle<SnapshotIdentity>);
-pub struct Doc<'c>(&'c ReadView);
+pub struct Doc<'c, E: Entry>(&'c ReadView, PhantomData<E>);
 pub struct Node<'c>(NodeView<'c>);
 pub struct Prop<T>(PropertyKey, PhantomData<fn() -> T>);
 
-impl<'c> Doc<'c> {
+impl<'c, E: Entry> Doc<'c, E> {
     pub fn revision(&self) -> Revision;
     pub fn schema(&self) -> &Schema;
     pub fn limits(&self) -> &Limits;
@@ -132,9 +139,7 @@ impl<'c> Doc<'c> {
     pub fn convert(&self, t: Time, to: ClockId, round: Round) -> Result<Time>;
     pub fn transform(&self, from: Space, to: Space, at: Option<Time>) -> Result<Map>;
     pub fn batch(&self) -> Reads<'c>;
-    pub fn watch(&self, filter: Watch) -> Result<Subscription>;
-    pub fn begin(&self, label: &str) -> Result<Tx<'c>>;
-    pub fn edit(&self, label: impl Into<Text>, build: impl FnOnce(&mut Tx<'c>) -> Result<()>) -> Result<()>;
+    pub fn edit(&self, label: impl Into<Text>, build: impl FnOnce(&mut Tx<'c, E>) -> Result<()>) -> Result<()>;
 }
 
 impl<'c> Node<'c> {
@@ -159,7 +164,7 @@ impl<T: Field> Prop<T> {
 pub enum Source<T> { Static(T), Animated(CurveId<T>), Computed(Computation) }
 pub enum Value {
     Null, Bool(bool), Int(i64), UInt(u64), Number(f64), Text(String), Enum(Symbol),
-    Color(Color), Point(Point), Transform(Map), Time(Time), Span(Span), Node(NodeId),
+    Colour(Colour), Point(Point), Transform(Map), Time(Time), Span(Span), Node(NodeId),
     List(Vec<Value>), Struct(BTreeMap<Symbol, Value>), Buffer(BufferRef),
 }
 pub enum Seg { Name(Symbol), Index(u32) }
@@ -234,10 +239,10 @@ Optional arrays default empty. The registry defines each operation separately.
     "identity": "durable",
     "props": [{
       "name": "common.name", "ty": "text", "mode": ["static"],
-      "unit": "plain", "bounds": {"max_bytes": 255}, "access": ["read", "set"]
+      "unit": "plain", "bounds": {}, "access": ["read", "set"]
     }],
     "children": [],
-    "ops": ["node.get@1", "tx.set@1"]
+    "ops": ["node.get@1.0", "tx.set@1.0"]
   }],
   "clocks": [], "spaces": [], "families": [], "reserved_data": []
 }
@@ -295,8 +300,8 @@ behavior. Replace `NodeRef(u64)`, the single `TimeBase` and raw `DocValue::Bytes
 Preserve `DocRead`, `DocOp` and `DocEdit` as generated requests. Replace positional `DocInfo` matching with typed
 responses. Keep the `DocRead::Data` namespace check in `plugin-host/src/doc_check.rs`. A `DataKey` is relative to the
 entry, bounded and quota charged. Document data follows undo and copy policy. Private settings stay outside the
-document. Static catalogue records list bound command, effect, transition and preset descriptors only. They cannot
-enumerate project content or mint callable operations.
+document. Static catalogue classes are command, effect, transition, preset and swatch
+(`CatalogueKind::Swatch`). Descriptors cannot enumerate project content or mint callable operations.
 
 ## 3. Read a snapshot
 
@@ -306,15 +311,15 @@ pub struct Query<'c>(ReadPlan<'c>);
 pub struct Page<T> { pub items: Vec<T>, pub next: Option<Cursor<T>>, pub cost: Cost }
 pub struct Cost { pub calls: u32, pub rows: u64, pub control: u64, pub bulk: u64 }
 pub enum ReadState<T> { Ready(T), Empty, Missing, Pending }
-pub enum Part {
+pub enum SelectionPart {
     Object(NodeId), Property(NodeId, PropertyKey), Key(KeyId),
     Text(TextRange), Cells(CellRange), Time(NodeId, Span), Region(NodeId, Region),
 }
 impl<'c> Selection<'c> {
     pub fn epoch(&self) -> SelectionEpoch;
-    pub fn primary(&self) -> Option<Part>;
+    pub fn primary(&self) -> Option<SelectionPart>;
     pub fn direction(&self) -> Option<SelectionDirection>;
-    pub fn parts(&self) -> Result<Page<Part>>;
+    pub fn parts(&self) -> Result<Page<SelectionPart>>;
     pub fn nodes(&self) -> Query<'c>;
     pub fn single(&self) -> Result<Node<'c>>;
 }
@@ -325,14 +330,14 @@ impl<'c> Query<'c> {
     pub fn has<T: Field>(self, prop: Prop<T>) -> Self;
     pub fn equal<T: Field>(self, prop: Prop<T>, value: T) -> Self;
     pub fn intersects(self, rect: Rect) -> Self;
-    pub fn project<T: Field>(self, prop: Prop<T>) -> Self;
+    pub fn project<T: Projection>(self) -> Result<Page<T>>;
     pub fn order<T: OrderedField>(self, prop: Prop<T>, direction: Direction) -> Self;
     pub fn limit(self, rows: u32) -> Self;
-    pub fn page(self, rows: u32) -> Result<Page<Node<'c>>>;
-    pub fn all(self) -> Result<Vec<Node<'c>>>;
+    pub fn page(self) -> Result<Page<Node<'c>>>;
 }
 impl<T> Page<T> {
     pub fn more(&mut self) -> Result<Option<Page<T>>>;
+    pub fn pin(&self, id: NodeId) -> Result<()>;
     pub fn collect_all(self) -> Result<Vec<T>>;
 }
 ```
@@ -371,10 +376,14 @@ selection or viewport invalidates dependent reads and cursors. Reads use the int
 predicates, sorting, error reporting and paging. A computed value needs approved dependencies or an explicit host-safe
 projected result. A selected group cannot reveal hidden members through a count, bounding union or a composite image.
 
-Location, faces, contacts and rights data each require a named class in the entry's `document.read` scope and a separate
+Location, faces, contacts and rights data require a named class in `document.read` and a separate
 consent line. The gate checks each requested field and all dependencies against the live grant before querying,
 filtering, sorting or emitting an invalidation. Common and family views use the same classification. Whole document
 access and `media.read` alone cannot supply those fields. See [permission scopes](permissions.md#documentread).
+
+Writing location, people or faces requires the corresponding sensitive scope on `document.edit`, including list
+writes and indirect effects. Declare people data derived from pixels. Keep signatures and embeddings only in the
+scoped store, clear them with it and permit release only through a reviewed action.
 
 Reads whose data may be absent or delayed use `ReadState`. `Ready` carries the requested data. `Empty` means the
 authorized source exists and the requested view contains no data. `Missing` means the expected source or data is
@@ -382,17 +391,27 @@ absent. `Pending` means the host knows the source but its data is still being ac
 only after admission. A withheld identity follows the opaque handle rules. It cannot be probed with a status code.
 `Pending` never waits for I/O or silently supplies an empty value. Watch the relevant change and read a new snapshot.
 
-A page defaults to 128 rows and accepts 1–512. It ends earlier at the response byte limit. The typed cursor binds
-principal, snapshot, projection, query digest, order and continuation. `more` consumes it once. A scan with no matches
-can yield an empty page with a continuation if it advanced through admitted rows. A row too large for one page needs a
-bulk field or `TooLarge`. `all` and `collect_all` drain up to 4,096 rows and the aggregate budget or fail without
-truncation. `limit` explicitly bounds the desired result before paging. Never infer completion from page length.
+Every paged read costs one host call per page, including family, frame and key pages. Building the query and
+iterating delivered rows are local. `more` consumes a continuation once. It binds principal, snapshot, projection,
+query digest, order and position. An empty page may have a continuation. A row too large for the chosen projection
+requires a smaller field set, a bulk field or `TooLarge`. `limit` applies before paging.
 
-A projected page costs one host call, a scan or index lookup in the app, plus returned control bytes. Repeated `get` on
-a projected property costs zero calls. An unprojected property costs one read unless batched. The host debits work for
-tested rows, sort storage and computed dependencies even on cache hits where applicable. Guest cost counters describe
-its own returned projection. Keep private work counters in host diagnostics. Record crossings, decode, evaluation,
-copied bytes, resident bytes and guest time separately. Timing is diagnostic, never an authorization test.
+| Method | Result | Lifetime and limit |
+|---|---|---|
+| `query.project::<T>()` | `Page<T>` of plain values described by the schema of `T` | `query.page.rows` (4,096 rows or 1 MiB, whichever comes first). No node handles, nested handles or stable native ids. |
+| `query.page()` | `Page<Node<'_>>` with the fields selected by the read operation | `query.page.handles` (512 nodes). One lease per page. |
+| `page.collect_all()` | Drain the remaining pages including this page, or fail without truncation | `query.collect_all` (4,096 rows) and the aggregate call budget. Pin retained handles before advancing. |
+
+`Projection` restricts the returned fields and their types to approved plain data. A scalar projection requires one
+unambiguous selected field. An admitted correlation value can identify a row in a report. It confers no lookup
+authority. Use the handle path for edits. Fetching the next page releases the previous lease except handles
+retained with `page.pin(id)` before advancing. Dropping the page releases unpinned handles. A pin lasts at most for
+the call. A staged step retains its own checked targets until validation. Count live references against
+`handles.live` (65,536 handles per session). An expired handle gives `StaleHandle` even when its slot has been reused.
+
+`get` on a field delivered with a handle is local. An extra field needs an admitted read. Charge scan, sort and
+dependency work even when few rows match. Report the caller's projected bytes and calls. Keep private counters
+inside the host. Record crossings, decode, evaluation, copies, residency and guest time separately.
 
 `BufferRef` describes a lazy resource and its allowed layout. Request tiles, sample intervals, UTF-8 windows or geometry
 chunks. `Buffer<T>::view(&self) -> Result<&[T]>` borrows a checked call-local slice. Page metadata never triggers a
@@ -406,6 +425,7 @@ The kit invalidates the backing resource on retirement even when a guest retains
 pub enum Topic {
     Selection, Document, Structure, Property, Time, ActiveDocument, Tool,
     Text, Layout, Recalculated, Media, App(TopicId),
+    Node(NodeId), Prop(NodeId, PropertyKey), Instance, Shared, AppState(AppState),
 }
 pub struct Watch {
     pub topics: Vec<Topic>,
@@ -428,10 +448,13 @@ pub enum Change {
 }
 ```
 
+`cx.watch(topic).changed()` reports an invalidation once. `cx.changes()` gives the delta. App state topics include
+`AppState::{Foreground, Background, Brush}`. The host derives the following filtered subscription internally.
+
 Install the subscription and capture its initial projection in one ordered operation. Queue changes since that
 projection or send a reset. Empty filter lists mean no extra restriction. Union members within a filter and intersect
-the filters. Deny inaccessible filter fields. Deliver `ChangeSet` on a new session call. `ui.watch` uses the same
-source. Dropping a subscription, closing a document or retiring the entry stops delivery. Unattended `hook.event`
+the filters. Deny inaccessible filter fields. Deliver `ChangeSet` on a new session call. Dropping a subscription,
+closing a document or retiring the entry stops delivery. Unattended `hook.event`
 subscriptions require `background` and the corresponding read scope.
 
 Publish one document delta after native commit, including undo, redo and accepted remote changes. Preview, failed draft
@@ -446,12 +469,13 @@ private edits. A removed id is a tombstone for comparison only within an authori
 
 Coalesce pending deltas per subscription by taking the first base, last result and union of dirty fields. Collapse add
 then remove to nothing if unseen. A move invalidates both allowed containers. Use one reset on ambiguity, a
-discontinuity or overflow at 256 pending changes. Keep the latest selection and time. Suppress empty notifications. A
-reset requires re-querying the projection.
+discontinuity or `watch.pending` (256 pending changes). Keep the latest selection and time.
+Suppress empty notifications. A reset requires re-querying the projection.
 
 The host records root invocation, ordered entry ids and causal depth across jobs and event edits. A guest sees only its
 permitted origin class. A reaction gets a fresh invocation and transaction. Suppress delivery back to an entry already
-in that chain. Stop after four entry hops, counting nested commands. An event cannot spend another entry's grants.
+in that chain. Stop at `watch.hops` (4 entry hops), including nested commands.
+An event cannot spend another entry's grants.
 Propagate the originating authority as an additional ceiling. Coalesced origins retain the union of exclusions and
 greatest depth. If it cannot fit, permit refresh only. Timers cannot reset inherited work. Rate-limit independent roots
 per entry. Log a bounded loop diagnostic. A new physical user action starts a new root.
@@ -459,35 +483,32 @@ per entry. Log a bounded loop diagnostic. A new physical user action starts a ne
 ## 5. Edit once
 
 ```rust
-pub struct Tx<'c>(DraftBuilder<'c>);
+pub struct Tx<'c, E: Entry>(DraftBuilder<'c>, PhantomData<E>);
 pub struct Made<T>(DraftSlot<T>);
 pub enum Target { Existing(NodeId), Created(Made<NodeId>) }
-pub enum Place { First, Last, Before(Target), After(Target) }
+pub struct Place { pub parent: Target, pub slot: SlotId, pub position: Position }
+pub enum Position { First, Last, Before(Target), After(Target) }
 
-impl<'c> Tx<'c> {
-    pub fn create(&mut self, parent: impl Into<Target>, slot: SlotId,
-                  place: Place, init: NewNode) -> Result<Made<NodeId>>;
-    pub fn duplicate(&mut self, node: impl Into<Target>, mode: CopyMode) -> Result<Made<NodeId>>;
-    pub fn move_to(&mut self, node: impl Into<Target>, parent: impl Into<Target>,
-                   slot: SlotId, place: Place) -> Result<()>;
+impl<'c, E: Entry> Tx<'c, E> {
+    pub fn create(&mut self, ty: TypeId, place: Place) -> Result<Made<NodeId>>;
+    pub fn duplicate(&mut self, id: NodeId, place: Place, mode: CopyMode) -> Result<Made<NodeId>>;
+    pub fn move_to(&mut self, id: NodeId, place: Place) -> Result<()>;
+    pub fn translate(&mut self, id: NodeId, delta: Vec2) -> Result<()>;
+    pub fn set_many<T: Field>(&mut self, prop: Prop<T>, values: &[(NodeId, T)]) -> Result<()>;
     pub fn delete(&mut self, node: impl Into<Target>) -> Result<()>;
     pub fn set<T: Field>(&mut self, node: impl Into<Target>, prop: Prop<T>, value: T) -> Result<()>;
     pub fn link(&mut self, node: impl Into<Target>, prop: Prop<NodeId>, to: Target) -> Result<()>;
     pub fn set_value(&mut self, node: Target, path: PropPath, value: Value) -> Result<()>;
     pub fn select(&mut self, targets: &[Target]) -> Result<()>;
     pub fn set_data(&mut self, owner: Option<Target>, key: DataKey, value: Option<Bytes>) -> Result<()>;
-    pub fn require(&mut self, evidence: Evidence) -> Result<()>;
-    pub fn validate(&mut self) -> Result<Validation>;
-    pub fn preview(self) -> Result<Preview>;
-    pub fn commit(self) -> Result<()>;
-    pub fn abort(self);
+    pub fn require(&mut self, revision: Revision) -> Result<()>;
 }
 ```
 
-`begin` binds the label, captured scope and base revision. `edit` wraps begin, build and commit. A UI binding's
-`transaction` forwards its localized label and closure to `edit`. Any staging error poisons the transaction even if
-caught. Dropping an open `Tx` aborts. One invocation has one outer edit. Helpers borrow `&mut Tx`. Nested app edits join
-it. Refuse a second root, transaction escape, recursive guest dispatch or a request to mutate history. An explicitly
+`cx.doc().edit(label, build)` binds the label, captured scope and base revision. A returned error or a failed stage
+discards all steps, even when the entry catches the staging error. The host owns validation and commit. Helpers
+borrow the same transaction. Refuse a second root in one command or Job unit, recursive guest dispatch, transaction
+escape and direct history edits. An explicitly
 bound nested Command uses a fresh caller-bound instance with intersected declarations and the originating grants.
 
 ```text
@@ -498,7 +519,7 @@ Idle → Open → Staged → Validated → Sealed → Published
          └──────── any failure before publication → Discarded
 ```
 
-1. Staging records typed instructions locally. Only node-producing instructions return a `Made`.
+1. Staging records typed instructions locally. Creating a node returns a `Made`.
    Its private slot binds a transaction and earlier result with an expected type. The verifier
    rejects forward, foreign, deleted, non-producing and wrong-kind references. `Made<NodeId>`
    converts to `Target`. Typed family results convert through their checked node projection.
@@ -508,11 +529,11 @@ Idle → Open → Staged → Validated → Sealed → Published
 3. The app runs native constraints, locks, cycle checks, reference repair, range checks, reflow,
    invalidation planning and history preparation. Validate the actual diff, including indirect
    changes. Reject unauthorized cascades. Derived cache invalidation has no authority to edit.
-   `validate` explicitly asks for this pass. A new instruction invalidates the result.
+   A new instruction invalidates the result.
 4. Validate each typed result, its owner and cardinality before leaving the rollback boundary.
    Reserve response, history, event and journal storage. The archived `runtime/doc.rs` checked
    `DocMade` after `host.edit`. A malformed result must still be able to discard everything.
-5. `commit` seals the batch for the successful outer call reply. It runs validation if needed.
+5. On a successful closure return, validate and seal the batch for the outer reply.
    A trap, error, cancellation or budget overrun after sealing still discards the draft.
    The SDK's `Ok(())` means submitted. The app reports the terminal receipt to the invoker.
 6. Under the app's write boundary, recheck permission generation, source identities, dependencies,
@@ -520,98 +541,130 @@ Idle → Open → Staged → Validated → Sealed → Published
    change set after success. Revoke and publish share that ordering point. A lost reply retrieves
    the matching receipt by invocation and batch digest. Never execute an unknown outcome twice.
 
-One content change creates one step labelled with host attribution, for example “Mark for review · Layer Tools”. The
-host sanitizes the supplied label and records the actual entry and principal. An empty diff creates none. A
-selection-only update uses editor view history where supported. Keep redo intact on failure. Restore pending formatting,
-transport requests, clipboard intents, dirty flags and preview caches. Preserve monotonic safety epochs. File output,
-service calls, clipboard publication and device actions are separate authorized operations with separate receipts.
+#### Lists, history and Jobs
 
-When an invocation both edits a document and produces files, stage the files through the broker, with the approved
-destinations and limits. A staging failure stops the invocation before commit. Discard the stages if the document
-transaction fails. After the document commits, recheck authority and publish each file through the broker. Return
-the document outcome and a receipt per file, including files whose publication did not start. A publication failure
-leaves the document commit in history. Undo changes the document only. A retry reconciles the receipts before any
-new publication. There is no shared atomic commit.
+`tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.items_patch`
+and `tx.move_rows` each encode one step per list. Charge every encoded argument and inline value by bytes, including
+nested elements. Validate all rows and expanded effects, reserve work and undo space and report the failing index.
+No prefix commits. A list cannot bypass locks, membership checks or the gate for its underlying operation.
 
-A session entry can stage typed placement data from `cx.placement()` on a placement of the same package. The entry
-must declare `document.edit` covering that placement and operation. It can receive a write-only placement handle.
-The transaction checks the target, declared data type and version, and the 16 MiB ceiling. The committed value becomes
-a declared Processor input and needs no Processor permission. See [the record](persistence.md#2-the-placement-record).
+Per draft, `draft.steps` (1,000 steps) and `draft.bytes` (8 MiB for Command, View or Tool, 64 MiB per Job unit)
+both apply. Smaller `call.output` budgets still bind the reply (2 MiB for View or Tool). A raster or blob contributes
+only its descriptor to the draft. The host admits its content separately. Failure restores the original document,
+selection, dirty flags, preview state and redo branch. Empty changes add no history. A selection-only change follows
+native view history. Attribute each nonempty command to the actual entry under a host-checked label.
+
+Each running Job has its own instance. `cx.checkpoint(&cursor)` commits the unit's validated transaction and cursor
+together. A failed unit advances neither. The cursor carries plain data within `job.cursor` (1 MiB). Finish with
+`JobEnd::{Done, DoneWith(report), Partial(result)}`. The last successful unit closes the same undo group. All
+committed units of one run form one native undo step per destination. Track the run's changes without holding a
+write lock between units. Preserve intervening unrelated edits. Refuse an overlapping unit that cannot be grouped
+safely. Undo of unfinished work first stops the run and invalidates its cursor.
+
+Enforce `job.unit` (30 s work, 60 s elapsed, 256 host calls by default) on each admission. A checkpointing Job
+has no cumulative time or call cap. `job.elapsed` (10 minutes) applies without checkpoints. Show progress and allow
+pause or cancel at every unit. Cancel drops the open unit and offers to keep the last checkpoint or undo the group.
+Resume requires a user action, fresh grants, snapshot and handles. `cx.cursor::<T>()` returns `Option<T>` for that
+run. Reopening a document never resumes it.
+
+For ordinary work check the base revision or prove the same dependencies, including negative results, order,
+constraints, targets and authority, before adopting a result. Revalidate the intended diff against the new base.
+Return `Conflict` when that proof fails. Never replay an arbitrary guest callback. Placement analysis uses the
+source stamp below so unrelated edits do not discard useful work.
+
+#### Placement data and source validity
+
+`common::OwnData` in `type Access` allows session entries to write their own placement parameters, typed data and
+named blobs without `document.edit`. Check package, installation, bound target, operation and data version at stage
+and commit. This gives no right to create a placement, edit another package's private data or modify a layer.
+Other document edits need `document.edit`. Show own-data and own-frame use as plain lines at consent.
 
 ```rust
-let placement = cx.placement::<DenoiseProfile>()?;
-let doc = cx.doc();
-doc.edit("Save denoise profile", |tx| placement.set_data(tx, profile))?;
+let placement = cx.target().ok_or_else(|| Error::user(t!("profile.no-target")))?;
+cx.doc().edit(t!("profile.save"), |tx| {
+    tx.set_placement_data(&placement, &profile)?;
+    let mut writer = tx.placement_blob(&placement, name)?;
+    for page in pages {
+        writer.write_page(page)?;
+    }
+    writer.finish()?;
+    Ok(())
+})
 ```
 
-A job hands off its snapshot and dependency set, including negative query results and ordering. Default to exact
-revision. An app may admit a disjoint change only when its versioned dependency tracker proves identical inputs, target
-identities, ordering, constraints and authorization. Rebuild on the newer draft and compare the intended diff. Otherwise
-return `Conflict`. Reveal no private changed ids. The user can run again. Never replay an arbitrary guest callback
-automatically.
+`placement.value` (16 MiB) limits the typed value. Inline writes must also fit the draft. `placement.records`
+(16,384 records) applies per document or per catalogue item across its versions. The `BlobWriter` stages
+`blob.page` (1 MiB) pages with a possibly shorter last page, up to `blob.bytes` (4 GiB) per blob. Reserve storage
+before accepting pages.
+`data.document` (1 GiB per package per document by default) applies separately to each catalogue item. Count each
+shared page once within that account. A raise needs a prompt stating the size. Show usage and Clear to the user.
+`finish` seals the digest. Only commit switches the named reference. Drop unfinished writes and discard unreferenced
+staging on failure. Retain bytes while history or another version refers to them. Painted masks use native nodes.
 
-`preview` consumes the draft and returns a host-owned rendering token. Render in an isolated branch with separate cache
-keys. Never touch history, autosave, collaboration, export or watch topics. For a slider or `tool.pointer`, the host
-captures one gesture, base and merge key. Each update builds a replacement preview from that base. Sequence numbers
-discard late replies. Release submits the final absolute delta once. Escape, lost capture, changed base, closed view,
-revoke or trap retires all previews. Do not hold a native undo group or write lock across events.
+`cx.data::<T>()` supplies the declared value. `cx.blob(name)` returns a `Blob` with `len` and checked `read(range)`.
+`plan.blob(name, range)` binds the range as a buffer input. Processor reads use supplied inputs and make no host
+calls. Include data version, content digests, ranges and state in cache keys. See [persistence](persistence.md).
+
+The host stamps each analysed input with rendition fingerprint, source range and time map. Key samples by source
+time. `cx.data_state()` reports `DataState::{Fresh, Stale(StaleReason), Missing}` to the plan. Badge stale work
+and keep it distinguishable from fresh data. Missing coverage at a newly exposed time stays missing.
+
+| Change | Effect |
+|---|---|
+| Split | Copy the placement and share the blob. Each side resolves its own source times. |
+| Trim, slip, move | Retain covered samples at their original source times. |
+| Retime | Retain source-keyed analysis when declared. Otherwise mark it stale. |
+| Relink, changed upstream rendering | Mark stale and give the cause. Clear or absent data yields `Missing`. |
+
+A Job committing analysis compares the target's host stamp at commit with the stamp captured at start. Require
+equality and live write authority. A changed stamp rejects the result even if old samples could still be reused.
+A mixed transaction must also validate its other steps.
+
+#### Publication and preview
+
+Stage files on the destination volume before committing any associated edit. Discard stages on draft failure.
+After commit, recheck authority and publish as one `Publication`. A single file or new folder moves atomically.
+For `Publish::AllOrNone` (default), roll back a failed set in an existing folder and restore reviewed overwrites
+from backup. `Publish::PerItem` explicitly permits separate outcomes. Return a `Receipt` per file including skipped
+or restored files. An exporting package can read its item, version, digest, destination label and time. Reconcile
+before retry. Publication failure leaves the document in history. Undo changes only the document.
+
+`cx.open_page(page, Bind::Draft(draft))` shares the pending edit with the canvas. `Bind::Placement(id)` binds a
+placement. Keep preview caches separate. A panel preview lasts to acceptance, cancellation or a changed base.
+Each gesture update replaces the previous preview from its base. Drop late replies. OK or release submits the final
+change once. Escape, lost capture, closure, revoke or trap discards it. Preview has no history, autosave, peer,
+export or watch effects. Never hold a native lock across events.
 
 ## 6. Propose a fix
 
-```rust
-pub struct Finding<A, F> {
-    pub rule: RuleId,
-    pub severity: Severity,
-    pub message: Text,
-    pub anchor: A,
-    pub related: Vec<A>,
-    pub fixes: Vec<Fix<F>>,
-}
-pub struct Fix<F> { pub label: Text, pub edits: Vec<F> }
-pub enum TextFix { Replace(TextAnchor, String), Style(TextAnchor, StylePatch) }
-pub enum NodeFix {
-    Rename(NodeAnchor, String), Translate(NodeAnchor, Delta),
-    Align(NodeAnchor, NodeAnchor, Edge), Set(NodeAnchor, PropertyKey, Value),
-    RepairTagTree(TagTreeRepair),
-    Family(ProposableFamilyStep), App(ProposableAppStep),
-}
-pub type TextFinding = Finding<TextAnchor, TextFix>;
-pub type DocFinding = Finding<NodeAnchor, NodeFix>;
-pub type TextResults = Vec<TextFinding>;
-pub type DocResults = Vec<DocFinding>;
-```
+`text.checker` and `doc.checker` return `Vec<TextFinding>` and `Vec<DocFinding>`. Each finding carries a rule,
+severity, message, primary evidence anchor, related evidence and labelled alternative fixes. The driver records
+entry, digest, rule version, language, source revision, projection digest and finding id. Related evidence grants
+no extra rights.
 
-`text.checker` returns `TextResults` and `doc.checker` returns `DocResults`. The driver attaches entry, digest, rule
-version, language, source revision, projection digest and a host finding id. The anchor identifies the exact evidence
-and permitted target. Related anchors identify supporting evidence, never extra rights. Require `document.propose` for
-submission and `document.read` for additional projections. A fix describes a staged transaction and may contain
-structural edits. The app builds the draft from the returned data. The entry receives no live transaction and cannot
-commit the fix. `document.propose` suffices for the declared fix. It confers no `document.edit` access.
+`cx.fix(label, |tx| ..)` builds a staged transaction locally in `ProviderCx`. Use `Propose<Op>` in `type Access`
+and `document.propose` for that operation. Additional projections need `document.read`. A proposed edit can
+restructure a tag tree or move native children. The checker cannot commit it. The host checks all anchors, locks,
+tracked changes, role, protected content, indirect changes and actual diff. Refuse executable fields, command
+strings, external effects, undeclared operations and writes outside the admitted evidence.
 
-Accept up to 128 findings per page, eight alternatives each and 32 edits per alternative within the byte budget.
-Validate every anchor against the admitted input. Reject overlapping writes, unadvertised fix types, active content,
-command strings, resource handles and executable fields. The accepted evidence anchors are opaque references to the
-admitted projection. `Set` accepts only explicitly proposable scalar properties. A `TagTreeRepair` names allowed
-reparenting, ordering or tag changes and carries evidence anchors for all affected nodes. The app validates the complete
-structural diff, including indirect changes and native constraints. Show the source, affected objects, tracked-change
-behavior and alternatives in accessible host UI. Dismiss one occurrence separately from ignoring a rule. Remove stale
-decorations on invalidation. Family and app steps are closed, typed proposal operations from the offer. Resolve their
-full effects in the app's private draft. A step cannot publish a file, run another entry or cause a side effect outside
-that draft.
+`fix.findings` (128 findings per page), `fix.alternatives` (8 alternatives per finding) and `fix.edits`
+(32 steps per alternative) apply within the Provider's byte budget. Each list counts once with its bytes charged
+in full. Show the source, affected objects and alternatives
+in accessible host UI. Dismissing one occurrence differs from ignoring a rule.
 
-The user accepts one exact diff. Check the active provider, proposal scope, current evidence, protection, role, tracking
-and user authority again. Rebuild the diff. A changed target or effect requires a fresh review. Apply as one attributed
-user transaction and consume the acceptance once. An expired anchor yields `StaleAnchor` and a refresh. No fuzzy search
-for matching words or names. A reviewed “apply all” validates the union and commits once or applies nothing.
-
-Use `StaleRevision` for expired source evidence even if a position maps. Use `StaleAnchor` when the target itself cannot
-be mapped.
+Apply All builds a host transaction from the reviewed union of chosen alternatives, at most one per finding.
+Check each alternative separately, then validate the complete union including overlaps and expanded effects.
+The union is not itself one alternative. Reject incompatible edits together. Recheck admission, evidence and the
+exact displayed result at acceptance. A changed diff needs new review. Consume acceptance once, apply once and undo
+once. Return `StaleRevision` for changed evidence and `StaleAnchor` for an unmappable target. Never search for a
+similar string. Remove stale decorations and request fresh findings.
 
 ## 7. Families
 
 Each family is a Cargo feature of `craft-plugin`. `doc.motion()?` yields `motion::Read<'c>`. `tx.motion()?` yields
-`motion::Edit<'_, 'c>` borrowing that transaction. The other accessors use their family name. The signatures below are
-methods on these two types in each module. Typed ids wrap checked `NodeId` values. Narrowing an incompatible node
+`motion::Edit<'_, 'c>` borrowing that transaction. Other accessors use their family name. Methods shown directly
+on `Tx` use the same family access checks. Typed ids wrap checked `NodeId` values. Narrowing an incompatible node
 returns `WrongType`. Paged reads use §3. Mutators use §5. Short examples assume typed inputs and a surrounding `Result`
 function.
 
@@ -628,43 +681,291 @@ actions stay app commands until two hosts share the same behavior.
 
 ### 7.1 Motion
 
-EffectCraft maps compositions and layers. FilmCraft maps clip parameter curves through `effect_time_at`. FigCraft maps
-`AnimProperty` on millisecond tracks. AniCraft maps exposures and symbol time separately. Only hosts with actual
-compositions offer composition creation.
+EffectCraft supplies compositions, nested instances and layers. FilmCraft maps clip parameter curves through
+`effect_time_at`. FigCraft supplies millisecond tracks. AniCraft distinguishes exposure and symbol time. Each host
+offers operations per property. `anim@1` on a slot means its parameters can take keys or automation. A host can offer
+key editing without offering compositions or expressions.
 
-`comp` has size, pixel aspect, duration, clock and work area. `layer` has type, span, source, transform parent,
-position, rotation and opacity. `effect`, `mask`, `marker`, `expression` and shape children have stable ids. Curves name
-an owner, property, dimension and local clock.
+A composition has size, pixel aspect, duration, clock and work area. A layer has kind, source, start, in and out,
+time map, transform, parent, matte, switches and ordered children. An evaluated read identifies the composition
+instance path as well as the layer. Property identity uses the owner's stable key, group chain, parameter id and
+component. A curve carries its property's type, dimensions, space, unit and local clock.
+
+#### Keys and time
 
 ```rust
+pub struct Key<T> {
+    pub id: Option<KeyId>,
+    pub time: Time,
+    pub value: T,
+    pub ease_in: Vec<Ease>,
+    pub ease_out: Vec<Ease>,
+    pub interpolation: Interpolation,
+    pub roving: bool,
+    pub label: Option<Label>,
+}
+pub struct Ease { pub speed: f64, pub influence: f64 }
+pub struct Interpolation {
+    pub incoming: Mode, pub outgoing: Mode, pub continuous: bool, pub auto: bool,
+    pub spatial: Option<SpatialTangents>,
+}
+pub enum Mode { Hold, Linear, Cubic }
+pub struct SpatialTangents {
+    pub incoming: Delta, pub outgoing: Delta, pub continuous: bool, pub auto: bool,
+}
 impl Read<'_> {
+    pub fn layers(&self, comp: CompId) -> Result<Page<LayerId>>;
     pub fn selected_keys(&self) -> Result<Page<KeyTarget>>;
+    pub fn selected_properties(&self) -> Result<Page<PropertyRef<Value>>>;
     pub fn keys<T: Field>(&self, curve: CurveId<T>, span: Span) -> Result<Page<Key<T>>>;
     pub fn evaluate<T: Field>(&self, curve: CurveId<T>, at: Time) -> Result<T>;
-    pub fn layers(&self, comp: CompId) -> Result<Page<LayerId>>;
+    pub fn markers(&self, owner: NodeId, span: Span) -> Result<Page<Marker>>;
+    pub fn bounds(&self, layer: LayerId, at: Time) -> Result<Rect>;
 }
-impl Edit<'_, '_> {
-    pub fn layer(&mut self, comp: CompId, init: LayerInit) -> Result<Made<LayerId>>;
-    pub fn parent(&mut self, child: LayerTarget, parent: Option<LayerTarget>) -> Result<()>;
-    pub fn put<T: Field>(&mut self, curve: CurveId<T>, keys: &[Key<T>], mode: KeyMode) -> Result<()>;
-    pub fn ease(&mut self, key: KeyId, side: Side, ease: Ease) -> Result<()>;
-    pub fn remove(&mut self, keys: &[KeyId]) -> Result<()>;
-    pub fn marker(&mut self, owner: NodeId, marker: Marker) -> Result<Made<MarkerId>>;
-    pub fn expression(&mut self, target: PropertyRef, expr: ExpressionPlan) -> Result<()>;
+impl<E: Entry> Tx<'_, E> {
+    pub fn keys_set<T: Field>(&mut self, target: PropertyRef<T>, keys: &[Key<T>], mode: KeyMode) -> Result<()>;
+    pub fn keys_shift(&mut self, keys: &[KeyId], delta: Time) -> Result<()>;
+    pub fn keys_scale(&mut self, keys: &[KeyId], pivot: Time, factor: Rate) -> Result<()>;
+    pub fn keys_remove(&mut self, keys: &[KeyId]) -> Result<()>;
 }
-
-let mut motion = tx.motion()?;
-let root = motion.layer(comp, LayerInit::null("Rig Root"))?;
-let aim = motion.layer(comp, LayerInit::null("Rig Aim"))?;
-motion.parent(aim.into(), Some(root.into()))?;
 ```
 
-Port `doc_core/motion.rs` and its lowering. Retire `doc.rs` and `doc/remote.rs` as separate surfaces. Replace `Key.more`
-with typed interpolation, incoming/outgoing temporal ease, spatial tangents and playback flags. A `KeyTarget` includes
-curve, key id, local time, adjacency and supported interpolation. An ease patch preserves all unmentioned fields. Reject
-duplicate times after clock conversion. `Insert`, `Upsert` and `ReplaceSpan(Span)` have distinct effects. Expressions
-use validated dependency plans and bound `expr.function` calls. Reject cycles, undeclared samples and excessive
-recursion. Text source and shape geometry use text and vector.
+Reads always return a populated id. Only insertion or matching by time can omit it. The id follows the logical key
+through retiming, reordering, undo and save under §2. A `KeyTarget` includes id, curve, local time, supported modes and
+permitted previous and next ids. Return selected keys by curve then time. A hidden neighbour breaks adjacency.
+`evaluate` samples the authored curve before the expression. Page reads of keys and markers follow §3.
+
+`interpolation` records incoming and outgoing hold, linear or cubic modes, temporal continuity and auto flags, plus
+spatial tangents in the property's space, spatial continuity and auto flags where supported. Ease is per independent
+component, or one speed along a spatial path. Hold has no speed. Component speed is signed property units per second.
+Spatial speed is distance per second with direction in the tangents. Influence is a fraction of the adjacent segment's
+duration. Publish the native admissible interval and precision in the offer. For duration `d` seconds and component
+change `v`, a normalised slope `m` gives speed `m × v / d`. Outgoing influence is the first control's normalised x.
+Incoming influence is one minus the last control's normalised x. Reverse by swapping sides and reflecting time.
+Recompute signed speeds for the new direction. Use explicit speeds for flat segments. Reject invalid handles,
+zero duration, incompatible dimensions and unsupported roving. Only interior spatial keys may rove.
+
+| Edit | Effect on the draft |
+|---|---|
+| `Insert` | Require new keys at free times. Allocate identities. |
+| `Upsert` | Resolve a supplied id on that curve first. Otherwise match by time or insert. Replace supplied records in full. For a value-only change resubmit the other fields unchanged. |
+| `ReplaceSpan(span)` | Replace only that half-open interval. Retain explicitly matched ids. Reject keys or matches outside it. |
+| `keys_shift`, `keys_scale` | Translate by a signed count or dilate about a pivot by a positive rational. Preserve ids, values and flags. Scale speeds inversely with duration when scaling a whole segment. |
+| `keys_remove` | Remove precisely the listed ids. A missing or repeated id rejects the list. |
+
+Resolve sources before moving any key. Convert to each local clock once, with exact rounding unless a conversion
+was explicitly requested. Check the final set for collisions, including unmoved keys. Recompute auto and roving
+neighbours in the private draft. Reject changes beyond scope. An `ease` edit changes just the specified side.
+Use a list of full keys for distinct offsets or many different ease changes. A key list is one step under §5.
+
+A marker has id, owner (composition or layer), time, duration, label, cue text and optional protected range. Create,
+update by id or delete through the common child operations. Zero duration denotes a point. Include points in the
+span and intervals intersecting it. Order ties by native order. Move a marker independently of keys and of layer
+start, in and out. Use `tx.set_many` on those fields to stagger layers without trimming the source by accident.
+
+#### Contents, controllers and pins
+
+```rust
+impl Edit<'_, '_> {
+    pub fn layer(&mut self, comp: CompId, init: LayerInit) -> Result<Made<LayerId>>;
+    pub fn parent(&mut self, child: LayerTarget, parent: Option<LayerTarget>, compensate: bool) -> Result<()>;
+    pub fn ease(&mut self, key: KeyId, side: Side, ease: Ease) -> Result<()>;
+    pub fn marker(&mut self, owner: Target, marker: MarkerInit) -> Result<Made<MarkerId>>;
+    pub fn expose(&mut self, property: PropertyRef<Value>, slot: TemplateSlot) -> Result<()>;
+}
+```
+
+`contents` is an ordered child slot on a shape layer and on each nested group. Page its children in render order.
+Groups own transforms and opacity. Paths, parametric shapes, generators, fills, gradients, strokes with taper, trim,
+merge and repeater operators have stable ids, typed properties and explicit affected inputs or preceding sibling
+scope. Common create, duplicate, move and delete apply at any admitted depth. When splitting a layer, copy enclosing
+transforms and dependent paint and operators in order. Resolve links before removing originals. Refuse a split that
+would silently change an operator's input set. Parent compensation preserves the world transform at the captured
+time. Reject a singular inverse.
+
+Key a path or mask with the §7.4 contour value, a shape with its typed shape parameters and a text source with a
+styled §7.5 fragment. Preserve closure, contour order, incoming and outgoing handles, run styles and paragraph data.
+Morph only across compatible topology and shape kinds. Require hold for incompatible topology, discrete styles and
+text, including an explicit empty cue. Text animators and selectors are ordered children with keyable parameters.
+
+A pin group is a native layer property group with a source mesh revision. Each pin has an id, rest and animated
+positions in layer space, attachment, weight and supported bend controls. Create pins as children. Bind or key
+their properties like any other target. Reject a changed attachment on remesh until the host resolves it uniquely.
+The host owns deformation. A controls entry is a `raster.effect` with grouped parameters whose `plan` returns
+`Graph::passthrough()`. The host retains the controls and removes the pass from rendering. Expose selected parameters
+in a template by stable id, type, default, range, group and order. These may include numbers, points, toggles,
+colours, text and media slots. Validate protected spans and slot remaps on export and instantiation.
+
+#### Expressions
+
+```rust
+pub enum PropertyRef<T> {
+    Existing(NodeId, Prop<T>),
+    Created(DraftRef<T>),
+}
+pub struct DraftRef<T>(DraftSlot<NodeId>, Prop<T>);
+impl<T> Made<T> {
+    pub fn property<V: Field>(&self, key: Prop<V>) -> Result<DraftRef<V>>;
+}
+pub struct ExpressionPlan {
+    pub source: String,
+    pub bindings: Vec<Binding>,
+    pub enabled: bool,
+}
+pub enum Binding {
+    Input { name: Symbol, property: PropertyRef<Value>, clock: ClockId, samples: Vec<Time>, authored: bool },
+    Function { name: Symbol, package: PackageId, entry: EntryId, version: Version },
+}
+pub struct Diagnostic {
+    pub code: Symbol, pub message: Text, pub range: Option<Range<usize>>,
+    pub binding: Option<Symbol>, pub time: Option<Time>, pub revision: Revision,
+}
+pub enum ExpressionStatus { NeverEvaluated, Ready, Unavailable, Failed }
+pub struct Authored<T> {
+    pub base: Source<T>, pub plan: Option<ExpressionPlan>, pub grammar: (Symbol, Version),
+    pub status: ExpressionStatus, pub diagnostics: Vec<Diagnostic>,
+    pub last_time: Option<Time>, pub revision: Revision,
+}
+pub struct Evaluation<T> {
+    pub time: Time, pub value: ReadState<T>, pub baked: bool, pub diagnostics: Vec<Diagnostic>,
+}
+impl Read<'_> {
+    pub fn expression<T: Field>(&self, property: PropertyRef<T>) -> Result<Expression<T>>;
+}
+impl<T: Field> Expression<T> {
+    pub fn authored(&self) -> Result<Authored<T>>;
+    pub fn evaluated(&self, time: Time) -> Result<Evaluation<T>>;
+    pub fn sample(&self, times: &[Time]) -> Result<Vec<Evaluation<T>>>;
+}
+impl Edit<'_, '_> {
+    pub fn set_expression<T: Field>(&mut self, target: PropertyRef<T>, plan: ExpressionPlan) -> Result<()>;
+    pub fn clear_expression<T: Field>(&mut self, target: PropertyRef<T>) -> Result<()>;
+    pub fn enable_expression<T: Field>(&mut self, target: PropertyRef<T>, enabled: bool) -> Result<()>;
+}
+```
+
+`PropertyRef<T>` pairs a typed property key with an admitted owner or a `DraftRef`. The latter selects a property
+on a `Made` result from an earlier step, including a new controller, group or pin. Use `made.property(key)?`,
+then `PropertyRef::Created`. An erased `PropertyRef<Value>` retains the actual type tag and resolves only through
+a schema-checked conversion. Validate both ends after resolving the draft slots. Allow draft references as
+targets and as inputs. Reject them in snapshot reads. The host persists typed links, including instance path, never
+handles, ordinals or a string search for a layer name.
+
+`selected_properties` follows the captured property list order. Inspecting a saved plan does not rebind missing
+targets. Keep their names and types with unresolved link diagnostics. Withhold an out-of-scope binding and
+refuse to round-trip an incomplete plan. The authored base must be static or animated.
+
+`source` is UTF-8 in the host expression grammar whose id and version the slot publishes and the host saves.
+Each unique binding supplies a named argument or pure `expr.function` with a checked signature. Each sample is a
+signed offset from evaluation time in the named clock. Zero requests the current value. Resolve through the
+declared time map. Reject unknown names, type or unit mismatches, out-of-scope dependencies, dynamic lookups,
+undeclared times, cycles and work beyond the host budget. An authored input reads the underlying static value or
+curve. It can therefore read the target's own pose keys. An evaluated self-edge is a cycle. The host gathers the
+inputs. A function receives values only and cannot query the document. Validate even a disabled plan.
+
+| Read or edit | Contract |
+|---|---|
+| `expr.authored()` | Return the static base or curve, optional saved plan, grammar id and version, last sample time, revision, status (never evaluated, ready, unavailable or failed) and diagnostics without executing it. Source ranges are half-open UTF-8 byte offsets. Use `keys` or `evaluate` for underlying samples. |
+| `expr.evaluated(time)` | Evaluate at the pinned revision, or return the underlying sample when absent or disabled. Report the requested time, value state, fallback flag and diagnostics. |
+| `expr.sample(times)` | One host call for the batch, same semantics and revision as individual evaluations. Preserve order and repeated times. Keep failures beside their samples. Reject an inadmissible request as a whole. Split oversized requests by bytes. |
+| Set, clear, enable | Replace the plan, remove just the plan, or change only its enabled bit. Preserve the base and keys. Enabling an absent plan fails. Invalidate downstream evaluations and publish diagnostics with the new revision. |
+
+If a bound function's package is missing, keep the plan and return the last baked value with `baked` set and a
+missing-function diagnostic. Without a bake return `Missing` with that diagnostic. Never substitute zero, relink by
+name or run a disabled package. Opening shows saved results. Re-evaluation waits for an admitted demand. A bake
+command checks every sample for diagnostics and fallback, then writes keys and disables the expression together.
+Keep the original keys in the stored fragment for a reversible bake. In a Job, pin the original input for the
+whole sampling run. Do not let output from an earlier unit become input to a later one.
+
+For example, the following part of a rig command targets a new layer before it has a live id. The host checks the
+typed `rotation` key on the new layer. `bindings` supplies the declared controller inputs to `source`.
+
+```rust
+let mut motion = tx.motion()?;
+let bone = motion.layer(comp, LayerInit::null("Bone"))?;
+let target = PropertyRef::Created(bone.property(rotation)?);
+motion.set_expression(target, ExpressionPlan { source, bindings, enabled: true })?;
+```
+
+#### Fragments and copies
+
+```rust
+impl<E: Entry> Tx<'_, E> {
+    pub fn apply_fragment(&mut self, fragment: FragmentRef, remap: FragmentRemap) -> Result<()>;
+    pub fn duplicate_tree(&mut self, roots: &[NodeId], mode: CopyMode) -> Result<IdMap>;
+    pub fn relink(&mut self, asset: AssetId, input: FileRef, expected: Digest) -> Result<()>;
+    pub fn enqueue(&mut self, request: RenderRequest) -> Result<()>;
+}
+```
+
+`tx.apply_fragment(fragment, remap)` takes a stored, versioned animation fragment and a typed map from its local
+layer, control, property, media and external input slots to existing or earlier draft targets. Capture the ordered
+effects, shape groups, keys, markers, expressions, exposed controls and protected spans as data in an `asset.template`
+or document fragment. For each destination layer specify insertion order, destination span, offset or fit and key
+collision mode. Fit scales only unprotected intervals and adjusts ease speeds. Reject a span shorter than the fixed
+parts. Resolve all slots, clocks, units, asset digests and dependency edges before applying. Keep native edits and
+links editable on reopen. A missing mandatory mapping or incompatible property rejects the whole fragment.
+
+`tx.duplicate_tree(roots, CopyMode)` returns an `IdMap` from source identities to typed draft results. The mode
+chooses which nested composition and footage edges to follow, optional depth and whether to retain or reject outside
+links. Include owned children. Allocate destinations once per distinct source, then rebuild in dependency order.
+Rewrite parents, mattes, controls, pin attachments and expression bindings through the same map. Reject cycles,
+ambiguous name-only references and blocked destinations. Never redirect the originals. `tx.relink` (§10) replaces
+a source across its checked uses without copying the tree.
+
+#### Render queue
+
+`doc.motion()?.queue()` pages immutable rows under document read scope. A row binds queue id, submitting revision,
+composition snapshot, span, output choice, status, progress and any permitted receipt. The destination is a display
+label. A new read observes a new queue snapshot. An entry cannot edit a running row or acquire its destination.
+
+```rust
+pub struct RenderRequest {
+    pub composition: CompId, pub range: Span, pub output: RenderOutput,
+    pub destination: Location, pub name: String,
+}
+pub enum RenderOutput {
+    Preset(PresetId), Exporter { entry: EntryId, settings: Value },
+}
+pub enum RenderEvent { Started, Progress, Finished(Receipt), Failed }
+```
+
+`tx.enqueue(RenderRequest)` stages a queue intent against the resulting composition. Validate its range, preset or
+bound exporter and settings schema, relative output name and location grant. Pin the resolved revision at commit.
+A failed draft creates no row. The host starts only after user confirmation or within the exact reviewed `batch@1`
+run. Recheck grants before start and publication. A later edit cannot change the queued output. Undo of a document
+edit cannot recall published files. Deliver events with row id, progress fraction or failure reason in the event
+envelope. A terminal receipt identifies publication and file outcomes (§5). Reconcile by row id after reconnect.
+
+An exporter may take `Streams` with picture and sound in presentation order, or return `MuxPlan` with encoded
+packets for the host container writer. Preserve stream ids, clocks and timestamps from import. `sound@1` supplies
+a pixel plan with `plan.sound(source, window)`. Queue access grants no stream reads or worker control.
+
+#### Motion coverage
+
+The first six rows cover T-15. The fourteen T-16 rows include Joysticks and Flow from those six and the twelve
+remaining rows. See [the needs research](needs/GAPS.md). These are design checks.
+
+| Case | Route and boundary |
+|---|---|
+| Duik | Create controllers and bones, bind new targets, solve with a pure function and sample to bake. |
+| Joysticks 'n Sliders | Bind existing properties to one controller and their own authored poses. Store extremes for unbind. |
+| Ray Dynamic Color | A typed colour input drives each property after the panel closes. |
+| Expressionist | Load source and diagnostics in selection order, invert each enabled flag, replace or clear. No script execution. |
+| Limb controllers | Bind keyed endpoints and pin positions to draft controls. |
+| Flow | Convert normalised handles per segment or install an expression. |
+| RubberHose | Drive grouped stroke paths and pins, bake path keys and restore the stored live rig. |
+| Limber | Bind a tapered shape and native deformation pins to the same endpoints. |
+| Explode Shape Layers | Split or merge ordered groups with their transforms, gradients and trim scope. Refuse inseparable operators. |
+| Bodymovin | Export supported shape, text and key records, sample unsupported expressions or report loss. No upload. |
+| Subtitles | Write held styled text and blank keys, or cue layers and markers. Read them back by span. |
+| EaseCopy | Copy sides with velocity conversion and preserve unrelated fields. |
+| Rift | Offset marker times, keys, starts and layer endpoints independently. Reject final collisions. |
+| Motion | Apply local linked rigs and stagger or align layers. Downloading tools is outside the core. |
+| TypeMonkey | Sequence native word layers from marker pages with list writes. |
+| Animation Composer | Fit a stored multi-effect fragment across existing layers with separate remaps. |
+| AEJuice | Browse installed assets, remap and fit local packs. Online acquisition stays unavailable. |
+| Template authoring | Export a selected fragment with grouped editable slots and protected spans. A consumer needs compatible offers. |
 
 ### 7.2 Timeline
 
@@ -703,33 +1004,57 @@ source metadata. An edit that needs unavailable evidence, such as an unverified 
 waits for a new invocation with ready data or returns `Pending` without changing the document. The source sample
 read reports its actual state. A pending decode cannot masquerade as an empty clip.
 
+For layer spans expose start, in, out and source offset independently. Slip changes source offset while preserving
+the timeline interval. Precompose by remapping children and preserving local times. Markers use §7.1.
+Templates can protect intro and outro spans from stretching. Transition progress at time `t` is
+`(t − start) / duration` on a positive half-open interval. It starts at zero and never reaches one inside the span.
+Check the end point separately. A missing side is valid only for a declared empty side. Never freeze a frame to
+fill a gap. Interlaced sources return woven rows with field order and field times intact.
+
 ### 7.3 Image
 
-PhotoCraft maps layers, smart content and filters. EffectCraft and FilmCraft map masks and effect inputs. FigCraft maps
-image fills. TextureCraft maps texture sets, channel layers and sparse tiles. LightCraft offers a developed image and
-recipe masks where supported. `image`, `layer`, `mask`, `channel` and `filter` carry extent, space, profile, precision,
-blend, visibility, opacity, channel role and mask transform. Smart content has an independent identity.
+PhotoCraft supplies layers, smart content and filters. Other hosts offer subsets for image fills, masks, texture
+channels or developed versions. Keep smart content, layer, mask and channel ids distinct across reorders. Metadata
+includes extent, origin, precision, mode, profile, blend, visibility, opacity, channel role and mask transform.
+Pixel access is a separate operation (§10).
 
 ```rust
 impl Read<'_> {
     pub fn layers(&self, image: ImageId) -> Result<Page<ImageLayer>>;
     pub fn masks(&self, layer: ImageLayerId) -> Result<Page<Mask>>;
-    pub fn pixels(&self, layer: ImageLayerId, request: TileRequest) -> Result<ReadState<Buffer<Pixels>>>;
+    pub fn channels(&self, image: ImageId) -> Result<Page<Channel>>;
+    pub fn selection(&self, image: ImageId) -> Result<ReadState<SelectionCoverage>>;
 }
 impl Edit<'_, '_> {
-    pub fn insert(&mut self, image: ImageId, init: ImageLayerInit) -> Result<Made<ImageLayerId>>;
-    pub fn mask(&mut self, layer: ImageLayerId, mask: MaskInit) -> Result<Made<MaskId>>;
-    pub fn filter(&mut self, layer: ImageLayerId, effect: PlacementInit) -> Result<Made<FilterId>>;
-    pub fn paint(&mut self, layer: ImageLayerId, patch: PixelPatch) -> Result<()>;
+    pub fn create_layer(&mut self, spec: LayerSpec, above: ImageLayerId) -> Result<Made<ImageLayerId>>;
+    pub fn write_region(&mut self, target: StrokeTarget, region: Rect, staged: &RasterSource) -> Result<()>;
+    pub fn create_adjustment(&mut self, spec: AdjustmentSpec) -> Result<Made<ImageLayerId>>;
+    pub fn insert_smart_filter(&mut self, layer: ImageLayerId, placement: PlacementInit) -> Result<Made<FilterId>>;
+    pub fn replace_selection(&mut self, coverage: &RasterSource, mode: SelectionMode) -> Result<()>;
+    pub fn write_mask(&mut self, target: MaskTarget, coverage: &RasterSource) -> Result<()>;
+    pub fn create_channel(&mut self, spec: ChannelSpec) -> Result<Made<ChannelId>>;
+    pub fn replace_contents(&mut self, target: SmartContentId, source: &RasterSource) -> Result<()>;
 }
-
-tx.image()?.mask(layer, MaskInit::from_selection(selection))?;
 ```
 
-A patch names exact dirty tiles, channel, encoding and allowed selection. Stage copy-on-write tiles, check scratch
-results and reserve undo storage before swapping. Keep halo reads separate from writes. Preserve straight versus
-premultiplied alpha, HDR and non-colour channels. Refuse unsupported conversions. A source asset read and a nested
-content edit have distinct scopes.
+| Target | Inputs and invariants |
+|---|---|
+| Pixel layer | `LayerSpec` includes image, parent, blend, opacity and a `RasterSource` reference. `write_region` replaces the rectangle on `StrokeTarget::{Layer, Mask, Channel, Selection}`. Never write a read halo. |
+| Selection | Return epoch, bounds, feather state and admitted coverage. `Empty` means no active selection. An active zero plane is distinct. Replace, add, subtract or intersect by native coverage rules. Recheck the epoch even for no selection. |
+| Mask | Identify layer or filter and existing mask or empty slot. Attach or replace a native coverage plane under mask scope, keeping density, link, feather and transform. Vector masks use §7.4. |
+| Channel | `ChannelSpec` identifies image, name, alpha or spot role, display colour, opacity, spot ink and solidity where applicable, and a plane by `RasterSource` reference. |
+| Adjustment | Specify owner, insertion point and typed curves, hue/saturation, gradient map, colour lookup or levels with channel ranges. A smart filter needs smart content or explicit conversion in its placement request. |
+| Replace Contents | Check every shared use, source generation and size conversion. Preserve outer transforms, masks and filters. Require a local copy to affect only one use of shared content. |
+
+Other typed edits are `set_layer_props(layer, props)`, `group(layers)` preserving order,
+`resize(document, size, resample)` under geometry scope and `set_frame(frame, layer_visibility)`. Stage copy-on-write
+tiles. Check dimensions, locks, alpha, non-colour planes, scratch and undo space before adoption. Reject unsupported
+conversions. A selection edit gives no mask access. A new-document destination follows §11.
+
+Processors can declare `Coverage::{Selection, Mask}`, `Source::PreEffect` for the layer before its stack, or an
+`IdMatte` parameter. Key caches by selection epoch, mask revision, transforms and pick identity where used.
+Under `raw@1`, `mosaic16` carries sensor pattern, levels and matrices at an offered point. A raw decoder is an
+`io.codec`. Original file bytes require a separate file grant.
 
 ### 7.4 Vector
 
@@ -757,6 +1082,21 @@ let result = tx.vector()?.combine(&[a, b], Boolean::Union, tolerance)?;
 Preserve moves, lines, quadratic and cubic curves, arcs and closure. Approximation needs a declared tolerance in the
 working space. `combine` creates a sibling and preserves inputs. The host checks fill rules, common owner,
 self-intersections, mirrored winding and empty results.
+
+Use the f64 path layout for ordered cubic contours with in and out handles, anchor kind, closure, fill rule,
+document space and topology revision. Keep exact non-cubic inputs in `curves64` (§7.11) until explicit conversion.
+Charge `vector.segments` (1,000,000 output segments by default, declarable to 16,000,000) once per instanced source.
+`Hit { part }` distinguishes `Part::{Anchor, HandleIn, HandleOut, Segment(t)}`. Recheck topology at acceptance.
+
+A generated grid exposes native children by stable slot and child id. Use common edits on those children. Preserve
+overrides by slot on regeneration or report a conflict for a removed edited slot. Share admitted paint, role and
+token links through typed document references across entries. `cx.fonts()` resolves matches, metrics and glyph
+outlines. `asset.font` registers fonts for this session. Plugins lay out maths from these facts.
+
+`FamilyPlan::Placement(vector::Placement)` carries stock and part revisions, sheet units, tolerance, ordered part
+copies with sheet ids and transforms, and explicit unplaced quantities. Retain both identities on a shared edge.
+Validate quantities, margins, grain, rotations, hole nesting, mirroring and exact contour clearance. Preview and
+commit the same transforms. A changed part, sheet or allowance invalidates the plan. See §7.10.
 
 ### 7.5 Text
 
@@ -818,6 +1158,37 @@ affected stories and verify references before publication. A plugin cannot see I
 ranges until native commit, invalidate on cancellation and reject intersecting edits as `Busy`. End the typing group
 before acceptance. Never consume a pending IME undo join.
 
+#### Placeholders, computed labels and fields
+
+A placeholder is an editable `TextRange` tracked by the host through its biased endpoints and stable range key.
+Maintain it through ordinary edits inside it. This does not preserve an old evidence anchor. Removal, an ambiguous
+split or a crossed protection boundary requires resolution. Expose linked ranges and internal destinations with
+runs. `TextWindow` also gives computed list labels and folios with the owning paragraph or page and layout revision.
+They occupy no editable bytes. Change their numbering or page source through a native edit.
+
+```rust
+pub enum DataLink {
+    File { location: Option<String>, item: SourceKey, range: SourceRange, digest: Digest },
+    Sibling { document: SourceKey, range: SourceRange, revision: SourceVersion },
+}
+impl<E: Entry> Tx<'_, E> {
+    pub fn link_range(&mut self, range: TextRange, link: DataLink) -> Result<()>;
+}
+```
+
+`SourceKey` is a host-issued saved reference with no path or authority. `SourceRange` names a source interval,
+table region or field. Store the expected schema, last value and source version. Charts and linked frames use
+the same descriptor. On Refresh, the user selects or confirms the file. Only a saved `Location` resolved by
+`cx.location(name)` permits unattended reads after the user starts the run. The host alone refreshes sibling links
+under both documents' policies. Never retain a transfer token. A connector pulls data only. Reject schema drift
+or cycles. Keep the last value visibly stale on a missing source. Review conflicts with local edits before
+replacing content. Apply accepted updates through native history.
+
+Foreign citation and equation fields stay inert and atomic. A deliberate conversion reads the admitted payload,
+maps supported citation keys or equation structure to a native field and previews omissions. Replace the entire
+field on acceptance. Preserve the original for round trip or refuse lossy conversion without review. Undo restores
+the original. Unlinking to formatted text is a separate choice.
+
 ### 7.6 Table
 
 WordCraft supplies cell ranges for document tables. FigCraft can bind typed chart data. GridCraft is the study target
@@ -834,19 +1205,42 @@ impl Read<'_> {
     pub fn spill(&self, cell: Cell) -> Result<Option<CellRange>>;
 }
 impl Edit<'_, '_> {
-    pub fn write(&mut self, range: CellRange, values: Matrix<Input>) -> Result<()>;
-    pub fn fill(&mut self, range: CellRange, input: Input) -> Result<()>;
+    pub fn fill(&mut self, range: CellRange, input: Input, direction: Direction) -> Result<()>;
     pub fn format(&mut self, range: CellRange, patch: CellFormat) -> Result<()>;
     pub fn insert_rows(&mut self, before: RowId, count: NonZeroU32) -> Result<()>;
     pub fn recalculate(&mut self, range: CellRange) -> Result<()>;
+    pub fn create_sheet(&mut self, book: WorkbookId, name: String, place: Place) -> Result<Made<SheetId>>;
+    pub fn rename_sheet(&mut self, sheet: SheetId, name: String) -> Result<()>;
+    pub fn reorder_sheet(&mut self, sheet: SheetId, place: Place) -> Result<()>;
 }
-
-tx.table()?.fill(range, Input::Text("Pending".into()))?;
+impl<E: Entry> Tx<'_, E> {
+    pub fn rows_write(&mut self, rows: &[RowWrite]) -> Result<()>;
+    pub fn move_rows(&mut self, rows: &[RowId], before: RowId) -> Result<()>;
+}
 ```
 
+Capture active cell, disjoint selection parts, merge and spill origins. A block distinguishes formula descriptor,
+cached value, display, format, validation and pending or stale status. Filter precedents and dependents before
+traversal. A displayed value gives no access to formulas, notes, neighbouring text or hidden sheets.
+
+| Edit | Behaviour |
+|---|---|
+| `rows_write` | Each `RowWrite` targets a sheet or earlier draft sheet, row, first column and ordered typed literal or formula inputs. Check expected values, dimensions and non-overlap. Clear only explicitly named property classes. |
+| Structure | Insert or delete rows and columns, remapping references. `move_rows` moves whole rows in given order before a stationary row in the same sheet. Move styles, heights, notes and validation with values. Reject duplicates, split merges and partial spills. |
+| Sheets | Create, rename or reorder within the workbook. Preserve key-based references. Reject protected moves, illegal names and collisions under native name comparison. |
+| Tables | Create from headers, bounds and style. Sort by typed keys or filter by typed predicates within an admitted table. Keep row associations. Define workbook or sheet names, set validation, format or attach comments on checked ranges. |
+| Objects | Move a chart anchor and replace checked series with typed range references. Invalidate affected calculations, pivots and charts. |
+
+`table.fork` is a Job-only snapshot of declared ranges. Pin workbook, structure and calculation generations, inputs,
+formulas, formats, merges, spills and dependencies. Copy only permitted fields. Page blocks for private computation.
+Trials cannot trigger live recalculation or external refresh. Write the completed rectangle through `tx.rows_write`
+as one block in one unit. Recheck source and destination generations and expected inputs. A stale source, protected
+cell, incomplete block, cancellation or oversized result rejects the whole write. Release the fork on completion
+or cancellation. Reacquire on resume.
+
 Distinguish blank, empty string, boolean, finite number, date with date system, error and rich value. Text beginning
-with `=` remains text. Formula input is a bound syntax tree with typed references. Fill translates relative references
-from the top left and preserves absolute ones. Validate matrix shape, locks, merged coverage, bounds and dependency
+with `=` remains text. Formula input is a bound syntax tree with typed references. Only Fill translates relative
+references from the leading edge. Keep absolute references. Validate shape, locks, merges, bounds and dependency
 cycles. Reject direct writes to spill children. A new array claims its rectangle atomically or produces a spill error at
 its owner without overwriting occupied cells. Retire the prior spill as a unit.
 
@@ -928,6 +1322,8 @@ impl Read<'_> {
     pub fn instances(&self, scene: SceneId) -> Result<Page<Instance>>;
     pub fn mesh(&self, id: MeshId, chunk: MeshWindow) -> Result<Buffer<MeshData>>;
     pub fn camera(&self, id: CameraId, at: Option<Time>) -> Result<Camera>;
+    pub fn lights(&self, scene: SceneId, at: Option<Time>) -> Result<Page<Light>>;
+    pub fn materials(&self, scene: SceneId) -> Result<Page<Material>>;
 }
 impl Edit<'_, '_> {
     pub fn transform(&mut self, id: InstanceId, local: Map) -> Result<()>;
@@ -940,7 +1336,8 @@ tx.scene()?.lens(camera, Length::mm(50.0)?)?;
 
 Check finite bases, indices, normals, winding, UV sets, material slots and projection limits. An instance transform does
 not modify shared geometry. View-only preview scenes expose no document edits. Tessellation cannot substitute for an
-exact solid.
+exact solid. A scene export snapshot pins occurrence transforms, mesh tolerance, cameras, light kind, pose, colour,
+intensity and cone, material channels, slot bindings and texture digests. A digest grants no file access.
 
 ### 7.10 Page
 
@@ -967,40 +1364,133 @@ Threading rejects loops, recomposes dependent stories and reports new overset. P
 mapping bounds. Layout-only pages have no writable frame order. A design frame constrained by automatic layout needs a
 native constraint edit or a clear refusal.
 
+#### Print, structure and release
+
+Each page returned by `doc.page()?.pages()` binds its id, content and layout revision, crop and rotation.
+Keep native copy, edit, assembly, certification and field restrictions. A missing fact makes a check inconclusive.
+
+| Read | Returned projection and permitted change |
+|---|---|
+| `page.print_facts()` | Page through objects with source anchors, placed bounds, process and spot inks, separations, overprint, transparency, effective resolution in pixels per inch, inherited media/crop/trim/bleed/art boxes, font identities, embedding status, colour spaces and output-intent digest. Propose supported box or paint repairs against those anchors. |
+| `common::Structure` | Page the structure tree in reading order with stable id, parent, role, language, alt text, artifact state and page-content references. Offer typed reparent, reorder, role, association, artifact and alt-text changes. Reject cycles, orphan content, duplicate ownership and invalid table roles. Use §6 for proposals. |
+| `page.marks()` | Page native redaction marks with id, target quads or region, reason code, overlay text, state and revision. Create, revise or remove marks through checked native edits. A mark hides no underlying content from extraction. |
+| `page.measure_scale()` | Return the calibrated ratio of page length to real length, units, origin and revision. Without calibration return `Empty`. Keep crop and rotation separate from scale. |
+| `page.signing_state()` | Return public verification status, covered revision, certification restrictions and subsequent change class, or `Empty` when unsigned. A pending verification stays pending. |
+
+Contrast is a host statistic (§10). For OCR use `cx.recognise(raster)` where a host model is offered. Map each
+returned `Word` with its box and confidence to page quads. Stage an aligned text layer against the same page hash.
+Review uncertain spans and reject stale mappings.
+
+Applying redactions requires a separate host action. Review exact marks, affected categories and source revision.
+Produce a new full rewrite. Reopen the staged bytes and verify text, images, annotations, attachments, tags,
+metadata, forms, earlier revisions and alternate data. Report removed categories, unresolved regions and verification
+outcome. Block release on incomplete coverage. Never use incremental save or an overlay as sanitisation. Signing
+likewise requires a host action (§8). A checker cannot perform either action.
+
+#### Export plans
+
+`FamilyPlan::Imposition(page::Imposition)` specifies ordered sheets, dimensions, units, side, duplex binding,
+copies, output profile and marks. Each side has ordered placements of a pinned page and box or an explicit blank.
+Each placement supplies clip, rotation, affine transform, bleed and reading order. Check source revisions, page
+coverage, repetitions, stock, finite transforms and printable bounds against resolved page display lists. Preserve
+spot inks. Use one display list with `Target::{Screen, Print, Plot}` for its intended output.
+
+The same plan protocol covers `FamilyPlan::Toolpath(cad::Toolpath)` (§7.11) and
+`FamilyPlan::Placement(vector::Placement)` (§7.4). The host validates the typed result, previews it, then commits
+the reviewed plan only if inputs, grants and digest still match. No plan starts physical output. An exporter under
+`chain@1` may filter a preceding exporter's staged output. Bind each stage's input format, settings, metadata policy
+and delivery target. Revalidate the final artifact before §5 publication. Web files are inert output data.
+
 ### 7.11 CAD
 
-CADCraft and SolidCraft are study targets. No local drawing registry was inspected. A `drawing` owns spaces, layers,
-blocks, entities, constraints and dimensions. An entity carries a type, owner, units, coordinate frame, geometry,
-properties and typed links. A subentity reference includes a kernel-issued persistent name and topology revision.
+CADCraft supplies spaces, layers, blocks, curves and annotations. SolidCraft supplies sketches, named features,
+bodies, occurrences and mates. Each advertises its operations separately. StencilCraft can use exact planar
+contours and §7.4 placement without hosting solid features. One drawing entity belongs to one space. Layers,
+styles and block definitions are links. Scope every query by drawing or design, revision, configuration, occurrence
+or insertion path, frame, units and tolerance. Shared definitions require explicit edit scope over affected uses.
 
-```rust
-impl Read<'_> {
-    pub fn entities(&self, space: SpaceId, area: Box3) -> Result<Page<Entity>>;
-    pub fn geometry(&self, entity: EntityId, detail: Detail) -> Result<Buffer<Geometry>>;
-    pub fn constraints(&self, entity: EntityId) -> Result<Page<Constraint>>;
-}
-impl Edit<'_, '_> {
-    pub fn insert(&mut self, space: SpaceId, init: EntityInit) -> Result<Made<EntityId>>;
-    pub fn transform(&mut self, entity: EntityId, map: Map) -> Result<()>;
-    pub fn constrain(&mut self, spec: ConstraintInit) -> Result<Made<ConstraintId>>;
-}
+| Read on `doc.cad()?` | Result |
+|---|---|
+| `entities(space, filter)` | Page by extent, type, layer and visibility in one space. Include owner, generation, bounds and typed properties. Page assembly selections by occurrence. |
+| `geometry(entity, detail)`, `resolve(pick)` | Exact curves or trimmed faces with domains, orientation, persistent names and topology generation. Resolve named vertices, edges and faces in the specified occurrence. |
+| `intersections(a, b)`, `closest(entity, point)`, `offset(curve, distance, gap)` | Return parameters and points or oriented offset pieces with provenance and gap policy. Report degeneracy, no solution or ambiguity explicitly. |
+| `project(entity, plane)`, `section(body, plane)`, `loops(face)`, `measure(entity)` | Projected curves, planar sections, oriented boundaries with holes, length and enclosed area. Require a declared plane and closed region for area. |
+| `constraints(entity)`, `parameters(owner)`, `features(part)` | Page witnesses, dimensions, expressions, typed quantities, dependencies, residuals, order, suppression, named inputs and outputs and rebuild diagnostics. |
+| `sketch(id)`, `occurrences(assembly)`, `flat_pattern(body)`, `setup(id)` | Read plane and construction flags, configured transforms and mates, profiles with bend correspondence, or revisioned stock and fixture frames. |
+| `tessellate(face, tolerance)` | Derive a mesh with chord and angular tolerance. Cache independently of exact geometry. |
 
-tx.cad()?.constrain(ConstraintInit::coincident(end_a, start_b))?;
-```
+`curves64` is the shared exact geometry buffer. Use f64 coordinates, domains and parameters. Carry frame, units,
+orientation and source interval per piece. A line stores endpoints, a circular arc its centre, oriented basis,
+radius and signed sweep, a conic its rational representation and a rational spline its degree, knots, control
+points and weights. Preserve bulges as exact arcs. Keep loops, seams, open ends and nesting. A trimmed spline
+face supplies surface degrees, knot vectors, weighted control net, parameter domains and oriented trim loops in
+parameter space linked to model edges. Reject nonfinite data, invalid weights, inconsistent knots and invalid
+trims. A triangle, cubic approximation or screen coordinate cannot stand in for an exact pick.
 
-Host prompts capture picks. `geometry.snap` supplies candidates. The app resolves units and user coordinates, checks
-locks and references, solves the affected component and regenerates dimensions. Reject ambiguity, failed convergence or
-changes outside scope. Preserve unavailable custom entities as opaque records with fallback graphics. Expose only edits
-the app can preserve losslessly.
+Under `entity@1`, an entity id carries a generation. Store the persistent owner, generation, subentity name and
+parameter for each snap or join endpoint, plus configuration, insertion path and frame. An intersection keeps both
+sources. Resolve unchanged generations directly. On a change follow the kernel's topology correspondence, map
+the parameter into the successor domain and recheck incidence, frame and tolerance. Only a unique valid successor
+gets a refreshed generation. Missing, ambiguous, suppressed and unmapped results are dangling with a reason.
+Never choose by proximity or ordinal. Recheck a `geometry.snap` candidate at acceptance. Discard stale candidates.
+A recorded pick that no longer resolves fails `StaleAnswer`. A persistent dangling join remains visible for repair.
+Block insertion remaps named grips, snap points and links through the instance transform and unit conversion.
+
+| Edits on `tx.cad()?` | Validation |
+|---|---|
+| `insert`, `transform`, `erase`, `explode`, `trim`, `move_to_layer` | Validate owner space, units, determinant, locks, exact intervals and links. Preserve block attributes. Reflect winding under reflection. |
+| `dimension`, `constrain`, `set_parameters` | Resolve witnesses, types and limits. Reject expression cycles, overconstraint and failed convergence. Regenerate dependent dimensions. |
+| `profile`, `extrude`, `sweep`, `boolean`, `suppress` | Validate sketch plane, closure, tool and target bodies, extent and configuration. Stage native features with named provisional outputs. |
+| `insert_occurrence`, `mate`, `project_view`, `annotate` | Resolve placed frames and mates, then associative drawing views, dimensions and linked annotations. Check all indirect effects. |
+
+Use the single [SDK feature trait](sdk.md) for `cad.feature`. A Processor plans named host operations. The kernel
+executes them. Rebuild the affected component in feature order on scratch, compare diagnostics and resolve split,
+merged or lost output names before adoption. Reject new failures or invalid dependent references. Swap geometry,
+indexes, links and dimensions together. Preserve unavailable custom entities with their fallback graphics.
+
+`cad::Toolpath` pins the approved setup revision, stock, fixtures, geometry, frame, units, tolerance and target
+profile. It contains ordered operation records with tool references, exact path segments, typed rates, source
+references and simulation diagnostics. Require host preview and review. An `io.exporter` acting as the post takes
+the reviewed plan and writes staged machine text. Refuse unknown operations, stale setup and incompatible units.
+The device broker is closed. Plotting, execution and device queues stay outside the plugin.
 
 ### 7.12 Catalog
 
-LightCraft is the first host. A library owns items, versions, collections, keywords and ratings. An item has a stable
-id and references its original and versions. A version names the authored recipe and source revision. Collections
-have stable ids and reference items. Rating is a bounded typed value. Keywords use stable ids independent of labels.
-Use `image` for developed pixels and `media.read` for access to extra representations.
+LightCraft is the first host. A library owns items, versions, collections and keywords. Use the same nine family
+operations for each host. Handles bind the library generation. References to originals, proxies and versions
+carry no path or authority. Use §10 for developed pixels.
 
 ```rust
+pub struct ItemFilter {
+    pub collection: Option<CollectionId>,
+    pub keywords: Vec<KeywordId>,
+    pub rating: Option<RangeInclusive<Rating>>,
+    pub captured: Option<Range<Timestamp>>,
+    pub availability: Option<Availability>,
+    pub fields: Vec<PropertyKey>,
+}
+pub enum Availability { Original, ProxyOnly, Missing }
+pub struct VersionInit {
+    pub name: String,
+    pub base: VersionId,
+    pub expected: Revision,
+    pub changes: Vec<RecipeChange>,
+}
+pub enum RecipeChange {
+    Set(PropertyKey, Value), Clear(PropertyKey), Adjust(PropertyKey, f64),
+    Preset { digest: Digest, amount: f64, mode: PresetMode },
+}
+pub struct MembershipPatch {
+    pub expected: Revision,
+    pub add: Vec<LibraryItemId>,
+    pub remove: Vec<LibraryItemId>,
+    pub before: Option<LibraryItemId>,
+}
+pub struct KeywordPatch {
+    pub expected: Revision,
+    pub add: Vec<KeywordId>,
+    pub remove: Vec<KeywordId>,
+}
 impl Read<'_> {
     pub fn items(&self, library: LibraryId, filter: ItemFilter) -> Result<Page<LibraryItem>>;
     pub fn versions(&self, item: LibraryItemId) -> Result<ReadState<Page<ItemVersion>>>;
@@ -1014,15 +1504,67 @@ impl Edit<'_, '_> {
     pub fn set_keywords(&mut self, item: LibraryItemId, patch: KeywordPatch) -> Result<()>;
     pub fn set_rating(&mut self, item: LibraryItemId, rating: Option<Rating>) -> Result<()>;
 }
-
-tx.catalog()?.set_rating(item, Some(rating))?;
 ```
 
-Filter and page items within the captured library projection. A collection cannot widen that scope. Read metadata
-only from declared fields, with distinct consent for location, faces, contacts and rights data. A missing original
-can leave the library item and its metadata ready. An unrated item has an empty rating. Apply recipe revisions,
-membership, keywords and ratings through the native catalog journal with one undo step. Validate scope, revisions,
-membership rules and referenced ids before writing. A file move or write stays a separate broker action.
+`tx.items_patch` takes a slice of `ItemPatch` values. A property patch targets one item or one of its versions.
+Use the offered field schema to validate expected and replacement values before comparing them. The optional
+replacement distinguishes clearing from setting.
+
+```rust
+impl<E: Entry> Tx<'_, E> {
+    pub fn items_patch(&mut self, items: &[ItemPatch]) -> Result<()>;
+}
+pub enum ItemPatch {
+    Version(LibraryItemId, VersionInit),
+    Members(CollectionId, MembershipPatch),
+    Keywords(LibraryItemId, KeywordPatch),
+    Rating(LibraryItemId, Revision, Option<Rating>),
+    Property { target: NodeId, revision: Revision, key: PropertyKey, expected: Option<Value>, value: Option<Value> },
+}
+```
+
+`items` intersects all supplied predicates. Require every named keyword. Capture time is a half-open interval of
+instants with known offset. Unknown capture time does not match a time filter. Empty predicates mean all admitted
+items. Filter and project only authorised fields. Page in library order. An offline original can leave metadata
+ready. `versions` returns current first, then saved versions in native order, each with id, name, source revision,
+current flag, process version and recipe. A display ordinal never identifies a version.
+
+`collections` returns id, parent, name, order, revision and manual or smart kind. Page members through `items`
+with the collection filter. Reject manual edits to smart membership. Remove then insert in list order before
+a surviving member, or append. `keywords` returns assigned ids with admitted hierarchy, labels, synonyms and
+export flags. Keyword patches use ids. For both patches reject stale revisions, duplicates, overlapping sets,
+unknown members and foreign ids. Adding an existing association or removing an absent one is a no-op.
+`Rating` is an integer in the offered star range. `None` clears it and reads as `Empty`.
+
+#### Published schemas
+
+Generate both schemas in the offer using §2 property descriptors. Publish stable field keys, type, unit, default,
+range, nullability, access, sensitivity, process version and interpolation rule. Omit unsupported fields at binding.
+An absent field, a cleared field and an unavailable value remain distinct.
+
+| Projection | Fields and types |
+|---|---|
+| Identity and capture | Display name, format and kind as text or enums, byte size and pixel dimensions as unsigned integers, capture timestamp with optional offset, camera and lens text, exposure seconds, focal length in millimetres, aperture ratio and ISO number. |
+| Metadata | Title, caption, creator and rights text, flag and label enums, optional rating, keyword links. Separate location coordinates in degrees, person ids, face regions and contacts by sensitive scope. |
+| Recipe | Process version, ordered stages, enabled flags, exposure in stops, temperature in kelvin, tint, contrast and saturation as declared scalars, labelled tone-curve points, normalised crop, rotation in degrees, mask links and typed local adjustments. Profiles, LUTs and other packaged resources resolve by digest. |
+
+`add_version` copies the indicated same-item base at the expected revision and applies changes in order. Omitted
+fields remain unchanged. Clear restores the process default. Adjust adds in the declared unit. Reject invalid types,
+nonfinite results, unsupported interpolation, missing resources and out-of-range values. Preserve untouched stages.
+A preset carries parameters and optional state and stages. `PresetMode::Merge` changes named fields only.
+`PresetMode::Replace` starts from defaults for the affected recipe. Use `preset.amount` (a factor from 0 to 2).
+Zero preserves the base, one applies the target and two extrapolates by the same difference again. Interpolate
+numeric fields in the advertised space. Switch discrete fields at one. Reject an unsupported blend before editing.
+
+Check `tx.items_patch` in list order against the captured revisions. Lower each to one of the four mutations
+above or a separately admitted property write. It adds no family authority. Check every row before native journal
+commit. Keep album creation, smart rules, stacking, derivative enrolment and local develop commands under
+`app.lightcraft.*`. File moves and sidecar writes require separate broker actions.
+
+The vocabulary profile of `asset.dictionary` declares stable term keys, parent keys, labels, synonyms and export
+flags. Validate unique keys and acyclic parentage. Merge by stable parent path and term key. Union synonyms,
+preserve local ids and never expand export rights silently. Show conflicting labels, path collisions and moves for
+resolution before a single native import. Leave unrelated terms intact.
 
 ## 8. App commands
 
@@ -1042,7 +1584,7 @@ pub struct Descriptor<A, R> {
     pub kind: OpKind,
     pub exposure: CallerSet,
     pub mark: Mark,
-    pub requires: fn(&Resolved<A>, &Context) -> Result<Effects>,
+    pub requires: fn(&Resolved<A>, &CapturedScope) -> Result<Effects>,
     pub interaction: Interaction,
     pub policy: Fingerprint,
     pub phases: PhaseSet,
@@ -1076,23 +1618,20 @@ ticket, then submit independently checked results. A command with several behavi
 per branch. A query cannot turn into an edit. `None` needs no prompt. `Optional` needs a defined noninteractive branch.
 `Required` needs a current eligible user interaction. Collect input before opening the draft, then revalidate.
 
-A `command` entry may ask typed questions while running, outside `edit`. The host captures a point, node, distance
-or choice in its own UI. Choice and node questions are core. Point and distance questions require `prompts@1` in the
-command's extension type. The SDK may park the command's session call while the app continues. The host holds no
-document write lock or native undo group across the question. Cancellation or an invalidated base discards pending
-work. App command bindings with a required prompt still collect their input before opening a draft.
+`cx.host_flow(Flow::Sign)` lets a user-invoked command start the native signing flow outside any draft. The host
+pins the exact bytes, checks certification and field locks, asks the user for identity and mode, signs, verifies
+and publishes. Only the public state in §7.10 is readable. No keys, credentials, trust changes or silent signing.
+Without a user return `NeedsUser`. `cx.edit_in(file_type, EditMode)` likewise requests a host action. The host
+chooses a configured editor, exports and watches that file while the document is open and imports a new version.
+Plugins supply neither executable nor arguments. Network, local-service and device brokers remain refused.
+
+A `command` may ask typed questions outside `edit`. Choice, node, text and number are core. Point, distance
+and angle require `prompts@1`. Each extended question may include `prompt.keywords` (8 keyword options).
+Record spatial answers with frame and snap references. The host parks the command without a document lock or
+undo group. Cancel or an invalidated base discards pending work.
 
 ```rust
-let Answer::Given(point) = cx.ask(PickPoint { prompt: point_prompt, base: None })? else {
-    return Ok(());
-};
-let Answer::Given(node) = cx.ask(PickNode { prompt: node_prompt, filter })? else {
-    return Ok(());
-};
-let Answer::Given(offset) = cx.ask(Distance { prompt: distance_prompt, from: Some(point.position()) })? else {
-    return Ok(());
-};
-let Answer::Given(mode) = cx.ask(Choice { prompt: choice_prompt, options: &modes })? else {
+let Answer::Given(node) = cx.ask(AskNode::new(prompt, filter))? else {
     return Ok(());
 };
 ```
@@ -1124,7 +1663,7 @@ guest bindings.
 ```rust
 pub struct NewNull { pub comp: CompId, pub name: String }
 pub struct NewNullResult { pub layer: Made<LayerId> }
-pub fn new_null(tx: &mut Tx<'_>, args: NewNull) -> Result<NewNullResult>;
+pub fn new_null<E: Entry>(tx: &mut Tx<'_, E>, args: NewNull) -> Result<NewNullResult>;
 ```
 
 Generate `craft::app::effectcraft::layer::*` from `offers/effectcraft.json`. The operation record joins the registry id
@@ -1171,11 +1710,11 @@ classifying private handlers.
 ## 9. Selection, focus and invocation
 
 ```rust
-pub struct Context<'c> {
-    pub doc: Option<Doc<'c>>,
+pub struct Context<'c, E: Entry> {
+    pub doc: Option<Doc<'c, E>>,
     pub source: SourceSurface,
     pub focus: FocusRole,
-    pub target: Option<Part>,
+    pub target: Option<SelectionPart>,
     pub selection: Option<Selection<'c>>,
     pub position: Option<Point>,
     pub time: Option<Time>,
@@ -1193,53 +1732,82 @@ target before issuing a new `Doc`. A tool event adds capture id, pointer samples
 and phase. Reproject safe camera changes. Cancel on lost target. An event with no document has no implicit fallback tab.
 A synthetic invocation carries explicit inputs and no physical gesture.
 
+A user button binds an exposed command id, version and validated arguments. Recheck the current binding, grants
+and target on activation. Disable the button on schema drift. A panel may request a viewer seek in the captured
+clock through a host view action. It neither edits the document nor implies sample access.
+
 ## 10. Assets and media
 
-```rust
-impl Doc<'_> {
-    pub fn assets(&self, folder: Option<NodeId>) -> Result<Page<AssetInfo>>;
-    pub fn frame(&self, item: AssetId, at: Time, tile: TileRequest) -> Result<ReadState<Buffer<Pixels>>>;
-    pub fn audio_block(&self, item: AssetId, span: Span, map: Channels) -> Result<ReadState<Buffer<PlanarF32>>>;
-}
-impl Files<'_> {
-    pub fn read(&self, file: FileInput, offset: u64, bytes: u32) -> Result<Buffer<u8>>;
-}
-impl Tx<'_> {
-    pub fn add_asset(&mut self, folder: NodeId, input: FileInput, mode: ImportMode)
-        -> Result<Made<AssetId>>;
-    pub fn relink(&mut self, asset: AssetId, input: FileInput, expected: Digest) -> Result<()>;
-}
-```
+`doc.assets(folder)` pages admitted project items, including offline sources. Return display name, media kind,
+dimensions, clocks, stream identities and timestamps, duration, interpretation, availability, source digest and
+representations only as authorised. Page a picked library through `FolderRef::list(page)` under `folder.page`
+(1,000 entries per page). Still imports and exports preserve admitted metadata, profile, orientation and typed
+auxiliary items such as depth and alpha with their grid and main-image association. Report unsupported items.
 
-List admitted project items by folder. Return name, media type, status, dimensions, clocks, duration and representations
-only for approved fields. A missing source remains addressable. The project link is inert. `media.read` gates each extra
-frame, pixel tile or sample interval and every materialized dependency. `files` gates original bytes through a captured
-picker input. A path in a document, including one accepted lexically by craft-libs `docpath`, grants nothing.
+| Need | Operation and gate |
+|---|---|
+| Own input frames | Declare `common::OwnFrames` in `type Access`. `cx.media().frame(media, time, size)` needs no `media.read` for inputs bound to the calling package's placement in the same installation. Check binding and requested source interval on every call. An analysis Job can page the entire bound clip in order. |
+| Other media | `media.read` gates other frames, `cx.media().samples(media, span)`, evaluated renders, statistics and their dependencies. A bound Processor receives only declared inputs. |
+| Original file | `FileRef::read(range)` under `files`. Check identity, size and modification stamp. Return `FileError::Changed` on mismatch. `FileRef::snapshot()` explicitly requests a stable copy. Neither document nor media access grants original bytes. |
+| Display only | `ui.preview(..)` takes `Preview { source, overrides, region, scale }` for a placement, entry, stack, item or plan. Host display gives no pixels to the entry and needs no media permission. |
 
-A request states source or evaluated output, clock, quality, region, scale, channel and layout. Return actual time, grid
-origin, stride, precision and colour metadata. Reject an out-of-range interval unless a specific edge policy was
-negotiated. No silent proxy substitution. Cache by content digest, dependency generations, time, region, representation
-and evaluation settings. Check scope before cache access and again before release. Charge decode dependencies, halo,
-resampling and resident memory. Default session chunks to 4 MiB, at most 64 MiB per span and always within the caller's
-smaller budget. Use a job for large sequences.
+#### Evaluated pixels and statistics
 
-Import stages a validated managed copy or a host-managed link where offered. Recheck picker lifetime, bytes, expected
-old digest, roles and all affected uses at commit. Report incompatible duration or layout before changing a reference.
-Update proxies, waveforms and tracking caches. Undo restores the old reference. Retain managed bytes while history needs
-them.
+`cx.pixels(target, RenderSpec { region, scale, isolate, trim })` requests the evaluated result of a node, group,
+frame or catalogue item version at the captured revision and time. A region is a half-open rectangle in target
+space. Intersect with admitted bounds. At positive scale round the outer grid edges outwards. Isolation evaluates
+the selected subtree over transparent black with its own masks and effects. Otherwise include the admitted backdrop
+and compositing dependencies. Deny a request that would disclose hidden inputs. Trim optionally crops transparent
+borders after evaluation. Preserve the resulting origin. An empty crop yields `Empty`.
+
+Return `ReadState` with a `RasterSource` or requested chunks on success. Include actual time, grid, stride, layout,
+colour space and alpha. No silent proxy or edge substitution. Cache by content and dependency generations, time,
+representation and complete render specification. Check scope before cache access and release. Charge decode,
+halo, resampling and residency. A pending decode never becomes black pixels.
+
+`cx.stats(target, StatSpec)` pages host reductions over pinned targets, versions and regions. Specify render
+settings, channel, colour space, alpha handling and the reduction. Return region identity, sample count and mean,
+extrema, histogram with explicit bin edges, or foreground/background contrast with the sampled pair. Return
+`Empty` for no contributing samples. No pixels cross for a reduction. Never combine different revisions.
+
+#### Producing and adopting pixels
+
+A `RasterSource` is an immutable, host-owned tiled image bound to the caller, destination and revision. Obtain one
+from `cx.render(graph)`, a successful pixel request or `cx.raster_writer(size, layout)`. The writer checks tile
+coordinates, stride, layout and complete non-overlapping coverage before sealing. Reject nonfinite values, short,
+repeated or missing tiles. Use `Layout::Rgba32f` by default or negotiated `Cmyka32f`, `Lab32f`, `Gray32f`
+or `Spot(n)` with named inks.
+Offer explicit conversion or refuse an incompatible layout.
+
+Reserve storage from checked dimensions and plane widths, plus scratch and undo space. Apply `disk.reserve`
+(leave the smaller of 5 GiB or 5 % free). Admit graph work against
+its compute budget. Writer and read chunks obey `span.bytes` (64 MiB by default) and the smaller call budget.
+Charge retained tiles to managed document storage and only descriptors to draft bytes. A refusal states bytes
+needed and available. Abort, stale revision, revoke or incomplete output releases scratch. Commit retains native
+tiles while the image or history needs them.
+
+`tx.add_asset(folder, input, mode)` stages a managed copy or supported host link from a `FileRef`.
+`tx.relink(asset, input, expected)` takes the old digest from the admitted asset record. Recheck the old identity,
+replacement stamp, interpretation, stream mapping, duration, layout and all affected uses. Refuse a stale digest
+or incompatible replacement before changing any reference. Invalidate proxies, waveforms and analysis (§5).
+Undo restores the original link. Retain managed bytes while history needs them.
 
 ## 11. A second document and another app
 
-`CommandContext::document(&self, choice: DocumentChoice) -> Result<Doc<'_>>` accepts a separately approved open document
+`CommandCx` can request a separately approved open document
 chosen through the host. Reapply document policy and read scope. No enumeration of other tabs. A command has one write
 destination. Pin both revisions and recheck both at commit. Acquire publication guards in host document order or refuse
 when consistency cannot be proved. Cross-document copy exports a typed fragment, remaps local references and reports
 losses.
 
+A command or Job may select a new-document destination. Validate type, dimensions, units and colour mode first.
+Build the initial native content privately. Publish only on success, with one undo group and no implicit disk save.
+
 `transfer.offer` and `transfer.receive` exchange one immutable value. Bind sender, recipient, schema version, byte
 count, digest, expiry and loss report. Both apps confirm the same payload and named entries with the user. Consume once.
 Revoke, mismatched digests or a closed recipient discard it. A separate destination transaction or explicit user import
-applies the data.
+applies the data. `transfer.value` (64 MiB) bounds the value. Larger hand-offs use files moved by the host.
+Refresh uses a separate `DataLink` (§7.5).
 
 | Payload | Portable content |
 |---|---|
@@ -1250,16 +1818,17 @@ applies the data.
 | Timeline | Clip spans, supported time maps and local references to included media |
 
 No live handle, native id, path, token, executable formula, callback, code, grant or remote command crosses apps. A
-missing dependency requires an explicit flattened representation or refusal. Clipboard initially supports `text/plain`
-UTF-8 up to 1 MiB per fresh Copy or Paste gesture under directional `clipboard` authority. Reject rich formats. Use
-transfer for structure.
+missing dependency requires an explicit flattened representation or refusal. Clipboard supports
+`text/plain` UTF-8 within `clipboard.text` (1 MiB) per fresh Copy or Paste gesture under directional
+`clipboard` authority. Other formats require
+an explicit offer. Show in Folder is a host button on a receipt. No guest reveal command exists.
 
 ## 12. Headless operation
 
 Every document operation accepts an explicit document, revision, target and clock without a window. Supply a synthetic
 selection and view extent when needed. Never infer visible coverage without an authorized projection. A preview returns
 an inspectable diff or rendering token. A pointer trace can exercise gestures without conferring user authority.
-Prompt-dependent app commands return `InteractionRequired` unless a permitted noninteractive branch exists. A typed
+Prompt-dependent app commands return `NeedsUser` unless a permitted noninteractive branch exists. A typed
 question from a running command can consume a valid recorded answer. The replay runner uses the same question and grant
 checks as the UI.
 
@@ -1269,10 +1838,11 @@ The guest never holds that connection. Pass the same request through the same di
 caller-specific exposure. Headless checker output carries diagnostics and proposed diffs. It cannot accept its own
 fixes.
 
-A batch binds the entry and input digests, captures a revision per document, runs bounded units and reports each
-receipt. One transaction per destination. A later failure leaves earlier commits visible. Stop on error by default. An
-explicit continue policy skips failed units. A retry reconciles receipts before executing. Saving output is a separate
-host action.
+`batch@1` covers importers, exporters, commands and Jobs. Bind entry, input digests, approved targets, settings
+and destinations. Reconcile receipts on retry. Stop on error unless a reviewed policy permits continuing. Apply §5
+history and publication rules to each destination. User-started import and export run in the Job lane. Probes and
+thumbnails run in the Provider lane. A render uses `tx.enqueue` and the same row id, pinned composition, events
+and receipts as §7.1. Without reviewed batch coverage an unattended start returns `NeedsUser`.
 
 ## 13. Shared documents and web builds
 
@@ -1304,7 +1874,9 @@ every request.
 | `doc.batch` | Ordered read requests with unique local tags → tagged typed results |
 | `tx.validate`, `tx.preview`, `tx.submit` | Base, evidence, label, ordered ops → validation, preview or sealed submission |
 | `tx.create`, `tx.set`, `tx.link`, `tx.move`, `tx.delete`, `tx.duplicate`, `tx.select`, `tx.set_data` | Typed draft steps → declared result slots |
-| `placement.set_data` | Typed placement blob and target → draft step |
+| `tx.set_placement_data`, `tx.placement_blob` | Checked value or sealed blob reference and placement → draft step |
+| `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.move_rows`, `tx.items_patch` | Typed list → one draft step |
+| `tx.enqueue` | Render request → staged queue intent |
 | `motion.layers.create`, `motion.ease`, `timeline.trim`, `text.selection`, `table.fill`, `audio.notes`, `catalog.items` | Family arguments → typed read or draft step |
 | `app.effectcraft.layer.newNull`, `findings.submit` | Bound command or findings → declared result |
 | `media.frames`, `media.samples`, `media.pixels` | Item, clock, region, layout → read state with a buffer descriptor when ready |
@@ -1332,10 +1904,12 @@ let names = (answers.take(left)?, answers.take(right)?);
 ```
 
 One round trip for both reads. Tickets carry the batch identity and result type. Reject duplicate, missing or mistyped
-answers as a unit. Batch up to 64 reads. Precheck the union and charge every operation. Stage edits locally and submit
-once. For large drafts send ordered bounded chunks under one token with total size, step count and digest. Missing or
-reordered chunks abort. No chunk publishes. Use [permission limits](permissions.md) §13, including 256 KiB control,
-depth 32, 64 spans per message, 1,000 steps and 8 MiB per draft. Smaller shape and target caps win.
+answers as a unit. Apply `query.batch` (64 reads per batch). Precheck the union and charge the expanded work.
+A batch does not collapse separately paged reads. Stage edits locally.
+For large drafts send ordered chunks under one token with total size, step count and digest. Missing or reordered
+chunks abort. No chunk publishes. Respect `wire.frame` (256 KiB per control frame), `wire.depth` (32 levels) and
+`wire.spans` (64 spans per message). Pass larger projection or list bodies in spans.
+Apply §5 draft and shape limits independently.
 
 Verify the ABI before binding. Per entry and slot, check kind version, required extensions, required operations,
 permission family availability, compute paths and limits in that order. Check operation and family versions, fields,
@@ -1346,31 +1920,22 @@ Recheck dynamic availability per call. See [offers and binding](kinds.md#15-offe
 
 | Code | Author action |
 |---|---|
-| `MissingOperation`, `UnsupportedVersion`, `Unsupported` | Inspect the binding report or use an explicitly negotiated branch |
-| `Denied`, `InteractionRequired` | Stop and surface the host explanation |
+| `MissingOperation`, `Unsupported` | Inspect the binding report or use an explicitly negotiated branch |
+| `Denied`, `NeedsUser` | Stop and surface the host explanation |
 | `AnswerMissing`, `StaleAnswer` | Supply a permitted recorded answer or ask again in an eligible invocation |
 | `StaleHandle`, `StaleSnapshot`, `StaleRevision`, `StaleAnchor`, `Conflict` | Reacquire permitted input and recompute |
 | `WrongType`, `InvalidArgument`, `TimeRequired`, `OutOfRange` | Correct the request at the returned step and field |
-| `Busy`, `Locked`, `Constraint` | Show the editor's reason and leave state alone |
-| `TooLarge`, `BudgetExceeded`, `Cancelled`, `Trap` | Drop pending work and report the failed unit |
-| `InvalidReply`, `OutcomeUnknown` | Quarantine invalid results or reconcile the recorded outcome before retry |
+| `Busy`, `Locked`, `Constraint`, `Unavailable`, `NotReady` | Show the editor's reason and leave state alone |
+| `TooLarge`, `OverBudget`, `Cancelled`, `Failed` | Drop pending work and report the failed unit |
+| `OutcomeUnknown` | Quarantine invalid results or reconcile the recorded outcome before retry |
 
 Errors carry operation, optional zero-based step, safe field path and retry disposition. Never return private native
 ids, paths, values or different errors for guessed and expired handles.
 
 ## 15. The adapter boundary
 
-The adapter chapter owns final traits. These sketches show the obligations.
-
-```rust
-trait DocumentPort {
-    fn read(&self, req: Authorized<ProjectionRead>) -> Result<Projection>;
-    fn begin(&mut self, req: Authorized<BeginDraft>) -> Result<Draft>;
-    fn stage(&mut self, draft: &mut Draft, op: Authorized<StageEdit>) -> Result<()>;
-    fn validate(&self, draft: &Draft) -> Result<Candidate>;
-    fn publish(&mut self, draft: Draft, proof: Authorized<CommitDraft>) -> Result<Receipt>;
-}
-```
+Use the [adapter's DocumentPort](adapter.md#26-documentport-the-document-model). The gate authorises `read`,
+`begin`, each `stage` and `publish`. Validate the entire candidate inside the rollback boundary before publishing.
 
 The kit owns handles, paging, grant checks, request and reply validation, staging order, undo group lifetime, gesture
 reduction and event filtering. An app supplies snapshot access, stable key mappings, native projection readers, semantic
@@ -1385,188 +1950,118 @@ insertion failure. No generic undo wrapper can repair leaked native side effects
 
 ## 16. Worked examples
 
-These blocks form one SDK module. Enable the motion, timeline, table and EffectCraft binding features on `craft-plugin`.
-Each registered callback has its own declaration. The selection commands request reads and the corresponding typed
-edits. The checker requests bounds and proposals only. The table function needs no grants.
+These excerpts use the [SDK contexts](sdk.md). Each operation must be present in the entry's `type Access`.
+The [complete examples](sdk-examples.md) cover registration.
 
 ### A. Rename with a pattern
 
-Use `Item 001 · original` in selection order. Fail before staging if any selected item lacks a name. The app checks
-uniqueness and length. A transaction never silently skips a target.
+Inside `Command::run`, request `common::SelectedNames` and `common::SetName`. Pin the admitted handles while
+collecting. Stop if a name is unavailable. One list numbers the whole selection in order.
 
 ```rust
-use craft_plugin as craft;
-use craft::prelude::*;
-use craft::{motion, table, timeline};
-use craft::app::effectcraft::layer;
-
-type Names = (common::SelectedNames, common::SetName);
-
-fn rename(cx: &mut CommandContext<'_, Names>, (): ()) -> Result<()> {
-    let doc = cx.doc();
-    let items = doc.selection()?.nodes().project(common::NAME).all()?;
-    doc.edit("Number items", |tx| {
-        for (index, node) in items.iter().enumerate() {
-            let old = node.get(common::NAME)?;
-            let name = format!("Item {:03} · {old}", index + 1);
-            tx.set(node.id(), common::NAME, name)?;
-        }
-        Ok(())
-    })
+let doc = cx.doc();
+let nodes = doc.selection()?.nodes().page()?.collect_all()?;
+let mut names = Vec::new();
+for (index, node) in nodes.iter().enumerate() {
+    let old = node.get(common::NAME)?;
+    names.push((node.id(), format!("Item {:03} · {old}", index + 1)));
 }
+doc.edit(t!("number.undo"), |tx| tx.set_many(common::NAME, &names))
 ```
 
 ### B. Ease adjacent selected keys
 
-`selected_keys` orders by curve then time. `next` is present only for an admitted adjacent key. Change the facing sides
-of consecutive selections. Keep intervening keys untouched.
+Inside a command with `motion::SelectedKeys` and `motion::EditEase`, patch only the facing sides. The adjacency
+check excludes keys separated by an unselected or hidden key.
 
 ```rust
-type Easing = (motion::SelectedKeys, motion::EditEase);
-
-fn ease(cx: &mut CommandContext<'_, Easing>, (): ()) -> Result<()> {
-    let doc = cx.doc();
-    let keys = doc.motion()?.selected_keys()?.collect_all()?;
-    doc.edit("Ease selected segments", |tx| {
-        let mut edit = tx.motion()?;
-        for pair in keys.windows(2) {
-            let (a, b) = (&pair[0], &pair[1]);
-            if a.curve == b.curve && a.next == Some(b.id) {
-                edit.ease(a.id, motion::Side::Out, motion::Ease::smooth())?;
-                edit.ease(b.id, motion::Side::In, motion::Ease::smooth())?;
-            }
+let doc = cx.doc();
+let keys = doc.motion()?.selected_keys()?.collect_all()?;
+doc.edit(t!("ease.undo"), |tx| {
+    let mut edit = tx.motion()?;
+    for pair in keys.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        if a.curve == b.curve && a.next == Some(b.id) {
+            edit.ease(a.id, motion::Side::Out, motion::Ease::smooth())?;
+            edit.ease(b.id, motion::Side::In, motion::Ease::smooth())?;
         }
-        Ok(())
-    })
-}
+    }
+    Ok(())
+})
 ```
 
 ### C. Find overlapping objects and offer alignment
 
-Check up to 16 selected rectangles in one space. Offer to align the second object's left edge to the first object's
-right edge. Touching edges have zero intersection area.
+Inside `DocChecker::check`, use `common::SelectedBounds` and `Propose<common::Translate>`. For a pair in one
+space, touching edges have zero intersection area. The user sees the second object's proposed displacement.
 
 ```rust
-type OverlapOps = (common::SelectedBounds, common::ProposeTranslation);
-
-struct Overlaps;
-
-impl DocChecker for Overlaps {
-    type Ops = OverlapOps;
-    type Ext = ();
-
-    fn check(&mut self, cx: &DocCheckContext<'_, Self::Ops>) -> Result<DocResults> {
-        overlaps(cx)
-    }
-}
-
-fn overlaps(cx: &DocCheckContext<'_, OverlapOps>) -> Result<DocResults> {
-    let rows = cx.doc().selection()?.nodes().project(common::BOUNDS).limit(17).all()?;
-    if rows.len() > 16 {
-        return Err(Error::message("Select at most 16 objects"));
-    }
-    let anchors = rows.iter()
-        .map(|node| node.anchor(&[common::BOUNDS.key()]))
-        .collect::<Result<Vec<_>>>()?;
-    let mut results = Vec::new();
-    for (i, first) in rows.iter().enumerate() {
-        let a = first.get(common::BOUNDS)?;
-        for (j, second) in rows.iter().enumerate().skip(i + 1) {
-            let b = second.get(common::BOUNDS)?;
-            if a.intersection_area(&b)? > 0.0 {
-                let (left, right) = (anchors[i], anchors[j]);
-                let delta = b.space().delta(a.right() - b.left(), 0.0)?;
-                results.push(DocFinding {
-                    rule: RuleId::new("overlap")?,
-                    severity: Severity::Warning,
-                    message: Text::data("Objects overlap"),
-                    anchor: right,
-                    related: vec![left],
-                    fixes: vec![Fix {
-                        label: Text::data("Align beside first object"),
-                        edits: vec![NodeFix::Translate(right, delta)],
-                    }],
-                });
-            }
-        }
-    }
-    Ok(results)
+let a = first.get(common::BOUNDS)?;
+let b = second.get(common::BOUNDS)?;
+if a.overlaps(&b) {
+    let id = second.id();
+    let shift = Vec2::new(a.x1 - b.x0, 0.0);
+    let fix = cx.fix(t!("overlap.fix"), |tx| tx.translate(id, shift))?;
+    let anchor = second.anchor(&[common::BOUNDS.key()])?;
+    findings.push(DocFinding::warning("overlap", t!("overlap.message"), anchor).related(first.id()).fix(fix));
 }
 ```
 
 ### D. A table function and a separate fill command
 
-Square a scalar with checked numeric output. The command fills one selected range with zeros. The function cannot reach
-the command's edit permission.
+Register `square` through `Plugin::function`. It receives values only.
 
 ```rust
-fn square(x: table::Number) -> table::CalcResult<table::Number> {
-    table::Number::new(x.get() * x.get())
-}
-
-type Filling = (table::ReadSelection, table::Fill);
-
-fn fill(cx: &mut CommandContext<'_, Filling>, (): ()) -> Result<()> {
-    let doc = cx.doc();
-    let ranges = doc.table()?.selection()?.collect_all()?;
-    let [range] = ranges.as_slice() else {
-        return Err(Error::message("Select one range"));
-    };
-    doc.edit("Fill with zeros", |tx| {
-        tx.table()?.fill(*range, table::Input::Number(table::Number::ZERO))
-    })
-}
-```
-
-### E. Ripple trim from a timeline handle
-
-The `tool.pointer` binding requests an out-edge target, latest samples and edit scope over the linked shift.
-`snapped_time` uses the captured sequence clock. The host owns release and rollback.
-
-```rust
-struct RippleTrim;
-
-impl Tool for RippleTrim {
-    fn gesture(&mut self, g: &Gesture<'_>, tx: &mut GestureTx<'_>) -> Result<()> {
-        if g.phase == Phase::Cancel {
-            return Ok(());
-        }
-        let clip = g.target.clip_out_edge()?;
-        let at = g.snapped_time()?;
-        tx.label(Text::data("Ripple trim"));
-        tx.restate();
-        tx.timeline()?.trim(clip, timeline::TrimEdge::Out, at, timeline::Ripple::Linked)
+fn square(x: f64) -> Result<f64> {
+    let value = x * x;
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(Error::invalid(t!("square.overflow")))
     }
 }
 ```
 
-### F. Call EffectCraft by its generated binding
+A separate command has `table::ReadSelection` and `table::Fill`. Its access cannot flow into the function.
 
 ```rust
-type NullOps = (motion::ReadActiveComposition, layer::NewNullOp);
+let doc = cx.doc();
+let ranges = doc.table()?.selection()?.collect_all()?;
+let [range] = ranges.as_slice() else {
+    return Err(Error::user(t!("fill.one-range")));
+};
+doc.edit(t!("fill.undo"), |tx| {
+    tx.table()?.fill(*range, table::Input::Number(table::Number::ZERO), table::Direction::Down)
+})
+```
 
-fn origin(cx: &mut CommandContext<'_, NullOps>, (): ()) -> Result<()> {
-    let doc = cx.doc();
-    let active = doc.active()?.ok_or_else(|| Error::message("Open a composition"))?;
-    let comp = motion::CompId::try_from(active)?;
-    doc.edit("Add origin", |tx| {
-        layer::new_null(tx, layer::NewNull { comp, name: "Origin".into() })?;
-        Ok(())
-    })
+### E. Ripple trim from a timeline handle
+
+Inside `Tool::gesture`, `ToolCx` supplies the current viewport. `GestureTx` restates the edit from the base on
+each update. Only release commits. The declared edit scope must cover the linked shift.
+
+```rust
+if g.phase == Phase::Cancel {
+    return Ok(());
 }
+let clip = g.target.clip_out_edge()?;
+let at = g.snapped_time()?;
+tx.timeline()?.trim(clip, timeline::TrimEdge::Out, at, timeline::Ripple::Linked)
+```
 
-fn plugin() -> Plugin {
-    Plugin::new()
-        .command("number", rename)
-        .command("ease", ease)
-        .doc_checker("overlap", Overlaps)
-        .function("square", square)
-        .command("fill", fill)
-        .tool("ripple", RippleTrim).target(timeline::CLIP_OUT_EDGE)
-        .command("origin", origin)
-}
+### F. Call EffectCraft by its generated binding
 
-craft_plugin::export!(plugin);
+Declare `motion::ReadActiveComposition` and `layer::NewNullOp`. The native resolver checks the resulting layer
+and any selection change before publication.
+
+```rust
+let doc = cx.doc();
+let active = doc.active()?.ok_or_else(|| Error::user(t!("origin.open-comp")))?;
+let comp = motion::CompId::try_from(active)?;
+doc.edit(t!("origin.undo"), |tx| {
+    layer::new_null(tx, layer::NewNull { comp, name: "Origin".into() })?;
+    Ok(())
+})
 ```
 
 ## 17. Conformance by level
@@ -1592,6 +2087,14 @@ dirty state, events, peer diff and receipts.
 | Pending reads | Exercise ready, empty, missing and pending inputs in FilmCraft. A metadata-only trim can succeed. Refuse one that needs an unverified source interval. |
 | Questions and fixes | Replay a pick with a stale or out-of-scope node. Reject an unreviewed structural fix. Apply an accepted tag-tree fix in one undo step. |
 | Separate publication | Abort a document edit with staged files, then commit with a failure on the second file. Check each file receipt and the document undo step. |
-| Placement data | Refuse a wrong-package, stale, oversized or ungranted write. Confirm that a successful commit becomes the Processor input and survives missing-plugin save. |
+| Bulk access | Scan past the live handle budget by projection and by released pages. Verify one call per page, expired handles, explicit pins, final-row failures and byte charges for lists. |
+| Jobs | Cancel mid-unit, keep a checkpoint, reopen and resume explicitly. Undo the run once without undoing intervening user edits. |
+| Placement data | Use own data and bound frames with only their markers. Refuse another installation and unbound frames. Share a blob on split. Race unrelated edits, retime and relink against commit. Reopen with the package missing. |
+| Expressions | Drive a new pin from a new controller. Reject a forward reference and evaluated cycle. Compare sampled values and errors with single reads. Remove the function with and without a bake. |
+| Motion copies | Copy a shared composition once. Rename controls, fit protected spans, reopen and verify all bindings. Preserve originals. Reverse an ease on unequal intervals. Reject colliding shifted keys. |
+| Queue | Fail after enqueue before commit. Expect no row. Change the document after acceptance and check pinned output, ordered events and receipts. |
+| Raster and statistics | Compare isolated and composited crops with reference reductions. Change selection epoch, omit one tile and revoke before adoption. |
+| Page and CAD | Reject an ambiguous split snap, changed stock, stale imposition and an unverified redaction. Refuse silent signing. |
+| Data and fixes | Edit a linked range locally before refresh. Reorder formatted rows, invalidate a fork and apply a reviewed union containing conflicting list writes. Require no partial adoption. |
 | App commands | Replay every allowed and denied fixture through guest, GUI, CLI and MCP. Vary named targets, defaults, nested aliases and policy version. Missing imports fail before a draft. |
 | Cross-cutting | Race revoke against commit, replay a lost receipt, close the second document, replace media with equal-size bytes and undo beside a remote edit. Require a single ordered outcome. |
