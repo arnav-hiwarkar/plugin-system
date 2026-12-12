@@ -69,6 +69,7 @@ editing, persistence or evaluation, XL changes scheduling or fidelity.
 
 | Kind | Slot, in user terms | Mirrors | Level | Grade and reason | Web |
 |---|---|---|---|---|---|
+| `raster.effect` | RAW sensor and camera points under `raw@1`, before the oriented source | `crates/raw/src/lib.rs:341–427` | L1 | XL. Preserve calibration and process order | Only with equivalent decoder and worker proofs |
 | `raster.effect` | Develop › Plugin stage at the **input** point (before geometry: inversion, denoise, deconvolution) | `crates/pipeline/src/lib.rs:7-9,810` | L1 | XL: source space, proxies, CPU and GPU twins | Same |
 | `raster.effect` | Develop › Plugin stage at the **scene** point (after local adjustments, before tone map: bloom, halation, scene looks) | `lib.rs:10-12` | L1 | L: scene-linear, process order | Same |
 | `raster.effect` | Develop › Plugin stage at the **display** point (after display encode: film emulation, grain-like looks) | `lib.rs:14-15` | L1 | M | Same |
@@ -90,14 +91,14 @@ editing, persistence or evaluation, XL changes scheduling or fidelity.
 | `ui.panel` | Library or Develop dock panel | `docking.rs:21,68,672,777` | L2 | M: closed serialized `Panel` enum and `DOCKING_VERSION` | Same |
 | `ui.inspector` | Right panel section for the selected photos | `panels/right.rs:38`; `panels/edit/sliders.rs:333` | L2 | M | Same |
 | `ui.param` | Custom editor for a stage's parameters | `panels/edit/sliders.rs:333` | L2 | M | Same |
-| `ui.page` | `dialog` slot (stage designers bound to a placement, D78), export dialog page, Settings page | `dialogs.rs:1970`; `dialogs/settings.rs:76,129` | L2 | M: bound page and host preview | Same |
+| `ui.page` | `dialog` slot (stage designers bound to a placement, D78), import and export dialog pages, Settings page | `dialogs.rs:1970`; `dialogs/settings.rs:76,129` | L2 | M: bound page and host preview | Same |
 | `ui.status` | Bottom bar item | `panels/bottombar.rs:41` | L2 | S | Same |
 | `ui.overlay` | Passive marks on the loupe: guides, grids, readouts | `panels/detail.rs:171`; `panels/crop_overlay.rs`; `panels/layout_overlay.rs` | L2 | M | Same |
 | `tool.pointer` | Loupe tool (crop helpers, sampling, mask and point tools) | `state/view.rs:106`; `panels/masking.rs:1477` | L2 | L: original, oriented and crop spaces | Same |
 | `element.field` | Plugin-owned per-photo values shown in Metadata, searchable, with a text fallback (X-057) | `Photo` `model.rs:337`; `query.rs:21` | L3 | M | Same |
 | `asset.preset` | Develop, export, metadata and keyword-set presets: one payload with optional stages, `PresetMode::{Merge, Replace}`, amount `preset.amount` (0 to 2) (X-074) | `cmd/preset_files.rs:15`; `cmd/export.rs:13`; `metadata.savePreset` | L0 | S | Same |
 | `asset.lut` | Profile browser as a LUT profile | `cmd/lut_profiles.rs:127` | L0 | S | Same |
-| `asset.model` | Weights for `inference@1`, and for the host's denoise, masks and faces, installed from a file instead of downloaded | `denoise.models.install` | L0 | S | Not offered |
+| `asset.model` | One verified graph and weights per asset, qualified independently for each consumer under D123. Native denoise and face models need separate qualification | `denoise.models.install` | L0 | S | Not offered |
 | `asset.template` | Print and slideshow templates | `print.template.import`, `slideshow.templates.import` | L0 | S | Same |
 | `asset.dictionary` | Keyword vocabularies with the vocabulary profile and merge rules of D73 (X-057) | `keyword.import`; `panels/keyword_list.rs` | L0 | S | Same |
 | `asset.keymap`, `asset.theme`, `asset.workspace`, `asset.locale` | Shortcuts, theme, layout, language | `shortcuts.rs:30,92`; `theme.rs:38` | L0 | S | Same |
@@ -117,7 +118,7 @@ matching content (X-058).
 
 | Extension | On which kinds and slots | Level | Web |
 |---|---|---|---|
-| `raw@1` | `raster.effect` at the input point. Two develop points: `mosaic16` (pattern, levels, matrices) before demosaic, and camera linear after it, each with the process version (D80). Scene linear is the ordinary input point | L1 | Same |
+| `raw@1` | `raster.effect` before the ordinary input point. `SensorCodes` and `CameraLinear` require separate process offers (D142) | L1 | Same |
 | `extent@1` | `raster.effect` in the export post-processing slot only: a new output grid (D12) | L1 | Same |
 | `interact@1` | `raster.effect` at the three develop points, on the loupe: control points, film-base picks, radial handles (D42, X-103) | L1 | Same |
 | `gpu-compute@1` | `raster.effect` at the develop points and mask components | L1 | Not offered |
@@ -126,7 +127,7 @@ matching content (X-058).
 | `preview@1` | `command` with a bound page or question | L2 | Same |
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | Same |
 | `chain@1` | `io.exporter`: watermark, caption, metadata policy and resize filters over another exporter's staged output (D75) | L2 | Same |
-| `app.lightcraft.library@1` | `command`, `job`, `ui.panel`, `ui.page`, `hook.event`: the LightCraft-only catalogue edits of section 3 (D31, D73) | L2 | Same |
+| `app.lightcraft.library@1` | `command`, `job`, `ui.panel`, `ui.page`, `hook.event`: catalogue edits of §3. Commands and Jobs only for host file actions | L2 | Catalogue edits only until file backend qualification |
 
 **Refused, against kinds.md.** `temporal@1` is not offered (X-064). LightCraft has no clip time: a photo is a still,
 and a sequence of photos is a catalogue order, not the bound input at other times. Time-lapse and bracket tools read
@@ -134,7 +135,7 @@ the photos they need through a Job with `cx.pixels` and `cx.stats` over pinned v
 here would change its meaning across hosts.
 
 **Added beyond kinds.md.** `ui.decorations` (kinds.md omits LC; X-104 and D33 give item badges to it).
-`interact@1` and `gpu-compute@1` on develop stages (kinds.md omits LC for both). `app.lightcraft.library@1` is new.
+The registry includes `interact@1` and `gpu-compute@1` on the stated stages. `app.lightcraft.library@1` is new.
 
 ## 3. Document API
 
@@ -157,7 +158,7 @@ handles bound to the catalogue instance and its generation, so a switched catalo
 | `album`, `album.smart` | name, parent, order, cover, rules (typed `Filter` and `Sort`), revision |
 | `stack` | members, top, collapsed |
 | `photo` | file name, kind, format, size, capture time, rating, flag, label, availability (`Original`, `ProxyOnly`, `Missing`), keywords, metadata fields by schema key |
-| `photo.version` | develop recipe (typed sections from `DevelopSettings`), process version, name, current flag; the current recipe is version zero |
+| `photo.version` | develop recipe (typed sections from `DevelopSettings`), process version, name, current flag; zero is a display position only |
 | `photo.history` | steps with labels, cursor |
 | `mask`, `mask.component` | name, visible, invert, shape and its parameters, local adjustments |
 | `keyword`, `person` | name, parent, synonyms, export flag; regions on photos |
@@ -169,17 +170,24 @@ signatures, embeddings) is declared by the entry, lives only in its scoped store
 only through a reviewed action.
 
 **Originals (D80).** `media.read` gives developed or source pixels, never the bytes of an original file. A plugin
-that needs the original's bytes gets them through a file grant the user gives (a picked file, read by range, D63) or
-through `raw@1` at the input point; a RAW decoder is an `io.codec`.
+that needs the original's bytes gets them through a file grant the user gives (a picked file, read by range, D63).
+`raw@1` supplies typed samples only. A RAW decoder is an `io.codec` with a brokered stream.
 
 ### Reads in bulk
 
 A library scan reads `query.project::<T>()` pages of plain values (`query.page.rows`, 4,096 rows or 1 MiB a page)
-with no handles, so a 100,000-photo scan is 25 pages and holds no handles across them (D57). Handle pages
+with no handles, so a 100,000-photo scan needs at least 25 pages and holds no handles across them (D57). Handle pages
 (`query.page()`, `query.page.handles`, 512) are leased and released at the next page unless pinned. Library-scale
 work runs as a Job of units (D58, D106): each unit reads its pages, writes its results into the package's
 `cx.store(Scope::Library).index()` (D65) and calls `cx.checkpoint(&cursor)` with a cursor of at most `job.cursor`
 (1 MiB). A paused or interrupted scan is listed with Resume and starts again at the cursor with fresh handles.
+
+The pinned `Version` in `crates/catalog/src/model.rs:320–328` has a name, creation stamp,
+settings and auto flag. Assign persistent identities to the current slot and saved versions
+at the format gate. A snapshot gets a new id even with identical settings. Preserve identities
+through rename, reorder, undo, compaction and reopen. A different library, relink or source
+revision invalidates a pending proposal. Use [saved projection links](../document-api.md#712-catalog)
+to join pages. Never save an ordinal, cursor authority or a leased handle in a Job index.
 
 ### The nine operations and list edits
 
@@ -203,8 +211,9 @@ charged by bytes against `draft.bytes` (8 MiB for a Command, View or Tool; 64 Mi
 
 ### `app.lightcraft.library@1`
 
-LightCraft-only edits, promoted to the family only when a second catalogue host needs them (D31). Each is checked
-against the catalogue revision like the family edits and joins the same `Op::Batch`.
+Generate these [bindings](../sdk.md#77-family-calls) only in LightCraft (D31).
+Only edits join the same `Op::Batch`. File actions run outside it. A proposal grants no
+additional authority. Hooks and views cannot initiate a derivative or backup.
 
 | Operation | Maps to | Notes |
 |---|---|---|
@@ -215,10 +224,46 @@ against the catalogue revision like the family edits and joins the same `Op::Bat
 | `create_keyword(spec)` | keyword ops | Parent, label, synonyms, export flag; a bulk vocabulary is an `asset.dictionary` |
 | `add_derivative(sources, staged, relation)` | import path, then `Op::AddStack` | The staged file is published first and verified; the stack commits only after its receipt (D26, D76) |
 | `merge(kind, items, params)` | `merge.hdr`, `merge.panorama`, `merge.hdrPanorama` with typed parameters | The host merge, started by a plugin, ending in `add_derivative` |
-| `backup_library(location)` | `file.backupLibrary` into a saved location (D64) | Started by the user in the current session; the receipt names the archive |
+| `backup_library(location)` | New desktop snapshot action into a saved location (D64) | Started by the user in the current session; the receipt names the archive |
 
 File side effects (sidecar writes, moves, deletes) are never in a plugin batch; they are separate host commands with
 their own grants (D26).
+
+### Delivery and derivative adoption
+
+For LC001 use album-id lineage, item, version id and role in a [mirror](../sdk.md#78-files-clipboard-media)
+run. Pin the complete selected membership and ancestry. A rename changes the destination.
+Keep separate outputs for two albums sharing a photo. Review old removal and new creation
+together. Withhold pruning on a partial scan, changed root or incomplete authority. One-off
+exports confer no mirror rights.
+
+LC028 uses the export-only extent slot for borders and a chain input for captions. Try
+private JPEG encodes in decreasing offered quality order. Measure final bytes including
+metadata and keep the first fitting result. Never assume monotonic size. Charge each trial
+and stop before publication if the budget runs out or a later filter exceeds the cap.
+LC003 needs verification of every metadata carrier under [output policy](../permissions.md#output).
+A filter alone cannot promise this for unknown formats.
+
+For LC029 capture ordered (item, version id, revision, original digest, process, recipe
+digest) tuples. Fuse matching full-quality renders on a common grid. Pass the sealed result
+to `encode_image`, then `library::add_derivative` with a reviewed create-new destination
+and relation `Separate` or `StackAbove(source)`. Copy only explicitly approved metadata
+from the named source. Verify digest, length, type, grid, profile and decodability on the
+published file. Recheck source tuples and stack in a separate catalogue commit. Import
+and stack once or neither under the [return journal](../persistence.md#6-export-and-final-output).
+Report an unattached file after adoption failure. A retry cannot relaunch or delete it.
+Host `merge` uses this path too.
+
+At `97d2fe48064c`, `crates/engine/src/cmd/convert.rs:343–394` already enrols copies
+before launch. For plugin-origin Edit in, split off preparation. Send a rendered TIFF or
+PSD copy through the configured host action. Adopt once after confirmed return. No raw
+original edit, second import or success inferred from focus. Withhold on web.
+
+Desktop has no backup callback (`apps/lightcraft/src/session.rs:249`). The web callback at
+`apps/lightcraft-web/src/web.rs:259` is separate. The proposed desktop `backup_library`
+requires a user-started snapshot at a flushed revision, a verified archive index and one
+reviewed publication. Exclude credentials, configuration directories and originals.
+Fail a journal flush before any archive becomes visible.
 
 ### App commands
 
@@ -245,7 +290,7 @@ file ─► raw decode ◄── raw@1 mosaic16 point (sensor pattern, levels, m
   │  ◄── raw@1 camera-linear point (after demosaic)
   ▼
 source (scene-linear Rec.2020, oriented, full or proxy)
-  │  ◄── input point: raster.effect, color.transform (camera-referred, source coordinates)
+  │  ◄── input point: raster.effect, color.transform (scene-linear, source coordinates)
   ▼
 1 geometry ─► 2 scene-linear (WB, exposure, dehaze, local tone, clarity, masks ◄── plugin mask components)
   │  ◄── scene point: raster.effect, color.transform (scene-linear, output coordinates)
@@ -278,6 +323,19 @@ user acknowledges and a receipt that names the substitution. Otherwise the expor
 user turned off in the recipe is an authored bypass: it is outside the dependency closure and the export proceeds,
 rechecked at publication. There is no "export without missing stages" override.
 
+### Sensor and camera inputs
+
+At `97d2fe48064c`, `crates/raw/src/lib.rs:341–427` applies the first correction list
+before normalization, shifts the colour pattern by the active area, applies the second
+list, demosaics and applies the third list before default crop and aspect treatment.
+The simple path returns unbalanced, unoriented camera RGB. Bind [D142](../compute.md#raw-stages)
+to the pre-correction full unsigned sensor or the verified post-crop camera output.
+Check balanced and masked paths separately. A proxy and a rendered TIFF cannot serve
+the sensor slot. LC092 starts from rendered pixels. LC084 needs independent optics,
+graph and linear DNG evidence. The stage cannot replace demosaic. Bind mask components
+to photo, version, geometry, input stage and process. Reject circular reads of their own
+adjusted output. Feed native combination and inversion once.
+
 ### Scene-referred data
 
 The pipeline input is linear Rec.2020, already oriented (`pipeline/src/lib.rs:3-4`). At the input and scene points
@@ -297,7 +355,7 @@ grid (D12); only the export post-processing slot may change it, with `extent@1`.
 ### Per-image recipes
 
 Stage placements live in `DevelopSettings` (new field `stages`, ordered, per point). Copy, paste, sync, presets,
-versions, history and virtual copies carry them with no extra code, because they already copy the whole recipe. A
+versions, history and virtual copies carry them only after copy paths preserve unknown entries, remap local placement ids and retain blob references. Test each path independently. A
 preset that contains a plugin stage records the package id and digest; applying it where the entry is missing adds
 the stage as missing, visibly. Packaged profiles and LUTs a preset uses resolve by digest (D73).
 
@@ -310,7 +368,7 @@ and carry a source stamp (D59, D61): a new original or a relink marks them stale
   the kit's per-call budget counts against the same gate.
 - Merges (HDR, panorama, focus) and stack tools are Jobs. A unit reads pinned versions by region with
   `cx.pixels(target, RenderSpec { region, scale, isolate, trim })` and reductions with `cx.stats` (D79), writes its
-  result tile by tile with `cx.raster_writer(size, layout)`, and enrols the derivative with `add_derivative` (D77).
+  result tile by tile with `cx.raster_writer(size, layout)`, and seals it for [separate publication and adoption](#delivery-and-derivative-adoption).
 - Catalogue jobs (duplicate finding, indexing, culling) read projections page by page through the session and keep
   their index in the scoped store; they never hold the catalogue lane while the guest runs.
 
@@ -352,7 +410,7 @@ with the native Presets hover (`docs/redesign/pair/adapters-image.md`, LightCraf
 
 | Place | Today | Change |
 |---|---|---|
-| Catalogue journal | Format 17, typed ops; unknown develop fields are dropped because `DevelopSettings` has no extra map | Format 18: `DevelopSettings.stages`, `MaskShape::Plugin`, `Photo.plugin_values` (the `element.field` values), `Op::SetPluginValue`; each placement record follows [persistence.md §2](../persistence.md#2-the-placement-record) |
+| Catalogue journal | Format 17, typed ops; unknown develop fields are dropped because `DevelopSettings` has no extra map | Format 18: persistent version identities, `DevelopSettings.stages`, `MaskShape::Plugin`, `Photo.plugin_values` (the `element.field` values), `Op::SetPluginValue`; each placement record follows [persistence.md §2](../persistence.md#2-the-placement-record) |
 | Placement blobs | none | Per-item placement blobs in the library folder's managed store, counted per item (D59); shown per library with sizes and Clear |
 | Snapshots and compaction | Background checkpoints rewrite the store (`journal.rs:1071,1126`) | Records ride inside the typed fields, so compaction keeps them |
 | XMP sidecars and DNG | `crs` namespace | Separate `craft-plugin` namespace |

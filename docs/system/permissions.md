@@ -140,6 +140,8 @@ binding or action. A call that combines rows must pass each applicable check.
 | `pick_open`, `pick_save`, `pick_folder` | `files::Open`, `files::Save`, `files::Folder` respectively. Only a Command, View or Tool with a user gesture can ask. The picker grants `files` for its chosen action. |
 | `FileRef::name`, `len`, `stamp`, `read`, `snapshot`, `FolderRef::list` | `files` within the handle's scope. The display name belongs to the picked object. File metadata, bytes and snapshot need `files::Open` on an input. Listing needs `files::Folder`. |
 | `cx.location`, `Location::name`, `Location::folder` | `files::Location` and the saved `files` grant in a user-started run. The name is a label. Listing and reading children still need their own operations. |
+| `pick_output_folder`, `stage_folder`, child creation and finish | `files::Save` on a separate output root. Pick only by a present user's gesture in a Command, View or Tool. A saved root also needs `files::Location`. A write root grants no listing or child reads. |
+| Mirror prior, create, replace, remove and publish | `files::Mirror`, `files::Location` and `files::Save` on a live saved output grant with reviewed actions. A prior key confers no read or delete rights elsewhere. |
 | `create(&file)`, writer `write`, `publish` | `files::Save` and the live `files` destination approval. See §6 for exporter stages. |
 | `read_text`, `write_text` | `clipboard::Read` or `clipboard::Write` with the corresponding `clipboard` grant and gesture. |
 | `cx.tap(spec)` | `taps@1` and `media.read` for the exact viewer or bus with `media::Frames` or `media::Samples`. Check at subscription and every delivery. Exclude private drafts, chrome and overlays. |
@@ -848,7 +850,20 @@ ends read-back.
 
 A filter with `chain@1` can receive only the stage the host binds from another exporter. This conveys no file or
 destination authority. The final output still goes through review and publication. Exported web files remain data.
-The host runs none of them.
+The host runs none of them. Before passing a byte stream to a filter, authorize all
+included metadata for that entry. Sanitize in the host first or refuse an unknown carrier.
+A policy that drops sensitive metadata can run entirely in the host without exposing it.
+Recheck output fields and embedded previews after the last writer. Reject unverifiable
+required exclusions. Apply byte ceilings to the final file including metadata.
+
+Bind each mirror record to the originating entry, saved root identity and a stable occurrence
+key (collection lineage by id, item, version identity, output role). Keep source revision,
+render settings, chain digests, destination identity and final digest as mutable evidence.
+Page only this entry's live records. Removal requires a complete pinned source listing and
+explicit review. An offline page, missing original, lost scope or filtered scan is no evidence
+of deletion. Journal ledger updates with file outcomes. Check the previous object again
+under the publication guard. On an unknown outcome reconcile first. A crash after a move
+cannot give an unrelated file the right to be replaced.
 
 Each export produces one `Publication`. Stage all files on the destination volume. Verify actual type, size and
 destination identity before final authorization. A single file or a new folder lands atomically. Create-new uses
@@ -881,7 +896,10 @@ action checks the picker grant before publication or a separate app edit before 
 type in app settings and starts the action. The host reviews the item and mode, exports the authorized content,
 and launches that editor. The plugin names only the file type and mode. It cannot supply an executable, path,
 arguments, environment or watcher target. The host watches just the exported file while the document is open.
-It verifies the returned file and imports it as a new version. The watch ends when the document closes or the
+A filesystem change merely marks a candidate. The user confirms return. Verify the complete
+chosen generation, recheck the source and destination, then import once as a new version.
+For the two photo hosts offer only rendered copies. Do not launch on an original, follow
+additional files, or treat regained focus as completion. The watch ends when the document closes or the
 user stops the action. General process launch and directory watches remain unavailable by this route.
 
 ### Package resources, settings and store

@@ -72,7 +72,7 @@ or fidelity. "Mirrors" is the built-in registration the adapter copies.
 | `raster.effect` | Filter menu: applies to the target layer, channel, layer mask, filter mask or Quick Mask, inside the selection | `plugin_cmds.rs:105` run; `cmd/channel_cmds/targeting.rs:14-130` | L1 | M: targeting, locks and selection blend exist; only the dispatch changes | Same |
 | `raster.effect` | Smart Filters on a smart object (live, reorderable, per-filter blend and opacity, shared filter mask) | `rendering.rs:213` `apply_smart_filter`; `stack_cache.rs:51` | L1 | L: saved placement, stage keys, rendition rule at export | Same |
 | `raster.effect` | Adjustment layer "Plugin adjustment" (live, clipped, masked, affects layers below) | `crates/doc/src/adjust.rs:34`; `crates/gpu/src/plan/lower.rs` `adjustment_on_gpu` | L1 | XL: closed `Adjustment` enum in CPU compose, GPU planner, prefix and suffix caches | Same |
-| `raster.effect` | Camera Raw develop stage at the sensor point (with `raw@1`) | `crates/raw/src/develop.rs:284` `develop_sensor` | L1 | M: one insertion point in an existing pipeline | Same |
+| `raster.effect` | RAW developer at the sensor or balanced camera point (`raw@1`) | `crates/raw/src/develop.rs:284` `develop_sensor` | L1 | XL. Verify fused and full renders | Only with equivalent decoder and worker proofs |
 | `color.transform` | The three filter slots, plus the Color Lookup adjustment's look list | `crates/doc/src/adjust.rs:233`; `layer.newAdjustmentLayer.colorLookup` | L1 | M: pointwise, lowers to one GPU pass | Same |
 | `raster.generator` | Filter › Render into the target; new Fill layer type "Generated" | `Fill` `crates/doc/src/lib.rs:344`; `crates/compose/src/scripted_pattern.rs:461` | L1 | M: no input read, needs a fill cache and seed | Same |
 | `paint.brush` | Brush engine for Brush, Pencil, Mixer, Eraser, History Brush, and the Lasso and Quick Mask paint targets: a stroke stage and a dab stage (D17) | `crates/paint/src/lib.rs:213` `dabs`, `:352` `smooth`; `brush.rs:563` | L1 | L: per-dab hot path, action recording, pen pose | Same |
@@ -80,7 +80,7 @@ or fidelity. "Mirrors" is the built-in registration the adapter copies.
 | `io.importer` | File › Open and Place for formats the app lacks | `crates/io/src/lib.rs:576,581` | L2 | M: detection by manifest magic or the user's choice, preflight before decode | Same |
 | `io.exporter` | File › Export As, Save a Copy, Export Layers, Image Processor, batch output | `crates/io/src/lib.rs:1181,1194,1213`; `file_cmds/save.rs:265,328`; `file_cmds/export.rs:67,260` | L2 | L: five sinks with different preparation, one publication journal | Same |
 | `io.codec` | Format registry used by every open and save path | `crates/io/src/lib.rs:576,1181` | L2 | M | Same |
-| `io.preview` | Thumbnails in the open dialog and start screen (`FilePreview`, D104) | `crates/ui-egui/src/canvas/start_screen.rs:32` | L2 | S | Same |
+| `io.preview` | Thumbnails in the open dialog and start screen plus a proof of the sealed encoded item before publication (`FilePreview`, D104) | `crates/ui-egui/src/canvas/start_screen.rs:32` | L2 | S | Same |
 | `command` | Menus, command palette, context menus, shortcuts, actions, batch, user buttons, MCP | `registry.rs:75-80`; `menus/bar.rs:30`; `dialogs/palette.rs:48`; `input/shortcuts.rs:69` | L2 | M: dynamic descriptors beside the static table | Same |
 | `ui.panel` | Window menu: docked or floating panel | `panels/registry.rs:24,106`; `panels/panel_docking.rs:28,85,314,412` | L2 | M: static `PANELS` slice becomes a session catalogue | Same |
 | `ui.inspector` | Properties panel section for the selected layer, adjustment or smart filter; Brush Settings section | `panels/properties.rs:74,136,151`; `panels/registry.rs:129,131` | L2 | M | Same |
@@ -127,7 +127,7 @@ content library panel, that panel offers `asset.source` at L2.
 | `layers@1` | `raster.effect`, `raster.generator`, `color.transform` in every raster slot: `LayerRef` parameters resolved with source, masks or effects | L1 | Same |
 | `aux-channels@1` | `raster.effect` in the Filter menu and Smart Filters: alpha and spot channels as typed planes, `IdMatte` picks over imported id planes | L1 | Same |
 | `outputs@1` | `raster.effect` in the Filter menu and Smart Filters: a `coverage` output (D11, D46) that a command can write as a mask, and ids | L1 | Same |
-| `raw@1` | `raster.effect` at the Camera Raw sensor point: `mosaic16` with pattern, levels and matrices, camera linear and scene linear (D80) | L1 | Same |
+| `raw@1` | `raster.effect` at `SensorCodes` or `BalancedCameraLinear` under D142 | L1 | Only where qualified |
 | `interact@1` | `raster.effect` and `raster.generator` in the Filter dialog, Smart Filters and plugin adjustments: control points, pins and warp handles | L1 | Same |
 | `gpu-compute@1` | Every raster kind | L1 | Not offered until the browser GPU path passes its qualification |
 | `inference@1` | `raster.effect` and `raster.generator` plans via `inference.infer`, `command` and `job` via `cx.services().infer` (D123) | L1 for Processor nodes, L2 for Session entries | Not offered |
@@ -205,7 +205,7 @@ storage, not to `draft.bytes` (D77).
 | `replace_contents(target, source)` | `smart_cmds/contents.rs` `replace_contents` | Keeps outer transforms, masks and filters; shared contents need a local copy first (D98) |
 | `set_layer_props(layer, props)` | `layer.setProps` | One op for many props |
 | `group(layers)` | `layer.groupLayers` | Keeps order |
-| `resize(document, size, resample)` | `image.imageSize`, `image.canvasSize` | Geometry scope on `document.edit`; the only route for upscalers (D12) |
+| `resize(document, size, resample)` | `image.imageSize` | Geometry scope on `document.edit` for resampling existing content. A model can create a separate image (D12) |
 | `set_frame(frame, layer_visibility)` | `timeline.setFrame` and props | Frame animation workflows |
 | New document | `file.new` then the image edits | The new-document destination of [document-api.md §11](../document-api.md#11-a-second-document-and-another-app) (D98) |
 
@@ -312,7 +312,7 @@ layer kind to the second.
 | Adjustment layer, GPU | `crates/gpu/src/plan.rs:59`, `plan/lower.rs` `adjustment_on_gpu` | Graph and shader plans lower to planner passes; a kernel or native plan returns `Unsupported` and the document composites on CPU |
 | Prefix and suffix caches | `crates/compose/src/prefix.rs`; `crates/gpu/src/prefix.rs`, `suffix.rs` | Layer state hash includes the placement's cache identity |
 | Reduced and proxy render | `crates/compose/src/reduced.rs:40-60`, `proxy.rs` `proxy_faithful` | A plugin layer makes the proxy unfaithful unless the plan declares scale invariance |
-| Camera Raw sensor point | `crates/raw/src/develop.rs:284` `develop_sensor` | A `raw@1` stage receives `mosaic16` before demosaic, or camera linear after it |
+| RAW points | `crates/raw/src/develop.rs:284` `develop_sensor` | [Sensor or balanced camera input](../compute.md#raw-stages) with explicit process version |
 | Export and save | `crates/io/src/lib.rs:1181-1273`, `file_cmds/save.rs:265,328`, `file_cmds/export.rs:67,260`, `raw_save_images.rs:229`, `batch_run.rs:831`, `video_cmds.rs:121,660` | All flatten through compose and pass the preflight of [persistence.md §6](../persistence.md#6-export-and-final-output). A placement that cannot render uses its saved rendition only when it matches the exact request, with a warning the user acknowledges; otherwise the export blocks (rendition or block, persistence.md §4, X-106) |
 | Thumbnails, Navigator, Histogram workers | reduced render | Same placements; a missing stage shows the saved rendition or the input with a badge |
 | Brush dabs | `crates/paint/src/lib.rs:213,347` | Stroke and dab stages (below) |
@@ -363,6 +363,33 @@ primaries with a linear transfer) or `scene-linear Rec.2020` (shared with LightC
 kit colour service on the way in and out, and the conversion is part of the cache identity. Proofing and gamut
 warning views never feed plugin inputs.
 
+At P13 expose still JPEG with integer quality 1–100 and an opaque matte, and PNG with
+straight alpha. Carry a verified output profile or an explicitly approved removal.
+Import pages freeze options before full decode. For an encoded preview bind the exact
+sealed bytes to `FilePreview`. Changing options, source or encoder invalidates the proof.
+Layered TIFF, auxiliary IDs and a raw developer output recipe need separate offers.
+
+### Sensor and enlargement checks
+
+At `6f2c920b2f23`, `crates/raw/src/develop.rs:303–353,401–482` selects fused work,
+resolves a neutral and computes gains, with different clipping paths. At P4 bind raw
+codes before normalization only where the original unsigned mosaic and calibration are
+available. For a balanced camera stage expose the RGB result after the declared demosaic
+and gain policy before the matrix, tone curve, encoding and orientation. Prove identical
+point data in fused bands and the full path or withhold the fused path for that stage.
+Never substitute the encoded developer output, missing-calibration default or ordinary
+preview. No shared unbalanced camera offer follows from LightCraft.
+
+For PC001–002 admit each model, tensor edge, overlap proof and working space under D123.
+A Job declares its own graph assets and reads the source layer and native mask separately.
+A saved effect stays on the requested grid. For new-size output use a private blank image
+at the model result size and source profile, seal each core tile once, then add that layer
+with its separately mapped mask. Map pixel centres and use linear coverage interpolation
+with zero outside. Adopt once after rechecking the original. Never resize the inferred
+pixels again. Keeping the complete editable stack at a different resolution is a separate
+geometry operation. A missing pack, unqualified backend, stale selection or cancelled
+final tile must leave the original and its undo history unchanged.
+
 ### GPU and CPU paths
 
 | Plan path | Destructive and smart filter | Adjustment layer | Web |
@@ -370,7 +397,7 @@ warning views never feed plugin inputs.
 | Graph | Host kernels, CPU or GPU per kit scheduler | Lowered into planner passes | CPU kernels until the browser GPU path is proven |
 | Shader | Kit shader runner on the app device; core fragment passes, compute under `gpu-compute@1` (D39) | Planner pass | WebGPU when available, software device otherwise |
 | Kernel | Wasm on the compute pool | CPU composite of the document | Browser worker |
-| Inference | `Op::Infer` with a `craft-nn-1` model, GPU with CPU fallback (D66) | CPU composite unless the planner lowers it | Not offered |
+| Inference | `Op::Infer` with a qualified graph and backend (D123) | CPU composite unless the planner lowers it | Not offered |
 | Native | Helper process | CPU composite | Not available; entry shows as desktop only |
 
 The GPU compositor and the kit share one wgpu device: the adapter hands the kit the `Compositor`'s device through
@@ -531,7 +558,7 @@ whole workflow is buildable.
 | Ref | Reference | Kinds | Compute | API | Permissions | Level |
 |---|---|---|---|---|---|---|
 | PC003 | Nik Collection | `raster.effect` ×7 with `interact@1` control points and `Coverage::Selection`, `ui.page` designer bound to the placement, `asset.preset` | G + S | none | none | L2 |
-| PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `command` (upscale through `resize` and `RasterSource`), `asset.model` or `.craftmodel` | I | image | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
+| PC001 | Topaz Photo | `raster.effect` (denoise, sharpen) with `inference@1`, `job` (new grid by private image adoption), `asset.model` or `.craftmodel` | I | image | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
 | PC002 | Gigapixel | `command`, `job`, `asset.model` | I, tiled | image (`resize`, `RasterSource`) | `document.read`, `media.read`, `document.edit` for an independent resize | L2 with model and resize proofs pending |
 | PC007 | Luminar Neo | `raster.effect`, `ui.page` designer, `command` (sky layer and mask), `asset.model`, `asset.pattern` (skies) | I + G | image | `document.edit` | L2 |
 | PC015 | Portraiture | `raster.effect` with a `coverage` output (`outputs@1`), `command` (retouched layer plus mask in one transaction) | G | image (`new_layer`, `write_mask`) | `document.edit` | L2 |

@@ -223,6 +223,7 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `name(text)`, `help(text)`, `icon(icon)`, `category(path)` | every entry | Display data. Without `name` the host uses the locale key `entry.<id>.name` |
 | `menu(path)`, `context(path)`, `toolbar(path)`, `shortcut(keys)` | command, panel, page, tool | Where the entry is placed. Paths come from the app's offer |
 | `when(predicate)` | command, tool, inspector | Enablement over selection kind and count, such as `Selected::at_least(3)`, evaluated by the host with no call |
+| `directions(list)`, `raw_points(list)` | codec, RAW effect respectively | Decode and/or encode directions, or accepted sensor points. Require declared layouts for each |
 | `formats(list)` | importer, exporter, codec, preview | File formats, with `.magic(bytes)` for detection |
 | `takes::<S>()`, `gives(output)` | exporter | The input the exporter reads and the output it writes (section 5.11) |
 | `replaces(panel)` | panel | The built-in panel this view can replace when the user chooses it |
@@ -379,7 +380,7 @@ Withhold those offers until the binding exists. Session reads cannot substitute.
 | `Inference` | `inference@1` | Running a declared model through the host, profile `craft-nn-1` | 5.1.5, 6.6 |
 | `GpuCompute` | `gpu-compute@1` | Compute passes, storage arrays and the host sort, bin and scan operations | 5.1.3 |
 | `Draw` | `draw@1` | Shader draws of host-owned vertex, index and instance buffers with depth | 5.1.3 |
-| `Raw` | `raw@1` | The sensor mosaic as an input, with pattern, levels and matrices | 5.1.7 |
+| `Raw` | `raw@1` | A negotiated sensor or camera point with its exact interpretation | 5.1.7 |
 | `Interact` | `interact@1` | The session-side handles of a Processor | 5.1.8 |
 | `Sidechain`, `MultiOut`, `NoteExpression`, `Streaming`, `Clip` | audio extensions | Key and side inputs, extra buses, per-note expression, stream slots, clip access | 5.9 |
 | `Telemetry` | `telemetry@1` | Display feeds for a processor’s own views | 5.9 |
@@ -1072,11 +1073,19 @@ pub mod input {
 
 pub enum Layout { Rgba32f, Cmyka32f, Lab32f, Gray32f, Coverage32f, Spot(u8), Mosaic16 }
 
-impl Raw {
-    pub fn mosaic(&self, g: &Graph<'_>) -> Option<Mosaic>;
+pub enum RawPoint { SensorCodes, CameraLinear, BalancedCameraLinear }
+pub struct SensorInfo {
+    pub extent: Size2, pub active: Rect, pub crop: Rect, pub orientation: Orientation,
+    pub pattern: CfaPattern, pub phase: Point2i, pub black: SiteLevels, pub white: SiteLevels,
+    pub balance: [f32; 3], pub matrices: RawMatrices, pub illuminants: Illuminants,
+    pub process: ProcessId, pub corrections: Digest,
 }
 
-pub struct Mosaic { pub image: Image, pub pattern: CfaPattern, pub black: [f32; 4], pub white: f32, pub matrices: RawMatrices }
+impl Raw {
+    pub fn point(&self) -> RawPoint;
+    pub fn info(&self) -> &SensorInfo;
+    pub fn input(&self, g: &Graph<'_>) -> Image;
+}
 ```
 
 ```rust
@@ -1092,7 +1101,7 @@ Plugin::new()
 | `Coverage::Mask` | `cx.input(name)` | The mask the user attached to the placement |
 | `input::Source::PreEffect` | `cx.input(name)` | The layer's source before any effect on it |
 | An `IdMatte` parameter | `g.id_matte(&p.matte)` | Coverage of the objects the user picked, from the layer's id planes |
-| `Req<Raw>` or `Opt<Raw>` | `raw.mosaic(g)` | The sensor mosaic in layout `mosaic16` (`Layout::Mosaic16`, one `u16` plane) with its colour-filter pattern, black and white levels and camera matrices |
+| `Req<Raw>` or `Opt<Raw>` | `raw.point()`, `raw.info()`, `raw.input(g)` | Register `.raw_points(&[RawPoint::SensorCodes])` or explicit camera points. Keep the point's grid and layout at `g.output`. See [RAW stages](compute.md#raw-stages) |
 | `needs.layouts` in `Craft.toml` (section 3.4) | `cx.layout()` | The host delivers the first listed layout it can: `rgba32f` (the default when nothing is declared), `cmyka32f`, `lab32f`, `gray32f` or `Spot(n)` spot planes with ink names |
 
 Each host advertises the input points and layouts it serves in its offer (`cx.offer().input(point)`,
@@ -2048,7 +2057,7 @@ pub enum FlowState { Completed, Cancelled, Pending }
 | `preview.begin(label)` | Starts the command's one pending edit. The canvas shows it; nothing is committed | `Req<LivePreview>` | `Unsupported` |
 | `cx.open_page(page, Bind::Draft(id))` | Opens a `ui.page` of this package on that edit, as the command's last act: a command cannot wait on its page, because the session runs one call at a time (D102). The host holds the pending edit. The page gets it from `cx.bound()` and restates the whole change after each control change, as a tool does. OK commits once; Cancel restores | `preview@1` | `NeedsUser` in a headless run; `Busy` when the command makes another host call after it |
 | `cx.open_page(page, Bind::Placement(id))` | Opens a page on a placement of this package: page and canvas show the same staged parameter values until OK | none | `StaleHandle` |
-| `cx.edit_in(file_type, mode)` | Asks the host to round-trip the command's target through an external editor (D92). The host exports, starts the program the user chose for that file type in app settings, watches that one file while the document is open and imports the result as a new version. `Rendered` sends a copy with adjustments applied, `Copy` a plain copy, `Original` the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
+| `cx.edit_in(file_type, mode)` | PhotoCraft and LightCraft offer only `Rendered`. Asks the host to round-trip the command's target through an external editor (D92). The host exports, starts the program the user chose for that file type in app settings, watches that one file while the document is open and imports the result as a new version. `Rendered` sends a copy with adjustments applied, `Copy` a plain copy, `Original` the source | none: a host action the user started. The plugin never names a program or an argument | `Unsupported` when no editor is set for the type; `NeedsUser` |
 | `cx.host_flow(Flow::Sign)` | Starts the host's signing flow and reports its state. Keys stay in the host (D90) | none | `Unsupported`, `NeedsUser` |
 
 | Error | Meaning |
@@ -2118,7 +2127,7 @@ pub trait Codec: Entry + Sync {
     type Setup: Data;
     type Stream: Default;
 
-    fn open(&self, cx: &mut ProviderCx<'_, Self>, src: &mut Reader<'_>) -> Result<(StreamInfo, Self::Setup)>;
+    fn open(&self, cx: &mut ProviderCx<'_, Self>, request: CodecOpen<'_>) -> Result<(StreamInfo, Self::Setup)>;
     fn seek(&self, cx: &RunCx<'_, Self>, setup: &Self::Setup, state: &mut Self::Stream, to: Time)
         -> Result<SeekPoint>;
     fn decode(
@@ -2137,7 +2146,7 @@ pub trait Codec: Entry + Sync {
         input: &mut Frames<'_>,
         out: &mut Packets<'_>,
     ) -> Result<Progress>;
-    fn flush(&self, cx: &RunCx<'_, Self>, setup: &Self::Setup, state: &mut Self::Stream, out: &mut Frames<'_>)
+    fn flush(&self, cx: &RunCx<'_, Self>, setup: &Self::Setup, state: &mut Self::Stream, out: Drain<'_>)
         -> Result<Progress>;
 }
 
@@ -2157,6 +2166,11 @@ pub trait FilePreview: Entry + Sync {
     ) -> Result<()>;
 }
 
+pub enum CodecOpen<'a> {
+    Decode(Reader<'a>),
+    Encode { input: StreamInfo, options: EncodeOptions },
+}
+pub enum Drain<'a> { Decoded(Frames<'a>), Encoded(Packets<'a>) }
 pub enum Progress { NeedInput, OutputFull, Drained }
 ```
 
@@ -2237,6 +2251,14 @@ There is no `sniff` method (D99, X-015). An importer of media reports each strea
 first timestamp in its `ImportReport` (`report.stream(StreamInfo { .. })`), so the host can keep picture and sound
 aligned (D72). The file is read by range through `Reader` (section 7.8).
 
+For photo import the host binds an import page to typed parameters after recognition.
+Validate choices and freeze `opts` before `import`. A missing required choice returns
+`NeedsUser`. On a new-image import, `tx.image()?.init(spec)?` under `image::Init`
+creates the private blank root as the first step. Use it once. Insert named layers and
+group contiguous made siblings from the inside out. Only a complete report and successful
+validation can reveal the document. A Place draft instead has an existing root and rejects
+`init`.
+
 **Boundary import (D113).** Declare `cad::ImportBody` in `Access`. In the host's import draft call
 `let body = tx.cad()?.import_body(target, &boundary)?;` for a provisional `Made<BodyId>`.
 `cad::Boundary` groups units, frame, one borrowed `curves64` buffer and the local vertex, edge,
@@ -2261,7 +2283,7 @@ Plugin::new().exporter("grbl", GrblPost::default).takes::<cad::Toolpath>().gives
 | `Operations` | The reviewed-operation list of a CAM setup |
 | `SceneSnapshot` | Meshes, materials, cameras and lights at one revision |
 | `cad::Toolpath` | A toolpath plan another entry produced. The exporter is the post-processor: it writes the machine's text (D75) |
-| `StagedFiles` | Another exporter's staged output, with `Req<Chain>`: a filter for a watermark, a metadata policy, a resize (`chain@1`) |
+| `StagedFiles` | Under `Req<Chain>`, `next()?` yields an authorized input item from the preceding exporter with stable run, item, version, source stamp, ordinal, verified media layout and range reader. Request `item.fields(&keys)?` for declared catalogue fields from the matching revision under scoped reads. Produce a new stage. No mutation or read-back of the upstream stage through `out`. |
 
 | `.gives(output)`, written through `Staged` | The exporter writes |
 |---|---|
@@ -2327,11 +2349,27 @@ A page holds at most `query.page.rows` (4,096 rows or 1 MiB); `push` returns `To
 connector returns what it has with `next` set. The host calls `pull` again per page. Cancel arrives as
 `cx.cancelled()` and as `Cancelled` from the sink. A connector pulls only: it never writes back to its source.
 
-**Codecs and file previews.** Each has two parts (D99, X-016). `open` runs in the session with a `ProviderCx`: it
-reads the header by range and returns the stream description and a `Setup` value. The buffer work (`seek`,
+**Codecs and file previews.** Register declared directions with `.directions(&[Decode, Encode])`
+or a subset. A codec opens once per generation in a `ProviderCx`, from a bounded header reader
+for decode or an input description and validated options for encode. Return `StreamInfo` and
+immutable setup. File previews have their own reader and return only setup. For RAW decode
+`StreamInfo.sensor: Option<SensorInfo>` is mandatory on `Mosaic16`. For stills describe grid,
+orientation, colour profile digest, alpha, ordered plane roles, sample layout and allowed
+metadata and auxiliary items. Keep bulk items in typed buffers. `EncodeOptions` names a
+codec offer, layout, profile policy, alpha, quality, compression and tile geometry. Advertise
+legal combinations and ranges per direction. Refuse unsupported fields before reading frames. The buffer work (`seek`,
 `decode`, `encode`, `flush`, `preview`) is compute: pure, pooled, no host call, over bounded rings the host owns. A
 full or empty ring makes the codec return `Progress`, never allocate. `decode` returns frames in presentation order
-with both timestamps; `StreamInfo` names the channel layout. A raw decoder is a codec (D80).
+with both timestamps; `StreamInfo` names the channel layout. Use the [directional drain](kinds.md#iocodec1)
+for held output. An unoffered direction cannot be called.
+
+For a still use `cx.services().encode_image(&source, options)?` to obtain a private encoded
+item with `len()`, bounded `read(range)` and `write_to(&mut writer)`. A host codec offer
+must bind the requested options, for example JPEG quality 1–100 with explicit opaque matte,
+or PNG with straight alpha. Preserve the approved ICC payload or report loss. The codec
+cannot confer destination access. `cx.services().decode_image(input, options)?` returns a
+sealed raster on an admitted file, bound chain input or private encoded item. Recheck its stamp and declared
+orientation. Neither operation exposes another entry's stage or automatically registers a file.
 
 **The other providers.** Each method takes `&mut self` and `cx: &mut ProviderCx<'_, Self>`.
 
@@ -3729,7 +3767,9 @@ PhotoCraft's generated `select::subject(tx, image, source_layer, epoch, mode)` u
 For [private image work](document-api.md#private-image-work) use `cx.pick_document()?`
 (command only, optional read source) and `cx.private_image(start)?` (command or Job). Declare
 `image::PickDocument`, `image::PrivateImage` and only the operations used. `ImageStart` is
-`Blank(spec)`, `Copy(snapshot, Layered | Merged)` or `Child(content_target)`. Obtain a
+`Blank(spec)`, `Copy(snapshot, Layered | Merged)`, `Picked(file, options)` or `Child(content_target)`.
+`Picked` takes a live `FileRef` under `files::Open` and a host-supported read-only native
+image decoder. Validate the stamp and format again before adoption. No embedded code runs. Obtain a
 snapshot via `doc.image()?.snapshot()?` with `image::Snapshot`. The private object's
 `doc()` exposes ordinary scoped reads and edits. `resolve(link)` remaps an admitted saved
 link or returns missing. On detached images call `plan_conversion(&steps)?` then
@@ -3762,8 +3802,18 @@ against the expected revision. Require the read and edit grants separately. For 
 a clearance and its referenced datum in one batch. If the datum's target splits without a unique
 mapping, return `Conflict` and keep both old records. Import authority is separate (§5.11).
 
-**Catalog** (`doc.catalog()?`). `tx.items_patch(&items)` patches
-properties, keywords and versions of many items in one step; item reads are paged.
+**Catalog**. Use `doc.catalog()?` and `tx.catalog()?` with the [nine generated methods and
+records](document-api.md#712-catalog). Declare the matching PascalCase operation under `catalog`.
+Use `tx.items_patch(&items)` for a list edit. Project `catalog::ITEM_LINK` and
+`catalog::VERSION_LINK` as opaque saved links under scoped reads. Resolve them through
+`doc.resolve_link` on the current library and verify the revision before editing. LightCraft generates `library` under its own
+app module for `app.lightcraft.library@1`. Its [table](apps/lightcraft.md#applightcraftlibrary1)
+gives method arguments. Use `library::develop_patch(tx, version, &changes)` and
+`library::create_album(tx, spec)` for example. Each needs its generated operation ending in
+`Op`. Command and Job contexts take the place of `tx` for `merge`, `backup_library` and
+`add_derivative`, which return a `JobTicket` with separate publication and adoption outcomes.
+`library::add_derivative(cx, &sources, staged, relation)` consumes a `DerivativeStage`
+containing a sealed encoded still and a reviewed broker destination. It never takes a path or a fabricated receipt.
 
 ### 7.8 Files, clipboard, media
 
@@ -3822,6 +3872,23 @@ non-ready frame as a duplicate. See example (h).
 A picker opens only from a command, a view or a tool, where the user is present. A handle is valid while its
 grant stands: a picked file or folder for the session, a saved location again after the user starts a run in a later
 session. A stored `FileRef` whose grant has ended returns `Denied`, and the entry asks the user to pick again.
+
+For output declare `files::Save`. In a user turn call `cx.files().pick_output_folder()?`
+for an optional create-new root. A saved output root also requires `files::Location` and
+a user-started run. `cx.files().stage_folder(root, relative)?` opens a private new directory.
+`stage.create(relative)?` returns a child writer. Call `child.write(bytes)?` and
+`child.finish()?` for each. Only `stage.publish()?` submits the complete set for review,
+returning a `Publication`. Enforce canonical relative components, depth, folded-name
+uniqueness and confinement. Abandoning a child invalidates the stage. No child publish.
+
+For an existing saved root declare `files::Mirror` as well. Use
+`cx.files().mirror(location, run)?`, page `prior(cursor)?` over the current entry's
+ledger, then stage `create(key, relative)`, `replace(previous)` or `remove(previous)`.
+The key binds the immutable source occurrence and output role. The first two return
+child writers. A rename creates the replacement and removes the prior object in the same
+reviewed set. `publish()?` returns receipts including removals under the
+[mirror rules](permissions.md#output). A prior record is an opaque single-use reference.
+No guest chooses a run identity or passes an old filename as authority.
 
 A saved location (D64) is a folder grant the user chose to keep, shown and removable in the Plugins window. A
 `Location` parameter (section 4.2) and a document store the location's name, never authority. A recipe or a watch

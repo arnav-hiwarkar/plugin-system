@@ -2097,6 +2097,14 @@ items. Filter and project only authorised fields. Page in library order. An offl
 ready. `versions` returns current first, then saved versions in native order, each with id, name, source revision,
 current flag, process version and recipe. A display ordinal never identifies a version.
 
+For a repeatable scan include opaque saved item and version links, field revisions and library
+generation as plain projection values. Links identify rows only in that library. Reacquire
+a live id via `doc.resolve_link` before editing. Never zip another handle page to projected
+values by offset. Require a stable order with a persistent tie-breaker. A changed predicate,
+visibility, permission or generation invalidates the cursor. Restart or report an incomplete
+scan. Never infer removals from it. Use typed `ItemPatch` records only after checking the
+expected values and revisions. Recheck all at the commit boundary.
+
 `collections` returns id, parent, name, order, revision and manual or smart kind. Page members through `items`
 with the collection filter. Reject manual edits to smart membership. Remove then insert in list order before
 a surviving member, or append. `keywords` returns assigned ids with admitted hierarchy, labels, synonyms and
@@ -2502,10 +2510,10 @@ Undo restores the original link. Retain managed bytes while history needs them.
 For general entries use the [file broker](permissions.md#6-files-and-private-data). `cx.files().pick_open(filter)`,
 `pick_save(filter, name)` and `pick_folder()` return scoped file or folder refs, or `None` on cancel.
 Read with `FileRef::read(range)`. List and filter a granted folder with `FolderRef::list(page)`. The grant
-controls recursion under `folder.depth` (32 levels). A save pick supplies a brokered output target. Use
+controls recursion under `folder.depth` (32 levels). A save pick supplies a brokered output target. `pick_output_folder()` separately selects a create-new destination root. Use
 `cx.files().create(&file)` for its staged writer. For an approved output location,
-`cx.files().stage_folder(location, relative)` stages a new relative directory. Its `create(relative)` returns
-a staged writer for a child file. Finish the writers before submitting the folder. Copy by streaming a permitted
+`cx.files().stage_folder(root, relative)` stages a new relative directory. Its `create(relative)` returns
+a staged writer for a child file. Call `finish()` on every child before `stage.publish()`. For already published files use the [SDK mirror operations](sdk.md#78-files-clipboard-media). Copy by streaming a permitted
 input to a permitted output. Review and publish through §5, under `file.read`, `output.review` and
 `disk.reserve`. No absolute path argument, open
 outside a grant, or raw directory mutation reaches the app.
@@ -2524,14 +2532,14 @@ Build the initial native content privately. Publish only on success, with one un
 #### Private image work
 
 A PhotoCraft command or Job chooses **one** destination. Open a blank image, fork an approved
-snapshot or edit an embedded native source. Use the [SDK calls](sdk.md#77-family-calls).
+snapshot, decode a picked native image privately or edit an embedded native source. Use the [SDK calls](sdk.md#77-family-calls).
 The host gives the entry a private document with fresh local identities, a source-to-copy map
 for admitted rows, no tabs, focus changes, hooks, recent files or autosave. Capture source
 incarnation and revision, selection epoch, content generations and effective grants. A whole
 layered clone needs whole-document scope and preserves unknown records and shared references
 internally. A merged clone needs authorized final rendering and contains only the rendered
 canvas with transparency. Require an explicit loss review for discarded data. No cross-document
-handle reuse. A blank image declares positive pixel dimensions, resolution with unit, mode,
+handle reuse. For import, `init(spec)` creates that same blank destination in the supplied draft, only when no root exists. A blank image declares positive pixel dimensions, resolution with unit, mode,
 depth and compatible profile or explicit untagged state.
 
 Use ordinary image edits against the private revision. For a child, admit only a supported

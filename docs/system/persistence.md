@@ -879,6 +879,16 @@ catalogue item receipts with item, version, digest, destination and time for the
 The host offers Show in Folder on a receipt. A document edit that stages files commits before file publication.
 The document transaction and the publication retain their own outcomes.
 
+A photo derivative starts with a read-only snapshot. Its optional adoption is a **later**
+transaction. Persist the host's run and item identity, committed file digest, source versions
+and destination identity before offering adoption. Revalidate the actual file and versions.
+Claim the return once in the same durable journal batch as the new item and stack membership.
+If adoption fails leave the verified file visible as published but unattached. A retry of
+adoption cannot re-export it. Undo removes the membership and item, retains the consumed
+receipt and leaves the file. A deliberate reimport is a new user action. Recover unknown
+file outcomes against the publication journal before changing the catalogue. See the
+[mirror rules](permissions.md#output) for replacing or removing a prior delivery.
+
 | Output route | Intent and policy |
 |---|---|
 | Normal render, export, publish, print, device delivery and batch | Delivery. Apply §4 to reachable live work and selected checks. Every file or device job needs an admitted plan before irreversible output. |

@@ -631,11 +631,20 @@ unpublished stages. Commit any document edit before file publication. Keep separ
 match the approved inputs, settings and destinations and skip completed items by receipt.
 
 An `io.codec` uses bounded streaming buffers with backpressure, seek, timestamp reordering, channel layout and
-a final flush. Its output follows the same staging and cancellation rules. For joined output the app exposes
+a final directional [drain](kinds.md#iocodec1). Expose RAW stages only for a validated
+[process and calibration](compute.md#raw-stages). Bind packet and frame rings to the stream
+generation. Retire outstanding work on seek, revoke or source replacement. Its output follows the same staging and cancellation rules. For joined output the app exposes
 picture and sound from the same pinned revision and range. The kit delivers `Streams` in presentation order or
 validates the `MuxPlan` of encoded packets for the app's container writer. The app maps imported stream ids and
 timestamps into its native import. At L1 a raster slot can offer `sound@1`. Its processor input resolver supplies
 the window that `sound.sound(g, source, window)` requests.
+
+For photo workflows `DocumentPort` resolves draft layer references, source uses and catalogue
+versions under the pinned revision. `ProcessorHost` supplies the exact stage input and brush
+pickup barriers. `OutputHost` checks the final chain against the length and metadata policy and
+records each mirror action. A derivative import is a subsequent guarded catalogue transaction
+consuming a verified publication. It never creates a file in the catalogue transaction.
+Test a late return after undo or catalogue switch and a duplicate delivery after a crash.
 
 At L2, `DocumentPort` pages immutable queue snapshots and stages `tx.enqueue(request)` with `motion::Enqueue`.
 Validate the composition, range, preset or exporter settings, name and location. Publish the row with the

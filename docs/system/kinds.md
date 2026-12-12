@@ -1110,9 +1110,18 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   nearest decodable point at or before it. **Buffer work** is pure, with no host call: packets in and frames or samples
   out travel through fixed-size rings the host owns, and a full or empty ring makes the codec return, never allocate
   (D21). The decoder returns frames in presentation order with both timestamps, so the codec, not the host, undoes
-  timestamp reordering; `flush` drains held frames at the end of a stream or before a seek. The encoder takes
+  timestamp reordering. The encoder takes
   presentation order and may emit packets in decode order with both timestamps. A camera raw decoder outputs the
-  `mosaic16` layout (D80); original file bytes reach a codec only as its byte source.
+  `mosaic16` layout with checked sensor metadata (D80). Only the decoder receives the authorized
+  byte source. Bind setup to direction, source generation, options, timestamps and stream layout.
+  On end of input call `flush` with `Drain::Decoded` for frames or `Drain::Encoded` for packets.
+  On `OutputFull` consume the available output and resume without resending input. Require
+  observable progress with nonempty capacity. Refuse `NeedInput` at end, a direction mismatch,
+  a missing required plane, bad lengths or timestamps and repeated output after `Drained`.
+  Publish only a completely drained stream. A seek retires prior ring contents, resets stream
+  state and decodes forward from the chosen point. Never deliver held pre-seek frames.
+  A changed source, failed decode, cancellation or stale generation invalidates the stage and
+  outstanding buffers. A thumbnail proves nothing about full decode.
 - **Author.** `.codec("braw", Braw::default)` with `impl Codec`, [sdk.md §5.11](sdk.md#511-providers).
 - **Extensions.** None; native code goes through the `native` path.
 - **State.** Stream per open stream.
@@ -1669,7 +1678,7 @@ Each need the requirements study left without a contract gets the smallest fitti
 | Audio-driven pictures (D72) | `sound@1`: a window of audio samples as a buffer input to a pixel Processor | Extension | Audio-reactive effects read sound without a session |
 | Modulators and audio-driven parameters (K59, B16) | Control ports on audio kinds (D10), routed with `control-out@1`; `modulation@1` to receive host offsets | Port type and extensions | The host owns links, depth and display; a next-block rule keeps render order out of the result |
 | Meters and analysers (K57, K09) | `telemetry@1` for a processor's own data; `taps@1` for viewer and bus taps | Extensions | Never delays audio or playback |
-| RAW develop stages (K17) | `raster.effect` + `raw@1` and `color.transform` in LC and PC develop slots; camera raw decode is an `io.codec` emitting `mosaic16` (D80) | Extension and slots | A develop stage is a slot, not a kind (D16) |
+| RAW develop stages (K17) | `raster.effect` + `raw@1` at qualified LC and PC points. Ordinary LC scene transforms bind separately; camera raw decode is an `io.codec` emitting `mosaic16` (D80) | Extension and slots | A develop stage is a slot, not a kind (D16) |
 | Constraints and reactors (K87, H38) | `hook.event` + `reactor@1` | Extension | Same event model, but inside the triggering transaction |
 | Command questions (K84, U21) | `command` core questions (choice, node, text, number) + `prompts@1` (point, distance, angle, keyword options), answers recorded (D18, D45, D81) | Core and extension | Every command host can ask a choice and a node pick; geometric picks need a canvas |
 | 3D picks for painting and tools (D81) | `pick3d@1`: the host answers a surface query under the pointer | Extension | Painting on a mesh needs the hit surface, not the screen |
@@ -1703,7 +1712,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `scene@1` | `raster.effect`, `raster.generator` | Camera, lights and 3D layer transforms at each sample time; a depth output the host composites with its own 3D | EC | Element 3D, Particular, Real Lens Flares |
 | `outputs@1` | Raster kinds | Typed outputs beyond `main` (D11), at most `outputs.count` (16): coverage, ids, depth, motion. The slot picks the stack output; another placement takes one by reference | EC, FC, PC, MC | Keyers, trackers, AOV splitters |
 | `extent@1` | `raster.effect` | An output grid that differs from the requested grid, in export-only slots (D12) | LC, FC (export stages) | Upscalers at export, lens reprojection |
-| `raw@1` | `raster.effect` | Input at a declared develop point (`mosaic16` planes, camera linear, scene linear) with process version (D80) | LC, PC | Negative Lab Pro, DxO-class demosaic |
+| `raw@1` | `raster.effect` | [Sensor or camera point](compute.md#raw-stages) with exact input and output interpretation. Ordinary scene stages need no RAW extension | LC, PC | Negative Lab Pro, DxO-class demosaic |
 | `interact@1` | Processor kinds with a canvas | Session-side handles and drags for the placement, beyond declared handles (D42) | EC, FC, PC, LC, VC | Flare position, corner pins, mesh warp |
 | `gpu-compute@1` | Raster kinds, `mesh.effect`, `material.node` | Storage buffers that persist across passes, a GPU result of at most `device.readback` (64 KiB) fed to a later planning request, and host `Op::Sort`, `Op::Bin` and `Op::Scan` (D83). Not for Jobs: a Job renders through `cx.render` (X-007) | EC, FC, PC, LC, MC, TC | Particle sims, histograms |
 | `draw@1` | `raster.effect`, `raster.generator` | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
@@ -1933,7 +1942,7 @@ the core; **Not covered** with the reason.
 | K120 | Alternate viewer, navigator | `ui.panel` | Loss: cannot replace the main canvas, by decision |
 | K121 | Importer | `io.importer` | Covered |
 | K122 | Exporter | `io.exporter` | Covered |
-| K123 | Codec and format | `io.codec` | Loss: camera and licensed codecs need `native` |
+| K123 | Codec and format | `io.codec` | Loss: each direction, layout, calibration and codec must qualify. Native requires a separate helper proof |
 | K124 | Render-queue output, publish | `io.exporter` in the queue slot; `tx.enqueue(RenderRequest)` with `RenderEvent`s (D72); `hook.event` after export | Loss: no plugin network for upload (D67) |
 | K125 | Live link, round trip | Host `transfer` between Craft apps; host "Edit in" through `cx.edit_in(file_type, EditMode)` (D92); `io.exporter` and `io.importer` with stable ids | Covered |
 | K126 | Preset pack | `asset.preset` | Covered |

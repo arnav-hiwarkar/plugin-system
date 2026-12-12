@@ -243,12 +243,7 @@ before fetching. Include all of them in the key. An optional missing point is di
   at its revision. Both give coverage on the input grid. A selection change invalidates even an unchanged layer.
   `input::Source::PreEffect` reads the layer before its effect stack. The ordinary source stops before this placement.
   `g.id_matte(&matte)` resolves an `IdMatte` pick against pinned ID and coverage planes. Reject an unrelated namespace.
-- Under `raw@1`, `raw.mosaic(g)` returns the sensor input where offered. The host advertises mosaic, camera-linear
-  and scene-linear points separately. `mosaic16` includes active area,
-  repeating filter pattern, phase at the sensor origin, per-channel black and white levels, white balance,
-  camera matrices, illuminants and process version. Require a defined site and white above black for each channel.
-  Crops retain sensor phase. Refuse a missing calibration. Original file bytes require file authority and a raw
-  decoder uses `io.codec`. `media.read` grants no originals.
+- Under `raw@1`, use `raw.input(g)` only at a [negotiated point](#raw-stages). `media.read` grants no original file bytes.
 - Under `sound@1`, `sound.sound(g, source, window)` binds a read-only planar f32 buffer. Resolve the half-open time
   window on the declared source clock. Include samples whose start falls inside it, using the exact rate and
   first sample time. Bind channel order, rate, start index, frame count and source revision. Apply `span.bytes`
@@ -1086,6 +1081,41 @@ seek, reset, timestamp reorder, channel maps, backpressure and end-of-stream dra
 as EOF. Use the admitted span and charge
 decompressed bytes, frames traversed and scratch before delivery. A codec or preview has session setup
 followed by pure buffer work.
+
+### RAW stages
+
+An `io.codec` decodes a brokered byte source. It has no inference call. A develop
+`raster.effect` gets exactly one point as its primary input. Never expose both the sensor
+and an ordinary rendered image through one point. A later process cannot substitute an
+earlier point. Scene-linear RGB at a declared working-space stage is ordinary raster data.
+Offer each process and representation separately per target.
+
+| Point | Input and required output | Host continuation |
+|---|---|---|
+| `SensorCodes` | `mosaic16`, unsigned single-site codes on the full unoriented sensor before corrections, same grid and calibration | Native corrections, normalization, demosaic and later processing once |
+| `CameraLinear` | Unbalanced linear camera RGB after demosaic and declared corrections, before orientation | Apply the declared balance and colour transform once |
+| `BalancedCameraLinear` | Camera RGB with the declared gains already applied, before the colour transform and orientation | Continue without a second white balance |
+
+Camera buffers use finite linear `Rgba32f` with alpha one, tagged camera primaries. Qualify
+only a declared native path, including its crop, aspect correction, clipping and opcode order.
+Pin the [sensor description](sdk.md#517-declared-inputs-layouts-and-extra-outputs) from the decoder or the host. Require
+a valid repeating site table, black and white maps with their own origin and period, finite
+positive gains, invertible calibration, illuminants, orientation, process version and ordered
+correction identity. Withhold unrepresentable row corrections or unknown calibration. Check
+the active rectangle inside the full extent and the default crop relative to that rectangle.
+At full sensor coordinate (x,y), index the colour filter by Euclidean remainder of (x,y)
+plus phase modulo the pattern size. Translate a crop or tile back to that grid exactly once,
+including its halo. Never reset phase at a tile boundary. A proxy cannot supply sensor samples.
+
+Do not rescale sensor codes into display values or use an RGB kernel on the mosaic. A
+qualified compute kernel may return a corrected mosaic. Replacing demosaic with a different
+output type remains unavailable. For inference require a separately admitted sensor packing
+and unpacking graph, including site order, normalization, border, output range, rounding
+and overlap. Refuse an unproved pack, global dependence with local tiles or an incompatible
+shape before running. Bound live tiles, neighbours, model workspaces and output together.
+Save the point, process and model identities with the placement. Key preview and export
+by those values, full sensor metadata and correction digest, input identity, grid and quality.
+A missing stage follows rendition or block. No automatic CPU substitution.
 
 ### Inference service
 
