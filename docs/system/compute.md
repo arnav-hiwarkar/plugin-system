@@ -413,8 +413,11 @@ memory hardware also enforce physical availability. Include already reserved byt
 | App | `memory.pool` (one quarter of RAM, at least 1 GiB and at most 16 GiB) or `memory.pool.web` (1 GiB). Retire idle instances before refusal. |
 | Loan | `span.bytes` (64 MiB per span, declared whole-frame spans up to 1 GiB). The instance must hold all simultaneous loans. |
 | Device | `device.step.alloc` (256 MiB new allocations per placement step, declared up to 2 GiB) and `device.array` (64 MiB per storage array, declared up to 1 GiB). Reserve within half the adapter memory budget and actual device limits. |
-| Input | `device.texels` (268,435,456 input texels per step). Tile larger work on the host. Charge every plane, repeated tap and submission. |
+| Input | Bound all device image reads by `device.texels` per [placement step](limits.md#5-device-gpu). Include every plane, filter tap, halo and repeat. Count actual lowered work including validation. Refuse an unbounded or excessive sum before submission. |
 
+Check cumulative new allocation separately from peak device bytes. Use a bounded set of
+reusable tiles where legal. Count padded staging and any extra texture needed to make a
+sample-only input readable. See the [4K and 8K calculations](research/performance-review.md#price-the-route).
 Apply lower slot and user limits. Ask the user for a declared raise above a default with its size.
 Reduce concurrency, tile eligible work and reuse released scratch before refusing. Never split an indivisible
 frame or pretend a device allocation was freed before its fence. [Trusted limit reports](limits.md#1-rules) name the resource,
@@ -856,11 +859,11 @@ Test with full canaries and poisoned histories. Sampled positions cannot prove e
    Use [engine loans](engine.md) for the entire synchronous call. Prepare capacity before lending any slices.
 2. Pack control and aligned spans into guest memory. A producer writes directly through `Staging::fill`.
    Use distinct input, output and checked scratch arena spans. Only declared pointwise in-place calls take
-   a single mutable span instead of a read/write pair. Initialize output. Zero requested scratch before use.
+   a single mutable span instead of a read/write pair. Apply engine §8.6 canaries only to distinct float outputs. Zero scratch.
 3. Enter `run` once. Guest code is single threaded. It cannot grow a loan, yield a pointer or poll a host import.
    The host parallelizes independent tiles, complete scan bands, or record groups. A `Frame` call stays indivisible.
 4. Validate status, output ranges and finite values. Consume `Finished::output` synchronously or use `keep`
-   and `chain` on the same instance. Drop views before re-entry. Discard failed instances. Warm reuse within
+   and `chain` only under engine §8.4. Drop views before re-entry. Discard failed instances. Warm reuse within
    an authority skips reset. Test against fresh instances to detect hidden dependencies on prior calls.
 
 Shrink tile interiors until duplicated halos and scratch fit. A 256 × 256 px RGBA32F interior uses 1 MiB.
@@ -889,7 +892,9 @@ Portable exact kernels must avoid observing NaN payloads even in intermediates. 
 
 Mixed CPU/GPU plans and CPU sinks pay one explicit, budgeted transfer per crossing in the physical plan.
 A GPU producer feeding Wasm needs a readback into staging, a completion dependency, mapping and a copy
-into guest memory. A following GPU pass needs an upload.
+into guest memory. A following GPU pass needs an upload. Count each additional CPU movement,
+including copying into upload staging. Split logical crossings into bounded commands as needed.
+A resident device edge has no pixel readback. Charge status and on-device validation separately.
 Deduplicate identical reads, coalesce adjacent regions, charge row padding and hold staging through completion.
 Report actual transfer bytes and wait time separately from sandbox copies. A full 4K round trip moves
 253.125 MiB of useful pixels. Prefer CPU neighbours when the recorded profile permits choosing them at bind.
@@ -1655,8 +1660,9 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
    stays bounded, loans persist until unwind and all charges return to baseline. Then run a fresh eligible
    entry on that pool. Delayed or missing retirement fails qualification (D115).
 10. Bind core fragment, compute-only, draw-only and combined fixtures against each extension set. Reject a
-    storage-only bypass. Check zero intermediate readbacks, two transfers for GPU to CPU to GPU and one more
-    for a CPU sink. Run the fragment fixture on a web profile with no compute support.
+    storage-only bypass. Check zero resident pixel readbacks, two logical crossings for GPU to CPU to GPU
+    and one more for a CPU sink. Verify command bytes and staging copies for each. Run the fragment
+    fixture on a web profile with no compute support.
 11. Reuse a cached probe, then change its input. Require a miss and a new plan. Reject excess probe rounds and a
     saved-slot grid change. Follow a named plane by reference and invalidate it after a placement data edit.
 

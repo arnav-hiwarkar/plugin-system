@@ -322,7 +322,7 @@ author surface for all four is [sdk.md §5.1](sdk.md#51-rastereffect) and [§6](
 | Region of interest | Per input: the requested region grown by a declared reach, or the whole input |
 | Declared inputs (D80) | Beside the kind's inputs, an entry may declare `Coverage::Selection` (the active selection, with its epoch in the cache key), `Coverage::Mask`, `Source::PreEffect` (the layer before its effects), an `IdMatte` pick parameter, and placement data and blobs (§1.6). Each host advertises the input points it supports; an entry that requires an unsupported one does not bind |
 | Extra outputs (D11, D46) | Beside `main`, a plan may name typed outputs through `outputs@1`: `coverage` (`coverage32f`), `ids` (`r32uint` with coverage), `depth` (`r32f` with validity), `motion` (`rg32f` with confidence), at most `outputs.count` (16). Another placement takes one by reference. A mask generator may make `coverage` its only output |
-| Tiles | 256 × 256 by default, chosen by the host. Output for a pixel must not depend on tiling. One step reads at most `device.texels`; larger work is tiled by the host |
+| Tiles | 256 × 256 by default, chosen by the host. Output for a pixel must not depend on tiling. Count all device reads under [the placement step](limits.md#5-device-gpu). Tiling never renews `device.texels` |
 | Time | On the tick clock, 705,600,000 per second (D53), plus frame duration and, with `temporal@1`, shutter |
 | Quality | `Draft` or `Final`. Draft may lower sample counts; it may not change meaning |
 | Seed | `cx.seed()` is a per-placement `u64`; streams derived from it are deterministic per time |

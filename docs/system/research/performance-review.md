@@ -85,6 +85,13 @@ completion dependencies under the same standard's promise ordering rules (§3.2.
   1/16/64/128 MiB, with 1–8 lanes. Comparing the sum after eviction with whole lanes fitting
   in remaining space gives 506 fits in 1,728 cases. Ignoring staging and unreleased memory
   admits 334 more. This is a capacity calculation, independent of entry eligibility.
+- For two optional byte outputs choose absent, 1 byte, 64 MiB minus one byte, 64 MiB,
+  64 MiB plus one byte, 128 MiB, 1 GiB or 1 GiB plus one byte independently. Try effective
+  spans of 64/128/1024 MiB, replies of 32/262144/262145 bytes and instance budgets of
+  128/256/1024/4096 MiB. Assume 4 MiB of other costs including alignment and a fitting pool.
+  Subtraction per reservation matched a wide sum in 2,304 cases. Of 638 fits, a single
+  aggregate span cap falsely rejects 232. Per-span and reply checks alone miss 170 overflows
+  of instance capacity. These are byte bounds before kind validation.
 - Checked tile sums against the formula and output coverage by area for all width and height
   pairs from {1,7,64,255,256,257,511,512,513,1920,2160,3840,3841,4320,7680},
   edges 64/128/256/512 and radii 0/1/8/16. All 3,600 matched. No pixel kernel ran.

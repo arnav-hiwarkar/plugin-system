@@ -49,8 +49,8 @@ user waits. A Processor makes no host calls.
 
 | Shape | `call.memory` default | `call.work` / `call.elapsed` | `call.output` | `call.host_calls` |
 |---|---:|---|---|---:|
-| Processor, preview | 128 MiB | 100 ms / 250 ms | 64 MiB a span | 0 |
-| Processor, offline | 128 MiB | 5 s / 15 s | 64 MiB a span | 0 |
+| Processor, preview | 128 MiB | 100 ms / 250 ms | `span.bytes` per output span | 0 |
+| Processor, offline | 128 MiB | 5 s / 15 s | `span.bytes` per output span | 0 |
 | Processor, live audio | fixed at arm | `audio.stop` CPU bound, `audio.deadline` advisory | the block | 0 |
 | Command | 128 MiB | 1 s / 5 s | 8 MiB of draft | 128 |
 | Provider | 128 MiB | 1 s / 5 s | 8 MiB | 64 |
@@ -59,6 +59,12 @@ user waits. A Processor makes no host calls.
 | Job, one unit | 256 MiB | 30 s / 60 s | 64 MiB a chunk | 256 |
 | Hook, notify | 32 MiB | 50 ms / 250 ms | 256 KiB | 16 |
 | Hook, check | 32 MiB | 250 ms each (`hook.check.each`), 2 s for all checks of one event (`hook.check.total`) | 256 KiB | 16 |
+
+For preview and offline Processors the driver checks each admitted output span against its
+effective `span.bytes` and any narrower kind bound, then sums capacities plus the bounded
+reply with checked arithmetic for `call.output`. Charge an in-place output once. The reply
+itself fits `wire.frame`. All simultaneous spans, control, heap and scratch still have to fit.
+A whole-frame declaration cannot raise the limit for a record list.
 
 An Element charges its Processor part and its View part to the placement, each at its own row. An Asset runs no code.
 "Larger offline" is a user choice per entry that doubles `call.work` and `call.elapsed` for offline Processors and Job
@@ -84,10 +90,17 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 |---|---|---|---|
 | `device.step.alloc` | 256 MiB of new allocations per placement step or session inference request | Author declares up to 2 GiB, admitted against half the adapter's memory budget | O8 |
 | `device.array` | 64 MiB per storage array | Author declares up to 1 GiB | O8 |
-| `device.texels` | 268,435,456 input texels per step | Fixed; larger work is tiled by the host |  |
+| `device.texels` | 268,435,456 input texel visits per placement step | Fixed across tiles and submissions, including repeated taps |  |
 | `device.instances` | 1,048,576 instances per draw step | Fixed |  |
 | `device.triangles` | 4,194,304 triangles per draw step | Fixed |  |
-| `device.readback` | 64 KiB small result (D38) | Fixed |  |
+| `device.readback` | 64 KiB for a small GPU result fed back into planning | Fixed. Budget bulk physical crossings separately under D38 |  |
+
+For these aggregate checks one placement step is one evaluation of its requested outputs
+at one sample, including probes, passes, repeats, nested work and tile overlap. Charge shared
+work once within that evaluation. A retained allocation still counts toward peak usage.
+Reusing the same backing after its last reader retires avoids a new allocation. Freeing and
+allocating again consumes the step allowance again. Smaller textures can meet edge or peak
+limits. They cannot reset a cumulative limit. Apply lower adapter limits independently.
 
 ## 6. Time and history
 

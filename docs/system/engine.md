@@ -707,7 +707,7 @@ For a pooled Processor, state that must outlive one call is owned by the host an
 
 | State | Declared as | Who keeps it | How the guest sees it |
 |---|---|---|---|
-| **Cached** (a LUT, a kernel table, a resampled impulse response) | The kind's `prepare` phase returns it as a bytes output | The host's content cache, keyed by digest, entry and the hash of the prepare request | A read-only input buffer on every `run`. The engine remembers which identity is in each instance's reservation and skips the copy when it is already there |
+| **Cached** (a LUT, a kernel table, a resampled impulse response) | The kind's `prepare` phase returns it as a bytes output | The host's content cache, keyed by digest, entry and the hash of the prepare request | A read-only input buffer on every `run`. Refill from the trusted host under §8.4 |
 | **Feedback history** (simulation, feedback; D83) | In the plan, under `feedback@1`: an array of previous outputs with a declared layout, at most `feedback.history` (8) deep. The contract is `history_array` in [compute.md](compute.md) section 7; the state class is Stream ([kinds.md](kinds.md) section 1.6) | The host, per placement. Keep up to `replay.interactive` (32) recent steps or `replay.offline` (4,096) offline, subject to admission. Older checkpoints may use the host-only index. Replay on miss (D130) | Read-only input spans for the previous states and an output span for the next one, lent to whichever pooled instance runs the step. Nothing is advanced in place, so a failed step leaves the history as it was. On the GPU path the history stays on the device and never enters an instance |
 | **Plugin data on the placement** (D32, D59) | `cx.data::<T>()` for the typed value; `g.blob(name, range)` in `plan` for a range of a named blob | The document's managed store. Only session code of the same package writes it | A read-only input buffer (section 8.8) |
 
@@ -1213,11 +1213,11 @@ memory.
 | Rule | Detail |
 |---|---|
 | Reserve | Between calls the host calls `craft_alloc(len + 48)`, rounds up to a 64-byte boundary and keeps the reservation in the instance's table under `(role, len)` |
-| Reuse | The next call with the same role and size uses the same reservation. Tiles of one size never allocate after the first |
+| Reuse | Reuse storage for the same role and size while retained in this instance. A fresh authority needs its own storage |
 | Release | `craft_free` when a reservation was unused for 64 calls, when the instance's reserved bytes pass twice the largest call, or under memory pressure. Dropping the instance releases everything |
 | Lifetime | A reservation lives as long as the instance keeps it. Its contents are defined only during one call: the guest must not read an input span or keep a pointer into any span after `craft_call` returns, and the host never reads an output span after the next call starts |
 | No clearing | The host does not zero an output span (the old kit did, `wasm.rs:274`). A stale span holds only earlier data of the same authority |
-| Limits | At most `wire.spans` (64) spans per call. One span is at most `span.bytes` (64 MiB) unless the entry declares whole-frame spans, which go up to that limit's ceiling and are admitted against `memory.pool` like any growth (D62). The sum of output spans is the call's `output` |
+| Limits | At most `wire.spans` (64) spans per call. One span is at most `span.bytes` (64 MiB) unless the entry declares whole-frame spans, which go up to that limit's ceiling and are admitted against `memory.pool` like any growth (D62). For Processor outputs form the aggregate under [limits §3](limits.md#3-one-call-by-shape) |
 
 ### 8.4 Host-side borrow types
 
@@ -1249,13 +1249,19 @@ impl<'i> Finished<'i> {
 ```
 
 - `Staging` holds the instance mutably, so no second call can start. `fill` borrows `Staging`, so it ends before
-  `run` consumes it. A producer (host kernel, decoder, readback) writes its result straight into that slice.
-- `Finished` borrows the instance. A consumer (host kernel, encoder, GPU upload) reads `output` in place. The next
+  `run` consumes it. A producer able to write synchronously can fill that slice directly.
+- `Finished` borrows the instance. A synchronous consumer reads `output` in place. The next
   `begin` needs the instance mutably, so holding a view across a call does not compile.
-- `keep` and `chain` pass an output to the next call on the same instance without moving it. `input_held` lends
-  bytes the host holds under an identity (`Held` is a 128-bit identity and a slice): cached state, a feedback
-  history entry, placement data or a blob range. It copies them unless bytes of the same identity are already in the
-  role's reservation (sections 6.4 and 8.8).
+- `keep` yields a single-use token tied to the validated output, instance, authority, layout and
+  guest execution generation. `chain` consumes it only for an authorized, immediately adjacent run.
+  Prepare all reservations first. An intervening guest entry, even `craft_alloc` or `craft_free`,
+  invalidates the token. If another entry is needed first, take a validated host copy before that entry.
+  Never let cleanup change a result between validation and consumption.
+- `input_held` takes trusted host bytes with an identity. For a pooled run refill cached state,
+  history, placement data and blob inputs after the last allocator entry. A previous call can
+  modify its own linear memory even when the SDK presented a read-only slice. Verify non-overlap
+  and recheck all ranges before filling. Test a same-ID input overwritten by the previous guest.
+  Armed audio uses its own preparation rules (§§6.4–6.6).
 - The slices are plain `&[u8]` and `&mut [u8]` at 64-byte alignment; `memory_may_move(false)` keeps their base fixed.
 
 ### 8.5 In-place processing
@@ -1275,12 +1281,14 @@ Before `Finished` exists, the engine checks every output against the layout the 
 | Reply | `reply_len ≤ reply_cap`, the header decodes, the body decodes as the phase's reply type, `log_len` fits | Nanoseconds to microseconds |
 | Sizes | A bytes output's used length ≤ its capacity. Counts in text, path, curves and mesh outputs agree with their spans and stay within the capacities the request gave | Constant |
 | Structure | Text is valid UTF-8 and runs are sorted and in range. In a path output the contour and anchor runs are in order, do not overlap and cover their tables, and every `kind`, `closed` and `fill_rule` is a known value. In a curves output every `kind` and `dimension` is known, each record's values lie inside the value table, knots do not decrease, weights are positive and a loop names only two-dimensional curves. Events are sorted and inside the block. Mesh indices are below the vertex count | One pass |
-| Every element written | Before the call the host writes a canary, a signalling NaN with a fixed payload, at 64 seeded positions and the four corners of each float output. After the call none may remain. Under `craft-ext test` and in developer mode the whole span is filled with the canary. An `r32uint` output has no canary: no bit pattern is free | 68 writes and reads; one fill in test |
+| Sampled write detection | Before the call the host writes a canary, a signalling NaN with a fixed payload, at 64 seeded positions and the four corners of each separate float output. After the call none may remain. Under `craft-ext test` and in developer mode the whole separate span is filled with the canary. An `r32uint` output has no canary: no bit pattern is free | 68 writes and reads; one fill in test |
 | Finite values | Every `f32` of a float raster or audio output, and every `f64` of a path or curves output, is finite | One read-only pass over the output |
 | In-place inputs | Not checked: the guest's copy is not the source | — |
 
-The finite pass is the one validation with a real cost: a read of 1 MiB per 256 × 256 tile. Not measured. Target:
-at most 5% of a 2 ms tile call (section 11.2). Where the output is copied anyway the check runs inside the copy.
+Canaries cannot prove complete coverage. Never poison a live in-place input. Compare those results
+with an independent reference. The finite pass reads 1 MiB per 256² RGBA32F tile. Where a copy is
+needed, validate while copying into private staging. Always reject a nonfinite value, including
+one at an unsampled position. See [scan measurements](research/performance-review.md#which-measurements-survive).
 
 ### 8.7 Copy counts
 
@@ -1288,7 +1296,7 @@ at most 5% of a 2 ms tile call (section 11.2). Where the output is copied anyway
 budget and copy tables ([compute.md](compute.md), [migration.md](migration.md), [native.md](native.md)) cite it and
 count by it; none restates it. A copy is one pass that reads N bytes of a buffer's payload from one place in memory and
 writes those N bytes to another, done by the host or its glue because of the plugin boundary. Not copies: a producer
-writing its result, a kernel computing its output, a GPU upload or readback that would happen anyway, page zeroing, and
+writing its result, a kernel computing its output, a device transfer reported in the transfer ledger, page zeroing, and
 read-only validation. The engine counts copied bytes per edge kind in `Counters` (kept from
 `K/crates/plugin-host/src/measure.rs`), and benchmark 7 asserts the exact numbers below, so the contract is a relation,
 not a timing.
@@ -1296,26 +1304,29 @@ not a timing.
 | Edge around a Wasm compute call | API 3 | Desktop | Web |
 |---|---:|---:|---:|
 | Host kernel or decoder output → guest input | 1 | 0 | 2 |
-| GPU readback → guest input | 1 | 0 | 1 |
+| Mapped GPU readback staging → guest input | 1 | 1 | 1 with worker-local mapping |
 | App-owned image or cache entry → guest input | 1 | 1 | 2 |
-| Host-cached state → guest input, first use in this instance | 1 | 1 | 1 |
-| Same cached state, later calls | 1 | 0 | 0 |
-| Placement data or a blob range → guest input, first use in this instance (section 8.8) | — | 1 | 1 |
-| Same data or range, later calls | — | 0 | 0 |
+| Host-cached state → pooled guest input, each run | 1 | 1 | 2 from app memory |
+| Placement data or a blob range → pooled guest input, each run (§8.8) | — | 1 | 2 from app memory |
 | Stream payload from pool → onset once at arm, or → staging for one block (section 6.6) | — | 1 | 2 |
 | Guest output → host kernel, encoder or blend | 1 | 0 | 2 |
-| Guest output → GPU upload | 1 | 0 | 1 |
+| Guest output → separate GPU upload staging | 1 | 1 | 1 with worker-local staging |
 | Guest output → cache or app-owned image | 1 | 1 | 2 |
-| Guest output → next call on the same instance | 2 | 0 | 0 |
+| Guest output → next call on the same instance, valid §8.4 chain | 2 | 0 | 0 |
 | Guest output → another instance | 2 | 1 | 1 in the same worker, 2 across workers |
 | Clear of the output before the call | 1 clear | 0 | 0 |
 
 | Where | Result |
 |---|---|
-| Desktop | A Wasm node costs 0 added copies inside a GPU or host-kernel pipeline, 1 on a Wasm-to-Wasm or cache edge and at most 2 alone between two app-owned images. API 3 always paid 2 and a clear, measured at 38 ms per 4K `rgba32f` frame (P§3.2) |
-| Web | Guest memory lives in a worker and cannot be shared or transferred (section 12.3): one copy each way between a transferable `ArrayBuffer` and guest memory, one more when the other end is the app's own memory. The zero-copy path on the web is the shader path. Web numbers are by design, not measured |
-| Session calls | Asynchronous, so the caller cannot lend: 1 copy in, 1 copy out. Their buffers are small or rare |
-| Native helper | 0 or 1 per direction ([native.md](native.md) section 5) |
+| Desktop | Count actual host copies. Only a proven direct producer or consumer can omit staging. P§2.5 measured two CPU copies at 4K, excluding clear and GPU work |
+| Web | One copy per direction between worker staging and guest, one more to or from separate app memory. Charge the actual bridge, including additional staging if the device lives elsewhere. Ownership transfer alone adds no payload copy. Live web audio remains withheld |
+| Session calls | For separate desktop caller buffers count one copy in and one out. Include web bridge and native snapshot costs on those routes |
+| Native helper | Use the [band and snapshot routes](native.md#copy-accounting). Include a final assembly copy if required |
+
+For a path that includes more edges, sum the rows that actually occur. Keep a separate
+ledger of useful device transfer bytes, padded reservations, commands, validation reads,
+initialization and waits. Count a host staging copy once even if it is fused with validation.
+No zero-copy inference follows from shared hardware or from a matched baseline.
 
 ### 8.8 Placement data and blob ranges as inputs
 
@@ -1331,7 +1342,7 @@ call (D32, D59). Session code of the same package wrote that data earlier, in a 
 |---|---|
 | Read only | Access 1. A Processor never writes plugin data. Session code writes a blob by page with `tx.placement_blob` |
 | Identity | A blob is content-addressed, so the identity of a range is the blob's digest and the range. The kind driver puts it in `CallSpec.inputs`, where the failure memo reads it, and the compute cache keys on it. A blob that a Job rewrote has a new digest, so no earlier copy can be taken for it |
-| Copied once | The driver lends the bytes with `Staging::input_held`. They are copied from the store into the instance's reservation on first use and not again while bytes of the same identity are still there. The store's pages (`blob.page`) are not visible to the guest: a range is one contiguous span |
+| Copy | For each pooled run use `Staging::input_held` under §8.4. A range forms one contiguous span. Store pages remain private to the host |
 | State (D61) | Whether the data is `Fresh`, `Stale(reason)` or `Missing` is decided by the host from the source stamp before `plan` runs, and `plan` reads it with `cx.data_state()`. The engine takes no part. A missing blob is not bound, and a plan that names a range outside a blob is refused at admission, before any guest code runs |
 | Audio | A pinned stream receives its placement data and bound ranges at `arm`, off the audio thread. Changed data reaches it when the kind driver arms a new generation and swaps it in at a block boundary ([compute.md](compute.md) section 8) |
 
@@ -1991,13 +2002,13 @@ tiling, `nn.time` and the sixteen model classes are specified in [compute.md](co
 | Wasm on CPU, any runtime, audio Processors excepted | Bit-exact: same module digest, request and inputs give the same bytes on every machine, OS, thread count, tile layout and instance age | Wasm arithmetic is specified exactly; relaxed SIMD and threads are off (profile `craft-wasm-1`). Target until benchmark 16 passes |
 | Audio Processor, same engine | Bit-identical for equivalent successful live and offline processing | Same denormal mode and inputs under section 11.6 |
 | Audio Processor, different engines | Within `audio.agreement` (−120 dBFS) | Check software flushing and the host's reported mode on every path |
-| GPU shader | Tolerance: maximum absolute difference 1e-3, RMS 1e-4 per channel against the CPU reference | Drivers differ. Not measured |
+| GPU shader | Apply [compute §12](compute.md#12-preview-and-final) to each plane and frame, including alpha. Require exact discrete outputs | Check normalized maximum and RMS errors on every advertised route |
 | Native helper | No promise across machines. Same machine and build: the kind's own tolerance | The code is not ours |
 
 | Topic | Rule |
 |---|---|
 | NaN | Wasm leaves NaN payload bits unspecified. No NaN leaves a call: float outputs must be finite (section 8.6), so payload bits never reach a comparison, a cache key or a file. Hot paths are not canonicalised |
-| Differences the engine removes | No clock, random source, thread id or address is visible to a compute call. Buffers have fixed alignment. Tile order does not matter because instances keep nothing between calls (section 6.4), and the invariance tests prove it per plugin |
+| Instance age | Pooled memory can retain earlier same-authority data. Compare fresh and aged runs, dirty inputs, globals, shuffled order, allocation patterns and tile boundaries. Refuse observed divergence. Finite outputs alone cannot prove determinism |
 | What a project records | Every receipt has a `PathId`: runtime name and version, configuration, module digest, variant, and for GPU the adapter name and driver version. The kind stores it in the placement's semantic profile and in export records ([persistence.md](persistence.md)). Reopening on a different path is allowed and shown as "rendered with a different path", never silently equal. The compute cache keys on the class (bit-exact or tolerance), not on the machine |
 
 ## 14. Diagnostics
@@ -2250,7 +2261,7 @@ that runner. A regression of more than 10% fails the build.
 | # | Question |
 |---:|---|
 | 1 | **Stop qualification.** Verify app crash reporter interaction and cancellation through host waits on every supported platform. Reject a failing backend (D115). |
-| 2 | **Cost of the finite scan.** Not measured. If it exceeds 5%, the fallback is a sampled scan in release with a full scan in `craft-ext test` |
+| 2 | **Cost of the finite scan.** Measure full validation separately and fused into an existing copy. A missed target never authorizes sampling instead |
 | 3 | **Which deployed pages pass §12.3?** Record worker, storage, clock and synchronous transport trials per build and page policy. No browser brand selects a route |
 | 4 | **Web audio qualification.** Demonstrate clock availability, metered stop accuracy, callback cost and residency per browser before offering live audio |
 | 5 | **Wasm stack on the audio thread.** `module.stack` (256 KiB) of guest stack runs on a thread the app created: each app's audio thread stack size must be checked |

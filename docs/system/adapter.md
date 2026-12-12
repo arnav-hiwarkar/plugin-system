@@ -1222,9 +1222,9 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 |---|---|---|
 | Input buffer | The app | Lent for one probe or `execute`. Read-only. The kit keeps no pointer after return |
 | Output buffer | The app | Allocated by `Medium::fill` from the app's pool, so the app's memory accounting sees it. Written whole or dropped |
-| Scratch (pyramids, pass targets) | The kit | Charged to the call budget. Lives for one `execute` or in the kit's bounded scratch cache |
+| Scratch (pyramids, pass targets) | The kit | Charge host scratch to the pool and device targets to the step and device budgets. Guest scratch stays inside linear memory. Lives for one `execute` or in the kit's bounded scratch cache |
 | Guest memory | The kit | The app never sees it |
-| GPU input texture | The app | Lent through `Medium::texture`. Sampled only |
+| GPU input texture | The app | `Medium::texture` grants sampling only by default. A planned readback requires explicit copy usage or a legal, separately charged device pass into a copyable texture. Reject the route if neither is available |
 | GPU output texture | The app, when its pool returns GPU-backed buffers | No readback between GPU passes. One explicit, budgeted transfer per CPU/GPU crossing, including a CPU sink |
 | Processor state (simulation, feedback) | The kit | Checkpointed by the host for replay. Audio signal state stays in the pinned instance |
 
