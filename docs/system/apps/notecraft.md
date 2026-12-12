@@ -196,7 +196,9 @@ a qualified importer/exporter. Do not promise lossless `.one` interop.
 Preferences, grants and clipped source authorization remain local.
 Store citation and text fallback or a bounded visible drawing for a missing package. Inline elements save
 ascent, descent, baseline and accessible text. L3 learning-card widgets store per-author sub-records and
-show saved fallback to readers with the package absent or off (D87).
+show the [D134 fallback](../persistence.md#shared-widget-recovery) to readers without an active
+package. This opaque record profile cannot recompute a merged card. Label stale results and
+withhold shared interaction without a verified author mapping and ordered journal.
 Native notes, images and ink remain editable independently.
 
 ## 7. Required changes to the app

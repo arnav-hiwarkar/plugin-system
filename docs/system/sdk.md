@@ -2915,7 +2915,7 @@ impl Entity {
 | Part | Contract | Needs |
 |---|---|---|
 | Widget records (D134) | Only `act` and admitted `show` can update `mine`. A changed value commits once for the acting editor. `cx.records::<Self::Record>()` yields live `(AuthorId, &Record)` pairs in canonical key order. Reading the map in an action adds its digest to the commit preconditions. The host omits deleted records. IDs are local pseudonyms | `.widget(id, w)` and `Req<Shared>` for replication |
-| Public tally | Set `type Record = PublicChoice` and register `.widget(id, w).choices(question, options)` with a plain question and a fixed list of `(ChoiceId, PlainText)`. A part hit selects a declared key. `Empty` clears the choice. The host independently validates every record and owns the total, including on inert peers. No arbitrary data type can claim this profile | `Req<Shared>`, offered `public-choice@1` record profile |
+| Public tally | Set `type Record = PublicChoice` and register `.widget(id, w).choices(question, options)` with a plain question and a fixed list of `(ChoiceId, PlainText)`. The host supplies `ElementEvent::Choose(ChoiceId)` or `ElementEvent::ClearChoice` on an explicit action. `act` may return only that choice or clear respectively. `show` cannot cast a vote. The host independently validates every record and owns the total, including on inert peers. No arbitrary data type can claim this profile | `Req<Shared>`, offered `public-choice@1` record profile |
 | Show events | `ShowEvent::Visit` when the show reaches the element's slide or page; `ShowEvent::Reveal` when the element is revealed. The slot states its audience, public or private (D28) | `Req<Show>` or `Opt<Show>` (`show@1`) |
 | Entity ids | An id with a generation. A saved `EntityId` resolves to the live node, or to `Dangling` after the node was deleted or replaced, so a dimension never attaches to the wrong geometry | `Req<Entity>` (`entity@1`) |
 
@@ -3416,6 +3416,7 @@ A list edit changes many targets in one call and is one step of the draft (D57):
 | `tx.rows_write(&rows)` | Rows of typed values or formulas, as one block | table |
 | `tx.move_rows(&rows, before)` | Whole rows, with their formatting | table |
 | `tx.items_patch(&items)` | Properties, keywords and versions of catalogue items | catalog |
+| `tx.refresh_links(plan)` | Reviewed field and style changes on existing file-linked ranges | text |
 
 | Rule | Limit | Error |
 |---|---|---|
@@ -3497,6 +3498,12 @@ obtain the graph and its stamp. Build `proto::Patch { expected: graph.revision, 
 `proto::patch(tx, patch)?` inside `doc.edit`. After commit, a separate gesture may call
 `proto::preview(cx, proto::Preview { view, flow, revision })?` with the committed revision.
 Declare `(proto::ReadOp, proto::PatchOp, proto::PreviewOp)`. A read alone never starts playback.
+
+For FigCraft still images, declare `image::PlaceOp` from the generated FigCraft module with
+scoped document reads, edits and `files::Open`. Use `image::place(tx, image::Place { rows })?`
+where each `image::Placement` has `target`, `stack_revision`, `file`, `stamp` and `mode` as
+[specified by the host](apps/figcraft.md#checked-design-operations). Keep this app operation
+distinct from the shared image family's layer and mask edits.
 
 ### 7.6 Typed access
 
@@ -4106,7 +4113,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
-| `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId` | new |
+| `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId`, `PublicChoice`, `ChoiceId` | new |
 | `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `app` | One generated module per app | new |
 | `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |

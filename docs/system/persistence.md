@@ -710,7 +710,8 @@ A rendition is a saved copy of content, captured by an authorized host action in
 It records the dependency fingerprint at capture. Hash the canonical effective placement
 inputs, excluding display data, fallback and retired lanes. Include the placement data type, version and digest
 and each used blob digest and range. Include their source stamps and validity, plus resolved upstream identities,
-media digests, transforms, selected outputs, seed and time mapping.
+media digests, transforms, selected outputs, seed and time mapping. For shared widgets include
+the [author map and profile inputs](#shared-widget-recovery) even when the last picture is unchanged.
 The request also has a profile, coverage and quality. Test that those match or are a
 qualified superset. Compute the current fingerprint from host-owned data. If the host
 cannot establish a dependency match without the missing plugin, the rendition is stale
@@ -1323,7 +1324,7 @@ authoritative.
 1. Capture lineage, branch, owner and placement generations, entry pin, schema, displayed input
    digest, editor and intent ID. Validate the interaction and editing role. Stage only that author's
    replacement with its expected write. A stale local draft never enters the journal. Persist the
-   local edit, immutable intent, base and undo together before acknowledging local save. Show pending
+   local edit, immutable intent, base, predecessor intents and undo together before acknowledging local save. Show pending
    changes separately from the confirmed snapshot.
 2. On join settle known intents by ID and digest first, subject to current visibility. Never execute
    them again. Check new work against current rights, scope, lineage and pin. Serialize changes to
@@ -1331,7 +1332,8 @@ authoritative.
    action read other records, also require their unchanged digest. An action based only on `mine`
    and unchanged parameters can survive another author's vote. Keep rejected candidates out of the
    confirmed document. Preserve a recovery copy with reason or quarantine it on loss of access
-   under host retention policy.
+   under host retention policy. Hold dependent intents for new review when any predecessor fails.
+   Unrelated records can still settle.
 3. Replicate accepted whole writes in order, including deletes. Buffer gaps within budget or obtain
    a confirmed snapshot. Keep deletion keys until a durable checkpoint rejects all earlier retries
    and late inverses. Resolve uncertain receipts against that journal or stop with unknown outcome.
@@ -1339,7 +1341,8 @@ authoritative.
    For divergent accepted branch histories retain displaced candidates for explicit reconciliation.
    Never combine incompatible pins. Refuse an oversized union before publishing the merge or picture.
 4. Bind `SavedRendition.inputs_digest` to ordered author keys, write identities, values or deletions,
-   pin, schema, parameters, resolved dependencies and layout. Publish the picture, materialized children
+   pin, schema, public question and options where present, parameters, resolved dependencies and layout.
+   Publish the picture, materialized children
    and accessible summary together for that digest and coverage. On mismatch mark visual and accessible
    output **out of date**, disable obsolete hits and block final use. A later admitted local render
    can replace the rendition only while its inputs still match. For [public choices](kinds.md#elementwidget1)
@@ -1513,7 +1516,7 @@ Carry these relations into `craft-plugin-test` and adapter conformance.
   fresh handles. Opening sends no Job call.
 - Failure moving a file in an all-or-none publication → journal recovery restores reviewed overwrites and removes
   newly placed files. Per-item publication keeps the completed items and records outcomes per file.
-- Concurrent widget edits by distinct authors → both author records survive and the saved fallback opens without
+- Concurrent independent widget edits → both author records survive. Show the host tally or explicitly stale fallback without
   running the widget.
 - Saved snap through an entity generation change → explicit remap or a dangling reference, with the saved parameter.
 - Move a project bundle → its portable index moves with it. A saved data link opens as a name and previous value

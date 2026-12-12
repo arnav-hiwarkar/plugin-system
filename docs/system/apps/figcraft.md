@@ -140,7 +140,7 @@ selection, not typing (check row 9). `nest@1`, `feedback@1`, `temporal@1`, `outp
 **Added beyond kinds.md.** `ui.decorations` for layer badges (D33; the old plan put them in `ui.lane`). `asset.font`
 was in kinds.md and is now in this plan.
 
-Both targets propose the [L2 operations](#checked-design-operations) individually under D135.
+Both targets propose the [L2 operations](#checked-design-operations) individually under D135 and D139.
 Require native draft isolation and a complete effect resolver per binding. Omit preview where a
 separate, constrained player cannot be provided. No raw registry dispatch.
 
@@ -185,7 +185,7 @@ against `draft.steps` and its full encoded size against `draft.bytes`. The whole
 ### Typed edits
 
 Typed transactions create, rename, reorder, reparent, transform and delete by handle. Add vector-network replacement
-with topology validation, run-safe text replacement, paint edits and scoped image token insertion. Expose typed style
+with topology validation, run-safe text replacement, paint edits and checked image placement. Expose typed style
 create and apply and variable create, set, bind and remap. Validate alias graphs and component cycles on the full
 draft. Keep foreign-definition placement and instance swaps as app commands over checked handles. For selection
 commands validate returned IDs and update selection on the UI lane without document history. Children of a generated
@@ -258,6 +258,7 @@ below locate source seams. None of their permissive argument parsers become gues
 | `layout.apply` Edit | Existing frame or captured sibling wrap candidate, expected parent order, frame rules and keyed child rules. Return the frame target, including a draft handle on creation. Recompute dependent text and layout. Refuse an unstable solve or missing font. |
 | `layout.setTrack` Edit | Frame, grid revision, axis, stable track key and finite positive fixed extent. Compare the ordered track list before converting to a native index. |
 | `paint.solids` Edit | List of shape, expected stack revision, append or replace a named unlinked solid occurrence, tagged colour and opacity. Preserve all other paints. No implicit unlinking, editing a source style, text override or gradient replacement. |
+| `image.place` Edit | Ordered list of picked stills paired to distinct shape targets. Append an image fill or replace a keyed existing image with its framing intact. Return the ordered target and fill keys. |
 | `style.apply` Edit | List of layer, expected prior link or absence, fill, stroke, text or effect role and compatible style definition. Show any displaced direct styling. Reject hidden changes to character overrides and protected uses. Radius remains a separate lint finding. |
 | `variable.bind` Edit | Typed pairs of variable and target. Permit colour → keyed gradient stop, number → layout gap, string → plain characters, Boolean → visibility. Verify stack, stop and run revisions and reject loss of styling. `variable.setMode` takes a collection and either a member mode or `Inherit` to remove the override. |
 | `instance.swap` Edit | Instance, expected definition, new definition or set with full axis tuple, and a one-to-one override map. Return the resolved definition. Apply the same exact lookup in `instance.setProperties`. |
@@ -273,6 +274,17 @@ constraints with the original parent extent and offsets. Refuse a zero proportio
 or circular content and fill dependency. Preserve omitted fields. Grid spans, reserved holes,
 baseline rules and border participation stay outside this write. Never call the mutating
 suggestion handler to answer the query.
+
+**Image placement (D139).** Require the target, expected stack generation, single brokered
+`FileRef`, source stamp and either `Append(Fit)`, `Append(Fill)` or `ReplaceKeepCrop(fill_key)`.
+Project the expected paint and framing under document read scope. On replace keep the same
+occurrence, opacity, layer position, mode and normalized source-to-object mapping after applying
+orientation. Refuse unsupported modes, invalid crops, hidden or linked paint dependencies and
+unrepresentable mappings. Leave all neighboring fills untouched. Resolve and decode each source
+into managed staging under its own file grant, with size, profile, memory and undo checks. Charge
+references and metadata to the draft. Validate the last target and all stamps again before one
+commit. On failure discard new assets. Save native image members with their references and
+profiles, never picker authority. This binding does not accept raw paths, encoded bytes or URLs.
 
 **Components.** Project the set revision, axes, value keys, each sibling's complete tuple
 and the overridden property keys by nested occurrence. Match by identity and exact equality,
@@ -576,11 +588,11 @@ A dash is data or session logic. All example outputs are new implementations.
 |---|---|---|---|---|---|
 | FG001 Iconify | `asset.source`, `command` | — | family vector | F + E · local packs | L2 with loss · no live catalogue |
 | FG002 Unsplash | `asset.source`, `command` | graph resize | family image | network · picked photos offline | Blocked · live search and delivery |
-| FG003 Content Reel | `asset.source`, `command`, `ui.panel` | — | family text, image, vector | F + E · local collections | L2 with loss · no team collections |
+| FG003 Content Reel | `asset.source`, `command`, `ui.panel` | — | family text, image, vector | F + R + E · local collections | L2 with loss · no team collections |
 | FG008 SPELLL | `text.checker`, `asset.dictionary` | kernel dictionary scan | family text | R + P | L2 |
-| FG013 Similayer | `command` | — | common | R · host applies selection | L2 |
+| FG013 Similayer | `command` | — | common | R + E · `common::SetSelection` | L2 |
 | FG014 Rename It | `command` | — | common, `tx.set_many` | R + E | L2 · one undo for ordered names |
-| FG015 Design Lint | `doc.checker` with `live@1`, `ui.overlay` | kernel predicates | common | R + P | L2 |
+| FG015 Design Lint | `doc.checker` with `live@1`, `ui.overlay` | kernel predicates | common and `style.apply` | R + P | L2 partial, staged style fixes only |
 | FG016 Find and Replace Colors | `command`, `ui.panel` | — | `paint.solids` | R + E | L2 partial, inline solids only |
 | FG019 Design System Organizer | `command`, `ui.panel`, `doc.checker` | — | app | R + P + E | L2 |
 | FG021 Tokens Studio | `data.connector`, `command`, `ui.panel` | kernel alias validation | app | R + E + F · local token JSON | L2 with loss · no repository sync |
@@ -588,7 +600,7 @@ A dash is data or session logic. All example outputs are new implementations.
 | FG024 variables2css | `io.exporter` | — | app | R + F | L2 |
 | FG027 Master | `command` | — | app | R + E | L2 |
 | FG031 Google Sheets Sync | `data.connector`, `job`, `command` | kernel table parse | family table + app | F + R + E · CSV offline | L2 with loss · no live sync |
-| FG032 data.to.design | `data.connector`, `command` | — | family table + app | F + E · local rows | L2 with loss · no source refresh |
+| FG032 data.to.design | `data.connector`, `command` | — | family table + app | F + R + E · local rows | L2 with loss · no source refresh |
 | FG034 Table Creator | `element.object`, `ui.inspector` | graph layout | family table, vector + app; native grid children (D98) | R + E | L3 partial, no table structure edits |
 | FG038 Chart | `element.chart`, `data.connector`, `ui.inspector` | kernel layout · graph draw | family table, vector | R + E + F | L3 |
 | FG042 Autoflow | `element.object`, `tool.pointer` | kernel route · graph geometry | family vector | R + E | L3 |

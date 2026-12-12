@@ -1738,7 +1738,7 @@ pending the [missing SDK calls](needs/checks/effectcraft-workflows.md#bindings-t
 | `view3d@1` | `tool.pointer`, `ui.overlay`, `geometry.snap`, `element.object`, `ui.panel`, `ui.page` | 3D view space: rays, picks on faces, edges and vertices, 3D handles | MC, TC, SO, CC, EC | Gizmos, UV tools |
 | `entity@1` | `element.object` | Display representations per view and scale, explode to native geometry, style tables, ids with a generation; block insertions map grips, snaps and plot lists with no entry call | CC, SO | Walls, doors, ARCTEXT |
 | `baseline@1` | `element.object`, `element.field` | Inline placement in a text line with ascent, descent and baseline | WC, DC, DK, NC | MathType inline |
-| `shared@1` | `element.widget` | Per-author sub-records merged by author (D87) | FG, DK, NC | Polls, voting |
+| `shared@1` | `element.widget` | Ordered per-author records (D134) | FG, DK, NC for opaque records. FG and DK for public choice | Public polls, learning cards |
 | `show@1` | `element.widget`, `element.object`, `element.chart`, `tool.pointer` | Live behaviour in show or playback mode: `ShowEvent::{Visit, Reveal}`, tool admission for ink (D87). The slot states its audience, public or private (D28) | DK, FG, AC | Quizzes, timers, presenter ink |
 
 **Host widgets** for [ui.md](ui.md) section 3.5:

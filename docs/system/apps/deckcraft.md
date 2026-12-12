@@ -96,7 +96,7 @@ and device brokers are refused in the core. The host replays only typed recipe s
 | `batch@1` | `io.importer`, `io.exporter`, `command` and `job` for reuse, deck generation and output | L2 |
 | `show@1` | `tool.pointer` in the private presenter toolbar | L2 |
 | `baseline@1` | `element.object` and `element.field` in slide text | L3 |
-| `shared@1` | `element.widget` with per-author sub-records | L3 |
+| `shared@1` | `element.widget` with opaque or `public-choice@1` records only under [D134](../persistence.md#shared-widget-recovery) | L3 |
 | `show@1` | `element.widget`, `element.object` and `element.chart` in show projections | L3 |
 
 ## 3. Document API
@@ -291,7 +291,7 @@ workflow samples. These verdicts judge the proposed desktop offer and use study-
 | K1 think-cell | With loss | D20 and D88 back keyed chart overrides and `DataLink` refresh. D68 allows offline entitlement. Automatic native text-box layout, edit-anyway reconciliation and enterprise seat management remain outside the offer. |
 | K2 PPT Productivity / BrightSlide | With loss → Buildable | D71 backs typed motion and `tx.apply_fragment` supplies an ordered animation chain with remapped targets. It joins the planned ribbon, saved shortcuts, shape edits and slide reuse for the checked workflow. |
 | K3 Templafy | Blocked | Local brand kits can supply reusable assets and checks. D67 keeps the tenant, directory and managed library closed. D68 supplies no seat rollout or forced policy. |
-| K4 Mentimeter / Slido | Blocked | D87 backs local presenter-entered tally, visit and reveal. Audience phones and live vote collection still need the refused network or local-service broker (D67). |
+| K4 Mentimeter / Slido | Blocked | D134 allows one public choice per verified editor. A presenter cannot write audience records. Audience phones and live vote collection still need the refused network or local-service broker (D67). |
 | K5 Noun Project | Blocked | D95 backs a local icon browser. The changing service catalogue and account need network (D67). |
 | K6 draw.io / Lucidchart | With loss | D20 and D35 back a local diagram with native fallback and a workspace editor. Reinsert from an updated source file. Account-linked browsing and refresh stay closed (D67). |
 | K7 UpSlide | With loss | D64 and D88 cover linked editable text, chart refresh and reviewed local data changes. Persistent links to arbitrary native tables and workbook-specific relinking behavior are outside the offer. |

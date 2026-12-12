@@ -3,7 +3,7 @@
 12 December 2026 · Pass 09 · API 4 design at `plugins-home` `2cb56b0`, through D133
 
 This is the dated baseline. The [independent recount](checks/design-contract.md) records four
-objections and the subsequent D134–135 changes by ID. Use its last column set for current coverage.
+objections and the subsequent changes through D139 by ID. Use its last column set for current coverage.
 
 **Prototype interactions have the most missing operations in this sample.** The pinned editor has native
 commands for destinations, triggers and actions. The proposed plugin offer exposes none of

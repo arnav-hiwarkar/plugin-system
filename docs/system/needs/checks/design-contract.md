@@ -12,15 +12,15 @@ one guide key resolves on every row, covering all 92 distinct article numbers. T
 index. The manual sample below checks behavior. Use the census meanings of Y (complete on paper),
 P (partial), G (gap) and X (excluded), including an explicit host duty for an author's own work.
 
-| Series | Original Y/P/G/X | Independent D133 Y/P/G/X | After D134–135 Y/P/G/X |
+| Series | Original Y/P/G/X | Independent D133 Y/P/G/X | Through D139 Y/P/G/X |
 |---|---|---|---|
 | O01–62 | 3/9/17/33 | 3/9/17/33 | 4/9/16/33 |
 | W01–48 | 10/19/7/12 | 10/19/7/12 | 10/19/7/12 |
-| A01–68 | 31/32/5/0 | 28/35/5/0 | 42/22/4/0 |
+| A01–68 | 31/32/5/0 | 28/35/5/0 | 44/20/4/0 |
 | S01–70 | 18/24/20/8 | 17/25/20/8 | 26/16/20/8 |
 | F01–35 | 0/13/22/0 | 0/13/22/0 | 15/7/13/0 |
 | H01–28 | 10/13/4/1 | 10/13/4/1 | 10/13/4/1 |
-| Total | 72/110/75/54 | 68/114/75/54 | **107/86/64/54** |
+| Total | 72/110/75/54 | 68/114/75/54 | **109/84/64/54** |
 
 Reproduce by retaining every original ID and grade except the exact changes below. Apply the
 independent column first. Source paths refer to FigCraft `3edf3755897f43165a997b715e1c8bc99f77027e`.
@@ -31,7 +31,7 @@ did not qualify.
 |---|---|---|
 | D133 | A09 | Y → P. A hit need not descend. Only a rectangle query was listed. See `crates/engine/src/cmd/edit.rs:272,289`. |
 | D133 | A59 S36 | Y → P. Applying a linked style cannot append a particular inline fill. Vector §7.4 covered strokes. |
-| D133 | A63 | Y → P. Picking media or adding an asset cannot place it at a particular shape. Native `image.place` at `cmd/create.rs:114` still lacks an offered binding. |
+| D133 | A63 | Y → P. Picking media or adding an asset cannot place it at a particular shape. Native `image.place` at `cmd/create.rs:114` lacked an offered binding at D133. |
 | D134 | O04 | G → Y for the host status of the edit in this document. Native history distinguishes pending from confirmed. No plugin access to a sync queue. |
 | D135 | A09 A59 S36 | P → Y via `select.layersAt` and `paint.solids`. Hit an overlapping clipped child. Append a reduced-opacity colour without changing a linked use beside it. |
 | D135 | A04 A19 A20 A21 A22 A23 A24 A25 A26 A27 A29 | P → Y via persistent frame and child rules. Resize after reopen. A one-time translation fails. |
@@ -40,6 +40,7 @@ did not qualify.
 | D135 | S49 S50 S51 S52 S57 | P → Y via the named binding targets and mode clear. Reorder two gradient stops during review and refuse the entire stale patch. |
 | D135 | F01 F02 F05 F06 F27 F32 | P → Y via keyed flow and edge changes, visibility binding and player-local mode. F27 previously allowed only preparing a Boolean. |
 | D135 | F03 F04 F07 F10 F13 F28 F29 F30 F35 | G → Y via description, inline preview, Back, drag and elapsed triggers, numeric update, Boolean branch, ordered replacement and reviewed page clear. |
+| D139 | A63 A64 | P → Y for picked stills via `image.place` with distinct append and replace modes. |
 
 ### Manual sample and boundary cases
 
@@ -97,6 +98,36 @@ publishing. Keep H20 and H25 conditional on isolation, dependencies, region and 
   Fire its delayed event after returning to the same frame and require no transition. Reopen with
   the package absent and verify the saved graph, design flag, count and empty player history.
 
+### Image placement
+
+The [image guide](https://help.figma.com/hc/en-us/articles/360040028034-Add-images-and-videos-to-designs)
+distinguishes bulk placement and retention of framing. FigCraft `crates/engine/src/cmd/create.rs:114–119,684–708`
+can add a fill to an existing target. That cannot prove replacement. Pick two photos for two objects.
+Use a second object with two image fills. Replace only the lower fill with a higher-resolution copy.
+For a crop at (0.25, 0.125) of extent (0.5, 0.75), a 400 × 200 oriented image uses (100, 25) and
+200 × 150. At 800 × 400 require (200, 50) and 400 × 300 with unchanged displayed corners, crop
+mode and stack length. Reorder the fills, revoke the last file, or change its contents after review.
+Each variant must leave both objects and the managed image set unchanged. Reopen after successful
+replacement and compare the cropped result without access to either source file.
+
+### Additional bounded checks
+
+These small models test proposed rules, independent of the source observations.
+
+- **Repeated values.** Order three distinct accepted writes from one editor in all six ways.
+  Assign red or blue independently to each. Try to invert the earliest write after the third.
+  Matching the winning write identity rejects all **48** stale inverses. Value equality alone
+  accepts **24**, including **12** where the middle write changed the value and the last restored it.
+  Also test a provisional edit dependent on a rejected predecessor. Block its entire dependent
+  chain and preserve unrelated work.
+- **Player order.** Permute three actions, toggle a flag, add two to a count, and add one only
+  if the flag is true. Cross both initial flags, counts −1 through 4, and all combinations
+  of valid target, current graph and current visit. Of **576** cases, the **72** admitted runs
+  give the original count plus two plus the flag at the conditional. That flag flips exactly
+  when the toggle precedes the test. The other **504** stop before mutation. All start the next
+  preview from unchanged design values. Validate the actual native timer, focus and rendering
+  separately.
+
 ### FigCraft products
 
 The [17 verdicts](../../apps/figcraft.md#82-the-checked-rows) change from 5/6/6 to **1/10/6**
@@ -146,6 +177,13 @@ T16 to loss for **5/10/3** after D137, previously 7/8/3.
   T10–12 lose durable point remapping, textured folds and rich motifs respectively. T17 retains
   local refresh only. Keep T09, T15 and T18 blocked for in-place save, live licensed books and
   foreign script execution.
+
+For the straight-path width calculation, take integer stations 1 through 32. Choose every
+ordered interval with increasing ends, every retained station including both ends, and left
+and right factors independently from 0 through 3. Over **95,232** inputs, reversing the remapped
+station agrees with its distance from the high end divided by retained length to within 10⁻¹⁴.
+Forgetting to swap sides changes the factors in **71,424** cases. Curved arc measurement,
+slope preservation and tolerance checks still need the native editor.
 
 ## Transfer checks
 

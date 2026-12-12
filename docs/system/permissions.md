@@ -113,8 +113,9 @@ binding or action. A call that combines rows must pass each applicable check.
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop` | `document.read` for the topic and filtered projection. Unattended triggers also need `background`. |
 | `Instance`, `Shared`, `Record(id)`, `Job(handle)`, `cx.job(handle)`, `Store(scope)` | No new family. Only the bound placement's invalidations, this instance's local state, an admitted session record, this package's admitted Job or the visible store partition (§6). |
 | `cx.app_state`, `Topic::App` and `cx.set_app_state` | `common::AppState` for read and watch. `common::SetAppState` for change. Neither adds a family. |
-| Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. |
+| Generated app commands, including `layer::new_null` | Exact operation and resolved effects (§4). `layer::NewNullOp` needs `document.edit`. Wrapping it in `Opt` changes availability only. FigCraft `image.place` requires scoped document read and edit plus `files` for each input. It returns no pixel access. |
 | `Propose<Op>`, `cx.fix` | `document.propose` for that fix. The user decides, the host applies. |
+| Widget record and public choice | No additional grant for the bound widget's own input and the acting editor's record. Require current edit rights and binding. For a public choice bind the host-rendered option, placement, question and exact action. Reject a mismatched result, playback vote, stale gesture or request for a different author. |
 | `motion`, `timeline`, `image`, `vector`, `text`, `table`, `audio`, `graph`, `scene`, `page`, `cad`, `catalog` | `document.read` for reads and `document.edit` for edits. Check additional effects below. Family membership grants nothing. |
 | `cad::Manufacturing`, `cad::SetManufacturing` | Require `document.read` or `document.edit` respectively on the scoped targets and associations. Recheck configuration, path and generation. An unoffered write stays unavailable with edit consent. |
 | `cad::ImportBody` | Construction inside an `io.importer` draft only, against the host-selected target. No replacement of existing bodies, linked file reads or direct commit. Recheck the exact reviewed result before adoption. |
@@ -1342,7 +1343,7 @@ interrupt independently of work metering. Replay uses deterministic work account
 - Charge one host call per page read. Apply `query.page.rows` (4,096 rows or 1 MiB per projection page)
   or `query.page.handles` (512 nodes per handle page).
   Charge one step per list edit, including `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`,
-  `tx.keys_remove`, `tx.rows_write`, `tx.items_patch` and `tx.move_rows`. Validate each item, and charge the bytes of
+  `tx.keys_remove`, `tx.rows_write`, `tx.items_patch`, `tx.move_rows` and `tx.refresh_links`. Validate each item and charge the bytes of
   all inline values under `draft.bytes` (8 MiB per Command, View or Tool draft, 64 MiB per Job unit).
   Apply `draft.steps` (1,000 steps per draft) and `fix.edits` (32 steps per fix alternative).
   Apply All is the host's reviewed union of alternatives. Large raster or blob content goes by reference and is

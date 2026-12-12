@@ -568,8 +568,9 @@ Idle → Open → Staged → Validated → Sealed → Published
 
 #### Lists, history and Jobs
 
-`tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.items_patch`
-and `tx.move_rows` each encode one step per list. Charge every encoded argument and inline value by bytes, including
+`tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove`, `tx.rows_write`, `tx.items_patch`,
+`tx.move_rows` and `tx.refresh_links` each encode one step per list. Charge every encoded argument
+and inline value by bytes, including
 nested elements. Validate all rows and expanded effects, reserve work and undo space and report the failing index.
 No prefix commits. A list cannot bypass locks, membership checks or the gate for its underlying operation.
 
@@ -1457,9 +1458,10 @@ impl Edit<'_, '_> {
     pub fn combine(&mut self, paths: &[PathId], op: Boolean, tolerance: Length) -> Result<Made<PathId>>;
     pub fn stroke(&mut self, path: PathId, stroke: Stroke) -> Result<()>;
 }
-
-let result = tx.vector()?.combine(&[a, b], Boolean::Union, tolerance)?;
 ```
+
+For example, `let result = tx.vector()?.combine(&[a, b], Boolean::Union, tolerance)?;`
+returns the new sibling in the current draft.
 
 Preserve moves, lines, quadratic and cubic curves, arcs and closure. Approximation needs a declared tolerance in the
 working space. `combine` creates a sibling and preserves inputs. The host checks fill rules, common owner,
@@ -2199,7 +2201,8 @@ entry. An optional import yields `None`. A retired registry generation invalidat
 #### Design host operations
 
 Use the [FigCraft list](apps/figcraft.md#checked-design-operations) and [generated names](sdk.md#75-app-commands)
-for D135. The query stamp covers native list order, owners and dependent schema generations, including
+for D135 and D139. Resolve each picked image and exact fill occurrence before admitting the list.
+The query stamp covers native list order, owners and dependent schema generations, including
 references behind overrides and both arms of a player branch. Resolve an ordinal only after comparing
 that stamp. A selection hit grants no new scope. Recheck every write in a candidate including derived
 geometry before adoption. Replicate the resulting native edit once. Preserve flow and action keys
