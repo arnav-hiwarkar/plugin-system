@@ -522,6 +522,24 @@ interpolation and retirement history. `craft-ext check` compares against publish
 It rejects a duplicate ID, an ambiguous alias, or semantic reuse of a retired ID.
 This carries forward the archived `typed.rs` checks and stable Choice tokens.
 
+For `nest@1` keep one [typed recipe](sdk.md#515-extensions-other-times-other-layers-sound-nesting-models-files)
+and the host's public lanes in a single atomic revision (D129). Address a child by placement and nonzero
+node number, with its pinned target. Address a published lane by placement and a tagged nonzero number
+disjoint from static ids. Allocate both monotonically within the placement, including across undo forks.
+Use nonzero u32s with checked exhaustion. The host codec for `Compound` includes two u32
+high-water marks and a map from published id to SHA-256 of canonical sorted targets (including
+pinned child identities), type, units and bounds. Keep this header in the typed asset under
+`placement.value`, outside guest-writable fields. Keep the same data for retired lanes. Never
+derive new ids from vector lengths. Undo restores authored state while the allocator takes the
+maximum over surviving history before any new allocation or save. Never recycle a removed number.
+Encode a dynamic `ParamId` as `published.` followed by shortest decimal digits. Reserve the
+prefix for entries declaring a compound field. Reject static collisions at build. Renaming or reordering keeps that identity.
+Changing a child target or redirecting a lane creates a new identity. Retire the old lane with all its
+keys. Reject unresolved live links. Explicit restoration can reactivate only the identical binding.
+Count static, active and retired ids together under `placement.params` (512). Check generated lane
+metadata and every resulting track against §2 before commit. Draft allocations are tentative until
+publication. A stale allocator base loses the race.
+
 Persist the declared authored defaults on creation, even for hidden controls. Button actions
 are commands and have no value lane. The current exact package maps saved IDs to runtime
 indexes. The app's keyframe bridge supplies the authored clock and interpolation.
@@ -1006,6 +1024,15 @@ The payload accepts portable values and declared portable private bytes.
 | `state` | Leave the placement's state as it is, even when the preset carries one. | Replace the state whole. Reset to the target default when the preset omits it. |
 | `stages` | Apply the stages the preset names, matched by stable stage ID, and append new ones in payload order. Leave other stages and the existing order alone. | Use the supplied stage list in order, or the target default when the preset omits it. |
 
+For a compound effect, capture the graph and its published map in typed `state`. Store lane values
+and optional animation in `values`. Children are inside that graph and never separate `stages`.
+Merge requires identical active bindings for every addressed lane and cannot change wiring. On
+Replace allocate fresh child and lane ids for a foreign graph, remap every typed edge, lane and
+captured key together, and retire unmatched lanes. Reuse only proven identical bindings in the same
+lineage. Declare graph references as typed node or lane fields in the placement schema for this
+remap. Reject opaque references that would need rewriting. Keep external resources unbound until
+approved. A dangling edge, unsupported child or overflow rolls back the entire edit.
+
 The user applies a preset through the host with no plugin call. The host's menu applies Merge and offers Replace
 when the preset carries state or stages. A session entry applies one with `tx.apply_preset(placement, preset, mode)`
 on placements of its own package under `common::OwnData`. Either mode is one undo step.
@@ -1160,8 +1187,9 @@ the destination drops live fields, keyframes or editable geometry.
 A cache can be discarded before every open. Saved placement bytes, assets, data bags and
 frozen content must still suffice to read and save the work. Compile and plan caches and tile and audio-block
 caches are evictable. A Processor that needs history declares its initial state, checkpoint semantics and replay
-path. Keep recent simulation state in the cache and checkpoints beyond `replay.offline` (4,096 steps kept)
-in the rebuildable index store.
+path. Keep recent simulation state within admitted memory. Older checkpoints may use the
+host-only part of the rebuildable index store. [Compute §7](compute.md#7-cpu-kernels-and-simulation)
+defines retention, exact replay and which results a checkpoint can answer (D130).
 An absent or unusable checkpoint triggers replay from a valid earlier point or initial state.
 Persistent authored initial state belongs in the placement.
 

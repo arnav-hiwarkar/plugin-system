@@ -92,3 +92,158 @@ stamp plus output id. Never import a failed output. A rejected final stage creat
 A bounded ordering check interleaved two four-notice sequences in all 70 order-preserving ways.
 Grouping by run always gave four notices per run. In 35 orders the earlier attempt delivered last.
 This tests delivery correlation only. Runs on one row do not execute concurrently.
+
+## Building one effect
+
+**EC002 and EC003, render study P06.** The [Builder manual](https://borisfx.com/documentation/sapphire/ae/general-info/)
+covers branching, previewing a selected node, retaining unpublished settings, exposing animation,
+editing a transition and reusing a preset. Its secondary mask and background inputs differ from
+the two transition sources. This walkthrough exercises those distinctions with original arithmetic.
+The manual establishes workflow requirements only.
+
+### From package to draft
+
+1. Register the entries below. `Level` is a pointwise raster effect with two f32 parameters, gain
+   and lift. It multiplies linear premultiplied RGB by gain, then adds lift times alpha, preserving
+   alpha. `Look` and `Cross` require `Nest` and `Anim`. They use `Source` and `FromTo` respectively. Require an
+   animatable slot for the keyed test. The editor declares `common::OwnData` on its bound placement.
+   The effect needs no peer layer. A variant reading a background layer must separately declare
+   `Layers` with `media.read`. Never borrow that access from the editor.
+
+```rust
+fn plugin() -> Plugin {
+    let children = [Nested::Own("level".into())];
+    Plugin::new()
+        .effect("level", Level)
+        .effect("look", Look)
+        .children(&children)
+        .data::<Recipe>()
+        .editor("workbench")
+        .transition("cross", Cross)
+        .children(&children)
+        .data::<Recipe>()
+        .editor("workbench")
+        .page("workbench", Workbench::default)
+        .slot(PageSlot::Workspace)
+}
+```
+
+2. Run the proposed check, build and pack steps. Inspect the descriptor for one local child choice
+   per parent, the placement data type and the separate editor. Install the same file locally and
+   enable each needed entry in EffectCraft. A missing pair slot leaves Look eligible. A disabled
+   editor leaves the host inspector. A disabled required child blocks the graph that uses it.
+3. Place Look on an ordinary layer. Without a recipe show the input and the action to open the
+   editor. This deliberate identity must remain editable. Never interpret a malformed or stale
+   recipe as a new one. Reject a stale source-dependent recipe pending revalidation. With `Bound::Placement`, get the typed instance using the parent's parameter
+   type. Recover its pending `Recipe` or initialize an empty one. The recipe has a `Compound`, typed
+   edges from source or `ChildId` to named ports, a final mix with two ordered inputs and a weight,
+   plus node positions. Fit the entire reply within the 2 MiB View `call.output`, even with room left in the 8 MiB draft.
+   The node widget changes this data. It cannot execute a child.
+4. Allocate A and B with `new_child_id`. Both target Level. Fix lift to 0 on A and ½ on B with
+   `Setting` records. Allocate L with `new_published_id`. Add one `PublishedParam` with initial gain
+   1 and targets (A, gain) and (B, gain). Give the parameter a user label. Require identical
+   schemas. A fixed gain on B would conflict. Connect source → A, A → B, then A and B to the
+   final mix, weight ¼ toward B. Stage the whole value using `placement.set_data(&recipe)?`.
+   Dragging B ahead of A on the canvas must leave wiring and L unchanged.
+5. Compile the saved edges in dependency order. Below is the resulting portion of the plan
+   for this connected fixture. `a` and `b` are the resolved child keys. The host provides
+   published values to the child plans. A branch reads the earlier result without evaluating A twice.
+
+```rust
+let nest = cx.require::<Nest>();
+let src = g.read(inputs.source);
+let first = nest.entry(g, a, &[("source", src)])?;
+let second = nest.entry(g, b, &[("source", first)])?;
+g.output(g.mix(first, second, 0.25))
+```
+
+6. Use `PreviewSource::Child { placement, node: b }` and switch back to `Placement`. On an opaque
+   channel x = ¼ and a pending gain of 2 expect A = ½, B = 1½, final = ¾. The host applies
+   coverage ½ once against x, yielding **½**. Do not clip the intermediate. Disable B by routing
+   its outgoing edge to A. The covered result becomes ⅜. A disconnected required port or B → A
+   cycle prevents OK. Reconnect, then Cancel. Export and autosave must still show the original
+   input. Repeat and accept once. Undo must remove graph and controls together.
+7. Animate L from 1 to 2 through native keys. Reopen and change B's private lift. Require the
+   same keyed lane and a changed result. Rename L without changing the targets. Removing B changes
+   the target set. Retire L intact and allocate a fresh single-target lane, or refuse on unresolved
+   links. Dropping a keyed lane cannot free its number. Revoke during preview and discard the result.
+8. Save a preset with animation enabled. Apply Replace on a different placement that already
+   uses the same numeric ids for other nodes. Remap the typed edges and lane targets together.
+   Preserve keys relative to the chosen anchor. Merge on incompatible wiring must fail. Verify
+   the native document survives without this package. No implicit plugin enable on open. A failed
+   child may show a marked fallback in the viewer and must block final export without an exact bake.
+
+**Transition variant.** Pair adjacent layers over eight frames. Change the first two edges to
+From → A and To → B, set both lifts to zero and the parent weight to `inputs.progress`. Use
+three linear gain keys at the start, midpoint and end with values 1, 2, 1, including a boundary
+key beyond the last displayed sample. Expected scalar result at p = i/8 is
+`(1 + 2 min(p, 1−p)) × ((1−p)x + py)`. Frame 0 equals x. Test y at the separate endpoint.
+At frame 7 a pair x = 0, y = 1 gives 35/32. No implicit mask, missing-side freeze or feedback
+extension on the transition. Test an extra mask port on the **effect** variant with a declared
+coverage input and a compatible child. Declare this additional child target before building the variant. A child mask changes its branch. Outer placement coverage
+still belongs to the host. Reject a colour image wired directly to a coverage port.
+
+**Built-in variant.** Add the pinned `ec.blur.gaussian` offer to Look's child list. Use
+`blurriness` 8, `dimensions` 0 and `repeatEdge` false. At unit scale require σ = 4 and 12 px
+padding on an ordinary layer (`crates/effects/src/misc.rs:13–38,811–824`). Recompute the footprint
+at half scale. An alias or changed evaluator digest fails the binding. No arbitrary third-party
+child, independent child stream or intermediate pixel readback. Reserve the whole expansion within
+`plan.graph` and `nest.depth` (four child levels). Validate the 513th active plus retired lane as
+an overflow even if the inspector only shows one.
+
+**Finite checks run.** Used two child-id pairs, both storage orders, both connection orders,
+the second operation enabled or bypassed, x in {−¼, 0, ¼, 2}, three
+gains {1, 1½, 2}, five quarter-step weights and coverage {0, ½, 1}. Round-tripped the fixture
+through plain JSON and compared evaluation by id against direct substitution in 2,880 cases.
+Indexing by storage order changed 928 results. Checked the transition equation on all 16 ordered
+input pairs at nine sample times, including the endpoint. These calculations do not exercise
+the proposed codec, editor, image kernels or GPU. The numerical branch test uses outer coverage
+only. The extra port and built-in variant still need host proofs.
+
+## Temporal history
+
+**EC008.** The [feedback manual](https://borisfx.com/documentation/sapphire/ae/feedback/) describes
+both a maximum step control and restart on a repeated or skipped request. The
+[general guide](https://borisfx.com/documentation/sapphire/ae/general-info/) discusses version
+differences and sequential rendering caveats. Test two explicit Craft effects. Neither promises
+compatibility with a traversal-dependent restart or exact vendor pixels.
+
+| Route | What the author supplies | Expected behavior |
+|---|---|---|
+| Finite trail | `Req<Temporal>`. On a 24 fps identity map read the current source and up to 15 earlier `temporal.frame(g, input, -i)` images from the same stack prefix. Stop at origin. Fold oldest to newest from clear with equal weights for prior state and current input at each step. | Random order works without a checkpoint. All 16 inputs fit `temporal.samples` (32) and the 15/24 s reach fits `temporal.window` (±10 s). Count real interpolation brackets before admitting other maps. Refuse an unrepresentable strict span before clamping. |
+| Recursive trail | `Req<Feedback>` and `.feedback(Origin::PlacementStart, Step::Frame, 1, 2)`. One step per integer layer frame. Checkpoint every second completed step if admitted. | One previous output suffices for unbounded causal influence. The eight-output limit bounds lag, never the age of contributing light. Exact seek requires the verified prefix. |
+
+```rust
+let feedback = cx.require::<Feedback>();
+let prev = feedback.previous(g, Initial::Clear);
+let next = g.mix(g.read(inputs.source), prev, 0.5);
+feedback.keep(g, next);
+g.output(next)
+```
+
+Use a red impulse at frame 0 followed by black. Before coverage, frame 15 is 1/65,536 on
+both routes. Frame 16 is zero on the finite trail and 1/131,072 recursively. Compare exact
+dyadic values on the reference path. A loose image tolerance can hide this error. Set the outer
+mask to zero at frame 1 and one at 2. The displayed red at 1 is zero. The recursive input at 2
+is still ¼, giving ⅛. Reusing the displayed frame as history fails this test.
+
+Request 5, 2, 5, then concurrent crops of 4. For a cold 5 evaluate 0 through 5 exactly once.
+If only post-step 1 survived, continue with 2. If only state 5 survived without its displayed
+image, restart strictly earlier. Cancel between two tiles and retain the last complete step.
+Change an upstream hold at 3. Keep 0–2 and rebuild from 3. Change a linearly interpolated endpoint
+instead and invalidate back to the first changed sample. Repeat after eviction, reversing the
+source map, losing the device and reopening. A changed origin or incompatible path starts a new
+prefix. Cache eviction can cost time and cannot change the picture.
+
+**Finite checks run.** For all 64 six-frame binary inputs, all 64 binary outer masks, each single
+input flip k, six requested steps n and seven pre-edit checkpoints c (−1 denotes origin), compare
+resumption with the direct sum `Σ x[i] / 2^(n−i+1)` for i from 0 through n. Use c only if c ≤ n
+and c < k. All 1,032,192 state comparisons agreed. Ignoring k caused 229,376 mismatches. Feeding
+displayed pixels back caused 270,144 output mismatches. In 22,464 cases c = n was valid but
+the stored state alone differed from the displayed value.
+
+**Resource check.** One uncompressed 3840 × 2160 RGBA32f image takes 132,710,400 bytes
+(126.5625 MiB). Two lag images alone take 253.125 MiB. Three exceed the default 256 MiB
+`store.index`. Eight take 1,012.5 MiB before the next output or scratch. Retaining 32 or 4,096
+whole images would cost 4,050 or 518,400 MiB. Apply the [admission and replay rules](../../compute.md#7-cpu-kernels-and-simulation).
+A skipped checkpoint affects latency. A live set too large for any admitted schedule fails explicitly.

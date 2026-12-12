@@ -95,8 +95,8 @@ units. Outside live audio, three budget overruns in a row pause the entry (`call
 | `temporal.atlas` | 32 times of one layer in one `LayerAtlas` |
 | `feedback.history` | 8 previous outputs |
 | `probe.rounds` | 2 probe rounds per plan |
-| `replay.interactive` | 32 steps kept |
-| `replay.offline` | 4,096 steps kept; checkpoints beyond that go to the store (`store.index`) |
+| `replay.interactive` | Up to 32 recent steps subject to admission |
+| `replay.offline` | Up to 4,096 recent steps subject to admission. Older checkpoints may use `store.index`. Neither count limits seek distance |
 
 ## 7. Jobs
 

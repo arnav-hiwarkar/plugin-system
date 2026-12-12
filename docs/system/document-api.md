@@ -889,7 +889,8 @@ removes a key from evaluation only. Reject unsupported metadata instead of disca
 **Identity (D127).** Page both key reads by `query.page.handles` (512 rows) and wire bytes. The host
 interns equal live handles across overlapping leases. `page.pin_key(row)?` on either key page retains the
 row's id, curve, owner, readable value references and admitted neighbour ids to call end under
-`handles.live`. Fail before releasing the page if the requested pins cannot fit. `collect_all` on a
+`handles.live`. Record pins locally and submit the checked retention set with the next page request
+or lease retirement. Charge no per-row crossing. Fail before releasing the page if the requested pins cannot fit. `collect_all` on a
 handle page must pin all results or fail. Never return expired handles. A checkpoint ends these leases.
 For a mixed row use `row.property::<T>()?` and `row.curve::<T>()?` after testing its field descriptor.
 Use `motion.keys(curve, span)` for the full record. Wrong types fail before staging.

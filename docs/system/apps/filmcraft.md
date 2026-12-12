@@ -464,8 +464,9 @@ offer excludes that read.
 Key `R/vfx/temporal.rs:681` CorrectedCache by actual decoded sample and correction history.
 For simulations state travels in `feedback@1` history and the host checkpoints in the store by placement,
 occurrence, step, seed, implementation, state schema and cumulative upstream inputs (D83).
-Restore the last matching predecessor on seek. Missing history triggers replay within `replay.interactive`
-(32 steps) or `replay.offline` (4,096 steps), or an explicit failure.
+Restore the last matching predecessor on seek. Missing history triggers replay from an earlier valid state or origin.
+`replay.interactive` (32) and `replay.offline` (4,096) bound recent retention. A distant cold seek can
+require bounded continuation with cancellation ([D130](../compute.md#7-cpu-kernels-and-simulation)).
 A preview quality checkpoint never initializes final output.
 
 `sound@1` gives a pixel plan `plan.sound(source, window)`: a window of the clip's own audio at the mapped source

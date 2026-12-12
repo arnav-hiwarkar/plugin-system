@@ -164,7 +164,7 @@ never a note stream). This matches the host columns of kinds.md.
 |---|---|---|---|
 | `anim@1` | every slot whose entry has parameters | L1 | native `Property` tracks (P/props.rs:60); `placement.track.keys` (262,144), `placement.keys` (1,048,576) |
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/fx_host.rs:112, R/pipeline.rs:1694; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
-| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect` | L1 | R/cache.rs:778 prefix identity, store checkpoints; `feedback.history` (8) |
+| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect` | L1 | replace R/cache.rs:778 input hint with complete history stamps; `feedback.history` (8) |
 | `layers@1` | raster kinds | L1 | R/fx_host.rs:70,170 |
 | `geometry@1` | raster and vector kinds, `motion.modifier` | L1 | R/fx_host.rs:89,187, R/frames.rs:242, `asset.mesh` through crates/model |
 | `aux-channels@1` | raster kinds | L1 | R/fx_host.rs:122, crates/raster/src/channels3d.rs:33; planes depth, motion, normals, position, object id, `IdMatte` |
@@ -173,7 +173,7 @@ never a note stream). This matches the host columns of kinds.md.
 | `gpu-compute@1` | raster kinds | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
 | `draw@1` | `raster.effect`, `raster.generator` | L1 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
-| `nest@1` | raster kinds | L1 | F/lib.rs:950 for host built-ins; `nest.depth` (4) |
+| `nest@1` | raster kinds | L1 | revisioned subset of F/lib.rs:741 built-ins; `nest.depth` (4) |
 | `sound@1` | pixel Processors | L1 | R/fx_host.rs:100 |
 | `telemetry@1` | raster kinds and `audio.effect` | L1 | drop-oldest records to the entry's own views |
 | `interact@1` | Processor kinds in the composition viewer | L2 | U/panels/effect_controls/viewer.rs:326 |
@@ -492,8 +492,8 @@ Generate deterministic seeds from placement and requested sample identity. The e
 | Plan input | Contract | Native source | Admission and result |
 |---|---|---|---|
 | Same layer at other times | `temporal@1` samples | R/fx_host.rs:112 and R/pipeline.rs:1694 | Stop immediately before this group. At most `temporal.samples` (32) inside `temporal.window` (±10 s) |
-| Same layer anywhere in the clip | `plan.anchor(input, time)` | R/fx_host.rs:112, R/frames.rs:136 | At most `temporal.anchors` (4) per step, beside the samples. Each anchor is a full source read with its own cache key |
-| One layer at many times | `Op::LayerAtlas` | R/fx_host.rs:70, R/frames.rs:82 | At most `temporal.atlas` (32) times, built by the host, charged once and cached by layer, times and tile size |
+| Same layer anywhere in the clip | `temporal.anchor(g, input, time)` | R/fx_host.rs:112, R/frames.rs:136 | At most `temporal.anchors` (4) per step, beside the samples. Each anchor is a full source read with its own cache key |
+| One layer at many times | `Op::LayerAtlas` | R/fx_host.rs:70, R/frames.rs:82 | At most `temporal.atlas` (32) times, built by the host, charge each distinct frame to the local or anchor budget. Cache by layer, stage, times, grid and tile size |
 | Retimed source | declared `time_map` | P/layer.rs:715–725 | The host maps each output time to source times before it resolves samples. The window is centred on the mapped source time |
 | Other layer at comp time | `layers@1` | R/fx_host.rs:70,170 | `media.read`, choose raw or through masks and effects, refuse recursive processed self |
 | Mask or paths | `geometry@1`, `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | Distinguish raster mask from cubic control points. Preserve inversion, feather and origin |
@@ -521,13 +521,16 @@ A consumer cannot request a channel its plan omitted.
 For feedback, simulate from the declared origin on the layer clock.
 The existing `F/util.rs:662–760` SimCache illustrates seeking. The kit owns stream state and memory limits.
 State travels in `feedback@1` history, at most `feedback.history` (8) frames (D83).
-Checkpoint after complete steps only. The host keeps checkpoints in the store under `store.cache` (1 GiB), where
-the user sees and clears them. Fold the prior checkpoint identity with each step's upstream pixels, parameters,
+Checkpoint only complete steps. Retain up to `replay.interactive` (32) or `replay.offline` (4,096)
+recent steps under admission. Save older snapshots in the rebuildable host partition of `store.index`
+when they fit. A user can clear them. Fold the prior checkpoint identity with each step's upstream pixels, parameters,
 camera, auxiliary planes, seed and timing. Include placement, digest, state schema and quality.
-Use `R/cache.rs:778` for prefix identity. If absent, replay within `replay.interactive` (32 steps) for preview and
-`replay.offline` (4,096 steps) for output, or report unavailable.
+The optional input key at `R/cache.rs:778–807` cannot stand in for this prefix. Rebuild on a miss from
+origin if needed. Do not truncate the request at the legacy simulation ceiling (`F/util.rs:714`).
+Use cancellable bounded units for long seeks. Keep private previews and committed streams separate.
 Seek to the nearest verified predecessor. Serialize dependent steps and parallelize independent streams.
-An edit before the group at frame five invalidates the suffix. An edit after the group keeps its checkpoints.
+Invalidate from the first affected sample. A changed key at five can change an earlier interpolated
+sample. A change only to post-effect coverage keeps the stream but invalidates the displayed result.
 Cold seek, reverse traversal and parallel output must agree with forward playback. A timeout never restarts from
 empty state.
 
@@ -536,6 +539,16 @@ buffers, so neighbor search needs no atomics or contested stores. Buffers stay w
 to 1 GiB when declared) and one step within `device.step.alloc` (256 MiB, or up to 2 GiB when declared). `draw@1`
 draws host-owned vertex, index and instance buffers with a depth attachment. A plan that needs more than
 `memory.pool` allows is tiled by the host or refused before allocation (D62).
+
+### Nested placements
+
+For each supported host child pin a schema and evaluator revision from the built-in registry
+(`F/lib.rs:741`). The lookup paths at :805 and :920 also handle plugins or aliases. Instantiation
+at :950 alone cannot authorize a child. Resolve declared package targets under the placement pin.
+Evaluate each child once per graph request before parent recombination. Validate named image ports
+and place lane animation into the child parameter block. Apply outer mask and mix only at the
+stack boundary. A child preview is a private result of the admitted graph. Gate it on the bound page
+and its draft generation. See [compute](../compute.md#nested-effects) and [the walkthrough](../needs/checks/motion-contract.md#building-one-effect).
 
 ### Pixels, color and bounds
 
@@ -916,11 +929,11 @@ type is what carries it in this app. "Change" is the app item above.
 | Render on request (D79) | `cx.pixels(target, RenderSpec { .. })`, `cx.stats(target, StatSpec)` | E/session/render.rs:110; crates/expr/src/sample.rs:124 | `MediaHost<M>` | L2 | 18 |
 | New inputs (D80) | `Coverage::Mask`, `Source::PreEffect`, `IdMatte` | R/masks.rs; R/pipeline.rs:1469; crates/raster/src/channels3d.rs:33 | `ProcessorHost<M>`, `Medium`, `ParamBridge` | L1 | 11 |
 | Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | U/panels/viewer/tools.rs:81; U/panels/viewer_overlays.rs:190 | `ShellHost` | L2 | 18 |
-| Anchors, atlas, time map (D82) | `plan.anchor(input, time)`, `Op::LayerAtlas`, declared `time_map` | R/fx_host.rs:70,112; R/frames.rs:82,136; P/layer.rs:715–725 | `TemporalHost<M>`, `Medium` | L1 | 10 |
+| Anchors, atlas, time map (D82) | `temporal.anchor(g, input, time)`, `Op::LayerAtlas`, declared `time_map` | R/fx_host.rs:70,112; R/frames.rs:82,136; P/layer.rs:715–725 | `TemporalHost<M>`, `Medium` | L1 | 10 |
 | Whole-clip analysis (D82) | a Job pages the bound clip in order under `common::OwnFrames` | E/analysis/frames_key.rs; E/background/jobs.rs:120 | `MediaHost<M>` | L2 | 18 |
 | GPU simulation (D83) | `Op::Sort`, `Op::Bin`, `Op::Scan`, `feedback@1` history, store checkpoints | G/context.rs:114; G/effects.rs:109; R/cache.rs:778; F/util.rs:662–760 retired | compute driver, `TemporalHost<M>` | L1 | 8, 10 |
 | Meshes (D83) | `asset.mesh`, timed sequences | crates/model/src/lib.rs:320,534 `Mesh`, `Model`; E/cmd/model3d.rs:426 | `AppHost` catalog, `Medium` | L0 install, L1 read | 11 |
-| Nesting (D84) | `Op::Entry`, `Published` | F/lib.rs:950; P/props.rs:258 | `ProcessorHost<M>`, `ParamBridge`, `PlacementHost` | L1 | 12 |
+| Nesting (D84) | `Op::Entry`, `Published` | revisioned F/lib.rs:741 subset; P/props.rs:258 | `ProcessorHost<M>`, `ParamBridge`, `PlacementHost` | L1 | 12 |
 | Fonts (D91) | `cx.fonts()`, `asset.font` | E/fonts.rs:3–76 | session service | L2, L0 for the asset | 19 |
 | Layouts (D93) | `Layout::Rgba32f` only | crates/raster/src/lib.rs:34–52 | `Medium` | L1 | 6 |
 | Small operations (D98) | user button with arguments, `app.effectcraft.viewer.seek`, protected ranges, woven rows, light and material reads | U/header.rs:62; E/cmd/time.rs; P/settings.rs:275; R/frames.rs:9; R/three_d/light.rs | `ShellHost`, `CommandHost`, `DocumentPort` | L2 | 15, 17 |
@@ -1124,17 +1137,18 @@ new files. Before the first save in package 2, enable the typed placement writer
    and relink give the states of the table in §6 item 5.
 5. **Time and state (L1).** `temporal@1`, anchors, `Op::LayerAtlas`, declared time maps and `feedback@1` with
    store checkpoints: change item 10. Plugin: Feedback trail, EC008. *Proof:* frame 15 agrees when sought cold,
-   after sequential play and during parallel export. Change an upstream key at frame five: the prefix is reused and
-   the suffix rebuilt, also at negative stretch. A plan at frame 900 reads an anchor at frame 0. A 32-time atlas is
-   charged once.
+   after sequential play and during parallel export. Change a hold key at frame five. The prefix is reused and
+   the suffix rebuilt, also at negative stretch. A plan at frame 900 reads an anchor at frame 0. A 32-time atlas
+   shares repeated reads without bypassing the sample budget.
 6. **Simulation, draws and sound (L1).** `gpu-compute@1` with `Op::Sort`, `Op::Bin` and `Op::Scan`, `draw@1`,
    `scene@1`, `sound@1` and `asset.mesh`: change items 8, 11 and 14. Plugin: Particle field, EC031. *Proof:*
    checkpointed motion, two moving lights, occlusion and instancing agree across cold seeks, reverse playback and a
    software device. A sound window drives emission identically in viewer and export. An out-of-budget render is
    refused before allocation.
-7. **Nesting and controls (L1).** `Op::Entry`, `Published` and the controls entry: change item 12. *Proof:* a
+7. **Nesting and controls (L1 render, L2 editor).** `Op::Entry`, `Published` and the controls entry: change item 12. *Proof:* a
    builder entry nests a host built-in blur and a same-package glow. A published parameter keys, saves and reopens.
-   A fifth nesting level is refused. A controls entry adds parameters and no render time.
+   A fifth nesting level is refused. Test [both branches, the shared lane, the transition and replay](../needs/checks/motion-contract.md#building-one-effect).
+   A controls entry adds parameters and no render time.
 8. **Document reads and list edits (L2).** `DocumentPort` over `SnapshotDraft`, paged projections and list edits:
    change items 15 and 16. *Proof:* a 10,000-key property takes at least 20 pages under `query.page.handles`. Shifting 5,000 keys is one
    step and one undo. A list with one bad row reports its index and changes nothing. Key ids survive retime, undo,

@@ -197,7 +197,7 @@ the document with the placement ([persistence.md §2](persistence.md#2-the-place
 `data.document` (1 GiB per package per document); the user sees plugin data per document with sizes and Clear. Session
 entries of the same package write them in a transaction (`tx.set_placement_data`,
 `tx.placement_blob(placement, name)`), with `common::OwnData` in `type Access` (D60). A Processor reads the value with
-`cx.data::<T>()` and binds a blob range in its plan with `plan.blob(name, range)` as a buffer input; it never writes.
+`cx.data::<T>()` and binds a blob range in its plan with `g.blob(name, range)` as a buffer input; it never writes.
 The host stamps data with its source (rendition fingerprint, source range, time map): split shares it, trim, slip and
 move keep it valid, a retime keeps it valid when the entry declares source-keyed data, and relink or an upstream
 change marks it stale. `cx.data_state()` returns `Fresh`, `Stale(reason)` or `Missing`, and the host badges a stale
@@ -366,6 +366,11 @@ type, never memory.
   (§2.1). Output `main`, on the requested pixel grid (D12). With `outputs@1` the plan may add typed extra outputs; a
   mask generator may make `coverage` its only output (D11). Phases `plan` and `run`. Called by the render pipeline on
   demand; pooled instances in the compute context; no callbacks.
+- **Compound and history contracts.** Under `nest@1` an editor stages one typed value and the host
+  registers its public controls atomically. Retain hidden settings across edits. Resolve fan-out once
+  per occurrence. A transition can use the same image children. Under `temporal@1` recompute a finite
+  fold from source images. Under `feedback@1` retain the declared state independently of coverage,
+  tile order and repaint. See [the distinguishing tests](needs/checks/motion-contract.md#temporal-history).
 - **Author.** `.effect("glow", Glow)` with `impl Raster<Inputs = Source>`, [sdk.md §5.1](sdk.md#51-rastereffect).
 - **Extensions.** `temporal@1` other times, anchors, layer atlas, shutter · `feedback@1` causal state · `layers@1` other
   layers · `geometry@1` masks, shapes, glyphs, meshes · `aux-channels@1` depth, motion, normals, ids · `scene@1`
@@ -1672,8 +1677,8 @@ never conditional (D95).
 
 | Extension | Applies to | Adds | Hosts | Reference users |
 |---|---|---|---|---|
-| `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | Reads of the bound input at other times: at most `temporal.samples` (32) samples per plan inside `temporal.window` (±10 s), plus up to `temporal.anchors` (4) `plan.anchor(input, time)` reads; shutter interval and samples; `time_map`; `Op::LayerAtlas` of up to `temporal.atlas` (32) frames (D82) | EC, FC, AC | Twixtor, echo, deflicker, RSMB |
-| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect`, `mesh.effect` | Causal stream state: a state buffer and persistent shader targets carried frame to frame, at most `feedback.history` (8) frames; host renders in order, checkpoints in the store, pre-rolls, resets on seek (D83) | EC, FC, AC | Particular, Feedback, Plexus growth |
+| `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | Reads of the bound input at other times: at most `temporal.samples` (32) samples per plan inside `temporal.window` (±10 s), plus up to `temporal.anchors` (4) `temporal.anchor(g, input, time)` reads; shutter interval and samples; `time_map`; `Op::LayerAtlas` of up to `temporal.atlas` (32) frames (D82) | EC, FC, AC | Twixtor, echo, deflicker, RSMB |
+| `feedback@1` | `raster.effect`, `raster.generator`, `vector.effect`, `mesh.effect` | Causal stream state: a state buffer and persistent shader targets carried frame to frame, at most `feedback.history` (8) frames; advance once per complete step before host mix, seek by replay from a verified checkpoint or origin (D83, D130) | EC, FC, AC | Particular, Feedback, Plexus growth |
 | `layers@1` | Raster kinds | `LayerRef` parameters resolved at a time, with the choice of source, masks or effects applied | EC, FC, AC, PC | Displacement maps, Set Matte |
 | `geometry@1` | Raster and vector kinds, `motion.modifier` | Mask paths and coverage, shape paths, glyph outlines with glyph ids, `asset.mesh` geometry, of the bound and referenced layers at a time | EC, FC, AC, VC, FG | Plexus, 3D text extrusion, mask-aware glows |
 | `aux-channels@1` | Raster kinds | Typed non-colour planes: depth, motion vectors, normals, position, object id, `IdMatte` with coverage; colour management off | EC, PC | Cryptomatte, Lenscare depth |
@@ -1686,9 +1691,9 @@ never conditional (D95).
 | `draw@1` | `raster.effect`, `raster.generator` | Draws of host-owned vertex, index and instance buffers with a depth attachment (D34) | EC | Instanced particles, Element 3D-class renderers |
 | `rays@1` | Raster kinds | Reserved: ray queries against host acceleration structures (D83). No host offers it | None | Path tracers, ambient occlusion |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition` plans only. `command`, `job`, `text.checker`, `text.completion`, `doc.checker` in permitted session phases | `inference.infer(g, &model, inputs)` emits `Op::Infer`. `cx.services().infer(&model, inputs)` submits a gated call. Require declared assets and helpers within `nn.*` (D123) | [Per-host routes](needs/checks/model-contract.md#workflow-checks). No blend, audio block, view or unoffered provider call | Use a separate Job for speech and separation |
-| `nest@1` | Raster kinds | `Op::Entry`: an entry of the same package or a host built-in effect as a plan node, at most `nest.depth` (4) deep; `Published` inner parameters with stable ids in placement data, shown as the placement's own (D84) | EC, FC, PC | S_Effect builder, Looks |
+| `nest@1` | Raster kinds | `Op::Entry`: an entry of the same package or a host built-in effect as a plan node, at most `nest.depth` (4) deep; `Compound` binds stable child ids, named images and `Published` lanes to declared targets. One main image per child ([D129](compute.md#nested-effects)) | EC, FC, PC | S_Effect builder, Looks |
 | `anim@1` | Every kind with parameters | Keyframes and automation on the entry's parameters; the host owns the keyframe button and curves (D43) | EC, FC, FG, AC, DK, SC, LP | Any animatable effect |
-| `sound@1` | Pixel Processors | `plan.sound(source, window)`: a window of audio samples as a buffer input (D72) | EC, FC | Audio spectrum, beat-driven effects |
+| `sound@1` | Pixel Processors | `sound.sound(g, source, window)`: a window of audio samples as a buffer input (D72) | EC, FC | Audio spectrum, beat-driven effects |
 | `telemetry@1` | Raster and audio kinds | Small records from the processor to its own views, drop-oldest, at display rate | SC, LP, FC, EC | Meters, analyser EQ, tracker status |
 | `sidechain@1` | Audio kinds | `key_input()` on effects and instruments, `side_input()` on note effects | SC, LP, FC | Compressors, vocoders |
 | `multi-out@1` | Audio kinds | Extra output buses | SC, LP | Drum machines, multi-out samplers |
@@ -1801,7 +1806,7 @@ the core; **Not covered** with the reason.
 | K11 | 3D and camera-aware effect | `raster.generator` or `raster.effect` + `scene@1`, `geometry@1`, `outputs@1`, `draw@1`; `asset.mesh` geometry | Loss: vertex draws and depth need `draw@1`, offered only by EC; ray queries wait for the reserved `rays@1` (D83) |
 | K12 | Deep, AOV, Cryptomatte | `raster.effect` + `aux-channels@1` | Covered |
 | K13 | Restoration, denoise, upscale, inpaint | `raster.effect` + `temporal@1`, `inference@1` with an `asset.model` or `.craftmodel` pack; `job` for profiles; upscale as a `command` making a derivative or `extent@1` in export-only slots | Loss: refuse outside-profile graphs and unproved tile joins (D123) |
-| K14 | Compound effect builder | `raster.effect` + `nest@1` (`Op::Entry` over entries of the same package and host built-ins, `Published` inner parameters, D84); `ui.page` workspace with `NodeGraph` and `Preview` | Loss: children come only from the same package or the host's built-ins |
+| K14 | Compound effect builder | `raster.effect` + `nest@1` (`Op::Entry` over entries of the same package and host built-ins, `Published` inner parameters, D84); `ui.page` workspace with `NodeGraph` and `Preview` | Loss: declared image children only. No independent child clock, feedback or peer package. Outer transitions mix the two sides |
 | K15 | Adjustment layer, smart filter | `raster.effect` bound to the host stack slots | Covered |
 | K16 | Selection and mask generator | Live: `raster.effect` with a coverage-only output and `Coverage::{Selection, Mask}` inputs (D80); baked: `command` (image family masks and channels) + `ui.panel`; `asset.macro` | Covered |
 | K17 | RAW develop stage and recipe | Stage: `raster.effect` + `raw@1`. Recipe: `command` on develop settings + `batch@1` | Covered |

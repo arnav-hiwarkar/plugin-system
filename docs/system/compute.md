@@ -315,18 +315,30 @@ The chosen quality is part of the request. Emit only the selected branch. Record
 ### Nested effects
 
 Only raster kinds can use `nest@1`. Apply `nest.depth` (4 child levels) to each expanded path.
-`nest.entry(g, target, input)` builds `Op::Entry`. Its `.set(id, value)` fixes an inner parameter and
-`.published(&list)` binds the `Published` mapping. The node carries a stable child ID, a target (same-package raster
-entry ID or host built-in effect ID and revision), typed input and output port mappings and parameter bindings.
-Each `PublishedParam` maps a stable outer parameter ID to child node and inner parameter ID.
-Store the mapping in placement data. Show the inner schema as the placement's own. Resolve animation and
-overrides once by stable ID. Reordering preserves bindings. A missing or incompatible target needs repair.
+The [SDK](sdk.md#515-extensions-other-times-other-layers-sound-nesting-models-files) lowers
+`nest.entry(g, node, ports)` to `Op::Entry`. Resolve the placement-local node in its checked
+`Compound` and the target in the entry's static child table. Only same-package effects under
+the pinned digest and offered, revisioned host built-ins qualify. Bind the required source by
+name and any declared secondary image ports by name, layout, stage and grid. Reject absent
+required ports, extras and wrongly typed masks. Return the main image. The parent owns fan-out,
+recombination and transition progress. No implicit peer layers, nested editor or guest dispatch.
+A child needing a different time, independent stream, asset binding or extra outputs requires a
+separately representable dependency. Withhold such targets from this image-only binding.
+
+Check the complete recipe before execution, including disabled node identities and lane types.
+Each enabled child in the active graph appears once. Disabled unary nodes explicitly forward their
+source in the parent and retain their saved values. Fixed literals and published targets cannot
+write the same field. Multiple destinations on a single lane must agree in type, units, bounds and
+animation policy. Sample the outer lane once at this occurrence and tick. Share that value before
+packing the child's ordinary parameter block. Keep unassigned fields at their pinned defaults.
+An unavailable active child cannot silently become a bypass. A preview of an intermediate node
+selects its result in this validated graph under the same authority and a private output key.
 
 The host binds and expands each child under its own declared rights, intersected with the caller's available
 inputs and grants. Check enabled state, slot, extensions, parameter types and port layouts. Reject a recursive
 target even at another time, duplicate IDs or conflicting writers. Scope history by placement and child path.
 Charge expanded work, probes, transfers and live bytes to the same request. Include child pins, parameters,
-published mappings and the expanded graph in the key. Apply each child's declared failure policy as in §13.
+published mappings and the expanded graph in the key. Apply each child's declared failure policy as in §13. Propagate failure to final preflight.
 
 ### Content probes
 
@@ -891,15 +903,24 @@ A checkpoint saves all required lags and the step's prefix. Guest memory and dev
 For step i compute `Hᵢ = digest(Hᵢ₋₁, i, planᵢ, parametersᵢ, inputsᵢ, path)`. Start with the placement,
 stream schema, initial state, origin, clock, grid, quality, seed and package identity. Include all input revisions.
 Cache a state only after every output of its step succeeds. Advance exactly once per integer step.
+An image stream keeps the value passed to `keep`, before host effect coverage, placement mix and
+downstream effects. A mask explicitly read inside the plan is an upstream dependency. Include the
+instance, nested path, exact authority, backend, grid and draft generation in stream identity.
+A private preview never advances committed state. Recheck the prefix before publishing after a race.
 
 Seek to step n by finding the greatest valid checkpoint ≤n and replaying subsequent steps in order.
-A cached state after n also needs its paired output to answer n. Otherwise start strictly earlier.
+A checkpoint at n is post-step state. To display n require its matching output too, or start strictly earlier.
 Evaluate fractional displays against immutable bracketing states or hold as declared. Never advance on a repaint,
-shutter sample or cache lookup. Reverse playback uses the same forward replay. An edit at k retires k onward.
+shutter sample or cache lookup. Reverse playback uses the same forward replay.
+Retire history from the earliest changed step, including interpolation before a changed key or
+a future-frame input read by an earlier step. Replay from origin if the first difference is unknown.
 A crop cannot advance partial state. Serialize competing advances per prefix and share completed work.
 
-Use `replay.interactive` (32 steps kept) or `replay.offline` (4,096 steps kept). Store checkpoints beyond
-that window in the rebuildable project index under §10. The host owns checkpoint writes. Clearing the index
+Retain at most `replay.interactive` (32) or `replay.offline` (4,096) recent steps subject to memory
+admission. These counts impose no seek-distance limit. Reserve all live lags and the next write before
+advancing. Evict optional snapshots first. Refuse if the active set cannot fit. Older complete checkpoints
+can spill to the host-private rebuildable project index under §10 within `store.index`. Skip a checkpoint
+that cannot fit. No guest key, enumeration, read, write or watch can reach this namespace. Clearing the index
 can require replay from origin. Never restart at the seek time. Continue long work in bounded Job units with
 progress and cancellation. `cx.checkpoint(&cursor)` can return `Paused` or `Cancelled` after saving. Read
 `cx.cursor::<T>()` once at the start of an explicit resume in a new instance. A document open cannot resume work.

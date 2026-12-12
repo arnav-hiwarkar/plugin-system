@@ -425,6 +425,8 @@ A placement whose plan nests other entries (`Op::Entry`, D84) may publish inner 
 ids kept in its placement data. The host shows them in the placement's inspector as its own rows, under a group the
 author names, with the same keyframe, expression and preset affordances. Editing one edits the inner value. A
 published parameter the author later drops keeps its value and is listed as "No longer published" with Reset.
+Never retarget a track by title or list position. Reset cannot recycle its id. Publish the recipe and lane
+changes together under [the identity rules](persistence.md#3-parameters-and-state-evolution).
 
 ## 3. Widget and layout catalogue
 
@@ -563,7 +565,7 @@ subject to the 1 MiB cap.
 | TimelineStrip | `ui.timeline(view)` | rational timebase, extent, lanes of spans and markers, playhead projection | seek, Selection, Edit(span) | group; spans as list items |
 | KeyframeStrip | `ui.keyframes(field)` | keyed points, interpolation, current time | add, delete, Selection, Edit(keys) | list of keys |
 | KeyframeGraph | `ui.key_graph(fields)` | curves per field, tangents, value and time scales | Edit(keys and tangents), Selection | group; table alternative |
-| NodeGraph | `ui.node_graph(&mut Graph)` | nodes, typed ports, edges, positions, viewport, allowed connections | connect, disconnect, Selection, Edit(positions), open | group; nodes as list with ports as buttons |
+| NodeGraph | `ui.node_graph(&mut ui::Graph)` | nodes, typed ports, edges, positions, viewport, allowed connections | connect, disconnect, Selection, Edit(positions), open | group; nodes as list with ports as buttons |
 | Waveform | `ui.waveform(feed)` | peak feed (host or plugin buffer), channels, gain, range | seek, Edit(range), zoom (host) | image + slider for position |
 | Spectrum | `ui.spectrum(feed)` | bins, frequency scale, level scale, averaging, peak hold | probe, reset peaks | image with summary text |
 | Meter | `ui.meter(feed)` | unit, thresholds, hold, orientation | reset peaks | meter (value polite, not per tick) |
@@ -652,6 +654,7 @@ under the mount's current authority. Overrides do not grant access to another pl
 | Source | Shows | Typical use |
 |---|---|---|
 | `Placement(id)` | The placement's output: the pending state of a page bound to it (section 8.1), otherwise the committed state | Filter designers, smart-filter editors |
+| `Child { placement, node }` | One active child of this bound placement in the current validated draft. Reject a missing, disabled or foreign node. Never expose pixels to a tap | Inspect an intermediate result without changing the final connection |
 | `Entry(entry_ref)` | An entry of this package applied to a node that has no placement of it | "What you will get" before applying; look browsers |
 | `Stack(node)` | The node's evaluated stack, with pending state only in its authorized preview | Before and after of a whole layer or clip |
 | `Item(node)` | A catalogue item (a library photo or clip) with its develop settings | Culling and retouch views in LightCraft (G-LGT-15) |
@@ -1179,7 +1182,7 @@ A `ui.page` can share one pending state with the canvas and commit once (D78). F
 | `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a command or view of the same installation | The placement's parameters and, under `common::OwnData`, its placement data and blobs | OK commits one transaction, one undo step named after the entry |
 | `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(label)?`, restates its draft and returns `cx.open_page(page, Bind::Draft(draft.id()))` as its last act (D102) | The command's pending transaction | OK commits it as the command's one transaction |
 
-A raster effect, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
+A raster effect, generator, transition, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
 For example (k), `.effect("diffusion", Diffusion).editor("diffusion-designer")` refers to
 `.page("diffusion-designer", Designer::default).slot(PageSlot::Dialog)`. The page binds independently.
 If it is unavailable, retain the generated inspector.
@@ -1194,7 +1197,11 @@ Rules:
    Nothing is journaled until commit.
 2. **Edits.** Widgets bound with `Bind::param_of(&placement, id)` drive the pending state with zero plugin calls
    (§2.7). Read `cx.bound()` first. For `Bound::Placement(_)` use `cx.instance::<P>()` to read or stage
-   pending parameters. For `Bound::Draft(draft)` use `draft.restate` to replace the whole candidate from
+   pending parameters. Use `placement.set_data(&recipe)?` under `common::OwnData` to replace
+   the pending typed value. Keep incomplete rewiring local to the mount. The bound editor reports
+   `placement.pending_error(Some(text))` while incomplete. Disable OK while an interaction or
+   validation is outstanding or this error persists. Clearing it never approves a draft.
+   Recheck the host's pending state at OK. For `Bound::Draft(draft)` use `draft.restate` to replace the whole candidate from
    its base. `Bound::None` is the host's unbound page. Do not start a separate document edit from a bound
    page. The shared draft holds `draft.steps` (1,000) and `draft.bytes` (8 MiB) of inline values.
 3. **Private render.** The render of pending state is a preview: never saved, exported or cached as final. Only the

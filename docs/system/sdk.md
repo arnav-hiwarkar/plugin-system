@@ -229,11 +229,13 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `slot(slot)`, `size(size)` | views | The slot a view asks for and its preferred size |
 | `targets(kinds)` | inspector, overlay, decorations | The node types the view attaches to |
 | `cursor(c)`, `samples(s)`, `snap(s)`, `strokes(targets)` | tool | Pointer cursor, sample delivery, snapping, the `StrokeTarget`s it paints on |
-| `editor(page_id)` | elements, instruments, raster effects | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
+| `editor(page_id)` | elements, instruments, raster effects, generators and transitions | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
 | `renders(targets)` | elements | The `Target`s beside the screen the element renders for: print, plot (section 5.16) |
 | `data::<T>()`, `blob(name)`, `source_keyed()` | processors | The placement data type, a named blob the plan may bind, and data keyed by source time (section 5.14) |
+| `children(&targets)` | raster entries with `nest@1` | Declare possible `Nested` targets. Bind only those selected in the placement. Check the installed offer before use |
 | `input(name, point)`, `optional_input(name, point)` | raster kinds | A declared input beside the kind's own: coverage or the source before effects (section 5.1.7) |
 | `output(name, plane)`, `main(plane)` | raster kinds | Named extra outputs and a non-colour main output (D11). Adds `outputs@1` to the required extensions |
+| `feedback(origin, step, depth, interval)` | image streams under `feedback@1` | Publish the grid, lag depth and checkpoint interval (§5.1.5) |
 | `time_map(map)` | raster kinds with `temporal@1` | The declared map from output time to source time (section 5.1.5) |
 | `empty_sides()` | transition | A side may be absent; it then arrives empty (section 5.2) |
 | `interact()` | processors | Registers the entry's `Handles` part, the `interact@1` extension (section 5.1.8) |
@@ -389,7 +391,7 @@ time. The extensions used in this chapter:
 | `Show` | `show@1` | Visit and reveal events in a show; a pointer tool admitted in a show | 5.16 |
 | `Entity` | `entity@1` | Entity ids with a generation; saved references that resolve or dangle | 5.16 |
 
-`anim@1` is a registry extension with no methods: a slot offers it when its parameters can be keyframed or
+`Anim` names `anim@1`, a registry extension with no methods: a slot offers it when its parameters can be keyframed or
 automated (section 4.4). `rays@1` is reserved and has no methods. The full list is in kinds.md section 3.2. A
 contract only one app needs is named `app.<app>.<name>@1` and lives in `craft::app::<app>::ext`.
 
@@ -597,7 +599,7 @@ the same form. A preset is one payload with three parts (D99, X-074):
 | Part | Holds | Required |
 |---|---|---|
 | `values` | Parameter values by id | yes |
-| `state` | The entry's opaque state: a `Data` value such as an audio program or placement data, replaced whole | no |
+| `state` | The whole opaque value or, when declared, typed placement data such as a compound effect | no |
 | `stages` | An ordered list of further entries with their own values, for a stack of effects or develop stages | no |
 
 ```toml
@@ -622,7 +624,7 @@ impl<E: Entry> Tx<'_, E> {
 }
 ```
 
-`PresetMode::Merge` sets only the values the preset names and leaves state and other stages alone.
+`PresetMode::Merge` sets the named values and merges supplied stages by stable stage id, leaving state alone.
 `PresetMode::Replace` resets every other parameter to its default and replaces state and stages. Either is one undo
 step. The user applies presets through the host with no plugin call; `tx.apply_preset` is for session entries, on
 placements of their own package under `common::OwnData`. Errors: `WrongType` for a preset of another entry,
@@ -919,14 +921,25 @@ impl Sound {
 }
 
 impl Nest {
-    pub fn entry(&self, g: &Graph<'_>, target: Nested, input: Image) -> NestedNode;
+    pub fn entry(&self, g: &Graph<'_>, node: ChildId, ports: &[(&str, Image)]) -> Result<Image>;
 }
 
-pub enum Nested { Own(&'static str), Host(HostEffect) }
-
+#[derive(Data, Clone)]
+pub enum Nested { Own(String), Host { id: String, revision: Digest } }
+#[derive(Data, Clone, Default)]
+pub struct Compound { pub nodes: Vec<Child>, pub published: Published }
+#[derive(Data, Clone)]
+pub struct Child { pub node: ChildId, pub target: Nested, pub enabled: bool, pub fixed: Vec<Setting> }
+#[derive(Data, Clone)]
+pub struct Setting { pub param: String, pub value: SavedValue }
 #[derive(Data, Clone, Default)]
 pub struct Published { pub items: Vec<PublishedParam> }
-pub struct PublishedParam { pub id: u32, pub node: u32, pub param: String, pub name: Text }
+#[derive(Data, Clone)]
+pub struct PublishedParam {
+    pub id: PublishedId, pub name: String, pub initial: SavedValue, pub targets: Vec<ChildField>,
+}
+#[derive(Data, Clone)]
+pub struct ChildField { pub node: ChildId, pub param: String }
 
 impl Inference {
     pub fn model(&self, id: &str) -> Result<Model>;
@@ -952,17 +965,46 @@ impl InferNode {
 | `layers.layer` | Another layer at `LayerStage::Source`, `Masked` or `Composited`. Derives `media.read`, because the pixels are not the entry's own input | none | `None` when the reference is unresolved |
 | `aux.plane` | A non-colour plane of the input | none | `None` when the input has no such plane |
 | `sound.sound` | The audio of a bound input over a time window, as `f32` samples with rate and channel count in the buffer header (`sound@1`) | `span.bytes` (64 MiB) | `None` when the input has no sound |
-| `nest.entry` | Another entry of the same package, or a host built-in effect, as a node (`Op::Entry`). `.set(id, value)` fixes an inner parameter; `.published(&list)` binds published ones; `.run()` gives the image. Raster kinds only (D84) | plan admission (compute.md section 3) | `MissingOperation` for an entry the slot cannot host |
+| `nest.entry(g, node, ports)` | One `Op::Entry` with named images and one main image result. Resolve the node's fixed fields and sampled published controls from the placement (D129) | Expanded plan under [compute §3](compute.md#nested-effects) | `MissingOperation` for unavailable targets. Invalid port or conflicting value fails the plan |
 | `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` maps the declared image result back to the grid and `.run()` selects the first image result | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` if a required pack disappears. The host ends a timed-out evaluation even with a pending preview |
 
-The host checkpoints feedback state so that a seek gives the same result as playing to that frame: it keeps
-`replay.interactive` (32) steps while editing and `replay.offline` (4,096) in an export, and stores checkpoints
-beyond that in the package's store (`store.index`, section 8.5).
+For image feedback `previous` is lag one. Declare the stream with
+`.feedback(origin, step, depth, interval)` on the entry. Use `Origin::PlacementStart` and
+`Step::Frame` for one step per local frame. The interval is a positive count of steps between
+checkpoint candidates. Depth covers the largest positive lag. Require the same initial value on
+all reads and one `keep` per step. An array declares its own name, layout, step and seed.
+The host replays to a seek. `replay.interactive` (32) and `replay.offline` (4,096) bound recent
+retention. Older checkpoints use a host-only part of `store.index`. See [history](compute.md#7-cpu-kernels-and-simulation)
+for invalidation and resource rules.
 
-`Published` is how a nesting placement shows inner parameters as its own (D84). It is a `Data` type kept in the
-placement data: one record per inner parameter, with a stable id, the key of the nested node and the inner
-parameter id. A session entry of the package writes the list. The host shows each record as a parameter of the
-placement, resolves its keys and expressions, and hands the values to the nested node.
+**Compound effects (D129).** Register `.data::<T>()` with one top-level `Compound` field in
+`T` and declare all possible targets with `.children(&targets)`. Retain wiring, layout and
+parent operations alongside that field in the same typed value. Use `Nested::Own` with a local
+effect id or `Nested::Host` with the exact id and revision from the target offer. These are data.
+Only the host resolves them. `SavedValue::from_param(value)?` encodes a portable parameter literal
+against its declared type. No handles, file selectors or resource grants. An absent initial recipe
+must have an explicit plan, such as a pass-through until the first edit.
+
+For a bound editor, allocate with `placement.new_child_id()?` and `placement.new_published_id()?`
+under `common::OwnData`. These return distinct typed, placement-local data keys `ChildId` and
+`PublishedId`. Carry them in every edge and layout reference so the host can remap a preset.
+They give no authority. Read `placement.data::<T>()?` and stage the complete replacement with
+`placement.set_data(&value)?` under `common::OwnData`. This is the page form of
+`tx.set_placement_data`. Count the inline bytes against the draft. The View reply also fits `call.output` (2 MiB). The host checks every node,
+field, target and published mapping before showing controls or evaluating the draft. An incomplete
+connection stays in the editor. Use `placement.pending_error(Some(text))` to inhibit OK, and
+`pending_error(None)` after correcting the recipe. This page flag can only add a reason to refuse.
+Require a validated plan for the exact pending revision before commit. Check every later plan too. Use
+`ui.node_graph(&mut graph)` on `ui::Graph` for editing. Only the Processor builds a compute
+`Graph`. Read the recipe with `cx.data::<T>()`. Walk dependencies in order, call `nest.entry`
+once per active child and reuse its returned image on every outgoing edge. Bypass disabled
+single-source children explicitly. Never emit their entry nodes.
+
+A published parameter has one stable id and one or more compatible destinations. A new lane gets
+`initial`. On later edits keep its own value, keys and expression. Fixed fields stay private.
+The host projects active lanes into the inspector and the motion schema without changing the
+parent's static Rust parameter layout. [Persistence](persistence.md#3-parameters-and-state-evolution)
+owns retirement and preset identity. See the [worked graph](needs/checks/motion-contract.md#building-one-effect).
 
 Use `cx.require::<Inference>().model("denoise")?` against this entry's declared model assets (§5.17).
 The same local ID lookup resolves embedded and packed graphs. The token holds no readable bytes.
@@ -2357,7 +2399,7 @@ a placement. This API has no role in collaborative `shared@1` widgets.
 
 For a placement editor, check `Bound::Placement(_)` before calling `cx.instance::<P>()`. It returns
 `None` for a missing or incompatible binding. The typed instance supplies `id() -> PlacementId`,
-`get() -> P` and `set(id, value) -> Result<()>`. On this page `set` stages a typed parameter under
+`get() -> P`, `set(id, value) -> Result<()>` and `set_data<T: Data>(&T) -> Result<()>` for its declared value. On this page `set` stages a typed parameter under
 `common::OwnData`. Host controls use `ui.bound(Bind::param_of(&placement, id))` on the same pending
 values. Only the host can commit. See [example (k)](sdk-examples.md) and [UI §8](ui.md).
 
@@ -2415,6 +2457,7 @@ pub struct Preview {
 
 pub enum PreviewSource {
     Placement(PlacementId),
+    Child { placement: PlacementId, node: ChildId },
     Entry(EntryRef),
     Stack(NodeId),
     Item(NodeId),
@@ -2442,7 +2485,7 @@ impl<E: Entry> ViewCx<'_, E> {
 
 | Call | Does | Needs | Errors |
 |---|---|---|---|
-| `ui.preview(&preview)` | Shows the host's render of a placement, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
+| `ui.preview(&preview)` | Shows the host's render of a placement, an active child on its bound page, an entry's output, a stack, a library item or a typed export plan. `overrides` are parameter values that apply to the preview only, set with `Overrides::set(id, value)`; `region` and `scale` choose the part shown | none | A source that cannot render shows the host's placeholder; `StaleHandle` for a source that is gone |
 | `cx.stage(label, build)` in a panel | Private until commit, cancel, binding loss or document change | The staged operations' own access | `Denied`, `Conflict`, `TooLarge` |
 | `view3d.show(ui, &camera, build)` | Shows the view's own `draw@1` render: the closure builds a graph of draw steps and the host renders it into the view (`view3d@1`) | `Req<View3d>` and `Req<Draw>` together (D78). No such pair in MaterialCraft or TextureCraft | `Unsupported`; `TooLarge` past the draw limits of 5.1.3 |
 | `cx.seek(time)` | Moves the main viewer's playhead from a panel (D98) | none: the user's view state, not the document | `OutOfRange` |
@@ -3503,7 +3546,7 @@ impl<T: Field> Expression<T> {
 
 | Call | Does | Limit | Errors |
 |---|---|---|---|
-| `motion.keys(curve, span)`, `motion.selected_keys()` | `Page<Key<T>>` on a typed curve, `Page<KeyTarget>` across the selection. Use `page.pin_key(row)?` before advancing | `query.page.handles` (512), `handles.live` | `StaleSnapshot`, `StaleHandle` |
+| `motion.keys(curve, span)`, `motion.selected_keys()` | `Page<Key<T>>` on a typed curve, `Page<KeyTarget>` across the selection. Use `page.pin_key(row)?` before advancing. Retention is batched with page retirement, never a host call per row | `query.page.handles` (512), `handles.live` | `StaleSnapshot`, `StaleHandle` |
 | `motion.save_key(id)?`, `motion.resolve_key(&saved)?` | `SavedKey` and a freshly checked `Option<KeyTarget>`. Use `row.property::<T>()?` and `row.curve::<T>()?` for typed access | Same scope as the field | No rebinding by time |
 | `tx.motion()?.ease_many(&patches)` | One checked list of `(KeyId, Side, Ease)` on independent manual cubic sides | One draft step | Duplicate side, wrong mode or ambiguous channel rejects all |
 | `motion.contour(space, closed, &anchors)?` | An immutable `ContourValue` for a static or timed write. See [§7.1](document-api.md#keys-and-time) for key identity and correspondence | `span.bytes`, `vector.segments`, `draft.bytes` | Reject stale geometry or mismatched feather evidence |
@@ -3863,7 +3906,7 @@ impl Part<'_> {
 | Data about people | An entry that makes signatures or embeddings of people from pixels declares it with `.derives(Derived::People)`. Such data lives only in the scoped store, is cleared with it, and leaves only through an action the user reviews. It may not be copied into settings, parameters or placement data |
 
 A Processor has no settings call and no store: what it needs arrives as parameters, placement data or blobs. A
-simulation's long history is kept by the host in `store.index` past `replay.offline` (section 5.1.5).
+simulation's older checkpoints may use a host-only partition of `store.index` beyond `replay.offline` (section 5.1.5).
 
 ### 8.6 Colour, geometry and spaces
 
@@ -3959,9 +4002,9 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 |---|---|---|
 | `prelude` | Everything an entry normally names; the alias `craft` | kept |
 | `plugin` | `Plugin`, `Entry`, `Req`, `Opt`, `Offer`, `Icon`, `Format`, `PageSlot`, `Entitlement` | `Plugin` kept; the run-time `Describe` call is gone |
-| `params` | `Params`, `ParamEnum`, `ParamId`, `Migrate`, `SavedState`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
+| `params` | `Params`, `ParamEnum`, `ParamId`, `Migrate`, `SavedState`, `SavedValue`, `Unit`, `Scale`, `Dynamic`, `IdMatte`, `Location`, `PresetMode`, every parameter type | replaces `params!`, `options!`, `typed`, `options`, `saved`, `ParamKind`; `curve` and `gradient` move here |
 | `data` | `Data`, `Plain`, `Projection` | replaces author use of `wire` |
-| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
+| `raster` | `Raster`, `Source`, `FromTo`, `SrcDst`, `PlanCx`, `RunCx`, `Graph`, `Image`, `Input`, `ShaderNode`, `KernelNode`, `Kernels`, `Tile`, `TileMut`, `Reach`, `Plane`, `Layout`, `Coverage`, `Handles`, `DataState`, `TimeMap`, `Nest`, `Nested`, `Compound`, `Child`, `ChildId`, `PublishedId`, `Setting`, `Published`, `PublishedParam`, `ChildField` | replaces `effect` (`Effect`, `EffectSpec`, `Layout`, `Cx`), `kernels`, `mask`, `Plan`, `PlanPass` |
 | `input` | `Source`, the declared input points | new |
 | `color` | `ColorTransform`, `PointGraph`, `Lut1d` | new |
 | `geometry` | `Vector`, `Paths`, `PathsMut`, `Anchor`, `PieceId`, `Curves`, `Curve64`, `MeshEffect`, `Mesh`, `MeshMut`, `Feature`, `Picks`, `ModelPlan` | new |
@@ -3976,7 +4019,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
 | `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `Overrides`, `Bound`, `SessionRecord`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
-| `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
+| `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |
 | `element` | `Element`, `Widget`, `Chart`, `ElementCx`, `Rendition`, `Target`, `Measured`, `ElementEvent`, `ShowEvent`, `EntityId` | new |
 | `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
