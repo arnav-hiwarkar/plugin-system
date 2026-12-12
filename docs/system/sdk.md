@@ -233,6 +233,8 @@ Options of an entry are modifiers. A modifier applies to the entry registered ju
 | `editor(page_id)` | elements, instruments, raster effects, generators and transitions | The separately bound `ui.page` entry that edits a placement (D78). Keep generated controls if unavailable |
 | `renders(targets)` | elements | The `Target`s beside the screen the element renders for: print, plot (section 5.16) |
 | `data::<T>()`, `blob(name)`, `source_keyed()` | processors | The placement data type, a named blob the plan may bind, and data keyed by source time (section 5.14) |
+| `starts_jobs(&ids)` | Command and View | Allowed same-package Job IDs for delegated starts (§5.14). A parameter button instead names its direct Job in the parameter schema |
+| `render_sources(&ids)` | Hook on `events::Render` | Named same-package submitters for this reader (§7.10). Grants no queue access |
 | `children(&targets)` | raster entries with `nest@1` | Declare possible `Nested` targets. Bind only those selected in the placement. Check the installed offer before use |
 | `input(name, point)`, `optional_input(name, point)` | raster kinds | A declared input beside the kind's own: coverage or the source before effects (section 5.1.7) |
 | `output(name, plane)`, `main(plane)` | raster kinds | Named extra outputs and a non-colour main output (D11). Adds `outputs@1` to the required extensions |
@@ -2003,7 +2005,7 @@ pub trait Command: Entry + Sync {
 ```
 
 `Params` are the command's arguments. With none, the command runs at once. With some, the host shows a generated
-form first, and a macro stores the values. The user may bind a toolbar button or a shortcut to a command together
+form first. A macro can store permitted inert values. The user may bind a toolbar button or a shortcut to a command together
 with saved argument values (D98); `cx.invocation()` tells the command how it was started. A command commits at
 most one transaction, so it is one undo step.
 
@@ -2038,8 +2040,9 @@ declares `Req<Prompts>` and does not bind there; with `Opt<Prompts>` the call re
 `prompts@1` question may carry keyword options with `.keywords(&items)`, at most `prompt.keywords` (8); the user
 may then answer with a keyword instead of a value, which arrives as `Answer::Keyword` (D81).
 
-Every answer is recorded with the step. A macro or a test replays the command with the recorded answers and asks
-nothing. A point, distance or angle answer records its coordinate frame and, when snapped, the nodes it snapped to,
+Record only eligible answers under the [macro rules](permissions.md#commands-and-batches).
+Replay uses recorded values without prompting. A missing required answer yields `AnswerMissing`.
+A point, distance or angle answer records its coordinate frame and, when snapped, the nodes it snapped to,
 so replay resolves the same place. Questions come before or between reads, never inside `edit`. They need no
 permission: the answer is the user's act. A parked question expires after `job.parked` (5 minutes).
 
@@ -2693,7 +2696,9 @@ impl<E: Job> JobCx<'_, E> {
 ```
 
 A command or view calls `cx.start_job::<J>(id, &args) -> Result<JobHandle>` with the declared
-Job's parameters. The Job needs its own approval and stays within the caller's effective scope.
+Job's parameters. For example, declare `.starts_jobs(&["analyse"])` on the caller. Validate
+`J::Params` against the named entry before authorizing its arguments. The Job needs its
+own approval and stays within the caller's effective scope.
 A `FileRef` argument needs a [broker handoff](permissions.md#starting-a-job) naming the Job.
 A direct host action such as a verified `Button` with `action = "job-id"` can start an independently
 approved run. A request needing that action returns `NeedsUser`. The handle confers no extra access.
@@ -4205,7 +4210,7 @@ impl<E: Entry> Tx<'_, E> {
 |---|---|---|
 | `tx.enqueue(request)` | Stages a queue row against the composition as the transaction leaves it. A failed transaction creates no row. Needs `document.edit` and, for the destination, a saved location (`files`) | `InvalidArgument` for a bad range, preset, exporter or name; `Denied` |
 | Start | The host starts a queued render after the user confirms it, or inside the reviewed run of a `batch@1` | `NeedsUser` |
-| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for this entry's submissions. A hook declares `events::Render` with the permitted submitter IDs. Each route passes the [reader check](permissions.md#who-can-observe-a-result) | none |
+| Events | `cx.watch(Topic::Render)`, then `cx.render_events()`: `RenderNotice` records for this entry's submissions. A hook on `events::Render` names submitters with `.render_sources(&["queue"])`. Each route passes the [reader check](permissions.md#who-can-observe-a-result) | none |
 | Reading | `doc.motion()?.queue()` pages the rows: status, progress and any receipt the entry may see. A running row cannot be edited | `StaleSnapshot` |
 
 Each notice and terminal receipt carries the same `RenderStamp` with row, run, frozen queue version,

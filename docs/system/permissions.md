@@ -27,8 +27,8 @@ An entry sees only data that the kind supplies as input or the gate admits for t
 | Replace a panel | The exact replaceable panel the user chooses. |
 | Revoke access | Close that access and stop work that used it. Other entries retain their decisions. |
 
-The durable grant key is `(package digest, entry id, app id, profile id)`. The grant belongs to the
-local installation. Its scope records the execution variant where relevant. Every invocation uses
+Within a local installation the durable grant key is `(package digest, entry id, app id, profile id)`.
+Require both the key and the installation identity on every lookup. Its scope records the execution variant where relevant. Every invocation uses
 the exact digest, entry, app, profile and current decision generation. An install with a matching
 name, another entry in the same digest, another app and another profile each start from their own
 decisions. The decision includes the maximum approved scope. The host offer, kind, phase, current
@@ -728,6 +728,16 @@ When an answer carries a document handle, the host checks the entry's declared o
 before issuing it. A pick cannot widen those grants. Recorded answers used by macros and tests pass the same checks.
 They convey no gesture token for a privileged action.
 
+A recorded command or macro has no authority of its own. A user-started replay
+authorizes each enabled command separately under that user's current context. A guest
+or automation start keeps the original ceiling through every step and condition (§11).
+Reject a command whose effect cannot be resolved under that ceiling. Apply the same
+rule to saved arguments on a shortcut. No command step can spend a recorded Allow.
+Persist only values eligible for that destination. Use inert references for nodes and
+snap targets. Evaluate conditions only over projections authorized to the replay origin.
+A hidden predicate cannot select a visible step. Never record handles, approval events, private answers without retention
+rights or picker decisions. Missing required answers stop replay.
+
 ### API 3 defects removed
 
 - **Union across effects.** `lifecycle.rs::needs` folds all effect profiles, and
@@ -802,7 +812,8 @@ lets a reference round-trip. Current policy and the host-bound input contract de
 
 ### Starting a Job
 
-The host resolves a declared Job in the same installation and digest. Bind its schema, exact
+For a delegated start resolve the caller's `starts_jobs` declaration. For a direct start
+resolve the verified host action. Both name an exact Job in the same installation and digest. Bind its schema, exact
 arguments, target, input versions and output roles before queuing. There are two ways to start it.
 
 - **Delegated.** A Command or View calls `cx.start_job`. Require the Job's own current activation,
@@ -812,7 +823,8 @@ arguments, target, input versions and output roles before queuing. There are two
   original expiry. If the run needs them longer, refuse that start. No watch, macro, progress
   event or record update can supply a user gesture.
 - **Direct.** A trusted host control starts the named Job on the displayed inputs under its own
-  approval. A guest can request this review. Without a verified action return `NeedsUser` to
+  approval. A guest button can request this review. A parameter button naming a Job
+  is a direct start only when the host can prove the displayed action and verified input (§7). Without a verified action return `NeedsUser` to
   a request requiring wider rights. Rebuild the request from host bindings, disclose the
   changed scopes and destinations and apply §7. Do not silently convert delegated work into a
   direct start. Private arguments still require an authorized route. Closing the panel alone
@@ -980,7 +992,7 @@ label. A receipt authorizes no later operation, including replacement or catalog
   and current entitlement to every projected field, including failed items. Omit a row that
   cannot satisfy the required shape. A consumed destination still permits its approved result
   to reach the named recipient for the stated lifetime. It permits no further file use.
-- Bind `events::Render` to named submitters in the same installed digest at registration.
+- Bind `events::Render` through `render_sources` to named submitters in the same installed digest at registration.
   Show those routes in consent inspection. Require an independently enabled reader and
   authorize the full payload at dispatch and delivery under the session record rules.
   Without such a route only the submitter can watch its own runs. Queue history uses the

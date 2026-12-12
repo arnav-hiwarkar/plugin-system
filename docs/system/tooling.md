@@ -385,6 +385,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `entries[].needs.memory_max`, other `needs`, `layouts` | `Craft.toml` | Entry memory in bytes, other resource requests and ordered colour layouts as in “Declared needs”. |
 | `entries[].stream` | `AudioLayout::streams(id, StreamSpec { slots, preload, fade })` | One `{ id, slots, preload, fade }` record per declared set under `Req<Streaming>`. Check total `slots` against `stream.slots` (1,024 per placement) and `preload` against `stream.preload` (8,192 frames per region by default, up to 65,536). All counts are positive. `preload` uses source frames and `fade` uses output frames. |
 | `entries[].derives` | `.derives(Derived::People)` | The session entry declares derived data about people. The host applies D97 even when the entry requests no sensitive document fields. |
+| `entries[].starts_jobs`, `entries[].render_sources` | descriptor | From the [SDK modifiers](sdk.md#31-the-plugin-builder), or equivalent static entry rows for descriptor-free modules. Validate local endpoints and kinds. Require a Job for each start and an enqueue declaration on every named submitter. Inspect each route and include changes in consent comparison. |
 | `entries[].children`, `entries[].feedback` | raster descriptor | Check declared child ids, exact built-in revisions and typed recipe field roles. Reject missing package children, recursive expansion, ambiguous remap fields, unsupported stream clocks, zero intervals and invalid lag depth. Recheck each placement against the effective offer. |
 | `entries[].params_hash`, `slots`, `shaders`, `assets`, `file` | descriptor and package members | Parameter block layout hash, requested slots, shader records and resource paths. An embedded asset has a member path in `file`. |
 | `entries[].state`, `operations`, `fallback` | descriptor | State version and `max_bytes` for a stateful entry, required and optional operations, `name@major`; the kind's fallback (spine section 9). |
@@ -739,7 +740,8 @@ $ craft-ext run soft-light --pattern ramp --size 1920x1080 --set strength=0.8 --
 soft-light  plan 0.04 ms  cpu 7.1 ms  wrote out.exr 1920x1080 rgba32f
 ```
 
-One call on the fake host, outside any app. It replaces `render`: an effect renders to `--out` in its default or a
+One call on the fake host, outside any app. Explicit local input and output are confined to the
+chosen invocation. Supplying arbitrary files disables raw diagnostics and fixture replay capture. It replaces `render`: an effect renders to `--out` in its default or a
 declared `--layout`, a command runs on `--doc` and writes the result, a provider prints its answer, a Job runs unit
 by unit and prints each checkpoint's cursor size against `job.cursor` (1 MiB). `--window` is the playground
 (section 9). `--capture` replays a captured call, or every unit of a captured Job in order, from unit `n` with
@@ -1151,7 +1153,7 @@ effect draws on stale data.
 `craft-ext test --app photocraft` starts `photocraft --headless --plugin-test`, the app's headless runner. The adapter
 supplies it at the first level where the app runs plugin code (D29): L1 for an app with Processor slots, L2 for one
 whose first plugin code is a session kind, such as WordCraft with `text.checker`. It uses the development profile;
-only this test host can provision synthetic consent ([permissions.md](permissions.md) section 7). Each `TestHost`
+only an isolated test session may provision synthetic consent on host-supplied fixtures ([permissions §12](permissions.md#diagnostics-and-replay)). Each `TestHost`
 call becomes a dev-link request:
 
 - `Doc::<family>()` recipes are built by the adapter through its own creation commands. A test that needs a family
@@ -1537,8 +1539,8 @@ author; only the Cargo step and the Rust test crate are Rust-specific.
 
 A macro is an `asset.macro` ([kinds.md](kinds.md) section 3): a typed list of recorded steps the host replays. A step
 is a command with its saved arguments and its recorded answers (D18), a stop, or a condition; stops and conditions
-are typed data (D94). A macro holds no code, runs no interpreter and has no grants of its own: each command step runs
-as that command, with that command's grants and consent. Macros are part of the core.
+are typed data (D94). A macro has no grants. Apply the [origin and recording rules](permissions.md#commands-and-batches)
+to every step and condition. Recorded answers cannot restore access or confer a fresh gesture.
 
 Authors ship macros as `macros/<id>.toml`, listed as `[[asset]]` rows. `check` binds every step against each offer
 (C3110, C3111), so a macro that names a command an app lacks is reported per app like any entry. `test` replays one

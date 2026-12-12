@@ -1208,8 +1208,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
   **distance** and **angle** (typed or picked from a base point). Any `prompts@1` question may carry keyword options,
   at most `prompt.keywords` (8). A point in an app with no canvas has no meaning, so an entry that requires
   `prompts@1` does not bind there. The host shows the question in its own UI and returns an answer or Cancelled.
-  Every answer is **recorded** with the step: a macro or a test replays the command with the recorded answers and asks
-  nothing. A geometric answer records its value, the coordinate frame it was given in and, when it came from a snap,
+  Record only [eligible inert answers](permissions.md#commands-and-batches) with the step. A macro or a test replays them without prompting. A geometric answer records its value, the coordinate frame it was given in and, when it came from a snap,
   the snap kind and the nodes it referenced (with their `entity@1` generation in CAD hosts), so a snapped intersection
   is re-resolved against those nodes on replay and fails `StaleAnswer` when they are gone. A headless run with an
   unanswered question fails `AnswerMissing`. A command asks the host for a pick; it never drives a plugin tool (D99,
@@ -1234,7 +1233,7 @@ Provider lane with the Provider budgets. Every provider trait is in [sdk.md §5.
 - **UI.** Host menu item, palette row, generated form from the arguments; host prompt line and pick cursor for
   questions; optional sibling `ui.page` in the `dialog` slot (D36).
 - **Performance.** I.
-- **Obligations.** Host: validate and commit once, record the step and its answers for macros. Plugin: no edits
+- **Obligations.** Host: validate and commit once, record only eligible step values for macros. Plugin: no edits
   outside the transaction; no question inside it.
 - **Conformance.** Empty selection makes no history · failure mid-transaction leaves no change · macro replay equals
   interactive run and asks nothing · a cancelled question leaves no change · a recorded snapped point re-resolves

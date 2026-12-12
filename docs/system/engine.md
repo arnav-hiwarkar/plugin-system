@@ -289,6 +289,7 @@ Each entry:
 | `requires[]`, `uses[]` | Extensions, `name@major.minor`: those the entry cannot run without, and those it uses when a slot offers them. Generated from the entry's `Ext` type ([kinds.md](kinds.md) section 1.4) |
 | `operations.required[]`, `operations.optional[]` | Operations the entry may call, `name@major`. This is the operation table. An optional operation is one the entry can do without when the app does not offer it |
 | `permissions.required[]`, `permissions.optional[]` | `{ family, scope, reason }` rows ([permissions.md](permissions.md) section 3). Reason within `consent.reason` (240 Unicode scalar values) |
+| `starts_jobs[]`, `render_sources[]` | Optional sets of local entry IDs. Only Commands and Views may name Jobs. Only a Render hook may name queue submitters. Reject duplicates, unknown targets and incompatible kinds. Missing means no such route. Resolve the exact entry and schema in this digest. |
 | `children[]` | For `nest@1`, distinct same-package effect ids or host built-in ids with exact revision digests. Generate the `Compound` field locator from the placement data schema. Validate dynamic lanes separately from the static parameter block (D129). |
 | `feedback` | For image streams, origin, step, positive depth within `feedback.history` and checkpoint interval. The plan names the initial value and single next image (D130). |
 | `params[]` | `{ id, type, default, range, unit, animate, name, group, when }` with stable ids; `params_hash` is the layout hash of the packed block (section 8.2) |

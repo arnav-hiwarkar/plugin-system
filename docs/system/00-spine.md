@@ -506,8 +506,8 @@ Notes on the less obvious ones:
 - `paint.brush` has two stages in one kind: a stroke stage (samples in, samples out) and a dab stage (samples in,
   dabs out). An entry implements either or both.
 - `command` can ask typed questions while it runs: a choice, a node, text or a number everywhere; a point, a
-  distance or an angle where the app offers `prompts`, each with optional keywords. Answers are recorded, so a
-  macro or a test replays the command without the user.
+  distance or an angle where the app offers `prompts`, each with optional keywords. Only [eligible values](permissions.md#commands-and-batches)
+  enter a macro. Replay repeats the checks. It cannot replay an approval.
 - `io.exporter` writes bytes to a staged sink, takes picture and sound together, returns a typed plan the host
   previews and executes (imposition, toolpath, placement), or filters another exporter's staged output (`chain`).
 - A hook event can define a typed, bounded reply (an ordered list of actions from that event's vocabulary) that the

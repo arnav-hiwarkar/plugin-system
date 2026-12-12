@@ -1373,12 +1373,12 @@ are plain untrusted text; nothing in it is guest-drawn.
 │                               │ [●] Light tool        tool.pointer    Active                               │
 │                               │ [ ] Better Info       ui.panel        Off · replaces Info   [Use…]         │
 │                               │ [–] Light lanes       ui.lane         Not available here    [Why?]         │
-│                               │ Other apps: FilmCraft 3 on (12 Dec) · PhotoCraft not installed             │
+│                               │ Other offers   FilmCraft supports Soft light                               │
 │                               │ [Turn off in this app]                  [Remove from this app…]            │
 └───────────────────────────────┴────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**States per entry, per app** (spine lifecycle): Not available here (reason), Off, Waiting for access, Needs model
+**States per entry, app and profile** (spine lifecycle): Not available here (reason), Off, Waiting for access, Needs model
 pack (name), Active, Suspended (reason), Failed (stage, reason), Missing (referenced by an open document, not
 installed). Desired and effective state show separately during a change ("Turning on…", Cancel). **Why not available
 here** is one line from the binding step, generated from the offer and manifest, never author text, with the fix when
@@ -1423,13 +1423,11 @@ host download must enter the same verifier. Guests have no network access.
 └───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Developer mode** uses a separate development profile with no production grants. It supports unpacked dev builds
-from a folder, reload and file
-watching, redacted logs and a host-drawn performance overlay per authorized mount. Reserve
+**Developer mode** uses a separate development profile with no production grants. Watch the source
+folder and stage immutable verified packages through [the dev loop](tooling.md#4-the-dev-loop).
+Offer redacted logs and a host-drawn performance overlay per authorized mount. Reserve
 the full view-tree inspector and turn replay for [isolated synthetic fixtures](permissions.md#diagnostics-and-replay).
-The overlay reports performance (turns/s,
-turn time,
-bytes, nodes, skipped frames). A reload stages the new digest beside the running one, re-checks access and swaps
+The overlay reports turns per second, turn time, bytes, nodes and skipped frames. A reload stages the new digest beside the running one, re-checks access and swaps
 only on success. [Start fresh](engine.md#44-hot-reload-in-developer-mode) even for identical widget
 keys on a new digest. Discard old input, accessibility state, reviews, memo and projections
 before mounting. Keep trusted input, sheets and private values out of traces. Development builds use
@@ -1457,7 +1455,7 @@ the limit does.
 ### 9.2 Saved locations
 
 A folder the user picks may be saved as a named location for one package in one app profile (D64). The picker offers
-"Remember this folder for Web Export as [Exports]"; `cx.location(name)` returns the saved `Location` or `None`.
+"Remember this folder for Web Export as [Exports]". At Start show the actual root and actions. Bind its current generation to the run.
 Choose is a separate user action. The Access part lists them:
 
 ```text
@@ -1467,7 +1465,7 @@ Locations · Web Export
 
 The path is shown here, in trusted UI, and never to the plugin. Documents store the location's name, never authority.
 Remove revokes it at once; a document that names it then shows "Location 'Exports' is not set" with Choose. Show
-lists the files the package wrote there; a mirror may replace or delete only those.
+lists the files the package wrote there. A mirror may replace or delete only matching records of its own entry after review.
 
 ### 9.3 Store usage and quota
 
