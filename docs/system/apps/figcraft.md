@@ -716,5 +716,5 @@ VectorCraft's C1.
 - **Browser resources.** Measure initial bytes, cold worker activation, memory against `memory.pool.web` (1 GiB),
   dropped frames and restart.
 - **Private reveal.** Per-author records are readable by every editor's host. A private simultaneous reveal needs a
-  host secret and a reveal rule; it is an owner decision, not part of D87.
+  host secret and a reveal rule. Recommend withholding it, including FG091.
 - **Accessibility drift.** Compare desktop and browser keyboard and screen-reader activation after reflow.

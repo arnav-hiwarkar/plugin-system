@@ -183,7 +183,7 @@ is refused instead of landing on the wrong segment (document-api.md §7.4).
 **Scale ratio (G-VEC-23).** The document has one drawing scale (for example 1:50) and a unit. A plugin reads lengths
 in points and converts with `document.scale`; a layer has no scale of its own in this revision. Pasting between
 documents with different ratios keeps the point geometry and leaves the ratio of the target. A per-layer ratio would
-need a new property and an owner decision.
+need a new property and an owner decision. Recommend document scale only until then.
 
 ### Bulk reads and list edits
 
@@ -589,10 +589,12 @@ machinery, Job units, the conformance suite, and the `lumen-glow` package as its
 
 ## 10. Risks and open questions
 
-1. **Removal size.** V16 removes about 24,000 lines and every existing plugin. Decide with the owner whether V16
-   lands with V17 in one release, and measure that each ported example matches its old output.
-2. **`.jsx` and `script.run`.** This chapter keeps user scripting. If the owner wants scripts inside the kit, the
-   script tier needs a JavaScript engine as a plugin (O4); measure `crates/js` startup inside a Wasm guest first.
+1. **Removal size.** Recommend one cutover release. Prove V17 parity in a separate
+   candidate before V16. Repeat after removal. Hold the release on any missing port
+   or residual registration. Never enable both loaders in the shipping build.
+2. **`.jsx` and `script.run`.** Retain only user automation outside the plugin path.
+   O4 proposes a later interpreter. It supplies no core replacement for a scripted
+   extension. Keep unported extension behavior on the retirement ledger.
 3. **Painted effect cost.** A float round trip per painted object per frame. Measure frame time on a 2,000-object
    document with 100 painted plugin effects against built-in glow; cache by content if over 10 %.
 4. **Instanced output.** Halftone and stipple outputs reach millions of copies. Measure render time against copy

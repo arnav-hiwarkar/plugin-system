@@ -710,8 +710,9 @@ matrix includes smart-filter sinks, legacy v1 missing records, resave and blocke
    built-in engine. Under 50% of built-in, restrict the dab stage to graph and shader plans.
 3. **Stage cache pressure.** Plugin stages are larger than built-in ones (whole-footprint entries). Measure hit rate
    and peak memory at the 768 MiB budget with five plugin smart filters on a 50 MP smart object.
-4. **PSD interop.** Photoshop and other readers see baked pixels only. Decide with the owner whether that is enough
-   or a warning on PSD save is required when plugin smart filters exist.
+4. **PSD interop.** Recommend a warning before exporting baked smart filters. Offer to
+   retain the editable native document. Verify a PhotoCraft round trip and a foreign
+   rewrite separately. Never promise a foreign writer preserves our placement metadata.
 5. **Classification of 708 commands.** Measure the hours to classify with the `exposure` field and the parameter
    rules; if over two days, ship L2 with the top 100 commands exposed and the rest refused.
 6. **Web memory.** The stage cache drops to 256 MiB in the browser and `memory.pool.web` is 1 GiB. Run the Glow

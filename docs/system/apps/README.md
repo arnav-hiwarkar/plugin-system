@@ -188,9 +188,11 @@ safe-area report. The [141 API requirements](../research/api-scope.md#checks-run
 - The [inference review](../needs/checks/model-contract.md) applies D123 to D114. Eighteen host
   plans propose the service. None has qualified a graph on a target. Reassess each product against its
   full workflow, including preprocessing, model availability and the cost of producing editable results.
-- **Owner decisions** remain in the [decision log](../decisions.md#left-for-the-owner). App-specific questions
-  include when to write LightCraft catalogue format 18, how PhotoCraft should warn about baked PSD output and
-  whether VectorCraft ships the example ports and loader removal in one release.
+- The [18 suite recommendations](../decisions.md#left-for-the-owner) remain provisional.
+  See the local proposals for [LightCraft catalogue upgrades](lightcraft.md#10-risks-and-open-questions),
+  [PhotoCraft baked output](photocraft.md#10-risks-and-open-questions),
+  [VectorCraft cutover](vectorcraft.md#10-risks-and-open-questions) and
+  [FigCraft private choices](figcraft.md#10-risks-and-open-questions).
 
 Before retiring a loader, demonstrate each replacement on a pinned app and kit. Record the app and kit revisions,
 target offer, package digest, runtime, platform and observed results, including failures. Check that old files retain

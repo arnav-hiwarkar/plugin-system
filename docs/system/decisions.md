@@ -230,23 +230,23 @@ These are unresolved product choices. “On” means the proposed design include
 its normal gates. It records neither approval nor a passing implementation. “Off” leaves it unavailable.
 Security, resource and platform checks still apply to every proposed default.
 
-| # | Question | Default in the design |
-|---|---|---|
-| O1 | Continuous online proofing in WordCraft and live data streams in GridCraft | Off. No sends or streams in the core, including after review (O12) |
-| O2 | Support windows: two SDK minor versions and 12 months; 24 months for a kind version | As proposed in [tooling §11](tooling.md#11-versioning-and-compatibility-for-authors) |
-| O3 | Publishing `craft-plugin` and `craft-plugin-test` to crates.io | No. Authors pin a kit revision |
-| O4 | Script tier language | Rhai proposed after the core. No core script runtime |
-| O5 | Packages carrying debug symbols | No. A separate symbol file |
-| O6 | Long jobs (D58): no total time or call cap for a Job that checkpoints | On. Bound every unit through checkpoint or final return by `job.elapsed` and the per-unit limits. Cancel ends the run |
-| O7 | Own data and own frames without a consent family (D60) | On for declared operations on the bound placement or inputs under the exact digest and live generation. Show a plain line at consent |
-| O8 | Larger memory, device memory, blob and store defaults (D59, D62, D65; values in limits.md) | Use [limits](limits.md) and prompt for permitted resource raises. Fixed ceilings and machine admission still apply |
-| O9 | Uncapped picked file size and streamed output file size (D63) | On. Bound range reads and explicit snapshots. Review count and estimated bytes and check free disk and destination guarantees |
-| O10 | Saved folder locations (D64) | On, per package and app profile, listed and removable in the Plugins window |
-| O11 | Model packs: large weights installed by the user as a separate file (D66) | On. Plugins never download |
-| O12 | When to open the network, local-service and device phases, and whether a grant is per package and host as D67 designs it | Closed. Nothing in the core depends on it |
-| O13 | Offline licence files and the per-installation code (D68) | On. Without it, paid ports have no honest way to check a licence |
-| O14 | Native helpers with declared memory and worker threads above one (D86) | On only for qualified helpers with `native` authorization, declared resources and successful admission |
-| O15 | "Edit in" external programs chosen by the user in settings (D92) | On as a host action; plugins only name a file type |
-| O16 | Consent wording for sensitive writes and data derived from people (D97) | As permissions.md drafts it |
-| O17 | Whether every new public operation needs the owner (GAPS section 7, item 10) | No. The lead adds operations inside the standing rules; caps, consent, network, licensing and scripts come here |
-| O18 | Automatic bypass of a plugin that keeps finishing late (D109) | Off for lateness alone. Show overload on the meter. Enforce `audio.stop` and `audio.traps` independently |
+| # | Question | Recommended default | Reason and check |
+|---|---|---|---|
+| O1 | Continuous online proofing in WordCraft and live data streams in GridCraft | Off. No sends or streams in the core, including after review (O12) | Continuous access would outlive a single reviewed action. Keep the local checker and frozen imports usable offline. |
+| O2 | SDK deprecation and kind support windows | At least two SDK minors and 12 months before removal in a major. Keep a kind version for 24 months after its successor ships. See [tooling §11](tooling.md#11-versioning-and-compatibility-for-authors) | Authors need time to port. Test the oldest supported release and preserve unknown pins after support ends. |
+| O3 | Publishing `craft-plugin` and `craft-plugin-test` to crates.io | No. Authors pin a kit revision | An exact revision keeps the CLI and generated bindings together. Reject a mismatched lock. |
+| O4 | Script tier language | Rhai proposed after the core. No core script runtime | First demonstrate a task that macros cannot express and qualify the [interpreter](tooling.md#the-script-tier-later-o4) under ordinary limits. |
+| O5 | Packages carrying debug symbols | No. A separate symbol file | Symbols can reveal local paths. Require a matching member and build map for [offline lookup](tooling.md#7-debugging). |
+| O6 | No lifetime cap on time or calls for checkpointing Jobs (D58) | On. Bound every unit through checkpoint or final return by `job.elapsed` and the per-unit limits. Cancel ends the run | Long scans need progress without an arbitrary total. Deny an ineligible [cursor](permissions.md#job-units-pause-and-resume) before committing its unit. |
+| O7 | Own data and own frames without a consent family (D60) | On for declared operations on the bound placement or inputs under the exact digest and live generation. Show a plain line even when there is no sheet | The user chose the input. [Refuse](permissions.md#own-placement-access) an adjacent placement, changed generation or additional source. |
+| O8 | Larger memory, device memory, blob and store defaults (D59, D62, D65) | Use [limits](limits.md) and prompt for permitted resource raises. Fixed ceilings and machine admission still apply | Large media needs working space. Measure high water with concurrent work. An approved raise cannot cure a full pool. |
+| O9 | Uncapped picked file size and streamed output file size (D63) | On. Bound range reads and explicit snapshots. Review count and estimated bytes and check free disk and destination guarantees | Large originals can exceed memory. Stop a changed source or unqualified destination and preserve the [winning set](permissions.md#output). |
+| O10 | Saved folder locations (D64) | On, per package and app profile, listed and removable in the Plugins window | Repeated work should avoid repeated picking. A recreated name cannot resume the old [binding](permissions.md#saved-locations). |
+| O11 | User installation of large model weights as a separate file (D66) | On. Plugins never download | Separate weights avoid bundling them into every update. Verify the exact graph, digest, profile and [capacity](limits.md#11-inference) before use. |
+| O12 | When to open the network, local-service and device phases, and whether a grant is per package and host as D67 designs it | Closed. Nothing in the core depends on it | Each route adds a new recipient. Reject even optional declarations before lookup. Defer grant granularity and first connectors together. |
+| O13 | Offline licence files and the per-installation code (D68) | On under [D195](permissions.md#licence-files). Optional installation binding stays in the host | Offline feature selection needs an exact answer. Test disjoint trials with equal dates. A valid licence conveys no authority. |
+| O14 | Native helpers with declared memory and worker threads above one (D86) | On only for qualified helpers with `native` authorization, declared resources and successful admission | Parallel kernels can need workers. Measure aggregate costs and require confirmed disposal before reusing capacity. |
+| O15 | "Edit in" external programs chosen by the user in settings (D92) | On as a [host action](permissions.md#edit-in). Plugins name a file type and mode | Users can round-trip a copy. Require explicit return and reject substitution or an unrelated file. |
+| O16 | Consent wording for sensitive writes and data derived from people (D97) | Use the [separate consent lines](permissions.md#7-consent-and-review) | People-derived data can survive the immediate edit. Name the purpose, retention and recipient. Test refusal and removal through accessible UI. |
+| O17 | Whether every new public operation needs the owner (GAPS section 7, item 10) | No. The lead adds operations inside the standing rules. Caps, consent, network, licensing and scripts come here | Routine additions need [evidence](sdk.md#requesting-a-capability) and independent review. Changes to standing rules remain outside that delegation. |
+| O18 | Automatic bypass of a plugin that keeps finishing late (D109) | Off for lateness alone. Show overload on the meter. Enforce `audio.stop` and `audio.traps` independently | An open destination can still use valid output. Test a closed slot, a late reply, a trap and a CPU stop independently. |

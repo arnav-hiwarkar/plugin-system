@@ -1756,12 +1756,12 @@ app; a recorded macro is the same file.
 
 ### The script tier (later, O4)
 
-Script programs are a separate tier, after the core (O4; the default language is Rhai). A script is never an
+Script programs are a separate tier, after the core (O4 proposes Rhai). A script is never an
 `asset.macro`, and a macro never holds a script.
 
 **What it will be.** An ordinary plugin, `org.craft.script`, shipped by the kit and built with this SDK, holding the
-interpreter compiled to Wasm. Rhai suits because it is pure Rust, builds into `craft-wasm-1` with no C compiler, and
-counts operations, which maps onto the call budget. The plugin contributes a `command` with `scripts@1` ("Run
+interpreter compiled to Wasm. Before selecting Rhai, prove a Rust-only build within `craft-wasm-1`
+and check that host and guest work stay bounded even when an interpreter step is expensive. The plugin contributes a `command` with `scripts@1` ("Run
 Script") and a `ui.panel` (console and editor). A user script is an `asset.snippet` or document text with a language
 tag ([kinds.md](kinds.md) `scripts@1`). The interpreter entry holds the grants; consent shows the script's source and
 those grants, and the script can do only what the entry was granted, checked by the gate.

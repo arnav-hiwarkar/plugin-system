@@ -648,8 +648,10 @@ machinery, Job units and the conformance suite, and the `lumen-glow` package as 
    stage entries whose GPU and CPU outputs agree; disable GPU per entry where they do not.
 3. **Preview churn.** A package update regenerates every thumbnail that uses it. Measure regeneration time for 10,000
    photos and decide whether to regenerate lazily on view.
-4. **Format 18 refusal.** An old LightCraft refuses the whole catalogue once it is format 18. Decide with the owner
-   whether format 18 is written only when the catalogue holds plugin data.
+4. **Format 18 refusal.** Recommend preserving format 17 on open, install and unrelated
+   edits. Before the first operation needing format 18, explain old-reader refusal,
+   retain the backup and checkpoint the upgraded snapshot under the catalogue lock.
+   Refusal leaves the old catalogue unchanged. Never downgrade on undo or removal.
 5. **XMP interop.** Test that Lightroom-compatible readers ignore the `craft-plugin` namespace and that LightCraft's
    own older writer preserves it; if not, write plugin records only to the catalogue.
 6. **Input-point stages on proxies.** Smart previews are reduced sources. Measure output difference between proxy and
