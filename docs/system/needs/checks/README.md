@@ -7,6 +7,9 @@ The eleven product studies have independent reviews. The operation studies are t
 [The original motion pass](ae-ops.md) was a self-check. [The independent motion recount](motion-recount.md)
 checks both document operations and public SDK routes. Every verdict describes a design. No app has passed it.
 
+The [geometry review](geometry-contract.md) reconciles 68 product rows with D111–113 and D124–126.
+It links individual checks for 600 workflows and the limits of the arithmetic and topology tests.
+
 The [model review](model-contract.md) traces D123 to the retained graph observations and targeted
 workflow checks. Each graph and execution target still needs qualification.
 

@@ -92,8 +92,8 @@ Keep accepted native results on reopen and mark unresolved live dependencies vis
 
 Eighteen app plans propose at least one inference route including the new AniCraft Job. VectorCraft,
 CADCraft, GridCraft and PdfCraft have no generic offer. Installing inert assets, host OCR and matching
-an extension are three different tests. The 141 kind rows now count 96 covered and 37 with loss after
-downgrading K24 and K75. This changes neither the 332 product sample nor the 2,300 inventory denominator.
+an extension are three different tests. Pass 05 counted 96 covered and 37 with loss across 141 kinds after
+downgrading K24 and K75. The [geometry review](geometry-contract.md) revises six further grades. This changes neither the 332 product sample nor the 2,300 inventory denominator.
 
 ## Checks run
 

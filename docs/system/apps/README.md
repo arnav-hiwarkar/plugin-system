@@ -127,9 +127,9 @@ no revision 2 verdict. IDs are local to each study.
 | [NoteCraft](../needs/checks/office-notes.md) | N1–N10 | 10 | 2 | 8 | 0 |
 | [Craft Anything](../needs/checks/office-notes.md) | No dedicated study rows | 0 | — | — | — |
 | [CADCraft](../needs/checks/cad-fab.md) | A01–A10 | 10 | 3 | 7 | 0 |
-| [SolidCraft](../needs/checks/cad-fab.md) | S01–S11 | 11 | 1 | 7 | 3 |
+| [SolidCraft](../needs/checks/geometry-contract.md) | S01–S11 | 11 | 1 | 9 | 1 |
 | [StencilCraft](../needs/checks/cad-fab.md) | T01–T09 | 9 | 6 | 0 | 3 |
-| **Distinct revision 2 rows** | | **322** | **111** | **156** | **55** |
+| **Distinct revision 2 rows** | | **322** | **111** | **158** | **53** |
 
 **How to reproduce the count.** EffectCraft totals 27 buildable, 24 with loss and 5 blocked across its two studies.
 Its render table changes or clarifies 15 rows. Carry the 13 unchanged buildable rows from the render check. For
@@ -150,9 +150,10 @@ Do not extrapolate a suite success rate from those inventories.
   apply D19 to player replies and review A1–A10. The earlier check found 5 buildable and 5 with loss. Keep that
   result separate. Include the recommended inventory changes and order the adapter work by its closing proofs.
 - **Craft Anything** needs an independent set of product rows. The note workflows belong to NoteCraft.
-- **Later decisions** need a contract check before any count changes. Revisit VectorCraft T03 and T04 for
-  pre-effect pixels and instanced output (D111), SolidCraft S08 and S09 for datums and checked solid import
-  (D113). The [inference review](../needs/checks/model-contract.md) applies D123 to D114. Eighteen host
+- The [geometry review](../needs/checks/geometry-contract.md) applies D111–113 and D124–126 to 68 rows.
+  VectorCraft T03 and T04 retain losses. SolidCraft S08 and S09 gain partial routes for scoped sensitivity
+  and static bodies. A qualified decoder is still required for any named format.
+- The [inference review](../needs/checks/model-contract.md) applies D123 to D114. Eighteen host
   plans propose the service. None has qualified a graph on a target. Reassess each product against its
   full workflow, including preprocessing, model availability and the cost of producing editable results.
 - **Owner decisions** remain in the [decision log](../decisions.md#left-for-the-owner). App-specific questions

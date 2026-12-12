@@ -1926,7 +1926,7 @@ the core; **Not covered** with the reason.
 | K140 | Language tooling, code generation | `text.checker`, `text.completion` + `workspace@1`; `command` multi-file edits | Covered |
 | K141 | Plugin developer tooling | `craft-plugin-test`, `craft-ext` | Not a kind: SDK requirement |
 
-[D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The geometry review moves K36, K43–46
+[D123](needs/checks/model-contract.md) moves K24 and K75 to Loss. The [geometry review](needs/checks/geometry-contract.md) moves K36, K43–46
 and K48 to Loss. The totals are **90 covered** including
 K93 by composition and K136 by the host, **43 with a named loss**, 1 after core (K131), 6 not covered
 (K76, K132, K133, K134, K138, K139) and 1 outside the kind list (K141). Revision 2 re-marked K14, K21 (to Loss), K24, K66, K125 (to Covered), K134 (to Not covered), and
