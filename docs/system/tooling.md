@@ -398,6 +398,19 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 
 The content digest covers every file including the manifest ([engine.md section 3.3](engine.md#33-content-digest)).
 The manifest omits its own digest.
+
+For design entries preserve the profile on the declaration it qualifies. `craft-ext check`
+and the host binder apply the same rules to each build target.
+
+- Keep `public-choice@1` with the widget state schema. Require `shared@1`, the fixed
+  `PublicChoice` record and a valid question and option table. A generic shared record
+  cannot request the [native tally](kinds.md#elementwidget1).
+- Record [`vector-paths@1`](document-api.md#static-vector-transfer) separately on send and
+  receive operations. Require the corresponding vector read or creation capability. A package
+  with one sender and one receiver cannot pool those operations across entries.
+- Record [`document-rows@1`](document-api.md#76-table) on the requested row operations.
+  Report an unsatisfied sheet requirement even if the host offers every document row operation.
+
 Source locations stay in `target/craft/descriptor.bin` for `check` and never reach `plugin.json`.
 
 ## 3. `craft-ext` command reference
