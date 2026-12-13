@@ -1,5 +1,30 @@
 # P06 · EC-R1 on AE029
 
+## Round 2 · RB9 and RB10
+
+**Paper · 13 December 2026.** EC-R1 covers red-impulse plates only. A guest handling only red excess can pass. Other HDR colours, independent widths and dirt remain uncredited. The operations are `plan` and `raster::kernels` (SDK `Raster::kernels`, compute.md:865). The validator requires lowercase (tools/xtask/src/joins.rs:54–68,456–468).
+
+**Source · EffectCraft c365cc90aa69, crates/*/src.** Linear feather at 2 px uses one radius-1 box before effects (render/masks.rs:109–117,254–268, pipeline.rs:1469–1497,1670–1671). Keys and unremapped footage use layer time (render/eval.rs:94,144–157, project/layer.rs:715–719). Sequence names follow comp frames (export/lib.rs:371–394).
+
+**Measured · scratch Rust, reference arithmetic only** (Coverage v1:39–50, N2:74).
+
+- H at strength 0.37 gives corner red and alpha 0.041111. Changing only horizontal feather gives weight 2/3 at red 2, hence 0.37 × (4/3 − 1)/9 = 0.013704.
+- C2 at comp frame 2 reads frame 1 after a one-frame delay. Green at x=95,99 px on row 14 is 0.50,0. Comp-time sampling reverses it.
+- H rotates the seam probe through four directions. Zeroing ring two removes ab/81 red. Across 168 ordered direction and strength combinations the smallest loss was 0.001385. At a=0.37 and b=0.34 red falls from 0.081995 to 0.080442.
+
+**Paper · gate limits** (roadmap.md:75–79,191–201).
+
+| Gate | Required here | Still open |
+|---|---|---|
+| E4 | Both CPU routes, odd tiles, footprint refusal | Matched timing, signed and white-backdrop controls |
+| E6 | Live mask edits, offset clocks, stacked reach and source swap | Revocation before fill and after a hit |
+| E7 | C4 directly feeds the guarded EXR writer A for B, duplicate coverage, stale attempt or draft. Require refusal and a decoded valid control cold and warm | Viewer, still, nested preflight, skipped output, broker cuts, direct YUV and forced decline. YUV requires 8 bpc (export/pipeline.rs:889–899) |
+| E8 | C5 primes each sink independently. Fresh preview cannot hide stale CLI or queue bytes. Verify current file hash and decode warm and after reopen, or require explicit refusal without output | Denial, missing digest, recovery, stamps, blobs and budget |
+
+**Measured · 16:36 UTC.** Only line 30 differs from the installed join. Scratch `joins` and `--gates effectcraft` passed at `25c65e538322a466`. One altered digit failed. **Unverified** · No host, guest or codec ran. All delivery gates remain open.
+
+## Round 1
+
 **Paper · 13 December 2026 UTC.** Credit only E4 pixels and footprint, E6 stack and cache, E7 numbered EXRs and refusal, E8 installed replay and freeze. No gate passed. Supplied pixels need no grant. Channel and axis widths, dirt (`media.read`), other HDR colours and 8 bpc stay outside EC-R1. See W8:74–79,100–106 and effectcraft-workflows.md:109.
 
 **Source · EffectCraft c365cc90aa69, crates/*/src.** Ordinary footage gets one RGBA mask **before** threshold. Light can spill outside it. FilmCraft’s adjustment mix would give the wrong answer. See render/masks.rs:300–345, raster/lib.rs:241–247, render/pipeline.rs:1469–1497,1656–1673 and render/eval.rs:434–439. The GPU walk can upload masked input (gpu/walk.rs:295–334). Credit only traced CPU work. The layer key hashes properties, but native file stamps use size and mtime (render/cache.rs:764,962–998 and reads.rs:18–35). Test both a source swap preserving masks and keys (engine/cmd/layer/replace.rs:50–100) and a same-stamp rewrite. At 25 fps each frame spans 10,160,640,000 ticks (time/lib.rs:17–22, project/layer.rs:715–719). EXR carries linear associated floats (export/lib.rs:433–451). N2:133–139 codes are projections only.
