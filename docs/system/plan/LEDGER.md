@@ -364,19 +364,19 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 
 ## Progress measures
 
-At 16:18 (`date -u`). The 15:01 table is in git history (fb8a79c and earlier).
+At 16:51 (`date -u`). The 15:01 table is in git history (fb8a79c and earlier).
 
 | Measure | Now |
 |---|---:|
-| Decisions taken this engagement | 14 decided (X13, X18, X26, X31, X54, X57, X58, X60, X61, X62, X63, X64, X65, X66), 8 resolved, 6 narrowed, 3 redundant, 3 partly resolved, 2 accepted, 2 confirmed, 2 superseded, 1 duplicate, 1 rejected, 1 enforced, 1 supported: 44 of 66 settled |
-| Objections open | 2 (X24 needs the E6 fail-before/fix-pass run; X41 needs a real-time host), 15 carried by named gate tests that have not run, 2 owner questions (X22, X36), 3 proposed (X1, X42, X43) |
+| Decisions taken this engagement | 15 decided (X13, X18, X26, X31, X42, X54, X57, X58, X60, X61, X62, X63, X64, X65, X66), 8 resolved, 6 narrowed, 3 redundant, 3 partly resolved, 2 accepted, 2 confirmed, 2 superseded, 1 duplicate, 1 rejected, 1 enforced, 1 supported: 45 of 66 settled |
+| Objections open | 2 (X24 needs the E6 fail-before/fix-pass run; X41 needs a real-time host), 15 carried by named gate tests that have not run, 2 owner questions (X22, X36), 2 proposed (X1, X43) |
 | Converted gating rows | 2 installed: FilmCraft PR071 (F2–F5 under FC-R1, `gates/filmcraft.tsv`, 11233a981aaa693b) and EffectCraft AE029 (E4, E6–E8 under EC-R1, `gates/effectcraft.tsv`, 72759b7f9ab185e9), after six and three rounds with ten and six reviews; WordCraft WC002 (text pair) in progress (P07) |
 | Host studies with a validated join | 24 of 24 pass `xtask joins` (787 report lines; the X13 rebalance and PR071 changed only notecraft, stencilcraft, craft-anything and filmcraft lines); 780 seams verified at this root; meaning: VectorCraft, DeckCraft and MailCraft accepted by review; other acceptance cells stay drafts (X54) |
 | Sample breadth | NoteCraft, StencilCraft and Craft Anything each gained rows from other ecosystems (3, 4, 11) through additions and reserves; 18 displaced rows covered by retained rows (X13) |
 | Second sources | 22 of 22 hosts, 20 cases each, plus a third for SoundCraft (AP3–AP13, W4) |
 | Corrected or blocked product claims | 54 corrections in `products/corrections.tsv`; `xtask products` passes |
 | Measured runtime results | W09 M1–M5, B2 G1–G5, BM1, M2 (Wasm PNG decode 1.39–2.14× native, identical pixels over 492 decodes; host call 4.6 ns scalar, 501 ns JSON, batch of 15 1.23× faster per read); AL1 adapter lines (archived EC adapter 5,038; clean loader 349) |
-| Second-model pairing | Every decision since 14:00 has two models: X13 (S13 Opus, S13V Luna), X18 (D18 Astra, D18V Sol), X26/X31 (D26 Sol, D26V Opus), X66 (Sol, Astra, Luna and Opus reviewers) |
+| Second-model pairing | Every decision since 14:00 has two models: X13 (S13 Opus, S13V Luna), X18 (D18 Astra, D18V Sol), X26/X31 (D26 Sol, D26V Opus), X66 (Sol, Astra, Luna and Opus reviewers), X42 (K1 Astra, V42 Luna, lead probe) |
 | Link and id integrity | H7: 360 relative links and anchors across 24 edited files resolve; objection ids X1–X66 unique |
 
 ## Checkpoint log
