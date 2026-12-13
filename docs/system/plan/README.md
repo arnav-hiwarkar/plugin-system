@@ -99,9 +99,9 @@ permission and a test with a null outcome.
 | Area | Package | Output |
 |---|---|---|
 | How people make plugins | G1 shared representation across six authoring ways; G2 public evidence of methods; G3 author loop | `work/G1-*`, `work/G2-*`, `work/G3-*` |
-| More apps | AP1 ArtCraft study (research and seams, adapter deferred); AP2 host verdicts and second sources; AP3 file-based notes study (queued) | `work/AP1-artcraft/`, `work/AP2-*` |
-| More things | CP1 UI and app features; CP3 plugin services, hand-offs, importers, collaboration, diagnostics; CP2 content packs (queued) | `work/CP1-*`, `work/CP3-*` |
-| Hand-over | Revision 2 alignment and app plans; recounts of self-graded results (Q21–Q23) | [LEDGER](LEDGER.md#priority-queue-lead-backlog) |
+| More apps | AP1 ArtCraft study (research and seams, adapter deferred); AP2 host verdicts and second sources; AP3 Obsidian and Logseq for NoteCraft (40 cases: 3 paper, 29 named loss, 8 blocked); AP4 node compositor for EffectCraft and OpenFX for FilmCraft (20 each; deep image data keeps EffectCraft's SDK open); W4 Pro Tools first for SoundCraft; AP5 GIMP and Inkscape, AP6 live devices and a second photo library (running) | `work/AP1-artcraft/`, `work/AP2-*`, `work/AP3-notes-files/`, `work/AP4-second-sources/` |
+| More things | CP1 UI and app features; CP3 plugin services, hand-offs, importers, collaboration, diagnostics; CP2 content packs; N3 failure and API-evolution lessons (running) | `work/CP1-*`, `work/CP2-*`, `work/CP3-*` |
+| Hand-over | Revision 2 alignment (RV1) and app plans (RV2); recounts of self-graded results (H4, Q21–Q23); D111–D114 carried by D123–D125 | [LEDGER](LEDGER.md#priority-queue-lead-backlog) |
 
 ## Evidence quality
 
@@ -110,8 +110,11 @@ Independent meaning reviews of the joins found 20–37% of sampled rows wrong be
 62.5–70% of sampled text rows still wrong after the first rewrite (X45). The validator now reports
 `distinct_shapes` and `repeated_nulls`: a study filled from a template scores few shapes and many repeated null
 outcomes. All 24 studies now carry a case-specific null outcome on every unblocked row, and `xtask joins` rejects a
-missing null or more than 10 repeated nulls (c93d956). Treat a join that passes the validator as well-formed, not true, until an independent review of its
-rewrite lands. Product name, kind and source fixes are applied through the checked
+missing null or more than 10 repeated nulls (c93d956). Treat a join that passes the validator as well-formed, not true. After the second rewrites, reviews still found
+58 of 100 (R6), 6 of 30 (R7), 8 of 44 (R8a), 13 of 40 (R8b) and 6 of 30 (R9) sampled cells wrong; only VectorCraft
+and DeckCraft passed. So acceptance cells are drafts (X54): reviewers' corrected cells are applied (K2), FilmCraft
+gets a full row-by-row pass (W6), and R10 measures how far two reviewers agree before these rates are quoted as
+more than one reviewer's judgment. Product name, kind and source fixes are applied through the checked
 [corrections overlay](../products/corrections.tsv).
 
 ## Add another host or another 100 products
