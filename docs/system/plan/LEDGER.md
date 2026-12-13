@@ -120,6 +120,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | D1 | codex gpt-6.3-astra high | Reconcile the current SDK with W07's minimal core; typed layer-1 API compiled as a std-only stub with negotiation and lifecycle tests; verdicts X1–X7 | `work/D1-core.md`, `work/D1-stub/` | running |
 | L1 | codex gpt-6-luna high | Reduce W03 candidates to evidenced deltas (Q9); portability candidates; link liveness (Q7) | `work/L1-*.tsv`, `L1-identity.md` | running |
 | H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | running |
+| E1 | claude-opus-5-5 medium | DeckCraft product evidence for all 100 rows, WordCraft excerpt and spot checks, missing products, capability needs (Q13) | `work/E1-evidence.tsv`, `E1-office.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -140,7 +141,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft); EffectCraft after W05 delivers |
 | Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | After W10 Base delivers |
 | Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
-| Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | Opus Medium or Sol when a slot frees |
+| Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | E1 running |
 
 ## Outstanding objections
 
@@ -197,3 +198,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:06 | W06 integrated: writer trace, 46 seams, X15–X21. A1 launched (Astra). |
 | 13:08 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
 | 13:09 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
+| 13:12 | E1 launched (Opus Medium) for Q13. Active 13. |
