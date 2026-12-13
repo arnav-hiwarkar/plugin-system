@@ -675,7 +675,8 @@ fn review_problems(work: &Path, id: &str, hash: &str, reviews: &str) -> Vec<Stri
             "gating row {id} needs at least two distinct reviews in work/"
         ));
     }
-    let verdict = format!("accept {hash}");
+    let prefix = format!("Verdict {id}:");
+    let accepting = format!("{prefix} accept {hash}");
     for name in names {
         let plain = Path::new(name)
             .components()
@@ -686,10 +687,23 @@ fn review_problems(work: &Path, id: &str, hash: &str, reviews: &str) -> Vec<Stri
         }
         match fs::read_to_string(work.join(name)) {
             Err(error) => problems.push(format!("review {name}: {error}")),
-            Ok(text) if !text.contains(&verdict) => {
-                problems.push(format!("review {name} does not accept {hash}"));
+            Ok(text) => {
+                let verdicts: Vec<&str> = text
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| line.starts_with(&prefix))
+                    .collect();
+                match verdicts.as_slice() {
+                    [line] if *line == accepting => {}
+                    [_] | [] => problems.push(format!(
+                        "review {name} does not accept {hash}: it needs exactly one line \"{accepting}\""
+                    )),
+                    _ => problems.push(format!(
+                        "review {name} has {} \"{prefix}\" lines; write exactly one",
+                        verdicts.len()
+                    )),
+                }
             }
-            Ok(_) => {}
         }
     }
     problems

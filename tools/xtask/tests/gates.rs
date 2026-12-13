@@ -122,8 +122,11 @@ impl Fixture {
 
     fn manifest(&self, rows: &[(&str, &str, &str)]) {
         let mut verdicts = String::new();
-        for (_, _, hash) in rows {
-            verdicts.push_str(&format!("Verdict: accept {hash}\n"));
+        for (_, id, hash) in rows {
+            let line = format!("Verdict {id}: accept {hash}\n");
+            if !verdicts.contains(&line) {
+                verdicts.push_str(&line);
+            }
         }
         self.review("RA.md", &verdicts);
         self.review("RB.md", &verdicts);
@@ -426,12 +429,16 @@ fn a_joins_folder_whose_name_starts_with_dashes_still_runs() {
 fn gating_rows_need_two_distinct_accepting_reviews_of_the_current_hash() {
     let fixture = Fixture::new("reviews-pass");
     let rows = correct(&fixture);
-    let accept = format!("Verdict: accept {}\n", rows[0].1);
+    let accept = format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1);
     fixture.review("R1.md", &accept);
     fixture.review("R2.md", &accept);
     fixture.reviewed(&[("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md")]);
-    fixture.review("R3.md", &format!("accept {}\n", rows[1].1));
-    fixture.review("R4.md", &format!("accept {}\n", rows[1].1));
+    let both = format!(
+        "Verdict {}: reject {}\nVerdict {}: accept {}\n",
+        rows[0].0, rows[0].1, rows[1].0, rows[1].1
+    );
+    fixture.review("R3.md", &both);
+    fixture.review("R4.md", &both);
     fixture.reviewed(&[
         ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
         ("X54", &rows[1].0, &rows[1].1, "R3.md,R4.md"),
@@ -498,8 +505,14 @@ fn gating_rows_reject_a_rejecting_review() {
     let fixture = Fixture::new("reviews-reject");
     let rows = correct(&fixture);
     fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
-    fixture.review("R1.md", &format!("accept {}\n", rows[0].1));
-    fixture.review("R2.md", &format!("reject {}\n", rows[0].1));
+    fixture.review(
+        "R1.md",
+        &format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1),
+    );
+    fixture.review(
+        "R2.md",
+        &format!("Verdict {}: reject {}\n", rows[0].0, rows[0].1),
+    );
     fixture.reviewed(&[
         ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
         ("X54", &rows[1].0, &rows[1].1, "RA.md,RB.md"),
@@ -508,6 +521,42 @@ fn gating_rows_reject_a_rejecting_review() {
     assert!(
         error.contains(&format!("review R2.md does not accept {}", rows[0].1)),
         "{error}"
+    );
+}
+
+#[test]
+fn gating_rows_accept_only_one_exact_verdict_line_for_the_row() {
+    let fixture = Fixture::new("reviews-verdict");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    let (id, hash) = (&rows[0].0, &rows[0].1);
+    let other = ("X54", rows[1].0.as_str(), rows[1].1.as_str(), "RA.md,RB.md");
+    let cases = [
+        format!("Verdict {id}: reject {hash}. I do not accept {hash}.\n"),
+        format!("I accept {hash} on paper.\n"),
+        format!("Verdict: accept {hash}\n"),
+        format!("Verdict {id}: accept {hash}\nVerdict {id}: reject {hash}\n"),
+        format!("Verdict {id}: accept {hash}.\n"),
+        format!("Verdict {}: accept {hash}\n", rows[1].0),
+    ];
+    fixture.review("R1.md", &format!("Verdict {id}: accept {hash}\n"));
+    for (index, text) in cases.iter().enumerate() {
+        fixture.review("R2.md", text);
+        fixture.reviewed(&[("X54", id, hash, "R1.md,R2.md"), other]);
+        let error = fixture.error();
+        assert!(error.contains("review R2.md"), "case {index}: {error}");
+        assert!(!error.contains("review R1.md"), "case {index}: {error}");
+    }
+    fixture.review(
+        "R2.md",
+        &format!("Findings mention accept {hash}.\n\n  Verdict {id}: accept {hash}  \n"),
+    );
+    fixture.reviewed(&[("X54", id, hash, "R1.md,R2.md"), other]);
+    let out = fixture.gates();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
 }
 
