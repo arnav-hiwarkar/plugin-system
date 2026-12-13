@@ -1567,7 +1567,8 @@ The binder can still refuse a particular document or machine at run time.
 
 A2 checks the canonical file against a regeneration from the actual target adapter. C7 then binds a probe through
 that same file and invokes each advertised input, output, parameter, family operation, extension, service and
-slot route on the real adapter. The kit checks results with the port contract and fixture witnesses. It also
+slot route on the real adapter. At L0 use a code-free package and observe native library registration
+and withdrawal. Require zero guest execution throughout. The kit checks results with the port contract and fixture witnesses. It also
 enumerates the registered plugin entries and sinks to catch a route that was left out. A probe advertised at the
 wrong level, a live port that returns `NotOffered`, a browser with no local source mount or a route reachable
 despite its absence in the offer fails the check. Keep the test at the target whose build produced the file.
@@ -1638,7 +1639,7 @@ never skips a case for an offered slot.
 | P1 | Every output path | Processor slots | Decode every offered render sink. Expect the mark wherever reachable and its absence on a disjoint source export. Swap in an earlier buffer after successful dispatch and require refusal |
 | P2 | No silent pass | Processor slots | A forced failure is marked in preview, stops or warns in final as the slot says, and writes nothing in derived sinks |
 | P3 | Missing plugin round trip | Processor slots | With the package removed: open, edit something else, save, reopen. Record bytes are equal. Export stops or warns. Reinstall renders again |
-| P4 | Unload | All | Disable during a render: running calls finish or cancel, no call starts after `detach`, rows are gone, the old generation's memory is freed, re-enable works |
+| P4 | Unload | All | Disable while the native library holds an asset. Repeat during render and pending session work where offered. Withdraw rows, reject late results and admit no new call after `detach`. Drain or cancel in-flight work, release its memory and re-enable under a fresh generation |
 | P5 | Cache key | Processor slots | Change an observable parameter, time, input, digest or grant and forbid stale reuse. Reuse an unchanged static result with a fresh delivery check |
 | P6 | Regions | Raster, geometry | A partial render equals the crop of the full render. Margins are honoured |
 | P7 | Time | Animated slots | Reverse, speed change and hold map correctly. A time-varying probe differs across frames; a static one is reused |
@@ -1757,9 +1758,11 @@ revision of the [locally qualified offer](#61-what-an-app-publishes). An illustr
   “Not hosted here” gives the binder’s reason. A higher level cannot promise a missing slot.
 - A matching offer hash identifies static content only. Omit unproved routes before binding. Suppress the
   level if even L0 lacks proof. Another app’s public offer permits a static comparison only.
-- Negative control for A2. Keep the offer bytes fixed and remove the only L1 slot’s mandatory export evidence.
-  The slot, all dependent bindings and L1 disappear together. Independent qualified L0 assets remain.
-  Restore the evidence with a mismatched build revision and expect the same refusal.
+- For A2 keep the offer bytes fixed. At L0 remove the trusted input proof. Suppress the level
+  and refuse new approvals. At each execution level withdraw evidence for a required route.
+  For example, remove mandatory export evidence for the sole implementation of the only L1 slot.
+  That slot, dependent bindings and L1 disappear together. Independent qualified L0 assets remain.
+  In each case reject evidence for a different build and restore only with matching proof.
 
 ## 9. Shared changes made once in craft-libs
 
@@ -1808,14 +1811,15 @@ sources for individual libraries. The following are requirements for the candida
 | 3 | Turn each registry that will take plugin rows into a `Catalog`. Replace every "skip unknown definition" with the `Missing` state | The app's own tests pass unchanged. P4 with an asset entry |
 | 4 | Verify the L0 candidate and commit the qualified offer with `xtask export-offer --check` | Run C7 on all actual registrations and sinks. `craft-ext check --offer <app>` supplies the static comparison only |
 | 5 | Implement `ParamBridge`. Mount the generated inspector and stage private drafts. Qualify typed writers before edits | P8, cancel without history and unchanged autosave during preview |
-| 6 | Add the headless runner. Move rendering off the UI thread where needed. Host the first Processor slot on the main preview path: `Medium`, `ProcessorHost`, the call site, the fingerprint in the cache key | P5, P6, P7, P9, P10 on that sink |
+| 6 | Use the headless runner. Move rendering off the UI thread where needed. Host the first Processor slot on the main preview path: `Medium`, `ProcessorHost`, the call site, the fingerprint in the cache key | P5, P6, P7, P9, P10 on that sink |
 | 7 | Implement `PlacementHost`. Show the open report and the unavailable row | C3, P3 |
 | 8 | List every sink. Route every render path through the driver and every write through `Guarded` | P1, P2 and applicable P12, P13, C4 for every sink. The sink rows of the broken-adapter list go red |
 | 9 | Reach L2: an exposure class on every command, then `DocumentPort`, `CommandHost`, `ShellHost`, `MediaHost` | `Census::undecided` is empty. C1, C2, C6, D1 to D3 |
 | 10 | After [replacement evidence](roadmap.md#retirement-and-deferrals), remove the superseded paths together. Repeat proofs in the packaged app | The reference package installed through the Plugins window, used, saved, reopened and exported, recorded with `cargo xtask proof`. No reference to the old loader remains |
 
-Steps 1 to 4 verify packages and run no guest code. Use [candidate builds](roadmap.md#first-dependency-graph)
-for the later steps. Recheck the static and effective offers at each level. Each applicable step from 5 to 9 ends with named
+Steps 1 to 4 verify packages and run no guest code. Add the headless runner before the first
+guest call in a [candidate build](roadmap.md#first-dependency-graph), including the isolated E3 test.
+Recheck the static and effective offers at each level. Each applicable step from 5 to 9 ends with named
 conformance cases green on CI at an exact commit. Step 8 must cover every sink before publishing an L1 offer.
 An app with no Processor slots goes straight to step 9, adding its headless runner and any needed placement and
 output ports there.

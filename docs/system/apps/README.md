@@ -1,6 +1,6 @@
 # App plans
 
-12 December 2026 · Delivery review through D189 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
+13 December 2026 · Design through D196 · [Spine](../00-spine.md) · [Decisions](../decisions.md) · [Adapter](../adapter.md)
 
 **22 planned hosts. None has passed an in-app proof of this design.** Start with
 [EffectCraft](effectcraft.md) and take the same coverage package to [FilmCraft](filmcraft.md).
@@ -18,7 +18,9 @@ The [kind registry](../kinds.md) defines the contracts. The app plans supply the
 generate `offers/<app>.<target>.json` for each build target (D27, D31, D95, D105). A desktop offer gives no
 assurance about a browser build. In all tables “Same” refers to slot semantics. Apply the
 [platform gates](../adapter.md#61-what-an-app-publishes) independently, including to file,
-background, live audio and shader rows. Product grades describe proposed host workflows.
+background, live audio and shader rows. For each slot, one implementation must qualify on every
+required route within a compatible profile. A Wasm preview and a native export cannot complete
+each other's evidence. Product grades describe proposed host workflows.
 They imply no OS, browser, mobile or native-helper qualification.
 
 | Level | Host obligation |
@@ -53,9 +55,14 @@ the actual app. Follow the [roadmap](../roadmap.md) for the cross-app sequence.
 
 | Plan and revision | Levels | Example bindings | Dependency and first proof |
 |---|---|---|---|
-| [EffectCraft](effectcraft.md) · Local `c365cc90aa69` | L0–L3 | Layer `raster.effect`, `motion.modifier`, `expr.function` | Gate schema 3 before saving. Check install and separate entry approvals, then key and undo the masked float glow (EC006). Break one tile and detect it in the viewer, CLI, still and queue. Revoke during export and check that no file escapes. |
+| [EffectCraft](effectcraft.md) · Local `c365cc90aa69` | L0–L3 | Layer `raster.effect`, `motion.modifier`, `expr.function` | Gate schema 3 before saving. Check install and separate entry approvals, then key and undo the masked float glow (EC006). Break one tile and detect it in the viewer, CLI, still and queue. |
 | [FilmCraft](filmcraft.md) · Local `05825bc05f5a` | L0–L3 | Clip and adjustment `raster.effect`, `raster.transition`, `audio.effect` | After EffectCraft §9 steps 1–4, match both package and module digests with fresh app grants. Gate schema 23 and folder layout 3. Check FC064 on two placements across reverse seek, undo, reopen, proxy and export. Refuse a transition missing a required frame. |
 | [AniCraft](anicraft.md) · Local `3466648aa806` | L0–L3 | Sampled `expr.function`, `command`, `io.exporter` | Gate version 7. Apply an ease (AC075), remove its package and compare every inbetween. Verify an edit to one exposure leaves its sibling unchanged. Prove command, frame-action, export and ease replacements before removing the loader. |
+
+In both video editors [swap the writer's input](../adapter.md#what-reached-the-writer)
+after two successful dispatches. Reject the stale plane before publication. Revoke before
+[broker handoff](../permissions.md#output) and require unchanged files. Revoke after it
+and require recovery of the admitted set, even after uninstall. Stop subsequent items.
 
 ### Images, paths and materials
 
@@ -94,6 +101,10 @@ Test a missed helper block, a trap and a stop separately. Measure stream misses 
 | [NoteCraft](notecraft.md) · Study `ca0ba582abab` | L0, L2, L3 | `text.checker`, `io.importer`, `element.field` | Recover a multi-file edit without overwriting a sync client's third version. Reuse the checker on HTML and Markdown and reject stale findings after external edits. |
 | [Craft Anything](craft-anything.md) · Study `46ed8278a5bf` | L0, L2, L3 | `doc.checker`, `hook.check`, `ui.panel` | Keep project tools' authority separate. Compare a README check across desktop, headless and rebuild. Missing or truncated evidence must never pass. Test rollback of staged files separately from document undo. |
 
+In both writing hosts test the same [clipped selection](../research/final-challenge.md#a-word-at-a-cut).
+Selecting the first seven bytes of “the theater” must offer no deletion. In a complete
+“the the” paragraph, moving the selection away and back must invalidate a pending fix.
+
 ### Drawing and fabrication
 
 | Plan and revision | Levels | Example bindings | Dependency and first proof |
@@ -108,7 +119,7 @@ The [needs studies](../needs/README.md) examined 332 product rows. A row can des
 family or part of a product. The [independent checks](../needs/GAPS.md) assessed the earlier design and found
 46 buildable, 197 with a stated loss and 89 blocked. The [pass 20 audit](../needs/checks/coverage.md) matched
 **all 332 study IDs** to the plans. Seven earlier buildable claims lose part of the studied workflow.
-The following grades were counted at D182 and remain unchanged through D189. No host has demonstrated them in a running app.
+The following grades were counted at D182 and remain unchanged through D196. No host has demonstrated them in a running app.
 
 - **Buildable** means the plan names contracts for the studied workflow.
 - **Loss** means the chapter identifies a missing part of that workflow.

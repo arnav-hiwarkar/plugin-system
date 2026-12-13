@@ -901,8 +901,8 @@ for this attempt through writer drain. A preflight token or successful dispatch 
 prove the right frames reached the writer. Mid-job failure is an output failure, even
 if the renderer returns pixels with pass-through.
 One export is one `Publication`. The host stages its files on the destination volume, verifies completion
-and lengths, then publishes the approved set. A dependency block or cancellation before publication leaves no
-new files. The writer streams each file under `output.file` (no per-file cap). An exporter may read back its own
+and lengths, then publishes the approved set. A dependency block or cancellation before broker handoff leaves no
+new files for that set. The writer streams each file under `output.file` (no per-file cap). An exporter may read back its own
 staged bytes by range with `out.read_back(name, range)` to check them before publication (D103). The host shows
 the user the review under `output.review` (count, estimated bytes, the first 100 names and a pattern for the
 rest) and checks `disk.reserve` (5 GiB or 5 % free, whichever is smaller).

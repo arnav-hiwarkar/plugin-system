@@ -1183,9 +1183,11 @@ new files. Before the first save in package 2, enable the typed placement writer
    radius. *Proof:* at strength 0.5 a transparent surround and center (10,0,0,1) yield center (10.5,0,0,1) and
    neighbor (0.5,0,0,0.5). Key strength, undo, save, reopen, disable and compare a warm cache with cold output.
 3. **Every route and every sink (L1).** The route table of §4 and `Guarded` sinks with `Publication`: change items
-   7, 8 and 9. *Proof:* break one tile deliberately and detect the fault in viewer, CLI, still and queue. Revoke
-   between frames before the first switch. No destination, sidecar or stale success appears.
-   Check [file outcomes and recovery](../roadmap.md#cases-the-caller-must-exercise) separately after a switch.
+   7 and 9 plus the display, conversion and routing parts of item 8. Use the [paired CPU paths](../roadmap.md#what-the-video-comparison-must-show).
+   Qualify resident plugin graphs, shaders and draws separately after E8. *Proof:* break one tile
+   deliberately and detect the fault in viewer, CLI, still and queue. Revoke between frames
+   before broker handoff. No destination, sidecar or stale success appears. After handoff run
+   the [recovery cases](../roadmap.md#cases-the-caller-must-exercise) even if no file has moved.
    Exercise `X/pipeline.rs:889–944` separately with a progressive 8-bit sentinel at matching dimensions,
    no crop, resize or deferred work. Require actual direct YUV dispatch and forced decline. An HDR frame
    skips this path. Reject old frames left by `X/lib.rs:388` skip-existing behavior.
@@ -1234,7 +1236,7 @@ new files. Before the first save in package 2, enable the typed placement writer
 12. **Queue and joined output (L2).** `tx.enqueue`, stamped notices, file outcomes, `Streams` and `MuxPlan`: change items 9 and
     19. *Proof:* enqueue three rows from a data file under `batch@1`. Nothing starts before confirmation. Edit the
     composition after enqueue. Check the output against the pinned revision in its run stamp. An exporter
-    receives picture and sound in presentation order. Cancel after staging file two and expect no publication. Repeat during a switch
+    receives picture and sound in presentation order. Cancel after staging file two but before handoff of the set and expect no publication. Repeat during a switch
     with an outside replacement and require [guarded recovery](../permissions.md#output).
 13. **Retire the old systems.** Change items 21, 22 and 23 after
     [replacement checks](../roadmap.md#retirement-and-deferrals). *Proof:* a legacy profile opens with no startup plugin code

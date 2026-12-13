@@ -74,7 +74,7 @@ Extending that runner to every output is a separate L1 requirement.
 | E4 | E3 | K compute and EC → imaging reviewer | Step 14 and the coverage part of 19. Record independent plan and custom kernel dispatches, references and output planes. Reject invalid footprints before allocation. |
 | E5 | E3, Draft | EC adapter → project reviewer | Steps 15–16. Apply twice, duplicate, reorder, key, undo and redo. Save, reopen absent, resave and restore. Reject retargeting a neighboring placement. |
 | E6 | E4, E5 | EC render owner → compositor reviewer | Exercise all stack members. Change the second placement, source bytes at equal size and time, mask and grant with warm caches. Compare to cold output. |
-| E7 | E6 | EC writers → output reviewer | Step 17. Extend the headless runner to every sink. Preflight nested inputs. Exercise viewer, CLI, still, queue, direct encode and forced decline. Detect skipped output and revoke before switch. No new file, sidecar, success or import. |
+| E7 | E6 | EC writers → output reviewer | Step 17. Extend the headless runner to every sink. Preflight nested inputs. Exercise viewer, CLI, still, queue, direct encode and forced decline. Detect skipped output. Revoke before broker handoff and require no new file, sidecar, success or import. Repeat after handoff under D192. |
 | E8 | E7 | EC integrator → app operator | Close [EC packages 1–4](apps/effectcraft.md#9-first-work-packages), including stamps and blobs. Repeat from an empty profile through UI and headless paths. Verify decoded output, denial, missing digest and recovery. Freeze the handoff below. |
 | F0 | E8, R, Preserve, Trust | FC adapter → authority reviewer | Step 24, FC part. Recheck native driver controls. Install the unchanged file off. Exercise the preset at L0 before separate FC code approval. Verify unsupported siblings remain inert and revocation in one app leaves the other unchanged. |
 | F1 | F0, Draft | FC project owner → recovery reviewer | Prove independent placement identity and typed saves in flat and folder forms. Include historical items and detached checkpoints. Reject unsafe recovery and old writes. |
@@ -104,7 +104,14 @@ dropping unfamiliar fields and two placements dropping zero-alpha radiance. The 
 **coverage** through those placements. Keep separate identities for that ZIP, the SDK example,
 the [coverage fixture](../redesign/pair/README.md#coverage-fixture-v1) and the archival port.
 
-Run the coverage graph first. In [126 paired scalar trials](../redesign/pair/cost.md), median elapsed
+Run the coverage graph first. Through E8 and F5 use the CPU graph and the separate
+Wasm kernel. Exercise every existing display and writer path, including accelerated
+conversion and direct output. Force the shortcut to decline if it would skip a required
+stage. A missing mandatory route blocks the pair. Keep plugin GPU graph execution,
+shaders and draws under [steps 18 and 25](#other-work-in-the-first-hosts). Repeat the
+sink tests for each added backend before advertising it.
+
+In [126 paired scalar trials](../redesign/pair/cost.md), median elapsed
 ratios to direct native were 1.015 for a fixed host plan and 8.317 for guest pixels. Those trials kept
 alpha unchanged, with fuel and no SIMD. Retest both paths with D115 guards. Require separate dispatch,
 numerical and timing receipts. Neither those trials nor the [SIMD kernel](research/engine-perf.md)
@@ -295,7 +302,8 @@ unavailable backend cannot close a host case.
 
 ### Cases the caller must exercise
 
-The [contract review](research/contract-review.md) supplies counterexamples. Carry them
+The [contract review](research/contract-review.md) and [seven further counterexamples](research/final-challenge.md#what-to-break-first)
+define controls for the affected gates. Carry them
 through the consuming boundary when the route is introduced. An L1 writer test does
 not require exposing an L2 queue operation.
 
@@ -307,6 +315,18 @@ not require exposing an L2 queue operation.
 | K broker and each writer → recovery reviewer, D186 | Confirm a verified set, then separately deliver two declared whole items. Page the publisher's authorized outcomes. | Trap after sealing, cancel after the first whole item, lose the reply or interrupt after switch. Preserve completed items. An identical outside replacement is never rolled back by hash. Block uncertain destinations until reconciled. |
 | App shell and K binder → target reviewer, D187 | Match a qualified preview and mandatory final sink. Track the [effective offer](adapter.md#61-what-an-app-publishes) in the window, runner and binder. | Lose final evidence while keeping the offer bytes. Retire that slot, recompute counts and level, keep independent assets. Reject a proof from another build. Restore only after the matching route passes again. |
 | EC and FC queue owners → output reviewer, D186 and D188 | Require `motion::Enqueue`, `files::Location`, edit authority and a current saved write grant. Pin a render preset separately from the output preset or exporter. Confirm the start or use a reviewed batch. | Omit either marker at compile time and at the wire gate. Swap classes, change a revision or revoke before commit. No row. Fail after start before any file. Keep a terminal stamp, zero files and a distinct retry stamp. Queue read, notices and publisher receipts confer no rights on one another. |
+
+At E7 and F4 test [broker custody](permissions.md#output) on both sides of the durable
+handoff. Revoke just before it and preserve the old files. Revoke just after it **before
+any move**, then separately between the image and sidecar moves. Uninstall, interrupt
+and reopen. Only the broker may reconcile that set under its original object guards.
+Preserve any outside replacement, block uncertain targets and stop later items.
+Do not resume the guest or report a partial set as successful.
+
+Carry D190 into [Text](#the-text-pair) and D191 into [both writers](#what-the-video-comparison-must-show).
+For steps 20–23 require D193's changed preview input and stale Apply tests. Step 33
+must reproduce the recorded segment prefix for D194. If O13 is adopted, test D195
+at licence import and again at each dependent handoff, including warm results.
 
 Test D196 with the same static offer. Give one implementation only preview proof
 and the other only final proof. Neither can qualify a placement requiring both.

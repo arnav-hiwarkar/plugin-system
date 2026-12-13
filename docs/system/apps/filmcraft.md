@@ -826,7 +826,7 @@ The kit owns gates, descriptors, plan execution, stream state, plugins UI, confo
     Compare live and offline impulse position, bus latency, seeks, tail and cached audio with a changed send.
 13. **L · E/export_tools.rs, E/keyboard.rs, X/run.rs, X/job.rs and web fs.rs.**
     Guard every queue, still, browser and direct writer in §4. Stage sidecars with the principal file and publish
-    as one item. Verify revocation before the switch leaves previous bytes intact. Revoke after the switch
+    as one item. Verify revocation before broker handoff leaves previous bytes intact. Revoke after handoff
     and require reconciliation from the broker journal. Never overwrite an outside replacement.
 14. **XL · X/registry.rs, X/mkv_out.rs, X/mxf_out.rs, M, P/item.rs, E/interchange.rs, E/aaf_omf.rs and
     E/graphic_templates.rs.**
@@ -1084,9 +1084,11 @@ Withhold public L1 until packages 2–4, the F5 repeat in both hosts and target 
    mask once, two placements, Hold Filters, undo, reopen, reverse seek and export. Remove only the second
    placement's dependency in a negative fixture with distinct pins. Reject stale previews.
 3. **Planner, routes and sinks (L1).** Every branch and consumer of §4 with `Guarded` sinks and `Publication`:
-   change items 7, 8 and 13. *Proof:* an intentionally incomplete result is rejected in every sink. Revoke after
-   queue admission and again before the first switch. No partial or replaced outputs.
-   Check [file outcomes and recovery](../roadmap.md#cases-the-caller-must-exercise) separately after a switch.
+   change items 8 and 13 plus the CPU, fallback and direct delivery paths of item 7.
+   Test [both paired entries](../roadmap.md#what-the-video-comparison-must-show) through every sink.
+   Qualify resident plugin graphs and shaders separately. *Proof:* reject an intentionally incomplete result
+   in every sink. Revoke after queue admission but before broker handoff. No new or replaced outputs.
+   After handoff check [recovery](../roadmap.md#cases-the-caller-must-exercise) before and after the first move.
 4. **Placement ids, data and stamps (L1).** Schema 23, folder layout 3, placement data, blobs and the validity
    table of §6: craft-libs item 1 and change items 4 and 5. *Proof:* split, trim, slip, move, speed change, relink
    and proxy toggle each give the state in the table. A v22 reader refuses the project. Unknown bytes in sequence B

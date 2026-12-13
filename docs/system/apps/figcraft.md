@@ -702,7 +702,7 @@ VectorCraft's C1.
 | 2 | 7.2 item 3 with `lumen-glow` as a layer effect | Same bytes as in EffectCraft; offscreen bounds and warm cache; browser replay matches |
 | 3 | 7.2 items 5–6: Rename It and Similayer (FG013, FG014) | 1,001 names in one `tx.set_many` are one undo step; equal IDs in a second tab stay untouched |
 | 4 | 7.2 items 7–8: Design Lint with `live@1` and Stark contrast (FG015, FG080) | Findings follow a committed change in the watched scope; contrast over an image and a blend comes from host statistics |
-| 5 | 7.2 item 4: Figma Exporter (FG058) | Isolated frames at 1× and 2× through `cx.pixels`; one publication. Cancel before the first switch leaves the folder intact. Reconcile any earlier switch before retry |
+| 5 | 7.2 item 4: Figma Exporter (FG058) | Isolated frames at 1× and 2× through `cx.pixels` in one publication. Cancel before broker handoff and require an unchanged folder. After handoff [reconcile the set](../permissions.md#output) before retry |
 | 6 | 7.2 item 9: lil poll (FG092) | Two editors vote at once and both count; undo one; a viewer without the package sees the fallback and makes no call |
 | 7 | 7.2 items 10–11: retire the legacy system; web | No legacy invocation from CLI, web or presentation; old widget files open inert |
 
