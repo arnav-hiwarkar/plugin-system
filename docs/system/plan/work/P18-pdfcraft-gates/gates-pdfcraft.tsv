@@ -1,2 +1,2 @@
 gate	row	hash	reviews
-PG1/PD-R1	PD034	bb6e441fae0a7ecf	RB113-pd-review.md,RB114-pd-review.md
+PG1/PD-R1	PD034	bb6e441fae0a7ecf	RB113-pd-review.md=correctness,RB114-pd-review.md=recomputation

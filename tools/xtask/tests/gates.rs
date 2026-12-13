@@ -133,7 +133,9 @@ impl Fixture {
         self.reviewed(
             &rows
                 .iter()
-                .map(|(gate, id, hash)| (*gate, *id, *hash, "RA.md,RB.md"))
+                .map(|(gate, id, hash)| {
+                    (*gate, *id, *hash, "RA.md=correctness,RB.md=recomputation")
+                })
                 .collect::<Vec<_>>(),
         );
     }
@@ -369,7 +371,7 @@ fn gates_reads_the_manifest_beside_the_named_joins_path_not_its_symlink_target()
     fs::write(
         apparent.join("gates/effectcraft.tsv"),
         format!(
-            "{GATE}\nX54\t{}\t0000000000000000\tRA.md,RB.md\nX54\t{}\t{}\tRA.md,RB.md\n",
+            "{GATE}\nX54\t{}\t0000000000000000\tRA.md=correctness,RB.md=recomputation\nX54\t{}\t{}\tRA.md=correctness,RB.md=recomputation\n",
             rows[0].0, rows[1].0, rows[1].1
         ),
     )
@@ -432,7 +434,12 @@ fn gating_rows_need_two_distinct_accepting_reviews_of_the_current_hash() {
     let accept = format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1);
     fixture.review("R1.md", &accept);
     fixture.review("R2.md", &accept);
-    fixture.reviewed(&[("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md")]);
+    fixture.reviewed(&[(
+        "X54",
+        &rows[0].0,
+        &rows[0].1,
+        "R1.md=correctness,R2.md=recomputation",
+    )]);
     let both = format!(
         "Verdict {}: reject {}\nVerdict {}: accept {}\n",
         rows[0].0, rows[0].1, rows[1].0, rows[1].1
@@ -440,8 +447,18 @@ fn gating_rows_need_two_distinct_accepting_reviews_of_the_current_hash() {
     fixture.review("R3.md", &both);
     fixture.review("R4.md", &both);
     fixture.reviewed(&[
-        ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
-        ("X54", &rows[1].0, &rows[1].1, "R3.md,R4.md"),
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=correctness,R2.md=recomputation",
+        ),
+        (
+            "X54",
+            &rows[1].0,
+            &rows[1].1,
+            "R3.md=correctness,R4.md=correctness",
+        ),
     ]);
     assert!(
         fixture.gates().status.success(),
@@ -456,8 +473,13 @@ fn gating_rows_reject_a_single_or_repeated_review() {
     let rows = correct(&fixture);
     fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
     fixture.reviewed(&[
-        ("X54", &rows[0].0, &rows[0].1, "RA.md"),
-        ("X54", &rows[1].0, &rows[1].1, "RA.md,RA.md"),
+        ("X54", &rows[0].0, &rows[0].1, "RA.md=correctness"),
+        (
+            "X54",
+            &rows[1].0,
+            &rows[1].1,
+            "RA.md=correctness,RA.md=correctness",
+        ),
     ]);
     let error = fixture.error();
     assert!(
@@ -489,8 +511,18 @@ fn gating_rows_reject_a_review_that_does_not_accept_the_current_hash() {
     fixture.write_join();
     let rehashed = fixture.hash(&rows[1].0);
     fixture.reviewed(&[
-        ("X54", &rows[0].0, &rows[0].1, "RA.md,RB.md"),
-        ("X54", &rows[1].0, &rehashed, "RA.md,RB.md"),
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "RA.md=correctness,RB.md=recomputation",
+        ),
+        (
+            "X54",
+            &rows[1].0,
+            &rehashed,
+            "RA.md=correctness,RB.md=recomputation",
+        ),
     ]);
     let error = fixture.error();
     assert!(
@@ -514,8 +546,18 @@ fn gating_rows_reject_a_rejecting_review() {
         &format!("Verdict {}: reject {}\n", rows[0].0, rows[0].1),
     );
     fixture.reviewed(&[
-        ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
-        ("X54", &rows[1].0, &rows[1].1, "RA.md,RB.md"),
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=correctness,R2.md=recomputation",
+        ),
+        (
+            "X54",
+            &rows[1].0,
+            &rows[1].1,
+            "RA.md=correctness,RB.md=recomputation",
+        ),
     ]);
     let error = fixture.error();
     assert!(
@@ -530,7 +572,12 @@ fn gating_rows_accept_only_one_exact_verdict_line_for_the_row() {
     let rows = correct(&fixture);
     fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
     let (id, hash) = (&rows[0].0, &rows[0].1);
-    let other = ("X54", rows[1].0.as_str(), rows[1].1.as_str(), "RA.md,RB.md");
+    let other = (
+        "X54",
+        rows[1].0.as_str(),
+        rows[1].1.as_str(),
+        "RA.md=correctness,RB.md=recomputation",
+    );
     let cases = [
         format!("Verdict {id}: reject {hash}. I do not accept {hash}.\n"),
         format!("I accept {hash} on paper.\n"),
@@ -542,7 +589,10 @@ fn gating_rows_accept_only_one_exact_verdict_line_for_the_row() {
     fixture.review("R1.md", &format!("Verdict {id}: accept {hash}\n"));
     for (index, text) in cases.iter().enumerate() {
         fixture.review("R2.md", text);
-        fixture.reviewed(&[("X54", id, hash, "R1.md,R2.md"), other]);
+        fixture.reviewed(&[
+            ("X54", id, hash, "R1.md=correctness,R2.md=recomputation"),
+            other,
+        ]);
         let error = fixture.error();
         assert!(error.contains("review R2.md"), "case {index}: {error}");
         assert!(!error.contains("review R1.md"), "case {index}: {error}");
@@ -551,7 +601,10 @@ fn gating_rows_accept_only_one_exact_verdict_line_for_the_row() {
         "R2.md",
         &format!("Findings mention accept {hash}.\n\n  Verdict {id}: accept {hash}  \n"),
     );
-    fixture.reviewed(&[("X54", id, hash, "R1.md,R2.md"), other]);
+    fixture.reviewed(&[
+        ("X54", id, hash, "R1.md=correctness,R2.md=recomputation"),
+        other,
+    ]);
     let out = fixture.gates();
     assert!(
         out.status.success(),
@@ -571,13 +624,116 @@ fn gating_rows_reject_a_missing_or_escaping_review_path() {
     )
     .unwrap();
     fixture.reviewed(&[
-        ("X54", &rows[0].0, &rows[0].1, "RA.md,ghost.md"),
-        ("X54", &rows[1].0, &rows[1].1, "RA.md,../outside.md"),
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "RA.md=correctness,ghost.md=recomputation",
+        ),
+        (
+            "X54",
+            &rows[1].0,
+            &rows[1].1,
+            "RA.md=correctness,../outside.md=recomputation",
+        ),
     ]);
     let error = fixture.error();
     assert!(error.contains("review ghost.md"), "{error}");
     assert!(
         error.contains("review ../outside.md is not a plain path inside work/"),
+        "{error}"
+    );
+}
+
+#[test]
+fn gating_rows_reject_two_recomputation_reviews_without_a_correctness_review() {
+    let fixture = Fixture::new("reviews-roles");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    let accept = format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1);
+    fixture.review("R1.md", &accept);
+    fixture.review("R2.md", &accept);
+    let other = (
+        "X54",
+        rows[1].0.as_str(),
+        rows[1].1.as_str(),
+        "RA.md=correctness,RB.md=recomputation",
+    );
+    fixture.reviewed(&[
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=recomputation,R2.md=recomputation",
+        ),
+        other,
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains(&format!(
+            "gating row {} needs at least one correctness review",
+            rows[0].0
+        )),
+        "{error}"
+    );
+    assert!(
+        !error.contains(&format!("gating row {} needs", rows[1].0)),
+        "{error}"
+    );
+    fixture.reviewed(&[
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=correctness,R2.md=correctness",
+        ),
+        other,
+    ]);
+    let out = fixture.gates();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn gating_rows_reject_a_review_without_a_known_role() {
+    let fixture = Fixture::new("reviews-unroled");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    let accept = format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1);
+    fixture.review("R1.md", &accept);
+    fixture.review("R2.md", &accept);
+    let other = (
+        "X54",
+        rows[1].0.as_str(),
+        rows[1].1.as_str(),
+        "RA.md=correctness,RB.md=recomputation",
+    );
+    for (reviews, entry) in [
+        ("R1.md=correctness,R2.md", "\"R2.md\""),
+        ("R1.md=correctness,R2.md=skim", "\"R2.md=skim\""),
+    ] {
+        fixture.reviewed(&[("X54", &rows[0].0, &rows[0].1, reviews), other]);
+        let error = fixture.error();
+        assert!(
+            error.contains(&format!("review entry {entry} needs a role")),
+            "{reviews}: {error}"
+        );
+    }
+    fixture.reviewed(&[
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=correctness,R1.md=recomputation,R2.md=recomputation",
+        ),
+        other,
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains("review R1.md is named twice with different roles"),
         "{error}"
     );
 }

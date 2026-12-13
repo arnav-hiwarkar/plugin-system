@@ -1,2 +1,2 @@
 gate	row	hash	reviews
-TC-S1	TG174	68afe32bc9dc5a7c	RB105-tc-review.md,RB106-tc-review.md
+TC-S1	TG174	68afe32bc9dc5a7c	RB105-tc-review.md=correctness,RB106-tc-review.md=recomputation

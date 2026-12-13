@@ -1,4 +1,4 @@
 gate	row	hash	reviews
-TP-C/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md,RB104-tp-review.md
-TP-WC/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md,RB104-tp-review.md
-TP-PAIR-WC/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md,RB104-tp-review.md
+TP-C/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md=correctness,RB104-tp-review.md=correctness
+TP-WC/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md=correctness,RB104-tp-review.md=correctness
+TP-PAIR-WC/TX-R1	WC002	c32e11bc45b9e875	RB103-tp-review.md=correctness,RB104-tp-review.md=correctness

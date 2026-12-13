@@ -663,21 +663,59 @@ fn work_dir(gates: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("{}: gates folder has no parent", gates.display()))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReviewRole {
+    Correctness,
+    Recomputation,
+}
+
+impl ReviewRole {
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "correctness" => Some(Self::Correctness),
+            "recomputation" => Some(Self::Recomputation),
+            _ => None,
+        }
+    }
+}
+
+fn review_roles<'a>(reviews: &'a str, problems: &mut Vec<String>) -> BTreeMap<&'a str, ReviewRole> {
+    let mut roles = BTreeMap::new();
+    for entry in reviews.split(',').map(str::trim).filter(|e| !e.is_empty()) {
+        let parsed = entry
+            .split_once('=')
+            .and_then(|(name, role)| Some((name.trim(), ReviewRole::parse(role.trim())?)));
+        match parsed {
+            Some((name, role)) => match roles.insert(name, role) {
+                Some(previous) if previous != role => problems.push(format!(
+                    "review {name} is named twice with different roles"
+                )),
+                _ => {}
+            },
+            None => problems.push(format!(
+                "review entry {entry:?} needs a role: write <file>=correctness or <file>=recomputation"
+            )),
+        }
+    }
+    roles
+}
+
 fn review_problems(work: &Path, id: &str, hash: &str, reviews: &str) -> Vec<String> {
-    let names: BTreeSet<&str> = reviews
-        .split(',')
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .collect();
     let mut problems = Vec::new();
-    if names.len() < 2 {
+    let roles = review_roles(reviews, &mut problems);
+    if roles.len() < 2 {
         problems.push(format!(
             "gating row {id} needs at least two distinct reviews in work/"
         ));
     }
+    if !roles.is_empty() && !roles.values().any(|role| *role == ReviewRole::Correctness) {
+        problems.push(format!(
+            "gating row {id} needs at least one correctness review; recomputation reviews only check figures"
+        ));
+    }
     let prefix = format!("Verdict {id}:");
     let accepting = format!("{prefix} accept {hash}");
-    for name in names {
+    for name in roles.into_keys() {
         let plain = Path::new(name)
             .components()
             .all(|part| matches!(part, Component::Normal(_)));

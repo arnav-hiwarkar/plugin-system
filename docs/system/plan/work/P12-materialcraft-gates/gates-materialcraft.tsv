@@ -1,3 +1,3 @@
 gate	row	hash	reviews
-MG1/MC-R1	MN112	ce17b55c2be46448	RB91-mc-review.md,RB92-mc-review.md
-MG2/MC-R1	MN112	ce17b55c2be46448	RB91-mc-review.md,RB92-mc-review.md
+MG1/MC-R1	MN112	ce17b55c2be46448	RB91-mc-review.md=correctness,RB92-mc-review.md=recomputation
+MG2/MC-R1	MN112	ce17b55c2be46448	RB91-mc-review.md=correctness,RB92-mc-review.md=recomputation
