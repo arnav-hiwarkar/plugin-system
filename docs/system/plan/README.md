@@ -226,6 +226,16 @@ rows. These rates are one reviewer's judgment; class b (a passing check that rel
 across reviewers. Reviews now name the cheapest wrong plugin and use two blind reviewers on 10 rows ([joins/README.md](joins/README.md)). Product name, kind and source fixes are applied through the checked
 [corrections overlay](../products/corrections.tsv).
 
+Converted gating rows (X66–X69) are a second, stricter evidence tier. On 13 December 18 pixel confirmation files and
+52 row reviews in [work/](work/) carried 86 verdict lines: 12 accept and 74 reject. One row gates: SoundCraft SC038,
+accepted by RB48 and RB49 after six rounds. FilmCraft PR071 and EffectCraft AE029 are at round 13. Every pixel
+review pair since round 9 found one to five new one-sentence faults, so row prose is not converging. X68 therefore
+moves the remaining checks to a gate runner, and X69 names its observables. RN1r then found that 7 of those 8
+observables rest on in-host hooks that do not exist at any pin, so the runner is a design, not evidence. Four
+proposals drew split verdicts (AC116 and PC035 round 2, MN112 round 2, the text pair round 6): the recomputation
+review accepted and the correctness review rejected. That is why a gate needs both. Every converted row is paper
+backed by dependency-free probes; no app, guest, codec or runner ran.
+
 ## Add another host or another 100 products
 
 The steps are in [M1 §Repeat](work/M1-adoption.md#repeat-for-another-host-or-another-100-products) and
