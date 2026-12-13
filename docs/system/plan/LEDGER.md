@@ -13,9 +13,9 @@ repeat work that is in flight and never edit a worker's output file while that w
 | Starting commit | plugins-home `9142d80` on `plugin-system` |
 | Lead and integrator | Claude Opus 5.5 High in this T3 thread. Sole owner of canonical tables, decisions and commits |
 
-## Owner steering (13:01, corrected 13:08, binding for every checkpoint)
+## Owner steering (13:01, corrected ≈13:04, binding for every checkpoint)
 
-The 13:08 correction supersedes the 13:01 Astra-centric team limit. Do not restart the
+The ≈13:04 correction supersedes the 13:01 Astra-centric team limit. Do not restart the
 W02, W03, W04 and W14 tasks cancelled at 13:01. Their partial findings stay, and their open questions
 live inside the broader packages below.
 
@@ -57,7 +57,7 @@ live inside the broader packages below.
 - The machine has 8 cores and 7 GB RAM with swap already full. At most 15 active agents,
   fewer when free memory drops under 2 GB. One heavy cargo build at a time, `-j 3` or less.
   Small std-only stub checks (`-j 1`, under 5 minutes) may run beside it.
-- `/tmp` has a per-user quota that filled at 13:09. Scratch goes under `~/.cache/craft-plan/`.
+- `/tmp` has a per-user quota that filled at ≈13:05. Scratch goes under `~/.cache/craft-plan/`.
   The 12 Dec engine-perf scratch moved from `/tmp/claude-1000/craft-engine-perf` to
   `~/.cache/craft-engine-perf-1212` (cited by `research/engine-perf.md`).
 - Preserve the 24 design reviews, 16 video reviews, 22 app plans, 24 source studies and the
@@ -105,7 +105,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness | `work/W03-duplicates.tsv` | cancelled 13:01. Partial kept: 6,291 candidate pairs (3 same-study names, 15 kind conflicts, 30 bundle members, 219 cross-study names, 6,024 shared-source pairs). Link liveness not run: Q7 |
 | W04 | claude-opus-5-5 medium | Adoption signals for FigCraft, DeckCraft, LightCraft | none written | cancelled 13:01 before output. Q8 |
 | W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running |
-| W06 | codex gpt-6.2-sol high | FilmCraft seams at 05825bc05f5a, writer trace, 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | integrated 13:06. 43 paper, 43 partial, 13 blocked, 1 host-only; 46 seams, 179 anchors. Writer trace to decoded ProRes MOV. Free-text compute column needs normalization to the join schema (Q10). Discrepancies X15–X21 |
+| W06 | codex gpt-6.2-sol high | FilmCraft seams at 05825bc05f5a, writer trace, 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | integrated ≈13:03. 43 paper, 43 partial, 13 blocked, 1 host-only; 46 seams, 179 anchors. Writer trace to decoded ProRes MOV. Free-text compute column needs normalization to the join schema (Q10). Discrepancies X15–X21 |
 | W07 | claude-opus-5-5 high | Independent architecture challenge | `work/W07-challenge.md` | integrated. Citations spot-checked. Objections X1–X7 |
 | W08 | claude-opus-5-5 medium | Allocator: decision-changing unknowns, host grouping, measurements | `work/W08-allocation.md` | integrated. EC and FC manifests verified to have no kit dependency; EC, VectorCraft and FigCraft pin wasmi 2 |
 | W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | running (owns the heavy build slot) |
@@ -195,7 +195,7 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | ≈13:00 | W01 delivered; X12. W14 launched. |
 | 13:01 | Owner steering received. Cancelled W02, W03, W04, W14 and kept their partial evidence. Active: W05, W06, W09, W11 (core), W10, W12 (supporting). |
 | 13:04 | W06 integrated: writer trace, 46 seams, X15–X21. Joins need normalization (Q10). |
-| 13:06 | W06 integrated: writer trace, 46 seams, X15–X21. A1 launched (Astra). |
-| 13:08 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
-| 13:09 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
-| 13:12 | E1 launched (Opus Medium) for Q13. Active 13. |
+| ≈13:03 | W06 integrated: writer trace, 46 seams, X15–X21. A1 launched (Astra). |
+| ≈13:04 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
+| ≈13:05 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
+| 13:07 | E1 launched (Opus Medium) for Q13. Active 13. |
