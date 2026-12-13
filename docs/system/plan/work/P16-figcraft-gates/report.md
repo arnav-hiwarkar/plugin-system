@@ -1,5 +1,102 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 3 (P16c, 13 December 2026 UTC)
+
+FG062 now specifies checks for all four RB68 findings. The proposed row hash is **`b320f57723d16b25`**. FG1/FG-C1 and FG2/FG-C1 each require RB93 and RB94 on this hash. RB69 accepted the round 2 row and independently reproduced the nine admissions for draws 1613–1615. Its original cases, admits, walk draws and rejection checks still apply. The new fixtures branch from case 1 and restore it before the round 2 cases. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB68](../RB68-fg-review.md), [RB69](../RB69-fg-review.md).
+
+The task is to edit a component and see the resolved blobs in its instances, both pictures, exports and the reopened document. Source `plugins-figcraft@3edf3755897f` exposes native `vector.create` in `crates/engine/src/cmd/create.rs:107–111`. The proposed SDK slot is `vector.generator`, permission `none`. The host owns the native writes. The null is empty, inherited or stale G content after a legal edit, an unconfirmed edit lost on delivery, or a file showing such content. Placement records and the randomness override and clear still require the adapter and an answer to owner question 13. [FigCraft seams](../../../apps/figcraft.md), [generator operation](../../../kinds.md#vectorgenerator1), [question 13](../../README.md#open-questions-for-the-owner).
+
+### RB68 findings and X70 coverage
+
+| Axis | Deciding check | Remaining scope |
+|---|---|---|
+| Small positive randomness | Test `n/20` for `n = 0…40` separately on M and I1. Include 0.1 and 1.95 on each target. Preserve the old endpoint and author refusals. Two independent drawn millionth values cover the interior distribution without changing walk admission. I1 at 0.1 has anchor 0 x −296.452747 units. A zero shortcut gives −289.620000 units. | A band of width at most δ = 0.05 with no interior net point and an error within the comparator bounds are uncredited. |
+| Multi-batch optimistic replay | For each queued role, interleave the other editor's seed write at every position around one, two or three queued edits. Run fixed and held versions, inspect all pending IDs and both live views, and compare first canvas and player delivery after each event. FG2 takes SVG, PNG and a native archive while the view is still pending. With B first at depth two, A's seed 9 and I1 randomness 1.6 give x −336.524123 units. Applying only the newest local batch gives seed 8 and x −330.145978. | More than two editors, depth above three, other key combinations, illegal reorder on an author link and repair payload variants are uncredited. |
+| Override presence | Test all four presence masks of I1 randomness and S size, then set or replace each independently, clear each present key, and Undo each operation. Check all sinks and typed save, both fresh readers and the effect of changing the main in the enabled reopen. Clearing case 1 I1 randomness gives x −323.783734 units. A sticky override gives −392.111201. Undo in draw 1613 state `1100110` restores width 67.525905 units and x −249.457197. An incorrect clear gives −252.729252. | Seed overrides, overrides on I2, other native override groups, clear on an absent key and Redo are uncredited. |
+| SVG ties | With case 1 gap 10.0625 units, the x translation 62.0625 writes as `62.063`. A separate generated-path fixture runs both signs and both retained-digit parities with a binary64 neighbor on each side. Compare the exact transform token, the full tree from independent inputs and both import notes lists. | Other tie magnitudes, scale and shear coefficients are uncredited. |
+| PNG alpha and screen bytes | Separate the premultiplied CPU capture, exact straight encoded bytes and premultiplied reader bytes. Force a fractional PNG edge at width 482.25 units and test three exact byte operands at the encoder. Enumerate every legal per-channel byte pair and run 256 separately drawn four-channel tuples each for encode, read and managed screen input. | Other profiles, formats, raster seams, padding modes and device delivery are uncredited. |
+
+**Two editors reach depth three.** Three normal command transactions can leave one author's client before any acknowledgement. `engine/src/sharing/live/sync.rs:41–75` sends the active document's changes. `collab/src/client.rs:272–296,436–475` appends and sends each ordinary edit while older batches remain pending. The server accepts valid changes based on earlier sequences and relays the accepted batch in server order at `collab/src/server.rs:703–721,841–883`. A peer confirmation rebuilds the optimistic view from every pending batch at `collab/src/client.rs:634–667,791–813`. The runner enqueues seed, randomness and S width as separate field writes on distinct nodes and preserves each author's FIFO. Native diff breaks document edits down by node and field at `collab/src/diff.rs:30–48`. Scripted LiveLinks already support one event per `live_poll` at `engine/src/collab_live_tests.rs:75–129`. Pending save uses the live document held by `FileSnapshot::of` and the existing `file.saveAs` data route at `engine/src/cmd/file/save.rs:65–107,224–240,458–466`. Export reads the live session document at `engine/src/cmd/file/export.rs:119–138`. Every source path in this section is under the pinned app's `crates/`.
+
+**Existing consumer paths.** Case 1 makes the player's Actual viewport and one-device-pixel scale explicit. The canvas compares the live `Retained` full, reuse and partial branches at `render/src/retained.rs:310–330,380–424,705–757`. The player observes same-revision reuse and same-picture reuse across a revision at `ui-egui/src/present/actions.rs:454–482,509–552`. A rename on a far-away rectangle drives the latter without changing P. Canvas and player compare the final resolved managed paint input to sRGB `screen_pixels` at `ui-egui/src/canvas/render_worker.rs:131–148`. The egui pin `c4550042e06a` `crates/epaint/src/image.rs:128–141` passes each RGBA tuple to `crates/ecolor/src/color32.rs:118–124`, which copies the four codes. The row withholds credit for other cache tiers and spatial orientations. X69 requires the real producer and consumer, including actual damage and paint, exclusive sink custody and fresh reads. [X67–X70](../../README.md#decision-log), [runner contract](../RN2-runner-contract.md), [checklist](../MX3-x67-checklist.md).
+
+**SVG source and measured precision.** `doc/src/props.rs:1323–1327` stores gap as binary64. `layout/src/lib.rs:115–121,276–282,704–733` places the second child at padding plus first fixed width plus gap for this fixture. The terms 12, 40 and 10.0625 are dyadic. Relative to P, export subtracts its dyadic world origin and composes the identity-linear transforms using kurbo `Affine`. The probe compiled pinned kurbo 0.13.1 and ran that composition. The input to `num` was `0x404f080000000000`, and its product by 1000 was exactly `0x40ee4dd000000000`. Actual export uses `svg/src/lib.rs:108–114,166–172,543,644,1393–1424`. The runner checks the operand bits before comparing the token. All 12 modeled serialization operands passed.
+
+| Binary64 tie (units) | Predecessor | Tie | Successor |
+|---:|---:|---:|---:|
+| +62.0625 | `62.062` | `62.063` | `62.063` |
+| +62.1875 | `62.187` | `62.188` | `62.188` |
+| −62.0625 | `-62.063` | `-62.063` | `-62.062` |
+| −62.1875 | `-62.188` | `-62.188` | `-62.187` |
+
+The independent SVG starts from the frozen fixture, accepted edit sequence, expected bounds and B's local points. Providing the geometry this way avoids the origin shift of `vector.create` at `engine/src/cmd/create.rs:278–300,441–448`. The candidate and the pinned bypass each run through `import_svg_with_notes` at `svg/src/import.rs:796–800,819–830`. The wrapper at :791 returns the frame alone. The native reader reseed is `s + 1` modulo 2^64, including the fixed maximum. Package-absent substitution requires zero guest calls and has no executing backend.
+
+**PNG source and measured edge.** `render/src/lib.rs:552–555` gives 965 × 512 at 2×. The standalone primitive used tiny-skia 0.12.0 with the three white frame rectangles on the exact case coordinates and antialiasing from `render/src/draw.rs:239–258`. Pixel (964,256), in the inter-instance gap, was premultiplied white `[128,128,128,128]`. The source arithmetic at `render/src/lib.rs:598–615,648–652,713–727` gives straight white code 255. `render/src/images.rs:206–211,564–580` returns premultiplied code 128. Writing code 128 directly returns 64, a 64-code difference. At alpha 2 straight codes 127 and 128 both read as 1. At alpha 6 straight codes 42 and 43 both read as 1, so the straight-byte check catches ties-to-even. The closed file still requires sRGB intent 0 and density 1. [Measured pinned primitives](/home/ash/.cache/p16c-1213/artifacts/pinned-primitives.txt).
+
+### Probe results
+
+The reference passed all eight draws. The unchanged round 2 probe rejected all 22 historical wrong implementations on every draw. The round 3 probe rejected 154 additional wrong implementations on every draw, 1,232 of 1,232 runs. Those include RB68's four primary faults. The positive model checked 2,432 queue views across 288 schedules, 384 override checkpoints before the reopen legs and 96 SVG operands. The conversion arithmetic covered 32,896 premultiplied input pairs and 65,536 straight input pairs, plus the recorded tuple plates. [Round 2 rerun](/home/ash/.cache/p16c-1213/artifacts/round2-all.txt), [round 3 results](/home/ash/.cache/p16c-1213/artifacts/round3-all.txt), [fixed coordinates](/home/ash/.cache/p16c-1213/artifacts/fixture.txt).
+
+| Removed check in the model | Wrong implementations that passed on all eight draws |
+|---|---:|
+| Randomness net and its low/high and independent draw controls | 79. Small randomness treated as zero, plus 39 misplaced-band faults per target. |
+| Independent optimistic view formula at all consumers | 13. Newest-only replay, plus each possible dropped slot at depths 1–3 for each queued role. The remaining file checks still require the writer to consume the installed view. |
+| Optimistic SVG, PNG or native snapshot source, tested separately | 6 per writer. Each combination of queued role and exact local depth can read confirmed state. |
+| Override presence, Undo and reopen suite | 24. Twelve transition or persistence faults for each property. |
+| Signed SVG ties and adjacent inputs | 13. Ties-to-even, four sign/parity cases rounding toward zero and eight wrong-side neighbor samples. |
+| Independent SVG tree or notes check, tested separately | 1 per check. Candidate-derived reference or discarded import notes. |
+| Exact PNG straight samples | 2. Premultiplied bytes written unchanged and ties-to-even. |
+| PNG reader alpha, PNG sRGB intent or screen RGBA bytes, tested separately | 1 per check. Lost alpha multiplication, intent 1 or a screen pack that emits straight bytes. |
+
+In each of the 13 removals the reference still passed, and every mutant outside the removed check still failed on all eight draws. The random probes ran alongside the fixed controls. Admission never used a fault result. The plate-specific faults are killed by fixed values. Replay, native persistence, destination custody and retained consumer faults are historical controls for the future runner. The SVG and native model compares fields and geometry. Its file values stand for the actual bytes and readers.
+
+### Replay evidence
+
+The baseline, walk, third values, edit order, origins and request hashes for all eight draws match the byte-for-byte round 2 witness, SHA-256 `523162060b979ceab31bae37309084f691868840f0279cfa201a85cb553cfd86`. Draw 1613 has 448 reachable edges with minimum change 5.455081 units. RB69 independently obtained 0.596641 units over its 120 covering steps. Its replays of 1614 and 1615 also pass all nine admissions. [Inherited complete witness](/home/ash/.cache/p16c-1213/artifacts/round2-witness.txt), [RB69](../RB69-fg-review.md).
+
+| Draw seed | Admitted on try | Additional M randomness | Additional I1 randomness |
+|---:|---:|---:|---:|
+| 1613 | 16 | 1.983574 | 1.487347 |
+| 1614 | 14 | 0.287712 | 1.235435 |
+| 1615 | 67 | 0.278540 | 1.163416 |
+| 1616 | 12 | 1.924487 | 1.778285 |
+| 1617 | 17 | 1.406608 | 1.889557 |
+| 1618 | 4 | 1.189035 | 1.606771 |
+| 1619 | 9 | 0.927999 | 1.145509 |
+| 1620 | 8 | 1.733035 | 0.102747 |
+
+The additional randomness file records all 16 binary64 values and each request hash using the inherited probe's stand-in package bytes. The conversion file records 24 plates of 256 RGBA tuples, with exact input bytes and SHA-256. [Randomness witness](/home/ash/.cache/p16c-1213/artifacts/additional-draws.txt), [conversion plates](/home/ash/.cache/p16c-1213/artifacts/additional-plates.txt).
+
+Run from `/home/ash/.cache/p16c-1213` with the existing Rust toolchain and offline caches.
+
+```sh
+round2/target/release/p16probe all
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O probe/src/main.rs -o target/p16c
+target/p16c all
+target/p16c fixtures
+target/p16c draws
+target/p16c plates
+target/p16c ablate-Replay
+CARGO_HOME="$PWD/cargo-home" TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target/primitives" \
+  cargo run --manifest-path pinned/Cargo.toml --offline -j 3
+```
+
+The copied round 2 source matches SHA-256 `11e43a65c26f34e6a0341fa3ffd13c5b7a152e38ef5518a4b78cd6a700878213`. [Round 3 model](/home/ash/.cache/p16c-1213/probe/src/round3.rs), [kurbo and tiny-skia probe](/home/ash/.cache/p16c-1213/pinned/src/main.rs).
+
+### Join and gate validation
+
+- The scratch FigCraft table has 100 rows. FG062 is the sole changed row and has 12 columns.
+- `xtask joins docs <copy>/joins` passed. Its report differs from the installed report only in FigCraft seam totals FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22. The study totals match.
+- `xtask seams <copy>/joins ..` verified all 780 seams.
+- `xtask joins docs --gates figcraft <copy>/joins` rejected missing reviews and a mismatched hash. It accepted exactly one row for each gate with the two matching stand-ins. Each stand-in contained one verdict line. Both stand-ins were deleted.
+- `tools/xtask/target/debug/xtask joins docs --hash figcraft FG062 docs/system/plan/work/P16-figcraft-gates` returned `b320f57723d16b25`. The hash from the scratch join matches. [Validation output](/home/ash/.cache/p16c-1213/artifacts/validation.txt).
+
+### Verification limits
+
+The probe ran the arithmetic, protocol and mutation models plus the pinned affine and raster primitives. Full FigCraft sessions, actual guest dispatch and cache custody, native SVG tree/import notes, the PNG codec, live delivery and native save/reopen are unverified. The plugin-bearing v2 format, per-key placement and override records, randomness range enforcement, retained node marking and X69 recorder still need implementation and live control runs. Case 1 and the signed fixtures must reproduce their observed writer operands through that runner. The row stays `paper+converted`, with the two independent reviews still owed.
+
+---
+
 ## Round 2 (P16b, 13 December 2026, 19:31–19:50 UTC)
 
 **Writer P16b (Opus High).** Proposal only, not committed. Only FG062 changed: [figcraft.tsv](figcraft.tsv) differs from the installed join in one row (2 diff lines). FG062's refusal, saved, acceptance and evidence cells changed. Its operations, scopes, seams, compute, comparison and status cells did not. [gates-figcraft.tsv](gates-figcraft.tsv) proposes **FG1/FG-C1** and **FG2/FG-C1** at hash **`10221cea8a4eb60c`**, reviews RB68-fg-review.md and RB69-fg-review.md. Round 1's hash `5bcbf5e5ba63c1a3` is replaced.
