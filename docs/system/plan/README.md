@@ -14,6 +14,7 @@ tools/xtask/target/debug/xtask joins docs
 tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
 tools/xtask/target/debug/xtask joins docs --gates effectcraft
 tools/xtask/target/debug/xtask joins docs --gates filmcraft
+tools/xtask/target/debug/xtask joins docs --gates soundcraft
 tools/xtask/target/debug/xtask products docs
 cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 3 --test-threads 3
 ```
@@ -28,7 +29,7 @@ complete (deleting a manifest line still passes, [RW1](work/RW1-readme-review.md
 runner proves those with cold receipts at the gate. Compare each manifest's gate list with the proof plan by hand. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
 after any data edit: `tests/products.rs` pins counts from the live docs.
 
-Both `--gates` commands fail at present, and that is by design. [CV2](work/CV2-gates-confirm.md) rejected round 3 of both rows. CV4 rejected round 4, CV5 and CV6 rejected round 5, CV8 rejected round 6, CV7 and CV10 rejected round 7, CV9 and CV11 rejected round 8, and CV12 and CV13 rejected round 9, CV13 finding only one-sentence faults. CV14 and CV15 rejected round 10. CV15 found three faults outside the declared uncredited classes, each with a one-sentence fix, and nothing else; CV14 gave two tested fixes. Round 11 is installed with all five. Its manifests name CV16 and CV17, which also judge the X68 stop condition: whether the only faults left are the declared uncredited classes. The ledger tracks them.
+`--gates soundcraft` passes. SoundCraft SC038 round 6 (ad79817586c4d2b6, installed 19:04 UTC) is the first converted row with two accepting reviews on one hash: [RB48](work/RB48-sc-review.md) recomputed the header check against the pinned writer and [RB49](work/RB49-sc-review.md) walked every field the reader consumes on reimport. It took six rounds and 14 reviews. The pass certifies the row's text against the pinned sources and scratch models only; no SoundCraft bounce, guest or reader ran. The `--gates effectcraft` and `--gates filmcraft` commands fail at present, and that is by design. [CV2](work/CV2-gates-confirm.md) rejected round 3 of both rows. CV4 rejected round 4, CV5 and CV6 rejected round 5, CV8 rejected round 6, CV7 and CV10 rejected round 7, CV9 and CV11 rejected round 8, and CV12 and CV13 rejected round 9, CV13 finding only one-sentence faults. CV14 and CV15 rejected round 10. CV15 found three faults outside the declared uncredited classes, each with a one-sentence fix, and nothing else; CV14 gave two tested fixes. Round 11 is installed with all five. Its manifests name CV16 and CV17, which also judge the X68 stop condition: whether the only faults left are the declared uncredited classes. The ledger tracks them.
 
 ## Decision log
 
