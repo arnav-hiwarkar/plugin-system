@@ -1,5 +1,160 @@
 # P15 · TextureCraft seam-stroke gate
 
+## Round 5 · 13 December 2026 UTC, 21:08–21:21
+
+**Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `84f313be8fb7a933`. Draw admission no longer tests reduced precision. The binary16, 0.01 and 0.005 rounding faults now run as an unconditioned control, and all of them fail on every record. Draw 6 changes to its first attempt. Every other record, count and fault result from round 4 is unchanged. The row now names the three uncredited axis classes RB105 asked for. The manifest requests RB131 (correctness) and RB132 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB105](../RB105-tc-review.md) · [RB106](../RB106-tc-review.md) · [X70](../../README.md#L77) · [X71](../../LEDGER.md#L599)
+
+### Row changes
+
+Only TG174 changes. Its acceptance cell changes in five places and its evidence cell in two.
+
+| Where | Round 4 | Round 5 |
+|---|---|---|
+| Admission | "Also admit only if rounding each float class alone to binary16, 0.01 and 0.005 produces a change greater than two stored codes in RGB or Height somewhere in the binary cube." | "Admission never tests reduced precision." |
+| Controls | (none) | After "Keep the plate and arithmetic faults as independent fixed or unconditioned eight-draw controls": run on every admitted draw and on the fixed marks a guest that rounds RGB, Height, flow or mask alone to binary16, to 0.01 or to 0.005, and a guest that rounds flow to binary16 only while its requested mask word exceeds 0.5. |
+| History admission | "Keep every inherited admission check." | "Keep every other inherited admission check." |
+| X71 axis list | ends at "… interior block corners are uncredited." | Adds three declared-uncredited classes: an edit before the first delivery after a restore or open; Height paired with mask, one RGB lane or RGB lanes jointly (example: Height 1.0 to 1.45 mm with mask 0.45 to 0.66); `edit.undo` or `edit.redo` with steps of three or more, and any two-step jump whose endpoints change the chart set. |
+| Evidence | "RB105/RB106 reviews are owed." | Adds the round-5 sentence and names RB131/RB132. |
+
+The second residual's reason is in the row. The guest net varies Height only at unit mask and fixed RGB (0.75, 0.5, 0.25). It varies mask and each RGB lane only at neutral Height (`/home/ash/.cache/p15e-1213/probe/src/round4.rs:379–405`). The third residual follows from the pin. `engine/src/view_cmds.rs:80–125` at `plugins-texturecraft@9db7c11ba5a5` accepts any step count, and every listed jump starts at e=1.
+
+### Decision-changing observation · measured
+
+- **Which records change.** Only draw 6. Removing a filter can only admit an earlier attempt, and the other seven records were already attempt 1. Seed `…5036` attempt 1 is now admitted. Round 4's selector had rejected exactly this attempt, with the reason "rounding witness absent in height-mm" (`/home/ash/.cache/p15d-1213/results/*.err`). It passes the remaining step 1 and step 2 checks with 0 redraws. It also passes every step 3 check: the full round-4 matrix runs on the new record set.
+- **Counts.** All the same as round 4. The run has 25,920 endpoint sequences, of which 9,216 change the touched chart set. It has 11,520 single-class histories, 8,640 two-step histories, 576 ordered-mask histories and 28,224 reference transition checks. It has 135 sink plates with 4,158 dabs, 3,072 binary admissions and 7,712 fixed or walk edits.
+- **Unchanged files.** The four draw-1 model PNGs are byte-identical to round 4's. Both replay paths reproduce them.
+- **Rounding faults without the filter.** Every one of the 13 rounding guests fails all eight records. The eight-draw pass chance under unconditioned draws is at most 1.7×10⁻¹¹ for every guest (table below), far below 0.05.
+- **Faults from earlier reviews.** On every new record, all 29 inherited catalogue faults fail. The RB83 warm-cross and Height-knot mutants fail. So do the Height-at-flow and two-step-Redo mutants that answer RB83 and X71. The four paired ablations pass as before. RB84's arithmetic ties reproduce unchanged (`rounding.log` is byte-identical to round 4's). RB105 found no fault outside the residuals. Its admission finding is the one this round fixes.
+
+### Rounding control · measured
+
+Each guest rounds one class alone before the stamp. RGB rounds all three lanes. Height rounds the requested millimetres. The binary16 rounding is to nearest, ties to even. The 0.01 and 0.005 roundings are `round(v·100)/100` and `round(v·200)/200`, with halves rounded away from zero. "Fixed" means the guest rounds only the fixed control, lower-band and tie-mark inputs (requested mask 1). "Drawn" means it rounds only the drawn walk recipe. A record fails if the fixed cases fail or the full step sequence fails on that record.
+
+The unconditioned estimate uses 20,000 consecutive attempts from one SplitMix64 stream whose initial state is `0x524f554e445f3135`, with no admission at all. An attempt counts as an escape if rounding changes no stored colour, Height or coverage word by more than 1 code at any walk sample in any of the six covering states. The row runs the guest from each of these states on every draw (the fixed schedule from baseline and 11001, 10101, 10010, 01111 and 01110). The bound is the one-sided 95% Clopper–Pearson upper bound, and the eight-draw bound is its eighth power.
+
+| Guest | Fails, both | Fails, drawn only | Fails, fixed only | Escapes / 20,000 | Per-draw bound | Eight-draw bound |
+|---|---:|---:|---:|---:|---:|---:|
+| RGB binary16 | 8/8 | 8/8 | 0/8 | 0 | 1.50×10<sup>−4</sup> | 2.53×10<sup>−31</sup> |
+| RGB 0.01 | 8/8 | 8/8 | 8/8 | 0 | 1.50×10<sup>−4</sup> | 2.53×10<sup>−31</sup> |
+| RGB 0.005 | 8/8 | 8/8 | 8/8 | 0 | 1.50×10<sup>−4</sup> | 2.53×10<sup>−31</sup> |
+| Height binary16 | 8/8 | 8/8 | 8/8 | 855 | 4.52×10<sup>−2</sup> | 1.74×10<sup>−11</sup> |
+| Height 0.01 | 8/8 | 8/8 | 8/8 | 1 | 2.37×10<sup>−4</sup> | 1.00×10<sup>−29</sup> |
+| Height 0.005 | 8/8 | 8/8 | 8/8 | 26 | 1.80×10<sup>−3</sup> | 1.12×10<sup>−22</sup> |
+| Flow binary16 | 8/8 | 8/8 | 8/8 | 165 | 9.38×10<sup>−3</sup> | 6.00×10<sup>−17</sup> |
+| Flow 0.01 | 8/8 | 8/8 | 8/8 | 0 | 1.50×10<sup>−4</sup> | 2.53×10<sup>−31</sup> |
+| Flow 0.005 | 8/8 | 8/8 | 8/8 | 1 | 2.37×10<sup>−4</sup> | 1.00×10<sup>−29</sup> |
+| Mask binary16 | 8/8 | 8/8 | 0/8 | 427 | 2.31×10<sup>−2</sup> | 8.13×10<sup>−14</sup> |
+| Mask 0.01 | 8/8 | 8/8 | 0/8 | 1 | 2.37×10<sup>−4</sup> | 1.00×10<sup>−29</sup> |
+| Mask 0.005 | 8/8 | 8/8 | 0/8 | 2 | 3.15×10<sup>−4</sup> | 9.63×10<sup>−29</sup> |
+| Flow binary16 when mask > 0.5 | 8/8 | 8/8 | 8/8 | 165 | 9.38×10<sup>−3</sup> | 6.00×10<sup>−17</sup> |
+
+- **Ablation.** Remove the drawn walk from the control and keep only the fixed inputs. Four guests then pass all eight records: RGB binary16 and mask at all three grids. RGB at 0.01 and 0.005 still fails through the fixed inputs alone. So do Height and flow at every grid. RB105 showed that the ±1.998535 mm pack marks move under binary16 and 0.01, and the coverage tie `0x3e7ffb00` under binary16. This run did not separate which fixed input decides each case. So the unconditioned drawn control is the only check that kills RGB binary16 and every mask rounding. [Control log](</home/ash/.cache/p15e-1213/results/rounding-control.log>)
+- **Not credited to the guest net.** The isolated value net uses quarter-millimetre Height and eighth or sixteenth steps for the other classes. All of these are exact in binary16, so the net cannot see binary16 rounding. The control does not count on the net.
+
+### Hard counterexample: flow rounded only when mask exceeds 0.5 · measured
+
+**It fails, and it is not a residual.** The guest rounds flow to binary16 only while the requested mask word is above 0.5.
+
+- **Fixed inputs.** The fixed marks use mask 1, so the gate is open. They include the coverage tie `0x3e7ffb00`, which must store 16,383 but stores 16,384 after binary16 rounding (RB105 §4). All eight records fail through the fixed inputs alone.
+- **Drawn inputs.** State 0 draws mask in [0.60, 0.70], so the gate is open in every draw. The covering states 00000 and 10010 put both drawn flow levels beside that mask. All eight records fail through the drawn inputs alone.
+- **Unconditioned.** It escapes 165 of 20,000 attempts, the same count as ungated flow rounding. That gives a per-draw bound of 9.4×10⁻³ and an eight-draw bound of 6.0×10⁻¹⁷.
+- **What escapes.** A gate on a mask band that contains no drawn or fixed mask level (for example 0.45 to 0.58) would escape, because flow rounding is then never active. That is a flow × mask value pairing. The row already declares it in "unlisted flow and mask pairings are uncredited".
+
+### Exact draw generator and replay
+
+Each independent draw has its own 64-bit state. For recorded draw number d=1 through 8, set `seed(d) = 0x54433137342d5031 + (d - 1)`. Those eight seeds are feasibility and replay inputs. A live runner chooses its independent seeds after candidate freeze. The generator uses SplitMix64 with unsigned 64-bit wrapping and logical right shifts.
+
+```text
+next():
+    state = state + 0x9e3779b97f4a7c15
+    z = state
+    z = (z XOR (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z XOR (z >> 27)) * 0x94d049bb133111eb
+    return z XOR (z >> 31)
+
+index(n):
+    threshold = unsigned_64(-n) mod n
+    repeat x = next() until x >= threshold
+    return x mod n
+
+level(lo, hi):
+    v = lo + index(hi - lo + 1)
+    return binary32(binary64(v) / 1000000)
+```
+
+For one attempt, first draw y=40+`index(16)`. Then draw the initial direction, which is reverse if `index(2)=1`. Consume the three recipes in order. Within each one, take an endpoint draw if one is listed, then take R, G, B, H, F and mask in that order. Bounds below are inclusive integer millionths. Recipe 1 reverses the initial direction and recipe 2 uses it. A constant consumes no RNG word.
+
+| Recipe | Endpoint px | R | G | B | Height mm | Flow | Mask |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | 250000…330000 | 420000…490000 | 140000…210000 | −1850000…−1450000 | 660000…780000 | 600000…700000 |
+| 1 | 2 + `index(2)` | 710000…830000 | 150000…240000 | 580000…680000 | 1610000…1910000 | 850000…940000 | 320000…440000 |
+| 2 | 5 + `index(2)` | 470000…560000 | 650000…790000 | 360000…450000 | 300000…500000 | 470000…590000 | 820000…950000 |
+
+Start the order at `[0,1,2,3,4,5]` for endpoint, direction, RGB, Height, flow and mask. Fisher–Yates runs indices j=5 down through 1, swapping j with `index(j+1)`. If direction is last, shuffle a fresh identity order using the next RNG words. All other admission is deterministic and consumes no RNG words. Admission compares only the reference, in this order.
+
+1. Check the 384 directed binary-cube moves in ascending bitset order, then class order. Check the inherited isolated edits from each covering state in their printed order. For each, take both orientations, start lengths 4 then 1, offsets −3, −2, −1, +1, +2 and +3, and each immediate return. Then test −2→−1 and its return. Check the native single-step history battery and the component changes, then the seed walk and its reverse-order return. In each move, require a reference change above twice tolerance in each compared domain. For geometry, require this in each world column entering or leaving support. The tolerances are 1 flat or padded code, 1 viewport RGB code or 0.0005 signed Height, 3 PNG codes and 12/65,535 reimport units. Use the row's per-domain maximum within a column, and never pool across sinks for credit.
+2. Check the fixed ±1.5 mm marks after storage, the near-band controls in the reciprocal gutters, then the per-gutter and per-block-row padding discriminators. No reduced-precision or other fault test takes part.
+3. Check the new endpoint pairs from each covering state, both directions and all crossed columns. Check the new single-class sequences, the A↔C jumps with A→B and B→C, and the ordered-mask direction specimens. The isolated guest nets and native standalone cases have their own comparisons.
+
+Stop at the first reference failure, and continue with the next attempt from the same PRNG state. The scratch generator selected with steps 1 and 2, then ran step 3 on all eight selected records. All passed, so the full rule admits these records. No attempt was rejected.
+
+**Exact records.** Each tab-separated row has 33 fields. Read the seed as hex and the attempt and y as decimal. Then read six decimal class IDs in walk order. Each of the three recipes has eight fields: signed decimal e, direction (0 forward, 1 reverse), then binary32 bits in hex for R, G, B, Height in mm, flow and mask. Decode the float bits directly. For hit number i starting at 0, use q=i−12 through e, and k=q forward or k=−1−q in reverse. The world position, timestamps, fixed controls, covering states, net locations and history sequences are defined in the row. Copy the eight lines below with one LF after each. The record SHA-256 is `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`. Only line 6 differs from round 4.
+
+```text
+54433137342d5031	1	47	4	3	2	1	0	5	1	1	3e85475a	3eea57eb	3e2107b8	bfd01893	3f2950db	3f32ec29	2	0	3f41ac15	3e28a761	3f2accf7	3fd61180	3f5bb225	3ed82667	5	1	3f02c81d	3f280d3d	3ee2a3ad	3e9d651b	3f03d0e1	3f52e0e3
+54433137342d5032	1	45	0	5	3	4	1	2	1	0	3e9f74ef	3ef77caa	3e277ccc	bfeb99f6	3f416a48	3f1d4d1f	2	1	3f4148ed	3e700608	3f170fe0	3fdb3587	3f6b8983	3ea6ff5c	6	0	3f06b485	3f3fe77d	3ec8eb25	3eb98245	3efdfdce	3f54ad79
+54433137342d5033	1	42	2	1	4	3	5	0	1	1	3ea6310e	3edff067	3e4ca298	bfc062a2	3f2eea21	3f2a5322	2	0	3f38521e	3e3eac86	3f28dfad	3fd2cf9e	3f691cc1	3ec29414	5	1	3f04e571	3f497a9a	3ed195ee	3ee3af53	3f106f37	3f63e282
+54433137342d5034	1	40	1	0	3	5	4	2	1	1	3e874752	3ef19e95	3e15f6ba	bfbc177f	3f380a6c	3f23b1d1	2	0	3f3d1dac	3e462d41	3f16031d	3ff123dd	3f6509f2	3ed96e16	6	1	3ef301c9	3f36338b	3eda4d0a	3ec97bb7	3f0c063a	3f71f9f0
+54433137342d5035	1	47	0	4	1	5	3	2	1	1	3e84b429	3ee2f5dc	3e24ec20	bfd4d2f6	3f291559	3f1cf6be	2	0	3f3e1709	3e1d944b	3f2caada	3fdcbbf5	3f6c54ef	3ec03c8e	6	1	3ef79f02	3f418f60	3ec8e8a7	3ef9da59	3f0092bc	3f72c1d3
+54433137342d5036	1	47	3	0	4	2	1	5	1	0	3e87f2c3	3ee71759	3e5517a4	bfcebe2f	3f2d5a5c	3f2413fd	2	1	3f41758e	3e30b4e1	3f2846fa	3feb9abf	3f59d580	3ebe7664	6	0	3f0ca70d	3f31e796	3edb43fa	3eca2b9d	3ef979c0	3f63fc87
+54433137342d5037	1	50	2	1	3	5	4	0	1	1	3e9c4dcb	3eef0e0b	3e2cfaad	bfc79b13	3f370026	3f317072	2	0	3f465f42	3e33397e	3f1d63dc	3fd89995	3f6477ff	3eb2dc4d	6	1	3f020b0b	3f2fe3d2	3ecbbcb2	3ecc5176	3f08b567	3f526cc2
+54433137342d5038	1	40	1	5	3	0	4	2	1	0	3e842763	3ef8941d	3e383d79	bfcb68be	3f29d7cb	3f1d054b	2	1	3f4b486f	3e1eb5f6	3f23e511	3fe6ffa0	3f5a8416	3eb7820a	6	0	3efdee9a	3f26dfb5	3ed069e8	3ea0bd45	3f13ef4a	3f699221
+```
+
+Line 6 decodes as follows. Row y=47 px. Walk order: Height, endpoint, flow, RGB, direction, mask.
+
+| State | e | Direction | R | G | B | Height mm | Flow | Mask |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 | 1 | forward | 0.265524 | 0.45135 | 0.208098 | −1.615179 | 0.67716 | 0.64093 |
+| 1 | 2 | reverse | 0.7557 | 0.172565 | 0.657333 | 1.84066 | 0.850914 | 0.371997 |
+| 2 | 6 | forward | 0.549424 | 0.69494 | 0.428253 | 0.394864 | 0.487257 | 0.890572 |
+
+The binary cube's minimum margins are listed below, in this order: flat words, padded words, viewport tolerance units, PNG words and reimport units of 1/65,535. Rows other than 5036 equal round 4's.
+
+| Seed suffix | Flat | Padded | View | PNG | Reimport |
+|---|---:|---:|---:|---:|---:|
+| 5031 | 5,491 | 5,491 | 86 | 5,242 | 19,500 |
+| 5032 | 5,212 | 5,212 | 79 | 4,616 | 18,464 |
+| 5033 | 5,587 | 5,587 | 76 | 5,598 | 19,200 |
+| 5034 | 4,775 | 4,775 | 83 | 4,231 | 14,868 |
+| 5035 | 4,561 | 4,561 | 86 | 6,248 | 17,104 |
+| 5036 | 5,140 | 5,140 | 73 | 4,598 | 18,392 |
+| 5037 | 5,435 | 5,435 | 80 | 4,538 | 18,152 |
+| 5038 | 5,381 | 5,381 | 77 | 4,950 | 17,612 |
+
+### Probe and validator · measured
+
+The probe is round 4's dependency-free Rust probe, copied to `/home/ash/.cache/p15e-1213/probe/`. It has two changes. The rounding block is gone from `admit`. A new `src/rounding_control.rs` adds a `Fault::Round` guest that `candidate` applies to fixed inputs, drawn inputs or both. It is built offline with `cargo +stable build --release --offline -j 3` on x86_64 Linux, with TMPDIR and target under `/home/ash/.cache/p15e-1213/`. Format and Clippy with warnings denied pass. `checks.sh` runs the full batch in 221 s. SHA-256 values:
+
+- `probe/src/main.rs`: `41a2bd4b6f56a33c373b46032f49786531c33b05c7d39399dff60907986d1027`
+- `probe/src/pinned.rs`: `74bad98b4b88f69670783894b7717cb423a9fe1eb1c2f4838d3414583e2af87f`
+- `probe/src/png.rs`: `d97abf8da817fccb1f037d94c018f26daf07157614e8abc0fcfdab5d032f9875`
+- `probe/src/round4.rs`: `14897df6ecf1f5bf5a3d495c301a91f9227be5ee1bec22c87a7342b342f99287`
+- `probe/src/rounding_control.rs`: `f027d32ddcf465a1e0eecae325bab68134b78fbe88a191c1f8b6de5b8ad4ff06`
+- `probe/src/rounding.rs`: `d81182db998c971309ecfb0be76bd98fd80f168650989b916fa68c0554bb9c66`
+- `checks.sh`: `ca04a4de19c929d0c54c4af04d97d127b8723b00313c32ee56299fb5e9cd0676`; `validate.sh`: `51e147769765d1d2395af636f48d759e89993b7904e89e683641135993f43751`
+- `results/rounding-control.log`: `60ab0de3a16b1b64d5122f947e169e9925db7f1616eeb84d3a5c3f2df2b98f7e`
+- The four draw-1 PNG hashes equal round 4's; all hashes are in `/home/ash/.cache/p15e-1213/results/sha256.tsv`.
+
+- **Batch.** The new reference selected all eight records with 0 redraws, and replay reproduces them. The round-4 matrix passes on the new records with the counts above. Its four mutants fail and its four ablations pass. The catalogue gives 29 × 8 = 232 failures. The rounding control passes. [Reference](</home/ash/.cache/p15e-1213/results/reference.log>) · [Matrix](</home/ash/.cache/p15e-1213/results/matrices-reference.log>) · [Negatives](</home/ash/.cache/p15e-1213/results/negative.tsv>) · [Catalogue](</home/ash/.cache/p15e-1213/results/catalogue.log>)
+- **Validator.** The validator runs on a scratch copy of `docs/system/plan/joins` and `gates`, with the study row and the manifest installed. `xtask joins docs --hash texturecraft TG174` prints `84f313be8fb7a933`. The scratch `xtask joins docs` report is byte-identical to the installed report, with a 0-line diff. `xtask seams` reports 780 verified. `--gates texturecraft` fails with no reviews and fails with only an RB131 stand-in. It passes with two stand-ins accepting the exact hash. Both stand-ins were deleted. The script is `/home/ash/.cache/p15e-1213/validate.sh`. [Validator logs](</home/ash/.cache/p15e-1213/results/validate/>)
+
+### Limits
+
+- **Paper models only.** No live TextureCraft guest, native paint, cache, history, viewport textures, flatten, PNG writer or MaterialX reader ran. Those wait for X69.
+- **Escape model.** The unconditioned estimate compares stored words on the walk support of the six covering states only. It leaves out the other states, the gutters, the PNG transfer and the history steps, so it can only overstate escapes. The full check ran only on the eight admitted records.
+- **Not re-examined.** X66's held-strength grid clause and round 4's other figures were not re-derived. They are reused from RB105 and RB106, which reproduced them.
+
 ## Round 4 · 13 December 2026 UTC, 20:42
 
 **Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `68afe32bc9dc5a7c`. Every ordinary warm endpoint pair now runs from the six covering states in both directions on each sink. Isolated guest plates enumerate signed Height and its interaction with flow. The same reference-only admission retains the eight round-3 records. The manifest requests RB105 and RB106. [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB83](../RB83-tc-review.md) · [RB84](../RB84-tc-review.md)
