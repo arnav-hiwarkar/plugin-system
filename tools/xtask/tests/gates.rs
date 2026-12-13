@@ -52,7 +52,7 @@ fn converted(id: &str, output: &str) -> String {
         id,
         "partial+converted",
         &format!(
-            "case: black frame => {output}; case: white frame => black frame; null: {id} stays black"
+            "case: black frame => {output}; case: white frame => black frame; held: dot at seeded x => halo at x; null: {id} stays black"
         ),
     )
 }

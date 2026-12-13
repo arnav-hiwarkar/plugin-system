@@ -347,6 +347,15 @@ impl Tally {
     }
 }
 
+fn split_case<'a>(clause: &'a str, prefix: &str) -> Option<(&'a str, &'a str)> {
+    clause
+        .strip_prefix(prefix)
+        .and_then(|case| case.split_once("=>"))
+        .filter(|(input, output)| {
+            !input.trim().is_empty() && !output.trim().is_empty() && !output.contains("=>")
+        })
+}
+
 fn converted_null(acceptance: &str) -> Result<&str, &'static str> {
     let mut clauses = acceptance.split(';').map(str::trim);
     let null = clauses
@@ -357,13 +366,16 @@ fn converted_null(acceptance: &str) -> Result<&str, &'static str> {
         .ok_or("converted acceptance must end with a nonempty null: outcome")?;
     let mut inputs = BTreeSet::new();
     let mut outputs = BTreeSet::new();
+    let mut held = 0;
     for clause in clauses {
-        let (input, output) = clause
-            .strip_prefix("case:")
-            .and_then(|case| case.split_once("=>"))
-            .filter(|(input, output)| {
-                !input.trim().is_empty() && !output.trim().is_empty() && !output.contains("=>")
-            })
+        if clause.starts_with("held:") {
+            split_case(clause, "held:").ok_or(
+                "converted acceptance needs held: <input drawn after freeze> => <property>",
+            )?;
+            held += 1;
+            continue;
+        }
+        let (input, output) = split_case(clause, "case:")
             .ok_or("converted acceptance needs case: <input> => <expected output> for each case")?;
         if !inputs.insert(input.split_whitespace().collect::<Vec<_>>()) {
             return Err("converted acceptance repeats a case input");
@@ -375,6 +387,9 @@ fn converted_null(acceptance: &str) -> Result<&str, &'static str> {
     }
     if outputs.len() < 2 {
         return Err("converted acceptance needs at least two distinct expected outputs");
+    }
+    if held == 0 {
+        return Err("converted acceptance needs a held: case whose input is drawn after freeze");
     }
     Ok(null)
 }

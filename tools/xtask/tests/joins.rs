@@ -164,7 +164,7 @@ fn a_converted_row_accepts_distinct_cases_and_equal_output_controls() {
         let fixture = join_with_acceptance(
             test,
             "partial+converted",
-            &format!("{cases}; null: first frame stays black"),
+            &format!("{cases}; held: dot at seeded x => halo at x; null: first frame stays black"),
         );
         let id = complete("none")[0].split('\t').next().unwrap().to_owned();
         fixture.gate_every_converted_row("effectcraft", &[&id]);
@@ -224,7 +224,7 @@ fn converted_cases_need_well_formed_distinct_inputs_and_a_null_outcome() {
 
 #[test]
 fn conversion_keeps_existing_status_requirements() {
-    let cases = "case: black frame => white frame; case: white frame => black frame; null: first frame stays black";
+    let cases = "case: black frame => white frame; case: white frame => black frame; held: dot at seeded x => halo at x; null: first frame stays black";
     for (test, status, error) in [
         (
             "converted-blocked",
@@ -527,4 +527,24 @@ fn an_extension_must_be_offered_on_the_study_host() {
             String::from_utf8_lossy(&out.stderr)
         );
     }
+}
+
+#[test]
+fn a_converted_row_needs_a_held_case_drawn_after_freeze() {
+    let fixture = join_with_acceptance(
+        "converted-no-held",
+        "partial+converted",
+        "case: black frame => white frame; case: white frame => black frame; null: first frame stays black",
+    );
+    assert!(fixture.error().contains("needs a held: case"));
+    let fixture = join_with_acceptance(
+        "converted-bad-held",
+        "partial+converted",
+        "case: black frame => white frame; case: white frame => black frame; held: dot at seeded x; null: first frame stays black",
+    );
+    assert!(
+        fixture
+            .error()
+            .contains("held: <input drawn after freeze> => <property>")
+    );
 }
