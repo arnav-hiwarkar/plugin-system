@@ -366,8 +366,10 @@ worktree at 2d3742b's tree (binary mtime 21:31 UTC, commit 21:32 UTC; `tools/xta
 Every pass below is a document check, not a delivery gate. No app, guest, codec, writer, reader or runner ran for
 any of these rows. No host delivery gate has passed.
 
-**Method defect carried by installed rows.** Amended X70(7) says admission reads only the reference on legal
-inputs and the draw domain excludes no neighbourhood chosen to expose a fault. Two admission audits by different
+**Method defect carried by installed rows.** Amended X70, as worded in [X70r](work/X70r-convergence.md) §4
+(line 208), item (7), says "admission never conditions the draw on the catalogue"; the ledger's X70 row condenses
+this to "never an admission filter". AX1 and AX2 read it to mean admission reads only the reference on legal inputs
+and the draw domain excludes no neighbourhood chosen to expose a fault; that reading is theirs, not the rule's text. Two admission audits by different
 models ([AX1](work/AX1-admission-audit.md), [AX2](work/AX2-admission-confirm.md)) agree on ten fault-conditioned
 clauses. AX2 also found draw-domain bands around the 0.005 grid and binary16 values in AE029, PR071 and MN112.
 [AX3](work/AX3-carveout-check.md) claimed a passing escape in each. [AX4](work/AX4-escape-confirm.md), the second
@@ -466,7 +468,8 @@ Every pixel round of the two rows before round 16 was rejected, and AE029 round 
 
 CV23 judged that one sentence per fault will not reach the stop condition. So X70 (proposed, amended after
 [X70r](work/X70r-convergence.md)) closes each fault axis by enumeration or declares it uncredited. Fixed witnesses
-must catch each plate mutant, unless eight unconditioned draws catch it with probability at least 0.95. Host
+must catch each plate mutant, unless eight unconditioned draws catch it with probability at least 0.95 (the
+alternative is in X70r line 208, not in the ledger's condensed X70 row). Host
 mutants become historical runner controls. Admission never filters on the catalogue. PX15 wrote round 15 that
 way, steered with the amendment. CV25's Redo finding led to X71, and PX16 wrote round 16 under it. A disk listing
 can confirm that a cache entry was written. Proving that the reopened sink consumed that entry still needs
