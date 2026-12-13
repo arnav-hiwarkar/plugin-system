@@ -144,11 +144,11 @@ binding or action. A call that combines rows must pass each applicable check.
 | Image `new_adjustment`, `set_mask`, `remove_mask`, `clear_selection`, `new_layer`, `write_region`, `write_mask`, `replace_selection`, `new_channel`, `replace_contents` | `document.edit` for the exact target and action plus a valid source. A write grants no pixel readback. |
 | CAD geometry and entity reads, catalog item reads, `items_patch` | `document.read` for geometry, generation-checked entities or items. `document.edit` for each patch, including sensitive scopes. |
 | `pick_open`, `pick_save`, `pick_folder` | `files::Open`, `files::Save`, `files::Folder` respectively. Only a Command, View or Tool with a user gesture can ask. The picker grants `files` for its chosen action. |
-| `FileRef::name`, `len`, `stamp`, `read`, `snapshot`, `FolderRef::list` | `files` within the handle's scope. The display name belongs to the picked object. File metadata, bytes and snapshot need `files::Open` on an input. Listing needs `files::Folder`. |
+| `FileRef::name`, `len`, `stamp`, `read`, `snapshot`, `FolderRef::list` | `files` within the handle's scope. The display name belongs to the picked object. File metadata, bytes and snapshot need `files::Open` on an input. Listing needs `files::Folder`. A save pick is a `Destination` with only `name()` (X42). |
 | `cx.location`, `Location::name`, `Location::folder` | `files::Location` and the saved `files` grant in a user-started run. The name is a label. Listing and reading children still need their own operations. |
 | `pick_output_folder`, `stage_folder`, child creation and finish | `files::Save` on a separate output root. Pick only by a present user's gesture in a Command, View or Tool. A saved root also needs `files::Location`. A write root grants no listing or child reads. |
 | Mirror prior, create, replace, remove and publish | `files::Mirror`, `files::Location` and `files::Save` on a live saved output grant with reviewed actions. A prior key confers no read or delete rights elsewhere. |
-| `create(&file)`, writer `write`, `publish` | `files::Save` and the live `files` destination approval. See §6 for exporter stages. |
+| `create(destination)`, writer `write`, `publish` | `files::Save` and the live `files` destination approval. See §6 for exporter stages. |
 | `read_text`, `write_text` | `clipboard::Read` or `clipboard::Write` with the corresponding `clipboard` grant and gesture. |
 | `cx.tap(spec)` | `taps@1` and `media.read` for the exact viewer or bus with `media::Frames` or `media::Samples`. Check at subscription and every delivery. Exclude private drafts, chrome and overlays. |
 | `frames`, `frame`, `samples` | `common::OwnFrames` for bound picture or audio input. Otherwise `media.read` with `media::Frames` for pictures or `media::Samples` for sound. |
@@ -1898,7 +1898,8 @@ and cannot mint a live handle. Run each named variant in the cases below separat
     `replace_selection`, `new_channel` or `replace_contents` → no image or selection change.
 99. Reuse a CAD entity id after its generation changed or page catalog items outside the grant →
     no geometry, replacement identity or item disclosure.
-100. Read `FileRef::len`, `stamp`, `read` or `snapshot` on a save handle → no prior file metadata or bytes.
+100. Read metadata or bytes through a save pick → does not compile, because `Destination` has only `name()`; replay
+     a `Destination` after its action, session or a revocation → `StaleHandle`, no bytes written (X42).
      A picked display name never resolves a sibling file.
 101. Request `pick_folder` without a gesture, `list` with only `files::Location` or a child read with only
      `files::Folder` → no picker, listing or file bytes respectively.

@@ -2674,8 +2674,8 @@ Undo restores the original link. Retain managed bytes while history needs them.
 For general entries use the [file broker](permissions.md#6-files-and-private-data). `cx.files().pick_open(filter)`,
 `pick_save(filter, name)` and `pick_folder()` return scoped file or folder refs, or `None` on cancel.
 Read with `FileRef::read(range)`. List and filter a granted folder with `FolderRef::list(page)`. The grant
-controls recursion under `folder.depth` (32 levels). A save pick supplies a brokered output target. `pick_output_folder()` separately selects a create-new destination root. Use
-`cx.files().create(&file)` for its staged writer. For an approved output location,
+controls recursion under `folder.depth` (32 levels). A save pick supplies a move-only `Destination` with only `name()`. `pick_output_folder()` separately selects a create-new destination root. Use
+`cx.files().create(destination)` for its staged writer; it consumes the `Destination`. For an approved output location,
 `cx.files().stage_folder(root, relative)` stages a new relative directory. Its `create(relative)` returns
 a staged writer for a child file. Call `finish()` on every child before `stage.publish()` seals the set. For already published files use the [SDK mirror operations](sdk.md#78-files-clipboard-media). Copy by streaming a permitted
 input to a permitted output. Review and publish through §5, under `file.read`, `output.review` and

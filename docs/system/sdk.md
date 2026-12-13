@@ -716,10 +716,16 @@ values = { amount = 0.2 }
 pub enum PresetMode { Merge, Replace }
 
 impl<E: Entry> Tx<'_, E> {
-    pub fn apply_preset(&mut self, placement: &Placement, preset: &AssetRef<kind::Preset>, mode: PresetMode)
-        -> Result<()>;
+    pub fn apply_preset<I>(&mut self, placement: &Placement, preset: &AssetRef<kind::Preset>, mode: PresetMode)
+        -> Result<()>
+    where
+        E::Access: Has<common::OwnData, I>;
 }
 ```
+
+An entry without `common::OwnData` cannot call `apply_preset`: the call does not compile. An entry that declares
+it but runs in a read-only invocation gets `Denied` and stages nothing (X42; tests
+`empty_access_cannot_apply_preset`, compile-fail, and `read_only_command_cannot_apply_preset`).
 
 Stage `id` identifies an occurrence within the stack. Two uses of the same entry need
 different IDs. Resolve each stage against its verified schema at pack time.
@@ -4237,6 +4243,10 @@ impl FolderRef {
     pub fn list(&self, page: Option<Cursor>) -> Result<Page<FolderItem>>;
 }
 
+impl Destination {
+    pub fn name(&self) -> &str;
+}
+
 pub enum FolderItem { File(FileRef), Folder(FolderRef) }
 pub enum FileError { Changed, Missing, Offline, Denied }
 
@@ -4254,12 +4264,13 @@ impl<E: Entry> SessionCx<'_, E> {
 
 | Call | Operation | Returns | Limit | Errors |
 |---|---|---|---|---|
-| `cx.files().pick_open(filter)`, `pick_save(filter, name)` | `files::Open`, `files::Save` | `Option<FileRef>`; `None` when the user cancels | none | `NeedsUser` with nobody present |
+| `cx.files().pick_open(filter)` | `files::Open` | `Option<FileRef>`; `None` when the user cancels | none | `NeedsUser` with nobody present |
+| `cx.files().pick_save(filter, name)` | `files::Save` | `Option<Destination>`: a move-only output target with only `name()`. It has no metadata, read or snapshot, so reading a save pick does not compile (X42) | none | `NeedsUser` with nobody present |
 | `cx.files().pick_folder()` | `files::Folder` | `Result<Option<FolderRef>>` with a read-only content root on success or `Ok(None)` on cancel | none | `NeedsUser` |
 | `file.read(range)` | `files::Open` | The bytes of that range. Nothing is copied first, and the file has no size cap | `file.read` (4 MiB) a read | `File(FileError::Changed)` when size, modification time or identity moved since the handle was made |
 | `file.snapshot()` | `files::Open` | A handle to a stable private copy | `file.snapshot` (512 MiB) | `TooLarge`; `Quota` |
 | `folder.list(page)` | `files::Folder` | A page of files and folders, by name | `folder.page` (1,000 entries); `folder.depth` (32 levels) | `File(FileError::Missing)`, `File(FileError::Offline)` |
-| `cx.files().create(&file)` | `files::Save` | `Writer`: `write`, then `publish()`. The host streams it | `output.file`: no cap; `disk.reserve` is kept free | `Quota` |
+| `cx.files().create(destination)` | `files::Save` | `Writer`: `write`, then `publish()`. The host streams it. Consumes the `Destination`, so a second `create` does not compile. A `Destination` replayed after its action or session, or after revocation, gets `StaleHandle` and writes no bytes (X42) | `output.file`: no cap; `disk.reserve` is kept free | `Quota` |
 | `cx.location(name)`, `location.folder()` | `files::Location` | The `Location` the user saved under that name for this package in this app profile, or `None`; then its folder | none | `NeedsUser` outside a run the user started |
 | `cx.clipboard().read_text()`, `write_text(&text)` | `clipboard::Read`, `clipboard::Write` | Plain text | `clipboard.text` (1 MiB) per gesture | `Unsupported` for any other format (D99, X-077) |
 | `cx.media().frames(&input, range)`, `frame(&media, time, size)` | `common::OwnFrames` for a bound input, else `media::Frames` | `ReadState<Vec<Frame>>` or `ReadState<Frame>` | `span.bytes` (64 MiB) per page | `Denied` outside scope, `TooLarge` when one frame cannot fit |
@@ -4685,7 +4696,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `doc` | `Doc`, `Node`, `Prop`, `Tx`, `Target`, `Query`, `Page`, `Selection`, `SelectionDomain`, `SelectionEdit`, `SelectionTarget`, `SavedNode`, `Topic`, `ReadState`, `Propose`, `Proposing`, `CopyMode`, `IdMap`, `Place`, `common`, the family modules | replaces `doc`, `doc_core`, `Reads`, `AppCap` |
 | `doc::motion` | Queue types include `RenderRequest`, `RenderPresetRef`, `RenderOutput`, `OutputPresetRef`, `RenderStamp`, `RenderNotice`, `RenderEvent` and `RenderFile` (§7.10) | new |
 | `app` | One generated module per app | new |
-| `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
+| `files`, `clipboard`, `media`, `store`, `services`, `licence` | `FileRef`, `Destination`, `FolderRef`, `FolderItem`, `FileError`, `Reader`, `Writer`, `Frame`, `FrameSize`, `RasterSource`, `RasterWriter`, `RenderSpec`, `StatSpec`, `Store`, `Scope`, `Fonts`, `Word`, the service calls | replace the free functions of `host`; `host::cache_*` is gone because the host caches |
 | `ext` | The extension markers | new |
 | `types` | `Error`, `ErrorCode`, `Result`, `Text`, `Report`, `Time`, `Span`, `Rate`, `Colour`, `Ink`, `Point2`, `Point3`, `Vec2`, `Vec3`, `Rect`, `PixelRect`, `Angle`, `Percent`, `Space` | replaces `Error(pub String)` and `words::tr` |
 
