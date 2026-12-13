@@ -1,5 +1,167 @@
 # P14 · LightCraft LC082
 
+## Round 4 · 13 December 2026 UTC
+
+**Paper proposal.** LC082 round 4 closes RB87's colour-by-strength escape by enumeration and applies RB88's wording findings. It adds the X71 History commands and an X71 axis-pair statement. Every value RB88 reproduced is unchanged. The proposed [row](lightcraft.tsv#L83) is LG1/LC-R1 at `4d99a9b7d122b2d8`. The review slots are RB107 and RB108. Only LC082 changed in the 100-row study. App paths refer to `plugins-lightcraft@97d2fe48064c:crates/`. [RB87](../RB87-lc-review.md) · [RB88](../RB88-lc-review.md) · [X71](../../LEDGER.md#L563) · [X71r](../X71r-review.md)
+
+The trace is unchanged. The film-base workflow uses `interact@1`, `raster.effect`, `plan`, `Raster::kernels` and `g.kernel` over supplied pixels. The insertion is before `Frame::sample` at `pipeline/src/lib.rs:850–872` and `pipeline/src/geometry.rs:323–355`. Guest permission is **none**. A do-nothing guest leaves the negative and film border unchanged. [Workflow](../../../needs/checks/lightcraft-workflows.md#L152) · [Compute operation](../../../compute.md#L865)
+
+### Colour by strength
+
+RB87's guest returns P at opaque unit green and binary32 strength 0.75. The colour was in H's strip and the strength in the fixed net, but no request held both. The fixed value net now also holds H's 17 fixed exact swatches as isolated samples. They sit at source row 2 and columns 16+3m, m=0..16: the eight masked triples, the seven nonblack {0,1}³ triples, A and B. The net already runs 264 requests: 44 strengths × 3 source widths × 2 picks. Each request now compares all four R words at every swatch. That is the full product of the 17 fixed colours with strength, width and pick, 4,488 exact comparisons, with no new request.
+
+**Hard counterexample.** 8 swatches × 44 strengths × 3 widths × 2 picks counts 2,112 colour cells, not 2,112 requests. A colour is a pixel, so one request carries every swatch. The whole gate adds no request, and the net is a fixed case that runs once, not per draw. The affine shortcut is dropped. The reference is affine in strength, but the candidate need not be. A guest that returns P only at unit green and s=0.748 is the reference at every other strength. Two strengths per colour plus the endpoints never issue 0.748, so that guest passes them. It is measured below as `Green0748`.
+
+The 42 numerators are the Walk S values `732+5i+j`, `812+5i+j` and `902+5i+j` with i=0..6 and j=0,1. The other two strengths are binary32 0.75 and 0.875. The swatch samples and the existing 1,923 net samples have distinct original addresses, also distinct from both pick addresses, at every n. The probe checked all 1,942. Swatch R is exact: each difference base−colour is exact in binary32, so a binary64 product rounded once gives the same word. A swatch equal to the request's pick gives positive zero.
+
+**Measured.** All rows are scalar value or state models from one probe run. [Round 4 log](/home/ash/.cache/p14d-1213/model/round4.log)
+
+| Fault model | Pair | Round-3 checks | Round-4 checks | Ablation |
+|---|---|---|---|---|
+| `Green0750` (RB87) | colour × strength | Passes the A, B and ties values, the old net and 576 drawn planes over eight draws | Fails the extended net at all 6 cells (3 widths × 2 picks). First failure n=512, pick A: wanted (0.75, −0.046875, 0.65625), got (0, 1, 0) | Net without swatches: passes |
+| `Green0748` | colour × strength | Same | Fails at 6 cells; wanted (0.748, −0.04675, 0.6545) | Net without swatches: passes |
+| `BandZero0748`: zero any input in (0.001,0.03) at s=0.748 | band × strength | Passes drawn planes in 8 of 8 draws and the fixed cases | Fails the net at n=512, P red −7/256: wanted 0.7684532, got 0.748 | Net with strengths 0.75 and 0.875 only: passes |
+| `Grid0748`: forward 0.75 for recipe 0.748 on G sinks | strength × sink | Passes every sink at the draw strengths, 0.75 and 0.875 in eight draws | Fails the strength sweep at G128 | No sweep: passes |
+| `PreviousNextCropStale`: deliver the predecessor on history.previous or history.next across a Y step | edit class × History command | Passes the round-3 History actions in 8 of 8 draws | Fails the History block in 8 of 8 | Block without previous and next: passes 8 of 8 |
+| `SecondUndoStale`: stale result on an Undo that follows an Undo | edit class × History command | 8 of 8 pass | Fails 8 of 8 | Block with one Undo: passes 8 of 8 |
+| `SecondRedoStale`: stale result on a Redo that follows a Redo | edit class × History command | 8 of 8 pass | Fails 8 of 8 | Block with one Redo: passes 8 of 8 |
+
+The 576 drawn planes are 8 draws × 3 widths × 2 files × 2 bases (plain and Z rewrite) × 2 picks × 3 strengths, each compared in full. No draw uses numerator 748 or 750; the probe asserts this.
+
+**Earlier faults.** The same build reruns the round-3 commands. The reference log, the fixed-control log and the 34-fault matrix are byte-identical to round 3: 272 of 272 rejections and all 72 band removals rejected. The 17 round-1 pixel faults still fail on every draw, 136 of 136. All 17 draw-1401 fixtures regenerate to the round-3 SHA-256 values. RB71's black and saved-crop faults and the RB87 challenge table stay closed by the unchanged clauses. [Reference rerun](/home/ash/.cache/p14d-1213/model/rerun-reference.log) · [Fault matrix rerun](/home/ash/.cache/p14d-1213/model/rerun-round3-matrix.log) · [Fixture check](/home/ash/.cache/p14d-1213/model/fixture-check/fixture.log)
+
+### RB88 findings
+
+| Finding | Row change |
+|---|---|
+| F1, product bound | The band sentence now says every P value on H's plates is an integer multiple of 2^-23. A lower-band magnitude is then at least 8389×2^-23, and times binary32 0.732 it exceeds 0.000732. RB88 measured 7.320342e-4. |
+| F2, binary64 route | The f32-per-operation sentence stays. The row now says a binary64 evaluation rounded once gives `0x3f400001` at the first ties block and fails. |
+| F3, binary32 crop top | The row now says casting top to binary32 before the affine gives `0x41840000` at k=3 minus and fails. |
+| F4, 2^-20 | No change. The row's k×2^-20 is right; TA1 N3's 2^-18 used the wrong scale. |
+| Gap 1, H's crop and stripes | A now spells out the stripes, the four side marks and the centred crop: full width, normalized top 1/4 and bottom 3/4, Walk's Y baseline. |
+| Gap 2, the 42 numerators | The net cites Walk's S values and gives the three formulas. |
+| Gap 3, "all three strengths" | Both uses now read "the draw's three strengths", defined as its baseline, edited and third S values. |
+| Gaps 4 and 5, salt-dependent values | Every draw's salts, Z words and odd numerators are in the replay table below. The binary16 middle-row witness still depends on the draw. |
+
+The tie words, crop ticks, affine bits, centre R values, H strip positions, small-input blocks and net and pick addresses are unchanged.
+
+### X71 History commands
+
+The pin exposes six History commands, each as one command. None moves several Undo or Redo entries at once.
+
+| Command | Pinned source | Issued on |
+|---|---|---|
+| `edit.undo`, `edit.redo` | `engine/src/cmd/edit.rs:7–11` | History block, four each; B after its restores; saved crop tier; the walk's single Undo |
+| `history.previous`, `history.next` | `engine/src/cmd/develop.rs:1662–1684` | History block, four each; B; saved crop tier |
+| `history.restore {index}` | `engine/src/cmd/develop.rs:1648–1660,1700–1712` | History block jumps to h0 and h0+4; B; saved crop tier |
+| `history.clear` | `engine/src/cmd/develop.rs:1641–1647` | History block, once at the end |
+
+**History block.** On every sink and cache path the master commits the draw's edited S, E, Y and O values one per commit, in permutation order. It then runs four Undo, four Redo, four previous, four next, two restores and clear: 23 actions, each followed by a first-delivery comparison. Each Undo and previous removes one class's commit, and each Redo and next restores one. So every class meets every single-step command. Each step crosses one admitted single-class edge. The two restore jumps are added to admission. For draw 1401 the classes run Y, O, S, E. The modelled cursors are None for the four commits, the Undos and the Redos. They are Some(3), Some(2), Some(1), Some(0) for previous, then Some(1), Some(2), Some(3), None for next. The restores give Some(0) then None, and clear gives None.
+
+**B and saved crop tier.** After B's restore of index 1, previous, next, Undo and Redo give A, B, A, B with cursors Some(0), None, Some(0), None. After the saved crop tier's index 2 they give Preview 2560 tight, Thumb 512 wide, Preview 2560 tight and Thumb 512 wide, with cursors Some(1), None, Some(1), None.
+
+**Unavailable and withdrawn.** The pin has no one-command multi-step Undo or Redo, as X71r found. Multi-step history is uncredited and no closure is claimed for it. The four consecutive Undo and Redo commands count as single-step evidence only. F is an external file rewrite with Reload, and V is a selection. Neither is a History step at the pin. History commands after F or V are uncredited, and F and V claim no History closure. Whether a V selection enters the session journal was not checked.
+
+**Cost.** The block adds 23 first deliveries per sink and cache path per draw, 17×23 = 391 per draw. B adds 4 per sink run and the saved crop tier 4 per pick and path. This is above the ledger's estimate of 204 because previous, next, restore and clear are included.
+
+### X71 axis pairs
+
+**Invariant.** Each entry dispatch runs in a fresh instance of the frozen module or after a verified reset (engine §6.4, compute §7 step 4). The runner records the instance origin and the complete operand list. The guest then sees only P, the strength word, the pick point and n. The runner compares every operand and the whole R, and rejects any other operand or an unverified warm instance. A guest fault at some crop, edit state, History command or sink therefore equals the same fault at the same operands, which the net enumerates. This is the checkable invariant for the factorised pairs. [Engine §6.4](../../../engine.md#L759) · [Compute §7](../../../compute.md#L859)
+
+Axes: colour (C), strength (S), source width (N), film pick (K), magnitude band (M), crop (Y), edit class (E), History command (Hc) and sink with cache path (D).
+
+| | S | N | K | M | Y | E | Hc | D |
+|---|---|---|---|---|---|---|---|---|
+| **C** | net | net | net | one axis | inv + plates | inv + plates | inv + plates | inv + plates |
+| **S** | | net | net | net | inv + req | inv + walk, req | inv + req | inv + sweep |
+| **N** | | | net | net | func | func | func | func |
+| **K** | | | | net | inv + walk | inv + walk | inv + B, block | inv + all sinks |
+| **M** | | | | | inv + plates | inv + plates | inv + plates | inv + plates |
+| **Y** | | | | | | walk | block | every sink |
+| **E** | | | | | | | block | every sink |
+| **Hc** | | | | | | | | block |
+
+The codes net, walk, block and every sink mark interacting pairs and how they are enumerated. The codes inv and func mark factorised pairs.
+
+| Code | Meaning and argument |
+|---|---|
+| net | Interacting in the guest. The fixed value net runs the full product of the 17 fixed colours with 44 strengths, 3 widths and 2 picks. Band × the others uses the in-band net levels: 7 per sign in (0.001,0.03) and 15 per sign in (0.0625,0.125), per channel. The four-way product also covers three- and four-axis faults among C, S, N and K. |
+| one axis | Colour and band are both the P value at a pixel. No swatch component lies in either band, so there is no pair. |
+| inv | Factorised for the guest by the invariant above. |
+| plates | Forwarding outside the guest: H's plates carry all 18 swatches and both bands into every walk state, History action and sink. P is compared exactly at every dispatch. |
+| req | Forwarding of the strength word is checked only at the requested strengths: the draw's three, 0.75 and 0.875. Other strength values with that crop, edit state or History command are uncredited. |
+| sweep | The strength sweep: each of 44 strengths, both picks, every sink and cache path, 1,496 first deliveries. |
+| func | Width is a function of sink and crop (L512 tight takes Preview 2560). Every point of that function is visited. |
+| walk | 192 single-edit edges, 128 third-value comparisons and the six tier-pick arrays. The arrays `00000 11001 10101 10010 01111 01110` form a strength-2 covering array over S,E,F,O,V; the probe checked all 10 column pairs. |
+| block, B | The History block on every sink and cache path, and B's and the saved crop tier's History commands. F and V are withdrawn as above. |
+| every sink | The walk and Y moves run on every sink and cache path. The tight L512 crop is credited on L512 only. |
+
+**Uncredited.** Strength forwarding at unrequested values with a crop, edit state or History command. Multi-step history. History after F or V. Z-specific triggers outside the draw's three strengths. Faults needing three or more axes outside the C, S, N, K product. Any fault that depends on other pixels of the frame, such as a guest that recognises the fixed net plate.
+
+**Strength sweep.** On every sink and cache path, a fresh session on A's scan sets each film pick in turn and commits the 44 strengths in ascending order. Each first delivery is compared, with the dispatched strength word and the whole R. This uses A's fixed scan, so it needs no draw.
+
+### Draw replay
+
+A reviewer can replay every draw from this section and the row.
+
+**Generator.** The state is one u64, set to the seed. One draw adds `0x9e3779b97f4a7c15` with wrapping and returns `mix(state)`. `mix` is the row's splitmix64 finalizer: `z ^= z>>30; z *= 0xbf58476d1ce4e5b9; z ^= z>>27; z *= 0x94d049bb133111eb; z ^= z>>31`, wrapping. `index(n)` is one draw modulo n. The seeds are 1401 to 1408, one generator per seed.
+
+**Order within a draw.** (1) salt0 = draw, salt1 = draw. (2) For i=0,1,2: s[i] = [732,812,902][i] + 5×index(7) + index(2), with index(7) taken first. (3) dy = [−3,−2,−1,1,2,3][index(6)]. (4) Start the order at [0,1,2,3,4,5] = S,E,F,Y,O,V. For j=5 down to 1 take k=index(j+1) and swap positions k and j. If the last entry is not 0 or 1, start again from [0..5] with the same generator. Derived values: Z[c] = 0.75 + ((salt >> 12c) & 4095)/2^17. For the odd blocks, x0=480 (sign −) and 504 (sign +), and per channel j = mix(salt XOR (3x0+c)) >> 45. The numerator is (j>>16)×131072 + 32768 + 2(j & 32767) + 1 over 2^23.
+
+**Admission order.** Per draw the probe runs: small inputs, source ties, rounding, crop reference, saved History, disk origin, PNG colour override and reimport. Then exact colours, band admission and saved crop. Then per sink G128, G256, G384, G512, L512, L2048, L2560, L3072 and PNG: signed sample, tier pick, the binary-state, fixed and walk comparisons, the fine swap at n=3072, the border check and the finite check. Any failure would reject the draw and redraw the whole set. All eight seeds were admitted at the first attempt, with no rejected attempts.
+
+| Seed | salt0 | salt1 | s | dy | Order | Z0 words | Z1 words |
+|---|---|---|---|---|---|---|---|
+| 1401 | `604d77009c9b2fcc` | `45a8d26c21154ea6` | 747, 843, 917 | 1 | Y V O F S E | `3f47e600 3f44d900 3f404e00` | `3f475300 3f40aa00 3f461080` |
+| 1402 | `d516109fbc34ae7f` | `fae4b84c10ea35c8` | 732, 822, 907 | 3 | E V Y O F S | `3f473f80 3f41a500 3f47de00` | `3f42e400 3f475180 3f460800` |
+| 1403 | `fd5e9a83078b9037` | `f910efc03c8b67c4` | 762, 832, 908 | 3 | Y E V O F S | `3f401b80 3f445c80 3f418380` | `3f43e200 3f445b00 3f401e00` |
+| 1404 | `493f4e87b3a8ab2f` | `95376ce629ff6218` | 757, 842, 932 | −2 | S V F O Y E | `3f459780 3f454500 3f43d980` | `3f410c00 3f47fb00 3f431480` |
+| 1405 | `6802d24ee833c803` | `315bf34362d85ca3` | 747, 838, 908 | −3 | S V Y O F E | `3f440180 3f419e00 3f477400` | `3f465180 3f46c280 3f41b100` |
+| 1406 | `2fe1ecace818924a` | `dda6f3bb6482f88d` | 743, 842, 903 | 3 | Y E F V O S | `3f412500 3f40c480 3f467400` | `3f444680 3f441780 3f45b200` |
+| 1407 | `d270744ddd556814` | `eef53aa177d5994e` | 732, 837, 908 | 3 | O V E F Y S | `3f440a00 3f42ab00 3f46ee80` | `3f44a700 3f46ac80 3f40bb80` |
+| 1408 | `1c92c79db3374848` | `b8f9c6d5ed0cf33e` | 762, 812, 912 | −2 | F O V Y S E | `3f442400 3f41ba00 3f46d980` | `3f419f00 3f406780 3f42f680` |
+
+Odd numerators, as F0 at x0=480, F0 at 504, F1 at 480, F1 at 504, each RGB:
+
+| Seed | Numerators |
+|---|---|
+| 1401 | 596203,855171,606841 · 455545,83609,863779 · 63895,172733,848135 · 469031,971417,963891 |
+| 1402 | 81253,229191,331969 · 178239,708749,880667 · 844171,218645,690053 · 1003059,358405,1010775 |
+| 1403 | 197113,998393,301929 · 93977,189623,192511 · 867655,621451,741767 · 202745,611435,609293 |
+| 1404 | 441593,491041,834059 · 1006783,841481,339807 · 714007,740397,995365 · 870411,724635,825091 |
+| 1405 | 732951,836627,876197 · 176499,176963,855881 · 352133,163917,298475 · 46513,747377,835909 |
+| 1406 | 470029,170945,833395 · 1013871,164629,695947 · 430413,838351,722029 · 342661,478465,296857 |
+| 1407 | 42375,211059,853631 · 76505,53389,431323 · 598339,82427,206475 · 444371,561201,429075 |
+| 1408 | 881935,964547,601681 · 597961,848365,340709 · 176629,988607,569347 · 737195,334997,175669 |
+
+### Replay and gate checks
+
+**Measured in scratch.** The round-3 probe is copied intact under `p14c/`. The round-4 model adds `src/round4.rs` and one `round4` command. Rust 1.99.1, release, offline, `-j 3`. The round4 run took 13 s and the reruns 130 s. [Probe hashes](/home/ash/.cache/p14d-1213/model/probe.sha256)
+
+```sh
+cd ~/.cache/p14d-1213/model
+export TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target"
+cargo build --release -j 3 --offline
+target/release/lc082 round4
+target/release/lc082 fixed
+target/release/lc082 reference
+target/release/lc082 round3-matrix
+target/release/lc082 matrix
+```
+
+| File | SHA-256 |
+|---|---|
+| `src/round4.rs` | `7906a7eb426bd61d25051009023e9930a729597ee49f8898af2aa53f747a5bc5` |
+| `src/main.rs` | `8fb1fe7a67d8f0cfb1aa2b5ab9d9ca35f8e08413511eaf7845b120a5561eb139` |
+| `src/round3.rs` | `fbaef13be5ab6538c9ba038b92a23b13a10ea6791528582fce890788d955c521` |
+| `src/round2.rs` | `62b1410dc6ce93e7c120849c92f263522d171002af31e6a726169e221562c1d3` |
+| `target/release/lc082` | `ac5c0735eded46bec605d11a168caac6c9f5fbaac8fe68cbedd3b4d695f49b33` |
+| `round4.log` | `9ff2389761fc43c1f3d921f3f36575ed291d8245b2af97e76e17a10357005476` |
+
+The staged join report differs from the installed one only by one added use each for LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24, as in round 3. Seams verified **780**. The gate command rejected both missing review files, then accepted with two temporary stand-ins holding only the verdict line. The stand-ins were removed. [Join diff](/home/ash/.cache/p14d-1213/validation/joins.diff) · [Seams](/home/ash/.cache/p14d-1213/validation/seams.log) · [Missing reviews](/home/ash/.cache/p14d-1213/validation/gates.no-reviews) · [Stand-in check](/home/ash/.cache/p14d-1213/validation/gates.with-stands)
+
+**Not verified.** The fault guests are value models, and the sweep and History block are state models. The cursor values come from reading `go_to_history_step` and the Undo and Redo commands at the pin, not from running the host. That an Undo also removes the History step its edit added is a reading of the journal. The instance invariant is a runner requirement; the clean kit baseline has no plugin host to check it against. No live Wasm, adapter, History, cache, renderer, codec, Add, paint or guard execution was verified. Runtime credit still requires the named RN2 predicates and destination custody. [RN2](../RN2-runner-contract.md#L25)
+
 ## Round 3 · 13 December 2026 UTC
 
 **Paper proposal.** LC082 closes the two RB71 escapes in the model and incorporates RB72's independent replay and TA1's precision finding. The proposed [row](lightcraft.tsv#L83) is LG1/LC-R1 at `3ad5f0726d3b4d43`. The two review slots are RB87 and RB88. App paths below refer to `plugins-lightcraft@97d2fe48064c:crates/`. [RB71](../RB71-lc-review.md) · [RB72](../RB72-lc-review.md) · [TA1](../TA1-tie-audit.md)
