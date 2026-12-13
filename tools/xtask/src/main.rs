@@ -6,6 +6,7 @@ use std::{env, fs};
 use xtask::STUDIES;
 
 mod plan;
+mod products;
 mod video;
 
 const HEADER: &str = "id\tname\tkind\tfamily\tworkflow\tneeds\taccess\tsource";
@@ -264,6 +265,7 @@ fn run() -> Result<(), String> {
     let root = Path::new(dir);
     let output = match command.to_str() {
         Some("inventory") => inventory(root, query, None)?,
+        Some("products") => products::run(root, query)?,
         Some("video") => video::run(root, query)?,
         Some("needs") => video::needs(root, query)?,
         Some("plan") => inventory(
@@ -276,7 +278,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability]";
+const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability]";
 
 fn main() -> ExitCode {
     match run() {

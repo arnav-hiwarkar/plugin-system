@@ -1,0 +1,191 @@
+id	reason	source
+AC087	Unim and Canim share one listing. Separate Animate exporter identity unconfirmed. Use independent script package AC152.	https://artisanimation.com/tools/#unim
+AC113	Standalone sprite converter. Keep the in-editor preparation step AC112.	https://blog.gskinner.com/archives/2011/02/zoe-export-swf-animation-as-easeljs-spritesheets.html
+CA033	Now built into VS Code	https://code.visualstudio.com/updates/v1_121/
+CC001	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC002	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC003	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC004	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC005	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC006	Autodesk identifies these vertical toolsets as separate AutoCAD programs. Raster Design CC007 is a documented add-in exception.	https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Specialized-toolsets-not-showing-in-AutoCAD.html
+CC007	Host-supplied toolset or bundled commands	https://www.autodesk.com/blogs/autocad/whats-new-autocad-2019-specialized-toolsets/
+CC009	Host-supplied toolset or bundled commands	https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-Core/files/GUID-CC626232-DC3A-45E1-B3C8-DF3F79186DE2.htm
+CC045	Standalone script runner	https://blog.autodesk.io/batch-purging-of-drawing-files-using-scriptpro-20/
+CC046	Autodesk offers cloud batch processing for multiple CAD engines. No named AutoCAD extension is identified.	https://forge.autodesk.com/developer/overview/automation-api
+CC047	Desktop Connector is a desktop application providing a virtual drive for cloud files across applications.	https://help.autodesk.com/view/DRIVE/ENU/?guid=What_Is_Desktop-Connector&p=CONNECT
+CC049	Autodesk describes Reference Manager as a separate utility run outside AutoCAD.	https://help.autodesk.com/cloudhelp/2022/ENU/AutoCAD-DidYouKnow/files/GUID-D04C68E3-DCB9-4251-AB96-DC02C90E1573.htm
+CC076	Overlap with Land F/X product at CC077	https://www.landfx.com/?id=6&view=category
+CC078	Overlap with Land F/X product at CC077	https://www.landfx.com/?id=6&view=category
+DC019	Unclear overlap with DC017	https://mac.softpedia.com/get/DTP-Prepress/IDRepeater.shtml
+DC022	Server or external watcher without the named in-app component	https://zevrix.com/outputfactoryserver/
+DC024	Auto is an automation edition of MadeToPrint. Retain DC023 as the family and include the hot-folder workflow there.	https://www.axaio.com/doku.php/en%3Aproducts
+DC040	Zevrix explicitly renamed InPreflight to InPreflight Pro. Retain DC041.	https://www.zevrix.com/versioncontrol-InPreflight.php
+DC042	Server or external watcher without the named in-app component	https://zevrix.com/versioncontrol-PackageCentral.php
+DC062	Adobe includes FindChangeByList as a sample script with InDesign.	https://helpx.adobe.com/ca/indesign/desktop/automation-and-scripting/document-automation/automate-workflows-with-scripts.html
+GC022	Suite label includes RISKOptimizer, already covered by GC019. Use only the independent Excel add-in at GC134.	https://help-risk.lumivero.com/v8/en/Evolver/About.htm
+GC057	Devart connector variant represented by GC056	https://www.devart.com/excel-addins/salesforce/
+GC066	Runs in the VBA editor	https://www.automateexcel.com/vba-code-generator/
+GC067	Runs in the VBA editor	https://rubberduckvba.com/
+GC068	Runs in the VBA editor	https://www.mztools.com/
+GC087	Versions files outside Excel	https://www.xltrail.com/
+LP010	The row describes the piano roll script menu and its scripting facility without naming a distributed script.	https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/pianoroll_menu.htm
+LP013	Image-Line includes VFX Script in FL Studio. The entry describes the host processor without naming a script.	https://www.image-line.com/fl-studio/compare
+LP020	Retired modular host	https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/plugins/Minihost%20Modular.htm
+LP030	Controller scripting is a host facility. No individual controller script is named.	https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/envsettings_midi.htm
+LP036	The named product is a mobile remote control app paired with FL Studio.	https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/fl_studio_remote.htm
+LP037	FL Studio acts as the guest inside another workstation. This reverses the requested host relationship.	https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/flstudio_vst_plugin.htm
+LP078	NKS is a compatibility and control standard. A separate instrument or browser implements it.	https://www.native-instruments.com/en/specials/komplete/this-is-nks/
+LP091	Hardware or companion integration. Count only a distinct named extension for this source.	https://www.image-line.com/fl-studio/midi-controllers/akai-fire/
+LP092	Hardware or companion integration. Count only a distinct named extension for this source.	https://novationmusic.com/flkey
+LP098	MPE is a MIDI specification for per-note expression.	https://midi.org/midi-polyphonic-expression-mpe
+LP099	CLAP is a plug-in format. No particular extension is named.	https://cleveraudio.org/
+MA025	Legacy edition of MA024	https://support.logmeininc.com/gotomeeting/help/start-or-schedule-meetings-in-outlook-g2m020015
+MA030	Account-level calendar connection alone does not establish an Outlook extension	https://appsource.microsoft.com/en-us/product/web-apps/reclaimai.reclaim-ai-for-outlook
+MA031	Account-level calendar connection alone does not establish an Outlook extension	https://youcanbook.me/integrations/outlook
+MA032	Account-level calendar connection alone does not establish an Outlook extension	https://www.oncehub.com/integrations/exchange-outlook-calendar
+MA035	Account-level calendar connection alone does not establish an Outlook extension	https://toggl.com/integrations/outlook
+MA036	Account-level calendar connection alone does not establish an Outlook extension	https://clockify.me/outlook-time-tracking
+MA067	Maintenance edition overlaps the recommended MA068	https://learn.microsoft.com/en-us/defender-office-365/submissions-users-report-message-add-in-configure
+MA080	Sieve is a mail filtering language. No named Outlook script or add-in is specified.	https://www.rfc-editor.org/rfc/rfc5228
+MA081	Vacation extends the Sieve language. The RFC defines behavior without identifying an Outlook product.	https://www.rfc-editor.org/rfc/rfc5230
+MC009	The distributed curve utilities are an SBSAR graph archive and manual. Count as graph content.	https://www.artstation.com/marketplace/p/JWbyB/mv-follow-me-curve-tools
+MC010	The distributed curve tools are SBSAR assets with optional graph sources. No editor extension is identified.	https://80.lv/articles/curve-drawing-system-for-substance-designer
+MC011	Blender add-on. Its Trim Importer instructions name both Painter and Designer. Hold out pending host evidence.	https://propgon.com/en/propgon-uv-trim-addon-blender-trim-sheets-free/
+MC021	Insufficient evidence of a distinct product in the named source host	https://github.com/Yupsilon/SDBatchToolsGUI
+MC022	Insufficient evidence of a distinct product in the named source host	https://github.com/kojing/sd
+MC023	The entry groups tutorial samples for external batch processing without naming a distributed Designer extension.	https://github.com/razluta/substance-automation-toolkit_samples
+MC026	The automation toolkit runs headless material jobs outside the Designer editor. No hosted extension is identified.	https://www.adobe.com/learn/substance-3d-designer/web/substance-automation-toolkit
+MC035	Adobe labels this a Batch Tools demonstration for the toolkit at MC026.	https://helpx.adobe.com/substance-3d-sat/samples/batch-tools-demo.chromeless.html
+MC036	The plug-in runs in Unreal Engine and consumes published Designer materials.	https://fab.com/s/bb92e4c99a8f
+MC037	The plug-in runs in Unity and consumes published Designer materials.	https://marketplace.unity.com/packages/tools/utilities/substance-3d-for-unity-213208
+MC038	The add-on runs in Blender and consumes published Designer materials.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/blender/substance-in-blender-overview.html
+MC039	The plug-in runs in Houdini and consumes published Designer materials.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/houdini.html
+MC040	The integration runs in 3ds Max and consumes published Designer materials.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/3ds-max/substance-in-3ds-max-overview.html
+MC041	The integration runs in Maya and consumes published Designer materials.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/maya/substance-in-maya-overview.html
+MC042	The plug-in runs in Cinema 4D and consumes published Designer materials.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/cinema-4d/using-the-substance-plugin.html
+MC043	Maverick renders published materials outside Designer.	https://helpx.adobe.com/substance-3d-integrations/renderers/maverick/substance-sbsar-integration.html
+MC044	Ventuz consumes published materials in its graphics environment.	https://www.ventuz.com/features/integrations/substance
+MC045	Unreal-side scripting of the integration at MC036. No distinct Designer product.	https://helpx.adobe.com/substance-3d-integrations/game-engines/unreal-engine/unreal-engine-4/unreal-engine-4-scripting.html
+MC048	A conversion recipe describes output mapping without naming any extension.	https://helpx.adobe.com/substance-3d-integrations/renderers/converting-substance-outputs.html
+MC111	Consumes published materials in a different application. No Designer-side extension established.	https://superhivemarket.com/products/sbsar-link-for-blender
+MC112	Consumes published materials in a different application. No Designer-side extension established.	https://support.marvelousdesigner.com/hc/en-us/articles/47358170767897
+MC113	Consumes published materials in a different application. No Designer-side extension established.	https://www.adobe.com/products/substance3d/plugins/substance-in-clo
+MC114	Consumes published materials in a different application. No Designer-side extension established.	https://help.browzwear.com/en/articles/13065597-importing-sbsar-files
+MC115	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/substance-3d-integrations/3d-applications/modo/custom-materials.html
+MC116	Consumes published materials in a different application. No Designer-side extension established.	https://www.rhino3d.com/en/docs/guides/rendering/adobe-substance-integration/
+MC117	Consumes published materials in a different application. No Designer-side extension established.	https://help.autodesk.com/cloudhelp/2022/ENU/VRED/files/Materials/VRED_Materials_Working_with_Substances_html.html
+MC118	Consumes published materials in a different application. No Designer-side extension established.	https://dev.epicgames.com/documentation/twinmotion/substance-materials-in-twinmotion
+MC119	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/substance-3d-integrations/renderers/thea.html
+MC120	Consumes published materials in a different application. No Designer-side extension established.	https://docs.omniverse.nvidia.com/extensions/latest/ext_material/ext_sbsar-support.html
+MC121	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/substance-3d-integrations/creative-cloud-applications/photoshop.html
+MC122	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/after-effects/desktop/work-with-3d-composition/work-with-materials/apply-substance-3d-materials.html
+MC123	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/dimension/using/supported-file-types-materials.html
+MC124	Consumes published materials in a different application. No Designer-side extension established.	https://manual.reallusion.com/Character-Creator-4/Content/ENU/4.0/15_Substance/What_is_Substance.htm
+MC125	Consumes published materials in a different application. No Designer-side extension established.	https://helpx.adobe.com/substance-3d-integrations/game-engines/lumberyard/importing-a-substance.html
+NC007	Search Bar works without OneNote running. Verify a hosted component beyond the external search utility.	https://onenotegem.com/a/addins/onenote-search-bar.html
+NC009	The publisher explicitly lists MindManager as the host. OneNote stores the image and attachment.	https://www.onenotegem.com/a/others/mind-map-add-ins.html
+NC010	The publisher explicitly lists Visio as the host. OneNote stores the image and attachment.	https://www.onenotegem.com/a/others/mind-map-add-ins.html
+NC011	Row to OneNote sends rows from Access, Excel and Project. Verify an extension inside OneNote beyond the return link.	https://www.onenotegem.com/a/addins/row-to-onenote.html
+NC012	Auto OneNote runs in the Windows notification area. Verify any OneNote-hosted component alongside the folder monitor.	https://www.onenotegem.com/a/addins/auto-onenote.html
+NC013	The publisher identifies browser and Explorer add-ins whose bookmark destination is OneNote.	https://www.onenotegem.com/a/addins/favorite-to-onenote.html
+NC015	The publisher lists Office, browser and PDF hosts. Check whether anchor navigation also installs a OneNote component.	https://www.onenotegem.com/a/addins/anchor-to-onenote.html
+NC016	PDF-specific edition of NC015	https://onenotegem.com/a/addins/anchor-to-onenote-for-pdf.html
+NC017	The publisher documents send commands in other apps. Check for a OneNote-hosted component.	https://www.onenotegem.com/a/addins/bring-to-onenote.html
+NC019	CiteBoard uses an external clipboard app to read a page with a specific format. Verify any OneNote-side extension.	https://onenotegem.com/a/addins/citeboard-for-onenote.html
+NC020	The One Markdown Inside editor ships in Gem for OneNote at NC003. The other clients and server run outside OneNote.	https://www.onenotegem.com/a/addins/one-markdown.html
+NC031	Web Clipper is a browser extension sending content into OneNote. Check whether external capture integrations qualify.	https://support.microsoft.com/en-gb/onenote/getting-started-with-the-onenote-web-clipper
+NC033	OneNote is a destination option in the Rocketbook scanning app.	https://getrocketbook.com/pages/how-rocketbook-works
+NC106	External workflow delivers into a notebook. No separate OneNote extension established.	https://docs.readwise.io/highlights/docs/exporting-highlights/onenote
+NC107	External workflow delivers into a notebook. No separate OneNote extension established.	https://support.microsoft.com/en-us/onenote/onenote-featured-apps
+NC108	External workflow delivers into a notebook. No separate OneNote extension established.	https://ifttt.ai/onenote
+NC109	External workflow delivers into a notebook. No separate OneNote extension established.	https://learn.microsoft.com/en-us/connectors/onenote/
+NC110	External workflow delivers into a notebook. No separate OneNote extension established.	https://apps.make.com/onenote
+NC111	External workflow delivers into a notebook. No separate OneNote extension established.	https://www.cloudhq.net/onenote
+NC112	External workflow delivers into a notebook. No separate OneNote extension established.	https://support.microsoft.com/en-us/journal/export-to-onenote
+NC113	External workflow delivers into a notebook. No separate OneNote extension established.	https://www.getdoxie.com/hello/onenote
+NC114	External workflow delivers into a notebook. No separate OneNote extension established.	https://support.microsoft.com/en-us/onenote/onenote-featured-apps
+NC115	External workflow delivers into a notebook. No separate OneNote extension established.	https://scansnap-faq.pfu.ricoh.com/hc/en-us/articles/49884466178585-Which-applications-can-be-used-with-the-Quick-Menu
+NC116	External workflow delivers into a notebook. No separate OneNote extension established.	https://help.geniusscan.com/subscription-plans-and-account-management/plan-details-and-comparison
+NC117	External workflow delivers into a notebook. No separate OneNote extension established.	https://support.microsoft.com/en-us/onenote/onenote-featured-apps
+PC024	Launcher overlaps individual processing tools in the study	https://www.retouch4.me/retouch4mepanel
+PC048	The entry combines multiple Mehdi filters under a vendor catalogue. Select a named distribution.	https://www.mehdiplugins.com/
+PC049	Publisher catalogue without a specific selected product	https://www.cybia.co.uk/
+PC050	Publisher catalogue without a specific selected product	https://richardrosenman.com/
+PC085	Russell Brown lists several distinct scripts. The collective author label does not identify a particular tool.	https://www.russellbrown.com/scripts.html
+PC096	Hardware or companion integration. Count only a distinct named extension for this source.	https://www.elgato.com/ww/en/p/stream-deck
+PC099	This entry explicitly targets PhotoCraft itself. It does not establish a Photoshop extension.	https://comfyui-wiki.com/en/news/2026-10-27-openfill-photocraft
+PC100	Installed on the Blender side	https://superhivemarket.com/products/radlink-psd--photoshop-to-blender-live-texture-link
+PD017	Mapsoft describes Impress Pro as the batch edition of Impress. Retain PD018 for the family.	https://mapsoft.com/products/impress-pro.html
+PD053	Kodak lists this tool for Acrobat Distiller, a separate application from Acrobat.	https://workflowhelp.kodak.com/display/PRINCG115/Plug-ins%2Bfor%2BAdobe%2BAcrobat%2Band%2Bother%2Btools
+PD054	Kodak identifies Illustrator as the editor for this plug-in. Its use of PDF files does not establish Acrobat hosting.	https://workflowhelp.kodak.com/display/PRINCG115/Plug-ins%2Bfor%2BAdobe%2BAcrobat%2Band%2Bother%2Btools
+PD067	Unavailable as current separate extensions in the reviewed editions	https://windjack.com/downloads/acrodialogshelp.pdf#page=34
+PD069	Unavailable as current separate extensions in the reviewed editions	https://pdfsnake.com/plugin.html
+PR053	Host disputed by the maker	https://revisionfx.com/products/video_gogh/after-effects/
+PR088	Bundled with modern Premiere	https://www.fnord.com/
+PR094	Unsupported stock panel	https://www.pond5.com/adobe
+PT004	RX Monitor supplies the monitoring path for RX Connect. Count the iZotope RX integration once under PT003.	https://support.izotope.com/hc/en-us/articles/47669811018893-RX-Monitor-When-and-How-to-Use-It
+PT009	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT010	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT011	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT012	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT027	Companion to a larger Dolby product	https://professionalsupport.dolby.com/s/article/How-can-I-sync-the-Renderer-to-my-DAW
+PT028	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT029	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT033	Audio Ease lists this processor as a component of 360pan suite. Retain PT032 for the suite.	https://www.audioease.com/360/files/360pan-suite-3-Pro-Tools-Manual-1.3.pdf#page=2
+PT034	Audio Ease lists this processor as a component of 360pan suite. Retain PT032 for the suite.	https://www.audioease.com/360/files/360pan-suite-3-Pro-Tools-Manual-1.3.pdf#page=2
+PT035	Audio Ease lists this processor as a component of 360pan suite. Retain PT032 for the suite.	https://www.audioease.com/360/files/360pan-suite-3-Pro-Tools-Manual-1.3.pdf#page=2
+PT036	Audio Ease lists this processor as a component of 360pan suite. Retain PT032 for the suite.	https://www.audioease.com/360/files/360pan-suite-3-Pro-Tools-Manual-1.3.pdf#page=2
+PT037	Audio Ease lists this processor as a component of 360pan suite. Retain PT032 for the suite.	https://www.audioease.com/360/files/360pan-suite-3-Pro-Tools-Manual-1.3.pdf#page=2
+PT051	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT052	The offline analyzer is a companion to Pro Limiter. Retain the product under PT053.	https://resources.avid.com/SupportFiles/PT/Audio_Plug-Ins_Guide_2023.3.pdf#page=145
+PT053	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT059	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT061	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT062	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT063	Expander/Gate and Compressor/Limiter belong to Dynamics III. Retain PT062 as the single family entry if eligible.	https://resources.avid.com/SupportFiles/attach/Pro_Tools/10.0/ENGLISH/Audio_Plug-Ins_Guide.pdf#page=20
+PT064	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT065	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT073	Controls within the APB hardware suite at PT072	https://mcdsp.com/apb/
+PT074	Controls within the APB hardware suite at PT072	https://mcdsp.com/apb/
+PT075	Controls within the APB hardware suite at PT072	https://mcdsp.com/apb/
+PT088	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT089	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT090	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT091	Avid introduced this as a factory MIDI effect with the Pro Tools 2024.3 software update.	https://www.avid.com/resource-center/midi-plugins
+PT092	Avid introduced this as a factory MIDI effect with the Pro Tools 2024.3 software update.	https://www.avid.com/resource-center/midi-plugins
+PT093	Avid introduced this as a factory MIDI effect with the Pro Tools 2024.3 software update.	https://www.avid.com/resource-center/midi-plugins
+PT095	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT097	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT098	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT099	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+PT100	Host bundle or included edition, retained in workflow study	https://www.avid.com/pro-tools/whats-included-studio
+SC036	Apple supplies Logic Remote as a separate mobile control app for the workstation.	https://apps.apple.com/us/app/logic-remote/id638394624
+SO060	This is the PDM Professional variant of CADLink for connecting vault data to ERP. Retain the SOLIDWORKS CAD connector SO049.	https://www.qbuildsoftware.com/cadlink/cadlink-plm-pdm/
+SO061	PDM integration without a separate SOLIDWORKS editor extension	https://www.solidworks.com/sites/default/filesd10/26docs01/SOLIDWORKS-Certified-Partner-Brochure-updated.pdf#page=13
+ST021	CAD-COMPO includes BPT-Pro at ST020. Keep the independently offered DXF tool at ST162.	https://whattheythink.com/news/9393-blueprinttools-pro-exdxf-pro-ready-illustrator-10-mac/
+ST025	Bundled command without a separate distribution established for this selection	https://wiki.inkscape.org/wiki/index.php/Extension_repository
+ST027	Generic name rather than a distinct distributed script	https://wiki.inkscape.org/wiki/index.php/Extension_repository
+TC031	Adobe lists Autosave and Resources Updater as the two default Painter plug-ins.	https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/features/plugins/plugins
+TC038	The publisher describes a Blender add-on that sends selected meshes to Painter.	https://github.com/passivestar/substance-tools
+TC039	The publisher identifies Maya as the host. Painter receives the exported mesh.	https://github.com/pramberg/MayaToPainter
+TC040	Insufficient evidence of a distinct product in the named source host	https://odtools.notion.site/OD-Tools-2021-for-Houdini-e9f3b8ce266d4cad8d9fed7281958c18
+TC098	Adobe lists Autosave and Resources Updater as the two default Painter plug-ins.	https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/features/plugins/plugins
+TC100	Substance Bridge is a ZBrush sub-palette for sending sculpts to Painter.	https://help.maxon.net/zbr/en-us/Content/html/reference-guide/texture/substance-bridge/substance-bridge.html
+TC124	External bridge or importer. Separate Painter-side extension not established for this selection.	https://forums.unrealengine.com/t/raulyftb-substance-painter-bridge-for-unreal/2733893
+TC125	External bridge or importer. Separate Painter-side extension not established for this selection.	https://www.renderhub.com/mangoframes/blendsync
+TC126	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/substance-painter-bridge
+TC127	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/blender-to-substance-app-link
+TC128	External bridge or importer. Separate Painter-side extension not established for this selection.	https://github.com/DigiKrafting/blender_addon_substance_painter
+TC129	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/texture-refresh
+TC130	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/bakebridge-sp
+TC131	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/pbr-bridge
+TC132	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/tq-substancelink/versions
+TC133	External bridge or importer. Separate Painter-side extension not established for this selection.	https://superhivemarket.com/products/bl2sp2bl
+TC134	External bridge or importer. Separate Painter-side extension not established for this selection.	https://extensions.blender.org/add-ons/substance-textures-importer
+TC135	External bridge or importer. Separate Painter-side extension not established for this selection.	https://www.artstation.com/marketplace/p/WjeAO/substance-painter-to-3dmax-live-link-plugin
+TC136	External bridge or importer. Separate Painter-side extension not established for this selection.	https://scriptspot.com/3ds-max/scripts/substance-painter-ultimate-bridge
+TC137	External bridge or importer. Separate Painter-side extension not established for this selection.	https://thorstenruploh.artstation.com/projects/kVe86
+TC138	External bridge or importer. Separate Painter-side extension not established for this selection.	https://community.adobe.com/t5/substance-3d-painter-discussions/tutorial-tool-substance-painter-to-maya-bridge/m-p/13356768
+TC139	External bridge or importer. Separate Painter-side extension not established for this selection.	https://sharktacos.github.io/VFX-software-prefs/docs/substancePaintertoMaya.html
+TC140	External bridge or importer. Separate Painter-side extension not established for this selection.	https://orbolt.com/asset/fchamon::h2sp_send_to_sp
+TC142	External bridge or importer. Separate Painter-side extension not established for this selection.	https://manual.reallusion.com/Character-Creator-4/Content/ENU/4.0/15_Substance_Painter/Exporting-Textures-from-Substance-Painter.htm
