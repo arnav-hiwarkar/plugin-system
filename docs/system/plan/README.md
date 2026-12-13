@@ -46,6 +46,7 @@ pinned revision without fetching.
 | X58 | Editable graph assets are tested at the MaterialCraft `material.node@1` gate (L1), not in EffectCraft's first kit, which has no saved editable graph (C4, second model). The test: save, reopen and rewire one graph asset. Nuke gizmos are 1,373 of 2,604 deduplicated listings; functional graphs are 73 of 100 in the graph-rich Designer sample; Photoshop's sampled catalogue is mostly recorded actions. The stored form stays with Q17 and S4 (X55) | public counts | [G2](work/G2-authoring-evidence.md), [C4](work/C4-graph-asset-cost.md) |
 | X60 | Local withdrawal: a host-owned "Block this build" by digest survives remove and reinstall and is checked at bind, admission, cache fill and sink handoff (E2). The chapters claimed withdrawal without a mechanism | source | [N3](work/N3-needs-integration.md) |
 | X61 | Every host decoder of package or plugin bytes (fonts, presets, images, model packs) is registered as safe Rust under fuzzing or as Wasm under the existing runtime; anything else is withheld (Kit, E1) | source | [N3](work/N3-needs-integration.md) |
+| X62 | Proposed: AniCraft bakes evaluated rig poses into editable keys or drawings (six Moho tools from five authors). Second-model check S6 pending | public excerpts | [AP7](work/AP7-design-anim/summary.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
@@ -98,6 +99,13 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 6. X60 and N3: may a user undo "Block this build", and may an app build ship a deny list of digests?
 7. N3: what support clock do plugins get (the 24-month window for old plugins is backed by public cases; the SDK window
    of two minor versions and 12 months rests only on O2), and does a platform's end date shorten it?
+
+## Code, chains and graphs (P4)
+
+No shared author IR: each way keeps its host's stored form and only the requested evaluation is lowered to `Plan`
+(X9, held by S4). Rust code and value recipes in the first kit; native graph assets at the MaterialCraft gate;
+macros before the PhotoCraft and GridCraft cutovers; the script author loop in the Kit. Table, change conditions and
+rejection criteria: [LEAD-p4-authoring](work/LEAD-p4-authoring.md).
 
 ## Second track: authoring ways, more apps, more things
 

@@ -1005,6 +1005,7 @@ deliverables as separate artifacts for explicit installation.
 
 | Installed package | Result for this placement |
 |---|---|
+| [Locally blocked digest](permissions.md#changing-profiles-and-removing-installations), even if absent | Takes precedence over every row below. Show Blocked and preserve the native slot without guest execution. |
 | Exact digest and verified metadata, entry enabled and approved | Ready for later admitted use |
 | Exact digest plus a newer or older release | Resolve the exact digest. Show update availability separately. |
 | Only newer release | Show saved pin as unavailable and offer Upgrade for a declared migration |
@@ -1362,6 +1363,29 @@ Use the [bound partition](permissions.md#package-resources-settings-and-store) b
 write or delete, including after restart. Persist its protected scope and dependency identity
 alongside the data. A missing or unverifiable binding cannot become the caller's default partition.
 A shared quota does not merge key spaces. Clear invalidates pending writes before returning.
+
+The **index schema pair** is a stable `store.index_schema` ID and a positive
+`store.index_version` integer declared by the package. It identifies the exact reader
+and writer contract for each retained index, including raw pages and vector columns.
+Store the pair with the partition's current generation and data, including portable copies.
+Resolve authority first. Create a new index only in a verified empty partition with a
+complete declaration. Compare the declaration from the exact loaded digest before
+opening keys or granting writes. An absent or mismatched pair returns `Unsupported`
+without reading values, initializing a replacement or clearing even a rebuildable index.
+Rollback changes the running digest only. Discard incompatible evictable cache data.
+
+For explicit conversion require a declared reader for the exact source and a writer for
+the target. Stage separately under the same restrictions. Reserve space for both under
+the existing quota or refuse without changing either. Recheck authority and the expected
+source pair and generation at commit. Switch pair, generation and data atomically.
+Fence every pending write by that same comparison. A stale writer gets `Conflict`.
+Retain the predecessor under its original restrictions until release or revocation.
+
+At the first slot offering the store, run C14 with a known page. Interrupt conversion
+before the switch and reopen with the old digest. Read the original bytes. Then switch
+successfully while holding an old write. Require conflict, `Unsupported` on rollback,
+and unchanged new bytes through the matching reader. Revoke access and deny both
+generations. Refusing all reads fails both byte comparisons.
 
 Separate access to a local index from release into a document. Permit portable data only
 when the host has authorized the entire input set for that document, audience and lifetime

@@ -86,6 +86,53 @@ Extending that runner to every output is a separate L1 requirement.
 | Text | F5 | K and both writing apps → text and history reviewers | Step 39. Run the [second comparison](#the-text-pair) with the host prerequisites below. A successful video pair cannot qualify a Provider. |
 | Suite | Text | Each consuming app → [named specialist](#expand-by-reusable-behavior) | Step 40 and the PhotoCraft portion of 24. Admit one workflow at a time. Repeat local qualification and replacement tests for every target. |
 
+**Kit compatibility controls.** Run these before accepting the generated bindings and
+the inspection tools from step 33.
+
+- X56. Accept a revision 1 fixture with two distinct 16-byte Wasm spans. On that reader
+  refuse revision 2 before execution. Fail generation for a changed span stride
+  or a defaulted append to a fixed compute request. In an open record put a single byte
+  before 7 zero padding bytes. Append a boolean with missing default true. Old bytes must
+  decode true. Explicit false must round-trip and the old reader must skip its suffix.
+  Repeat with a variable-length field. Reject nonzero old padding and a truncated suffix.
+- Require the [Kit snapshot](tooling.md#13-continuous-integration-for-authors) comparisons
+  and [A2 reader cases](adapter.md#7-conformance). Change a stable default and regenerate
+  the lock in the same change. The archived result must catch it. Substitute today's
+  inspector for a different archived one. Reject its digest. Replay unchanged fixtures
+  successfully. Repeat the two-effect substitution at E8 and F5.
+- For `check --previous` lose one web slot while desktop and another entry still bind.
+  Require exit 1 naming the exact pair even though `--all-offers` alone passes. Move
+  the loss from package to offer and verify attribution. A retirement for another target
+  must fail. Restore the slot and require success without an exception.
+
+**Decoder controls (X61).** At Kit match every reader to [engine §3.4](engine.md#34-verification-and-unpacking).
+Remove a registration and prove zero calls into that reader, including for previews.
+Fail a safe reader build if its dependency closure reintroduces an unsafe byte cast.
+Fuzz the manifest, descriptor and preset codecs with zero panics and distinct refusal
+codes for malformed input, exceeded bounds and runtime stops. Require valid round trips.
+At E1 use separate code-free packages with a faulting font, oversized image and malformed
+preset. Inject a stall and an invalid decoder reply separately. Refuse each before
+activation with no external action or change to the document revision or installation.
+While a decoder stalls, complete a native selection action. Resolve a valid sibling font through the same test resolver
+and check its expected glyph advance. A blanket refusal fails. Keep fixture readers
+separate from the public offer.
+
+**E2 local withdrawal (X60, X57).** Use the L0 preset in EC and a second test host,
+each with two profiles sharing one OS user. First observe its distinct native marker.
+Block the exact digest in one profile. Repeat with the block winning before bind,
+before admission, before cache fill and after a warm hit before sink handoff. Require
+Blocked in all four contexts, zero new instances, insertions or delivered markers,
+and the intact receipt for a handoff that won first. Restart offline, remove and
+reinstall the same file. Enable and Retry cannot restore it. An independently approved
+sibling digest from the same key must still deliver its own marker. Repeat with real
+guest output at E3 and both installed apps at F5.
+
+With a saved Q16 slot, block while the licence is valid, then expire it and reopen.
+Repeat in reverse order. After the block and after each subsequent step require the
+blocked reason and no execution. At every step open, save and reopen with the same
+placement ID, bypass, record version and payload bytes. In the expiry-only case above,
+require the approved entry's free result. Expiry neither imposes nor lifts a block.
+
 **Candidate versus usable feature.** Apply [adapter conformance](adapter.md#8-levels-l0-to-l3)
 at every level. Generate candidate offers in isolated test builds. Never give an ordinary
 installation access to unqualified rows. Run major-zero experiments only in development.

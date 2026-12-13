@@ -124,6 +124,8 @@ helper_threads = 4
 
 [store]
 index_expected = "300 MiB"
+index_schema = "paper"
+index_version = 1
 
 [licence]
 key = "keys/publisher.pub"
@@ -182,7 +184,7 @@ params = [
 | `build.profile`, `wasm-opt`, `features`, `panic-messages` | `speed` (default), `size` or `debug` (section 3); Binaryen after rustc, default true except `debug`; Cargo features for every build; panic text in release builds, default true. |
 | `build.native` | Target triples for native variants ([native.md](native.md)). Empty excludes native members. |
 | `native.helper_memory`, `native.helper_threads` | Declared needs of the native helper (D86); see "Declared needs" below. |
-| `store.index_expected` | The expected size of the package's `index` store (D65); see below. |
+| `store.index_expected`, `store.index_schema`, `store.index_version` | Expected size and [retained index contract](persistence.md#plugin-store) (D65). Copy the schema pair unchanged into the manifest. Require both fields for retained access and reject a partial pair. |
 | `licence.key`, `licence.features` | The publisher's public key file and the feature names a licence may grant (D68); see below. |
 | `entry.<id>.permissions.<family>` | `reason` within `consent.reason` (240 Unicode scalar values), a narrower `scope`, `optional` naming the feature that needs it. Cannot add permissions ([permissions.md](permissions.md)). |
 | `entry.<id>.needs` | Declared needs of one entry; see below. |
@@ -384,7 +386,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
   "name": "Paper", "description": "Soft light, paper grain and print looks.", "license": "MIT",
   "locales": { "default": "en", "available": ["en", "de"] },
   "licence": { "key": "ed25519:Hk3vQ0lK2m9yXc4tB8rN1sWfE6uJ5aZd7pG2hT0oVqI=", "features": ["print-looks"] },
-  "store": { "index_expected": 314572800 },
+  "store": { "index_expected": 314572800, "index_schema": "paper", "index_version": 1 },
   "code": {
     "wasm": { "path": "wasm/paper.wasm", "profile": "craft-wasm-1", "revision": 1, "memory_max": 1073741824 },
     "native": []
@@ -441,7 +443,7 @@ each comes from. The excerpt omits unrelated fields and members and shortens has
 | `sdk` | descriptor | Include the SDK version only when known. |
 | `id`, `name`, `description`, `authors`, `license`, `homepage`, `source`, `help`, `icon`, `categories`; `version` | `Craft.toml`; resolved package version | See the single version source above. |
 | `locales` | pack | From `locales/*.toml`. A missing key fails `check` (C0311). |
-| `licence`, `store` | `Craft.toml` | The publisher key, inlined from the key file, and licence feature names; the expected index size in bytes. |
+| `licence`, `store` | `Craft.toml` | The publisher key, inlined from the key file, and licence feature names. Expected index size in bytes and the declared index schema pair. |
 | `code.wasm` | pack, descriptor | Present for portable execution or a private converter. Path is `wasm/<crate>.wasm`. `profile` is the verified feature profile. `revision` is the call descriptor revision of [engine.md](engine.md) section 7.2; `memory_max` from the module. |
 | `code.native[]` | pack, `Craft.toml` | Variant records of [native.md](native.md) "One package", with `resources` from `[native]`. |
 | `entries[].id`, `kind`, `version`, `name`, `category`, `icon`, `help`, `params` | descriptor; `Craft.toml` for assets, shaders and `[[static_entry]]` | `kind` carries its version as `@major.minor`. Params: stable ids, types, defaults, ranges, units, animation. |
@@ -532,7 +534,8 @@ Read the checked descriptor, merge `Craft.toml` and bind each entry with the ada
 `--all-offers`. A file selects one build target. `inspect` and `validate` resolve `--offer` the same way. An app id selects the installed build's offer or, if absent,
 the bundled offers for that app. Show each app and target separately.
 Report every matching slot, missing optional features and the reasons for a failed match. A valid unmatched pair is a result. Fail `check` if the package binds nowhere across
-the chosen offers. A malformed declaration fails regardless of other successes. Check the following items.
+the chosen offers. A release with prior support also needs the `--previous` comparison below.
+A malformed declaration fails regardless of other successes. Check the following items.
 
 - From the registry, the mistakes of section 2 that the types cannot catch.
 - Per entry, app and target, report kind or version not hosted (C1002), required extension not offered
@@ -598,8 +601,23 @@ label identifies the declared terms and cannot authorize an operation or unlock 
 `--previous` is a static comparison. It never adds a route. Compare permissions, scopes, derived data declarations, removed entries, parameter types,
 state changes without a migration (C3201) and raised needs. Report withdrawn support explicitly.
 Reject a changed authored schema at an unchanged version or a missing promised conversion.
-Report a deliberate withdrawal separately from a successful conversion. `--fix` can scaffold
-missing locale keys and reason text for review. It cannot invent a route, change a fixture,
+Report a deliberate withdrawal separately from a successful conversion.
+
+For each `check --previous` input take every supported **release pair** (entry, app,
+target, slot) from the archived release. Include promised optional paths. Bind both
+packages against both generations of that target's offer. Compare the old result on the
+released offer with the new result on the candidate offer. The two cross-checks identify
+losses caused by the package, the adapter or their combination. Never shrink the baseline
+to the targets selected for exploration. Missing evidence fails the release check.
+
+List every lost pair and path. Exit 1 for any loss without an exact retirement in
+`offers/<app>.breaks.toml` naming the pair, affected path if any, reason and app version
+under [adapter §6.3](adapter.md#63-how-ci-fails-on-a-breaking-change). Another entry,
+target or surviving slot cannot cover it. Report other optional losses as diagnostics.
+A retirement cannot waive the requirement to bind somewhere or restore a withdrawn route.
+
+`--fix` can scaffold missing locale keys and reason text for review.
+It cannot invent a route, change a fixture,
 widen a permission or raise a need. After a fix, recheck the changed inputs. Exits 0, 1, 3.
 
 ```text
@@ -741,8 +759,9 @@ Write and reopen under [engine §3.1](engine.md#31-archive-layout). Check archiv
 independently against `model.pack` (C0441), then verify the content digest. A pack holds one graph. The user installs the pack from the Plugins window. Until the pack passes
 verification, its consumers show the missing dependency and a local install action. Plugins never download it.
 
-**A licence file for testing** (D68). `pack licence` signs a `.craftlicence` with the publisher's Ed25519 secret key:
-package id, features, a term (`--until`, or `--trial` for a trial that ends on that date) and, with
+**A licence file for testing** (D68). `pack licence` signs the [versioned bytes](permissions.md#licence-files)
+with the publisher's Ed25519 secret key. Include the purpose and format, package id,
+features, a term (`--until`, or `--trial` for a trial that ends on that date) and, with
 `--install-code`, the per-installation code the host shows the user. Features must be among the manifest's
 `licence.features` (C0451). Reject duplicates and sort the explicit list before signing.
 Omitting `--features` signs an empty list for either term. The host and `inspect --on`
@@ -780,7 +799,7 @@ model packs needed, binding per offer, members and sizes, Wasm imports, exports,
 variant records with their resources. Checking a packed file against an app's offer is `inspect --offer`; for a
 project it is `check --offer`. For a licence it runs the host's own verifier and prints the `Entitlement` an entry
 would read (`Licensed { features, until }`, `Trial { features, until }` or `None`), with the reason for `None`: bad signature,
-another package, another publisher key, term over on the `--on` date, or another installation code. `--symbolize`
+wrong purpose, unknown format, another package, another publisher key, term over on the `--on` date, or another installation code. `--symbolize`
 requires a verified `.craftplugin` file and matching local symbols (section 7). Exits 0, 1 (the file fails verification or the licence does
 not verify), 2.
 
@@ -1669,7 +1688,7 @@ Eight numbers move independently, as prior-art C6 recommends:
 | Call descriptor | Wasm revision or native ABI revision, 1 | A revision may only append fields to `CraftCall`; the host must support the manifest's `(api, revision)` pair ([engine.md](engine.md) section 7.7). |
 | Wire registry | `wire_min`, `"4.0"` | Appends only. `wire_min` names the oldest registry that knows every declared item, including optional references ([engine.md](engine.md) section 2.3). |
 | SDK `craft-plugin` | semver | Major: ABI or breaking Rust API. Minor: new kinds, extensions, operations, helpers. Patch: fixes. |
-| Kind | `raster.effect@1` | A new major is a new contract; apps may host both. A compatible defaulted field can raise the minor. A new capability uses its own extension version. Offering it alone leaves the core minimum unchanged. A change every entry must follow needs a new major (D31). Manifests and offers write `@major.minor`. |
+| Kind | `raster.effect@1` | A new major is a new contract. Apps may host both. Only a compatible defaulted append to an open record can raise the minor for a field addition ([kinds §8.1](kinds.md#81-version-rules)). A new capability uses its own extension version. Offering it alone leaves the core minimum unchanged. A change every entry must follow needs a new major (D31). Manifests and offers write `@major.minor`. |
 | Extension | `temporal@1` | A named, versioned addition to one or more kinds. A slot offers it; an entry `requires` or `uses` it through its `Ext` type. Even with none, apply the full slot test. A contract one app needs starts as `app.<app>.<name>@1` and is promoted at the second host ([kinds.md](kinds.md) section 1.8). |
 | Entry state | integer per entry | `entries[].version` changes with the saved schema. Only explicit [source rows](#saved-schema-inputs) are accepted. Check the independent typed data version too. |
 
@@ -1797,11 +1816,29 @@ jobs:
       - run: craft-ext validate paper-0.1.0.craftplugin --level 8
 ```
 
-Generate the filename from the current pack report on version changes. Include `--previous`
-for each checked prior release when available. `pack --twice` compares the two builds inside each job. A plugin with native variants builds each on its OS with
+Generate the filename from the current pack report on version changes. For releases add
+`--previous` to `check` and `validate` for each supported prior release.
+`pack --twice` compares the two builds inside each job. A plugin with native variants builds each on its OS with
 `--native` and packs them together in a final job, as [native.md](native.md) describes. Model packs are built with
 `pack model` in the same job as the package. An audio package keeps its `bench --set audio` baseline in
 `tests/bench/` and compares on a quiet machine, not on shared CI runners (section 3).
+
+The **Kit snapshot** is an immutable archive addressed by content digest. Freeze the
+first reviewed Kit fixtures before changing their contracts. Add each release separately
+by build and target. Include `registry.lock`, canonical offers, supported pairs and paths,
+synthetic packages, decisions, documents, refusal cases and expected decoded outputs.
+Keep the actual inspector and host readers with their binary digests. Record a fixture
+for each stable registry row and released parameter covering default, unit, effect and
+failure where applicable. Retain every distinct revision and prior failure.
+
+Resolve the baseline independently of the candidate checkout. Compare the generated
+lock and offers to that archive and replay the fixtures against their recorded results.
+Check candidate packages with the archived inspector and archived packages with the
+candidate inspector. Never substitute today's binary for an absent reader. Leave unsafe
+readers inert. Missing, changed or unusable evidence leaves that proof incomplete.
+On SDK releases also compile unchanged public examples with the pinned toolchain.
+Require deprecated uses to build and undeclared access to fail with its expected diagnostic.
+Repeat on [real sinks](adapter.md#7-conformance) when the hosts qualify.
 
 ## 14. What changes from the existing `craft-ext`
 

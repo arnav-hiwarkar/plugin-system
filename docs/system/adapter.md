@@ -1519,6 +1519,9 @@ would record these fields.
 | Fields | Example or rule |
 |---|---|
 | `offer`, `app`, `build` | Schema version, `filmcraft`, app and kit versions, craft-libs revision and target |
+| `apis`, `descriptor_revisions` | Supported API numbers, for example `[4]`, and exact revision lists keyed by each API, for example `{"4":[1]}`. Check every present module against its own pair |
+| `wire`, `format` | Highest readable registry version, for example `"4.0"`, and supported package format numbers, for example `[1]`. Require the same wire major and at least the package's minimum minor |
+| `wasm_profiles`, `model_profiles` | Validation profiles this target can read, for example `["craft-wasm-1"]` and `["craft-nn-1"]`. An empty list serves none. Execution still needs a qualified route |
 | `level` | `L1`, computed from the registered capabilities |
 | `slots` | `clip.effects` accepts `raster.effect@1.0` at `L1`, labelled Clip effect with private audience |
 | Slot contract | Source input, main output, animated float and colour parameters, static asset parameters, `Layout::Rgba32f`, GPU and CPU paths, marked-source preview fallback and stop on final failure |
@@ -1545,6 +1548,8 @@ The binder can still refuse a particular document or machine at run time.
 ### 6.3 How CI fails on a breaking change
 
 `cargo xtask export-offer --check` regenerates the offer and runs `offer::diff(committed, generated)`.
+Also diff the generated offer against each supported [archived target](tooling.md#13-continuous-integration-for-authors).
+Apply the breaking-change rule to lost reader support as well as lost slots.
 
 | Change | Class | CI |
 |---|---|---|
@@ -1576,6 +1581,7 @@ compute paths. Report unsupported optional extensions to the entry as unavailabl
 the binding only. On the web a host-calling phase needs a [proven worker round trip](engine.md#123-browser). Without it the entry
 binds as `Not hosted here` with the reason. Use browser picker tokens and check tab and request generations on
 delivery. `--all-offers` prints entries by app and target. A package that binds nowhere fails the check.
+Releases also run the [previous-package comparison](tooling.md#check) for every supported pairing.
 
 ## 7. Conformance
 
@@ -1605,6 +1611,20 @@ input, select. `touched` counts calls into the app's own mutation and I/O functi
 denied request never reached them. The offer selects the cases by slot and extension. A missing lower level
 never skips a case for an offered slot.
 
+At Kit run A2 against fixture offers. At each target repeat A2 and C7 with the real
+reader. Omit API 4 and its revision row from an otherwise matching offer and require
+`NotHosted::Api`. Change just the advertised revision, wire floor coverage, package
+format or required validation profile. Each mismatch must fail before execution.
+Restore the matching reader and require the expected slot. Copying a desktop cell
+into the web column must fail `craft-ext offers table --check`.
+
+At E8 and F5 compare [archived cases](tooling.md#13-continuous-integration-for-authors)
+in both supported directions. Run the released guest on the candidate host and the
+candidate guest on the released host. Verify each reader's digest. Compare independently
+decoded sink output to the frozen result. For refusal require intact data and zero
+guest work before admission. After both effects succeed substitute the first plane
+for the second at the writer. The comparison must fail even with two dispatch receipts.
+
 | Id | Case | Runs for | Relation it proves |
 |---|---|---|---|
 | C1 | One undo step (kept) | L2 | One plugin transaction is one undo step. A failing one leaves document, selection, history and events unchanged |
@@ -1620,7 +1640,7 @@ never skips a case for an offered slot.
 | C11 | Exporters | `io.exporter` | Invalid plans never reach writers. Commit uses the previewed revision. Run [case 66](permissions.md#14-negative-relations-required-in-ci) through restart with a sidecar, a byte-identical external replacement and a failed post-switch flush. Check identities and outcomes for both commit modes. The filter sees only staged output |
 | C12 | Paged and list edits | L2 document slots | Next page expires leased handles and preserves pinned ones. Projected rows contain plain values. Invalid lists and conflicting fix unions leave the draft untouched |
 | C13 | Checkpoint and source stamp | `job` and source-backed placements | Check a refused commit advances neither cursor nor history. Pause after a saved checkpoint, close and reopen, resume only after user action. Fresh handles continue at the last committed cursor. A cancelled open unit leaves prior commits. Undo the run without losing intervening edits. An unrelated edit allows an analysis commit, while relink rejects it |
-| C14 | File and store scopes | Offered file and store routes | A changed picked file fails. Location names confer no authority, revocation stops further access and a mirror cannot touch files absent from the ledger. Clearing one store scope preserves the others |
+| C14 | File and store scopes | Offered file and store routes | A changed picked file fails. Location names confer no authority, revocation stops further access and a mirror cannot touch files absent from the ledger. Clearing one store scope preserves the others. Run the [index rollback and stale writer cases](persistence.md#plugin-store) |
 | C15 | Draft preview and evaluated media | Offered preview or `media.read` | A command returns after opening its page. A further call fails. Page and canvas share one private draft. OK publishes once. Close or revoke leaves no history. Preview leaks no readable pixels. Statistics use the requested pinned revision. A cancelled draft discards its staged raster |
 | C16 | Queue and joined export | Offered queue or picture-and-sound source | Reject swapped preset classes and stale revisions before commit. Later source edits leave the accepted snapshot unchanged. Require confirmation or a reviewed batch, ordered streams and a stamped summary |
 | C17 | Local assets | Asset browser at L2 | A bundled source lists pages and previews items without network access. A typed drop reaches the same guarded import path as a native drop |

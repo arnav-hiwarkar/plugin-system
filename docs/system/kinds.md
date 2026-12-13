@@ -2099,7 +2099,8 @@ prompt and runs no code.
 
 | Change | Kind version | Extension version |
 |---|---|---|
-| New optional field in a request, with a default | Minor | Minor |
+| Ignorable field with a frozen default appended to a record marked open in the registry under [engine §7.5](engine.md#75-control-message-encoding) | Minor | Minor |
+| Any field added to a fixed record, including every compute request | Major | Major |
 | Additional phase or capability | Separate extension with its own minimum | Minor for compatible additions invisible to old consumers, otherwise major |
 | New capability that changes meaning, or anything an old entry must handle | New extension, or major | Major |
 | Removed or renamed field, changed unit, changed buffer layout, changed default | Major | Major |

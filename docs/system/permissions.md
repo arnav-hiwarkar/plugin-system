@@ -1065,7 +1065,8 @@ user stops the action. General process launch and directory watches remain unava
 ### Package resources, settings and store
 
 Read declared package resources by resource id and index digest from the verified immutable package.
-Use a bounded decoder for the resource kind. Package members and user-installed `.craftmodel` packs follow
+Use only the [registered decoder](engine.md#34-verification-and-unpacking) for the resource kind,
+including for previews and files named by a plugin. Package members and user-installed `.craftmodel` packs follow
 `package.member` (256 MiB per file) and `model.pack` (4 GiB per pack). Only the host can install a model pack.
 Reserve model members for the [inference service](compute.md#inference-service). Refuse raw reads and
 resource aliases. Verify the active consumer, asset, pack identity and each helper at the gate. Never
@@ -1087,7 +1088,8 @@ disk), `store.index` (256 MiB per package per library or project) and
 [`store.index.user`](limits.md#14-saved-records) (256 MiB per package per app profile).
 The Plugins window shows use and quota by scope and part. A prompt for a raise shows the requested size.
 Reserve quota before writing. Clear removes the chosen data and retires in-flight writes to it before confirming.
-Cache eviction cannot remove the index.
+Cache eviction cannot remove the index. After resolving the authorized partition apply the
+[index schema and generation checks](persistence.md#plugin-store) before any retained access.
 
 Store data inherits the sensitivity of every private input available during the lifetime of the producing
 instance. Keep inherited restrictions on values delivered through another host operation. The host records source scope and decision
@@ -1270,6 +1272,7 @@ a distinct installation and fresh decisions. Do not present local removal as dev
 ```text
 Installed (off) → Eligible → Active
 Installed (off) → Not hosted here
+Any installed state → Blocked while the content digest is withdrawn
 Active → retirement starts → Off or Suspended (reason)
 Active → retirement starts → Active with narrower permissions and fresh context
 Suspended → Eligible after recovery or a new grant
@@ -1328,6 +1331,24 @@ before confirming removal. A silent peer leaves removal pending. Preserve that s
 crash recovery. Never rely on the arrival of a file event. Keep package bytes while leased
 or referenced elsewhere. Deleting one digest leaves independent pins and decisions intact.
 Reinstallation creates a new identity for removed authority. Previous grants cannot reappear.
+
+**Block this build** is a host-only action in the Plugins window (X60). Show the exact
+content digest and affected apps and profiles on the trusted decision surface. Record it
+in [the local store](engine.md#35-install-layout-and-the-local-store) for this OS user,
+across installations, source slots and profiles, including development. In a browser the
+decision covers only the owning storage partition. No guest operation can change it.
+
+Use the same durable closure and peer fences as removal. Close new registrations for the
+digest while recording the block. Advance the policy generation and retire affected work
+under §8. Check the block at host bind, admission, cache fill and sink handoff, including
+hits and dependent results. A winning handoff keeps its receipt and recovery. A losing
+one delivers nothing. A silent peer leaves confirmation pending. Fail closed on unreadable
+policy and recover pending closures before accepting work.
+
+Show the entry and its saved pins as Blocked. Enable, Retry, rollback, licence changes,
+removal and reinstall cannot clear the decision. Preserve the native slot, placement ID,
+bypass, record version and opaque bytes through open and save without invoking the entry
+(D25, Q16). Another digest needs its own eligible binding and current authority.
 
 ## 9. Network, local services and devices
 
@@ -1451,8 +1472,9 @@ handles and pending work never carry over. Native's exact library and policy are
 its scope. Broadening, a new entry, ambiguous comparison or lost continuity requires review
 before the target can become Active. An optional addition can be declined in that review.
 
-The old digest remains usable for old placements under its own policy until explicitly
-withdrawn. Rebind saved placements only in an explicit, undoable operation. A user can
+An old pin stays usable under its own policy unless [locally blocked](#changing-profiles-and-removing-installations).
+Check both digests at update commit. A blocked predecessor cannot carry activation forward.
+Rebind saved placements only in an explicit, undoable operation. A user can
 open or roll back to a previously approved digest if it is still eligible. Settings can
 copy between proven same-source digests only through an explicit schema-validated preference
 copy. Scope saved locations and store data to the verified package installation. On update, recheck the scope and
@@ -1462,9 +1484,13 @@ are irrelevant to a local decision.
 
 ### Licence files
 
-A `.craftlicence` contains the package id, feature names, term (licence with optional expiry or trial with
-required expiry), optional installation code and the publisher's Ed25519 signature over all those fields.
-The signed encoding distinguishes the two terms and records absent optional values unambiguously.
+The publisher signs one canonical byte sequence in a `.craftlicence` with its Ed25519 key.
+Start the signed bytes with the literal ASCII purpose `craft.licence` (no terminator)
+followed by one unsigned format byte, currently 1. Then encode the package id, feature
+names, term (licence with optional expiry or trial with required expiry) and optional
+installation code. Distinguish both terms and every absent value unambiguously. Reject a
+different purpose or unknown format even with a valid signature. Never reuse a retired
+feature name or change its meaning within a package.
 The user adds the file in the Plugins window. Offline, the host verifies the signature with the installed
 package's `licence.key`, matches the package id, checks every name against `licence.features` and verifies the
 term and any installation binding. A missing, expired, mismatched or invalid file grants no entitlement.
@@ -1494,6 +1520,13 @@ signing certificate that runs out never changes an entry's enabled state or gran
 its preserved slot (Q16) or its winning units unreadable. Licence expiry withdraws only the named features, as above;
 behaviour the package offers without a licence keeps working. An out-of-date catalogue blocks only catalogue refresh
 and catalogue installs (X57).
+
+At the first licence gate compare `craft-ext inspect` with the host. A valid fixture
+must return `Licensed` with its exact features. Change only the purpose, format byte or
+verification key in separate runs. Each file alone yields `None`. Repeat the two prefix
+changes with valid test signatures. Reject failed or cancelled replacements without losing
+the original selection. Two trials ending on the same date must return their own disjoint
+names. A verifier returning `None` for every file fails the valid cases.
 
 ## 11. Plugin-to-plugin commands
 

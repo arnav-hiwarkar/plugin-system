@@ -118,15 +118,16 @@ product reads the constants. Nothing is written twice.
 | Native shims | The same call descriptor and message types with pointer-width fields ([native.md](native.md) section 3) | `craft-plugin-helper` |
 
 A lock file, `registry.lock`, lists every stable type layout, kind, extension, phase, operation, layout code and error
-code with its number. The test `registry_is_frozen` regenerates it and compares. Changing a stable row fails CI.
-Appending passes. This is the wire snapshot test that the old goals listed and API 3 never had.
+code with its number. The test `registry_is_frozen` first checks that generation reproduces the
+committed file. It then compares against the independent [Kit snapshot](tooling.md#13-continuous-integration-for-authors).
+Allow compatible appends only. Replay each frozen row's behaviour even if its number is unchanged.
 
 ### 2.3 Versions
 
 | Thing | Version | Changes when | Compatibility rule |
 |---|---|---|---|
 | ABI | `api = 4`, returned by `craft_abi()` | Exports, the import, the call descriptor's meaning or the encoding rules change | A host lists the APIs it loads in its offer. API 4 hosts load exactly 4. No API 3 symbol is ever probed |
-| Call descriptor layout | `revision = 1`, a field of `CraftCall` and of `code.wasm` in the manifest | A field is added to `CraftCall` or `CraftSpan` | The host must support the manifest's `(api, revision)` pair exactly |
+| Call descriptor layout | `revision = 1` in `CraftCall` and each present module's ABI declaration | Only an append to `CraftCall` (§7.7) | The host must support the manifest's `(api, revision)` pair exactly |
 | Registry | `wire = "4.minor"` | Any append | A newer registry reads everything an older one wrote. `wire_min` in the manifest names the oldest registry that knows all declared items, including optional ones |
 | Kind | `raster.effect@1` | A required change to its phases, messages or semantics | New major. An app may host several majors side by side. An addition is an **extension** (`temporal@1`), which slots offer and entries require or use (D4, D31; [kinds.md](kinds.md) section 1.4) |
 | Extension | `temporal@1` | Its inputs, outputs, phases or operations change incompatibly | New major, as for a kind |
@@ -177,8 +178,11 @@ pub enum SlotReason {
 }
 ```
 
-Before this per-slot comparison, verify every required and optional schema against the
-package registry floor. Reject an undeclared version or a reserved name without a definition.
+Before calling `bind`, verify every required and optional schema against the package
+registry floor. For a supported API, check the target's [reader fields](adapter.md#61-what-an-app-publishes).
+Reject unsupported package grammar, registry floor, present module revisions or validation
+profiles at package verification. A data-only package needs no module revision. Execution
+still needs a qualified candidate. Reject an undeclared version or a reserved name without a definition.
 Only known operations and extensions can be absent from a slot as optional features.
 
 1. The package's `api` must be in `offer.apis`. Else `Api`. The manifest's `apps` range must include the app. Else
@@ -237,8 +241,8 @@ or implicit enablement to check readiness. Re-evaluate on store generation chang
 - The default decoder borrows: `&str`, `ListView<'a, T>`, `&[u8]` over the message bytes. It allocates nothing, so
   the audio path can use it.
 - Decoding never panics. Every length, offset and sum uses checked arithmetic and returns `WireError`.
-- `#![forbid(unsafe_code)]`, except one module, `cast`, that turns an aligned byte slice into a reference to a fixed
-  record. Each fixed record has a layout test on every target and a generated C `static_assert`.
+- `#![forbid(unsafe_code)]`. Decode fixed fields from checked byte ranges without an unsafe
+  `cast` path. Each fixed record has a layout test on every target and a generated C `static_assert`.
 - No floating-point formatting, no hashing with a random seed, no clocks, no globals.
 
 ## 3. The package
@@ -312,7 +316,7 @@ numbers.
 | `apps` | map of app id to semver range, optional | Kept from API 3. Narrows where entries may bind |
 | `locales` | `{ default, available[] }` | From `locales/` |
 | `licence` | `{ key, features[] }`, optional | The publisher's Ed25519 public key and the feature names a licence file may grant (D68). The host verifies a `.craftlicence` against it offline |
-| `store` | `{ index_expected }`, optional | Expected index bytes (D65). Check `store.index` (256 MiB per package per library or project) or `store.index.user` (256 MiB per package per app profile). Above the default, warn about the size prompt (C6108) |
+| `store` | `{ index_expected, index_schema, index_version }`, optional | Expected index bytes (D65) and the [schema pair for retained data](persistence.md#plugin-store). Check `store.index` (256 MiB per package per library or project) or `store.index.user` (256 MiB per package per app profile). Above the default, warn about the size prompt (C6108) |
 | `code.wasm` | `{ path, profile, revision, memory_max }` or absent | `profile` is `craft-wasm-1`. `revision` is the call descriptor revision. `memory_max` is the declared maximum of the module's memory in bytes, at least the largest `needs.memory_max` of its entries |
 | `code.native[]` | variant records | Sorted entry IDs, triple, ABI with descriptor revision, CPU features, minimum system, library, load closure, and `resources { helper_memory, helper_threads }`, the helper's declared needs against `helper.memory` (512 MiB) and `helper.threads` (1 worker) ([native.md](native.md) section 2) |
 | `entries[]` | see below | One per contribution |
@@ -415,6 +419,22 @@ Two archives that differ only in compression have the same digest. The SHA-256 o
 
 ### 3.4 Verification and unpacking
 
+The **decoder registry** covers every host reader of package members, plugin replies and
+plugin-named files (X61). Route bytes through it before format detection, metadata reads,
+thumbnails or previews. Include the archive and manifest, wire and preset codecs, fonts,
+images, model packs and [media workers](compute.md#9-host-services). Register each reader
+by format and implementation with input, output and work bounds and one execution class.
+
+| Class | Required evidence |
+|---|---|
+| `SafeRust` | No unsafe code in the decoder or its transitive decoding dependencies. Run its bounded fuzz target in CI. |
+| `Confined` | Host-shipped Wasm under the existing guarded runtime (§5.4, §12.3 on web), with memory and execution stops, no external actions and only a bounded, validated, inert typed result. |
+
+Withhold any other reader. A worker thread or user grant cannot qualify it. Never retry
+through an unchecked backend. Apply the same rule wherever the original bytes are parsed
+again. Reject faults, overrun and invalid output before exposing a result. Only host code
+may decode during inspection and install. No package module runs.
+
 `Engine::verify(file)` runs these steps. Any failure removes the staging folder and changes nothing else.
 
 1. Open the file without following links. Refuse a non-regular file or one over the size limit.
@@ -425,7 +445,7 @@ Two archives that differ only in compression have the same digest. The SHA-256 o
 5. Compare each size and hash with `members[]`. Compute the content digest.
 6. Validate code and models statically. Check any Wasm module (§5.2), each shader's size and encoding, each
    native variant's metadata, and each `asset.model` member against the profile `craft-nn-1`
-   ([compute.md](compute.md) section 9). No guest code runs, `craft_descriptor` included. No module is compiled and no
+   ([compute.md](compute.md) section 9). No guest code runs, `craft_descriptor` included. No package module is compiled and no
    model is evaluated.
 7. Check the manifest against itself and the registry (section 3.2). Validate bundled preset pins and
    [bank indexes](persistence.md#bank-index-version-1) against those exact members.
@@ -442,7 +462,8 @@ the package reader and the lease type. One store per OS user, shared by every Cr
 ```text
 <store>/
   store.json            installed packages: digest, id, version, source slot, installed-at; schema 2
-  store.lock            short exclusive lock for writes to store.json
+  blocked.json          local content digests withdrawn by this OS user, independent of installations
+  store.lock            short exclusive lock for writes to store.json and blocked.json
   generation            counter, bumped on every change; apps watch it with file events
   packages/<digest>/    immutable, read-only: plugin.json, wasm/, native/, shaders/, assets/, presets/, locales/
   models/<digest>/      immutable, read-only: one installed model pack (section 3.1)
@@ -454,7 +475,7 @@ the package reader and the lease type. One store per OS user, shared by every Cr
 ```
 
 Kept from `ext-store/src/registry.rs`: staging, atomic replace of `store.json`, digest folders, leases, the
-generation counter. Dropped: origins, store updates, rollback, revocation lists, legacy layouts (K§10.4 item 8).
+generation counter. Dropped: origins, store updates, rollback, distributed revocation lists, legacy layouts (K§10.4 item 8).
 Changed: leases move out of the package folder so that folder is never written after install; the one-second poll
 (`K/crates/plugin-host/src/lifecycle.rs:22`) becomes a file-event watch on `generation`.
 
@@ -462,8 +483,8 @@ Changed: leases move out of the package folder so that folder is never written a
 |---|---|
 | Reading an installed package | `Engine::open(digest)` reads `plugin.json`, checks it is the member the digest names, takes a lease and returns a `Package`. Other members are verified lazily: `Package::member(path)` hashes the file on its first read in this process, compares with `members[]`, and then serves the same open handle. Compiled code is not re-read: the cache entry is bound to the member's hash (section 5.3). Cost follows use, not size |
 | Leases | A `Package` holds a `Lease`: an open, exclusively locked file under `leases/<digest>/`. Every `Module`, `Instance`, running Job and export holds its `Package`, so a Job keeps its exact bytes across updates and removal. A lease protects bytes only: turning an entry off or revoking a grant ends its calls whatever leases exist |
-| Removal | Follow the [shared removal protocol](permissions.md#changing-profiles-and-removing-installations). File events only wake observers. Retire every affected binding before confirming removal. Reclaim unreferenced bytes under the store lock after confirming all process leases have ended. Documents keep their placements, which show as missing |
-| Nothing runs at install | Install is verify, rename, one `store.json` write. No compile, no instance, no guest call, no network. A model is checked against its profile by reading it, never by running it. Only a web build qualifying live audio prepares a metered module at install (§12.3). The static rewrite executes no guest code |
+| Removal | Follow the [shared removal protocol](permissions.md#changing-profiles-and-removing-installations). File events only wake observers. Retire every affected binding before confirming removal. Reclaim unreferenced bytes under the store lock after confirming all process leases have ended. Documents keep their placements. Show missing unless the digest is Blocked |
+| No package code runs at install | Install is verify, rename, one `store.json` write. No package compilation, package instance, guest call or network. A model is checked against its profile by reading it, never by running it. Only a web build qualifying live audio prepares a metered module at install (§12.3). The static rewrite executes no guest code |
 
 ## 4. Lifecycle
 
@@ -482,6 +503,7 @@ lease is live.
 ### 4.2 Entry, per app and profile
 
 ```text
+ Any installed state ──local digest block──► Blocked (takes precedence)
                      ┌──────────────► Not hosted (why)
  Installed ──bind────┤
                      └──► Eligible ──turn on, grant──► Active ◄──rechecked── Suspended (why)
@@ -492,6 +514,7 @@ lease is live.
 
 | From → to | Trigger | Who decides | What the engine does |
 |---|---|---|---|
+| Installed or any entry state → Blocked | [Local withdrawal](permissions.md#changing-profiles-and-removing-installations) of this digest, including a prior block at reinstall | Host lifecycle | Check before accepting a static binding. Retire existing contexts, withdraw assets and refuse new work. Show the blocked pin. Only removal can take this entry out of the table while the block stands |
 | Installed → Not hosted | `bind` returns `NotHosted` at install, app start or offer change | Host lifecycle | Nothing. The reason is stored for the Plugins window |
 | Installed → Eligible | `bind` returns a `Binding` | Host lifecycle | Nothing. No code is read |
 | Eligible or Off → Active | Dependencies ready. User turns the entry on and approves what it requires. An entry with no permissions needs no sheet | Host lifecycle | Assets become available as verified data only. Prepare Wasm by background compilation or authenticated cache. Native preparation here holds metadata and leases only. No instance or process is created |
@@ -502,7 +525,7 @@ lease is live.
 | Active → Off | User turns the entry off | Host lifecycle | `retire`. The module is dropped when no other entry uses it. The cache entry stays |
 | Active → Off, every entry of this installation in the current app profile | The engine reports the package's third live-audio trap in one app session (section 11.6) | Engine reports, host records | `retire` the package's authority contexts. The user may turn the entries on again |
 | Off → Eligible | User clears the stored decision | Host lifecycle | Nothing |
-| Any → gone | Package removed | Host store | `retire`, release the lease |
+| Any → gone | Package removed | Host store | `retire`, release the lease. Keep the independent digest block |
 
 "Instantiate lazily" is a rule: no state change creates an instance. Opening a document creates none either.
 `retire` returns a `Retiring` handle. The host shows "closing worker" until it completes (section 10.5 gives the
@@ -1030,9 +1053,9 @@ reply inside the guest during the import (`wasm.rs:319-366`); API 4 writes into 
 
 ### 7.5 Control message encoding
 
-One binary encoding for every message, generated from the registry. A record made only of fixed-size fields has
-the same bytes as the `#[repr(C)]` struct, so hot messages are read by casting and cold ones by a sequential
-decode, with one set of rules. This replaces the JSON of API 3 (`K/crates/plugin-sdk/src/wire.rs:23-163`) and
+One binary encoding for every message, generated from the registry. A fixed record made only of fixed-size fields has
+the same layout as the `#[repr(C)]` struct. Use checked offsets for fixed fields and sequential
+decoding for variable ones. This replaces the JSON of API 3 (`K/crates/plugin-sdk/src/wire.rs:23-163`) and
 removes the "encoding" switch P§4.1 proposed.
 
 | Type | Encoding | Alignment |
@@ -1048,7 +1071,7 @@ removes the "encoding" switch P§4.1 proposed.
 | `list<T>` | `u32` count, padding to T's alignment, then the elements. Declared maximum count | max(4, T) |
 | `option<T>` | One byte, 0 or 1, then padding and T when 1 | max(1, T) |
 | Fixed record | Fields in declared order, each at its alignment. Size rounded up to the record's alignment | Largest field, at most 8 |
-| Open record | `u32` body size, padding to 8, then the fields. Size is a multiple of 8 | 8 |
+| Open record | `u32` padded body size in bytes, 4 zero bytes, then the body. Exclude the 8-byte prefix from that size | 8 |
 | Closed union | `u16` tag, padding, payload. An unknown tag is `BadMessage` | max(2, payload) |
 | Open union | `u16` tag, `u16` zero, `u32` payload size, payload padded to 8 | 8 |
 
@@ -1061,6 +1084,13 @@ removes the "encoding" switch P§4.1 proposed.
 | Bounds | A control message is at most `wire.frame` (256 KiB). The separate build descriptor uses `wire.descriptor` (1 MiB). Each message nests at most `wire.depth` (32) deep and names at most `wire.spans` (64) spans. Every count is checked against its declared maximum before anything is read or allocated |
 | Strings and buffers | Strings are validated UTF-8. A `buf` must name a slot present in the span table with the access the field declares |
 | Unknown fields | A fixed record has none by construction. An open record may gain fields at the end: an older reader skips bytes past the fields it knows, a newer reader fills missing trailing fields with declared defaults. An open union lets an older reader keep an unknown variant as `Unknown` (the `Widget::Unknown` rule of API 3, `wire.rs:2437-2624`, made general). Fields are never removed, reordered or retyped. Only view trees, display lists, package descriptors and event unions are open; compute requests are always fixed |
+
+For an open record, start each revision's suffix **after the preceding padded body**.
+Compute that boundary from the actual encoded fields, including variable lengths. Check
+the zero padding at every known boundary. Only a complete boundary permits omission of
+later suffixes. Fill those fields with frozen defaults. Reject a partial known suffix.
+An older reader skips an unknown tail within the declared, aligned size. A minor addition
+must be ignorable by that reader.
 
 **JSON is a host-side mirror, never a transport.** `wire::json` converts any message to and from JSON using its
 `TypeSchema`: field names as in Rust, unions as `{ "variant": { … } }`, 64-bit integers as decimal strings,
@@ -1114,7 +1144,8 @@ Engine error codes are 1 to 63 in `ERRORS`. Kinds and operations use 64 and up.
    refused and the entry is Suspended with "manifest and code disagree".
 3. The descriptor carries `size` and `revision` on every call. A guest that does not implement them returns 1.
 
-A later revision may only append fields to `CraftCall`. A change to the meaning of a field, to an export or to the
+A later revision may only append fields to `CraftCall`. Changing `CraftSpan` changes the array stride or layout
+and requires API 5. A change to the meaning of a field, to an export or to the
 encoding rules is API 5, and a host that loads both keeps both codecs side by side for a stated period.
 
 ### 7.8 Byte layout: `raster.effect` run on one tile
