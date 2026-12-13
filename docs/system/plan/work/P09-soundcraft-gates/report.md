@@ -1,5 +1,113 @@
 # P09 · SoundCraft gate row SC038 under X66
 
+## Round 3 · P09c, 13 December 2026, 18:05–18:16 UTC
+
+Writer P09c (Opus High). This round revises SC038 to close the four passing faults in [RB21](../RB21-sc-review.md). It keeps everything [RB22](../RB22-sc-review.md) checked. It is still a proposal only. Nothing is committed or installed.
+
+- **New hash:** `f6278a5547a8a374` (was `c43687adfc16cbe6`).
+- **Manifest:** `SO1/SC-R1 SC038 f6278a5547a8a374 RB27-sc-review.md,RB28-sc-review.md`.
+- **Diff:** [soundcraft.tsv](soundcraft.tsv) still differs from the installed join in one line, SC038. Only the acceptance and evidence cells changed in round 3. The comparison cell is unchanged: 1e−6 stays the cross-engine bound only.
+- **Rounds 1 and 2:** kept unchanged below, for history. Where rounds differ, round 3 wins.
+
+### Answer
+
+**Yes.** All four RB21 faults now fail, at the round-2 witness and on every one of 32 admitted draws. The correct guest passes everywhere. RB22's recomputed hashes, reference bits and window counts all hold unchanged (measured below).
+
+Four changes carry the fix:
+
+1. **The frozen entry runs a pinned binary64 program and is checked word for word.** The row now writes every operation in order. Each is one binary64 operation, rounded to nearest with ties to even. Fused multiply-add and reassociation are not allowed. `exp10`, `sin` and `cos` must be correctly rounded, which gives one answer for any conforming implementation. The expected word E(n) is f32(R(n)), rounded to nearest with ties to even and keeping the sign of zero. When the prepare declares flush-to-zero, a subnormal E(n) becomes the zero of its own sign. Every returned word's `to_bits()` must equal E(n). The 2⁻⁴⁰ window is gone.
+2. **An input check covers every block, including the drain.** The verifier builds the expected planar input itself: clip frames below N, then +0 f32 from frame N on. Its SHA-256 must equal both the recomputed hash of the boundary bytes and the twin's consumed-input echo. The gate runner builds the twin from the frozen entry at its pinned commit, and every receipt names the twin's SHA-256. The twin reads F, Q and the gain from the same `Block::params()` buffer that feeds its DSP. The gain echo is compared through raw frame N+D−1, where the ramp holds g_b.
+3. **The header check binds the WAV frame count.** It requires exactly one `fmt`, one `fact` and one `data` chunk. Block align must be 8 bytes and byte rate 8 × the rate, both read from the file. `fact.dwSampleLength` must equal data size / block align, and both must equal the requested frames. C2's bypass compares the float sample payload with the dry clip, because the bounce stamps a `bext` chunk.
+4. **The grid claim is narrowed to what the draw guarantees.** F's, g_a's and g_b's thousandths counts are now divisible by neither 2 nor 5. Q's ten-thousandths count is not divisible by 5. The null claims only steps of 1, 2 or 5 × 10^k: above 0.001 for F and the gains, and 0.0005 or above for Q. The witness meets the new rules, and it is still the first feasible seed (`0x5C0381213B000816`, 2,071st candidate). Q = 1.7272 still sits on the 0.0002 grid. Rounding Q to 0.0002 leaves it unchanged, and the row no longer claims to catch that.
+
+**Differently ordered guests.** Pinning was chosen over a midpoint allowance. A guest that orders the f64 work differently, uses FMA or uses a libm that is not correctly rounded is not the frozen entry. It passes a run only when every word matches. Otherwise the comparison cell's 1e−6 bound judges it as native DSP. Over 32 draws (1,291,280 channel samples at both rates), FMA order changed 1 word and normalized coefficients changed 1. `exp(g·ln10/40)` and glibc's `pow`, `sin` and `cos` changed none. RB21 found 8 changes in 5,128,032 samples over 128 draws. A correct guest must therefore run the pinned program. This is a constraint on our own frozen entry, not on third-party plugins.
+
+**Hard counterexample: bit-exact on normal samples, every subnormal flushed to +0.** The row **rejects** it under both declared modes. It is caught in C1, which runs in every gate run:
+- **Flush-to-zero off:** E keeps the subnormals, 432 per channel (217 negative, 215 positive). The guest's +0 fails 864 words.
+- **Flush-to-zero on:** E turns each negative subnormal into −0 (`80000000`). The guest writes +0 (`00000000`) and fails 434 words, 217 per channel. The first is at frame 2,116.
+
+The old window accepted this guest in both modes (0 window failures).
+
+### Closure table
+
+| # | RB21 finding | Closed by (SC038 clause) | Measured at the witness | Over 32 draws |
+|---|---|---|---|---|
+| 1 | Quiet normal samples (\|y\| ≤ η/2) written as signed zero. In C1, 1,527 per channel pass | H **Frame check**: "Every mode-zero returned sample's to_bits() equals E(n)'s, with no tolerance". R's definition: "pinned binary64 program … exp10, sin and cos return the binary64 nearest the exact value". Entry rule: "keeps the sign of zero, and flushes a subnormal … only when its prepare reports flush-to-zero". C1: "Every returned sample passes the frame check" | C1 fails 3,918 words with flush-to-zero off (3,054 of them normal in E) and 3,054 with it on (1,527 normal per channel, matching RB21). The old window failed 0 | C1 is fixed, so every gate run fails. H draws have no sample with \|R\| ≤ η/2 (0 in all 32 draws and at the witness), so H alone does not see this fault |
+| 2 | Forged gain receipts in the drain (n ≥ N) | H **Input check**: "The twin is built by the gate runner from the frozen entry at its pinned commit and every receipt names the twin binary's SHA-256. It reads F, Q and the per-sample gain from the same Block::params() buffer that feeds its DSP … through raw frame N+D−1 in mode delay, where the ramp holds g_b" | A host that sends 0 dB in the drain fails the gain echo in 12 blocks: per rate, 2 at block 1024 and 4 at B2. Returned samples differ in 0 places, so only the receipt catches it | At least 12 failing blocks in every draw |
+| 3 | Non-silent drain input | H **Input check**: "the clip frames below N followed by +0 f32 frames (bits 00000000) from frame N on, and its SHA-256 equals both the recomputed hash of the bytes captured at the guest boundary and the twin's consumed-input echo" | A host that sends +0.25 in the drain fails the input hash in 12 blocks. Returned samples differ in 0 places | At least 12 failing blocks in every draw |
+| 4 | `fact.dwSampleLength` = N−1 with correct data | H **Header check**: "exactly one fmt, one fact and one data chunk … block align 8 bytes and byte rate 8 × the session rate as read from the file. fact.dwSampleLength equals data size / block align and equals the requested frame count (4,096 in C1 and C2, N in H)". C2: "its float sample payload (the data chunk bytes) equals the dry clip's sample frames" | Rejected: "fact 8364 data frames 8365 requested 8365". The model file differs from the correct one in 1 byte (offset 714). A missing `fact`, two `fact` chunks and N+1 are also rejected | Rejected in every draw, at both rates. The correct WAV is accepted in every draw |
+| 5 | Q = 1.7272 lies on a 0.0002 grid, so the named off-grid claims for Q do not hold | H draw: "the count of ten-thousandths in Q is not divisible by 5 … Q on none of 0.0005 or coarser". Null: "Q rounded to 0.0005 or any coarser such step" | Rounding Q to 0.0002 fails 0 words, so that claim is dropped. Rounding to 0.0005, 0.001, 0.002, 0.005 or 0.01 fails 16,699–16,730 words per rate | Rounding Q to 0.0005 fails at least 32,953 words per draw |
+
+The X66 status rule is unchanged. X67 still does not apply here (RB17, RB21). The round-2 note under the closure table below still holds.
+
+### Probe (measured)
+
+- **Probe.** `~/.cache/p09c-1213/probe/src/main.rs`: 1,193 lines, no comments, no dependencies, SHA-256 `f6c4b6da…0f947`. It started as a copy of the round-2 probe, which was left unedited. It was built with `cargo build --release --offline -j 3` and ran for 22.7 s. Output: `~/.cache/p09c-1213/probe-output.txt`, SHA-256 `95fb2b0e…8bf28`.
+- **Correctly rounded functions.** These use double-double Taylor series. ln 10 is refined by Newton steps until exp(ln10) − 10 = 1.2e−31. Each result is rounded to binary64 and flagged when it lies within 2⁻⁹⁰ relative of a midpoint. No result was flagged.
+- **SHA-256.** Own implementation, checked against `sha256sum` on "abc" (`ba7816bf…15ad`). It also reproduced the witness input hash `bc79313f…4830` and gain hash `d36b986f…76b3`.
+- **Model.** The host splits each run into blocks and writes the drain frames, optionally with a fault. A streaming twin keeps biquad state and a D-frame delay line, and reports echoes. A separate whole-buffer verifier computes E, the expected input and the ramp. The WAV writer follows the pinned craft-libs layout: RIFF, `JUNK` (28), `bext` (602), extensible `fmt ` (40) with the float subformat, `fact`, then `data` (`plugins-craft-libs@33da5638d006:crates/audio/src/write/wav.rs:174–217`). The header parser is written from the row's text.
+
+**RB22 continuity.** Pinned E and the glibc-based f32(R) of round 2 give the same bits. 0 words differ at either rate:
+
+| Quantity | Round 2 / RB22 | Round 3 pinned |
+|---|---|---|
+| 48 kHz reference SHA-256 | `bb1861a8…40cd` | same |
+| 44.1 kHz reference SHA-256 | `462023b7…a91a` | same |
+| First 48 kHz bits L | `BEA5D9AD 3D7AC4E6 3D883157` | same |
+| First 44.1 kHz bits L | `BEA4CCC5 3D80CD05 3D82D205` | same |
+| C1 frames 0–3 and planar hash | `3F88A34C 3E008AE7 3DD4108E 3D9C7861`, `c716e3e9…a0e8` | same |
+| C1 zeros and subnormals per channel | 737 −0, 731 +0, 432 subnormal | same (217 negative, 215 positive) |
+| Window fails, f32 DF1 / f32 feedback / 16-frame knots, 48 / 44.1 kHz | 15,772 / 15,739, 12,685 / 12,294, 369 / 380 | same under the old window |
+| Delay runs: raw frames, dispatches, C2 | 9,608 raw frames, D = 1,243. C2: 6 dispatches, last 276 frames | same, 0 raw-frame failures |
+
+At the witness, sin(w) and cos(w) agree with glibc at both rates. Correctly rounded exp10 differs from glibc `pow` at 4 of the 1,915 distinct gains, but none of the 4 changes an output f32 word.
+
+**What changed and why.** Only the frame check's failure counts change, because bit equality is stricter than the window. Each wrong host fails the same number of words or slightly more. At 48 / 44.1 kHz:
+- f32 DF1: 15,773 / 15,739.
+- f32 feedback: 12,689 / 12,297.
+- f32 coefficients: 12,326 / 14,494.
+- 16-frame knots: 371 / 383.
+- Ramp re-anchored at 1024: 419 / 389.
+
+Every wrong host from round 2 still fails at the witness and at every one of the 32 draws. The fewest failing words per draw are:
+- 50 for a re-anchored ramp.
+- 631 for f32 state at block edges.
+- 881 for 16-frame knots.
+- 4,958 for a stopped ramp.
+- 5,361 for a state reset every 1024 frames.
+- 6,112 for a gain held at block start.
+- 24,616 for f32 feedback.
+- 28,847 for f32 coefficients.
+- 32,110 for f32 DF1.
+- 29,711 for F rounded to 0.002 Hz.
+- 32,953 for Q rounded to 0.0005.
+- 33,102 for gains rounded to 0.002 dB.
+
+The sweep used the round-2 stream (start `0x0123456700000000`, step 7,919) with the round-3 rules. 32 of the first 158,571 candidates were feasible. Across all of them, the correct guest had 0 receipt mismatches, 0 failing words and 0 WAV mismatches. That covers 2 rates × 2 block sizes × mode zero and mode delay.
+
+### Validation · measured 18:13 UTC
+
+Scratch copy at `~/.cache/p09c-1213/plan/{joins,gates}`, with the row copied into `joins/soundcraft.tsv` and the manifest into `gates/soundcraft.tsv`. The tool was the prebuilt `tools/xtask/target/debug/xtask` (not rebuilt), run from plugins-home.
+
+| Check | Exit | Output |
+|---|---|---|
+| `--hash soundcraft SC038` on the work folder | — | `f6278a5547a8a374` |
+| Installed run, `joins docs docs/system/plan/joins` | 0 | Saved as base |
+| Copy without a SoundCraft manifest | 1 | "converted rows need a gate manifest naming them" |
+| Copy with the manifest | **0** | Differs from the installed run only in SoundCraft lines: soundcraft distinct_shapes 18→19, SC-07 76→77 and SC-06 36→37. This is the same diff as round 2 |
+| `--gates soundcraft` without reviews | **1** | "review RB27-sc-review.md: No such file or directory" (same for RB28) |
+| `--gates soundcraft` with two stand-ins in `<copy>/work/` holding `accept f6278a5547a8a374` | **0** | `SO1/SC-R1 1` |
+| RB28 stand-in accepting the round-2 hash | — | Printed "does not accept f6278a5547a8a374". The exit code was hidden by a pipe and was not recorded |
+| After the stand-ins and `<copy>/work/` were deleted | 1 | — |
+
+### Unverified (round 3)
+
+- **No app, Wasm guest, twin, receipt verifier, production encoder or parser ran.** Every number comes from arithmetic and buffer models.
+- **Correct rounding in Wasm is a hypothesis.** It assumes the frozen entry can ship correctly rounded `exp10`, `sin` and `cos` compiled to Wasm. Wasm's scalar f64 add, multiply and divide round to nearest per IEEE 754, so the rest of the program is portable. Neither point was run in a guest. **Public, not opened in this run:** IEEE 754-2019 §9.2 lists correctly rounded `exp10`, `sin` and `cos` as recommended operations.
+- **Twin binding is specified, not measured.** The probe's twin echoes what it consumed. A forging twin is ruled out only because the runner builds it and receipts its SHA-256.
+- **H holds no quiet, subnormal or zero output** at any of the 33 draws checked. The zero-sign and flush-to-zero contract is exercised only by C1 at one setting (48 kHz, block 1024). This is enough to reject finding 1 and the hard counterexample in every gate run. It does not cover the flush rule at 44.1 kHz or at B2.
+- The model writer has `bext` reserved bytes at zero and version 1. The production `BwfInfo` fields were not reproduced byte for byte. The header check does not depend on them.
+
 ## Round 2 · P09b, 13 December 2026, 17:46–18:00 UTC
 
 Writer P09b (Opus High). This round revises SC038 to close every finding of [RB17](../RB17-sc-review.md) and [RB18](../RB18-sc-review.md). It is still a proposal only and is not committed. Nothing is installed.
