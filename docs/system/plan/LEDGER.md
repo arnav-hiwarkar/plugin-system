@@ -168,6 +168,9 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | Q17P | codex gpt-6.3-astra high | P4 provisional answer: Mosaic steps 1–3 traced in MaterialCraft and TextureCraft source at pins; maintained graph code counts and duplication; measurements that would overturn | `work/Q17P-mosaic-paper.md` | running (14:06) |
 | AP3 | codex gpt-6.2-sol high | Q20: file-based notes study beside OneNote, 40–100 cases, feasibility against NoteCraft seams | `work/AP3-notes-files/` | running (14:06) |
 | R7 | claude-opus-5-5 medium | Q24 for W3: 15 rows each of GridCraft and MailCraft, classes a–e; corrected PT049 cells | `work/R7-records-review.{md,tsv}` | running (14:07) |
+| R8a | claude-opus-5-5 medium | Independent review of A1: FilmCraft (12 rows), PhotoCraft, LightCraft, StencilCraft, VectorCraft (8 each); FilmCraft rows the writer proof relies on | `work/R8a-review.{md,tsv}` | running (14:08) |
+| R8b | codex gpt-6-luna high | Independent review of A1: AniCraft, FigCraft, MaterialCraft, TextureCraft (10 each) | `work/R8b-review.{md,tsv}` | running (14:08) |
+| AP4 | codex gpt-6.2-sol high | Second sources for the first-proof hosts: node-compositor ecosystem for EffectCraft, OpenFX ecosystem for FilmCraft, 20–40 cases each; new capability families the first kit must not freeze around | `work/AP4-second-sources/` | running (14:08) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -188,7 +191,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q9 | Reduce W03 candidates to evidenced deltas | Product identity | done (L1, 41 deltas in `work/L1-deltas.tsv`) |
 | Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft) running; EffectCraft done by N1 |
 | Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | done by N2 |
-| Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
+| Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | A2 side done by R3, R4 and R6; A1 side R8a and R8b running |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | done by E1 |
 | Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done 13:56 (lead): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain |
 | Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | CP2 running |
@@ -335,3 +338,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:06 | W3 integrated; GridCraft, MailCraft and PT132 installed (466 seams verified). PT049 open. |
 | 14:07 | Launched R7 (review of W3). Count 14 with the coordinator's two; one slot kept for A1's review. |
 | 14:07 | A1, AP1, AP2 and CP2 integrated. All 24 studies now have validated joins (738 seams). X51, X52 added. Active (lead) 8. |
+| 14:08 | Launched R8a, R8b (A1 review) and AP4 (EffectCraft and FilmCraft second sources). Count 13 with the coordinator's two. |
