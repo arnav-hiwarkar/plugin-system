@@ -21,8 +21,11 @@ cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 
 `joins` checks every study table against the 100-case sample, the seam inventory, defined SDK operations,
 permission families and null outcomes ([joins/README.md](joins/README.md)). `seams` checks each cited symbol at its
 pinned revision without fetching. `--gates <study>` checks that every converted row is named in
-[gates/](gates/) with the FNV-1a hash of its current line, so an edited gating row fails until it is re-reviewed and
-rehashed. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
+[gates/](gates/) with the FNV-1a hash of its current line and at least two review files in `work/` that each contain
+`accept <hash>`, so an edited row fails until two reviews accept the new hash. These commands check names, offers,
+clause structure, membership, hashes and review verdicts. They cannot certify an oracle, prove that a gate list is
+complete (deleting a manifest line still passes, [RW1](work/RW1-readme-review.md)) or show a post-freeze draw; the
+runner proves those with cold receipts at the gate. Compare each manifest's gate list with the proof plan by hand. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
 after any data edit: `tests/products.rs` pins counts from the live docs.
 
 ## Decision log
@@ -38,12 +41,12 @@ after any data edit: `tests/products.rs` pins counts from the live docs.
 | X23 | A host graph must fuse kernels or allow a custom kernel. Tiling alone leaves it at 1.71× native fused. Halos are derived, never authored | measured | [W09](work/W09-runtime.md), [B2](work/B2-runtime.md) |
 | X33 | Consent renders on a host-owned decision surface with exclusive input. No guest layer may overlap it | source | [P1](work/P1-authority.md), [W11](work/W11-runtimes.md) |
 | X40 | A join may only name operations the SDK chapters define; anything else is `missing:` | enforced by `xtask joins` | [R1](work/R1-w12-review.md) |
-| X43 | Proposed Rule K, narrowed by S3: plugin panels get no direct key, text or IME input and own no shortcut; typed text reaches plugins only through bound property rows, one-shot command text questions (both already in ui.md and sdk.md) and a host Filter ([ui.md Open](../ui.md#open), item 4). Every affected control is listed, including collection rename and token search | source | [C3](work/C3-ui-seams.md), [S3](work/S3-proposal-challenge.md) |
+| X43 | Proposed, awaiting owner question 5; current panel input stays until the owner decides. Rule K, narrowed by S3: plugin panels get no direct key, text or IME input and own no shortcut; typed text reaches plugins only through bound property rows, one-shot command text questions (both already in ui.md and sdk.md) and a host Filter ([ui.md Open](../ui.md#open), item 4). Every affected control is listed, including collection rename and token search | source | [C3](work/C3-ui-seams.md), [S3](work/S3-proposal-challenge.md) |
 | X42 | Decided: `apply_preset` carries `E::Access: Has<common::OwnData, I>`, and a read-only invocation gets `Denied`. `pick_save` returns a move-only `Destination` with only `name()`, consumed by `create`. A replay after the action, session or revocation gets `StaleHandle`. `FileRef` stays the live read handle. No registry generator is needed for this | measured: 4 compile-fail and 3 positive doctests, each failure checked by rustc error code (E0277, E0599, E0382) | [V42](work/V42-x42-check.md), [probe](probes/x42-typed-files/src/lib.rs), [K1](work/K1-permissions.md) |
 | D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
-| X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500. AL1 measured six seam mappings at 35.5 lines per M and 43.25 per L; FilmCraft fits only if L seams average 54.6 lines or less. Open until an L2 count with `xtask adapter-lines` | paper arithmetic; measured seam samples (AL1) | [S2](work/S2-core-challenge.md), [AL1](work/AL1-adapter-lines.md) |
+| X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500. AL1 measured six seam mappings at 35.5 lines per M and 43.25 per L; FilmCraft fits only if L seams average 54.6 lines or less. At E8 and F5 run `xtask adapter-budget <app-root>` with declared hook ranges: the formal and the conservative count (adapter plus external wiring) must each be ≤2,500 handwritten lines; a 2,400-line adapter with 301 external lines fails at 2,701 ([P22](work/P22-adapter-budget.md)). Open until the L2 recount | paper arithmetic; measured seam samples (AL1) | [S2](work/S2-core-challenge.md), [AL1](work/AL1-adapter-lines.md) |
 | X46 | Narrowed by S3: the chapters already require installs to land off (permissions.md:14–35), but the clean kit at 7c9c70be34e1 enables the entry for every app it names (`crates/ext-store/src/store.rs:200–202`, H5). The Kit gate now checks it in the new host store: a file install is Off in every app it names, and only the activation boundary or an isolated test host's synthetic decision makes it Active; real approval is tested at Trust and E2 (R11 F6, PR11) | source | [G3](work/G3-author-loop.md), [S3](work/S3-proposal-challenge.md) |
-| X47 | Redundant (S3): document-api.md:81–106 and persistence.md:546–589 already require stable identity for saved references; carried as acceptance tests (renamed target, removed parameter) for macros and expressions. X9 holds pending S4 (X55) | source, scratch probe | [G1](work/G1-authoring-ways.md), [S3](work/S3-proposal-challenge.md) |
+| X47 | Redundant (S3): document-api.md:81–106 and persistence.md:546–589 already require stable identity for saved references; carried as acceptance tests (renamed target, removed parameter) for macros and expressions. S4 upheld X9 (X55); the runtime Mosaic test (Q17) remains open | source, scratch probe | [G1](work/G1-authoring-ways.md), [S3](work/S3-proposal-challenge.md) |
 | X48 | Rejected for the first kit (S3): the FilmCraft adapter can rebuild both clocks from native fields (four scratch tests). An editable EffectCraft shot returned from FilmCraft is qualified later with the existing fragment contract | source, scratch tests | [CP3](work/CP3-shared-features.md), [S3](work/S3-proposal-challenge.md) |
 | X49 | Redundant (S3): [permissions §11](../permissions.md#11-plugin-to-plugin-commands) already requires a typed bounded reply; the SDK binding completes it when plugin-to-plugin commands are offered | source | [CP3](work/CP3-shared-features.md), [S3](work/S3-proposal-challenge.md) |
 | X54 | Join acceptance cells are drafts; joins are a coverage map (operations, scopes, seams, offers, statuses are machine-checked). Reviews found 58/100, 6/30, 8/44 and 13/40 sampled cells wrong after rewrites; only VectorCraft (R8a) and DeckCraft (R9) passed, and MailCraft later (RA). Reviewers' corrected cells are applied; a host's gating tests are converted under review when its work package starts; focused review goes to FilmCraft first | review samples | [R6](work/R6-rewrite-review.md), [R7](work/R7-records-review.md), [R8a](work/R8a-review.md), [R8b](work/R8b-review.md), [R10](work/R10-calibration.md) |
@@ -56,7 +59,7 @@ after any data edit: `tests/products.rs` pins counts from the live docs.
 | X64 | SoundCraft: a guest never starts, stops or moves the project transport (refusal test at a marker crossing; three later host-owned routes); recording state is offered read-only as `transport-recording@1` for parity with the native per-block flag | public, source | [AP13](work/AP13-reaper/summary.md), [PX64](work/PX64-transport-pair.md) |
 | X65 | Each converted gating row adds a `held:` case whose input is drawn after freeze (recorded seed, or chosen by the reviewer), because a plugin keyed by the known inputs passes any fixed list; F4 and F5 also need an attempt receipt (cold dispatch). Enforced by `xtask joins` | two blind reviews | [RB1](work/RB1-p04-review.md), [RB2](work/RB2-p04-review.md) |
 | X66 | A converted pixel row carries a held whole-plane comparison against a cited reference model over seeded plates whose constraints force every discriminator, and its receipts bind byte-exact SHA-256 hashes that the verifier recomputes. Held strengths are drawn on a 0.001 grid at least 0.002 from any multiple of 0.005, so rounding to 0.01 or 0.005 fails, and kernel plates put an impulse on each of the four borders. Each converted row's report carries one explicit seed meeting every held constraint jointly ([RV9](work/RV9-r3-check.md) found AE029's first count infeasible), and states its oracle, draw and receipts inline, because the manifest hash binds only the row ([RB12](work/RB12-p07-review.md)). Applied to FilmCraft PR071 (F2–F5 under FC-R1) and EffectCraft AE029 (E4, E6–E8 under EC-R1). Receipts prove custody only for planes the kit labels itself | ten reviews for PR071, six for AE029 (RB9, RB10, RV7, RV8 found the rounding, border and post-rewrite writer gaps) | [P04 report](work/P04-filmcraft-gates/report.md), [P06 report](work/P06-effectcraft-gates/report.md), [gates/](gates/) |
-| X13 | Sample breadth: out of 10 public cases from other ecosystems, NoteCraft maps 6–7 and StencilCraft 6, so both keep their samples and add rows for the missing operations; Craft Anything maps 5, so it needs replacement rows for its own job (visual evidence, accessibility checks, caret edits). Network and process-launch cases are refused rows. Per-case maps agree on only 18 of 30, so treat them as leads | public, excerpt; two models | [S13](work/S13-samples.md), [S13V](work/S13V-blind-map.md) |
+| X13 | Sample breadth: out of 10 public cases from other ecosystems, NoteCraft maps 6–7 and StencilCraft 6, so both keep their samples and add rows for the missing operations; Craft Anything maps 5, so it needs replacement rows for its own job (visual evidence, accessibility checks, caret edits). Network and process-launch cases are refused rows. Per-case maps agree on only 18 of 30, so treat them as leads. Installed: 3 NoteCraft, 4 StencilCraft and 11 Craft Anything rows added; all 18 displaced cases stay in reserves ([J13](work/J13-rows/rebalance.md)) | public, excerpt; two models | [S13](work/S13-samples.md), [S13V](work/S13V-blind-map.md) |
 | X26 | EffectCraft Jobs: tag undo entries by run and fold only the run's contiguous entries; a user edit during a run closes the group and stops the run; a trimmed baseline is an error. No rebase across user edits | source, paper (pair-checked) | [D26](work/D26-ec-negatives.md), [D26V](work/D26V-ec-check.md) |
 | X31 | EffectCraft queue rows pin snapshot and presets at enqueue; viewer and queue share one Source/Masked resolver with stage in cache identity; live sampled lights stay withheld until both routes carry every light | source, paper (pair-checked) | [D26](work/D26-ec-negatives.md), [D26V](work/D26V-ec-check.md) |
 | X18 | FilmCraft `layers@1` reads only a host-picked clip (occurrence, track ID, `ClipId` at a pinned revision) at the current sequence tick; no track-position selector and no guest-chosen time, enforced at plan admission; withheld until the F3 peer cases pass; native Track Matte Key keeps following the track | source, paper (pair-checked) | [D18](work/D18-layers-scope.md), [D18V](work/D18V-layers-check.md) |
@@ -68,31 +71,65 @@ after any data edit: `tests/products.rs` pins counts from the live docs.
 | Capability | Why | Owner |
 |---|---|---|
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
-| Hard real-time live audio | Guarded Wasm with epochs missed a 100 µs block bound by up to 2.87 ms on this desktop (X41) | Measure on a real-time host |
-| 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 11 EffectCraft rows and Element-class products need it (X39) | Package C |
+| Hard real-time live audio | Guarded Wasm with epochs reached a 2.870 ms maximum against a 100 µs block limit on this desktop (X41) | Measure on a real-time host |
+| 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 12 EffectCraft rows ([F1](work/F1-acceptance.md), [RV2](work/RV2-app-plans.md)) and Element-class products need it (X39) | Package C |
 | EffectCraft capability backlog | F1 counts 74 missing operations in 50 of 100 rows: live camera or light (12), sampled masks and glyphs (11), bounded user programs (7), generated media as assets (3), larger output extent (3), click order (2), timed peers (2). [F1](work/F1-acceptance.md#recurring-missing-operations) | Package C |
 | Hosts without a local checkout | LoopCraft joins are paper only | Clone, then seams |
-| Direct key, text and IME input in plugin panels; unregistered decoders | X43 Rule K ([ui.md Open](../ui.md#open), item 4) and X61 (engine §3.4) withhold them; a host Filter cannot express guest-computed search (S3). BM1 says a lost capability blocks retirement: count the affected rows in each host's join before its retirement, as for X36 | Owner (question 5) and each host package |
+| Direct key, text and IME input in plugin panels (proposed); unregistered decoders | Rule K would withhold direct input only if the owner adopts it (question 5; current panel input stays until then). X61 (engine §3.4) already withholds unqualified decoders; a host Filter cannot express guest-computed search (S3). BM1 says a lost capability blocks retirement: count the affected rows in each host's join before its retirement, as for X36 | Owner (question 5) and each host package |
+
+Two technical objections stay open. **X24:** EffectCraft drops an enabled effect whose definition is missing and
+returns the input on a failed slot (`pipeline.rs:906–916,725–732` at `c365cc90aa69`). At E6, with two enabled
+placements, remove the first definition and let the second succeed; require refusal, with failure recorded before
+the fix and success after it ([N2](work/N2-writer-path.md)). **X41:** live audio needs a real-time host measurement.
 
 ## Per-host changes, order and parallel work
 
 - Per-host removal, data to keep, adapter size and first falsifiable test: [M1](work/M1-adoption.md). Sizes come
   from [joins/seams.tsv](joins/seams.tsv).
-- Order: EffectCraft → FilmCraft writer proof first, text pair (WordCraft → DesignCraft checker) started earlier
-  on private adapters, later hosts grouped by shared capability. DeckCraft and PdfCraft keep their checker subsets
+- Order: the EffectCraft → FilmCraft writer proof comes first. Start with native controls in both hosts. Replace
+  EffectCraft's loader and Library under the retirement gates, preserving ordered placements and unknown data.
+  Freeze one kit and guest at E8; FilmCraft binds that same guest independently to clips and adjustments. At F5 repeat
+  E8 and F0–F4 on clean installed builds, decode both the baked and live segments at two strengths, and reject bypass
+  of either segment, stale output and a wrong plane, with cold dispatch and authorized warm replay. That proves one
+  L1 slice. Through F5 the checker gets typing tests only; the text pair (WordCraft, then DesignCraft after local
+  drafts and DesignCraft L1) follows on a writable WordCraft fork. Its converted rows (WC002, DC063) are paper drafts
+  under review, not started work. Later hosts are grouped by shared capability. DeckCraft and PdfCraft keep their checker subsets
   with the text pair but move later for full workflow delivery: at most 85 (possibly 82) of their 200 rows need local operations or
   output bindings the chapters lack (X53, [T3b](work/T3b-repair.md); R9 found 6 of T3b's 91 covered by existing chapter operations, 3 more likely; imposition is a PdfCraft writer binding owed, [R9](work/R9-light-review.md)). At most three agents per batch: two writers in
   separate worktrees and one independent reviewer.
 - RV2 recount ([RV2](work/RV2-app-plans.md)): the first proof does not change, because the coverage glow is a `paper`
   join row in both hosts and the writer path uses rows that stay buildable. What it proves does: EffectCraft's 100-case
   claim fell from 89 attachable to 41 buildable with a null outcome, FilmCraft's from 85 to 42 and AniCraft's from 90
-  to 35. Cite join counts, not adapter levels, for coverage; these counts come from acceptance cells X54 calls drafts, so they are upper bounds until each host's tests are converted under review. EffectCraft no longer offers `scene@1` or `geometry@1`
+  to 35 (current paper totals per 100: 41, 42, 35; older attachment counts used different cases and criteria). Only the
+  fixed-radius subsets of AE029 and PR071 are converted; neither host has passed a delivery gate. Cite join counts, not adapter levels, for coverage; these counts come from acceptance cells X54 calls drafts, so they are upper bounds until each host's tests are converted under review. EffectCraft no longer offers `scene@1` or `geometry@1`
   (X39); FilmCraft's adapter estimate is about 2,515 lines, 15 over the cap (X7).
 - Decision record for the owner to approve before batch 1: [ADR 0003](../../decisions/0003-api4-first-kit.md) (where, what, order, invariants, exclusions, owner gates).
 - Implementation order, 45 packages with writer, reviewer, files and exit test, critical path 30, parallel pairs: [W8](work/W8-implementation-order.md) (reviewed by [RW8](work/RW8-review.md): no cycle, no shared kit manifest in any batch; amended for six findings. Before batch 1 the owner grants standing push authorization for the project forks and a targeted CI gate; before batch 5, names the writable craft-libs fork).
 - First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
   half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
-- Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md).
+- Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md). Reuse exact writer
+  bindings first, then scoped native edits, then typed handoffs with independent destination approval.
+- Work split: start from the clean kit `7c9c70be34e1`, EffectCraft `c365cc90aa69` and FilmCraft `05825bc05f5a` at
+  reviewed full revisions, and follow W8's 30 batches. Writer A owns kit manifests and locks, generated files, the
+  EffectCraft pin and integration; writer B takes disjoint work including craft-libs. Resolve file paths for packages
+  15+16 and 43+44 before they overlap ([RW8](work/RW8-review.md)). Review independently and rerun both checks on the
+  merged tree. M1's per-host sizes mix canonical, worker and nine provisional estimates.
+
+## Before batch 1 (owner)
+
+ADR 0003 and W8 make these preconditions; none is granted here ([RW1](work/RW1-readme-review.md) finding 1).
+
+1. Approve ADR 0003: exact interfaces, file owners, tests, worktrees and destinations, format breaks, the File cap in
+   bytes, consent wording and exceptions.
+2. Reconcile API 4 with [goals](../../goals.md) steps 0–9, which bar new capability before 13 in-app proofs and a second
+   adapter before step 5. Keep catalogue serial 4 due 21 December 2026 and three consecutive green Tier 2 runs at
+   exact revisions unless expressly changed. Authorize changes to steps 2–5, early capability work and a second
+   adapter, or wait.
+3. Decide questions 2, 5 and 10 below now; record X42 at interface review.
+4. Question 9: scoped push authority for the kit and both app forks and a named targeted CI gate. Ask separately
+   about craft-libs push scope: package 10 already writes craft-libs. Confirm its writable fork and base before
+   batch 5, and land it before packages 13 and 14 pin the same revision.
+5. UI runs and publication need separate permission. Settle contract changes before freeze.
 
 ## Benchmarks and rejection criteria
 
@@ -111,10 +148,11 @@ Each question carries the lead's recommendation, amended where [FR1](work/FR1-ha
    **Recommend (amended by FR1):** keep guest networking closed and preserve ordinary automation. Block affected retirements until equivalent workflows pass, or until the owner explicitly changes the parity rule and goals for named losses. A broker could preserve gated TCP and HTTP (EffectCraft `crates/script/src/socket.rs`, FigCraft `crates/plugin/src/sandbox.rs`); decide any broker separately under O12.
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
    **Recommend (amended by FR1):** approve the three profiles as a private proof candidate, subject to the milestone decision. Keep every replacement gate. F5 proves the video pair; the checker is qualified at Text afterwards.
-3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
-   **Recommend:** not now. No milestone step before 8 needs the web, and W8's path to F5 is desktop only.
-4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover, as one bound that
-   also covers the previous release and cold start (N3)?
+3. X22: browser listings show JSPI in all three engines; reopen web session entries (D48)?
+   **Recommend:** keep D48 through F5. Reconsider only after deployed Chromium, Firefox and WebKit pass session wait
+   and suspension tests; listed support is not a deployed session test (H1). No milestone step before 8 needs the web.
+4. BM1: trial ≤1.10× of matched native time per case as the cutover ceiling, while keeping separate startup,
+   regression and retirement gates (N3)?
    **Recommend (amended by FR1):** trial ≤1.10× matched native elapsed time per cold, warm-miss, hit and edit case, including interactive p95. Keep separate previous-build noise checks, startup budgets and the required win over the retired path. Measure both qualified decoder classes (`SafeRust`, `Confined`) end to end; M2's 1.39–2.14× includes copies outside the apps and keeps Wasm eligible. Withhold unqualified readers.
 5. X43, before the first kit: adopt Rule K as narrowed by S3 (no direct key, text or IME input for plugin panels;
    typed text only through bound property rows, command text questions and a host Filter)? This also decides the
@@ -132,9 +170,12 @@ Each question carries the lead's recommendation, amended where [FR1](work/FR1-ha
    **Recommend:** the split as written, which needs no exception: craft-libs carries opaque bytes, the kit owns
    plugin grammar.
 9. W8 owner gates before implementation: a standing authorization to push this unit's project branches of the kit,
-   EffectCraft, FilmCraft and craft-libs forks; a targeted CI gate on the forks (none of the three clean pins has
-   `run-gate.yml`, RW8); and which writable craft-libs fork and base revision package 13 uses.
-   **Recommend (amended by FR1):** approve scoped fork pushes and name the targeted CI before batch 1. Confirm the writable craft-libs fork and its base before batch 5 (package 10), and pin both consumers to the same landed revision in packages 13 and 14.
+   EffectCraft and FilmCraft forks, and separately the craft-libs fork (ADR 0003 names only the three; package 10
+   writes craft-libs); a targeted CI gate on the forks (none of the three clean pins has `run-gate.yml`, RW8); and
+   which writable craft-libs fork and base revision packages 10 and 13 use.
+   **Recommend (amended by FR1, RW1):** approve scoped pushes for the three forks and name the targeted CI before
+   batch 1. Grant craft-libs scope explicitly. Confirm its writable fork and base before batch 5 (package 10), and pin
+   both consumers to the same landed revision in packages 13 and 14.
 10. O13 (provisional): adopt offline licence files now, or leave licensing out of the first kit?
     **Recommend (amended by FR1):** ask the owner to defer O13 for F5. Keep X57 at Kit and E2, and digest blocking unconditional. Condition every licensed fixture, including block versus expiry in both orders, on adoption; if adopted, test named features, free runs and dependent handoff at E3. Revisit O13 independently of store publication.
 
@@ -156,7 +197,7 @@ permission and a test with a null outcome.
 | Area | Package | Output |
 |---|---|---|
 | How people make plugins | G1 shared representation across six authoring ways; G2 public evidence of methods; G3 author loop | `work/G1-*`, `work/G2-*`, `work/G3-*` |
-| More apps | AP1 ArtCraft study (research and seams, adapter deferred); AP2 host verdicts and second sources; then one second source per host, 20 cases each, all 22 hosts covered: AP3 NoteCraft (Obsidian, Logseq), AP4 EffectCraft (node compositor) and FilmCraft (OpenFX), W4 SoundCraft (Pro Tools), AP5 PhotoCraft (GIMP) and VectorCraft (Inkscape), AP6 LoopCraft (Ableton) and LightCraft (Capture One), AP7 FigCraft (Penpot) and AniCraft (Moho: reopened for rig baking, X62), AP8 MaterialCraft and TextureCraft (Blender), AP9 MailCraft, GridCraft, WordCraft (Thunderbird, LibreOffice), AP10 CADCraft (FreeCAD) and SolidCraft (Onshape), AP11 DesignCraft (Scribus), DeckCraft (Slides add-ons), PdfCraft (PDF-XChange), AP12 Craft Anything and StencilCraft, AP13 SoundCraft third source (REAPER: X64, paired by PX64: transport stays guest-refused, recording state added for parity). Only AniCraft's plan changed; most samples are purposive, AP11 seeded | `work/AP1-artcraft/`, `work/AP2-*`, `work/AP3-notes-files/` … `work/AP13-reaper/` |
+| More apps | AP1 ArtCraft study (research and seams, adapter deferred); AP2 host verdicts and second sources; then one second source per host, 20 cases each, all 22 hosts covered: AP3 NoteCraft (Obsidian, Logseq), AP4 EffectCraft (node compositor) and FilmCraft (OpenFX), W4 SoundCraft (Pro Tools), AP5 PhotoCraft (GIMP) and VectorCraft (Inkscape), AP6 LoopCraft (Ableton) and LightCraft (Capture One), AP7 FigCraft (Penpot) and AniCraft (Moho: reopened for rig baking, X62), AP8 MaterialCraft and TextureCraft (Blender), AP9 MailCraft, GridCraft, WordCraft (Thunderbird, LibreOffice), AP10 CADCraft (FreeCAD) and SolidCraft (Onshape), AP11 DesignCraft (Scribus), DeckCraft (Slides add-ons), PdfCraft (PDF-XChange), AP12 Craft Anything and StencilCraft, AP13 SoundCraft third source (REAPER: X64, paired by PX64: transport stays guest-refused, recording state added for parity). Two app plans changed: AniCraft adds host rig operations at L2 (X62), and SoundCraft refuses guest transport control and needs read-only `missing:transport-recording@1` for parity, refusing entries that require it until implemented (X64); most samples are purposive, AP11 seeded | `work/AP1-artcraft/`, `work/AP2-*`, `work/AP3-notes-files/` … `work/AP13-reaper/` |
 | More things | CP1 UI and app features; CP3 plugin services, hand-offs, importers, collaboration, diagnostics; CP2 content packs; N3 failure and API-evolution lessons | `work/CP1-*`, `work/CP2-*`, `work/CP3-*` |
 | Hand-over | Revision 2 alignment (RV1) and app plans (RV2); recounts of self-graded results (H4, Q21–Q23); D111–D114 carried by D123–D125 | [LEDGER](LEDGER.md#priority-queue-lead-backlog) |
 
@@ -184,7 +225,13 @@ leave out:
 1. Register the study once: add `("<study>", "<CODE>")` to `STUDIES` in `tools/xtask/src/lib.rs` (the joins
    validator now derives host codes from it), and add the host's code to every row of the kinds.md §3.2 extension
    table that the host offers. Until then the validator reports `unknown study`, and every extension is unoffered.
-2. A study is 100 selected products. A smaller dry run validates on a scratch copy only.
+2. Supply a nonempty report and 100 sequential workflow IDs in `docs/redesign/apps/<study>.{md,tsv}`, and cover each
+   ID once in the matching `docs/redesign/pair/{studio,documents}.md` plan table; a second study of an existing host
+   maps to it in `joins.rs::host`. Rebuild, then `xtask plan docs/redesign` must pass. Use
+   `docs/system/products/additions.tsv` and `reserves.tsv` to reach 100 selected products with zero shortfall
+   (`xtask products docs`). Registration alone fails: RW1 measured `products` exit 1 without the inventory files,
+   `plan` exit 1 without a plan group, and a 50-row shortfall when only half the fixtures had eligible kinds.
+   The join must match the exact exported sample even on a scratch copy.
 3. Run `xtask seams` with a root that holds checkouts under the exact repo names in `seams.tsv` (ArtCraft's live in
    `~/Projects/artCraft/work/main`).
 4. The native control goes in the join's `comparison` column.
@@ -192,3 +239,6 @@ leave out:
    support.
 6. Review with two blind reviewers on the same 10 hashed rows (joins/README.md), and check that each reviewer's
    sample reproduces from its hash inputs (RG1's did not).
+7. Converting a gating row follows X66: oracle, draw and receipts inline in the row, one explicit feasibility seed in
+   the report, a manifest in `gates/<study>.tsv` naming two accepting reviews of the current hash, and
+   `xtask joins docs --gates <study>`. Then run `cargo nextest` in `tools/xtask`.
