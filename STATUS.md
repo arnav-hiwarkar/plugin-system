@@ -18,6 +18,11 @@ Seven scope corrections yield 35 full, 60 partial and 5 blocked workflows on pap
 Keep disputed, bundled and unsupported examples visible in the original sample.
 Six workflow corrections yield 40 full, 45 partial and 15 blocked on paper.
 
+[Review 03](docs/system/video/reviews.md#03--optics-color-and-stylization) adds
+[112 second checks and failure controls](docs/system/video/sapphire-optics.md).
+Five revised assessments bring the shared count to 224 bounded operations on paper.
+Per-frame peak detection leaves identified scene lights and persistent tracking open.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

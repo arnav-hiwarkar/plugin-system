@@ -83,3 +83,24 @@ was accessible only in indexed excerpts. Recounted nine groups, checked links an
 and recalculated pivot error, drift, compositing, audio storage, stem cancellation and cache
 handles. `xtask video` validated 498 rows and all three video integration tests passed.
 No app, vendor product or execution proof ran. API 4 and delivery gates are unchanged.
+
+### 03 · Optics, color and stylization
+
+Three parallel readings and an integration check covered [SP001–112](sapphire-optics.md#second-checks).
+Opened all 112 Adobe manual links and matched the cached headings, canonical URLs,
+ordered inputs and Mocha markers. The 138 secondary slots start unassigned. The
+[mask checks](sapphire-optics.md#where-the-mask-enters) distinguish source selection,
+displacement and final mixing. Each ID has a second proposed proof and a failure control.
+
+[Five revised grades](sapphire-optics.md#five-changes-to-the-assessment) in `e39c291` cover
+two-band glow, planar flare editing, per-frame peak detection, editable glare and packaged
+color tables. Of 298 pages, **224** scoped tests fit both designs, **43** need FilmCraft
+binding including **18** with other gaps, and **31** have other gaps alone. The
+[comparisons](sapphire-optics.md#four-checks-that-separate-similar-results) keep scene lights,
+diffusion, sort keys and paired depths distinct. Neither 100-product sample changed.
+
+Rejoined IDs and proof pairs, checked table widths, links and totals, and reran
+`xtask video` on 498 rows and its three integration tests. All passed. Scratch arithmetic
+checked 720 peak merges and 7,776 five-pixel sorting cases against direct ordering,
+plus depth weights, table order, [filter gains and device visits](sapphire-optics.md#frequency-and-work-limits).
+No runtime, vendor output or delivery gate was tested.
