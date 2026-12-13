@@ -945,7 +945,7 @@ and amended X70, and each report lists the fault classes the checklist lacks for
 | NoteCraft | NC095 | Checking a task changes the flag and a dated suffix; one Undo restores both | Round 2 split (RB200 accept, RB199 reject: a fold of same-task typing only at gaps of 200–700 ms) |
 | CadCraft | CC125 | Double Offset places two entities as exactly one undo step | Round 2 split (RB194 accept, RB193 reject: inner copy dropped for opposite-sign centres in decades the C6 grid skips) |
 | PDFCraft | PD034 | Annotation geometry under inherited page attributes | Round 6 split (RB208 accept, RB207 reject: a host sorting /Annots top-down) |
-| MailCraft | MA119 | Reply greeting chosen from the address book | Round 6 (`cd4e691892cfa028`, P19f) under review by RB211 and RB212; round 5 split (RB190 accept, RB189 reject) |
+| MailCraft | MA119 | Reply greeting chosen from the address book | Round 6 split (RB212 accept, RB211 reject: a guest dropping TITLE or ORG before the first FN or EMAIL passes, since every held card starts with FN) |
 | SolidCraft | SO121 | Mesh export and reload | Round 6 installed 23:09 UTC (RB205, RB206; [Gate rows today](#gate-rows-today)) |
 | GridCraft | GC102 | Spreadsheet edit through the guest | Round 4 split (RB202 accept, RB201 reject: Redo keeping a stale spill tail; a parity-keyed tail) |
 
@@ -1012,8 +1012,8 @@ runner is a design, not evidence.
 Eight rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071, AC116, PC035 and SolidCraft
 SO121, the first installed row for an app added under owner steering 3. Paper drafts cover WC002 and DC063 (the
 text pair), VC010, LC082 and FG062, and the first rows of six more apps: PDFCraft PD034, MailCraft MA119, GridCraft
-GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. At P5 the latest round of each is split (one accept,
-one reject) except MA119 round 6, still under review (RB211). Every first round on a new app whose correctness
+GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. At P5 the latest round of each is split: one accept,
+one reject. Every first round on a new app whose correctness
 review had returned by the 22:27 swap drew a new fault class from it; RB162 (NoteCraft) and RB164 (CadCraft) returned after the swap and did the same.
 
 **Method checks on the method.** Two admission audits by different models (AX1, AX2) found ten admission clauses
