@@ -73,8 +73,24 @@ impl Drop for Fixture {
 }
 
 fn row(id: &str, seams: &str, status: &str, evidence: &str) -> String {
+    row_with_acceptance(
+        id,
+        seams,
+        status,
+        evidence,
+        &format!("exported pixels match; null: pass-through leaves {id} unchanged"),
+    )
+}
+
+fn row_with_acceptance(
+    id: &str,
+    seams: &str,
+    status: &str,
+    evidence: &str,
+    acceptance: &str,
+) -> String {
     format!(
-        "{id}\traster.effect,missing:mask.read\tcommon::OwnData\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match; null: pass-through leaves {id} unchanged\t{status}\t{evidence}"
+        "{id}\traster.effect,missing:mask.read\tcommon::OwnData\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\t{acceptance}\t{status}\t{evidence}"
     )
 }
 
@@ -83,6 +99,125 @@ fn complete(seams: &str) -> Vec<String> {
         .iter()
         .map(|id| row(id, seams, "paper", "source:c365cc90aa69"))
         .collect()
+}
+
+fn join_with_acceptance(test: &str, status: &str, acceptance: &str) -> Fixture {
+    let fixture = Fixture::new(test);
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap();
+    rows[0] = row_with_acceptance(id, "none", status, "paper", acceptance);
+    fixture.join("effectcraft", &rows);
+    fixture
+}
+
+#[test]
+fn a_converted_row_needs_two_cases() {
+    let fixture = join_with_acceptance(
+        "converted-one-case",
+        "partial+converted",
+        "case: black frame => white frame; null: black frame",
+    );
+    assert!(fixture.error().contains("at least two case: clauses"));
+}
+
+#[test]
+fn a_converted_row_rejects_identical_expected_outputs() {
+    let fixture = join_with_acceptance(
+        "converted-same-output",
+        "partial+converted",
+        "case: black frame => white frame; case: gray frame => white  frame; null: first frame stays black",
+    );
+    assert!(fixture.error().contains("distinct expected outputs"));
+}
+
+#[test]
+fn a_converted_row_accepts_distinct_cases_and_equal_output_controls() {
+    let pair =
+        "case: black frame at frame 1 => white frame; case: white frame at frame 1 => black frame";
+    for (test, cases) in [
+        ("converted-distinct", pair.to_owned()),
+        (
+            "converted-control",
+            format!("{pair}; case: black frame at frame 2 => white frame"),
+        ),
+    ] {
+        let fixture = join_with_acceptance(
+            test,
+            "partial+converted",
+            &format!("{cases}; null: first frame stays black"),
+        );
+        let out = fixture.run();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(
+            String::from_utf8(out.stdout)
+                .unwrap()
+                .lines()
+                .any(|line| line == "effectcraft\t100\t99\t1\t0\t0\t0\t100\t1\t0")
+        );
+    }
+}
+
+#[test]
+fn an_unconverted_row_can_keep_legacy_acceptance() {
+    let fixture = join_with_acceptance(
+        "unconverted",
+        "partial",
+        "Invert a black frame to white; null: first frame stays black",
+    );
+    assert!(fixture.run().status.success());
+}
+
+#[test]
+fn converted_cases_need_well_formed_distinct_inputs_and_a_null_outcome() {
+    for (name, acceptance, error) in [
+        (
+            "duplicate",
+            "case: black frame => white frame; case: black  frame => black frame; null: first frame stays black",
+            "repeats a case input",
+        ),
+        (
+            "empty-input",
+            "case: black frame => white frame; case: => black frame; null: first frame stays black",
+            "case: <input> => <expected output>",
+        ),
+        (
+            "empty-output",
+            "case: black frame => white frame; case: white frame => ; null: first frame stays black",
+            "case: <input> => <expected output>",
+        ),
+        (
+            "empty-null",
+            "case: black frame => white frame; case: white frame => black frame; null:",
+            "nonempty null: outcome",
+        ),
+    ] {
+        let fixture = join_with_acceptance(name, "partial+converted", acceptance);
+        assert!(fixture.error().contains(error));
+    }
+}
+
+#[test]
+fn conversion_keeps_existing_status_requirements() {
+    let cases = "case: black frame => white frame; case: white frame => black frame; null: first frame stays black";
+    for (test, status, error) in [
+        (
+            "converted-blocked",
+            "blocked+converted",
+            "blocked status cannot be converted",
+        ),
+        (
+            "converted-unmeasured",
+            "verified+converted",
+            "verified needs evidence",
+        ),
+    ] {
+        let fixture = join_with_acceptance(test, status, cases);
+        assert!(fixture.error().contains(error));
+    }
 }
 
 #[test]

@@ -7,6 +7,7 @@ use std::process::Command;
 const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
 const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
 const STATUSES: &[&str] = &["paper", "partial", "blocked", "host-only", "verified"];
+const CONVERTED: &str = "+converted";
 const COMPUTE: &[&str] = &[
     "none",
     "host-kernel",
@@ -343,6 +344,38 @@ impl Tally {
     }
 }
 
+fn converted_null(acceptance: &str) -> Result<&str, &'static str> {
+    let mut clauses = acceptance.split(';').map(str::trim);
+    let null = clauses
+        .next_back()
+        .and_then(|clause| clause.strip_prefix("null:"))
+        .map(str::trim)
+        .filter(|outcome| !outcome.is_empty())
+        .ok_or("converted acceptance must end with a nonempty null: outcome")?;
+    let mut inputs = BTreeSet::new();
+    let mut outputs = BTreeSet::new();
+    for clause in clauses {
+        let (input, output) = clause
+            .strip_prefix("case:")
+            .and_then(|case| case.split_once("=>"))
+            .filter(|(input, output)| {
+                !input.trim().is_empty() && !output.trim().is_empty() && !output.contains("=>")
+            })
+            .ok_or("converted acceptance needs case: <input> => <expected output> for each case")?;
+        if !inputs.insert(input.split_whitespace().collect::<Vec<_>>()) {
+            return Err("converted acceptance repeats a case input");
+        }
+        outputs.insert(output.split_whitespace().collect::<Vec<_>>());
+    }
+    if inputs.len() < 2 {
+        return Err("converted acceptance needs at least two case: clauses");
+    }
+    if outputs.len() < 2 {
+        return Err("converted acceptance needs at least two distinct expected outputs");
+    }
+    Ok(null)
+}
+
 fn check_join(
     path: &Path,
     study: &str,
@@ -379,12 +412,21 @@ fn check_join(
         if !seen.insert(id.clone()) {
             return Err(format!("{context}: repeated {id}"));
         }
-        let status = STATUSES.iter().find(|s| **s == status).ok_or_else(|| {
-            format!(
-                "{context}: status {status:?}, choose from {}",
-                STATUSES.join(", ")
-            )
-        })?;
+        let (base_status, converted) = status
+            .strip_suffix(CONVERTED)
+            .map_or((status.as_str(), false), |base| (base, true));
+        let status = STATUSES
+            .iter()
+            .find(|s| **s == base_status)
+            .ok_or_else(|| {
+                format!(
+                    "{context}: status {status:?}, choose from {} (unblocked statuses may end in {CONVERTED})",
+                    STATUSES.join(", ")
+                )
+            })?;
+        if converted && *status == "blocked" {
+            return Err(format!("{context}: blocked status cannot be converted"));
+        }
         if *status == "verified" && !evidence.starts_with("measured:") {
             return Err(format!(
                 "{context}: verified needs evidence starting with measured:"
@@ -447,9 +489,14 @@ fn check_join(
             }
         }
         if *status != "blocked" {
-            let (_, null) = acceptance.split_once("null:").ok_or_else(|| {
-                format!("{context}: acceptance needs a null: outcome naming what a do-nothing plugin leaves")
-            })?;
+            let null = if converted {
+                converted_null(acceptance).map_err(|reason| format!("{context}: {reason}"))?
+            } else {
+                let (_, null) = acceptance.split_once("null:").ok_or_else(|| {
+                    format!("{context}: acceptance needs a null: outcome naming what a do-nothing plugin leaves")
+                })?;
+                null
+            };
             *tally.nulls.entry(null.trim().to_owned()).or_default() += 1;
         }
         tally.shapes.insert((operations.clone(), links.clone()));
