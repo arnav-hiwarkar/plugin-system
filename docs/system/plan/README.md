@@ -2,8 +2,9 @@
 
 Design and planning record for the 13–14 December 2026 engagement, from plugins-home `9142d80`. Nothing here is
 built or proven in an app. **No host delivery gate has passed.** The live state, owners and objections are in
-[LEDGER.md](LEDGER.md). This page is the map. Status lines quote the ledger timeline row they rest on. Finalized
-at P5 (22:50 UTC); rows still under review at that time are marked with their ledger state.
+[LEDGER.md](LEDGER.md). This page is the map. Status lines quote the ledger timeline row they rest on. Swapped in
+at 22:27 UTC (2765fab) and corrected after the [AR4](work/AR4-entry-audit.md) entry audit; review states are as of
+the ledger row each line cites.
 
 ## At a glance
 
@@ -20,8 +21,9 @@ at P5 (22:50 UTC); rows still under review at that time are marked with their le
 - **Gate rows:** at 22:23 UTC all seven installed converted rows pass the document validator: SC038, MN112,
   TG174, PR071, AC116, AE029 and PC035. Each has two accepts of its current hash, at least one for correctness.
   Both sides of the EffectCraft → FilmCraft proof are among them, but neither row states which strengths it
-  credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md));
-  round 18 is being written. This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
+  credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md)).
+  Round 18 credits [0,1] and split: CV30 accepted, CV31 rejected (a cache keyed on strength rounded to 0.001
+  passes). Round 19 (PX19) adds within-cell warm strength edits (ledger, 22:53 UTC). This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
 - **Decisions:** the [decision log](#decision-log) groups rows as Decided, Decided in part, Specified, Proposed,
   Open, Rejected or Redundant. The gate-runner rules X67–X70 are proposed. X71 (history operations and interacting
   axes) was adopted at 20:40 UTC (ffac4fd).
@@ -84,6 +86,15 @@ supports it. Where none does, the row says so.
 | Question 9: pushes | Grant scoped pushes for the three forks; craft-libs separately | W8 line 22, RW8 |
 | Question 9: targeted CI | No recommendation on its content: no document drafts the workflow | W8 lines 22 and 27 |
 | Question 10: licence files | Defer O13 for F5 | FR1 |
+
+**What this table does not yet let the owner approve ([AR4](work/AR4-entry-audit.md) findings 2 and 3).** ADR 0003
+lists the File cap, consent wording, format breaks and rule exceptions before batch 1 (ADR 0003 lines 55–67); the
+recommendations above defer the cap and the exact wording to interface review, and W8 line 117 wants format versions
+tested against prior readers before they are reserved. So batch 1 cannot start on this table alone: the owner must
+either decide those four now or amend ADR 0003 to move them to interface review. Likewise the targeted CI gate is
+not named: W8 lines 20–29 need a named workflow or replacement before batch 1 and three consecutive exact-SHA Tier 2
+greens before landing, and no clean pin has `.github/workflows/run-gate.yml`. "CI owed" lets an exit be recorded,
+not landed. Craft-libs push scope is due before batch 1 (W8 line 22), its fork and base before batch 5.
 
 1. **Approve ADR 0003** once item 2 is decided: exact interfaces, file owners, tests, worktrees and destinations,
    format breaks, the File cap in bytes, consent wording and exceptions.
@@ -350,8 +361,13 @@ AE029 and PR071 AX4 found the claim turns on a sentence neither row has: which s
 broadly (the reference's [0,1]), a guest capping strength at 0.5 also passes with probability 1, because no
 strength above 0.5 or in (0.398, 0.5) is ever run. Lead ruling: credit [0,1], delete the bands and add fixed
 strength samples at 0 and 1 and a strength net. PX18b is writing that round 18 for both rows (ledger, 22:21 UTC).
-Until two reviews accept it, the EffectCraft and FilmCraft gate passes hold only for the 28 legal strengths, 0.25
-and 0.50.
+Round 18 split ([CV30](work/CV30-gates-confirm.md) accept; [CV31](work/CV31-gates-confirm.md) reject: the 1001-point
+net runs once per route and every walk strength sits on the 0.001 grid, so a cache keyed on strength rounded to
+0.001 passes with probability 1). The installed rows still state no strength domain, and neither reading is
+settled by the rows. Under the narrow reading their schedules cover the 28 legal ticks from 0.332 to 0.398
+(residues 2 and 3 mod 5 on the 0.001 grid) plus 0.25 and 0.50; under the full [0,1] reading a guest capping
+strength at 0.5 passes (AX4). Round 19 (PX19) adds a within-cell strength edit on a warm cache on every sink and
+tier (ledger, 22:53 UTC).
 
 - **SoundCraft SC038.** Round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) was the first installed row with two
   accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation, against the pinned writer
@@ -412,7 +428,8 @@ Every pixel round of the two rows before round 16 was rejected, and AE029 round 
 | 15 | CV24, CV25 | Installed under the amended X70 (PR071 `15aa484dcf0c99e2`, AE029 `aeff5667df916de1`, commit 37a6cf4), then rejected. CV24: two pinned-host positive controls fail (ProRes float input; EXR channel RAM unreachable). CV25: Redo is never issued |
 | 16 | CV26, CV27 | Installed under X71 (commit 7d34edb). Both accept PR071 and reject AE029 (above) |
 | 17 | CV28, CV29 | AE029 only (PR071 unchanged). Both accept; installed 21:40 UTC (0dcbf3b) |
-| 18 | CV30, CV31 (pending) | PX18b: credited strength domain [0,1], draw bands deleted, fixed strength samples (AX3, AX4) |
+| 18 | CV30, CV31 | PX18b: credited strength domain [0,1], draw bands deleted, a 1001-point strength net and two free strengths per draw (AX3, AX4). CV30 accepted both; CV31 rejected both: a warm cache keyed on strength rounded to 0.001 passes |
+| 19 | CV32, CV33 (pending) | PX19: within-cell warm strength edits on every sink and tier |
 
 CV23 judged that one sentence per fault will not reach the stop condition. So X70 (proposed, amended after
 [X70r](work/X70r-convergence.md)) closes each fault axis by enumeration or declares it uncredited. Fixed witnesses
@@ -471,7 +488,7 @@ chapters lack). The objections carried into gates (X6 to X59) are listed under
 | X63 | Decided | A converted gating row states two or more `case: input => output` clauses with distinct inputs and outputs and a `null:` outcome. `xtask joins` enforces the structure on rows whose status ends in `+converted`; reviewers still judge meaning | measured (validator tests) | [PX63](work/PX63-varied-inputs.md) |
 | X64 | Decided | X64 keeps transport control host-owned: a guest never starts, stops or moves the project transport, including during recording. At a marker crossing, a guest transport request must leave the playhead and recording unchanged (three later host-owned routes). The native per-block recording flag exists. Recording-aware entries need read-only `missing:transport-recording@1` with permission `none`, for parity with that flag. Refuse their admission until the field and event are implemented | public, source | [AP13](work/AP13-reaper/summary.md), [PX64](work/PX64-transport-pair.md) |
 | X65 | Decided | Each converted gating row adds a `held:` case whose input is drawn after freeze (recorded seed, or chosen by the reviewer), because a plugin keyed by the known inputs passes any fixed list. F4 and F5 also need a cold attempt receipt bound to placement, tick and parameters. The validator (`xtask joins`) checks the `held:` clause structure. The execution proof must establish when the input was drawn and which attempt used it | two blind reviews | [RB1](work/RB1-p04-review.md), [RB2](work/RB2-p04-review.md) |
-| X66 | Decided | A converted pixel row carries a held whole-plane comparison against a cited reference model, over seeded plates whose constraints are meant to force every discriminator. Its receipts bind byte-exact SHA-256 hashes that the verifier recomputes. Held strengths are drawn on a 0.001 grid at least 0.002 from any multiple of 0.005, so rounding to 0.01 or 0.005 fails. Kernel plates put an impulse on each of the four borders. For each current row hash, cite a joint replay witness containing every fixed or drawn value and its order seed ([RV9](work/RV9-r3-check.md) found AE029's first count infeasible). CV22 provides round-14 fixtures and order seeds for both rows. Those witnesses establish paper feasibility for the named comparisons, and both round-14 rows were rejected. The report states its oracle, draw and receipts inline, because the manifest hash binds only the row ([RB12](work/RB12-p07-review.md)). Applied to FilmCraft PR071 (F2–F5 under FC-R1) and EffectCraft AE029 (E4, E6–E8 under EC-R1). Receipts prove custody only for planes the kit labels itself | ten reviews for PR071, six for AE029 (RB9, RB10, RV7, RV8 found the rounding, border and post-rewrite writer gaps) | [P04 report](work/P04-filmcraft-gates/report.md), [P06 report](work/P06-effectcraft-gates/report.md), [gates/](gates/) |
+| X66 | Decided | A converted pixel row carries a held whole-plane comparison against a cited reference model, over seeded plates whose constraints are meant to force every discriminator. Its receipts bind byte-exact SHA-256 hashes that the verifier recomputes. Held strengths were drawn on a 0.001 grid at least 0.002 from any multiple of 0.005, so unconditional rounding to 0.01 or 0.005 fails; AX3 and AX4 show that rounding only inside the excluded band passes both installed rows, and amended X70(7) now bars such bands (round 18 deletes them). Kernel plates put an impulse on each of the four borders. For each current row hash, cite a joint replay witness containing every fixed or drawn value and its order seed ([RV9](work/RV9-r3-check.md) found AE029's first count infeasible). CV22 provides round-14 fixtures and order seeds for both rows. Those witnesses establish paper feasibility for the named comparisons, and both round-14 rows were rejected. The report states its oracle, draw and receipts inline, because the manifest hash binds only the row ([RB12](work/RB12-p07-review.md)). Applied to FilmCraft PR071 (F2–F5 under FC-R1) and EffectCraft AE029 (E4, E6–E8 under EC-R1). Receipts prove custody only for planes the kit labels itself | ten reviews for PR071, six for AE029 (RB9, RB10, RV7, RV8 found the rounding, border and post-rewrite writer gaps) | [P04 report](work/P04-filmcraft-gates/report.md), [P06 report](work/P06-effectcraft-gates/report.md), [gates/](gates/) |
 | X67 | Proposed | A caching row ends its held run with a seeded edit walk on each sink, with 18 amendments. Entered trial at round 5; round 14 of PR071 and AE029 carried amendments 1–18. Full rule: [X67 below](#x67--seeded-edit-walk) | CV2, CV4 found three omissions in three rounds; CV5 and CV6 found blind draws and unwalked inputs; CV8 partial invalidation; RB15 Undo-restored revisions; CV10 one-direction steps and never-issued triggers | [CV4](work/CV4-gates-confirm.md), [ledger](LEDGER.md) |
 | X68 | Proposed | Build the gate runner rather than adding more row text. Full rule: [X68 below](#x68--build-the-runner) | MX2's in-sample paper scoring; see below | [MX1](work/MX1-finding-classes.md), [MX2](work/MX2-mx1-challenge.md) |
 | X69 | Proposed | Runner-owned mediation of the actual operand through its consumer, with destination custody (RN2r). Full rule: [X69 below](#x69--runner-observables) | Of 27 RN1 claims, 11 hold on paper as written; no live passes | [RN2](work/RN2-runner-contract.md), [RN1r](work/RN1r-review.md), [RN1](work/RN1-runner-observables.md), [RN2r](work/RN2r-review.md) |
@@ -920,7 +937,9 @@ rounds by distinct hash, so its round 12 is this page's round 14.
 At 22:25 UTC (commit 21622b3) the committed review files (162 `RB*-review.md` and 28 `CV*-gates-confirm.md`)
 hold 224 verdict lines: 59 accept and 165 reject. All seven installed converted rows pass the document validator:
 SC038, MN112, TG174, PR071, AC116, AE029 and PC035 ([Gate rows today](#gate-rows-today)). AE029 and PR071 carry
-the strength-credit ambiguity AX4 found. No host delivery gate has passed. The split decisions below show why a correctness review is required alongside recomputation.
+the strength-credit ambiguity AX4 found. No host delivery gate has passed. The validator accepts two correctness
+reviews as well as one of each role (lines above); AR2 proposes requiring one of each. The split decisions below
+show why a correctness review matters even when recomputation passes.
 
 **Replay.** Evidence tied to a scratch probe is local. A source digest identifies a probe if its bytes are still
 available; it cannot reconstruct them. Give quantitative credit only to checks replayable from the repository, with
@@ -941,7 +960,8 @@ runner is a design, not evidence.
 Seven rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071, AC116 and PC035. Paper drafts
 under review cover WC002 and DC063 (the text pair), VC010, LC082 and FG062, and the first rows of seven more apps:
 PDFCraft PD034, MailCraft MA119, GridCraft GC102, SolidCraft SO121, DeckCraft DK001, NoteCraft NC095 and CadCraft
-CC125. Every first round on a new app has drawn a new fault class from its correctness review.
+CC125. Every first round on a new app whose correctness review had returned by 22:31 UTC drew a new fault class
+from it; RB162 (NoteCraft) and RB164 (CadCraft) returned after the swap and did the same.
 
 **Method checks on the method.** Two admission audits by different models (AX1, AX2) found ten admission clauses
 conditioned on faults, which amended X70(7) bars, and draw-domain bands that exclude fault-exposing
@@ -1006,5 +1026,5 @@ leave out:
    draft revisions (44 unique), MX3 marked 24 as covered by the checklist: 17 from the row alone and 7 only with a
    source read (20 of 45 if four borderline marks are excluded). The trace adds 8 more that depend on app code the
    row never named. These are paper marks by one reader. MX3r agreed on 14 of 15 sampled marks after seeing the
-   original classifications, and confirmed the two-valued Undo gap. The other 13 were new classes, so a checklist
-   does not replace two blind row reviews.
+   original classifications, and confirmed the two-valued Undo gap. The other 13 findings (12 unique) fall into 11
+   distinct new classes, so a checklist does not replace two blind row reviews.
