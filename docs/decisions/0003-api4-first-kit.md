@@ -29,7 +29,7 @@ this record is wrong. Amended after [FR1](../system/plan/work/FR1-handover-revie
 
 ## Invariants the first kit must hold
 
-Each is already in a chapter and a gate. This list is for the reviewer of every package.
+Each is already in a chapter and a gate. This list is for the reviewer of every package. Rows for X18, X26, X31, X65 and X66 were added by the lead at 16:18 UTC on 13 December 2026 after those decisions.
 
 | Invariant | Gate | Source |
 |---|---|---|
@@ -38,7 +38,10 @@ Each is already in a chapter and a gate. This list is for the reviewer of every 
 | No expiry disables an installed, approved package, changes its grant or makes its data unreadable (X57) | Kit (no expiring dependency), E2 (reopen offline) | [permissions §Licence files](../system/permissions.md#licence-files) |
 | A blocked digest stays Blocked through removal and reinstall; this rollout has no unblock (X60) | E2 | [permissions](../system/permissions.md) |
 | Every decoder of package bytes or plugin-named files is `SafeRust` or `Confined`; manifest and preset JSON use a reviewed, pinned closure (X61) | Kit, E1 | [engine §3.4](../system/engine.md) |
-| A host's gating join rows are converted under review, with distinct inputs and distinct expected outputs and a `null:` outcome, each named in the host's gate manifest (X54, X63, `xtask joins --gates`) | Each host's first package | [joins README](../system/plan/joins/README.md) |
+| A host's gating join rows are converted under review, with distinct inputs and distinct expected outputs, a held case drawn after freeze and a `null:` outcome, each named in the host's gate manifest (X54, X63, X65, `xtask joins --gates`); a converted pixel row also compares the whole plane with a cited reference model over constrained seeded inputs and binds byte-exact SHA-256 receipts (X66; first instance FilmCraft PR071) | Each host's first package | [joins README](../system/plan/joins/README.md), [gates/filmcraft.tsv](../system/plan/gates/filmcraft.tsv) |
+| FilmCraft `layers@1` reads only a host-picked clip at the current tick, enforced at plan admission; it is not offered until the F3 peer cases pass (X18) | F3 | [filmcraft §2.2](../system/apps/filmcraft.md), [D18](../system/plan/work/D18-layers-scope.md) |
+| An EffectCraft Job folds only its own contiguous undo entries; a user edit during a run closes the group and stops the run; a trimmed baseline is an error (X26) | EC Jobs package | [effectcraft §3.7](../system/apps/effectcraft.md), [D26V](../system/plan/work/D26V-ec-check.md) |
+| EffectCraft queue rows pin snapshot and presets at enqueue; viewer and queue share one Source/Masked resolver with stage in cache identity; live sampled lights stay withheld until both routes carry every light (X31) | EC queue package (L2) | [effectcraft §9](../system/apps/effectcraft.md), [D26](../system/plan/work/D26-ec-negatives.md) |
 
 ## Not in the first kit
 
