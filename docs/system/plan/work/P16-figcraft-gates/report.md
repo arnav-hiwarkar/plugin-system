@@ -1,5 +1,191 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 6 (P16f, 13 December 2026, 21:47–22:06 UTC)
+
+FG062 closes [RB135](../RB135-fg-review.md)'s decisive escape with width-preserving PNG twins and takes round 5's admission clauses (5) to (8) out of admission, as [AX1](../AX1-admission-audit.md) asked under amended X70(7). Each of those clauses is now a fixed witness that every draw carries, or a comparison rule that reads only B. The proposed row hash is **`c801b6593306a2fd`**. FG1/FG-C1 and FG2/FG-C1 each require `RB152-fg-review.md` as the correctness review and `RB153-fg-review.md` as the recomputation review on this hash. Only FG062's acceptance field and its evidence note changed (acceptance 47,666 → 50,414 characters). Removing admission clauses changes which try each attempt admits, so the eight draws are new (printed below). Every figure [RB136](../RB136-fg-review.md) checked is draw-independent and unchanged. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv).
+
+### RB135 findings
+
+| Finding | Round 6 closure | Measured discriminator (probe) |
+|---|---|---|
+| Decisive: PNG premultiplied-as-straight at a white right-edge sample only when an exported G is exactly 64 units wide and P's edge is at phase 0.25, 0.5 or 0.75 px | New width-preserving twins: P width and the gap move together by 0.125, 0.25 or 0.375 units, so every G keeps its plate width. Round 5's twins stay. | At w 64: P 240.125, gap 32.125, I1 S 120, I1 64 units, I2 144, PNG 481 px wide, column 480, raster code 64 64 64 64 (RB135's tiny-skia measurement), correct straight 255 255 255 64, wrong 64 64 64 64. Fails 8/8 at each phase. Removing the new twins lets it pass 8/8. |
+| Extrema 56 and 608 units cannot keep G width at a fractional P | Declared on the hashed line: those six width-by-phase cells are infeasible and uncredited | w 56 has P 240 (minimum), I1 S 120 (maximum) and gap 40 (maximum). w 608 has P 640 (maximum), I1 S 8 (minimum) and gap 0 (minimum). Any width-preserving move of P must push one of them out of range. Probe: exact-width faults at 204 of 210 cells fail 8/8; the 6 cells at 56 and 608 pass 8/8. |
+| SVG +1 below 64 units only at a positive odd-lower-digit x half tie | Declared on the hashed line: width by SVG sign and parity earns credit only at case 9 (positive even tie, G 405.9375 units) and case 10 (four cells, G 640 units); the RB135 writer is named as uncredited | Not modelled further; RB135's control +62.1875 at a 56-unit G (62.188 versus 63.188) is never reached. |
+| Off-phase PNG fault at 0.375 px below 64 units | Declared on the hashed line, with RB135's example (P 240.1875) | Probe: passes 8/8, as declared. |
+| Round 5's 191-code model at phase 0.75 | The probe now uses RB135's measured tiny-skia 0.12.0 codes 64, 128 and 192 | The row never required 191. |
+
+### Width by sink and edge phase (X71 b)
+
+**Round 5 twins kept.** They move P alone, so they change I1's width by the same 0.125 to 0.375 units. They are what catches a fault keyed to the band below 64 units at a fractional edge (the 56.125-unit twin). Without them that round 5 fault passes 8/8, because the only G below 64 units after round 6's change sits at the infeasible 56-unit cell.
+
+**Width-preserving twins added.** For each width plate (seed 7, main r 0.5, I1 r 1.5, the crossed-guest rule) and each offset δ in 0.125, 0.25 and 0.375 units: if P + δ ≤ 640 and gap + δ ≤ 40, add δ to both; otherwise, if P − δ ≥ 240 and gap − δ ≥ 0, subtract δ from both; otherwise the cell is infeasible. The guest width is P − 24 − S − gap for I1 and P − 64 − gap for I2, so both stay at their plate values (probe asserts this for all 204 twins). Phase = frac(2P). Adding δ gives phases 0.25, 0.5 and 0.75. Subtracting (w 568 to 600, P 640) gives 0.75, 0.5 and 0.25.
+
+| w | P | I1 S | gap | Twin rule | Phases reached at exactly w |
+|---:|---:|---:|---:|---|---|
+| 56 | 240 | 120 | 40 | none fits | none (infeasible) |
+| 64 | 240 | 120 | 32 | add | 0.25, 0.5, 0.75 |
+| 88 | 240 | 120 | 8 | add | 0.25, 0.5, 0.75 |
+| 408 | 480 | 40 | 8 | add | 0.25, 0.5, 0.75 |
+| 560 | 632 | 40 | 8 | add | 0.25, 0.5, 0.75 |
+| 568 | 640 | 40 | 8 | subtract | 0.75, 0.5, 0.25 |
+| 600 | 640 | 8 | 8 | subtract (P 639.625, gap 7.625 at δ 0.375) | 0.75, 0.5, 0.25 |
+| 608 | 640 | 8 | 0 | none fits | none (infeasible) |
+
+Every other width from 72 to 552 uses the add rule. In total the 70 levels give 204 width-preserving twins and 6 infeasible cells. With round 5's 210 twins the PNG sink gets 414 twins per draw.
+
+**Residuals on the hashed line.** A sink fault confined to a width band shorter than 8 units with no level inside, to exactly 56 or 608 units at a fractional phase, to phases other than 0.25, 0.5 and 0.75 px (RB135's example: below 64 units at 0.375 px, P 240.1875), or to rasterized coverage errors of at most 2 codes.
+
+### Admission clauses (5) to (8) moved out of admission
+
+Round 5's clauses (5) to (8) selected draws by properties chosen to expose rounding faults (AX1 class c). Round 6 deletes them. Admission now has five clauses: round 5's (1) to (4), and (9) renumbered (5). The row adds: "Admission reads only B and the legal ranges. The randomness rounding, SVG truncation and tie, coordinate grid and split-rounding witnesses are fixed cases above and never condition the draw."
+
+| Round 5 clause (AX1 class c) | Round 6 home (fixed, every draw) | Value (probe) | Ablation |
+|---|---|---|---|
+| (5) randomness off binary16 and the 0.01 grid, and rounding it changes B | Case 7's fixed I1 randomness 1.6 (binary16 1.599609375) plus a new **rounding net** in the X70 randomness clause: r = n/20 + 0.0436 for n = 0..39 on the main and on I1's override, from case 1 | 1.6 moves I1's control points by 0.030302 units. Every net value is 0.0036 from the 0.01 grid; grid rounding at any net value moves some control point by at least 0.169747 units. Binary16 rounding at a net value moves B by at least 0.002167 units, except at 0.0436 (0.000746), 0.1936 and 0.4436 (0.000273 each). | Without the net, a binary16 rounding confined to one of 8 bands of width 0.05 (those whose only older fixed values are binary16-exact or inside tolerance, such as [0.25, 0.30)) passes on 5 to 8 of the 8 draws, and a 0.01-grid rounding confined to any of 39 bands passes on 4 to 8 of 8. With the net each fails every draw. |
+| (6) some SVG operand has a thousandths fraction in [0.6, 0.9], none within 1e-6 of a tie | Truncation: case 5's I1 local 248.388799 (num 248.389, truncation 248.388), already fixed in round 5. Ties: a comparison rule in case 5. Where B's unrounded operand lies within 1e-6 units of a num rounding boundary, either adjacent token is accepted. The case 9 and case 10 operands, whose bits are verified at ingress, stay exact. | 248.388799 has thousandths fraction 0.799 | The truncation witness was already fixed. The tie rule reads only B (class b). It accepts a token only where round 5 never admitted a draw. |
+| (7) some anchor coordinate 0.0025 to 0.005 from the 0.01 grid | Case 1's M anchor 0 x 277.013809, already fixed in round 5, now named as the witness | 0.003809 from the grid | Already fixed |
+| (8) some c, t with num(c) + num(t) ≠ num(c + t) | Case 9's SVG export (M gap 10.0625), now named as the witness; case 10 also holds such operands | I1 local x 258.783952 under translation 62.0625: 258.784 + 62.063 = 320.847, num(c + t) = 320.846. 29 of the case 9 I1 and I2 operands split this way; case 10 has 162 over its 12 translations. | Draw 1613 with every length snapped to a whole unit is admitted. Its 128 states, fixed witnesses and third values then have 0 split operands, so without cases 9 and 10 a round-after-add writer would pass there. |
+
+**Hard counterexample (binary16 guest on binary16-exact draws).** Draw 1613 with every drawn randomness snapped to the nearest multiple of 1/64 is legal (multiples of 1/64 lie on the generator's 1e-6 grid and are binary16-exact) and is admitted by the round 6 rule. On it, a guest that rounds every randomness to binary16 matches B at every baseline, walk and third value. Case 7's fixed 1.6 still moves I1's control points by 0.030302 units, more than 30 times the 1e-3 tolerance, on every draw whatever the drawn values. The per-attempt X70 supplemental samples also catch it there, but they are drawn, so the row does not rely on them. **Residual:** binary16 rounding confined to randomness below 0.05 is uncredited. The net point 0.0436 moves B by 0.000746 units, inside tolerance, and no fixed value in that band moves B by more than 1e-3.
+
+**AX1 class of each round 6 admission clause.** (1) every reachable one-edit transition changes B visibly: b. (2) each fixed witness, covering step, Undo-then-third, return step, reseed and seed pair changes B visibly: b. (3) every G at least 24 units wide: a. (4) I1 has an anchor with radius factor below −0.05: b (reads B's radius factors). (5) every small step stays inside the credited ranges: a. "Otherwise every choice is redrawn": a/b. The generator's own legality rules (2 to 5 remote origins, distinct values, I1 S at least 1 unit from each main S, finite values): a. No clause evaluates a fault, a rounding variant or the catalogue.
+
+### X71 section
+
+**(a) History.** Unchanged from round 5.
+
+**(b) Axis pairs.** Round 5's table stands except these rows.
+
+| Pair | Round 5 | Round 6 | Argument |
+|---|---|---|---|
+| guest width × PNG edge phase | E (claimed) | **E except 6 cells** | Width-preserving twins reach each of 68 width levels at phases 0.25, 0.5 and 0.75 with G width exact. At 56 and 608 units the cells are infeasible inside the credited P, S and gap ranges and are declared. Round 5's twins still cover the bands next to them. |
+| guest width × SVG sign and parity | E at case 9 and case 10 (read as covering) | **E only at the named cells, else U** | Case 9: positive even tie at G 405.9375 units. Case 10: four cells at G 640 units. RB135's narrow positive-odd writer is named uncredited. |
+| randomness × rounding (binary16, 0.01 grid) | held by admission | **E by the rounding net, except binary16 below 0.05 (U)** | One net point in every 0.05 band on both targets. |
+
+Triples beyond the guest design stay uncredited, as in round 5.
+
+### Probe results
+
+The model reuses the round 3 to 5 sources unchanged and adds `round6.rs`. The round 2 source gains one switch, `FG062_ADMISSION=round6`, which drops round 5's clauses (5) to (8) and starts the generator state at mix(attempt seed xor 0x5BE0CD19137E2179). Without the switch the binary reproduces round 5 exactly: every inherited output matches P16e's artifacts line for line, apart from timing lines.
+
+| Wrong implementation | Round 5 | Round 6 | Ablation that lets it pass |
+|---|---:|---:|---|
+| PNG premultiplied-as-straight at a partial-alpha edge, only when a G is exactly 64 units, at phase 0.25, 0.5 or 0.75 (RB135 decisive; each phase separately) | passes 8/8 | fails 8/8 | width-preserving twins removed: passes 8/8 |
+| Same fault keyed to any other exact width level 64 to 600 at any of the three phases (204 cells) | not checked | fails 8/8 each | — |
+| Same fault keyed to exactly 56 or 608 units (6 cells) | — | passes 8/8 | declared infeasible |
+| PNG premultiplied-as-straight below 64 units at phase 0.25 (round 5's hard counterexample) | fails 8/8 | fails 8/8 | round 5 twins removed: passes 8/8 |
+| PNG premultiplied-as-straight below 64 units only at 0.375 px | passes | passes 8/8 | declared uncredited |
+| Guest rounds every randomness to binary16 | fails (drawn values and case 7) | fails on every draw (case 7) | — |
+| Guest rounds randomness in one 0.05 band to binary16 or the 0.01 grid | admission-dependent | fails 8/8 | rounding net removed: passes on 4 to 8 of 8 draws (8 binary16 bands, 39 grid bands) |
+| Writer rounds after adding the translation | fails | fails 8/8 (cases 9 and 10) | cases 9 and 10 removed: passes on the admitted whole-unit draw |
+| All 7 round 5 sink faults, the Redo-scope hosts and the stale first paint | fail 8/8 | fail 8/8 | as round 5 |
+| Round 4 faults (`r4-all`), round 3's 154 mutants (1,232/1,232 runs rejected) and round 2's 22 wrong implementations | fail 8/8 | fail 8/8 on the new draws | as before |
+
+The reference passes the round 5 plan of 240,126 modelled sink plates on the new draws, the 33 history commands and the coverage check for every |L| from 16 to 144. On the new draws the smallest I1 or I2 width any round 4 six-sink plate reaches is 168.000000, 123.704090, 128.984094, 159.921994, 135.625771, 154.605540, 123.523197 and 165.594770 units (1613 to 1620). So no draw-dependent plate reaches the 56 to 64 band either. The width-preserving twins are checked in the model for exact width preservation and for which faults they trigger. Their reference images are B by construction, not a separate measurement.
+
+### Draws, generator and fixed values (replayable from this file)
+
+**Generator.** Attempt seeds are 1613 + index for index 0..7. For each attempt, `Rng` state x starts at mix(attempt seed xor 0x5BE0CD19137E2179), with mix the row's SplitMix64. `next()` sets x = x + 1 (wrapping) and returns mix(x × 0xD1B54A32D192ED03). `micro(lo, hi)` returns lo + (next() mod (round((hi − lo) × 10⁶) + 1)) / 10⁶. `below(n)` returns next() mod n. One try draws, in this order:
+
+1. Baseline: seed = next(), main r micro(0.2, 0.95), main S micro(24, 80), gap micro(4, 30), I1 r micro(1.2, 1.9), no I1 S override, P micro(300, 560).
+2. Walk then third seed, two next() calls.
+3. Walk then third for main r (0.2, 1.9), main S (16, 100), gap (0, 40), I1 r (0.2, 1.9), I1 S override (16, 100) and P (240, 640), each pair drawn walk first.
+4. Order: start from 0..6 in class-list order. For i = 6 down to 1, swap position i with below(i + 1).
+5. Origins: for each class in list order, remote if below(2) = 1.
+
+A rejected try draws again from the same stream. The start change from round 5 (which started x at the attempt seed itself) matters once tries are short. With x starting at the attempt seed, consecutive attempts read the same stream shifted by one word. Under the round 6 admission four attempts then admit at try 1, and draw 1620's baseline seed equals draw 1614's walk seed. With the mixed start the 24 drawn seeds of the eight draws are pairwise distinct (probe).
+
+**Admission, in order** ("visible" means a change above 2e-3 units and at least 0.5 units over M, I1 and I2 on the canvas, and over I1 and I2 on the player):
+
+1. Between 2 and 5 remote origins.
+2. Baseline, walk and third pairwise distinct per class: seeds unequal, lengths at least 1 unit apart, randomness at least 0.05 apart.
+3. Both I1 S override values at least 1 unit from each main S value.
+4. An I1 radius factor below −0.05 at baseline.
+5. All values are finite.
+6. In all 128 states, every G is at least 24 units wide, the reseed is visible and every one-class transition is visible.
+7. Every fixed witness from the baseline is visible.
+8. Every covering-array step stays in range, keeps G at least 24 wide and is visible.
+9. The three seed pairs are visible on the canvas.
+10. The Undo and third steps are visible.
+11. Every return step is visible.
+
+Round 5's items 4, 5, 7 and 8 (binary16 and 0.01-grid distance, reduced-precision visibility, SVG truncation, split and tie, coordinate grid) are gone.
+
+**Rejected tries.** 1613: origins, then randomness too close (try 3 admitted). 1614: no anchor past the centre, gap too close, covering step out of range, I1 S near main S, covering step out of range, I1 randomness too close, I1 S near main S, main S too close, I1 S near main S (try 10). 1615: main S too close (try 2). 1616: gap too close (try 2). 1617: main r too close, I1 r too close, main r too close (try 4). 1618, 1619 and 1620: try 1.
+
+**Admitted draws.** The walk order lists class(origin), L = local, R = remote. Values are exact at 10⁻⁶. The Walk and Third columns of the I1 S row are I1 S override values.
+
+| Draw (tries) | Class | Base | Walk | Third |
+|---|---|---|---|---|
+| 1613 (3) | main seed | 0xea8d10f3e891f7a5 | 0xff1171b2eacabaab | 0x1d76f6b69b170498 |
+| | main r · main S · gap | 0.422110 · 39.496209 · 5.071709 | 0.590689 · 56.521214 · 27.903153 | 0.953210 · 17.951462 · 19.088460 |
+| | I1 r · I1 S · P | 1.580247 · none · 550.183012 | 0.422077 · 46.248695 · 311.146441 | 1.836042 · 53.066474 · 434.457544 |
+| | order | main.gap(L), main.sibling_width(R), main.seed(L), i1.randomness_override(R), frame_p.width(L), i1.sibling_size_override(L), main.randomness(R) | | |
+| 1614 (10) | main seed | 0x40443263aae7398e | 0x263f035e811deffd | 0x2816be72d3a99b1d |
+| | main r · main S · gap | 0.786616 · 65.226485 · 27.069425 | 0.451715 · 57.450725 · 6.042365 | 0.875760 · 82.909337 · 17.643413 |
+| | I1 r · I1 S · P | 1.851579 · none · 354.097378 | 0.395817 · 18.014527 · 478.556400 | 0.678378 · 91.504402 · 569.203091 |
+| | order | main.sibling_width(R), frame_p.width(R), main.seed(R), i1.sibling_size_override(R), i1.randomness_override(L), main.randomness(L), main.gap(L) | | |
+| 1615 (2) | main seed | 0xc235416c168e45ea | 0x866c81c7f3674217 | 0x5a1b031a6520bf45 |
+| | main r · main S · gap | 0.910667 · 71.125348 · 15.890558 | 1.453942 · 62.562541 · 31.636751 | 1.671334 · 92.112544 · 37.841058 |
+| | I1 r · I1 S · P | 1.441177 · none · 317.018843 | 0.750277 · 94.399667 · 568.309799 | 0.994574 · 69.633795 · 516.534985 |
+| | order | i1.sibling_size_override(R), main.gap(L), main.seed(L), frame_p.width(L), main.sibling_width(R), main.randomness(R), i1.randomness_override(L) | | |
+| 1616 (2) | main seed | 0x84fe7a320edd8f63 | 0xeea9af462a212b7f | 0x17beaebf7d6f5c45 |
+| | main r · main S · gap | 0.797481 · 46.790539 · 9.287467 | 1.595015 · 98.672193 · 13.241756 | 1.074474 · 44.186111 · 35.996434 |
+| | I1 r · I1 S · P | 1.254973 · none · 369.085904 | 1.597969 · 24.644215 · 337.463033 | 0.367542 · 51.801391 · 328.386582 |
+| | order | main.gap(R), frame_p.width(L), i1.randomness_override(L), main.seed(L), main.sibling_width(L), main.randomness(L), i1.sibling_size_override(R) | | |
+| 1617 (4) | main seed | 0xd33a3ba98e4d8d80 | 0x03485ee58c97b250 | 0x8847cb737cc11571 |
+| | main r · main S · gap | 0.227192 · 72.896784 · 7.477445 | 1.401781 · 91.221518 · 15.922079 | 0.517482 · 84.619098 · 3.738791 |
+| | I1 r · I1 S · P | 1.267068 · none · 366.903107 | 0.921645 · 93.887492 · 342.830249 | 0.348192 · 51.159160 · 482.589427 |
+| | order | main.seed(R), main.randomness(L), i1.randomness_override(L), main.sibling_width(L), main.gap(L), i1.sibling_size_override(R), frame_p.width(R) | | |
+| 1618 (1) | main seed | 0x98d979640e746963 | 0xe1f191895b9705d2 | 0xb5f0cc4cc7d28c36 |
+| | main r · main S · gap | 0.922453 · 31.862284 · 29.532176 | 1.156456 · 16.956734 · 18.641794 | 1.579054 · 58.470554 · 22.911262 |
+| | I1 r · I1 S · P | 1.405500 · none · 439.414247 | 0.420638 · 26.234787 · 338.325902 | 1.526187 · 71.071908 · 413.994422 |
+| | order | i1.sibling_size_override(R), main.gap(R), i1.randomness_override(L), frame_p.width(L), main.sibling_width(R), main.seed(L), main.randomness(L) | | |
+| 1619 (1) | main seed | 0xca7c013c29265d3a | 0x9c1bd476ada7f781 | 0x2389632ab4b5ab5c |
+| | main r · main S · gap | 0.605286 · 70.577252 · 21.899551 | 0.687347 · 27.052082 · 4.274019 | 0.285242 · 46.053722 · 38.995689 |
+| | I1 r · I1 S · P | 1.849617 · none · 429.487050 | 0.558014 · 69.192396 · 553.353962 | 1.533031 · 43.116710 · 301.933664 |
+| | order | main.randomness(R), i1.sibling_size_override(R), main.seed(L), i1.randomness_override(R), main.sibling_width(L), main.gap(R), frame_p.width(L) | | |
+| 1620 (1) | main seed | 0x46de8c73f6b6648d | 0x026f60d94fef10f2 | 0xa0bf5faf945cf192 |
+| | main r · main S · gap | 0.695440 · 39.499799 · 10.905431 | 1.409592 · 67.099727 · 29.775503 | 1.675246 · 63.943853 · 20.317659 |
+| | I1 r · I1 S · P | 1.470177 · none · 329.794240 | 1.145196 · 88.012574 · 559.150035 | 0.572661 · 55.599728 · 323.249130 |
+| | order | main.randomness(L), main.gap(R), main.sibling_width(R), main.seed(L), frame_p.width(R), i1.randomness_override(R), i1.sibling_size_override(L) | | |
+
+**Unchanged per-attempt values.** The class seed lists and the X70 supplemental randomness values depend only on the attempt seed, so they are exactly those printed under Round 4 (seed lists, `r4-seeds` output identical) and Round 3 (supplemental table). The conversion plates likewise use the attempt seed.
+
+**Fixed values added this round.** The 204 width-preserving twins (rule above). The rounding net r = n/20 + 0.0436, n = 0..39, on the main and on I1's override from case 1 (80 plates per draw on every sink and from both editor origins, like the rest of the X70 net). The named fixed witnesses for the former clauses: case 7's 1.6, case 5's 248.388799, case 1's 277.013809 and case 9's 258.783952 under 62.0625.
+
+**Changed figures (old → new).** Row hash `7eb75f73025b59f9` → `c801b6593306a2fd`. Acceptance length 47,666 → 50,414 characters. Manifest reviews RB135/RB136 → RB152/RB153. PNG twins per draw 210 → 414. Draw-dependent row figures: Redo-keeps-Undo-key smallest change in draw 1613 0.596641 → 0.791017 units; LIFO-violating Redo minimum over the eight draws 29.860341 → 18.479179 units; draw 1613 state 1100110 I1 width 67.525905 → 46.248695, restored I1 x −249.457197 → −228.900595, wrongly cleared −252.729252 → −229.847405. Every draw's baseline, walk, third, order, origins and try count (tables above versus Round 4). RB112's replayed tries for 1613 and 1614 and their values no longer describe the admitted draws.
+
+**Figures kept.** All of RB136's checks: 70 widths and 420 width-by-sink plates; the w 56 and w 608 frames, G boxes, SVG x 172 and anchor −494.407420; the |L| 16 to 144 design-row counts and complete pair sets; the |L| = 75 counterexample; anchors −392.111201, −327.613104 and −333.592615. RB112's figures that do not depend on draw values: inverse round trips and the 144 class representatives, both class seed lists, design rows 2,940 (1613) and 2,870 (1614) with their pair counts, the length array (5,858 rows, 19,457 pairs), saturation u₀ 0.465192451 and margin 0.030221132, S 10 delta 0.782408, cross-axis −540.830663 vs −551.235718.
+
+### Join and gate validation
+
+- The study table has 100 rows plus a header. FG062 is the only row that differs from the installed table and from the round 5 copy. It has 12 columns.
+- On a copy of `docs/system/plan/joins` and `gates` under `~/.cache/p16f-1213/validation` with the row and manifest installed, `xtask joins docs` passed. Its report differs from the installed report only in FigCraft seam totals: FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22, as in rounds 3 to 5.
+- `xtask seams <copy>/joins ..` reported 780 verified.
+- `--gates figcraft` rejected the copy with no reviews present. It accepted one row per gate with two stand-ins holding only `Verdict FG062: accept c801b6593306a2fd`. It rejected a stand-in carrying round 5's hash. The stand-ins were deleted.
+- `xtask joins docs --hash figcraft FG062` gives `c801b6593306a2fd` on the study folder and on the copy. The same command on a copy of the round 5 table gives `7eb75f73025b59f9`.
+- The installed `joins` and `gates` folders had no uncommitted edits when copied. Other writers' study folders (P07, P08, P15) had uncommitted edits; they do not touch FigCraft.
+
+**Reproduce** from `/home/ash/.cache/p16f-1213`:
+
+```sh
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O probe/src/main.rs -o target/p16f
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O round2/probe/src/main.rs -o target/p16probe-r2
+FG062_ADMISSION=round6 target/p16f r6-all
+for m in fixtures all r4-fixtures r4-all r4-seeds r5-fixtures r5-all; do FG062_ADMISSION=round6 target/p16f $m; done
+FG062_ADMISSION=round6 target/p16probe-r2 all
+target/p16f r6-admit
+```
+
+Without `FG062_ADMISSION` the same binaries reproduce round 5. Probe SHA-256: `probe/src/round6.rs` `8f917d4fdb96318e203e23870fbb4f369a855dd51da24d8bfa36bd8e3c050c5a`, `probe/src/main.rs` `4d430611b6213057bb842329ab5806a4a4acca0dfee28ccc40a3e2f16c832cc0`, `round2/probe/src/main.rs` `b7ac2aa9fa57914746fce2506a731d6b18dc01ce20420b1db042c5cde913307b` (round 5's copy plus the switch). `round3.rs`, `round4.rs` and `round5.rs` are byte-identical to P16e's (`68e7533b…`, `de642cc1…`, `c3a29c62…`). Each run takes under 0.5 s. [Round 6 results](/home/ash/.cache/p16f-1213/artifacts/round6-all.txt), [inherited suites on the new draws](/home/ash/.cache/p16f-1213/artifacts/r6env/), [same suites on round 5's draws](/home/ash/.cache/p16f-1213/artifacts/r5env/), [hashes](/home/ash/.cache/p16f-1213/artifacts/sha256.txt).
+
+### Verification limits
+
+Everything here is a paper model. No FigCraft session, guest, export, reader, history command or paint ran. The edge codes 64, 128 and 192 are RB135's tiny-skia 0.12.0 primitive measurements, not a FigCraft export. The rounding-net magnitudes are B's control-point changes at case 1's widths (M 248, I1 and I2 408 units) with seed 7. The band-pass counts use the drawn baseline, walk, third and supplemental randomness values of each draw. A band fault passes a draw when none of those values lies in the band. The near-tie token rule assumes the reference guest agrees with B to within 1e-6 units; that is unmeasured. The RB135 SVG sign-and-parity writer and the off-phase fault are declared, not closed. Owner question 13 is still open for the randomness clear. The row stays `paper+converted`, and RB152 and RB153 are owed.
+
+---
+
 ## Round 5 (P16e, 13 December 2026, 21:17–21:30 UTC)
 
 FG062 now crosses the resolved G width with every sink and adds a two-page Redo scope fixture. The proposed row hash is **`7eb75f73025b59f9`**. FG1/FG-C1 and FG2/FG-C1 each require [RB135](../RB135-fg-review.md) as the correctness review and [RB136](../RB136-fg-review.md) as the recomputation review on this hash. Only FG062's acceptance field and its evidence note changed (acceptance 42,206 → 47,666 characters). The fixture, oracle B, draw generator, admission rule, eight admitted draws, class seed lists, guest design and length array are unchanged, so every figure [RB112](../RB112-fg-review.md) reproduced still holds (list below). [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB111](../RB111-fg-review.md).
