@@ -202,7 +202,6 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RA | codex gpt-6.2-sol high | Adjudicate the RG1 and RG2 splits: 13 class-e rows, GC024, MA124 | `work/RA-records-adjudication.{md,tsv}` | running (14:41) |
 | AP11 | claude-opus-5-5 medium | Second sources: Scribus for DesignCraft, Google Slides add-ons for DeckCraft, PDF-XChange for PdfCraft | `work/AP11-pages-pdf/` | running (14:41) |
 | AP12 | codex gpt-6-luna high | Second sources: saved-file project checks for Craft Anything, Inkscape cutting extensions for StencilCraft; completes all 22 hosts | `work/AP12-project-cutter/` | running (14:41) |
-| X63 | lead | Proposed: class a (inputs never varied, so a constant plugin passes) dominated every post-rewrite review (R10, RF2, RG2). When a host's work package converts its gating tests (X54), each acceptance states at least two input cases with different expected outputs, checked by `xtask joins` for those rows | before the first host conversion | proposed |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -308,6 +307,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X60 | N3 | Local withdrawal of a bad build is claimed (permissions.md:1454–1455) but never defined: no withdrawn state (engine.md:493–505), revocation lists dropped (engine.md:457), Remove allows reinstall and re-enable (permissions.md:1324–1330), the clean kit enables by package id (store.rs:161–205). Decision (lead): define a host-owned "Block this build" by digest that survives remove and reinstall, checked at bind, admission, cache fill and sink handoff; tested at E2 | W7 chapter text, then a second-model check | decided by the lead |
 | X61 | N3 | Package and plugin bytes reach in-process host decoders (fonts, presets, image resources, model packs, `decode_image`) with no consent. Decision (lead): each such decoder is registered with an execution class, safe Rust under fuzzing or Wasm under the existing runtime; anything else is withheld; tested at Kit and E1 | W7, then a second-model check | decided by the lead |
 | X62 | AP7 | Proposed: AniCraft's plan adds baking evaluated rig poses into editable keys or drawings; six Moho tools from five authors need it, over the five-product threshold | S6 second-model check against apps/anicraft.md and the chapters | proposed |
+| X63 | lead | Proposed: class a (inputs never varied, so a constant plugin passes) dominated every post-rewrite review (R10, RF2, RG2). When a host's work package converts its gating tests (X54), each acceptance states at least two input cases with different expected outputs, checked by `xtask joins` for those rows | before the first host conversion | proposed |
 
 ## Progress measures
 
