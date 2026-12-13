@@ -56,7 +56,7 @@ excluded: catalogue, signing, marketplace, launcher changes and core scripts. Th
 
 1. This record, or the changes to it.
 2. The exact interfaces, file owners, tests, worktrees and destinations. Reconcile API 4 explicitly with goals steps
-   0–9: keep the separate serial 4 deadline of 21 December 2026 and three green Tier 2 runs at exact revisions unless
+   0–9: the 3 December 2026 owner decision holds steps 0 and 6 with no date; keep three green Tier 2 runs at exact revisions unless
    expressly changed; authorize any change to steps 2–5, early capability work and the second adapter, or wait.
 3. Format breaks, the File parameter cap in bytes, consent wording and any rule exceptions. Separate approval for UI
    runs and publication. Contract changes are settled before freeze; the interface review records the disposition of
