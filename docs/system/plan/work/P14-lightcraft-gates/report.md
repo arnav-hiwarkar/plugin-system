@@ -1,5 +1,124 @@
 # P14 · LightCraft LC082
 
+## Round 9 · 13 December 2026 UTC
+
+**Paper result.** LC082 schedules all 16 subsets of four rendered baseline keys before each named edit at each wide and tight position. The model rejects [RB172's mixed-residence exposure host](../RB172-lc-review.md) on **8/8** draws. Removing the new roots lets it pass **8/8**. [LC082](lightcraft.tsv#L83) alone changes from `0032015abdd54bde` to `3af67a0a25465ede`. The [manifest](gates-lightcraft.tsv#L2) names RB191 for correctness and RB192 for recomputation.
+
+### X70(4) · What is resident when the edit is issued
+
+A photographer picks the film base, then adjusts the crop and recipe on the master or a virtual copy. `interact@1` supplies the pick. `raster.effect`, `plan`, `Raster::kernels` and `g.kernel` invert the supplied input before native geometry. The guest permission is `none`. A do-nothing entry leaves the negative, including its film border, unchanged. The pinned source for the recipe and History step is `plugins-lightcraft@97d2fe48064c:crates/engine/src/lib.rs:1560–1592`. The wide and tight rectangles, sink sizes and operand arithmetic follow [Round 8 geometry](#x71--issued-edits-and-cache-state). [Picking workflow](../../../needs/checks/lightcraft-workflows.md#L152) · [Interaction](../../../ui.md#L389) · [Compute](../../../compute.md#L859)
+
+**Baseline keys.** A is the master with its original left pick. B is the copy with its original right pick. The subscript is absolute within this matrix. 0 is centred and 1 is shifted. All four keys use F0, baseline strength, 0 EV, Normal, the original pick of that record and the exact rectangle. Bit 0 is A0, bit 1 is A1, bit 2 is B0 and bit 3 is B1. A bit denotes residence in the selected rendered tier at issue. This table applies independently on every listed path, for both active records and each action arm below.
+
+| Position | Rendered paths | E | O | S | Y | V | K | F |
+|---|---:|---|---|---|---|---|---|---|
+| Wide centred | 16 | All | All | All | All | All | All | All |
+| Wide shifted | 16 | All | All | All | All | All | All | All |
+| Tight centred | 2 | All | All | All | All | All | All | All |
+| Tight shifted | 2 | All | All | All | All | All | All | All |
+
+| Mask | Resident keys | Mask | Resident keys |
+|---|---|---|---|
+| `0x0` | ∅ | `0x8` | B1 |
+| `0x1` | A0 | `0x9` | A0 B1 |
+| `0x2` | A1 | `0xa` | A1 B1 |
+| `0x3` | A0 A1 | `0xb` | A0 A1 B1 |
+| `0x4` | B0 | `0xc` | B0 B1 |
+| `0x5` | A0 B0 | `0xd` | A0 B0 B1 |
+| `0x6` | A1 B0 | `0xe` | A1 B0 B1 |
+| `0x7` | A0 A1 B0 | `0xf` | A0 A1 B0 B1 |
+
+**Order.** Use G128, G256, G384, G512, L512, L2048, L2560 and L3072, memory then disk for each. Wide uses both positions on all eight sinks. Tight uses both positions on L512 only. For a path and extent visit centred then shifted, A then B active, and the arms in this order. Each arm gets all masks from 0 to 15 inclusive, one fresh root per mask.
+
+| Arm | Starting live state | Issued action |
+|---|---|---|
+| E out, E return | Both at the named rectangle. Active at 0 or −1 EV respectively. | Commit the opposite exposure. |
+| O out, O return | Both at the named rectangle. Active is Normal or half-turned respectively. | Commit the opposite orientation. |
+| S out, S return | Both at the named rectangle. Active uses baseline or edited strength respectively. | Commit the opposite strength. |
+| Y | Both at the named rectangle. | Move the active record to the other position of this extent. Both starting rectangles supply the two directions. |
+| V same, V opposite | Active at the named rectangle. Other record at the same or opposite rectangle respectively. | Select the other record at its actual rectangle. Both active-record starts supply the two selections. |
+| K out, K return | Both at the named rectangle. Active uses its original or other pick respectively. | Set the opposite point with `interact@1` and commit that one change. |
+| F out, F return | Both at the named rectangle. Shared file is F0 or F1 respectively. | Rewrite to the opposite file, Reload the master, check both results in active-first order. |
+
+Any field unnamed in the table uses its baseline value. Set up A0 on the named sink, then issue `Y V Y` to produce A1, B0 and B1 in that order. Confirm all four baseline fills with their real producers. Next visit A then B on the same sink, selecting or moving only as needed to reach the rectangle in the table. Select the starting record. For a return arm make the setup edit and check its delivery. For F this means writing F1, reloading the master and checking both records. Compare first results and repeats throughout fixture setup. Verify an actual outgoing hit in the selected tier. Keep the sealed outgoing producer, with its original identity. Wait for an observed drain of that sink's work and cache writes. Use a dedicated 64 MiB rendered-memory budget, 32 GiB disk limit on disk trials, and at least 256 MiB total media share. [Hashed setup](lightcraft.tsv#L83)
+
+**Memory forcing.** Use the memory-only rendered cache. Start with the four baseline keys resident together. Touch every entry that will stay, including any nonbaseline setup result, in increasing native key order via `PreviewCache::get_memory`. The omitted keys are now the oldest in that LRU. Call `PreviewCache::evict_oldest` once per absent bit. Confirm the exact evictions and survivors without touching them again. For an empty mask all four baseline keys leave, even when one of them supplied the verified outgoing hit. There can still be a nonbaseline edited result. At the LightCraft pin, `crates/preview/src/lib.rs:58–66,111–139,277–304` supplies memory construction, a non-refreshing memory dimension lookup, a touching get and oldest eviction. `crates/preview/src/lru.rs:30–62` gives the underlying order.
+
+**Disk forcing.** Wait for each intended native cache payload to close and the writers to drain, then evict all rendered memory. Remove only the actual cache file for each omitted baseline bit in increasing bit order from the runner-owned private root. Confirm absence under both the current and legacy filename, with no pending writer. The retained files keep their sealed payloads and actual producer receipts. Use a non-promoting snapshot. At the pin, `crates/preview/src/disk.rs:164–204,232–255` defines the cache names, old alias and read path. Grid writes synchronously at `crates/engine/src/media/render.rs:539–543`. Loupe writes via the deferred queue at lines 544–550 and `crates/preview/src/lib.rs:193–244`. A disk hit actually decodes the file, and the cache normally promotes it to memory (`crates/preview/src/lib.rs:98–108`). After a trial, drain and close the root, seal the required receipts and reference planes, then release its private cache. The next trial starts with a fresh root.
+
+**Check at issue.** Inspect the four real keys immediately before the native action and on entry to the first resulting sink request, before lookup or fill. Also inspect empty rendered memory at both boundaries on disk trials. No request or repeat may refill a removed key between the outgoing hit and the action. Verify the scene and draw as usual, with `obs.native_state@1` for current recipes and identities, `obs.route_trace@1` for actual cache operations and `obs.file_fields@1` for closed disk payloads. Arm `obs.first_delivery@1` before issue and use `obs.handoff@1` and `obs.delivered_plane@1` to compare the actual first current delivery and its origin against the independent planes, then check a same-path repeat. A held predecessor can paint only under its old identity. When K matches the other item's complete render operands, the pinned content-based key can reuse that producer. Verify the matching producer operands and planes and the actual current consumer's photo, version and placement. The thumb key and loupe view key use content and settings at `crates/engine/src/media/session.rs:97–118,354–396`. Reload updates the content of both records and drops their decoded sources at `crates/engine/src/cmd/reload.rs:89–107`, `cmd/convert.rs:602–649` and `media/cache.rs:269–274`. The rendered key can revisit the F0 producer via `media/quick.rs:181–186`. [RN2 observations](../RN2-runner-contract.md#L33)
+
+**Counts.** There are `2 × (16 + 2) × 2 × 13 × 16 = 14,976` new first deliveries and `2 × (16 + 2) × 2 × 2 × 16 = 2,304` secondary F-record deliveries per draw. Of the first deliveries 13,312 are wide and 1,664 tight. The previous 152 roots and 3,648 first deliveries remain as a distinct block. The new total is **15,128 roots**, **18,624 first deliveries** and **2,760 secondary F-record deliveries** per draw, or **148,992 first** and **22,080 secondary** across the eight. These counts exclude fixture setup, outgoing checks and repeats. PNG keeps its Round 8 schedule. Candidate execution and timings are unverified.
+
+### Control results and ablation
+
+**Measured in the model.** The positive producer returns the expected first recipe and plane in every arm. For each arm the model computes the maximum absolute channel gap between the correct C plane and the actual outgoing C plane. It checks the least such maximum against 0.00002. Y also checks that margin in every row and O in every row and column. Unequal-crop V also tests the destination record with the outgoing crop. The strictest separating gaps in the following table use linear C units.
+
+| Host control | Round 8 witnesses per draw | Added witnesses per draw | Result and smallest tested gap |
+|---|---:|---:|---|
+| RB172 tight E uses the outgoing producer when the active alternate is absent and the other alternate is resident | 0 | 64 | **Fails 8/8**. The exact three-key pattern after the old `V YY V` setup accounts for 16 of the 64, with the role-dependent masks `0xd`, `0xe`, `0x7`, `0xb` for A0, A1, B0, B1 respectively. Minimum maximum C gap **0.421754867**. Removing this matrix leaves 0 witnesses and the host passes all eight draws. |
+| A stale result only when two baselines are resident, one per item | Round 8 scheduled a subset of these cases | 3,744 | **Fails 8/8**. Each arm, position, active item and tier has masks `0x5`, `0x6`, `0x9` and `0xa`. There are 416 tight witnesses per draw. The smallest maximum gap across these arms is **0.056889594**. |
+| RB148 shifted tight E when both positions are resident | 16 (8 in the starting-position phase and 8 once both items moved) | 32 | **Fails 8/8**. The inherited smallest maximum C gap remains **0.756835282**. Removing the old warm session in the inherited schedule alone leaves 0. |
+| V serves destination record under the outgoing rectangle when they differ | 72 | 1,152 | **Fails 8/8**. Of the new calls, 576 also have the destination's alternate baseline absent. The smallest maximum gap for the wrong rectangle is **0.756835282**. |
+| Tight disk Y serves the outgoing position's same-extent entry | 32 | 32 | **Fails 8/8** with the outgoing entry resident in disk. Every row separates by at least **0.494993448**. A collision resolved with the correct producer and a genuine repeat can pass. |
+| One rendered-memory entry per output size | 104 tight and 936 total conflicting prerequisites | 468 all-four-ready issue points, plus all memory setups | **Fails 8/8** on exact key residence. Correct immediate repeats alone cannot satisfy co-residence on a single same-size slot. |
+| RB148 serves stale output on navigation at held centred tight | 288 recipe-changing actions | 0 | **Fails 8/8** on Tight History. All 336 tight navigation checks per draw and three minimum gaps stay as before. |
+
+The exposure ablation removes the added roots, including their setup. In Round 8 only the second session's preparation reaches the mixed state. Its next Y fills the missing alternate before E. The other trials supply no eligible E in that state. The inherited model counts zero triggers. The 64 new failures per draw are `2` tight paths × `2` positions × `2` active items × `2` E directions × `4` masks. In the four masks, the alternate bit of the active item is clear and that of the other item is set. The two same-position bits vary freely. The smallest maximum C gap is the same whether the old or new recipe was exposed. [RB172 schedule and predicates](../RB172-lc-review.md)
+
+**Limits.** The exact-mask product is confined to the four named F0 baselines in one selected rendered tier under the specified case setup. It claims no joint state with unenumerated edits, nonbaseline keys, multiple tiers, background timing or real pressure. [X67(10)](../MX3-x67-checklist.md#L91) leaves edit adjacency uncredited, including the literal E after a K on the other item following the completed move phase. The old routes still give 0 such adjacency triggers. A cache-residency test also cannot grant new History credit. The held shifted-tight History and Clear, and the F, V and K History limits from Round 8 still apply. [Amended X70](../X70r-convergence.md#L204) · [X71](../X71r-review.md#L35)
+
+### Replay and comparison
+
+Run the generator, admission and arithmetic in [Round 8 draw replay](#round-8-draw-replay) and [Full-plane reference replay](#full-plane-reference-replay). Seed the unsigned 64-bit state once per draw at 1401–1408. Use the stated SplitMix64 sequence for the two salts, the three strength numerators, signed d and Fisher–Yates order, continuing the stream through rejected permutations. Apply the same reference predicates in their stated order, including the row and column rules to the arms above. Every arm compares a recipe pair already issued in the old orders. Their two starts cover both unequal-crop V directions. The masks do not alter any reference operand. Draw acceptance uses legal current and contrasted recipes. The mask proof and negative controls run after admission. The [eight admitted draws](#round-8-draw-replay) give the salts, strengths, d, permutations, restarts, Z words, odd numerators, block operands and byte hashes. This replay gives **28** permutation restarts and **0** whole-draw restarts. Tight d still maps exactly to `d × 2^33` ticks. For `−3, −2, −1, 0, 1, 3` the tick counts are `−25769803776, −17179869184, −8589934592, 0, 8589934592, 25769803776`. The zero is the centred crop.
+
+For each of the eight seeds the matrix prints the same counts. In order they are first **14,976**, secondary F **2,304**, tight first **1,664**, mixed E **64**, exact review mask **16**, two-key split **3,744**, tight split **416**, shifted E **32**, unequal V **1,152**, unequal V without the destination alternate **576**, and tight disk Y with outgoing resident **32**. In the following tables each value is the smallest maximum C difference in linear channel units for the stated comparisons. Row and column entries take that minimum over the credited rows and columns as well.
+
+| Seed | E | O | S | Y | V | K | F |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1401 | 0.456847340 | 0.849815369 | 0.117422879 | 0.756835282 | 0.140062571 | 0.140062571 | 0.473942399 |
+| 1402 | 0.421754867 | 0.825049639 | 0.103710234 | 0.828459561 | 0.137250066 | 0.137250066 | 0.408560306 |
+| 1403 | 0.458471984 | 0.873551726 | 0.084233582 | 0.864643097 | 0.142875075 | 0.142875075 | 0.476459205 |
+| 1404 | 0.431876063 | 0.858238041 | 0.096986651 | 0.860039532 | 0.141937613 | 0.141937613 | 0.502821684 |
+| 1405 | 0.443883747 | 0.843712807 | 0.108148277 | 0.841079950 | 0.140062571 | 0.140062571 | 0.559803605 |
+| 1406 | 0.432537943 | 0.861244082 | 0.115265727 | 0.841860712 | 0.139312565 | 0.139312565 | 0.400512815 |
+| 1407 | 0.428605855 | 0.828363776 | 0.122960627 | 0.796206594 | 0.137250066 | 0.137250066 | 0.435042560 |
+| 1408 | 0.433498800 | 0.859417737 | 0.056889594 | 0.829399049 | 0.142875075 | 0.142875075 | 0.473818779 |
+
+| Seed | Mixed E | Wrong V crop | Y row | O row | O column | Tight disk Y row |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1401 | 0.456847340 | 0.756835282 | 0.301482737 | 0.328794003 | 0.175681919 | 0.494993448 |
+| 1402 | 0.421754867 | 0.828459561 | 0.340508878 | 0.336439639 | 0.157071188 | 0.569224179 |
+| 1403 | 0.458471984 | 0.864643097 | 0.376500964 | 0.378196239 | 0.168615133 | 0.584902644 |
+| 1404 | 0.431876063 | 0.860039532 | 0.400509775 | 0.380282074 | 0.175241500 | 0.591754794 |
+| 1405 | 0.443883747 | 0.841079950 | 0.310755759 | 0.338955015 | 0.182344258 | 0.567077398 |
+| 1406 | 0.432537943 | 0.841860712 | 0.382649481 | 0.366091609 | 0.158293113 | 0.541684866 |
+| 1407 | 0.428605855 | 0.796206594 | 0.369232982 | 0.316249669 | 0.134022146 | 0.594433010 |
+| 1408 | 0.433498800 | 0.829399049 | 0.437590659 | 0.437611878 | 0.176931366 | 0.596994519 |
+
+**Regression.** The entire Round 8 plane run and ablation log matched their old logs byte for byte. RB173's independent program reproduced its published output exactly. The two full phases still have 1,064 first deliveries each. The preparation, move and final phases still have 304, 304 and 912 respectively, for 3,648 per draw and 29,184 across eight. One full legacy class/position cell is still 68 wide or 8 tight. RB173's two seed rows, tight tick vector, 8 shifted-E triggers per draw in the old starting-position phase and zero with its warm sessions removed all reproduce. The older reference, fixed, strength, History, Clear and conversion runs matched. Both earlier fault matrices still reject **136/136** and **272/272**, and 17 individual negative modes exit 1 with the same diagnoses. The older rounds give their individual counts and separating margins. [RB173](../RB173-lc-review.md) · [Round 8 regression](#regression-and-validation)
+
+The probe executes the pinned Rust LRU on model keys and pinned RGBA8 entry costs. The disk portion models membership of closed files and an empty memory tier at issue. It computes C once for each distinct recipe and geometry and reuses those references across equivalent masks and routes. The first-result controls compare the actual legal contrast planes. The probe can be rerun offline with the report as its input.
+
+```sh
+cd ~/.cache/p14i-1213/probe
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --offline -j 3 --release -- /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/plan/work/P14-lightcraft-gates/report.md --residence
+```
+
+| Scratch evidence | SHA-256 |
+|---|---|
+| [Draw driver](/home/ash/.cache/p14i-1213/probe/src/main.rs) | `2fe88b88a6f6b4ac0601c8e42160dc353067cf80f1fcf400ea4b5b1ee415783b` |
+| [Inherited plane reference](/home/ash/.cache/p14i-1213/probe/src/pixels.rs) | `1bbe4e87ad2407871e87f1ac867c3d728181008f4afc7ff4b37964166a9577ae` |
+| [Mask driver and first-result controls](/home/ash/.cache/p14i-1213/probe/src/pixels/residence.rs) | `ca80733d66f6c2e0bf48629ecd7b42c17e47d04b561e16648d0340ab02e5e5d5` |
+| [Pinned LightCraft LRU](/home/ash/.cache/p14i-1213/probe/src/pixels/pinned_lru.rs) | `b5aa56e9f872e2c48f0301428a47552c338bc6654dfb76628b39d9dda4df1638` |
+| [RB172 schedule used for ablation](/home/ash/.cache/p14i-1213/inherited/state/schedule.rs) | `3bda5ace032e5736f020f31e54d4874cc84b9428ece4f9d7f4894f725f4cfea5` |
+| [New replay](/home/ash/.cache/p14i-1213/residence.log) | `55448e9098adfc20754a68354f13a8846ecedb889aa7707e16d717ca93ae702e` |
+| [Round 8 full-plane replay](/home/ash/.cache/p14i-1213/inherited/round8-replayed.log) | `d68158eb26875cc065837f58ff9510b462dd6403b0b35a7ea5dbb087b7449fab` |
+| [Round 8 ablation replay](/home/ash/.cache/p14i-1213/inherited/ablate-replayed.log) | `aa635f500947910b456244e4548bde2aaf1ea4e46ffdbb478010d293afe7c352` |
+| [RB173 reproduction](/home/ash/.cache/p14i-1213/inherited/rb173-replayed.log) | `acbc8d8715c7ab4c02752c69ad039e5ce8a2d8ef3cdb1bd026e1a40868e2eaf5` |
+
+**Scratch validation.** Copied joins and gates under `~/.cache/p14i-1213/validation`. The installed and candidate joins reports differ only by one added use each of LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24. The candidate hash is `3af67a0a25465ede`. `xtask seams <scratch>/joins ..` verified **780**. The LightCraft gate rejects the two missing reviews, passes with two temporary exact-hash acceptance lines at the named roles, and rejects again after both stand-ins are deleted. The two independent reviews and live proof are open. Actual app jobs, adapter keys and hits, recorder custody, native delivery, JPEG ingestion, guest execution and PNG publication remain unverified. [Join comparison](/home/ash/.cache/p14i-1213/validation/joins.diff) · [Seams](/home/ash/.cache/p14i-1213/validation/seams.log) · [Gate check](/home/ash/.cache/p14i-1213/validation/checks.log)
+
 ## Round 8 · 13 December 2026 UTC
 
 **Paper result.** Both [RB148](../RB148-lc-review.md) hosts fail all eight draws. Removing the sessions that warm both crop positions before exposure lets the first host pass all eight. Removing Tight History lets the second pass all eight. The three fault comparisons have moved out of admission. [LC082](lightcraft.tsv#L83) is the only changed study row. Its hash moves from `ebd51142848ff21c` to `0032015abdd54bde`. The [manifest](gates-lightcraft.tsv#L2) names RB172 for correctness and RB173 for recomputation. Both reviews and the live proof remain open. This section supersedes earlier schedules and admission rules.

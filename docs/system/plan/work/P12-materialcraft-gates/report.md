@@ -1,5 +1,189 @@
 # P12 · MaterialCraft MN112 converted under X66 and X67
 
+## Round 5 · 13 December 2026, 22:27–22:40 UTC
+
+**P12e · design and measured Rust model.** Answer: **yes**. [MN112](materialcraft.tsv#L40) no longer has the s132 draw band, and walk and third values (s133–s134) now inherit only ranges. Nineteen fixed rounding witnesses replace the band, so admission and the draw domain read only legality and the reference (amended X70(7)). Both [gate lines](gates-materialcraft.tsv) bind the new hash **`c8b61a3775d459bf`** and name [RB185](../RB185-mc-review.md) (correctness) and [RB186](../RB186-mc-review.md) (recomputation). The reference passes eight new unconditioned draws. All 34 catalogue entries still fail. The 54 per-input rounding guests fail on the fixed witnesses alone. **No live pass.** Everything RB91 and RB92 accepted is unchanged except the changes listed below. Rounds 1–4 are kept below as history.
+
+### What changed in the row
+
+Only acceptance and evidence on line 40 differ from the installed study. Seven phrases changed:
+
+1. s132: "each of g, h, o, q, wA and wB at least 0.0005 from every multiple of 0.005 and not exact in binary16" is replaced by "No draw is conditioned on a value's distance from a grid or on binary16 exactness."
+2. s133 and s134: "by their base rules" becomes "in their base ranges", so walk and third values inherit only the range.
+3. s151: "the stated input, order, …" becomes "the stated range, separation, order, …". Redraws can no longer refer to the band.
+4. After the fixed G2 base control: the nineteen fixed rounding witnesses (below).
+5. Catalogue sentence: adds "per-input rounding of g, h, o, q, wA and wB" to what fixed plates alone must reject.
+6. Null: adds "Rounding any one of g, h, o, q, wA or wB to binary16 or to the 0.005 or 0.01 grid misses the fixed rounding witness of its binade by more than 2e-5."
+7. Evidence: a round 5 entry.
+
+Kept unchanged: s83 (fixed resolution case), s141 with its class-7 tail (admission by reference transitions, class b per [AX2](../AX2-admission-confirm.md#L41)), the fixed G2 base control, cases 1–12, custody, the eight-draw walk, X69 and RN2 clauses. [AX4](../AX4-escape-confirm.md) refuted the claimed Switch snap escape (no snap at `nodes/src/ops.rs:369-387`, plugins-materialcraft `66008fcf601f`). It measured that such a guest would pass eight draws without the band with probability about 4.7e-3. The guest is not in the catalogue, because the pinned Switch has no snap. The rounding guests the band targeted are now killed by fixed witnesses regardless of the draw.
+
+### Fixed rounding witnesses (class a)
+
+**Construction.** Use graph G2 at the base state with genC disconnected and the generator constants of the fixed base control: aA,bA,pA = 4.558253, 5.277321, 0.38902676 and aB,bB,pB = 4.921747, 2.411462, 0.29293618. The carriers are g 0.5, o 0.5, h 0.5, q 0.75, wA 1 and wB 0.25. The g witnesses use o 1. The o witnesses use g 0. The h witnesses use q 0.25. The wB witnesses use wA 0.25 and wB 1. Every carrier is exact on the 0.005 and 0.01 grids and in binary16, so rounding a carrier changes nothing (measured maximum change 0 over all 19 states, 5 other inputs, 3 rules and 3 modes). Each witness sets one input to one value. There is one value for each binary16 binade [2^e, 2^(e+1)) that the input's draw range meets. The value is the decimal k/10000 nearest the middle of that intersection that lies 0.0015 to 0.0035 above a multiple of 0.005 and 0.45 to 0.49 binary16 ulp above a binary16 value. Use the nearest f32.
+
+**Margins.** A rounding guest replaces one input by its rounding. Rules are the 0.005 grid, the 0.01 grid and binary16. Modes are nearest (ties to even), floor and ceiling. The gap is max(|ΔN|, |ΔD|) against the f64 reference over the full square. Each figure is the minimum over the three modes and over preview 64 px and bake 128 px. Credit needs more than 2e-5.
+
+| Input | Binade | Witness | f32 bits | Above 0.005 multiple | Binary16 ulp fraction | 0.005 grid | 0.01 grid | Binary16 |
+|---|---|---|---|---|---|---|---|---|
+| g | [0.03125, 0.0625) | 0.0522 | `3d55cfab` | 0.002200 | 0.4896 | 1.7600e-3 | 1.7600e-3 | 1.1954e-5 |
+| g | [0.0625, 0.125) | 0.1033 | `3dd38ef3` | 0.003300 | 0.4672 | 1.3600e-3 | 2.6400e-3 | 2.2811e-5 |
+| g | [0.125, 0.25) | 0.1878 | `3e404ea5` | 0.002800 | 0.4576 | 1.7600e-3 | 1.7600e-3 | 4.4692e-5 |
+| g | [0.25, 0.5) | 0.3778 | `3ec16f00` | 0.002800 | 0.4688 | 1.7600e-3 | 1.7600e-3 | 9.1553e-5 |
+| g | [0.5, 1) | 0.7268 | `3f3a0f91` | 0.001800 | 0.4865 | 1.4400e-3 | 2.5600e-3 | 1.9002e-4 |
+| h | [0.25, 0.5) | 0.453 | `3ee7ef9e` | 0.003000 | 0.4880 | 1.5000e-3 | 2.2500e-3 | 8.9362e-5 |
+| h | [0.5, 1) | 0.5515 | `3f0d2f1b` | 0.001500 | 0.4720 | 1.1250e-3 | 1.1250e-3 | 1.7287e-4 |
+| o | [0.125, 0.25) | 0.2265 | `3e67ef9e` | 0.001500 | 0.4880 | 1.1999e-3 | 2.7998e-3 | 4.7656e-5 |
+| o | [0.25, 0.5) | 0.3778 | `3ec16f00` | 0.002800 | 0.4688 | 1.7599e-3 | 1.7599e-3 | 9.1546e-5 |
+| o | [0.5, 1) | 0.6516 | `3f26cf42` | 0.001600 | 0.4768 | 1.2799e-3 | 1.2799e-3 | 1.8624e-4 |
+| q | [0.5, 1) | 0.6765 | `3f2d2f1b` | 0.001500 | 0.4720 | 1.5000e-3 | 3.5000e-3 | 2.3049e-4 |
+| wA | [0.0625, 0.125) | 0.1127 | `3de6cf42` | 0.002700 | 0.4768 | 8.6868e-3 | 1.0339e-2 | 1.1062e-4 |
+| wA | [0.125, 0.25) | 0.1878 | `3e404ea5` | 0.002800 | 0.4576 | 5.7104e-3 | 5.7104e-3 | 1.4575e-4 |
+| wA | [0.25, 0.5) | 0.3778 | `3ec16f00` | 0.002800 | 0.4688 | 2.7812e-3 | 2.7812e-3 | 1.4521e-4 |
+| wA | [0.5, 1) | 0.6975 | `3f328f5c` | 0.002500 | 0.4800 | 1.3887e-3 | 1.3887e-3 | 1.3056e-4 |
+| wB | [0.0625, 0.125) | 0.1127 | `3de6cf42` | 0.002700 | 0.4768 | 8.6868e-3 | 1.0339e-2 | 1.1062e-4 |
+| wB | [0.125, 0.25) | 0.1878 | `3e404ea5` | 0.002800 | 0.4576 | 5.7104e-3 | 5.7104e-3 | 1.4575e-4 |
+| wB | [0.25, 0.5) | 0.3778 | `3ec16f00` | 0.002800 | 0.4688 | 2.7812e-3 | 2.7812e-3 | 1.4521e-4 |
+| wB | [0.5, 1) | 0.6975 | `3f328f5c` | 0.002500 | 0.4800 | 1.3887e-3 | 1.3887e-3 | 1.3056e-4 |
+
+The smallest credited gap is **2.281070e-5**, for g 0.1033 under binary16. **One cell is uncredited.** Binary16 rounding of g in [0.05, 0.0625) moves N by at most 1.1954e-5 here. A binary16 ulp is 2^-15 there and the largest gain of g on N is wA/(wA+wB) = 0.8. No legal carrier lifts it above 2e-5. Rounding confined to an interval that holds no witness is also uncredited, as the row says.
+
+**Hard counterexample.** A guest that rounds only q to binary16 and only when q is in [0.5, 1) fails on every draw, because the q witness runs in every gate execution independent of the draw. q 0.6765 (`3f2d2f1b`) rounds to 0.67626953125. In reserved cell 0, N = −0.5 and h = 0.5, so D moves by |Δq|·|N − h| = 2.304912e-4. That is 11.5 times the 2e-5 credit threshold. The existing fixed G2 base control also kills it (q 0.6139212, gap 1.521425e-4). The whole q draw range [0.55, 0.8] lies in that binade, so this condition never hides the fault from the witness.
+
+**Unconditioned guests.** All **54 of 54** per-input guests (6 inputs × 3 rules × 3 modes) fail on the fixed witnesses alone. The draws alone would not be enough: on the eight new draws the smallest unconditioned gaps were 9.1068e-7 (h, binary16), 1.6807e-6 (wB, binary16), 5.6256e-6 (g, binary16) and 1.0434e-5 (o, binary16). Every grid guest exceeded 2e-5 on every draw. Those gaps use the base, walk and used third value of each draw on both sinks.
+
+### Ablation (the falsifiable test)
+
+For each witness and rule I took the nearest-even guest conditioned on that witness's binade and removed only that witness. I then checked every remaining fixed check that can see the input: the other 18 witnesses, the fixed G2 base control and, for weights, the case 9 weight set with |Y − X| = 2 (which contains cases 2, 3, 6 and 7). Finally I searched for an admitted draw on which the guest is the identity.
+
+- **An admitted pass exists for all 57.** For 54 the draw has no used value in that binade (draws 1, 2, 3, 4, 7 or 8 per line in `p12e.txt`). The other three are q. Draw 1 with its two used q values snapped to the rule (0.605/0.775, 0.6/0.78 and binary16 0.60253906/0.77734375) still satisfies every range and separation rule. It passes the full s83/s141 admission and gives guest gap 0.
+- **25 credited witnesses are necessary:** with the witness removed, nothing else fixed rejects the guest. These are g at [0.03125, 0.0625) on both grids, g at [0.0625, 0.125), [0.25, 0.5) and [0.5, 1) for all rules, g [0.125, 0.25) binary16, o at [0.125, 0.25) and [0.5, 1) for all rules, h [0.25, 0.5) for all rules, and wA and wB binary16 at [0.0625, 0.125) and [0.125, 0.25). The g [0.03125, 0.0625) binary16 cell is also necessary but uncredited (above).
+- **31 are redundant:** another fixed check also kills the guest. Case 9 already rejects every weight grid guest and the weight binary16 guests at [0.25, 1), through the pairs i/64 and (0.3, 0.7). The fixed base control kills q (all rules), o [0.25, 0.5), g [0.125, 0.25) grids, h [0.5, 1) grids, wA [0.5, 1) and wB [0.25, 0.5). For h [0.5, 1) binary16 the base control moves D by only 1.0908e-5. That is inside the 1e-5 to 2e-5 band, so this witness is the only credited kill for that cell.
+
+So the brief's falsifiable test holds for 25 credited witnesses and fails for 31 rule cells, which are redundant rather than escaping. I kept all nineteen. The rule "one witness per binade per input" is closed and checkable. It does not depend on the base control, which was copied from a round 4 draw. Dropping witnesses would make credit depend on which fixed values happen to sit where.
+
+### Admission without the band
+
+The draw generator is unchanged from round 4 except for removing the band. It is SplitMix64 (state += 0x9e3779b97f4a7c15, then the standard mix). unit = (next >> 11) / 2^53, and range(lo, hi) = f32(lo + (hi − lo)·unit). The draw order is aA, bA, pA, pA', pA'', g×3, o×3, wA×3, wB, aB, bB, pB, aC, bC, pC, h, q×3, then a Fisher–Yates shuffle of the eight classes using next mod (i+1) for i = 7 down to 1. Check the range and separation rules in the row, then the last-class rule. Then admit by s83/s141 (`admit` in `probe/src/main.rs`): lit-row phase steps, 1,024 transitions per sink, class-7 resample gaps both ways, endpoint cells, executed path steps and third-value gaps, all above 2e-5. The search for draw i (0-based) starts at seed 0x5031326531323133 + i·0x1000000000000001 mod 2^64. After a rejection the next seed is 6364136223846793005·seed + 1442695040888963407 mod 2^64. The seed on each line is the accepted candidate. Candidate counts fell from 4,350–37,307 in round 4 to **4–1,782**, as expected from AX2's 0.8^14 ≈ 4.4% band survival.
+
+The quantizer, clamp and reduced-writer gaps below are audit-only figures, as in round 4. On all eight draws they stay above 2e-5 (smallest quantizer gap 3.395767e-4, draw 4). The smallest admitted lit-row column is 2.203310e-5 (draw 8, bake, state 0101011, +3 px).
+
+~~~text
+draw 1 seed 0x8b758d7dc90372cb candidates 665
+  aA 6.228421 bA 5.1217628 pA 0.1091307 pA' 0.3088061 pA'' 0.6939285
+  g [0.7443696, 0.57433033, 0.17723455] o [0.6670124, 0.4441099, 0.26075637] wA [0.6390871, 0.8211177, 0.19399917] wB 0.2820968
+  genB a 5.716293 b 1.8951885 p 0.6938216  genC a 4.196396 b 4.2443514 p 0.6700029
+  h 0.5802297 q [0.6027445, 0.77725327, 0.68754554]
+  order ["reconnectB", "phiA", "q", "swapAB", "resolution", "g", "wA", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.163888e-2 at Preview state 10001101 + g min node change 1.930981e-2
+  min resample gap 3.058953e-4 (round-2 convention 4.068635e-3, upscale only 1.120571e-2) min lit-row column 4.321814e-5 at Bake state 0010110 step -3 px (preview 1.620651e-4, bake 4.321814e-5)
+  min quantizer gap 4.720979e-4 min clamp gap 1.531164e-1 min reduced-writer gap 2.441397e-4 min third gap 2.092704e-2 min path step 4.436351e-4 min endpoint effect 7.087283e-2
+draw 2 seed 0x3dc62c3ad2acd7ad candidates 596
+  aA 5.264249 bA 4.121728 pA 0.7452073 pA' 0.47846898 pA'' 0.36245415
+  g [0.9187928, 0.76609004, 0.537378] o [0.7223636, 0.55386657, 0.3089532] wA [0.1575201, 0.50728756, 0.8790843] wB 0.2915131
+  genB a 2.8840659 b 3.3964593 p 0.9352103  genC a 3.8948438 b 4.309855 p 0.80268234
+  h 0.5715584 q [0.56387186, 0.68179685, 0.61601263]
+  order ["reconnectB", "g", "swapAB", "phiA", "o", "wA", "resolution", "q"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.672977e-2 at Preview state 00000100 + g min node change 2.966945e-2
+  min resample gap 7.742566e-4 (round-2 convention 3.329448e-3, upscale only 8.579102e-3) min lit-row column 7.455159e-5 at Bake state 0010110 step -3 px (preview 1.751317e-4, bake 7.455159e-5)
+  min quantizer gap 4.592662e-4 min clamp gap 1.753992e-1 min reduced-writer gap 3.539368e-4 min third gap 5.587188e-2 min path step 9.902402e-4 min endpoint effect 3.266322e-2
+draw 3 seed 0x798ff3cee76bb50b candidates 511
+  aA 3.2292047 bA 1.7069197 pA 0.22017913 pA' 0.691778 pA'' 0.30868846
+  g [0.59436905, 0.45964682, 0.3412545] o [0.40372297, 0.25772002, 0.79758567] wA [0.8322682, 0.67867917, 0.4922579] wB 0.29229084
+  genB a 2.2710247 b 2.8766398 p 0.79439664  genC a 4.4112997 b 3.017965 p 0.9338896
+  h 0.49990326 q [0.78600454, 0.5644101, 0.6145855]
+  order ["reconnectB", "resolution", "wA", "q", "o", "g", "swapAB", "phiA"]
+  transitions per sink 1024 (both sinks 2048) min output change 5.093486e-3 at Preview state 11000100 + g min node change 9.024443e-3
+  min resample gap 1.508326e-3 (round-2 convention 3.120697e-3, upscale only 7.752366e-3) min lit-row column 8.701211e-5 at Preview state 1001101 step -3 px (preview 8.701211e-5, bake 2.570619e-4)
+  min quantizer gap 4.577134e-4 min clamp gap 1.299580e-1 min reduced-writer gap 2.441405e-4 min third gap 2.232497e-2 min path step 3.174497e-3 min endpoint effect 6.436795e-2
+draw 4 seed 0xc54e50f84a5d54c1 candidates 1782
+  aA 5.9686985 bA 5.793711 pA 0.50324637 pA' 0.021941476 pA'' 0.16225284
+  g [0.80595434, 0.5291425, 0.23101483] o [0.37146926, 0.7197699, 0.2779574] wA [0.1648155, 0.57489246, 0.28922167] wB 0.7981492
+  genB a 2.835894 b 6.206107 p 0.99168456  genC a 5.2528496 b 5.1173334 p 0.8666096
+  h 0.4070192 q [0.56992966, 0.7935226, 0.70836127]
+  order ["g", "q", "phiA", "reconnectB", "swapAB", "resolution", "o", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.003036e-2 at Preview state 00000000 + g min node change 1.759929e-2
+  min resample gap 1.421218e-4 (round-2 convention 3.079604e-3, upscale only 9.527627e-3) min lit-row column 5.233949e-5 at Preview state 0101011 step -1 px (preview 5.233949e-5, bake 8.431467e-5)
+  min quantizer gap 3.395767e-4 min clamp gap 8.557712e-2 min reduced-writer gap 3.320633e-4 min third gap 1.504968e-1 min path step 3.544650e-4 min endpoint effect 2.994137e-2
+draw 5 seed 0xbd44b6954649393b candidates 741
+  aA 2.2416055 bA 3.6908853 pA 0.43540028 pA' 0.16418017 pA'' 0.9073116
+  g [0.75079924, 0.60353434, 0.078348175] o [0.22928165, 0.4585498, 0.70579076] wA [0.40293407, 0.50322056, 0.30809227] wB 0.85040003
+  genB a 5.9017677 b 3.6967456 p 0.37199488  genC a 3.675925 b 5.1996226 p 0.65075505
+  h 0.49514356 q [0.55690926, 0.67477375, 0.6196432]
+  order ["o", "q", "swapAB", "phiA", "g", "resolution", "reconnectB", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 6.045331e-3 at Preview state 00010000 + g min node change 1.085515e-2
+  min resample gap 2.223915e-3 (round-2 convention 4.203537e-3, upscale only 1.094865e-2) min lit-row column 4.567362e-5 at Bake state 0101011 step +2 px (preview 2.884361e-4, bake 4.567362e-5)
+  min quantizer gap 4.608604e-4 min clamp gap 1.607449e-1 min reduced-writer gap 2.441367e-4 min third gap 7.496374e-2 min path step 3.271935e-3 min endpoint effect 5.475742e-2
+draw 6 seed 0xbdadc333e7b34943 candidates 254
+  aA 3.0593681 bA 3.0062275 pA 0.68289614 pA' 0.45151064 pA'' 0.25124586
+  g [0.09087093, 0.5167441, 0.7881301] o [0.3952306, 0.5537251, 0.6431959] wA [0.5015449, 0.36281505, 0.26709208] wB 0.21045007
+  genB a 4.2101684 b 4.9730415 p 0.32623467  genC a 2.8123412 b 2.628736 p 0.95294046
+  h 0.5855008 q [0.55707574, 0.7299219, 0.7874079]
+  order ["resolution", "q", "o", "reconnectB", "g", "wA", "swapAB", "phiA"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.346778e-2 at Preview state 10010010 + o min node change 2.417584e-2
+  min resample gap 1.544476e-4 (round-2 convention 2.781365e-3, upscale only 7.649083e-3) min lit-row column 8.714256e-5 at Preview state 1001101 step -1 px (preview 8.714256e-5, bake 1.043195e-4)
+  min quantizer gap 3.932352e-4 min clamp gap 1.477890e-1 min reduced-writer gap 2.441352e-4 min third gap 4.789685e-2 min path step 5.399438e-4 min endpoint effect 1.920537e-2
+draw 7 seed 0x564422b91a6984a6 candidates 4
+  aA 3.562115 bA 5.051466 pA 0.333836 pA' 0.5937956 pA'' 0.087848626
+  g [0.21003865, 0.44048387, 0.37574902] o [0.2696674, 0.7082319, 0.5438649] wA [0.8688478, 0.4593099, 0.703362] wB 0.1689234
+  genB a 3.4372034 b 6.287456 p 0.8017888  genC a 1.6248269 b 3.9143288 p 0.91741616
+  h 0.488033 q [0.778569, 0.67068744, 0.62060916]
+  order ["resolution", "phiA", "wA", "swapAB", "g", "reconnectB", "o", "q"]
+  transitions per sink 1024 (both sinks 2048) min output change 6.784291e-3 at Preview state 11000000 + g min node change 1.011543e-2
+  min resample gap 1.929500e-3 (round-2 convention 3.807207e-3, upscale only 7.874614e-3) min lit-row column 4.891758e-5 at Bake state 1111110 step +1 px (preview 9.401877e-4, bake 4.891758e-5)
+  min quantizer gap 4.705274e-4 min clamp gap 8.138759e-2 min reduced-writer gap 4.480701e-4 min third gap 5.067756e-2 min path step 4.180605e-3 min endpoint effect 1.160690e-1
+draw 8 seed 0xc619c1d091f7383a candidates 769
+  aA 4.932647 bA 4.167031 pA 0.22924414 pA' 0.8760246 pA'' 0.82095504
+  g [0.5830516, 0.76355994, 0.34304595] o [0.3578961, 0.61881906, 0.55572706] wA [0.14279652, 0.4216184, 0.6311071] wB 0.8741166
+  genB a 5.7621355 b 5.371019 p 0.47983402  genC a 1.6098769 b 5.553542 p 0.3594543
+  h 0.5533386 q [0.59112626, 0.7168241, 0.7757792]
+  order ["resolution", "o", "q", "swapAB", "reconnectB", "phiA", "wA", "g"]
+  transitions per sink 1024 (both sinks 2048) min output change 5.362511e-3 at Preview state 00000000 + g min node change 9.071684e-3
+  min resample gap 7.060707e-4 (round-2 convention 4.791364e-3, upscale only 9.207375e-3) min lit-row column 2.203310e-5 at Bake state 0101011 step +3 px (preview 9.203233e-5, bake 2.203310e-5)
+  min quantizer gap 4.530749e-4 min clamp gap 7.021078e-2 min reduced-writer gap 3.462394e-4 min third gap 7.182092e-2 min path step 9.357053e-4 min endpoint effect 6.931752e-2
+~~~
+
+Derived pA step words in hex, keyed by accepted seed. Each group of six is +1, −1, +2, −2, +3, −3 px. The groups are S = 64, 128 and 256 px in that order. Each word is f32(pA − k·aA/S) evaluated in f32.
+
+~~~text
+8b758d7dc90372cb 3c418588 3e536792 bdaf1e89 3e9b8798 be3b36e2 3ecd5b67 3d77b09c 3e2193c4 3c418588 3e536792 bd16edda 3e829db1 3dadac1c 3e08a9dd 3d77b09c 3e2193c4 3d1408fe 3e3a7dac
+3dc62c3ad2acd7ad 3f29b751 3f53d47f 3f14a8ba 3f68e316 3eff3444 3f7df1ae 3f343e9c 3f494d34 3f29b751 3f53d47f 3f1f3005 3f5e5bcb 3f398242 3f44098e 3f343e9c 3f494d34 3f2efaf7 3f4e90d9
+798ff3cee76bb50b 3e2dcbd0 3e8a90bb 3df441fc 3ea46624 3d8cec56 3ebe3b8e 3e47a13a 3e7b4c0c 3e2dcbd0 3e8a90bb 3e13f667 3e977b70 3e548bee 3e6e6158 3e47a13a 3e7b4c0c 3e3ab685 3e841b60
+c54e50f84a5d54c1 3ed1e99d 3f18b4b4 3ea229b8 3f3094a6 3e64d3a6 3f487498 3ee9c990 3f0cc4ba 3ed1e99d 3f18b4b4 3eba09aa 3f24a4ad 3ef5b989 3f06ccbe 3ee9c990 3f0cc4ba 3eddd996 3f12bcb7
+bd44b6954649393b 3eccfdfa 3ef0db98 3ebb0f2b 3f016533 3ea9205c 3f0a5c9b 3ed5f562 3ee7e430 3eccfdfa 3ef0db98 3ec40693 3ef9d2ff 3eda7115 3ee3687d 3ed5f562 3ee7e430 3ed179ae 3eec5fe4
+bdadc333e7b34943 3f22957d 3f3b0f13 3f1658b2 3f474bde 3f0a1be7 3f5388a9 3f28b3e2 3f34f0ae 3f22957d 3f3b0f13 3f1c7718 3f412d78 3f2bc315 3f31e17b 3f28b3e2 3f34f0ae 3f25a4b0 3f37ffe0
+564422b91a6984a6 3e8e6d57 3ec76bc3 3e63dc42 3ee3eaf9 3e2addd5 3f003518 3e9cacf2 3eb92c28 3e8e6d57 3ec76bc3 3e802dbc 3ed5ab5e 3ea3ccbf 3eb20c5b 3e9cacf2 3eb92c28 3e958d24 3ec04bf6
+c619c1d091f7383a 3e1bd2da 3e9cd58d 3d99cd76 3ec44b9c bb015900 3eebc1ac 3e4348ea 3e891a85 3e1bd2da 3e9cd58d 3de8b996 3eb09094 3e5703f2 3e7e7a02 3e4348ea 3e891a85 3e2f8de2 3e92f809
+~~~
+
+Random bypass plates (case 11) use the round 4 rule with these accepted seeds: SplitMix64 initialized with seed XOR 0x4d4e313132. Take the low 32 bits of each output and reject words outside the finite interval [−0.5, 1.5] until 16,384 remain. I did not recompute their digests this round (unverified). The live runner must still retain the words.
+
+### Catalogue on the new draws
+
+Rerunning `all` over the eight new draws exits 0 after 245 s (22:35:03–22:39:08 UTC). The reference and C2 each pass 3,184 modeled deliveries, with maximum error 2.3772e-6 at N and 1.7740e-6 at D. **All 34 wrong implementations fail.** Seventeen fail on fixed inputs alone: W7–W11, W15–W20, R1, R2a, R2b, R3, C1 and C3. Seventeen fail on all eight draws: W1–W6, W12–W14, W21–W23, R4a, R4b and R5a–R5c. The deciding checks and first failure lines match round 4. Case 6 gives N 1.499999962e-5 and D 1.500546932e-5, and case 7's smallest ladder change is 4.467667047e-8. The 54 per-input rounding guests above are new plate entries killed by fixed witnesses alone, so the typed catalogue now has 88 entries. 71 are killed by fixed inputs and 17 are host controls that fail on every draw.
+
+### Reproduction and limits
+
+Scratch is `~/.cache/p12e-1213/`. The probe copies round 4's (`probe/`, with `../../axes.rs` and `../../p12e.rs` included) without changing the p12d files. Three edits were made to `main.rs`. The band clause was deleted from `draw_once`. The root became 0x5031326531323133. The `p12e` and `p12e-steps` modes were added, and the round 4 assert on the audit gaps was dropped. Build with `cargo build --offline --release -j 3`, with TMPDIR and CARGO_TARGET_DIR set to the scratch `tmp/` and `target2/`. Then run `p12probe p12e > p12e-final.txt` (42 s), `p12probe p12e-steps > steps.txt` (28 s) and `p12probe all > replay.txt` (245 s). The `all` run used the first build, which had neither mode-dispatch addition. The `all` code path is identical.
+
+| Scratch file | SHA-256 |
+|---|---|
+| `p12e.rs` | `da65124250fc6c3a90ad3b8a550b9d936ab1aeafb79f99b4dcca4b95db64fda7` |
+| `probe/src/main.rs` | `7dbeb874c12eeadf083697f7f5fad5f1723200beb782d5dc27e2e94d460fd725` |
+| `axes.rs` | `6c799e48c0836ec0bdad8a3146fc299ae837f70223876f176c6789af79f42c24` |
+| `p12e-final.txt` | `a36140cf8c46e67fc817f629ad85526bd1d968fe7a0560b298013b89ab9dfad8` |
+| `steps.txt` | `52aa81a618b1db09e0f075f71af585eabcd71a3f7f3c704fcec7006e01352701` |
+| `replay.txt` | `b36766c9b6f607d664def24d27adef6890fc6fd4be656fe5c72a6827eccb28be` |
+| `materialcraft.tsv` | `1bfc4dd200fb574a64e4e023b1cfd2919fa9c6abbecaea412af5f5267784722c` |
+| `gates-materialcraft.tsv` | `32074bfd8b53a35ff7936a57bdf0ff345e5e0db303d27b09d9f52f5e9ed20a29` |
+| `candidate-report.txt` | `98648601c1f031495937a3a203be43c73753caf546537031fdbebcf25603dc7d` |
+
+**Uncredited and unverified.** Binary16 rounding of g below 0.0625 is uncredited, and so is rounding confined to an interval without a witness. Floor and ceiling were modeled. Ties-away and stochastic rounding were not. The wA and wB witness 0.6975 sits within 1e-8 of a 0.005-grid tie, where either direction moves the weight by 0.0025 (gap at least 1.3887e-3). The witness margins are f64 reference differences. The model does not run MaterialCraft, the uniform and Switch host code, the adapter, a guest, a GPU, the EXR writer or the runner. Host per-input rounding of g, o, h and q would be a host fault in the uniform or Switch node. It is credited only as a plate check on the delivered planes, not traced to its source. Bypass digests for the new seeds were not recomputed. Everything listed as unverified in round 4 still stands.
+
+### Validation
+
+I made a scratch copy of the installed `docs/system/plan/joins` and `gates` under `~/.cache/p12e-1213/val/plan/`, then installed this round's study and manifest in it. From plugins-home, `tools/xtask/target/debug/xtask joins docs <copy>/joins` exited 0. Its report is byte-identical to the installed report, because no seam or count changed. `xtask seams <copy>/joins ..` printed **780 verified**. `joins docs --hash materialcraft MN112 <copy>/joins` printed `c8b61a3775d459bf`. Without reviews, `joins docs --gates materialcraft <copy>/joins` exited 1 and named RB185 and RB186 on both lines. With two temporary one-line stand-ins (`Verdict MN112: accept c8b61a3775d459bf`) in `<copy>/work/` it exited 0 and listed MG1/MC-R1 and MG2/MC-R1. Without the stand-ins it exited 1 again. Both stand-ins were deleted. The study has 100 data rows of 12 fields. Only line 40, acceptance and evidence, differs from installed.
+
 ## Round 4 · 13 December 2026 UTC
 
 **P12d · design and measured Rust model.** [MN112](materialcraft.tsv#L40) now binds **`ce17b55c2be46448`** on [both gates](gates-materialcraft.tsv). The [RB62](../RB62-mc-review.md) and [RB63](../RB63-mc-review.md) faults fail in the model on all eight draws. All 34 earlier wrong implementations fail. The reference and C2 pass. **No live pass.** The proposed adapter, runner and two new reviews are still required. Rounds 1–3 are preserved below as history.

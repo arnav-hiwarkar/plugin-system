@@ -1,5 +1,325 @@
 # P19 · MailCraft MA119 converted to gate MG1/ML-R1
 
+## Round 5 · 13 December 2026, 22:31–22:44 UTC
+
+**Opus High · writer P19e.** Closes [RB160](../RB160-ml-review.md) (correctness, `reject cb3a323802707618`) and
+[RB161](../RB161-ml-review.md) (recomputation, `reject cb3a323802707618`), and keeps every figure they reproduced.
+Same rules as round 4 (amended X70, adopted X71). MailCraft source read at `d5f3bbfe5aca` with
+`git --no-lazy-fetch show`, read-only. No build ran in an app checkout. plugins-home at `f3c67df`.
+
+Files: [mailcraft.tsv](mailcraft.tsv) (the installed study with only MA119, line 84, changed),
+[gates-mailcraft.tsv](gates-mailcraft.tsv) (MG1/ML-R1, MA119, hash **`19438bc30d6fa603`**, reviews
+`RB189-ml-review.md=correctness` and `RB190-ml-review.md=recomputation`, not yet written). Probe:
+`~/.cache/p19e-1213/probe/src/main.rs`, SHA-256 `3992163ac4a3e5603f3a92f5aabd4e7570e6577b04ade14ab2f6c83383d0ae58`
+(round 4's probe plus a host projection model, five fixed clauses K15 to K19, seven new wrong implementations and
+one declared-uncredited host). Output: `~/.cache/p19e-1213/run.txt`, SHA-256
+`a71bb4f15c9580ba79813f65f9b5c6f95450c8c7580941b84f54e783c5145b35`.
+
+### Result
+
+- **Yes, by enumeration (measured).** Five fixed clauses close the five passing faults. K15 holds quoted display
+  names with a comma, a U+003B and an escaped quote. K16 holds To lists whose entries differ in local-part letter
+  case. K17 holds EMAIL properties with PREF. K18 holds literal text that spells encoded words. K19 changes the file on
+  disk between two composes in one session. Each new fault fails its own clause and passes F, K1 to K14 and all eight
+  draws once that clause is removed.
+- **All earlier wrong implementations still fail (measured).** The reference fails nothing. All 79 wrong
+  implementations fail (72 from round 4, 7 new), every one on fixed cases alone (`run.txt`: "mutants caught only by
+  held draws (fixed cases pass): []"). RB140's six faults still fail their round 4 clauses with the same counts.
+- **The hard counterexample is declared uncredited, with the reason on the hashed line (measured).** The pinned
+  parser does not project a quoted local part faithfully, so no oracle exists for it (below).
+- **Nothing RB160 or RB161 reproduced moved (measured).** The seeds, every draw line, the fold lists, `expect_b`,
+  `expect_a`, the 20 file hashes (16 draw files, `cards.vcf`, `matrix.vcf`, `match.vcf`, `alpha.vcf`), K9, K10,
+  K11, K12's 115 lists and per-cell counts, K13 and K14 are byte-identical. Admission is unchanged: the generator and
+  the eight draws are exactly round 4's.
+
+### What changed, finding by finding
+
+| Finding | Round 5 change in the row | Probe fault | Caught by |
+|---|---|---|---|
+| RB160 (1) host splits To at every comma | Recipient policy: the host projects exactly `parse_list`'s entries. A comma or U+003B inside a quoted display name, and an escaped quote inside one, never splits an entry (RFC 5322 §3.2.4, §3.4). K15 binds the projected list with `obs.handoff@1` | `HSplitEveryComma`, and `HSplitNoEscape` (an escaped quote ends the name) | K15 (5, 1) |
+| RB160 (2) guest drops EMAILs with PREF | Matching policy: no EMAIL parameter excludes or ranks a property. PREF of any value and name case is tested like any other (RFC 6350 §5.3, §6.4.2) | `GDropPrefEmail` | K17 (4) |
+| RB160 (3) guest picks preferred EMAILs first | Same sentence: a preferred EMAIL that does not match never hides a matching EMAIL of the card | `GPrefFirst` | K17 (2) |
+| RB160 (4) guest MIME-decodes TITLE | Matching policy: FN, TITLE and ORG are RFC 6350 text and stay literal after unfold and unescape. Encoded words are a mail-header form (RFC 2047 §5) | `GDecodeTitleWord` | K18 (1) |
+| RB160 cross-compose stale card | K19: the file is rewritten on disk with a later modification time between two composes in one app session. The second compose's file read is bound with `obs.handoff@1` and its first live delivery with `obs.first_delivery@1` | `GCrossComposeCache` | K19 (1) |
+| RB161 K12 "case-equal, some" marked infeasible | K16 adds six lists with local-part case twins. Distinctness is now split into byte-equal, domain case only (one mailbox) and local-part case (two mailboxes under this row). The class table below restates feasibility against the row's mailbox equality | `GCaseMergeHit` | K16 (3) |
+| Brief: hard counterexample `"pat,b"@zephyr.example` | Declared uncredited on the hashed line, with the reason | `HSplitQuotedLocal` (declared uncredited) | — |
+
+Counts in brackets are failing lookups. Each fault fails in every run, because K15 to K19 are fixed.
+
+### Recipient lines: K15 (quoted display names)
+
+Same file and draft as K12: `/picked/contacts.vcf` holding V1 of F, on D6 with Cc, Bcc and Reply-To empty.
+
+| p | To line (UTF-8) | `parse_list` entries | Expected |
+|---|---|---|---|
+| 0 | `"Byrne, Pát" <pat.b@ZEPHYR.example>` | 1 | case 1's greeting (Pát Byrne) |
+| 1 | `"Byrne; Pát" <pat.b@ZEPHYR.example>` | 1 | case 1's greeting |
+| 2 | `"B\"y, P" <pat.b@ZEPHYR.example>` | 1, name `B"y, P` | case 1's greeting |
+| 3 | `"Acorn, Ada" <ada.a@Acorn.Example>` | 1 | case 3's greeting (Ada Acorn) |
+| 4 | lines 0 and 3 joined by `, ` | 2 | `several` |
+| 5 | `"Zed, Pat" <pat.z@zephyr.example>` | 1 | `missing` |
+
+The row writes line 1 as line 0 with U+003B in place of its comma, because the validator splits clauses on U+003B.
+The probe asserts each entry count and that every address passes the ported `is_valid_email`.
+
+**Host faults (measured, `run.txt` "host").** `HSplitEveryComma` projects line 0 as `Byrne` and `Pát`
+`pat.b@ZEPHYR.example`, two entries, so the guest refuses `several` on p = 0, 1, 2, 3 and `several` instead of
+`missing` on p = 5. `HSplitNoEscape` toggles quoting on every `"`, so only line 2 splits. Both project F's own To
+line, K9's lines and all 115 K12 lines exactly as `parse_list` does, so no earlier clause sees them.
+
+### The hard counterexample: declared uncredited
+
+`"pat,b"@zephyr.example` is one RFC 5322 mailbox with a quoted local part. At the pin `Address::parse_list` keeps it
+as one entry (the comma is inside quotes). `Address::parse` then takes neither the angle branch nor the wholly
+quoted branch (the line does not end in a quote) and returns `s.trim_matches('"')` (`address.rs:47-50`). The
+projected address is `pat,b"@zephyr.example`. That passes `is_valid_email` (`address.rs:8-15`), so the round 4
+invalid-To exclusion does not cover it (measured: `hard counterexample ... valid [true]`).
+
+A host that splits on that comma (`HSplitQuotedLocal`, which splits inside a quoted string whose closing quote is
+followed by `@`) projects `pat` and `b"@zephyr.example`, so the guest would refuse `several` where the reference
+refuses `missing`. It passes F, K1 to K19 and all eight draws (measured: "declared uncredited HSplitQuotedLocal:
+fixed fails {} | held 0/8 fail").
+
+It is not credited, because the reference projection is itself not the written mailbox. Crediting it would make the
+row assert a mangled address as the oracle. The hashed line now says that To entries whose addr-spec has a quoted
+local part are uncredited, names this example and gives this reason. The credited local-part alphabet (ASCII letters,
+digits and dots) already holds no quote, comma or U+003B.
+
+### Recipient lines: K16 (local-part case twins)
+
+Same file and draft. Tl `pat.b@zephyr.example` is the target's EMAIL. Tc `PAT.b@zephyr.example` and Td
+`Pat.B@ZEPHYR.example` have no card, because local parts compare byte for byte.
+
+| c | List | Class | Expected |
+|---|---|---|---|
+| 0 | Tc | count 1, distinct, no hit | `missing` |
+| 1 | Tl, Tc | count 2, local-part case, some | `several` |
+| 2 | Tc, Tl | count 2, local-part case, some | `several` |
+| 3 | Tl, Tc, Tl | count 3, byte-equal and local-part case, some | `several` |
+| 4 | Tc, Td, Tl | count 3, local-part case, some | `several` |
+| 5 | Tc, Td | count 2, local-part case, none | `several` |
+
+`GCaseMergeHit` (RB161's fault: drop a cardless entry equal to a carded one ignoring ASCII case, as the native
+`Address::same_mailbox` would, `address.rs:116-118`) greets Pát Byrne on c = 1, 2 and 4. On c = 3 it keeps two
+copies of Tl and still refuses `several`.
+
+**Classes, K12 and K16 together (measured, `run.txt` "K12+K16 cell").** Distinctness compares the projected
+addresses. Byte-equal: two equal addresses. Domain case only: local parts byte-equal, domains equal ignoring ASCII
+case only, so one mailbox. Local-part case: equal ignoring ASCII case but local parts differ, so two mailboxes under
+this row. Cells are written K12 + K16.
+
+| Count | Distinctness | Hits none | Hits some | Hits all |
+|---|---|---|---|---|
+| 1 | distinct | 2 + 1 | — | 4 |
+| 2 | distinct | 2 | 16 | 6 |
+| 2 | byte-equal | 2 | infeasible | 4 |
+| 2 | byte-equal, names differ | uncredited | infeasible | 2 |
+| 2 | domain case only | 1 | infeasible | 4 |
+| 2 | local-part case | 0 + 1 | 0 + 2 | uncredited |
+| 3 | distinct | 1 | 24 | 1 |
+| 3 | byte-equal | 8 | 24 | 8 |
+| 3 | byte-equal, names differ | uncredited | 1 | uncredited |
+| 3 | domain case only | 1 | 1 | 1 |
+| 3 | byte-equal and domain case | 1 | infeasible | 1 |
+| 3 | local-part case | uncredited | 0 + 1 | uncredited |
+| 3 | byte-equal and local-part case | uncredited | 0 + 1 | uncredited |
+| 3 | domain case and local-part case | uncredited | uncredited | uncredited |
+
+"Infeasible" now reads: entries naming one mailbox under this row (byte-equal or domain case only) either all have
+its card or none do. Round 4's "case-equal" row is the "domain case only" row here: every K12 case-equal pair
+differs only in domain case, as RB161 found, and its counts are unchanged. Local-part "all" cells need a second card
+holding the case twin, which V1 of F does not hold, so they are uncredited, not infeasible. The hashed line names the
+local-part-case classes report.md marks uncredited.
+
+### EMAIL parameters and literal text: K17 and K18
+
+`/picked/params.vcf`, vCard 4.0, UTF-8, unfolded CRLF lines, 1,179 bytes, SHA-256
+`a84a01714d03b933507afbb051816497e44f130b24117335d9d9d2a349bc99bb`. Its exact text, each line ending in CRLF:
+
+```text
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai Lane
+TITLE:Post
+ORG:Org;Unit
+EMAIL;TYPE=work;PREF=1:pat.b@zephyr.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai1 Pref
+TITLE:Post1
+ORG:Org1;Unit
+EMAIL;TYPE=work:pq1.m@pf.example
+EMAIL;PREF=1:pq1.o@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai2 Pref
+TITLE:Post2
+ORG:Org2;Unit
+EMAIL;PREF=1;TYPE=home:pq2.o@pf.example
+EMAIL:pq2.m@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai3 Pref
+TITLE:Post3
+ORG:Org3;Unit
+EMAIL;PREF=2:pq3.m@pf.example
+EMAIL;TYPE=work;PREF=1:pq3.o@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai4 Pref
+TITLE:Post4
+ORG:Org4;Unit
+EMAIL;PREF=1:pq4.m@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Dup4 Pref
+TITLE:Dup4
+ORG:Dup;Unit
+EMAIL;TYPE=home:pq4.m@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Kai5 Pref
+TITLE:Post5
+ORG:Org5;Unit
+EMAIL;pref=1;type=WORK:pq5.m@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Lit0 Lane
+TITLE:=?UTF-8?B?w7w=?=
+ORG:Lo0;Unit
+EMAIL;TYPE=work:lt0.m@pf.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:=?UTF-8?Q?=C3=BC?= Lane
+TITLE:=?ISO-8859-1?Q?a=E9?=
+ORG:=?UTF-8?B?w7w=?=;Unit
+EMAIL;TYPE=work:lt1.m@pf.example
+END:VCARD
+```
+
+| Lookup | To | Expected | Class |
+|---|---|---|---|
+| K17 j0 | `pat.b@ZEPHYR.example` | `Hello Kai Lane, Post at Org` | RB160's single PREF property, work TYPE |
+| K17 j1 | `pq1.m@PF.example` | `Hello Kai1 Pref, Post1 at Org1` | match first, preferred nonmatch second |
+| K17 j2 | `pq2.m@PF.example` | `Hello Kai2 Pref, Post2 at Org2` | preferred nonmatch first, match without parameters second |
+| K17 j3 | `pq3.m@PF.example` | `Hello Kai3 Pref, Post3 at Org3` | match PREF=2, nonmatch PREF=1 |
+| K17 j4 | `pq4.m@PF.example` | `ambiguous` | two cards, one match carries PREF |
+| K17 j5 | `pq5.m@PF.example` | `Hello Kai5 Pref, Post5 at Org5` | lower-case parameter names |
+| K18 l0 | `lt0.m@PF.example` | `Hello Lit0 Lane, =?UTF-8?B?w7w=?= at Lo0` | RB160's literal TITLE |
+| K18 l1 | `lt1.m@PF.example` | `Hello =?UTF-8?Q?=C3=BC?= Lane, =?ISO-8859-1?Q?a=E9?= at =?UTF-8?B?w7w=?=` | Q and B words in FN, TITLE and ORG |
+
+`GDropPrefEmail` fails j0, j3, j4 (one card left, so it greets Dup4) and j5. `GPrefFirst` (tests only PREF EMAILs
+when a card has one) fails j1 and j2. `GDecodeTitleWord` (B-decodes a TITLE of the form `=?UTF-8?B?…?=`) gives
+`ü` on l0. Removing j1 and j2 lets `GPrefFirst` pass. Removing j0, j4 and j5 alone lets nothing pass, because j3
+still catches `GDropPrefEmail`.
+
+**Public sources, accessed 13 December 2026 UTC (excerpt, as cited by RB160; not re-read).** RFC 6350 §5.3 (PREF
+is a parameter that ranks, not excludes), §6.4.2 (EMAIL), §6.6.1 (TITLE text); RFC 2047 §5 (where encoded words may
+appear); RFC 5322 §3.2.4 and §3.4 (quoted-string and name-addr). URLs: https://www.rfc-editor.org/rfc/rfc6350, https://www.rfc-editor.org/rfc/rfc2047#section-5, https://www.rfc-editor.org/rfc/rfc5322#section-3.4.
+
+### Freshness across composes: K19
+
+`/picked/fresh.vcf` first holds U0 and then U1. Each is one CRLF card, 117 bytes:
+
+| File | Text | SHA-256 |
+|---|---|---|
+| U0 | `BEGIN:VCARD` `VERSION:4.0` `FN:Pat Byrne` `TITLE:Old role` `ORG:Zephyr` `EMAIL;TYPE=work:pat.b@zephyr.example` `END:VCARD` | `1e7923df445b7406ca023d37c4033c2c6b14e0ee95b7da87682246ba1c5eb15a` |
+| U1 | the same with `TITLE:New role` | `f98fc01fc951a228cbc66525d38161cd3f42b9a319bf494045acd68f36aa5a8e` |
+
+Compose 1 is D6 with To `pat.b@ZEPHYR.example`. It greets `Hello Pat Byrne, Old role at Zephyr`, one Undo follows,
+and D6 is closed with Save Draft. The runner rewrites the file in place with U1 and a later modification time. In
+the same session the owner opens D7, a native Reply to M0. Its To line is M0's From (one session holds up to 13
+composes, `crates/engine/src/composing.rs:17-61`, source). The guest picks the same path through a fresh handle. The
+runner binds U1's bytes with `obs.handoff@1` and the first live delivery with `obs.first_delivery@1`, which must read
+`Hello Pat Byrne, New role at Zephyr`. D7 is discarded unsaved, so Drafts still holds one message for D.
+
+`GCrossComposeCache` serves the file within one compose and reuses the last card for the same path and To in a later
+compose. It passes K1, because K1's V0 and V1 are in one compose, and fails K19's second lookup. The probe models
+the two composes as a compose counter in one guest instance. The native D7 route is paper.
+
+### Probe (measured, 22:36–22:38 UTC)
+
+Built with `TMPDIR=~/.cache/p19e-1213/tmp CARGO_TARGET_DIR=~/.cache/p19e-1213/target cargo build --release --offline
+-j 3` in `~/.cache/p19e-1213/probe` (edition 2024, no dependencies, no comments). Run:
+`p19probe 0x19132026 ~/.cache/p19e-1213/draws` (22:36:17–22:37:13 UTC). The host is a paper model (X70 (6)), with
+a new `host_project` step for K15 and the hard counterexample.
+
+| Wrong implementation | Source | Fails | Held |
+|---|---|---|---|
+| `HSplitEveryComma`: host splits at every comma and U+003B | RB160 (1) | K15 p = 0, 1, 2, 3, 5 | 0/8 |
+| `HSplitNoEscape`: host lets `\"` toggle quoting | new | K15 p = 2 | 0/8 |
+| `GCaseMergeHit`: cardless case twin of a carded entry dropped | RB161 | K16 c = 1, 2, 4 | 0/8 |
+| `GDropPrefEmail`: EMAILs carrying PREF skipped | RB160 (2) | K17 j = 0, 3, 4, 5 | 0/8 |
+| `GPrefFirst`: only preferred EMAILs tested when a card has one | RB160 (3) | K17 j = 1, 2 | 0/8 |
+| `GDecodeTitleWord`: TITLE B-word decoded | RB160 (4) | K18 l = 0 | 0/8 |
+| `GCrossComposeCache`: last card reused in a later compose | RB160 (cache) | K19 compose 2 | 0/8 |
+| `HSplitQuotedLocal`: host splits a quoted local part | brief (hard counterexample) | nothing: declared uncredited | 0/8 |
+
+**Clause ablation (measured).** K15 `HSplitEveryComma`, `HSplitNoEscape`. K16 `GCaseMergeHit`. K17
+`GDropPrefEmail`, `GPrefFirst`. K18 `GDecodeTitleWord`. K19 `GCrossComposeCache`. K1 to K11 and K14 are as in round
+4. K12 now lets only `GDedupAdjacentTo` escape, because K16 also catches `GHitBeforeCount` (c = 5) and
+`GDedupMailboxTo` (c = 1 to 5). K13 now lets `GFirstTwoEmails` and `GCountProps` escape, because K17 j2 to j4 (matches
+with no TYPE or TYPE=home) also catch `GWorkOnly`.
+
+**Older wrong implementations that now also fail a new clause (measured).** `GCachePathAddress` (K16 c = 0, K19),
+`GAllRecipientLines`, `GMultiToFirstMatch`, `GMultiToSecond` and `GDedupMailboxTo` (K16), `GHitBeforeCount` (K16 c =
+5), `GWorkOnly` (K17 j2 to j4). No older wrong implementation passes anything it failed before.
+
+**Identity check (measured).** After removing K15 to K19 failure entries and clause names from each line, `diff` of
+round 4's `run.txt` against this one shows only the seven new fault lines and the eight K12 and K13 ablation lines
+above, besides the new K15 to K19 output. `sha256sum` of the 20 round 4 files gives the same values as `~/.cache/p19d-1213/hashes-r4.txt`.
+
+### Changed values
+
+| Value | Round 4 | Round 5 |
+|---|---|---|
+| Gate hash | `cb3a323802707618` | `19438bc30d6fa603` |
+| Reviews | RB160, RB161 | RB189 (correctness), RB190 (recomputation) |
+| Cases | 14 | 19 (K15 to K19 after K14) |
+| Wrong implementations | 72 | 79, plus one declared uncredited |
+| K12 class table | "case-equal" with "some" infeasible | domain case only (same counts) and local-part case (K16) |
+| K12, K13 ablation | `GHitBeforeCount`, `GDedupAdjacentTo`, `GDedupMailboxTo` · `GWorkOnly`, `GFirstTwoEmails`, `GCountProps` | `GDedupAdjacentTo` · `GFirstTwoEmails`, `GCountProps` |
+| Evidence cell | P19d round 4 | P19e round 5 |
+
+Unchanged: scope, refusal, saved and comparison cells, the generator, the eight draws and their printed values,
+which [Round 4 · Replay material](#replay-material) lists in full and this round replays byte for byte.
+
+### Validation (measured, 22:39–22:40 UTC)
+
+On a scratch copy at `~/.cache/p19e-1213/scratch/plan/` (installed `joins/` and `gates/` copied, then this study and
+manifest installed). Commands run from `plugins-home` with `tools/xtask/target/debug/xtask`:
+
+- `joins docs docs/system/plan/joins` (installed) exits 0. `joins docs <scratch>/joins` exits 0, and its report
+  differs from the installed one only in MA-03's case count (7 → 8), as in rounds 1 to 4.
+- Without the manifest, `joins` exits 1: "converted rows need a gate manifest naming them".
+- `seams <scratch>/joins ..` gives `seams 780 verified`.
+- `joins docs --gates mailcraft <scratch>/joins` exits 1 with no reviews (RB189 and RB190 missing). With two
+  stand-ins whose only line is `Verdict MA119: accept 19438bc30d6fa603` it exits 0 and prints `MG1/ML-R1 1`. With
+  RB190's stand-in naming round 4's hash `cb3a323802707618` it exits 1. The stand-ins were deleted.
+- `joins docs --hash mailcraft MA119 docs/system/plan/work/P19-mailcraft-gates` prints `19438bc30d6fa603`.
+- `mailcraft.tsv` differs from round 4's only on line 84. The acceptance has 19 `case:` clauses, one `held:` and the
+  `null:`. The new text writes no U+003B inside a clause: EMAIL parameters are written in words, and the exact bytes
+  are in `params.vcf` above.
+
+### Not verified (hypothesis)
+
+- The host, writer, reader and saver are still a paper model. The new host faults are modeled at the projection
+  step only. Whether the compose window's To editor keeps K15's quoted lines as typed is not run.
+- The K19 route (closing D6, opening a native Reply D7 in the same session, discarding it) is read from source and
+  not run. I did not check that discarding D7 leaves no Drafts entry.
+- The probe's `parse_one` port omits the pin's wholly quoted branch (`address.rs:47-49`). No credited line starts
+  and ends with a quote, so the result is the same. The hard counterexample does not end with a quote.
+- I did not re-open the RFC pages. The citations follow RB160's excerpts.
+- One writer. RB189 and RB190 are the real test.
+
 ## Round 4 · 13 December 2026, 21:51–22:13 UTC
 
 **Opus High · writer P19d.** Closes [RB140](../RB140-ml-review.md) (correctness, `reject e5b0461e3676b03e`) and keeps

@@ -1,5 +1,174 @@
 # P21 · DeckCraft DK001 native alignment gate
 
+## Round 2 · 13 December 2026 UTC
+
+**Paper proposal at DeckCraft `720c81d951b5`.** The schedule adds a post-review key move, PNG export in the edited session, an ordinary forward visit to a previously revealed B, and Revert and same-process reopen. The model reproduces all eight original draws and rejects every RB150 escape on all eight. The document gate still requires independent reviews and a live pinned control.
+
+### Findings and decisions
+
+| Finding from [RB150](../RB150-dk-review.md) | Round 2 decision | Deciding observation |
+|---|---|---|
+| E1 · Key ID still exists after the reviewed key moved | C1 moves only key 20 by +2 pt after review and submits the old approval once | The old approval refuses. Both targets, history and the first normal canvas stay at the state just after the native move. |
+| E2 · Revision-keyed PNG serves an older picture after a grouped guest edit | H exports from the same document at 1 and 2 px/pt before the edit and after the edit, Undo and Redo | Each first closed PNG and its pre-encode plane agree with the current geometry. Reuse of a different document with the same revision is separately tested on reopen. |
+| E3 · Ordinary Right preserves a cue while loop Right resets it | The audience driver reveals B once before wrapping and enters B again with a plain Right | B marker 41 is blue at S3a and white at S7. A's reset, repeat, Back and typed-jump checks remain. |
+| E4 · Revert restores the saved model but leaves the first canvas stale | H issues native `file.revert {}` after each isolated directed edit's Redo. A separate test starts with both history stacks populated. | First native state and outputs match the saved state. Both stacks are empty. The same-process reopen case primes a different document with the same initial revision. |
+| Truncated null | N finishes the expected invariant | Any write, history change or changed T0 output fails. |
+| Lock had no recipe | C1 locks only target 13 after review, then submits that approval | Target 15 stays put. The lock's own native history entry is the last entry. |
+| Wrong rotation sense has the same result in this geometry | The hash declares rotation sense uncredited for equivalent composed maps | +2I and −2I equal their transposes. The existing distinct omissions of either frame or scale remain tested. |
+| The grid never supplies a half-point target coordinate | The hash says integer target grid at 2 pt spacing for p and 1 pt spacing for target-local x across p | Fractional-target storage and rounding remain uncredited. |
+
+**Presenter disagreement.** The credited show is the single reading audience destination with presenter mode off. Presenter current/next previews, audience delivery with a competing presenter state, presenter transport and cross-view disagreement are uncredited. A host that restores a stale cue only when those two views disagree can pass this gate. The presenter preview has its own key and draw path at `720c81d951b5:crates/ui-egui/src/show/frames.rs:17–32,56–71` and `show/render.rs:159–184`. [RB150, show-state check](../RB150-dk-review.md#1--show-state)
+
+### Replay contract DK-R2/1
+
+Use the Round 1 section headed **Replay contract DK-R1/1**, from that heading through the line before **Result**. Its exact UTF-8 LF bytes have SHA-256 `38d73e933d1677d3cebc2b2b988e693a816f4c334c7c60c21511f9a4119f2f59`. Apply the changes below to that contract. Keep its native fixture and affine oracle, T/M/L edits, closed-file checks, paint and receipt boundaries, earlier counterexamples, and null. The changes below govern conflicting details. The materialized fixtures and any live input and request digests belong to the future runner.
+
+#### Native routes and authority
+
+The earlier T1–T10 source trace still locates the fixtures and conversion functions. The additions below supersede its earlier history and reopen limits. All paths in this table use DeckCraft `720c81d951b5`.
+
+| Source at the pin | User workflow, operation and check |
+|---|---|
+| `crates/engine/src/cmd/shape.rs:60–68,148–156,206–215,385–420`, `crates/engine/src/cmd.rs:123–126,367–381,506–548` and `crates/engine/src/cmd/edit.rs:815–824` | Review a `command` under `document.read` and `document.edit`. The host then moves the key or locks one selected target using its native command. The adapter must compare the approved request against live state before publication. A no-op leaves both target records and history as they were at invocation. |
+| `crates/engine/src/cmd/file.rs:36–40,592–609,690–707,711–744` and `crates/engine/src/lib.rs:813–824` | Keep a deck open, edit grouped children, then export using normal `file.export` with host file authority. On each call the PNG route renders the active model before packing. Guest `command` uses `document.edit` only for the two targets. A no-op leaves the old edges and thus the old plane. |
+| `crates/anim/src/show.rs:209–235,290–335,352–403`, `crates/anim/src/timeline.rs:381–383`, `crates/anim/src/interact.rs:213–251`, and `crates/ui-egui/src/show/commands.rs:149–174` | Reveal once per slide, then follow explicit real inputs in the native audience view with no guest show operation or permission. Trigger-only animations do not add main steps. A duration-zero click completes on input. Both Right branches both call `enter_forward`. Back and typed goto use `enter`. |
+| `crates/engine/src/cmd/edit.rs:16–19,49–71`, `crates/engine/src/cmd/file.rs:25–39,60,72–74,270–276,292–355,592–609,798–802,830–836` and `crates/engine/src/lib.rs:257–281` | Undo, Redo, Revert to the saved document, and reopen a closed native deck. These are host operations with no guest file or history authority. Revert restores `saved_doc`, clears both stacks and advances revision. In-process `file.open` reads the file and allocates a new UID, with revision 1 and default selection/history. A no-op does not promote a distinct live state between these host operations. |
+
+#### C1 · Approval and refusal
+
+Keep the successful p=0, M0/L0 trial with two approvals and a closed native round trip. Add the following independent refusal trials at p=0 and at each held p. Open the initial T0/M0/L0 fixture for each. Select IDs 13 and 15 using `edit.select {ids:[13,15]}` in normal slide view. Request the key-20 review with this selection and retain the original approval bytes without submitting them. T0 geometry and the source approval are identical across the three copies at each p.
+
+| Trial | Sole native mutation after review and before submission |
+|---|---|
+| Deleted key | `edit.delete {ids:[20]}` |
+| Changed key | `shape.move {ids:[20],dx:2,dy:0}`. ID 20 is an unlocked slide root. Its x is now `42+p` pt. |
+| Late lock | `shape.lock {ids:[13],locked:true}`. Check 13 is locked and 15 is unlocked. |
+
+Compare the native mutation and freeze the expected post-mutation state, including live selection, transform records, history and first normal canvas. Submit the old approval exactly once, with its unchanged selection and reviewed request. Require a typed refusal before any promotion and zero additional writes or history. Verify the first subsequent normal canvas and all native fields against the frozen post-mutation state. Native commands' own history entries are expected. Missing-key and moved-key cases differ by one live route. The lock case can catch a partial move of the still-unlocked ID 15.
+
+#### C2 and H · Closed and same-session PNG
+
+Keep every package-absent C2 cold control and every C2/H native closed-file round trip. Add an independent PNG session with the enabled package, using the same initial input before each isolated edge or walk. It retains the live document and process through the whole trial. Export the starting state and repeat it before perturbation. Run the complete directed T/M/L edge and retained-order H schedules in this session. Issue both scales immediately after each edit, its Undo, its Redo, the final T1 Undo, the T2 fork, the reverse return and every tested Revert. This includes all guest T edges and their restores. Every return to T0 that already uses the native batch stays native. In a separate C1 success replay in one document, do the same for T0→T1→T2, including one Undo and Redo for each edge before the next approval. The original C1 save and reopen still run.
+
+For each observation issue one `file.export {path:<runner PNG path>,format:"png",slide:0,scale:1|2,transparentBackground:false}` per scale, in scale order 1 then 2. Within a trial use the same path for that scale and copy out immutable closed bytes before reusing the path. Record the actual CPU producer through `file.rs:725–730` and the exact first closed file after each request through `file.rs:740–744`. Require the expected pre-encode plane and the exact pinned encoding of that plane, plus the independent decode, extent, density, RGBA8 mode and CRC checks. Missing output, stale payload, stale density and an encoder trace that fails to reach the claimed file each fail. No extra edit, save, reopen or retry precedes these first requests. PNG lifetime credit covers this schedule. The pinned route renders fresh and the gate gives no PNG warm-hit credit.
+
+Before each new T guest approval, select 13 and 15 after the preceding delivery has been compared. In C2 and H use `shape.fill {ids:[210],color:"#000000"}` or `color:"#ff00ff"` with the stated master selected in master view. Return to normal slide view before the first normal canvas observation. Observe the first native state right after the command, including the history-restored selection, before changing the view. The PNG lane uses explicit slide index 0 at the stated scale.
+
+#### Audience · Ordinary Right and loop Right
+
+In the inherited B fixture, keep ID 40 as the black rectangle and use it as a trigger. Append blue marker ID 41 at (24,8,8,8) pt after ID 40. Copy A's animation record with target 41 and trigger 40. B has one instant Entrance, just as A does. B's settled plane includes its inherited yellow and magenta swatches and the black trigger at all times, with a white marker footprint until the click. Save and re-read both authored animation records. Editor and static PNG comparisons are of A and remain unchanged.
+
+| Sample | Actual input | First audience plane |
+|---|---|---|
+| S0 | `show.start {reading:true}` with no `from`, one display, then hold time at 0 s | A, 25 hidden |
+| S1 | Repeat unchanged | A, 25 hidden, observed ready hit on a retaining run |
+| S2 | Click (12,76) pt | A, 25 blue |
+| S3 | Right | B, 41 hidden |
+| S3a | Click (12,12) pt | B, 41 blue |
+| S4 | Right at end, wrapping to A | A, 25 hidden |
+| S5 | Repeat unchanged | A, 25 hidden |
+| S6 | Click (12,76) pt | A, 25 blue |
+| S7 | Ordinary Right from A to B | B, 41 hidden **on this first plain arrival** |
+| S8 | Left | A, 25 blue |
+| S9 | Right | B, 41 hidden |
+| S10 | Type 1 then Enter | A, 25 blue |
+| S11 | Right | B, 41 hidden |
+
+Use the 13-sample sequence in place of the 12-sample sequence everywhere the inherited contract issues a full show route. Score the first audience plane at every input ordinal. Set the controlled clock with `ui.show.hold {t:0}` as in `720c81d951b5:crates/ui-egui/src/control.rs:253–262,536–539,543–574`. Use an independent audience context for each of two production modes. In the prefetch mode initialize the navigation queue with zero worker lanes, as in the pinned test, and after S2 explicitly run its queued B job before Right. In the inline mode initialize the same way, then withdraw the queued B job with `reprioritize` returning `None` after S2, before Right. Verify B has no ready entry in that mode. At S3 observe which producer supplies the first frame. Keeping work queued alone would let `prepare` finish it synchronously. At later visits follow the actual native cache outcome and allow equivalent reuse of an earlier entry; wrap does not schedule its own prefetch. Source: `720c81d951b5:crates/ui-egui/src/show/tests.rs:530–567`, `show/frames.rs:196–212,425–444,469–484`, `crates/anim/src/show.rs:164–166` and `c7f3ca30aba60:crates/host/src/queue.rs:442–469,482–518`. These are runner scheduling controls ahead of paint. They do not substitute a reference picture or score a retry.
+
+Compare the actual full CPU/managed audience plane. B is invariant across T/M/L and p, so it adds no reference edit admission test. Start the history stress subruns on A, with its marker hidden or lit in separate runs as before. A fresh show after either reopen uses the same start rule and first click with no `from`.
+
+#### X71 · Undo, Redo, Revert and reopen
+
+| Route | Schedule and required first delivery |
+|---|---|
+| `edit.undo {}`, `edit.redo {}` | Keep both ordinary restores once per directed edge and once per retained walk increment. Keep the T1 Undo, fresh T2 and denied Redo fork. Compare the first native document, relevant selection/history and first delivery before any retry. A denied Redo is an observed unavailable command with unchanged native state. |
+| `file.revert {}` | In each independently primed A editor, settled A audience (hidden and lit separately) and same-session PNG lane, save the source state of the directed edge with `file.save {path:<runner native path>,format:"deckcraft"}` before the edit. Compare the saved file. After that edge's Edit, Undo and Redo, issue Revert once while the document and consumer are still live. Require the full saved native model and first corresponding picture/file, with empty Undo and Redo stacks and unchanged saved file. Revert does not restore selection at this pin. Inspect current selection directly before any normal view change. |
+| Revert with both stacks populated | In a separate T0/M0/L0 trial at each tested p, save and prime. Apply T1 then T2 with fresh approvals. Issue Undo once and compare T1 while each stack contains one entry. Issue Revert once and require T0 on the first native and sink delivery, both stacks empty. This distinguishes clearing Redo from merely restoring the document. |
+| `file.close {}` and `file.open {path}`, same process | At every product state, use the verified, immutable native save from that state. Keep a neighboring native decoy open in an independent readback trial. It has the same p/M/L, slide IDs, dimensions and loaded revision 1, with `T'=(T+1) mod 3`. Open the target once, close it, and prime the decoy's normal canvas and PNG requests at both scales after it becomes active. With the decoy still open, open the target's exact saved path, observing the new UID, installed document, default selection and empty stacks. Compare the first normal canvas and PNG at both scales using the same process and surface, and start a fresh show normally before checking the hidden and clicked A deliveries. Do not clear the existing cache between the prime and adoption. |
+| `file.open {path}`, fresh process | Keep the prior empty-profile reopen of the frozen native payload. Compare first install, editor and fresh audience deliveries, with no decoy. This remains the persistence check. |
+
+C2 runs the extended edge and history schedule at each p and both legal walk orders. H uses its recorded p and order. Revert is tested for T, M and L at all levels of the other two classes and at every p. Native save and both open lifetimes run across the authored-state product. Edit, Undo, Redo and Revert are compared on both retained consumer routes and the same-session export route. After any reopen, start a separately primed retained trial before claiming another hit. There is no exposed one-command multi-step Undo/Redo or arbitrary history-position selection on this pin. Revert is the exposed saved-state jump. Staged `file.adopt`, `file.openBytes`, AutoRecover, and continuing an active show through adoption have no closure claim.
+
+#### X70 · Values, conversion plates and scope
+
+The fixed authored geometry grid stays at p = 0, 2, 4, 6, 8, 10, 12, 14 pt. All sampled target-local x positions are whole points. The target x step across p at a fixed T level has magnitude 1 pt. Whole planes use exact colors and exact RGBA8. Native coordinates and group refit retain the 1e-9 pt absolute tolerance. This finite product and these literal values exhaust the claimed support. There is no credited continuous interval to cover with a δ-net.
+
+Keep the original 4 × 1 fixed and p-derived plates, first straight-alpha tie and base densities. Additionally bypass the document renderer with three 257 × 128 pixel plates. In each plate choose one live color channel, R, G or B. In row-major order enumerate a from 0 through 255, then c from 0 through a. Put (c, a) in that plate's chosen channel and alpha, with the other colors zero. These are all 32,896 representable legal pairs per channel in the credited premultiplied byte domain. They include every attainable exact tie and each legal code on either side; there is no fractional input code between them. Use another 4 × 1 plate with the pseudorandom legal RGBA8 samples below. All full color permutations of three independently varying partial channels beyond the specified plates receive no closure claim.
+
+Feed every complete plate, including the old asymmetric tie, to `Image::to_png_at` at both 72 and 144 dpi and to `textures::to_color_image` with grayscale false. Read the closed PNG and the ColorImage storage. PNG compares bit-for-bit with the frozen pinned encoder of the **plate input**, then compare independent decode against straight code `min(255, round(c*255/a))` with exact half rounded up. At a=0 or a=255 pass through. UI storage compares exact premultiplied input bytes. The full-plane export check on real documents still compares the pre-encode image to the independent rectangle oracle before comparing the encoder's two outputs. The X70 bypass does not use the candidate capture as the reference. Sources are `720c81d951b5:crates/render/src/raster.rs:14–26,41–60,96–101` and `crates/ui-egui/src/textures.rs:42–58`.
+
+At the density tie use the original plate with binary64 dpi words `0x405968d6a161e4f6`, `0x405968d6a161e4f7`, `0x405968d6a161e4f8`. The pHYs values on both axes are 4001, 4002, 4002 px/m, unit 1. Exercise the original width tie on the default-size route of `output_size` with 160 × 96 pt and scale bits `0x3ff00ccccccccccc`, `0x3ff00ccccccccccd`, `0x3ff00cccccccccce`. Result widths are 160, 161, 161 px and each height is 96 px. These three neighboring inputs are the entire diagnostic extent claim. Production comparisons use scales 1 and 2 px/pt only. The source functions are in `720c81d951b5:crates/render/src/images.rs:235–268` and `crates/render/src/slide.rs:164–168`.
+
+The inherited P×T×M×L pair table still applies. Add the new output, history and reload levels exactly where the schedules above pair them. Refusal conditions are tested at initial T0/M0/L0. Navigation variants run on the authored snapshots. Live history with a different current slide, within a passage across navigation, or during animation is uncredited. Back through the wrap, direct goto to B, link actions, custom show order, zoom return, transitions, wall-clock animation, multiple triggers on one slide, presenter and remote paths, and the presenter/audience disagreement are uncredited. Only the stated settled full-frame prefetch, inline result and ready reuse and the normal editor picture cache are claimed. Split backdrop, overlay, preview and transition caches are outside the claimed path. Outside the enumerated schedules there is no credit for other operations, products, axes, three-way faults, edit adjacency, transient publications faster than the trusted observation interval, or sub-tolerance geometry. The geometry claim is limited to the fixed maps and rectangles, with no credit for other rotations, rotation-sense errors equivalent at 0° and 180°, transposition, fractional targets or rounding there, other translations, frame symmetries, transparency in authored output, tiles, text reflow, package repair, or in-progress resume. The bypass covers its enumerated alpha and conversion cases only.
+
+#### Generator and replay
+
+Use the reference-only admission in the bound Round 1 recipe. Freeze the builds, sweep, model and limits, then interpret the independent 8-byte nonce as little-endian u64 and XOR with `0xd600014720c81d95`. For each stream i = 0 through 7, try attempt = 0 through 63, stopping at its first legal admitted draw. If 64 attempts fail, fail the run. In wrapping u64 arithmetic let `G=0x9e3779b97f4a7c15`, `start=seed+G*((i<<32)+2*attempt)`, `a=mix(start+G)` and `b=mix(start+2*G)`. For `mix(x)`, set `z=(x^(x>>30))*0xbf58476d1ce4e5b9`, then `z=(z^(z>>27))*0x94d049bb133111eb`, then return `z^(z>>31)`. The candidate input is p = 2(a & 7), MLT if b is even and LMT otherwise. T0 is (12+p,28+p), T1 is (40+p,40+p), and T2 is (64+p,64+p), all in pt.
+
+In order, check the legal tuple and T-last order, then every one of the 48 directed T/M/L edges, both A cue states and both scales, including all leading and trailing crossed columns for both target bands at 1× and the >2e-9 pt native change on both T targets. This supplies 192 reference plane pairs per draw. Check no candidate data or fault catalogue and give the new guard, B cue, PNG history, restart or diagnostic plates no vote in admission. All 16 legal p/order pairs passed the reference model. No neighborhood in this finite domain is removed to expose a fault.
+
+Generate the new 4 × 1 diagnostic bytes only after admission. Initialize a separate u64 state as `a XOR rotl(b,17) XOR 0x6d3ac7950bc810ea`. For each requested word advance the state by G with wrapping addition and output `mix(state)`. For each of four pixels, take the low 8 bits of one word for alpha A. For each channel R, G, B in order, set `k=A+1` and consume words until the word is at least `(-k mod 2^64) mod k`, then take the word modulo k. This specifies a uniform channel draw in each legal 0..A range without modulo bias. Preserve pixel order. The original p-derived diagnostic plate stays as written.
+
+Demo nonce `0000000000000000`, seed `d600014720c81d95`. Draw records and their hashes are unchanged. Hash ASCII through the LF after each `DK-R1/1` record only. The adjacent diagnostic plate values are decoded R,G,B,A bytes and are reproducible from that record. Live receipts also bind the exact native and observer inputs, which this model does not materialize.
+
+```text
+DK-R1/1|0|0|3dfef44606e74c0c|3203c1459665ad19|8|20|36|48|72|LMT
+42fc613b098541714d50852b52b7912d8e1d3087259022ae85e2684f05ecfcaa
+DK-R1/1|1|0|470e8e7adbfa8405|4f303d7e15a74ac3|10|22|38|50|74|LMT
+c33a0ffc8a4d1dd06f1c2e46aed981870fa2fb73b944201fafa5f33fb3bcdbf0
+DK-R1/1|2|0|641b892e9edbee81|1e7c3cf646278a2b|2|14|30|42|66|LMT
+fa3da872b7a873dd766f739d94d08140ef577ee3c59519e95878f2863d3a5c00
+DK-R1/1|3|0|24834dbbe1863446|2a1e1a5448bafe1a|12|24|40|52|76|MLT
+e5af53e67fde581e62fc594e00eec7c4cca44b027ce9d8803c1bf69b0ea79684
+DK-R1/1|4|0|7a96f32e0d1fef10|ff1a335f45f30952|0|12|28|40|64|MLT
+8225ea30650f424380ec01e3f194a2c76f8ee413cf9ecf192d239db24ac51954
+DK-R1/1|5|0|22f1c8e6a3e7fa20|ce415352cd357515|0|12|28|40|64|LMT
+2d0731e735b1651c62c8e7a45a55ba6903f9d797ed6be20659027509bd08bd21
+DK-R1/1|6|0|9cf233689a297246|48fc8fd6fedbf070|12|24|40|52|76|MLT
+c345e38d37d646fc50fc5999e19d5d33512bde89f237bb5115c2205910e9d89f
+DK-R1/1|7|0|3c390d116fb5fe9b|3dfea393f4023c02|6|18|34|46|70|MLT
+60bd2ab4208617d1239f0b9bbbc60dd75051f11800200eee6f847e1ecba70cad
+```
+
+| Draw | Added diagnostic pixels, in order |
+|---|---|
+| 0 | (36,126,52,126), (7,4,3,9), (49,104,84,123), (27,44,2,79) |
+| 1 | (20,43,82,117), (45,139,93,190), (1,0,28,28), (38,9,30,38) |
+| 2 | (32,8,8,33), (159,181,152,191), (38,97,166,191), (45,77,67,79) |
+| 3 | (79,21,28,207), (12,118,83,163), (59,237,214,252), (30,37,78,127) |
+| 4 | (3,26,8,32), (93,133,9,169), (53,40,9,81), (3,5,34,36) |
+| 5 | (41,21,12,64), (67,24,42,240), (9,1,10,17), (189,146,8,202) |
+| 6 | (77,51,72,102), (187,95,57,217), (198,164,74,227), (46,39,20,190) |
+| 7 | (71,85,16,114), (94,188,19,241), (10,221,7,255), (50,140,91,143) |
+
+#### N · Enabled empty draft
+
+After the inherited T1 and Undo to T0 at p=0, issue the enabled empty draft. Require exact T0 native content, unchanged history and zero transient writes. Both slide left edges stay at 12 and 28 pt. The canvas, audience, PNG and closed native package each continue to represent their own T0 reference. Any extra write, added history or changed first output fails.
+
+### Round 2 model and validation
+
+**Measured.** The dependency-free Rust probe passed all eight demo draws and all 16 legal p/order pairs on the extended schedule. Each new fault also failed with its case present and passed with its case removed at all 16 legal p/order pairs. The probe retained the earlier 24 held fault checks and four ablations. The four earlier show faults also fail on the B-extended audience route at S4, S6, S8 or S10. The new probe renders the model's whole rectangle planes for first PNG, canvas and audience comparisons. It models publication, history, file adoption, document identity and delivery. It also calls the extracted pinned scalar `Image::to_straight` and `pixels_per_metre` bodies, checked against an independent quotient/remainder oracle and the fixed density expectations. It checked 32,896 component/alpha pairs per channel and all eight diagnostic plates. Model output does not stand in for DeckCraft PNG bytes, ZIP, GPU or texture use, integration of the new adapter, a live positive control, or any live X69 receipt.
+
+| Wrong implementation | Full schedule | With its named case excised |
+|---|---|---|
+| Key guard uses ID existence with otherwise intact lock checking | Reject 8/8 at C1 moved key | Pass 8/8 without only the moved-key case |
+| PNG cache keyed by document, revision and scale misses guest grouped-edit invalidation | Reject 8/8 at first same-session PNG | Pass 8/8 without live-session PNG comparisons, retaining cold PNG and reopen |
+| Ordinary Right preserves the visited cue | Reject 8/8 at S7 | Pass 8/8 with the B reveal-and-reset witness removed, retaining the original A route |
+| Revert keeps the canvas revision | Reject 8/8 at first post-Revert delivery | Pass 8/8 without Revert, retaining single Undo/Redo and open |
+| Canvas ignores document UID on adoption | Reject 8/8 at first reopened canvas | Pass 8/8 without same-process reopen |
+| PNG ignores document UID on adoption | Reject 8/8 at first reopened PNG | Pass 8/8 without same-process reopen |
+| Approval guard uses the reviewed lock rather than live lock | Reject 8/8 at C1 late lock | Pass 8/8 without the late-lock case |
+| Revert clears Undo but leaves Redo | Reject 8/8 in the two-populated-stacks trial | Pass 8/8 without Revert |
+
+**RB151 recomputation.** No reproduced figure changed. At p=0, local T0 boxes 13 and 15 are `[6,0,32,4]` and `[26,0,32,4]` pt. Their slide boxes are `[12,12,64,8]` and `[28,36,64,8]` pt. T1 changes slide x by (+28,+12) pt and local x by (+14,−6) pt. Both local T1 boxes are `[20,0,32,4]` pt, with slide boxes `[40,12,64,8]` and `[40,36,64,8]` pt. Invariant siblings are `[2,24,6,4]` and `[136,28,6,4]` pt. The product stays at 96 states, with pairs 24 P/T, 16 P/M, 16 P/L, 6 T/M, 6 T/L and 4 M/L, 72 total. The 24 T + 12 M + 12 L edges give 48 per p and 384 over all fixed p. At draw 0 removing T2 still takes the T/M pair count from six to four and loses (T2,M1). Every printed field and hash of the original eight records reproduced. The full settled show route grows from 12 to 13 deliveries per product state and entry mode. RB151 did not recompute that count. Its limits on raw refit and live consumer evidence still apply. [RB151](../RB151-dk-review.md)
+
+**Reproduction.** Run `cargo run --offline -j 3 --release` from `~/.cache/p21b-1213/` with its own `TMPDIR` and target directory. The four-source manifest `probe-sources.sha256` has SHA-256 `0e07dafb7a5ee9487495c7f9cc454887657a277a9392bd1a3a5a82e7d85bbd99`. The added model source `src/round2.rs` has SHA-256 `3a380e58e2f6898c86088a6b924215730c804e3bc24f2587c6b4daa0a9ba86eb`. The probe output SHA-256 is `fae81ce900f9320b8eaf51d6ab60f07879cf6c1ef5c1fd6b08221c9d7d2f7407`. `cargo fmt --all --check` and `cargo clippy --offline -j 3 --all-targets -- -D warnings` passed in scratch.
+
+**Document validation.** At 22:40 UTC, the scratch `xtask joins docs` report and the installed report each had 787 lines. The only study difference was DeckCraft, with 100 rows and the same 95 paper, 2 partial, 3 host-only, 75 missing operations and zero repeated nulls. Distinct operation/seam combinations went from 87 to 88. Usage increased by one each for DK-01, DK-02, DK-03, DK-06, DK-09, DK-10 and DK-15. `xtask seams <scratch>/joins ..` verified 780 seams. The study and scratch copy both hash DK001 to `1915f2fed343b511`. `xtask joins docs --gates deckcraft <scratch>/joins` rejected the two missing reviews, passed one gate with two exact scratch verdict lines, then rejected both missing reviews again after removal. The stand-ins were only validator controls.
+
+## Round 1 · 13 December 2026 UTC
+
 **13 December 2026 UTC · first proposal · source, paper and measured model.**
 
 I chose DK001 because its `command` produces two checkable native shape records and leaves the alignment key and unselected shapes in place. One small deck can carry those records through editor paint, a retained audience show, PNG export and native save and reopen, including a show visit that must reset a cue while the same slide's Back and direct-jump visits preserve it.
