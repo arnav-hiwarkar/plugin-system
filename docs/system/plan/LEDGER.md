@@ -65,8 +65,12 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
 | W06 | codex gpt-6.2-sol high | FilmCraft source seams at 05825bc05f5a, writer trace and a 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
 | W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | delivered 12:56, citations spot-checked (engine.md:691-751, adapter.md:1838-1844, kinds.md:900-916, roadmap.md:84-87, 176-179 match). Web rows are excerpt only | 12:56 |
-| W08 | claude-opus-5-5 medium | Allocator: unknowns that change decisions, P2 host grouping, P3 measurements | `work/W08-allocation.md` | running | 14:30 |
+| W08 | claude-opus-5-5 medium | Allocator: unknowns that change decisions, P2 host grouping, P3 measurements | `work/W08-allocation.md` | delivered 13:08. Verified: EC and FC manifests have no kit dependency; EC, VectorCraft, FigCraft root manifests pin wasmi 2 | 13:08 |
 | W09 | codex gpt-6.3-astra high | P3 runtime measurements M1–M5: fuel vs epoch, fresh instance per tile, tile copy share, wasmi vs Wasmtime, host graph overhead. Owns the heavy build slot | `work/W09-runtime.{md,tsv}` | running | 15:30 |
+| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing (cargo metadata only), lock inventory, native controls, U7 unknown-field readers, executable Base checklist | `work/W10-base.md`, `W10-locks.tsv` | running | 15:30 |
+| W11 | codex gpt-6.3-astra high | In-tree plugin runtimes in every host, U2 reach of the EffectCraft wasmi loader, purge cost, U8 input origin in Craft UI | `work/W11-runtimes.{tsv,md}` | running | 15:30 |
+| W12 | codex gpt-6.2-sol high | P2 brief B5: WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, pure-call test of X2 | `work/W12-*.tsv`, `W12-text.md` | running | 16:00 |
+| W13 | planned after W09 frees the build slot | M3 cold compile and cache, M4 live audio jitter with epochs, M5 NaN and bit equality across Wasmtime and wasmi (W08 §4) | `work/W13-runtime2.{md,tsv}` | planned | — |
 
 ## Outstanding objections
 
@@ -79,6 +83,10 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording in spine and entry point | open |
 | X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | P3 compute | open |
 | X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | P3 adapter; W05/W06 seam sizes | open |
+| X8 | W08 | Product cataloguing is over-invested; no gate before Suite consumes product rows. Do not start follow-ups to W02–W04 | Lead | accepted: no follow-up cataloguing workers |
+| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR. Examples MC106 and one EffectCraft case | Lead, P4 | open |
+| X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | W13 M5 | open |
+| X11 | W08 | Light passes for the ten hosts without a writable mirror; full source joins only for PC, LC, VC, AC, FG, MC, TC, SC, WC, DC | Lead | accepted |
 
 ## Next tests
 
@@ -95,3 +103,4 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | 13:20 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
 | 13:22 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
 | 13:01 | W07 delivered and spot-checked; objections X1–X7 recorded. W09 runtime measurements launched in its slot. |
+| 13:10 | W08 delivered and checked. Worker cap raised from 8 to 10 because 4.6 GB stays available and load is under 1; still one heavy build at a time (W09). Launched W10 Base, W11 runtimes, W12 text hosts. W13 queued behind W09. |
