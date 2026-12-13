@@ -832,6 +832,8 @@ These ledger objections are not open questions: each is carried as a test at a n
   (X53, [T3b](work/T3b-repair.md)). R9 found 6 of T3b's 91 covered by existing chapter operations, 3 more likely.
   Imposition is a PdfCraft writer binding owed ([R9](work/R9-light-review.md)).
 - **Agents.** At most three agents per batch: two writers in separate worktrees and one independent reviewer.
+  For joins, authority, unsafe boundaries, recovery and real-time work a second independent high-effort model
+  reviews after the first leaves; an operator takes the review slot during a run (W8 line 24).
 - RV2 recount ([RV2](work/RV2-app-plans.md)): the first proof does not change, because the coverage glow is a
   `paper` join row in both hosts and the writer path uses rows that stay buildable. What it proves does.
   EffectCraft's 100-case claim fell from 89 attachable to 41 buildable with a null outcome, FilmCraft's from 85 to
@@ -840,7 +842,7 @@ These ledger objections are not open questions: each is carried as a test at a n
   passed a delivery gate. Cite join counts, not adapter levels, for coverage. These counts come from acceptance
   cells X54 calls drafts, so they are upper bounds until each host's tests are converted under review. EffectCraft
   no longer offers `scene@1` or `geometry@1` (X39). FilmCraft's adapter estimate is about 2,515 lines, 15 over the
-  cap (X7).
+  cap (X7); W8 sets 2,485 as a target to reach by extraction, not a measured saving (W8 line 3).
 - Decision record for the owner to approve before batch 1: [ADR 0003](../../decisions/0003-api4-first-kit.md)
   (where, what, order, invariants, exclusions, owner gates).
 - Packages 02 and 22 (home tools: the `--gates` validator and `xtask adapter-budget`) have landed in plugins-home;
