@@ -274,6 +274,13 @@ struct Tally {
     missing: usize,
     without_null: usize,
     shapes: BTreeSet<(String, String)>,
+    nulls: BTreeMap<String, usize>,
+}
+
+impl Tally {
+    fn repeated_nulls(&self) -> usize {
+        self.nulls.values().filter(|n| **n > 1).sum()
+    }
 }
 
 fn check_join(
@@ -369,8 +376,11 @@ fn check_join(
                 *usage.entry(seam.to_owned()).or_default() += 1;
             }
         }
-        if *status != "blocked" && !acceptance.contains("null:") {
-            tally.without_null += 1;
+        if *status != "blocked" {
+            match acceptance.split_once("null:") {
+                Some((_, null)) => *tally.nulls.entry(null.trim().to_owned()).or_default() += 1,
+                None => tally.without_null += 1,
+            }
         }
         tally.shapes.insert((operations.clone(), links.clone()));
         *tally.statuses.entry(status).or_default() += 1;
@@ -395,7 +405,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     let defined = defined_operations(root)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
-        "study\trows\t{}\tmissing_operations\tacceptance_without_null\tdistinct_shapes",
+        "study\trows\t{}\tmissing_operations\tacceptance_without_null\tdistinct_shapes\trepeated_nulls",
         STATUSES.join("\t")
     )];
     let mut errors = Vec::new();
@@ -425,12 +435,13 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
                     .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
                     .collect();
                 output.push(format!(
-                    "{study}\t{}\t{}\t{}\t{}\t{}",
+                    "{study}\t{}\t{}\t{}\t{}\t{}\t{}",
                     expected.len(),
                     counts.join("\t"),
                     tally.missing,
                     tally.without_null,
-                    tally.shapes.len()
+                    tally.shapes.len(),
+                    tally.repeated_nulls()
                 ));
             }
             Err(error) => errors.push(error),

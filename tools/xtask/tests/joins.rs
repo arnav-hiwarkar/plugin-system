@@ -100,7 +100,7 @@ fn a_complete_join_reports_statuses_missing_operations_and_seam_use() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100\t1")
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100\t1\t0")
     );
     assert!(text.lines().any(|l| l == "filmcraft\tpending"));
     assert!(text.lines().any(|l| l == "S-01\t100"));
@@ -276,7 +276,28 @@ fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30\t1"),
+            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30\t1\t60"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_null_outcome_shared_by_several_rows_is_counted_as_repeated() {
+    let fixture = Fixture::new("repeated-null");
+    let mut rows = complete("none");
+    for (index, row) in rows.iter_mut().enumerate() {
+        let null = match index {
+            0..3 => "exported pixels match; null: the source is unchanged".to_owned(),
+            _ => format!("exported pixels match; null: pass-through leaves plane {index} at 0"),
+        };
+        *row = row.replace("exported pixels match", &null);
+    }
+    fixture.join("effectcraft", &rows);
+    let out = fixture.run();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        text.lines()
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t0\t1\t3"),
         "{text}"
     );
 }
