@@ -1,5 +1,115 @@
 # P15 · TextureCraft seam-stroke gate
 
+## Round 4 · 13 December 2026 UTC, 20:42
+
+**Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `68afe32bc9dc5a7c`. Every ordinary warm endpoint pair now runs from the six covering states in both directions on each sink. Isolated guest plates enumerate signed Height and its interaction with flow. The same reference-only admission retains the eight round-3 records. The manifest requests RB105 and RB106. [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB83](../RB83-tc-review.md) · [RB84](../RB84-tc-review.md)
+
+### RB83 · Warm seam edits and guest values
+
+- **Endpoint.** Sweep all 90 ordered distinct pairs from the ten integer endpoints −2 through 7 px. With two directions and six covering states there are 1,080 sequences per sink per draw, 2,160 on two sinks and 3,240 on V, B and E together. The registered chart set changes on 32 of 90 ordered pairs per direction: 2 negative endpoints × 8 nonnegative endpoints × 2 orders. The only one-dab seam entry is −1→0, and 0→−1 is its removal. The full schedule uses independent committed starts and verified warm reads on each sink. One targeted edit is followed by the first complete delivery, including unchanged cells. There are 25,920 modeled sequences across eight draws, of which 9,216 change the touched chart set. The full modeled product fits the time cap. No reduced set was needed. [RB83 §1](../RB83-tc-review.md#1--a-single-new-dab-on-the-other-chart)
+- **Warm fault.** On the literal case-1 recipe at y=47 px, the append gives forward red 49,151 at source x=208 and mate x=48. In reverse it gives red 24,576 at x=47 and mate x=207. A skipped dependent stays zero. In the first held draw the mutant leaves x=48 at zero versus red 11,283. The pin's `engine/src/session.rs:1644–1658` composes dirty tiles and applies display padding. `engine/src/display_padding.rs:32–61` calls `compose/src/eval.rs:5185–5236`, which expands to reciprocal destinations before upload. [Endpoint probe](</home/ash/.cache/p15d-1213/probe/src/round4.rs>) · [Failure](</home/ash/.cache/p15d-1213/results/warm-cross.log>)
+- **Value.** Each of nine requested flow settings gets five plates: signed Height, three separate RGB lanes and mask. Across both charts each station has one independently issued dab at pitch 3 px in y. Its mate is reached by the ordinary 8 px gutter. One sink runs 45 plates and 1,386 dabs. The gaps are 0.25 mm for Height, 1/16 linear units for a single RGB lane, and 1/8 for requested flow and mask. The Height × flow grid contains all 153 pairs including zero flow. An open band no wider than its gap can hide between samples. An above-tolerance open rectangular fault wider than both gaps has a grid point. Height at zero coverage can be invisible in output. Multi-hit value interactions and unissued grid combinations have no credit. [X70r §2.2](../X70r-convergence.md#L91) · [RB83 §2](../RB83-tc-review.md#2--a-broken-height-transfer-between-fixed-levels)
+- **Transfer faults.** Repeating the +1 mm knot at +1.25 mm writes Height 49,151 in place of 53,247 at full flow. The first modeled failure is already visible at flow 1/8, with 34,816 versus 35,328. The new joint fault maps +0.75 mm to +1 mm only at flow 3/8. It writes 38,912 versus 37,376 on the first chart. Testing every Height at full flow and every flow at neutral Height leaves that fault alive. [Height knot](</home/ash/.cache/p15d-1213/results/height-knot.log>) · [Joint fault](</home/ash/.cache/p15d-1213/results/height-at-flow.log>) · [Ablation](</home/ash/.cache/p15d-1213/results/omit-height-flow-pairs.log>)
+
+**Source and proof boundary.** All app line references are relative to `plugins-texturecraft@9db7c11ba5a5/crates/`. The guest supplies material values through `material.node`, `g.kernel` and `g.output_to`. The runner supplies centre hits to `paint.brush` through `pick3d@1`. Permission **none**. Paint adoption follows `engine/src/painting.rs:701–777,967–1098` and `paint/src/commit.rs:94–131`. A guest sending no dabs leaves the active paint empty on the two charts. Check the actual operands and route with `obs.handoff@1` and `obs.route_trace@1`. Check the first full padded delivery with `obs.first_delivery@1` and `obs.delivered_plane@1`, the sampled viewport with `obs.presented_frame@1` and the export and reader with `obs.file_fields@1`. [Brush](../../../sdk.md#L1568) · [Kernel output](../../../compute.md#L1839) · [X69](../RN2-runner-contract.md)
+
+### X71 · Interacting axes and native history
+
+Use `E` for the endpoint pair or a held length, `D` for initial direction, `C` for chart, `K` for edit class, `H` for requested Height, `F` for requested flow, `S` for sink and `T` for history operation. Each group names every pair once. Interactions count only on the listed domains. [X71](../../LEDGER.md#L551) · [CV25](../CV25-gates-confirm.md#L26) · [RB87](../RB87-lc-review.md)
+
+| Pairs | What the checker couples and where it enumerates |
+|---|---|
+| E–D, E–C, E–S | The endpoint clips oriented q and changes chart support. All ordered endpoint pairs take both directions and all sinks. Every delivery includes both charts and both gutters, including turns that must preserve the other chart. |
+| E–K, E–H, E–F, E–T | Length determines the support on which an edit, a weighted dab or a restore is visible. The endpoint battery takes each ordered pair and sampled H/F pair. Other ordinary binary class edits take all held lengths. Single-step histories use all lengths for the other five classes and the original binary endpoint pair for endpoint history. Jumps begin at e=1. Net values beside other lengths or history operations are uncredited. |
+| D–C, D–K, D–H, D–F, D–S, D–T | Direction selects q and the starting chart. This changes which texels receive active values and which gutter a restore updates. Both initial directions take the ordinary endpoint product, every binary class schedule, and every listed history operation with each sink. The six states supply both selected levels of H and F. |
+| C–K, C–H, C–F, C–S, C–T | A native adopt, source hit, copy, restore or sink can lose one chart. Check source cells and both destination gutters on every named delivery. The net submits every H/F pair separately on both charts. A chart outside a stroke's support has only an unchanged-output check for that stroke. |
+| K–H, K–F, K–S, K–T | The chosen class can change one operand and retain the other. Each of the six states supplies an independent start. Binary toggling permutes the selected H or F levels, and the state projection covers all four pairs. Each class runs per sink in one-step history and in both positions of a two-step history. |
+| H–F, H–S, H–T | Premultiplication uses both H and F. Run the full fixed H × F grid per sink. Held binary values also pair with the named histories, through the six states. History under other H/F values is uncredited. |
+| F–S, F–T | Flow changes stored coverage and the paint that each sink or history operation consumes. Its full grid runs per sink and its binary levels run in the named histories. |
+| S–T | A successful native state change can leave one delivery stale. Each required command runs independently on V, B and E and gets its own first-delivery comparison. |
+
+**Factorization and residual.** On an isolated value plate, the paint oracle uses the one supplied hit, its local operands and its chart address. It has no length, direction, edit or history argument. There is no multi-hit or warm-route value-net claim. After selection of the native source plane, the pinned pack and transfer act pointwise. That factorization supplies no evidence about selection, history, cache custody or a guest using other operands. For the six covering states `00000,11001,10101,10010,01111,01110`, projecting any two of five binary columns gives all four pairs. Pairing these rows with each enumerated geometry and sink preserves that projection. A binary pair covers the two actual sampled levels only. Every unissued pair is uncredited. [Row](texturecraft.tsv#L95)
+
+**Native history.** At the pin, `engine/src/view_cmds.rs:80–125` dispatches `edit.undo` and `edit.redo` with `steps` through a synchronous repeat loop. `engine/tests/session.rs:174–195` exercises its multi-step commands. For each of 30 ordered pairs of distinct cached classes, two ordinary commits make A→B→C. One `edit.undo` with `steps: 2` restores A. One `edit.redo` with `steps: 2` restores C. The row compares first complete delivery after each command and requires two stack moves. The two edit orders put every class in both positions. Keep the original single-step commands, comparisons and third-value branch. The modeled stale two-step Redo returns the A texture while installing C. The first V sample differs by 11,283 red codes. Suppressing only history jumps lets it pass. Depths greater than two, other starts and mixed flatten or reopen history have no closure claim. [Jump fault](</home/ash/.cache/p15d-1213/results/jump-redo.log>) · [Ablation](</home/ash/.cache/p15d-1213/results/omit-jumps.log>)
+
+### RB84 · Preserved values and replay corrections
+
+**Measured.** All tie controls reproduce: paint flow 16,383, neutral Height 32,768, Height words 24 and 65,511 packing to `0xbbfe` and `0x3bfe`, negative word 32,767 packing to `0x8100`, and linear PNG tie 1,015. Nonlinear word 887 writes 7,908 under the three round-3 arithmetic variants and across all 17 binary32 power perturbations. The first forward or reverse events remain part of the recorded walk. On draw 1, k=11 gives coverage 30,294 and red 7,886. On draw 2, the actual flow bits are `0x3f416a48`. At k=−12 these give coverage 49,514 and red 15,421. RB84's printed 40,269 and 12,541 also reproduce with its entered flow `0x3f1d4d1f`, which is the recorded mask word. This separate arithmetic control preserves those values. The replay uses the actual record. [Rounding](</home/ash/.cache/p15d-1213/results/rounding.log>) · [Replays](</home/ash/.cache/p15d-1213/results/matrices-reference.log>)
+
+**Measured and paper.** The fixed e=2 history discriminator and all original direction histories stay in the row. For e=3 and e=7, RB84's computation swapped the two gutter words. In the original fixture the mask depends on world k. Both cited sources are covered in both directions at those endpoints, so the cited pair does not swap. At e=7 both original gutters are identical across directions. The extra fixed fixture uses oriented q for mask parity, which reproduces the published pairs under pinned binary32 arithmetic. For draw 1 the pair at x=51 and 204 is (7,886, 11,283) forward and (11,283, 7,886) reverse. For draw 2 it is (9,475, 15,421) and (15,421, 9,475). The ordered-mask variant checks the same two endpoints on all three sinks, independently from both initial directions and the six states. Stale V gutters on either Undo or Redo fail at both endpoints on all eight records. The numerical tie suite, original world-mask profile, fixed controls and native reopen and flatten cases remain. [Direction variants](</home/ash/.cache/p15d-1213/results/matrices-reference.log>)
+
+### Exact draw generator and replay
+
+Each independent draw has its own 64-bit state. For recorded draw number d=1 through 8, set `seed(d) = 0x54433137342d5031 + (d - 1)`. Those eight seeds are feasibility and replay inputs. A live runner chooses its independent seeds after candidate freeze. The generator uses SplitMix64 with unsigned 64-bit wrapping and logical right shifts.
+
+```text
+next():
+    state = state + 0x9e3779b97f4a7c15
+    z = state
+    z = (z XOR (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z XOR (z >> 27)) * 0x94d049bb133111eb
+    return z XOR (z >> 31)
+
+index(n):
+    threshold = unsigned_64(-n) mod n
+    repeat x = next() until x >= threshold
+    return x mod n
+
+level(lo, hi):
+    v = lo + index(hi - lo + 1)
+    return binary32(binary64(v) / 1000000)
+```
+
+For one attempt, draw y=40+`index(16)` then the initial direction, reverse if `index(2)=1`. Consume the three recipes in order. Within each one, take an endpoint draw if listed, then take R, G, B, H, F and mask in that order. Bounds below are inclusive integer millionths. Recipe 1 reverses initial direction and recipe 2 uses it. A constant consumes no RNG word.
+
+| Recipe | Endpoint px | R | G | B | Height mm | Flow | Mask |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | 250000…330000 | 420000…490000 | 140000…210000 | −1850000…−1450000 | 660000…780000 | 600000…700000 |
+| 1 | 2 + `index(2)` | 710000…830000 | 150000…240000 | 580000…680000 | 1610000…1910000 | 850000…940000 | 320000…440000 |
+| 2 | 5 + `index(2)` | 470000…560000 | 650000…790000 | 360000…450000 | 300000…500000 | 470000…590000 | 820000…950000 |
+
+Start the order at `[0,1,2,3,4,5]` for endpoint, direction, RGB, Height, flow and mask. Fisher–Yates runs indices j=5 down through 1, swapping j with `index(j+1)`. If direction is last, shuffle a fresh identity order using the next RNG words. All other admission is deterministic and consumes no RNG words.
+
+1. Check the 384 directed binary-cube moves in ascending bitset then class order. Check the inherited isolated edits from each covering state in its printed order. For each one take its two orientations, start lengths 4 then 1, offsets −3, −2, −1, +1, +2, +3 and each immediate return. Then test −2→−1 and its return. Check the native single-step history battery and component changes, then the seed walk and its reverse-order return. In each move require a reference change above twice tolerance per compared domain. For geometry require this per world column entering or leaving support. Output tolerances use 1 flat or padded code, 1 viewport RGB code or 0.0005 signed Height, 3 PNG codes and 12/65,535 reimport units. Use the row's per-domain maximum within a column, and never pool across sinks for credit.
+2. For RGB, Height, flow and mask in that order, require an above-two-stored-code witness somewhere in the cube for rounding that class alone to binary16, then to 0.01, then to 0.005. Check the fixed ±1.5 mm marks after storage, the near-band controls in the reciprocal gutters, then the per-gutter and per-block-row padding discriminators. The catalogue supplies no filter.
+3. Check the new endpoint pairs from each covering state, both directions and all crossed columns. Check the new single-class sequences, the A↔C jumps along with A→B and B→C, and the ordered-mask direction specimens. The isolated guest nets and native standalone cases have their own comparisons. Stop at the first reference failure and continue with the next attempt using the same PRNG state. The scratch generator selected using steps 1 and 2, then verified step 3 for every selected record. All eight passed step 3, so the full rule admits the same records. The first candidate at seed ending `5036` failed step 2 on the Height reduced-precision witness.
+
+**Exact records.** Each tab-separated row has 33 fields. Read seed as hex, attempt and y as decimal, then six decimal class IDs in walk order. Each of three recipes has eight fields: signed decimal e, direction (0 forward, 1 reverse), then binary32 bits in hex for R, G, B, Height in mm, flow and mask. Decode the float bits directly. For hit number i starting at 0 use q=i−12 through e, k=q for forward or k=−1−q for reverse, and the world position and timestamps defined in the row. The fixed controls, all covering states, net locations and history sequences are likewise defined in the row. Copy the eight lines below with one LF after each. The record SHA-256 is `1d50e52b300316c0701400470b792a74623979dc000e39483d383511780c3a07`. Native route receipts require the future runner to freeze and hash its complete generated inputs. [Row](texturecraft.tsv#L95)
+
+```text
+54433137342d5031	1	47	4	3	2	1	0	5	1	1	3e85475a	3eea57eb	3e2107b8	bfd01893	3f2950db	3f32ec29	2	0	3f41ac15	3e28a761	3f2accf7	3fd61180	3f5bb225	3ed82667	5	1	3f02c81d	3f280d3d	3ee2a3ad	3e9d651b	3f03d0e1	3f52e0e3
+54433137342d5032	1	45	0	5	3	4	1	2	1	0	3e9f74ef	3ef77caa	3e277ccc	bfeb99f6	3f416a48	3f1d4d1f	2	1	3f4148ed	3e700608	3f170fe0	3fdb3587	3f6b8983	3ea6ff5c	6	0	3f06b485	3f3fe77d	3ec8eb25	3eb98245	3efdfdce	3f54ad79
+54433137342d5033	1	42	2	1	4	3	5	0	1	1	3ea6310e	3edff067	3e4ca298	bfc062a2	3f2eea21	3f2a5322	2	0	3f38521e	3e3eac86	3f28dfad	3fd2cf9e	3f691cc1	3ec29414	5	1	3f04e571	3f497a9a	3ed195ee	3ee3af53	3f106f37	3f63e282
+54433137342d5034	1	40	1	0	3	5	4	2	1	1	3e874752	3ef19e95	3e15f6ba	bfbc177f	3f380a6c	3f23b1d1	2	0	3f3d1dac	3e462d41	3f16031d	3ff123dd	3f6509f2	3ed96e16	6	1	3ef301c9	3f36338b	3eda4d0a	3ec97bb7	3f0c063a	3f71f9f0
+54433137342d5035	1	47	0	4	1	5	3	2	1	1	3e84b429	3ee2f5dc	3e24ec20	bfd4d2f6	3f291559	3f1cf6be	2	0	3f3e1709	3e1d944b	3f2caada	3fdcbbf5	3f6c54ef	3ec03c8e	6	1	3ef79f02	3f418f60	3ec8e8a7	3ef9da59	3f0092bc	3f72c1d3
+54433137342d5036	2	44	5	3	1	4	2	0	1	1	3e953198	3ef3979a	3e4989df	bfc54b62	3f43543b	3f27381d	2	0	3f40fe04	3e51f46f	3f29dd3c	3fe96be3	3f703298	3ec00820	6	1	3f000f99	3f320e0f	3ee29739	3ee7ecbb	3f0c6c98	3f60c309
+54433137342d5037	1	50	2	1	3	5	4	0	1	1	3e9c4dcb	3eef0e0b	3e2cfaad	bfc79b13	3f370026	3f317072	2	0	3f465f42	3e33397e	3f1d63dc	3fd89995	3f6477ff	3eb2dc4d	6	1	3f020b0b	3f2fe3d2	3ecbbcb2	3ecc5176	3f08b567	3f526cc2
+54433137342d5038	1	40	1	5	3	0	4	2	1	0	3e842763	3ef8941d	3e383d79	bfcb68be	3f29d7cb	3f1d054b	2	1	3f4b486f	3e1eb5f6	3f23e511	3fe6ffa0	3f5a8416	3eb7820a	6	0	3efdee9a	3f26dfb5	3ed069e8	3ea0bd45	3f13ef4a	3f699221
+```
+
+The binary cube's minimum margins in order flat words, padded words, viewport tolerance units, PNG words and reimport units of 1/65,535 were as follows.
+
+| Seed suffix | Flat | Padded | View | PNG | Reimport |
+|---|---:|---:|---:|---:|---:|
+| 5031 | 5,491 | 5,491 | 86 | 5,242 | 19,500 |
+| 5032 | 5,212 | 5,212 | 79 | 4,616 | 18,464 |
+| 5033 | 5,587 | 5,587 | 76 | 5,598 | 19,200 |
+| 5034 | 4,775 | 4,775 | 83 | 4,231 | 14,868 |
+| 5035 | 4,561 | 4,561 | 86 | 6,248 | 17,104 |
+| 5036 | 5,465 | 5,465 | 81 | 4,426 | 17,704 |
+| 5037 | 5,435 | 5,435 | 80 | 4,538 | 18,152 |
+| 5038 | 5,381 | 5,381 | 77 | 4,950 | 17,612 |
+
+### Probe and validator
+
+**Measured.** The dependency-free Rust probe was built offline on x86_64 Linux with release mode and `-j 3`. Format and Clippy with warnings denied passed. The inherited probe copy is under `/home/ash/.cache/p15d-1213/round3/`. The new model checks the active row and its reciprocal padding for the expanded schedule. It compares regular full planes in the inherited cases. Its per-sink branches compute view and export from their modeled paint planes. It uses isolated sample placement for the net and separate simulated history stacks for the jumps. Native sink or cache timing does not follow from those models. SHA-256 for `src/round4.rs` is `14897df6ecf1f5bf5a3d495c301a91f9227be5ee1bec22c87a7342b342f99287` and for `src/main.rs` is `4820ca4136fcdf4018bb806ea5524df59a1ff26033fb90d12b96a3ea139e2a8f`. [Probe](</home/ash/.cache/p15d-1213/probe/src/round4.rs>) · [Source hashes and output hashes](</home/ash/.cache/p15d-1213/results/sha256.tsv>)
+
+- Reference and replay each pass eight draws, 3,072 inherited binary admissions and 7,712 inherited fixed or walk edits. The four model PNGs match both replays and the round-3 bytes. The new reference checks pass 25,920 endpoint sequences, 11,520 single-class histories, 8,640 two-step histories, 576 ordered-mask histories, 28,224 reference transition checks and 135 sink plates containing 4,158 dabs. The new matrix takes about 2 s, and the batch including inherited replay, negative controls, arithmetic and catalogue takes 58 s. [Reference and counts](</home/ash/.cache/p15d-1213/results/matrices-reference.log>) · [Replay](</home/ash/.cache/p15d-1213/results/replay.log>)
+- All 29 inherited faults fail separate catalogue runs on each record, for 232 checks. Both RB83 mutants, the new Height-at-flow mutant and the two-step Redo mutant fail with their added checks. The paired ablations pass all eight records. For the Height × flow ablation the Height grid remains at unit flow and the flow grid remains at neutral Height. [Catalogue](</home/ash/.cache/p15d-1213/results/catalogue.log>) · [Four failures and four ablations](</home/ash/.cache/p15d-1213/results/negative.tsv>)
+- The full study has 101 lines with 12 fields and changes only TG174. Scratch `xtask joins docs` changes only TC-08 (25→26), TC-19 (12→13) and TC-23 (26→27) against the installed report. Scratch `xtask seams` verifies 780. The TextureCraft gate rejects absent reviews and one stand-in, then passes with two stand-ins accepting the exact hash above. Both stand-ins were deleted. [Report diff](</home/ash/.cache/p15d-1213/results/joins.diff>) · [Seams](</home/ash/.cache/p15d-1213/results/seams.log>) · [Gate validator](</home/ash/.cache/p15d-1213/results/gates-two.log>)
+
+**Proof owed.** The probes model the schedule and arithmetic. The live guest, native paint and cache, native history commands, actual viewport textures, archive, bake, PNG writer and MaterialX reader await X69 execution. Native run time and throughput remain unmeasured. Two independent reviews remain owed.
+
 ## Round 3 · 13 December 2026 UTC, 20:13
 
 **Decision · paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `23a949c0c65b5a90`. This proposal closes RB74’s arithmetic findings and RB73’s direction-history, native-reopen, flatten-Undo and signed-subnormal examples. The manifest requests RB83 and RB84. Native execution and those reviews are owed. [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB73](../RB73-tc-review.md) · [RB74](../RB74-tc-review.md)
