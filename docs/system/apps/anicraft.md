@@ -205,6 +205,9 @@ The priority operations below require explicit targets even where the UI provide
 | `bone.add` | cmds_bone.rs:26 | parent cycle |
 | `bone.bind` | cmds_bone.rs:39 | point ownership |
 | `bone.pose` | cmds_bone.rs:48 | joint limits |
+| `rig.bake` · Job, L2 (X62) | cmds_bone.rs:547 `edit_pose`, :492 `set_spring`; D/spring.rs:104 `sprung_pose` | sample every frame on one pinned revision, then write all keys and turn the springs off in one publication; refuse if the layer changed; waits for the Job host |
+| `rig.restore` · Edit, L2 (X62) | bake record | restores the prior keys and springs in one undo step, as `animation.restore` (document-api.md:2451) |
+| `rig.capture-drawing` · Edit, L2 (X62) | D/skin.rs:250 `skin::deform` | one frame's bent outline becomes a plain drawing; equals `skin::deform` at that frame exactly |
 | `sound.place` | cmds_sound.rs:37 | library item |
 | `sound.lip_sync` | cmds_audio_keys.rs:42 | approved voice and graphic |
 | `sound.analyse` | cmds_audio_keys.rs:50 | bounded media samples |
