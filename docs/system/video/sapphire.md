@@ -38,6 +38,8 @@ contradictions and release notes. No product, external SDK or binary was used to
 
 [SP001–112](sapphire-optics.md) revisits five grades and checks the input defaults, masking stages,
 frequency ranges and secondary controls behind these [additional tests](sapphire-optics.md#second-checks).
+[SP113–199](sapphire-synthesis.md) revisits fourteen grades and separates local projection,
+connected guides and live contours in [87 further tests](sapphire-synthesis.md#second-checks).
 
 ## How to read a result
 
@@ -47,10 +49,10 @@ separately. Compare the proposed [EffectCraft](../apps/effectcraft.md) and
 
 | EffectCraft | FilmCraft | Pages | Interpretation |
 |---|---|---:|---|
-| core | core | 224 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
-| core | binding | 25 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
-| gap | binding | 18 | Both need the route work below. FilmCraft also needs the second-input binding. |
-| gap | gap | 31 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
+| core | core | 229 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
+| core | binding | 34 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
+| gap | binding | 9 | Both need the route work below. FilmCraft also needs the second-input binding. |
+| gap | gap | 26 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
 
 A **core** entry uses the placed image, attached coverage, declared parameters and explicit inputs
 required by the test. A default transparent or same-source backdrop is sufficient only for a test that
@@ -59,7 +61,7 @@ the same binding requirement to **any** row. Never silently choose a default aft
 On FilmCraft a **binding** result cannot turn green by treating a decoded color stream as a scene plane.
 A **gap** includes missing author controls, data rights, unconstrained ranges, unspecified quality and
 semantic mismatches even if an image approximation is easy. This conservative assessment does not
-imply 224 complete product recreations. For example SP001 does not qualify editable tracking, all its
+imply 229 complete product recreations. For example SP001 does not qualify editable tracking, all its
 composite modes, a vendor preset browser or numerical identity with any proprietary glow.
 
 ## Author implementation by route
@@ -73,13 +75,13 @@ our own implementations, including deterministic behavior where the vendor permi
 |---|---|---|
 | graph | `raster.effect` plan over typed host kernels. Compose channel and coverage operations with transfer, levels, morphology, blur or transform. Use a custom pass for missing tap profiles. | Test straight color at tiny alpha and HDR values above one before a host quantization boundary. |
 | map | Use the same plan with a packaged, checked image shader or bounded CPU kernel. Inverse-map in full image coordinates, preserve pixel aspect, derive gradients and sample footprint. Seed by placement, absolute coordinate and time. | Compare a full frame with offset crops and odd-sized tiles. Reject understated support or untrusted dynamic indexing. |
-| global | SP004/008 can use the existing distance field. Other rows need global ownership of connected sites, energy bins, stable line ordering or a bounded staged equivalent. | Sort across a tile seam with identical keys. Charge segmented scans and all merges. No independent per-tile sort. |
-| stroke | Generate stable mark IDs, bin by bounds, then use ordered `splat` or a qualified equivalent. SP233 needs this on each side before the mix. | Above the dab budget require a validated lower-cost version or reject. Do not drop late marks. |
+| global | Use distance fields for SP004/008 and merged components for SP147/163/164. Accumulate SP170 by destination. Other rows need global ownership of ties and line ordering. | Sort across a tile seam with identical keys. Charge segmented scans and all merges. No independent per-tile sort. |
+| stroke | Generate stable mark IDs, bin by bounds, then use ordered `splat` or a qualified equivalent. SP183 generates nine candidate marks per pixel directly. SP233 needs ordered marks on each side before the mix. | Above the dab budget require a validated lower-cost version or reject. Do not drop late marks. |
 | aperture | Start with `convolve`, `frequency_convolve` or a fixed bounded gather. Kernel inputs need an origin, energy policy, grid, border and support. Spatially varying bokeh needs a separate quality test. | Try an off-center kernel larger than a tile, then a zero-sum kernel under normalization. |
-| plane | SP011/025/090/091 take an explicitly described normal or depth input. Others need ordered depth bands, occlusion, kernel scaling or binding depth to two separate sources. | Cross two translucent moving depth ramps, reverse the depth sense, then remove one depth producer. |
+| plane | SP011/025/090/091 and SP134–136 take an explicit normal or depth input. The last three interpolate filtered copies. SP112 needs two source-depth pairs. | Cross two translucent moving depth ramps, reverse the depth sense, then remove one depth producer. |
 | asset | Use read-only package content or import once via picker, parse in isolation, seal data and digest. LUT mixing, arbitrary color configurations and calibrated astronomical content have different data requirements. | Remove a referenced transform or change the source catalog. Reopen must retain the prior digest or report the missing dependency. |
 | designer | `ui.page` plus native parameter rows, private draft and saved element collection. A scene light requires a separate typed sampled projection. | Edit two elements sharing a name, cancel one drag, reopen and render without loading the page. |
-| curve | SP119 samples `cx.params_at` across the shutter under `temporal@1`. SP161/195 need authored splines and, for imported paths, versioned topology. SP162’s manual endpoint path works. External path and 3D modes stay gated. | Reject an unbound path or topology change at a subframe rather than connecting arbitrary points. |
+| curve | SP119 samples `cx.params_at` across the shutter under `temporal@1`. SP195 uses local knots. SP161 needs a live, versioned contour. SP162 can project its own coordinates without a host camera. | Reject an unbound path or topology change at a subframe rather than connecting arbitrary points. |
 | track | SP016 ranks preblurred peaks per frame. Persistent identity and SP293 need an analysis job, explicit selected source, editable results and freshness checks. | Trim or change tracking side before completion. Old analysis must fail to attach. |
 | time | Resolve local brackets or exact anchors at the correct upstream stage. Cut detection, arbitrary continuous retimes and long windows need extra work detailed below. | A read beyond the admitted span fails even if the decoder has that frame. |
 | field | Carry field order, source cadence and exact per-field time before weaving or reversing. Distinguish progressive and unknown. | An odd-height interlaced clip on a reverse hold exposes row and field swaps. |
@@ -189,16 +191,16 @@ four within Kaleido. Page-level and plugin-binary counts are different.
 | SP082 | 3 | Distinguish a single optical facet from a row or radial array. Reuse the reference binding and check the maximum active sample count before dispatch. |
 | SP107 | 2 | The guide distinguishes two edge treatments without specifying the exact second algorithm. Use semitransparent, subpixel and out-of-frame edges. Treat comparative quality as unresolved. |
 | SP108 | 24 | Give each blend a stable ID, reference domain, alpha equation and zero handling. Include channel arithmetic, ordering, contrast and component-replacement cases. Do not infer all 24 from the presence of a blend operation. |
-| SP115, SP120, SP130 | 2 | Use a saturated impulse with a radial, motion and aperture filter respectively. Check mono and multichannel results separately from alpha. |
+| SP115, SP120, SP130 | 2 | Use a saturated impulse with a separable, motion and aperture filter respectively. Check mono and multichannel results separately from alpha. |
 | SP119 | 2 | A translated curved shutter path changes the final pose only in the combined mode. Compare centroid and smear separately. |
 | SP129 | 2 | Compare shared and channel-specific median settings on independent impulse patterns. Test unequal radii under the negotiated limits. |
 | SP142 | 2 | Scrub a manually frozen setting and compare it with procedural time evolution. Only the latter should move without keys. |
 | SP161 | 3 | Distinguish an authored spline, external path or text, and a tracked outline. Neither a mask preview nor flattening the text establishes live contour access. |
-| SP162 | 3 | A planar path, a projected spatial path and a path bound elsewhere need separate slots or explicit mode eligibility. Moving the camera must affect only a mode using scene projection. |
-| SP174 | 2 | The guide supplies two labels with little behavioral detail. Keep cellular and bubble variants as artistic hypotheses. Qualify neither from the names alone. |
+| SP162 | 3 | Choose endpoints, local 3D or a bound path. With local 3D, change the internal zoom and keep the result independent of the host camera. |
+| SP174 | 2 | Compare Cells with Bubbles. The [three profiles](sapphire-synthesis.md#synthesis-bounds) require separate distance tests. |
 | SP195 | 2 | Compare a locally edited spline with a referenced path. Deleting the referenced object never reconnects by name. |
 | SP197 | 2 | Manual phase and date-derived phase are separate values. Save the date and model identity. Never infer a different day from the rendering machine clock. |
-| SP199 | 2 | Explicit coordinates and a named location require a pinned local lookup. Render after changing the machine timezone and deny any network lookup. |
+| SP199 | 2 | Only the city selector needs a location lookup. Both routes need the star catalog. Render after changing the machine timezone and deny any network lookup. |
 | SP204 | 3 | Distinguish unchanged cadence, five interlaced inputs to four film outputs and one output per field. The latter two need an admitted target duration and cadence. A filter alone cannot create new display times. |
 | SP212 | 6 | Distinguish playback speed, additional duration, duration scale, target rate, target frame count and keyed source position. Preserve which control the user authored. |
 | SP287 | 2 | Compare shutter integration and channel separation in the same projected move. The second path must split a neutral landmark by channel. |
