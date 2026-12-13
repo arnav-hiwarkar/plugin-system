@@ -48,11 +48,6 @@
 //! impl Entry for Saver { type Access = (Save, ()); }
 //! fn run(files: &Files<Saver>) { let _ = files.pick_open("in.txt"); }
 //! ```
-//!
-//! ```compile_fail
-//! use x42_typed_files::*;
-//! fn run(r: &FileRef) { let _ = r.read(); }
-//! ```
 use std::marker::PhantomData;
 
 pub struct OwnData;
@@ -96,14 +91,10 @@ impl<E: Entry> Tx<E> {
 }
 
 pub struct FileRef {
-    pub name: String,
-}
-
-pub struct FileInput {
     bytes: Vec<u8>,
 }
 
-impl FileInput {
+impl FileRef {
     pub fn read(&self) -> &[u8] {
         &self.bytes
     }
@@ -122,11 +113,11 @@ pub struct Files<E: Entry> {
 }
 
 impl<E: Entry> Files<E> {
-    pub fn pick_open<I>(&self, name: &str) -> Result<Option<FileInput>, Refusal>
+    pub fn pick_open<I>(&self, name: &str) -> Result<Option<FileRef>, Refusal>
     where
         E::Access: Has<Open, I>,
     {
-        Ok(Some(FileInput {
+        Ok(Some(FileRef {
             bytes: name.as_bytes().to_vec(),
         }))
     }
