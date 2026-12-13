@@ -264,6 +264,18 @@ fn run() -> Result<(), String> {
         let output = adapter::run(operands)?;
         return writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string());
     }
+    if command == "adapter-budget" {
+        let limit = match rest {
+            [] => adapter::DEFAULT_LIMIT,
+            [flag, value] if flag == "--limit" => value
+                .to_str()
+                .and_then(|value| value.parse().ok())
+                .ok_or("--limit takes a whole number of lines")?,
+            _ => return Err(USAGE.into()),
+        };
+        let output = adapter::budget(Path::new(dir), limit)?;
+        return writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string());
+    }
     if command == "joins" {
         let operands = rest
             .iter()
@@ -296,7 +308,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [--gates <study> | --hash <study> <row>] [joins-directory] | xtask seams <joins-directory> <workspace-directory> | xtask adapter-lines <dir>...";
+const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [--gates <study> | --hash <study> <row>] [joins-directory] | xtask seams <joins-directory> <workspace-directory> | xtask adapter-lines <dir>... | xtask adapter-budget <app-root> [--limit N]";
 
 fn main() -> ExitCode {
     match run() {
