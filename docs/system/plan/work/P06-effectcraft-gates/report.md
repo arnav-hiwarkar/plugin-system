@@ -1,5 +1,15 @@
 # P06 · EC-R1 on AE029
 
+## Round 11 by the lead (18:55 UTC)
+
+[CV14](../CV14-gates-confirm.md) and [CV15](../CV15-gates-confirm.md) rejected round 10. CV15 judged that after its three one-sentence fixes nothing else lies outside the declared uncredited classes. Round 11 (AE029 831039c554b7fe4b) adds:
+
+- **Fixed plate-0 values and range.** The reserved grey is exactly 0.95 in red, green and blue. The credited range is stated per channel: red and green from −0.5, blue from 0, green and blue to 0.95, red to plate 0's largest impulse (CV15 finding 2's reading of a shared range).
+- **Near-zero witness.** One plate-0 impulse, an exception to the 0.5 grid, has level f32(1 + 1.35e-4/s_0), read in P0's full-mask runs. Errors that never exceed 2e-5 are uncredited (CV15 finding 1).
+- **Translations from covering states.** Both isolated translation steps repeat from each of the five covering states, with the bits read as A, B, opacity, edge, feather and the grey move, restoring and comparing between moves. This adds ten moves per sink and route (CV14).
+
+The joins report on scratch r22 equals the baseline, and seams verify 780. Reviews: CV16 and CV17, which also make the X68 stop-condition call.
+
 ## Round 10 by the lead (18:39 UTC)
 
 [CV12](../CV12-gates-confirm.md) and [CV13](../CV13-gates-confirm.md) rejected round 9. Round 10 changes:

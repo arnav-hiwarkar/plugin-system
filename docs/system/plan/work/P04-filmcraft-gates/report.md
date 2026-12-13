@@ -1,3 +1,14 @@
+## Round 11 by the lead (18:55 UTC)
+
+[CV14](../CV14-gates-confirm.md) and [CV15](../CV15-gates-confirm.md) rejected round 10. CV15 judged that after its three one-sentence fixes nothing else lies outside the declared uncredited classes. Round 11 (PR071 cdf8ea8d0699b6e3) adds:
+
+- **Fixed plate-0 values.** The reserved grey is exactly 0.95 in red, green and blue, and the credited range adds blue in [0,0.95], so every endpoint is a fixed plate-0 sample (CV14, CV15 finding 2).
+- **Near-zero witness.** One plate-0 impulse has level f32(1 + 1.35e-4/s_0) and no other non-clear sample within Chebyshev distance 2. Its clear neighbours read 1.25e-5 to 1.80e-5 at every allowed strength, so a guest that flushes outputs below 2e-5 fails. Errors that never exceed 2e-5 are uncredited (CV15 finding 1).
+- **Alpha witness.** On plate 0 the black sample is admitted only if alpha+(1−alpha)·min(1,h) and min(1,alpha+h) differ there by more than 2e-5 after storage (CV14).
+- **Compositor.** Every 1e-5 comparison reads a CPU-composited plane. The preview runs with the CPU compositor, and GPU-composited output (Rgba16Float, gpu/src/lib.rs:54) is compared by decoded codes only (CV15 finding 3).
+
+The joins report on scratch r22 equals the baseline, and seams verify 780. Reviews: CV16 and CV17, which also make the X68 stop-condition call.
+
 ## Round 10 by the lead (18:39 UTC)
 
 [CV12](../CV12-gates-confirm.md) and [CV13](../CV13-gates-confirm.md) rejected round 9. Round 10 changes:
