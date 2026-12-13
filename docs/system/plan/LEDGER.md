@@ -162,6 +162,9 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | CP3 | codex gpt-6.3-astra high | Track 2. Plugin-to-plugin services, cross-app hand-offs, importers and exporters, collaboration, offline diagnostics | `work/CP3-shared-features.{md,tsv}` | running (13:51) |
 | H4 | claude-haiku-5-5 medium | Q23 recounts (ae-ops 35 to 229; PhotoCraft and LightCraft plan tallies), Q26 G3 citations, AM2 spot check of 15 rows | `work/H4-recounts.md` | running (14:00) |
 | CP2 | codex gpt-6-luna high | Track 2. Content packs without code: brushes, LUTs, presets, templates, fonts, palettes, models, materials, samples, document templates | `work/CP2-content-packs.{md,tsv}` | running (14:00) |
+| R6 | codex gpt-6.2-sol high | Q24 independent review, 10 rows per study, of the W1, W2, W4 and T3a rewrites (10 studies); classes a–d; reject a study above 1 of 10 wrong | `work/R6-rewrite-review.{md,tsv}` | running (14:04) |
+| RV1 | codex gpt-6.3-astra high | Q21 and Q25: revision 2 §8 alignment of engine, ui, persistence and the sdk-examples rewrite, minus AM2's coverage; the 16 held Q1A amendments | chapters, `work/RV1-alignment.md` | running (14:04) |
+| RV2 | claude-opus-5-5 medium | Q22: revision 2 §7 of the EffectCraft, FilmCraft and AniCraft app plans with honest recounts | `apps/{effectcraft,filmcraft,anicraft}.md`, `work/RV2-app-plans.md` | running (14:04) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -187,11 +190,11 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done 13:56 (lead): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain |
 | Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | CP2 running |
 | Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | Sol, after AP2 |
-| Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | after AM2 lands, as an overlay |
-| Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | Opus Medium, next free slot |
+| Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | RV1 running |
+| Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | RV2 running |
 | Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | H4 running |
-| Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | next free slot after the rewrites land |
-| Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Haiku, next free slot |
+| Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | R6 running for the 10 delivered studies; T3b, W3 and A1 follow |
+| Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Q1A part in RV1; AM2 spot check in H4 |
 | Q26 | Haiku spot check of 10 G3 kit citations at 7c9c70be34e1 and 68bd8c3e27f5 | Citation accuracy | H4 running |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | done by S2 |
@@ -316,3 +319,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:00 | Launched CP2 (Q19). Count 15 with the coordinator's two. |
 | 14:03 | W4 integrated; LoopCraft, SoundCraft and Pro Tools joins installed (repeated nulls 0). Brief error noted: SoundCraft seams use SC only; SO is SolidCraft. |
 | 14:03 | W1 integrated; CADCraft, SolidCraft and SolidCraft Fusion joins installed (387 seams verified). |
+| 14:04 | Launched R6 (Q24), RV1 (Q21, Q25) and RV2 (Q22). Active (lead) 13: A1, W3, T3b, G2, AP1, AP2, CP1, CP3, H4, CP2, R6, RV1, RV2. Count 15 with the coordinator's two. |
