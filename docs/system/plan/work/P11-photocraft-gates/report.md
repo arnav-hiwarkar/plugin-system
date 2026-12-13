@@ -1,6 +1,194 @@
 # P11 · PhotoCraft scratch repair
 
-## Round 2 · 13 December 2026 UTC
+## Round 3 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash `3fec5ccf36d0c9fb`.
+[RB39](../RB39-pc-review.md) rejected `def0deee96229f14` with two passing wrong
+implementations. [RB40](../RB40-pc-review.md) accepted it and left one clamp figure
+unreconciled. The [new manifest](gates-photocraft.tsv#L2) names RB60 and RB61. Only
+PC035 changed. Every clause RB40 accepted is still in the row, word for word,
+apart from the six edits in the table below. None removes a check. Status stays `paper+converted`.
+
+### What changed in the row
+
+| Change | Where in H | Why |
+|---|---|---|
+| Two opaque **endpoint crosses** on every plate. At (96,96) the centre and its four axial neighbours are all −0.25. At (160,160) all five are 1.25. | Plate construction, after the repair crosses | The repair crosses at (32,32) and (64,64) never return an endpoint, so a return cap inside [−0.25,1.25] was invisible (RB39). Homogeneous taps make J(t)=V exactly for every strength. |
+| Compare the actual guest return at both endpoint centres with −0.25 and 1.25 in each straight channel within 1e−5, before any host mix. S is positive there on every H dispatch. Same value at every later stage, on final C, writer input and independent decode. | After "Follow the centres when moved" | Decides the return-cap guest on its own output, on both sinks, D and L, every branch, isolated and translated state. |
+| Document resolution set explicitly to 72 px/in. No EXIF, XMP, text, Photoshop resources, guides, measurement scale, channels or quick mask. | Fixed setup | Fixes every document field the TIFF writer copies into the file. |
+| Every TIFF field the pinned reader consumes is bound, every other tag is refused, two rejection controls, and a reopen through PhotoCraft's own import. | Replaces "Require exactly one image … ExtraSamples=2" | RB39's 1 px/in writer, and X67 (14). |
+| "the two cross centres" → "the two repair-cross centres (32,32) and (64,64)" | Admission | The row now has four crosses. The admission rule still names the same two. |
+| Null adds "a capped return moves an endpoint cross" and "a written TIFF changes resolution or its unit". | null | Existing items kept. |
+
+The evidence column adds the reader trace below. The seams column is unchanged.
+
+### RB39, RB40 and the hard counterexamples
+
+| Finding or counterexample | Deciding clause | Measured in scratch, 8 draws × 2 axes |
+|---|---|---|
+| Guest caps its straight return to [−0.24,1.24] (RB39) | H endpoint-cross return comparison | **Fails 16/16.** Return error 0.0100000 at both centres. On final C at least 0.0040995 live and 0.0074279 baked. |
+| Guest caps to [−0.2499,1.2499] | Same | **Fails 16/16.** Return error 0.00010002, ten times the 1e−5 tolerance. |
+| Both caps on round-2 plates | Control | **Pass 16/16** (largest error 1.724e−7). The new crosses alone decide this fault. |
+| TIFF writer stamps 1 px/in (RB39) | H TIFF binding, XResolution and YResolution equal 72 | **Refused 16/16**, "bad XResolution". PhotoCraft's rule would reopen it at 1 px/in. |
+| TIFF writer stamps 72 with ResolutionUnit=3 | H TIFF binding, ResolutionUnit 2 | **Refused 16/16**, "bad ResolutionUnit". PhotoCraft's rule would reopen it at 182.88 px/in (`decode.rs:300–311` multiplies by 2.54). |
+| RB40's seed-1213 clamp figure 0.064002626 against the stated bound 0.06838 | See below | Reproduced exactly. Both figures are right for different plates. |
+| RB40's three named faults (clamp, dirty, canvas) | Unchanged H clauses | **Fail 16/16 each.** |
+| RB40's omitted negative cross | H admission at the repair-cross centres | **Refused 16/16** at admission ("bad endpoint 0"). |
+| RB29/RB30 faults and the 16 earlier modes | Unchanged clauses | All fail on seed 1213. Table below. |
+
+### RB40's clamp figure
+
+**Source.** RB40's probe builds the two repair crosses with `image[at(xx,yy)][..3].fill(w)`
+([rb40 main.rs:32](/home/ash/.cache/rb40-1213/src/main.rs#L32)). That sets RGB only and
+leaves each cross pixel at its drawn alpha. The row says "opaque grey crosses", and
+P11's probe sets alpha 1. At the cross centre the input-clamp error on final L is
+`a × M × o × K × (0.25 − 0.125 × s × S)`. On seed 1213 with alpha 1 this is
+0.0843865 (P11 round 2). RB40's figure is the same quantity times the drawn
+alpha at the larger of its two crosses.
+
+**Measured.** The probe's `rb40-alpha` mode rebuilds round-2 plates with RB40's
+alpha rule and prints 0.0640026218 on seed 1213 and 0.0861363252 on 1214, matching RB40's
+0.064002626 and 0.086136319. On seed 1213 P0 the drawn alphas are 0.7584465 at (32,32) and 0.4571933 at (64,64), and 0.0843865 × 0.7584465 = 0.0640026.
+Those plates also fail the row's admission: the high centre's associated C is
+0.5428767, not above 1+2e−5. So P11's round-2 bound 0.06838 (the minimum over all
+16 replays, seed 1219) was right for the row, and RB40's 0.064002626 is right for its
+probe's plates. Neither changes RB40's conclusion: the clamp fails by thousands of
+tolerances. Round 3's endpoint crosses raise the clamp minima, below.
+
+### TIFF fields PhotoCraft's reader consumes
+
+**Source.** With layers off the flat route at `plugins-photocraft@6f2c920b2f23` reopens a TIFF
+through `import_tiff_page_with_options` (`crates/io/src/flat.rs:131–137,666–694`).
+That opens bands with `codecs::TiffBands::open`, which runs `prepare` and `metadata`
+at craft-libs `fe49a1892664` (`crates/image-codecs/src/codecs/tiff/decode.rs:110–158,
+292–330,693–760`). With one unassociated alpha and no other extra sample, it goes to
+`tiff_to_document` and `single_layer_document` (`flat.rs:857–920,1319–1356`).
+The pinned writer is `tiff` 0.11.3 (`src/encoder/mod.rs:668–698,875–916`) driven by
+`encode.rs:294–349,597–650`. It writes Predictor 1, RowsPerStrip 237 (two strips),
+no PlanarConfiguration and no Orientation. The reader keeps the first X/Y resolution
+as `resolution_dpi`, warns only when Y differs (`crates/io/src/lib.rs:274–277`), and
+leaves the fresh-document default of 72 px/in when the unit is neither 2 nor 3
+(`crates/doc/src/lib.rs:1152`).
+
+| Field (tag) | What the reader does with it | Clause in H | Probe control |
+|---|---|---|---|
+| Header, byte order, BigTIFF | `detect` and `File::parse` pick the format and read every value | Classic little-endian | — |
+| Directory count, next offset, NewSubfileType 254, SubIFDs 330 | `default_page` picks the page. Extra pages add a MorePages warning that sets `source_images` | Exactly one directory, next 0, both refused | `tiff-pages`, `tiff-subfile` refused |
+| ImageWidth 256, ImageLength 257 | Document size | 264 each | — |
+| PhotometricInterpretation 262 | Colour model, inversion, palette, Lab, YCbCr | 2 | — |
+| SamplesPerPixel 277, BitsPerSample 258, SampleFormat 339 | Layout and depth, so RGB F32 | 4. 32 and 3 on all four | `tiff-sampleformat`, `tiff-u16` refused |
+| ExtraSamples 338 | Which sample is alpha, and value 1 marks it premultiplied | Exactly one value 2 | `tiff-assoc` refused |
+| Compression 259, Predictor 317 | Decompression and the bomb guard | 1. Predictor absent or 1 | `tiff-compression` refused |
+| PlanarConfiguration 284 | Chunky or planar read | Absent or 1 | `tiff-planar` refused |
+| Orientation 274 | `upright` turns the bands and swaps X/Y resolution for 5–8 | Absent or 1 | `tiff-orientation` refused |
+| StripOffsets 273, StripByteCounts 279, RowsPerStrip 278, tile tags | Where samples are read, chunk count check | Strips only, 264 rows of 264×16 bytes inside the file | — |
+| ICCProfile 34675 | Becomes `doc.icc_profile` | Bytes equal to the document profile | `tiff-icc` refused |
+| XResolution 282, YResolution 283, ResolutionUnit 296 | `resolution_dpi`, unequal-resolution warning, unit 3 × 2.54, other units ignored | Both 72, unit 2 | `tiff-1ppi`, `tiff-y`, `tiff-cm`, `tiff-unit-none` refused. Reference controls refuse numerators 1,000 and unit 3 |
+| Text tags 270, 271, 272, 305, 306, 315, 33432 | `doc.metadata.text` | Refused | `tiff-text` refused |
+| XMP 700 | `doc.metadata.xmp` | Refused | `tiff-xmp` refused |
+| Exif 34665, GPS 34853 | `doc.metadata.exif` | Refused | `tiff-exif` refused |
+| Photoshop resources 34377 | Guides (resource 1032) and measurement scale | Refused | `tiff-psd` refused |
+| Photoshop layer data 37724 | Sends the file to the layered route | Refused | `tiff-layers` refused |
+| Pixel samples | Layer pixels | Straight and associated within 1e−5 | `tiff-floor`, `tiff-white` refused |
+
+`tiff-unit-none` shows why the unit is bound by value: unit 1 with 72/1 reopens at the
+default 72 px/in, so no document comparison could see it. The added reopen clause
+checks the document PhotoCraft builds: one RGB F32 layer, 72 px/in, the same ICC
+bytes, no metadata, guides, scale or channels, and no unequal-resolution or
+more-pages warning.
+
+### MX1 classes
+
+| # | Class | Clause that closes it on this row, and limit |
+|---|---|---|
+| 1 | Known fixtures | H draws eight plates after freeze. A finite family can still be recognised. |
+| 2 | Omitted dependency | H walks six classes, seals full inputs on hits, changes P at equal means. Placement has the fixed translation only. |
+| 3 | Partial damage | H isolated ±1, ±2, ±3 px on both axes, three profiles, five covering starts, both dense lines, every crossed band. |
+| 4 | Undo collision | D forks h2. H checks branch against parent and sibling for every last class. |
+| 5 | Collapsed history or bad retry | D and U compare exact Undo and Redo content. F compares the intervening state and retries. |
+| 6 | Hidden hit damage | H compares the whole returned plane before K and M, including on hits. G challenges cache reads. |
+| 7 | Invisible legal edit | H admission: 204 pairs and every isolated, translated and return step change C by more than 2e−5. |
+| 8 | Rounding grid | H requires separation from both strength grids and both binary16 shortcuts on each tuple. |
+| 9 | Wrong arithmetic | H compares at 1e−5 and exact bytes for untouched storage. Computed signed zero stays uncredited. |
+| 10 | Missing boundary or endpoint | H border impulses, tile seams, clipped tiles, F's halo. **Now closed for the credited range:** both endpoints are fixed samples whose correct return is the endpoint itself. |
+| 11 | Logged versus consumed | H captures actual Wasm reads, returns and handoffs and recomputes digests. |
+| 12 | Unchecked guard | G substitutes bytes, receipts and each identity field alone. |
+| 13 | Wrong route or sink | H runs each sink from empty caches. L reopens with and without approval. |
+| 14 | Header or canonical field | **Closed.** H binds every TIFF field the reader consumes (table above), refuses every other tag, runs two rejection controls and reopens through PhotoCraft's import. New TIFF tags in a later pin would need a new trace. |
+| 15 | Undeclared route | Operations and compute list match the supplied-input Wasm route. Native edits and writers are host actions. |
+| 16 | Unbound obligations | Oracle, generator, endpoints, TIFF fields and receipts are in the hashed line. |
+| 17 | Infeasible witness | Eight draws replay from the recorded fields and hashes below. |
+| 18 | Ambiguous domain | Straight donors, associated comparison, credited range, units (px/in, ResolutionUnit 2) are stated. |
+| 19 | Algorithms coincide on fixtures | **Closed for the registered alternatives.** The return-cap guest now differs on the endpoint crosses by 0.0100000 on return (0.00010002 at the tighter cap). Every listed wrong guest and writer fails on every draw. Undiscovered alternatives still need review. |
+
+### Measured · all eight admitted draws with the endpoint crosses
+
+**Measured.** The draws are unchanged. The [scratch probe](/home/ash/.cache/p11c-1213/src/main.rs)
+regenerated the same eight value lines as round 2 (`cmp` against round 2's `values`
+exits 0), so the tuple lines printed under Round 2 below still hold. Only the plates
+changed, so the per-draw SHA-256 values change. Same concatenation as round 2:
+original then transpose, P0,P1,P2 as straight little-endian RGBA32F, then the three
+mixed tuples' S,K,M Grey8 masks. Per-file hashes are in `raw/<seed>-{normal,transpose}/hashes`.
+
+```text
+1213 2f04836234be059ac75414d5860dd48cc199142ad217c7a2a3b560c0cee0086b
+1214 f064ace9a1fee6a01df23746d42bf7dc8984438200a004188d78e66ba8518b42
+1215 8eaeb5ab690e8a126fa165ae44abdc8e505d73bea13c1dd2739c8da37aa21cee
+1216 6bd7a0a8d775e6dbed51aa9452a71158048db8e284d6fecdc70a27527d2ee69e
+1217 c95191782c0fbeb37461fd903eaa756c702f3dd0febe6a276c94d700272d6015
+1218 e95e3ab0a4bb22df3aef71ccddbfa29a6b209339a85aad1b2646d909f4d4bbb7
+1219 78d3521ef4e7044767adf5b412f78eadb694916d5a2d4ee90b88cace70fc6e79
+1220 61fb021be2824c7d7cb73be0d5628fe13b088339a34671939145487193a15614
+```
+
+Every replay passed admission with the endpoint check added at every tested state.
+Across the 16 replays the smallest full-plane maximum over 204 subset and branch
+comparisons was 0.00922899 (round 2: 0.00866133, the plates differ). Live and baked band
+minima were 0.00502593 and 0.03825712. The translated S step changed both dense probes
+by at least 0.013784. The smallest quantizer error on the L return was 0.00015434. The
+repair-cross centres cleared 0 and 1 by at least 0.15817 and 0.07252 after storage.
+
+| Mode | Exits, 8 draws × 2 axes | Measured |
+|---|---|---|
+| `reference` | 16 × 0 | Largest stage error 1.751e−7. TIFF accepted, reopened at 72 px/in. Both rejection controls refused (numerators: 6 bytes changed; unit: 1 byte) |
+| `clamp` (input) | 16 × 1 | Return error 0.25 at the −0.25 endpoint. Final L at least 0.10248, final D 0.18569 |
+| `dirty` | 16 × 1 | 12 of 36 mixed S moves fail per replay, each by more than 0.02268 |
+| `canvas` | 16 × 1 | Stale column or row 256 at least 0.02206 |
+| `cap24` | 16 × 1 | Return 0.0100000. Final L at least 0.0040995, final D 0.0074279 |
+| `cap2499` | 16 × 1 | Return 0.00010002. Final L at least 0.0000409, final D 0.0000743 |
+| `cap24-r2`, `cap2499-r2` | 16 × 0 each | Round-2 plates: the caps pass, as RB39 found |
+| `omit-negative` | 16 × 1 | Refused at admission |
+| `tiff-1ppi` | 16 × 1 | "bad XResolution". Reopens at 1 px/in |
+| `tiff-cm` | 16 × 1 | "bad ResolutionUnit". Reopens at 182.88 px/in |
+| `rb40-alpha` | 1213, 1214 × 1 | 0.0640026218 and 0.0861363252. Fails admission |
+
+On seed 1213 every earlier mode also exited 1: threshold 0.149412, undo-placement,
+undo-pixels, binary 0.307380, double 0.036057, round5 and round10 0.001346, half 0.000187,
+half-return 0.000322, source-only 0.874677, inward2 0.874566, first-band 0.874677, means
+0.236076, fork 0.276368, seam 0.108065, west 0.035680, zero-border 0.210737, max and bypass
+0.409285. The 16 TIFF field faults in the table above were each refused on the field named.
+In all, 215 of 215 expectations held.
+
+From `~/.cache/p11c-1213`, `bash run` rebuilds offline with three jobs, regenerates the
+draws and hashes, replays every mode and fails on the first wrong exit. The probe models
+the pixel reference, the tiff 0.11.3 tag layout and PhotoCraft's resolution rule. It ran no app,
+Wasm guest, history, cache, receipts, PhotoCraft TIFF writer or importer. Its ICC bytes are a stand-in.
+
+### Scratch validation · 19:17 UTC
+
+With the proposed row in copies of joins and gates under `~/.cache/p11c-1213`, run from
+plugins-home: `xtask joins docs` exited 0 and the report differed from the installed one only
+in four PhotoCraft seam counts, as in round 2 (PC-03 32→33, PC-04 43→44, PC-08 3→4,
+PC-19 18→19). `xtask seams` printed 780 verified. `--hash photocraft PC035` gave
+`3fec5ccf36d0c9fb`. `--gates photocraft` exited 1 with no reviews and with one stand-in,
+0 with two, 1 after a one-character row change, and 1 again after restoring the row and
+deleting both stand-ins. The other 99 PhotoCraft rows match the installed table byte for byte.
+
+**Unverified.** No PhotoCraft build, guest, history, cache, receipt chain, TIFF writer,
+PhotoCraft import or publication ran. The TIFF field trace is source reading at the pins above.
+The real document ICC bytes and PhotoCraft's own reopen are obligations on the runner.
+
+## Round 2 · 13 December 2026 UTC · superseded where Round 3 differs
 
 **Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash
 `def0deee96229f14`. [RB29](../RB29-pc-review.md) and [RB30](../RB30-pc-review.md)
