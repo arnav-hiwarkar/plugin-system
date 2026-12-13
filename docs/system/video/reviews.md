@@ -63,3 +63,23 @@ cover rigid bend ends, pose weights and stale camera keys. No host or product ra
 AE ID and name, recounted the evidence classes and grade groups, checked distinct test text,
 local links and table widths, and matched 37 sale positions and 19 discussion counts to the
 published lists. Some sources were available only in indexed excerpts. All execution proofs remain open.
+
+### 02 · Premiere selection and depth
+
+Three parallel audits covered editing, picture and finishing. The integration review checked
+delivery, services and the [full selection](pr-evidence.md#product-ledger). Across seven
+shortlists, 15 products recur and 20 occur once. Adobe lists another 33. The other 32 have
+different evidence, from maker descriptions to editor reports. These are selection signals.
+No comparable usage ranking emerged.
+
+Keep [PX01–16](pr-evidence.md#additional-cases) separate. The first three supply alternatives
+to the [Video Gogh host conflict, bundled ProEXR and unsupported Pond5 panel](pr.md#selection-and-evidence).
+[Six revised tests](pr.md#six-changes-to-the-assessment) move the [100 workflows](pr.tsv)
+from 42/43/15 to **40 full, 45 partial, 15 blocked**. See `a3b1a21` and `919a31d`.
+
+Rejoined IDs, names and product URLs. Opened all 95 distinct row URLs, checked 64 shortlist
+matches, 42 directory entries and ten published thread counts. Some supplementary evidence
+was accessible only in indexed excerpts. Recounted nine groups, checked links and table widths,
+and recalculated pivot error, drift, compositing, audio storage, stem cancellation and cache
+handles. `xtask video` validated 498 rows and all three video integration tests passed.
+No app, vendor product or execution proof ran. API 4 and delivery gates are unchanged.

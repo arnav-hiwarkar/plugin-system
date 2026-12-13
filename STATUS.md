@@ -13,6 +13,11 @@ and a local Rust validator. No app, SDK implementation, dependency pin or delive
 [100 AE selections from 16 additional cases](docs/system/video/ae-evidence.md).
 Seven scope corrections yield 35 full, 60 partial and 5 blocked workflows on paper.
 
+[Review 02](docs/system/video/reviews.md#02--premiere-selection-and-depth) checks
+[100 Premiere selections and 16 additional cases](docs/system/video/pr-evidence.md).
+Keep disputed, bundled and unsupported examples visible in the original sample.
+Six workflow corrections yield 40 full, 45 partial and 15 blocked on paper.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**
