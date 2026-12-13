@@ -1,5 +1,16 @@
 # P09 · SoundCraft gate row SC038 under X66
 
+## Round 4 by the lead (18:45 UTC)
+
+[RB28](../RB28-sc-review.md) accepted round 3. [RB27](../RB27-sc-review.md) (written by RB27b) rejected it on one gap: the header check counted chunks but did not close the list. A host that appends a second `bext` after `data` passes. The pinned reader keeps the last `bext` (craft-libs@33da5638d006 crates/audio/src/read/wav.rs:355–357), and import copies its time reference into the clip (soundcraft@6d26c3317e52 crates/engine/src/io/import.rs:190–191). A `LIST` copy of the samples, a RIFF size 8 bytes short, and stray bytes after the end also pass. Round 4 changes one clause and one list:
+
+- **Header check:** the RIFF size equals the file length − 8, the chunks are exactly JUNK, bext, fmt, fact and data in that order, and data ends at the end of the file.
+- **Failure list:** adds an extra or reordered chunk, a wrong RIFF size, and bytes after data.
+
+RB27 also found that the row does not need to name a maths library. Its correctly rounded exp10, sin and cos reproduce every reference hash. glibc and musl flip 2 and 10 f32 words at reachable inputs (for example F = 3,269.543 Hz at 48 kHz, frame 5,350). A wasm32 guest using `pxfm` 0.2.1 matches bit for bit. The frozen entry's lockfile should pin such a library.
+
+Hash c6bc4e54bf67e5ae. The manifest names RB43 and RB44, two narrow confirmations of this change. Validation on scratch r18: the joins report differs only in the SoundCraft converted count and seams SC-06 and SC-07 (as in rounds 2 and 3), seams 780, and `--gates soundcraft` fails without reviews.
+
 ## Round 3 · P09c, 13 December 2026, 18:05–18:16 UTC
 
 Writer P09c (Opus High). This round revises SC038 to close the four passing faults in [RB21](../RB21-sc-review.md). It keeps everything [RB22](../RB22-sc-review.md) checked. It is still a proposal only. Nothing is committed or installed.
