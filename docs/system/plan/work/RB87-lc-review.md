@@ -1,0 +1,49 @@
+# RB87 · LightCraft LC082 round 3
+
+**13 December 2026, 20:25 UTC · Paper review and measured scalar probe.** Reject LG1/LC-R1. A guest that passes opaque unit green through at strength 0.75 survives every required input with probability **1** across eight admitted draws. The colour and strength both appear in the row. No required request combines them. RB71’s black and saved-crop faults and TA1’s crop precision finding are closed on paper. [LC082 row](P14-lightcraft-gates/lightcraft.tsv#L83) · [Gate manifest](P14-lightcraft-gates/gates-lightcraft.tsv#L2)
+
+I read the row and wrote down the initial checks before reading the round-3 writer report. `tools/xtask/target/debug/xtask joins docs --hash lightcraft LC082 docs/system/plan/work/P14-lightcraft-gates` printed `3ad5f0726d3b4d43`, matching the manifest. App paths below use `plugins-lightcraft@97d2fe48064c:crates/`. [Independent notes](/home/ash/.cache/rb87-1213/prereport.md) · [Writer report](P14-lightcraft-gates/report.md#L3)
+
+## An enumerated primary at a legal strength escapes
+
+**Paper.** The film-base workflow uses `interact@1`, `raster.effect`, `plan`, `Raster::kernels` and `g.kernel` over supplied pixels. The proposed insertion is before `Frame::sample` at `pipeline/src/lib.rs:850–872` and `pipeline/src/geometry.rs:323–355`. Guest permission is `none`. A do-nothing guest leaves the negative and film border unchanged. [Workflow](../../needs/checks/lightcraft-workflows.md#L152) · [Input-stage seam](../../apps/lightcraft.md#L73) · [Compute operation](../../compute.md#L865)
+
+Use the reference guest everywhere except at P RGBA `(0,1,0,1)` and binary32 `s=0.75`. Return P there. That colour is already one of H’s seven nonblack `{0,1}³` swatches. With pick A the required R is exactly `(0.75, −0.046875, 0.65625, 1)`. The substitution changes green by `1.046875` before geometry. H checks R before the white-balance floor. The error is above the `0.00001` whole-plane tolerance.
+
+| Required input or action | Outcome for this guest |
+|---|---|
+| A, B and ties | **Pass.** The 0.75 inputs are grey, A and B stripes, side marks and the stated arithmetic or loader overrides as applicable. None is unit green. B’s edited strength is 0.875. |
+| Fixed value net | **Pass.** Both fixed strengths are present, but changing one channel at a time with the other channels at 0.5 cannot make unit green. The two pick samples cannot make it either. The whole entry plane therefore agrees. |
+| H exact colours, signed bands, every edit, History step and reuse | **Pass.** Unit green is issued. A held strength numerator is in one of `732+5i+j`, `812+5i+j`, `902+5i+j`, with `i=0..6` and `j=0,1`. None equals 750 and none rounds to binary32 0.75. Crop, pick and file changes never introduce that strength. The binary64 tick and affine controls specify geometry changes, with no fixed-strength unit-green request. |
+| Guards, native conversion plates, delivery and nulls | **Pass.** The conforming host still rejects the invalid substitutions. The bypass plates test native conversion operands, and the guest emits reference bits on every dispatched operand in the cases above. All downstream bytes, consuming lineage, and positive repeats can then agree. The do-nothing and stale-result nulls remain distinguishable. |
+
+This uses a listed exact swatch and one of the 44 strengths expressly issued by the row. It requires two input values and no edit adjacency. H’s exact-colour residual names other single-colour triggers. The net’s residual limits the net’s own channel combinations. Neither states that a listed swatch may escape at 0.75. X70 requires the enumeration to close the claimed axis. [X70](../README.md#L71) · [X70r §5](X70r-convergence.md#L204)
+
+There is a gap even if the exact-colour claim is restricted to H’s strength families. Set the same branch at `748/1000` instead. The fixed net still lacks the swatch and none of the eight reported held draws uses 748. Under a uniform unconditioned draw of a baseline strength, the eight-draw pass probability for that guest is `(13/14)^8 = 0.552742086`. For arbitrary reference admission, at least one of the 14 legal baseline strengths has admitted probability at most `1/14`. The corresponding frozen branch therefore has an eight-draw pass probability of at least the same value. The admitted probability specifically for 748 is unverified. [Recorded draw tuples](P14-lightcraft-gates/report.md#L208)
+
+**Minimal fix.** Put opaque unit green at source-grid `(42,17)` in the existing fixed value net and compare the four actual R words there for all 44 strengths at both picks and every width. This coordinate misses the designated net columns and the pick addresses. To close the class, put the full enumerated fixed swatch set on those same plates and check the exact words at each strength. Register the bypass as a fault control. Keep input admission separate.
+
+## Requested challenges and inherited closures
+
+| Challenge | Outcome and deciding clause |
+|---|---|
+| Opaque black bypass or dropping a zero channel in one of the eight masks | **Fails.** H Exact colours compares exact R at the designated sample for every source width, both recorded files and the held picks and strengths. The black block gives positive R in each channel. |
+| Bypass pure grey 0.5 or special-case the negative of the base | **Grey fails** in A with strength 0.75. Its expected centre R has RGB `(0.375,0.328125,0.28125)`. **Negative A and B lie outside** `[−0.75,1.75]`. `−Z` lies outside unless all three Z components are 0.75, in which case it is the tested grey endpoint `−0.75` and returning zero would fail the endpoint comparison in a Z rewrite. Other exact-colour triggers outside the enumerated set are uncredited. |
+| Return RGB +0 when P is exactly the current pick | **Passes as correct.** The operands are identical finite binary32 words. Nearest-even subtraction returns +0, and every legal strength here is positive, so multiplication preserves +0. Alpha remains 1. The geometry sampler can mix a zero pixel with its neighbours. The white-balance floor acts on that later plane, after R has already been checked. Returning zero for an enumerated swatch that differs from the current pick fails its exact R check. See `pipeline/src/lib.rs:739–746` and `pipeline/src/local.rs:27–45`. |
+| On cold saved-History restore, keep the tight crop but use the wide recipe for source selection | **Fails.** Saved crop tier restores index 1 first after compaction and reopen, in its own empty profile and cache roots. Needed edge 1024 px selects Preview 2560. The wrong wide choice gives Thumb 512. Actual P dimensions and decoded bytes fail before the C comparison. Restoring index 2 then requires Thumb 512. The saved cursors are `Some(1)` and `None`. `engine/src/cmd/develop.rs:1648–1660,1700–1712` and `engine/src/media/session.rs:47–69,390–396` support the sequence. The deciding observations are `obs.native_state@1`, `obs.first_delivery@1`, `obs.handoff@1` and `obs.route_trace@1`. |
+| Admit a draw with one missing sign in one channel and one band | **Fails admission before dispatch.** H Oracle counts each band for each sign, channel, file and source width separately from actual P. Another channel or sign cannot fill the missing count. The retained fixed ±0.0625 and drawn odd-numerator blocks compare R directly. |
+| Use binary32 to construct the two crop tick ties | **Fails.** The H tick control expects `±68719476737` from binary64. Early binary32 yields `±68719476736`. The separate L512 affine operands have the four claimed words `41840000`, `41840000`, `4183fffe`, `41840002`. An exact operand comparison, through `obs.handoff@1`, decides. |
+| Lose a pick on History restore, select from Full at Thumb, clip before white balance, or deliver the first stale disk result | **Fail on paper.** B retains the two saved recipes and checks the first result after each restore. Tier pick rewrites `(a+3,9)` and `(a,6)` separately and expects the two different responses. The signed R and sampled planes precede the legal WB floor. Routes and Capture require actual disk payload, decoder use and original producer lineage. File still compares the closed PNG, independent decode and fresh Add. [RB71](RB71-lc-review.md) · [RB72](RB72-lc-review.md) · [TA1](TA1-tie-audit.md#L91) |
+
+## Verification and limits
+
+**Measured.** The dependency-free probe reconstructed 32,505,856 held source pixels across the eight recorded salt pairs and three widths. It matched the 7,776 designated swatch results and 432 current-base zero results, and rejected all 72 synthetic single-channel band omissions. Minimum observed counts by `(lower−, lower+, upper−, upper+)` were `(328,327,742,721)`. It checked 2,031,616 fixed source locations and 507,672 net samples, found both primary bypass variants indistinguishable there and found six failures after placing the missing 0.75 sample across the three widths and two picks. The original pick coordinates and both sets of crop rounding controls reproduced. [Probe](/home/ash/.cache/rb87-1213/src/main.rs) · [Probe log](/home/ash/.cache/rb87-1213/probe.log)
+
+```sh
+cd ~/.cache/rb87-1213
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --release -j 3 --offline
+```
+
+The writer’s reference log supplies the joint numerical admission witness, including crop separation. My replay covers the input support and the listed scalar controls. Full numerical admission, native History, LightCraft and Wasm execution, cache and file round trips, paint and the recorder remain unverified here. The named runner predicates and destination custody are still required for live credit. Stronger custody would faithfully record identical bytes from the two guests on the current fixtures. [Writer reference log](/home/ash/.cache/p14c-1213/model/reference.log) · [RN2](RN2-runner-contract.md#L25) · [RN2r](RN2r-review.md#L54)
+
+Verdict LC082: reject 3ad5f0726d3b4d43
