@@ -1,5 +1,14 @@
 # Status
 
+## 13 December 2026 · Video plugin investigation
+
+The [video plan](docs/system/video/README.md) adds two 100-product inventories and
+a separate [298-entry Sapphire census](docs/system/video/sapphire.md). The first
+[engineering recommendations](docs/system/video/changes.md) address independent source
+bindings, tracking on a selected side of a cut, large frames, capture controls and editable graphs.
+The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
+and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

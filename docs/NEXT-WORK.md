@@ -4,6 +4,11 @@
 are complete. The [API 4 proposal](system/README.md) is ready for implementation planning.
 No delivery gate has passed. The sequence below applies when implementation is authorized.
 
+The [video investigation](system/video/README.md) is testing the proposal against named
+products and [separate host constraints](system/video/changes.md#the-adapter-boundary).
+Use the [research record](system/video/reviews.md) to pick up a review. Keep proposals
+separate from the effective SDK and preserve the first proof below.
+
 ## First proof
 
 1. **Base.** Identify the [clean snapshots](redesign/BASELINES.md), writable targets,
