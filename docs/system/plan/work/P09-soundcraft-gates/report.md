@@ -1,5 +1,185 @@
 # P09 · SoundCraft gate row SC038 under X66
 
+## Round 2 · P09b, 13 December 2026, 17:46–18:00 UTC
+
+Writer P09b (Opus High). This round revises SC038 to close every finding of [RB17](../RB17-sc-review.md) and [RB18](../RB18-sc-review.md). It is still a proposal only and is not committed. Nothing is installed.
+
+- **New hash:** `c43687adfc16cbe6` (was `3e2e370fb4aaa83b`).
+- **Manifest:** `SO1/SC-R1 SC038 c43687adfc16cbe6 RB21-sc-review.md,RB22-sc-review.md`.
+- **Diff:** [soundcraft.tsv](soundcraft.tsv) still differs from the installed join in one line, SC038. Only the comparison, acceptance and evidence cells changed in round 2.
+- **Round 1:** kept unchanged below, for history. Where the two rounds differ, round 2 wins.
+
+### Answer
+
+**Yes, under X66 as written.** Every wrong host or guest named by RB17, RB18 and the brief fails at a new admitted witness. The correct f64 guest passes. So do four other correct f64 evaluation orders, including one with last-place libm errors.
+
+Three changes carry the fix:
+
+1. **A per-frame bit check replaces the 1e−6 tolerance for the frozen entry.** Each returned f32 sample v must satisfy f32(R−η) ≤ v ≤ f32(R+η), with η = 2⁻⁴⁰ full scale. This is bit equality with f32(R), except within η of an f32 rounding midpoint.
+   - Correct f64 evaluations differ from R by at most 3.2e−15. That is 0.0036 η over 30 feasible draws, so the window has about 280× headroom.
+   - The 1e−6 `audio.agreement` bound now appears only in the comparison cell, for cross-engine native DSP.
+2. **Latency D is drawn in [1031, 2047], so it is larger than both 1024 and B2.** Both sinks run in delay mode at both block sizes and both rates. Raw frames are indexed exactly: N+D raw frames, the first D zero, then the mode-zero bytes. C2's fixed latency also moves from 300 to 1,300.
+3. **The twin echoes what it consumed.** It reports the f32 bits of F and Q and SHA-256 of its per-sample f32 gain in each block. The verifier compares these bit for bit with f32(F), f32(Q) and the SDK ramp.
+
+### Closure table
+
+| # | Finding | Source | Closed by (SC038 clause) |
+|---|---|---|---|
+| 1 | A first-block-only latency trim passes. H never has D > B2 and never runs a delayed `render_range` | RB17 §1 | H: "A latency D in [1031,2047] … so D exceeds both 1024 and B2". The run list adds "render_range at B2 in mode delay" for A and for B. Frame check: "In mode delay raw frame j is exactly 0 for j below D and equals the same session's mode-zero returned frame j−D byte for byte for D ≤ j < N+D, on both sinks at both block sizes". Dispatches must be contiguous and cover "N+D raw frames in mode delay". C2 has D = 1,300 > 1024: "a trim confined to the first block delivers 276 zero frames first" |
+| 2 | The same check is needed for delayed bypass, with zero guest calls | RB17 §1 | H: "then the same bounce and render_range in mode delay with the insert bypassed … Each bypassed run makes no guest dispatch, its strip still reports D, its raw head is D zero frames, and its post-mix output equals X under the zero rule" |
+| 3 | f32 feedback storage passes | RB17 precision | Frame check against f32(R). R definition: "f64 coefficients, f64 history". Entry rule: "no f32 coefficient, history or arithmetic". C1 names the f32-history frame-1 bits `3E008AE1` against the correct `3E008AE7` |
+| 4 | f32 ramp knots every 16 frames pass | RB17 precision | H: "The twin echoes … SHA-256 of the f32 gain it consumed per sample in each block, and each equals the verifier's … SDK ramp bit for bit". The draw is "kept only if interpolating between f32-rounded knots every 16 frames from s changes at least one f32 gain sample". The frame check also catches it (below) |
+| 5 | F sits on the 0.01 and 0.005 Hz grids at the seed | RB17 grid | H: "F on a 0.001 Hz grid … at least 0.2 Hz from every whole hertz, 0.04 Hz from every multiple of 0.1 Hz and 0.002 Hz from every multiple of 0.005 Hz". The twin echoes "the f32 bits of F and Q it holds" |
+| 6 | "Pan centre" sums L+R | RB17 fixture | C1: "stereo pans −1 and +1 under pan law Zero with no pan automation (mix/src/pan.rs:107-114, dsp/src/pan.rs:32-36)". H uses "C1's track, pans and insert" |
+| 7 | Zero and flush policy for signed zeros and subnormals is undefined | RB17 fixture | Entry rule: "rounds each output once to the nearest f32 with ties to even, keeps the sign of zero, and flushes a subnormal result to a zero of the same sign only when its prepare reports flush-to-zero". The prepare receipt names the flush-to-zero mode (engine.md:1976). "Zero rule. With every zero and subnormal written as +0 on both sides" for post-mix comparisons. Raw returns are compared by the frame check and by exact bytes |
+| 8 | The WAV is not bound to the post-mix writer input. Its header is unchecked | RB17 fixture | "Header check. On every bounce the verifier parses the WAV itself and finds IEEE float 32-bit samples, 2 channels, the session rate (48,000 or 44,100 Hz) and a data chunk of exactly 8N bytes equal to the writer input byte for byte". The writer input matches the raw returns under the zero rule. Raw dispatch hashes stay separate. C1 requires 32,768 data bytes |
+| 9 | The sink pair is not repeated at 44.1 kHz | RB17 §1 | H: "for A and then for B", the same six runs. Both sinks at both block sizes, mode zero, delay and bypass |
+| 10 | "Every run dispatches" also covers bypass | RB17 §1 | H: "every active run has one prepare receipt … and contiguous cold dispatches". Bypassed runs make "no guest dispatch" |
+| 11 | An f32 DF1 guest (6.12e−7) passes the 1e−6 tolerance | RB18 | The frame check replaces the tolerance for the frozen entry. The comparison cell says 1e−6 "is the only tolerance and never applies to the frozen entry". At the witness, f32 DF1 fails 15,772 frames at 48 kHz and 15,739 at 44.1 kHz |
+| 12 | The PRNG and draw order are not fixed, so the seed cannot recreate the witness | RB18 | H: "the gate runner draws with its own generator and records the generator, its seed, every drawn value, the input bytes and their SHA-256 in the receipt. This row fixes the constraints, not the generator or the draw order". The witness below lists the generator, the draw order, every value and the byte hashes |
+| 13 | Raw-to-compensated indexing across the delay flush is not explicit | RB18 | "the delivered output is raw frame n+D for n in [0,N)", plus the raw-frame rule in item 1 |
+| 14 | Paper: compensating only the bounce | RB17 attack 2 | The delayed `render_range` at B2 is required in A and B (item 1) |
+| 15 | X67 status | RB17 X67 | Evidence: "No rendered-result reuse on either offline sink (RB17), so X67 does not apply" |
+
+**X67.** X67 (the edit walk) does not apply. RB17 found no rendered-result reuse on either offline path. `Bounce::new` builds a fresh `RangeRender` at block 1,024, and `render_range` allocates a new renderer and output (RB17, citing `engine/src/io.rs:401,457–495,618–625` and `mix/src/offline.rs:13–34,67–100` at 6d26c3317e52). If rendered reuse arrives, RB17's walk applies: move only s on each sink.
+
+### Witness (measured)
+
+The probe is `~/.cache/p09b-1213/probe/src/main.rs` (672 lines, no comments, SHA-256 `4890bcc5…a45a7b1`). It was built with `cargo build --offline -j 3` in 1.5 s. The output is `~/.cache/p09b-1213/probe-output.txt` (SHA-256 `4adf7eba…d7a7672c`).
+
+**Generator.** The probe uses its own generator, as the row allows.
+- splitmix64: state += `0x9E3779B97F4A7C15`, then the standard mix. `int(lo,hi)` = lo + next() mod (hi−lo+1).
+- Draw order:
+  1. N: redraw `int(8192,12000)` while it is a multiple of 16.
+  2. B2 = 2·`int(48,254)`+1.
+  3. Channel L, then channel R. For each, k = `int(−64,64)` for every frame. Then, for each impulse position in ascending order, m = `int(64,128)` and the sign from bit 0 of next() (0 means +).
+  4. F = `int(1500000,3500000)`/1000.
+  5. Q = `int(12000,24000)`/10000.
+  6. g_a = −`int(3000,9000)`/1000.
+  7. g_b = `int(6000,12000)`/1000.
+  8. s = `int(600,1000)`.
+  9. L = `int(1200,2600)`.
+  10. D = `int(1031,2047)`.
+- Candidates use consecutive seeds from `0x5C0381213B000000`. The first feasible one is the 2,071st.
+
+| Seed | N | B2 | F (Hz) | Q | g_a (dB) | g_b (dB) | s | L | D |
+|---|---|---|---|---|---|---|---|---|---|
+| `0x5C0381213B000816` | 8,365 | 499 | 3,181.453 | 1.7272 | −7.103 | 9.367 | 988 | 1,914 | 1,243 |
+
+- **f32 bits.** F `4546D73F`, Q `3FDD14E4`, g_a `C0E34BC7`, g_b `4115DF3B`.
+- **Constraints met:**
+  - N mod 16 = 13 and N mod B2 = 381.
+  - F is 0.453 Hz from a whole hertz, 0.047 Hz from the 0.1 Hz grid and 0.002 Hz from the 0.005 Hz grid.
+  - Q is 0.0022 from the 0.005 grid. Both gains are 0.002 dB from the 0.005 dB grid.
+  - s mod 16 = 12, L mod 16 = 10, s mod B2 = 489, and s mod 1024 = 988.
+  - The ramp spans 988–2,902. It crosses 1,024 edges twice and B2 edges 4 times. s+L+1024 = 3,926 < N.
+  - D mod 16 = 11, D mod B2 = 245 and D mod 1024 = 219. D > 1024 > B2.
+  - The channels differ. Each channel has 50 impulses.
+  - The 16-frame knot host changes 276 gain samples.
+- **Input X.** 66,920 bytes of interleaved little-endian f32, SHA-256 `bc79313f36d07e8ee1097d837352f1be7586ebe2ed6fc053c4308a54245e4830`, saved at `~/.cache/p09b-1213/x-interleaved-f32le.bin`. Frame 0 is (−0.35351562, 0.3203125). Frame N−1 is (0.3076172, 0.43847656).
+- **SDK-ramp gain, f32 LE per sample.** SHA-256 `d36b986f66a224349532872daa193ca8dd7760e4a40e41d5109c1d75607476b3`.
+- **f32(R) returns, planar LE.** At 48 kHz, SHA-256 `bb1861a8dcd31cc01512f935aac9f0a34a1a9463da43134274b7f35c1eaa40cd`. At 44.1 kHz, SHA-256 `462023b7e9715c26e3cf8c43af8d00d11bb56411d7d11314e66e100e899ca91a`. The peak is 0.663861. Frames 0–2 at 48 kHz:
+  - L: `BEA5D9AD`, `3D7AC4E6`, `3D883157`.
+  - R: `3E9645F0`, `BD9B04D0`, `3C832DA5`.
+- **C1.** f32(R) frames 0–3 are `3F88A34C`, `3E008AE7`, `3DD4108E` and `3D9C7861`. The planar return has SHA-256 `c716e3e97c437262e47ce561378fd6c3d9f389bebd15696b99936b0d4a33a0e8`. Per channel it holds 737 negative zeros (the first at frame 2,492), 731 positive zeros and 432 subnormals. The zero rule exists because of these. The energy past frame 1,300 is 3.4e−45, so C2's delay never wraps the response.
+
+### Measured · each implementation at the witness
+
+"Fails" counts frames, over both channels, where the frame check fails. "Gain Δ" counts per-sample gain values whose f32 bits differ from the SDK ramp; the twin's gain echo reports these. "Param Δ" means the f32 bits of F or Q differ.
+
+| Implementation | Fails at 48 kHz | Fails at 44.1 kHz | Gain Δ | Param Δ | Max \|diff\| at 48 kHz | Result |
+|---|---:|---:|---:|---:|---:|---|
+| **Correct: reference f64 (row order)** | 0 | 0 | 0 | no | 2.78e−8 | passes |
+| Correct: coefficients normalized first | 0 | 0 | 0 | no | 2.78e−8 | passes |
+| Correct: A from exp(g·ln10/40) | 0 | 0 | 0 | no | 2.78e−8 | passes |
+| Correct: fused multiply-add order | 0 | 0 | 0 | no | 2.78e−8 | passes |
+| Correct: A, sin, cos each off by 1 f64 ulp | 0 | 0 | 0 | no | 2.78e−8 | passes |
+| f32 direct form I (RB18) | 15,772 | 15,739 | 0 | no | 3.28e−7 | caught |
+| f32 feedback storage, f64 coefficients (RB17) | 12,685 | 12,294 | 0 | no | 7.38e−8 | caught |
+| **f64 arithmetic, f32 coefficients (hard counterexample)** | 12,324 | 14,490 | 0 | no | 8.20e−8 | caught |
+| f32 state saved at 1024 / B2 edges | 421 / 847 | 449 / 803 | 0 | no | 4.96e−8 / 5.43e−8 | caught |
+| State reset each 1024 / B2 block | 3,481 / 7,195 | 3,261 / 6,658 | 0 | no | 0.125 / 0.117 | caught |
+| 16-frame rounded knots (RB17) | 369 | 380 | 276 | no | 2.78e−8 | caught |
+| Ramp re-anchored at 1024 / B2 edges | 418 / 444 | 385 / 396 | 318 / 375 | no | 2.78e−8 | caught |
+| Gain held at 1024 / B2 block start | 4,696 / 4,519 | 4,652 / 4,476 | 2,081 / 2,001 | no | 0.115 / 0.053 | caught |
+| Ramp stopped at first 1024 / B2 edge | 4,213 / 4,264 | 4,193 / 4,245 | 1,878 / 1,904 | no | 0.099 / 0.101 | caught |
+| F rounded to 1 / 0.1 Hz | 16,723 / 16,673 | 16,723 / 16,669 | 0 | yes | 9.0e−5 / 9.3e−6 | caught |
+| F rounded to 0.01 / 0.005 Hz | 15,907 / 15,645 | 15,907 / 15,740 | 0 | yes | 5.8e−7 / 4.3e−7 | caught |
+| Q rounded to 0.01 / 0.005 | 16,727 / 16,730 | 16,728 / 16,729 | 0 | yes | 2.4e−4 / 1.9e−4 | caught |
+| Gain endpoints rounded to 0.01 / 0.005 dB | 16,727 / 16,727 | 16,727 / 16,728 | 8,365 | no | 7.3e−5 / 4.8e−5 | caught |
+| Automation ignored | 14,752 | 14,752 | 7,376 | no | 0.266 | caught |
+| Do-nothing (dry) | 16,730 | 16,730 | 0 | no | 0.174 | caught |
+| Output one frame late | 16,730 | 16,730 | 0 | no | 0.981 | caught |
+| Rate-blind cache (A's bytes served for B) | — | 16,730 | 0 | no | — | caught |
+
+Each channel has 8,365 frames, so 16,730 frames means every frame fails. With f32 DF1, the largest error is 0.33 × 1e−6, so the old tolerance would have passed it. The frame check fails it.
+
+**Hard counterexample: f64 arithmetic with f32-stored coefficients.** The row forbids it ("no f32 coefficient, history or arithmetic"), and the frame check separates it:
+- At the witness it fails 12,324 frames at 48 kHz and 14,490 at 44.1 kHz.
+- Over 30 feasible sweep draws, it fails at least 24,850 frames.
+- In C1 it returns `3E008AE1` at frame 1, against the correct `3E008AE7`.
+
+Its largest error, 8.2e−8, is under the old 1e−6 tolerance, so round 1 would have let it through. It is caught only because the frame check is bit-level.
+
+**Trim and bypass.** Byte comparison of the delivered N frames against the mode-zero returns:
+
+| Run | Raw frames, dispatches (last block) | Correct trim | First-block-only trim |
+|---|---|---|---|
+| A, 48 kHz, bounce at 1024 | 9,608 frames, 10 dispatches (392) | 0 bytes differ | 16,730 frames differ, max 0.722 |
+| A, 48 kHz, `render_range` at 499 | 9,608 frames, 20 dispatches (127) | 0 | 16,730, max 0.695 |
+| B, 44.1 kHz, bounce at 1024 | 9,608 frames, 10 dispatches (392) | 0 | 16,730, max 0.725 |
+| B, 44.1 kHz, `render_range` at 499 | 9,608 frames, 20 dispatches (127) | 0 | 16,730, max 0.688 |
+| Bypass with delay, at 1024 / 499 | — | 0 | 16,580 / 16,592 frames differ from X |
+| C2, D = 1,300 at 1024 | 5,396 frames, 6 dispatches (276) | 0 | 7,602 differ; first sample 0 instead of 1.0674834 |
+
+**Sweep.** 120,000 candidate seeds from `0x0123456700000000` in steps of 7,919, stopping at 30 feasible draws:
+- The correct evaluations never fail. Their largest f64 gap from R is 3.234e−15, or 0.0036 η.
+- The smallest number of failing frames (window fails alone) for each wrong host:
+
+| Wrong host | Fewest failing frames |
+|---|---:|
+| Ramp re-anchored | 222 |
+| 16-frame knots | 623 |
+| f32 state saved at block edges | 643 |
+| State reset per 1024 block | 5,246 |
+| Ramp stopped | 5,192 |
+| Gain held at block start | 6,043 |
+| f32 feedback | 24,820 |
+| f32 coefficients | 24,850 |
+| F rounded to 0.005 Hz | 30,285 |
+| f32 DF1 | 31,054 |
+
+Every wrong host is caught at every feasible draw. The constraints force this; it does not depend on one lucky seed.
+
+### Validation · measured 17:53–17:55 UTC
+
+Scratch copy at `~/.cache/p09b-1213/plan/{joins,gates}`. The tool was the prebuilt `tools/xtask/target/debug/xtask` (not rebuilt), run from plugins-home.
+
+| Check | Exit | Output |
+|---|---|---|
+| Installed run, `xtask joins docs docs/system/plan/joins` | 0 | Saved as base |
+| `--hash soundcraft SC038` on the copy and on the work folder | — | `c43687adfc16cbe6` |
+| `joins docs <copy>/joins` without a SoundCraft manifest | 1 | "converted rows need a gate manifest naming them" |
+| `joins docs <copy>/joins` with the manifest | **0** | Differs from the installed run only in SoundCraft lines: soundcraft summary distinct_shapes 18→19, SC-06 36→37 and SC-07 76→77 |
+| `--gates soundcraft` without reviews | **1** | "review RB21-sc-review.md: No such file or directory" (same for RB22) |
+| `--gates soundcraft` with two stand-ins in `<copy>/work/` holding `accept c43687adfc16cbe6` | **0** | `SO1/SC-R1 1` |
+| RB22 stand-in accepting the round-1 hash `3e2e370fb4aaa83b` | 1 | "does not accept c43687adfc16cbe6" |
+| Manifest hash with its last digit changed, under `--gates` | 1 | "stale hash for SC038: the join row changed after review" |
+| After the stand-ins and `<copy>/work/` were deleted | 1 | — |
+
+### Unverified (round 2)
+
+- **No app, guest, twin, decoder, encoder or receipt verifier ran.** All numbers are arithmetic and buffer models.
+- Two behaviours are specified only: the twin's gain and parameter echo, and the latency-matched bypass (S5).
+- **Hypothesis:** SoundCraft's stereo mix path at fader 0 dB, master 0 dB and pans −1/+1 changes only the sign of zero. `stereo_dest` uses `gains(−1)` = (1, 0) and `gains(+1)` = (0, 1), and `mix_taps` adds `a·1·1` and `b·1·0` into a +0 accumulator (mix/src/pan.rs:107–114, 304–311; dsp/src/pan.rs:32–36). Under host flush-to-zero, subnormals may also change. The zero rule allows exactly these two changes.
+- **Hypothesis:** the frozen entry's prepare declares its latency, so `RangeRender` does not re-render the first block (`idle_plugins`, mix/src/offline.rs:106–121). If it does re-render, the dispatch count exceeds the contiguous plan and the row fails. A wrong pass is not possible this way.
+- η = 2⁻⁴⁰ is justified by measured f64 gaps of at most 3.2e−15. These cover four alternative orders and a 1-ulp perturbation of A, sin and cos. Other libm implementations (glibc, musl, the Wasm guest's) were not run.
+- The W3C cookbook page was not opened in this run. The formulas are restated in full in the row.
+
+Round 1 follows unchanged.
+
+## Round 1 · P09
+
 Writer P09 (Opus High), 13 December 2026, 17:27–17:40 UTC. This is a proposal only and is not committed. Only SC038 changed. Every other line of [soundcraft.tsv](soundcraft.tsv) equals the installed join; `diff` shows one changed line. The manifest is [gates-soundcraft.tsv](gates-soundcraft.tsv): gate `SO1/SC-R1`, row SC038, hash **`3e2e370fb4aaa83b`**, reviews RB17-sc-review.md and RB18-sc-review.md. Neither review exists yet.
 
 ## Answer
