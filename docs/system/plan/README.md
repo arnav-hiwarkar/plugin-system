@@ -12,12 +12,18 @@ From plugins-home:
 cargo build --offline --manifest-path tools/xtask/Cargo.toml -j 3
 tools/xtask/target/debug/xtask joins docs
 tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
+tools/xtask/target/debug/xtask joins docs --gates effectcraft
+tools/xtask/target/debug/xtask joins docs --gates filmcraft
+tools/xtask/target/debug/xtask products docs
 cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 3 --test-threads 3
 ```
 
 `joins` checks every study table against the 100-case sample, the seam inventory, defined SDK operations,
 permission families and null outcomes ([joins/README.md](joins/README.md)). `seams` checks each cited symbol at its
-pinned revision without fetching.
+pinned revision without fetching. `--gates <study>` checks that every converted row is named in
+[gates/](gates/) with the FNV-1a hash of its current line, so an edited gating row fails until it is re-reviewed and
+rehashed. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
+after any data edit: `tests/products.rs` pins counts from the live docs.
 
 ## Decision log
 
