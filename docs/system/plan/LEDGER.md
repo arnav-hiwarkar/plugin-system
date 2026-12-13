@@ -134,6 +134,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | K1 | codex gpt-6.3-astra high | Permission enforcement conformance: by-construction vs by-rule per family, old-kit defects (params ignored, files.read as write, dev grant-all, file hole), revocation of in-flight and cached work (X30), suite of at most 25 adapter tests | `work/K1-permissions.md` | running |
 | M1 | codex gpt-6.2-sol high | Per-host adoption and purge for 22 hosts: removed mechanism, stored data to keep, lost capability, adapter size from seams, first provable step; adoption order and parallelism; recipe for another host or 100 products | `work/M1-adoption.md` | running |
 | F1 | codex gpt-6.2-sol high | Rewrite all 100 EffectCraft acceptance cells with a `null:` outcome; add missing operations; apply R2's corrected cells; confirm product workflows on public pages | `work/F1-joins/`, `F1-acceptance.md` | running |
+| C3 | claude-opus-5-5 medium | C1 leftovers: DesignCraft undo and revision path, WordCraft and DesignCraft keyboard focus, shortcuts and IME vs plugin panels, FilmCraft monitor overlay hit-testing | `work/C3-ui-seams.md` | running |
+| H3 | claude-haiku-5-5 medium | FilmCraft citation check: 25 W06 seam refs and up to 25 writer-trace and X15–X21 refs at 05825bc05f5a; does each objection's code support it | `work/H3-citations.{tsv,md}` | running |
 
 ## Priority queue (lead backlog)
 
@@ -243,3 +245,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:18 | N1 integrated: EffectCraft join validated by the lead and installed (5 of 24). R2 (Opus Medium) launched for its meaning review. Active 14. |
 | 13:21 | S1 integrated. X9 resolved: Plan is not the author IR; Recipe question moved to Q17. Probe gaps recorded; probe unchanged. Active 13. |
 | 13:23 | W11, O1, E1, R2 integrated. X5 resolved; X14 narrowed; X36 (existing network use vs no-network rule, owner call), X37, X38 (do-nothing plugins pass acceptance), X39 added. Validator now checks scopes against permission families, requires blocked for guest network, and counts acceptance cells without `null:` (a75a7e0, 948cfad). Launched K1 (Astra), M1 (Sol), F1 (Sol). Active 12: A1, A2, D1, L1, B2, N2, P1, Q1A, R1, K1, M1, F1; Q15 held for D1. |
+| 13:24 | Launched C3 (Opus Medium) and H3 (Haiku). Active 14 with Q15 held for D1. |
