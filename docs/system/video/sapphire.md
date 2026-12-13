@@ -42,6 +42,8 @@ frequency ranges and secondary controls behind these [additional tests](sapphire
 connected guides and live contours in [87 further tests](sapphire-synthesis.md#second-checks).
 [SP200–229](sapphire-time.md) revisits thirteen grades with [tests for holds, fields,
 replay and weighted measurements](sapphire-time.md#second-checks).
+[SP230–298](sapphire-cuts.md) revisits five grades with [tests for graph edits, cut clocks
+and selected-side analysis](sapphire-cuts.md#second-checks).
 
 ## How to read a result
 
@@ -51,10 +53,10 @@ separately. Compare the proposed [EffectCraft](../apps/effectcraft.md) and
 
 | EffectCraft | FilmCraft | Pages | Interpretation |
 |---|---|---:|---|
-| core | core | 236 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
+| core | core | 241 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
 | core | binding | 40 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
 | gap | binding | 3 | Both need the route work below. FilmCraft also needs the second-input binding. |
-| gap | gap | 19 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
+| gap | gap | 14 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
 
 A **core** entry uses the placed image, attached coverage, declared parameters and explicit inputs
 required by the test. A default transparent or same-source backdrop is sufficient only for a test that
@@ -63,7 +65,7 @@ the same binding requirement to **any** row. Never silently choose a default aft
 On FilmCraft a **binding** result cannot turn green by treating a decoded color stream as a scene plane.
 A **gap** includes missing author controls, data rights, unconstrained ranges, unspecified quality and
 semantic mismatches even if an image approximation is easy. This conservative assessment does not
-imply 236 complete product recreations. For example SP001 does not qualify editable tracking, all its
+imply 241 complete product recreations. For example SP001 does not qualify editable tracking, all its
 composite modes, a vendor preset browser or numerical identity with any proprietary glow.
 
 ## Author implementation by route
@@ -90,11 +92,11 @@ our own implementations, including deterministic behavior where the vendor permi
 | scan | Enumerate only the authorized clip range as a cancellable job and persist a compact index or reduced plate. A short fixed window can reduce directly in the plan. | Include a valid match in the last chunk and invalidate it on relink. |
 | history | Use `feedback@1` with explicit initialization, immutable checkpoints and serial state publication. Recoverable output in arbitrary request order is a stronger requirement than some manuals describe. | Render 10, 9, 10, 10 and compare with sequential replay after changing frame 3. |
 | probe | Combine typed statistics with a host capture action and an undoable saved reference. Sampling in a plan cannot edit the project. | No weight, invalid denominator, stale reference or missing channel leaves the old target untouched. |
-| builder | Compose named child nodes, declared ports, pinned built-ins and same-package entries. Edit topology using a private graph draft. | Reject a proposed cycle, undeclared child, incompatible link or removal of an animated control before committing. |
+| builder | Compose named child nodes, declared ports, pinned built-ins and same-package entries. Edit topology using a private graph draft. | Reject a proposed cycle, undeclared child, incompatible link or silent redirection of an animated control. |
 | mix | `raster.transition` with chronological sides, two maps and explicit progress. Reuse the parent effect algorithm at the selected stage. SP233 requires ordered strokes. | Reverse on asymmetric plates. Check both cut boundaries, missing handles and one-sided disabled input. |
 | wipe | Evaluate a scalar rank or signed distance on the output grid, derive feathered coverage and composite the two plates. Keep spatial movement separate from progress. | Inspect partial coverage on floating alpha with reverse direction and a non-square grid. |
 | cuttime | Stage bounded reads for each side independently. A transition cannot inherit the single-effect history offer. Prefer baked flow or an acyclic sampled window. | A hold before the available incoming handle is a refusal, not an implicit freeze. |
-| cutsort | First composite, then segment and stably sort the mixed image in full line, circle or radial domains. | Central pixels and the polar seam must have exactly one owner. |
+| cutsort | First composite, then segment and stably sort full lines. Circular and radial variants remain separate tests. | Central pixels and the polar seam must have exactly one owner. |
 
 ## What the shortcuts would miss
 
