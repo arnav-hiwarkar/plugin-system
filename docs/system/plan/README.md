@@ -61,16 +61,19 @@ pinned revision without fetching.
 
 ## Benchmarks and rejection criteria
 
-Pending BM1. Measured so far: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Every performance check pairs
-with a correctness check, so a plugin that skips work cannot pass on speed.
+[BM1](work/BM1-benchmarks.md) is the benchmark and rejection set. Order of verdicts: correct and installed first (every
+positive must fail on a no-op; K1's 22 permission tests), then complete and simple (no lost capability, no surviving
+old dispatch, adapter ≤ 2,500 lines), then fast enough against the same host's native control. No host qualifies
+for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Three older thresholds in
+`research/engine-perf.md` are contradicted by the chapters ([BM1](work/BM1-benchmarks.md#which-written-claims-break)).
 
 ## Open questions for the owner
 
 1. X36: keep the no-network rule and accept losing the network-enabled behaviour of existing EffectCraft scripts
    and FigCraft plugins, or define a brokered exception?
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
-3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
-
+. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
+5. X43: adopt Rule K (plugin panels get no key, text or IME events; text fields wait for an IME-under-undo test)?
 ## Evidence quality
 
 Tags: `paper`, `source`, `probe-old`, `measured`, `public`, `excerpt`, `hypothesis` ([LEDGER](LEDGER.md#evidence-tags)).
