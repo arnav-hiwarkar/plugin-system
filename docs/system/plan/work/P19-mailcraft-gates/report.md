@@ -1,5 +1,226 @@
 # P19 · MailCraft MA119 converted to gate MG1/ML-R1
 
+## Round 6 · 13 December 2026, 22:57–23:05 UTC
+
+**Opus High · writer P19f.** Closes [RB189](../RB189-ml-review.md) (correctness, `reject 19438bc30d6fa603`) and
+keeps every figure [RB190](../RB190-ml-review.md) (recomputation, `accept 19438bc30d6fa603`) reproduced. Same rules
+as round 5 (amended X70, X71, X66, X67, X69, MX1, MX3). MailCraft source is pin `d5f3bbfe5aca`; this round cites
+only lines RB189 already read there, and no new source was opened. No build ran in an app checkout. plugins-home at
+`a066f30`.
+
+Files: [mailcraft.tsv](mailcraft.tsv) (the installed study with only MA119, line 84, changed),
+[gates-mailcraft.tsv](gates-mailcraft.tsv) (MG1/ML-R1, MA119, hash **`cd4e691892cfa028`**, reviews
+`RB211-ml-review.md=correctness` and `RB212-ml-review.md=recomputation`, not yet written). Probe:
+`~/.cache/p19f-1213/probe/src/main.rs`, SHA-256 `20a61561fc60c8f9a1c7f0aa13305cdc3b43397623bcc15a820ddf96a911d75b`
+(round 5's probe plus K20, the revised K19 To lines and four new wrong implementations). Output:
+`~/.cache/p19f-1213/run.txt`, SHA-256 `0ed9361e0a7a93787dd1d8dd449bacce4a408749aebb24eb69ffc54e496f2953`.
+
+### Result
+
+- **Yes, by enumeration (measured).** RB189's three findings are closed by one changed clause (K19) and one new
+  fixed clause (K20). The whole-entry cache now fails K19. The two order-dependent guests fail K20. With the round 5
+  K19 To lines put back, the whole-entry cache passes F and all eight draws again, and with K20 removed both
+  order-dependent guests pass again.
+- **A correct guest passes K19 (source, paper).** D7 now gets D's starting text typed by the owner before the guest
+  runs, so its paragraph 2 is `Hello ` with the caret at its end, as in D and D6. The Drafts check now names D7, D
+  and D6.
+- **Every round 1 to 5 fault still fails (measured).** The reference fails nothing. All 83 wrong implementations fail
+  (79 from round 5, 4 new), every one on fixed cases alone (`run.txt`: "mutants caught only by held draws (fixed
+  cases pass): []").
+- **The hard counterexample fails (measured).** `GDupFirst` (domain case ignored, stops at the first matching card in
+  file order) fails K20's two reordered duplicate pairs, as well as K10, K13 and K17 j4 as before.
+- **Nothing RB190 reproduced moved (measured).** Admission, the generator, the eight seeds, every draw line, the fold
+  lists, `expect_b`, `expect_a` and all 25 round 4 and 5 file hashes are byte-identical (below).
+
+### What changed, finding by finding
+
+| RB189 finding | Round 6 change in the row | Probe fault | Caught by |
+|---|---|---|---|
+| (1) cache keyed by path and the whole To entry passes K19 | Compose 1 (D6) now sets its To line natively to `"Pát B. (Sales)" <pat.b@ZEPHYR.example>`, the line the native Reply writes for M0's From (`compose.rs:782, 838`, `address.rs:95-96`, as RB189 measured). Both composes have the same line, so a key built from the path and the address, the entry or the whole line hits. `obs.handoff@1` binds that both composes projected the same one-entry list | `GCacheWholeEntry` (new); `GCrossComposeCache` (round 5) | K19 compose 2 (1 each) |
+| (2) D7 has no paragraph 2 | The owner types D's starting text into D7 (paragraph 1 `Hello all, see below.`, paragraph 2 `Hello ` with the caret at its end) before picking and running the guest, because a native Reply with an HTML quote and no signature starts with an empty own body (`compose.rs:802, 825`) | none (host feasibility) | — |
+| (2b) Drafts check said nothing about D7 | "Drafts holds no message for D7 and exactly one each for D and D6", citing `compose.discard` (`compose.rs:2712-2717`) | none (host assertion) | — |
+| (3) property order never varied | New fixed clause K20 with `/picked/order.vcf`: two single cards with EMAIL before FN, TITLE and ORG and with TITLE after EMAIL, and two duplicate pairs, one canonical then EMAIL-first, one EMAIL-first then canonical | `GSnapshotAtEmail`, `GPositional`, `GEmailToPrevious` (all new) | K20 (2, 2, 2) |
+
+Counts in brackets are failing lookups. Each fault fails in every run, because K19 and K20 are fixed.
+
+K20 runs on D6 after case 18 and before K19, so K19's clause now reads "after case 20". The clause labels keep
+their round 5 numbers. The fixed-witness sentence now reads "K15 to K20 are fixed witnesses", so K20's orders
+crossed with any K9 to K14 level are uncredited, like K15 to K19.
+
+### Property order: K20
+
+`/picked/order.vcf`, vCard 4.0, UTF-8, unfolded CRLF lines, 656 bytes, SHA-256
+`ae2d70bdcbf63f9c5775937acee19cd4740acffc7b4f8b0a9ca5c245df9e2210` (measured). Its exact text, each line ending in
+CRLF:
+
+```text
+BEGIN:VCARD
+VERSION:4.0
+EMAIL;TYPE=work:ord0.m@po.example
+ORG:Oa0;Unit
+TITLE:Ta0
+FN:Ola0 Ord
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Olb1 Ord
+ORG:Ob1;Unit
+EMAIL;TYPE=work:ord1.m@po.example
+TITLE:Tb1
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Dua Ord
+TITLE:Tda
+ORG:Oda;Unit
+EMAIL;TYPE=work:ordd.m@po.example
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+EMAIL;TYPE=home:ordd.m@PO.example
+FN:Dub Ord
+TITLE:Tdb
+ORG:Odb;Unit
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+EMAIL;TYPE=work:orde.m@po.example
+TITLE:Tea
+ORG:Oea;Unit
+FN:Eua Ord
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Eub Ord
+TITLE:Teb
+ORG:Oeb;Unit
+EMAIL;TYPE=work:orde.m@PO.example
+END:VCARD
+```
+
+| Lookup | To line | Cards in play | Expected |
+|---|---|---|---|
+| o0 | `ord0.m@PO.example` | o0: EMAIL, ORG, TITLE, FN | `Hello Ola0 Ord, Ta0 at Oa0` |
+| o1 | `ord1.m@PO.example` | o1: FN, ORG, EMAIL, TITLE | `Hello Olb1 Ord, Tb1 at Ob1` |
+| ordd | `ordd.m@po.example` | d1 canonical, then d2 EMAIL first (domain `PO`) | `ambiguous` |
+| orde | `orde.m@po.example` | e1 EMAIL first, then e2 canonical (domain `PO`) | `ambiguous` |
+
+RFC 6350 §3.3 gives a vCard as `*contentline` between BEGIN and END, so property order is free (excerpt, as RB189
+cites it; I did not re-open the RFC this round). Every To line passes the pinned `is_valid_email` (measured, the
+probe asserts it).
+
+The four lookups answer the brief's question: two card pairs match the same address with the two cards in different
+property orders, in both file orders.
+
+| Wrong implementation | Fails in K20 |
+|---|---|
+| `GSnapshotAtEmail`: keeps the FN, TITLE and ORG seen in the card when an EMAIL matches, ignores later ones | o0, o1 (greets with empty fields) |
+| `GPositional`: FN, TITLE and ORG are the first three properties after VERSION, whatever their names | o0, o1 |
+| `GEmailToPrevious`: an EMAIL written before the card's FN belongs to the previous card | o0 (`missing`), ordd (greets Dua Ord). orde passes, because e1's EMAIL moves to d2 and e2 still matches |
+| `GDupFirst` (hard counterexample, round 1): stops at the first matching card | ordd, orde (greets) |
+
+Older wrong implementations that now also fail K20 (measured): `GByName`, `GCaseEmail`, `GDisplayName` (all four
+lookups), `GOrgWhole`, `GFindsAnchor`, `GTwoSteps` (o0, o1), `GCacheContent` (o1, ordd, orde), `GInsertsOnNoMatch`
+(ordd, orde), `GWorkOnly` (ordd). None of them depends on K20: each still fails its earlier clauses.
+
+### Freshness across composes: K19, revised
+
+`/picked/fresh.vcf` and U0, U1 are unchanged (117 bytes each, SHA-256
+`1e7923df445b7406ca023d37c4033c2c6b14e0ee95b7da87682246ba1c5eb15a` and
+`f98fc01fc951a228cbc66525d38161cd3f42b9a319bf494045acd68f36aa5a8e`, as in round 5).
+
+| Step | Compose | To line (UTF-8) | `parse_list` | Own text before the guest | Expected |
+|---|---|---|---|---|---|
+| 1 | D6 | `"Pát B. (Sales)" <pat.b@ZEPHYR.example>`, set natively | one entry, name `Pát B. (Sales)`, address `pat.b@ZEPHYR.example` (measured) | D's starting text (since F6) | `Hello Pat Byrne, Old role at Zephyr`, Undo, Save Draft |
+| 2 | runner | — | — | — | file rewritten with U1, later modification time |
+| 3 | D7, native Reply to M0 | the same line, written natively by `format_list` | same entry | typed by the owner: D's starting text | first delivery `Hello Pat Byrne, New role at Zephyr` |
+| 4 | D7 | — | — | — | discarded unsaved; Drafts: none for D7, one each for D and D6 |
+
+Cache keys that the revised K19 catches (measured, probe): path plus lowercased address (`GCrossComposeCache`, round
+5), and path plus display name plus lowercased address (`GCacheWholeEntry`). A key on the whole raw line is the same
+as the second here, because both composes carry the same bytes (paper; the probe models the projected entry, not the
+raw line). **Ablation (measured):** with compose 1's To line back to the bare `pat.b@ZEPHYR.example` and compose 2
+named as the native Reply writes it, `GCacheWholeEntry` passes F and all eight draws, and `GCrossComposeCache` and
+`GCachePathAddress` still fail (`run.txt`, "K19 with round 5 To lines").
+
+D7's own text is now defined, so K5's input "paragraph 2 up to the caret" is defined for D7 too.
+
+### Probe (measured, 23:00–23:01 UTC)
+
+Built with `TMPDIR=~/.cache/p19f-1213/tmp CARGO_TARGET_DIR=~/.cache/p19f-1213/target cargo build --release --offline
+-j 3` in `~/.cache/p19f-1213/probe` (edition 2024, no dependencies, no comments, no warnings). Run:
+`p19probe 0x19132026 ~/.cache/p19f-1213/draws` (23:00:25–23:01:25 UTC). The host is still a paper model (X70 (6)).
+
+| Wrong implementation | Source | Fails | Held |
+|---|---|---|---|
+| `GCacheWholeEntry`: last card reused in a later compose under (path, display name, address) | RB189 (1) | K19 compose 2 | 0/8 |
+| `GSnapshotAtEmail` | RB189 (3) | K20 o0, o1 | 0/8 |
+| `GPositional` | RB189 (3) | K20 o0, o1 | 0/8 |
+| `GEmailToPrevious` | new | K20 o0, ordd | 0/8 |
+
+**Clause ablation (measured).** K19 now lets `GCrossComposeCache` and `GCacheWholeEntry` escape. K20 lets
+`GSnapshotAtEmail`, `GPositional` and `GEmailToPrevious` escape. K20's pair lookups alone (ordd, orde) let no wrong
+implementation escape: `GDupFirst` and the others that fail them also fail earlier clauses. K1 to K18 ablation is as
+in round 5.
+
+**Identity check (measured).** After removing the `Order(…)` failure entries and the `K20` clause name from each
+line, `diff` of round 5's `run.txt` (`~/.cache/p19e-1213/run.txt`) against this one shows only: the K19 To line and
+named-entry print lines, the K20 file and lookup lines, the four new fault lines, the K19 and K20 ablation lines and
+the new "K19 with round 5 To lines" lines. Every round 5 fault line, every draw line and the reference line are
+unchanged. `sha256sum` of the 25 round 4 and 5 files in `~/.cache/p19f-1213/draws` (16 draw files, the fixed V0 and
+V1, `cards.vcf`, `matrix.vcf`, `match.vcf`, `alpha.vcf`, `params.vcf`, U0, U1) equals round 5's
+(`diff` empty, saved as `~/.cache/p19f-1213/hashes-r6.txt`).
+
+### Generator and draws
+
+Unchanged. Admission is still none: every draw is built, never filtered. The generator (SplitMix64, `below(n)`, word
+and pick definitions, base seed `0x19132026`, per-draw seed derivation, ordered calls) and all eight draws' printed
+values are in [Round 4 · Replay material](#replay-material), which this round replays byte for byte, as RB190 did.
+
+### Changed values
+
+| Value | Round 5 | Round 6 |
+|---|---|---|
+| Gate hash | `19438bc30d6fa603` | `cd4e691892cfa028` |
+| Reviews | RB189 (correctness), RB190 (recomputation) | RB211 (correctness), RB212 (recomputation) |
+| Cases | 19 | 20 (K20 between K18 and K19) |
+| K19 | compose 1 To bare address, D7 with no own text, Drafts count for D | compose 1 To the native named line, D7 given D's starting text, Drafts count for D7, D and D6, same-list binding |
+| Fixed-witness sentence | K15 to K19 | K15 to K20 |
+| Wrong implementations | 79, plus one declared uncredited | 83, plus the same one declared uncredited |
+| Evidence cell | P19e round 5 | P19f round 6 |
+
+Unchanged: scope, refusal, saved and comparison cells, every other clause, the generator, the eight draws and their
+printed values.
+
+### Validation (measured, 23:02–23:03 UTC)
+
+On a scratch copy at `~/.cache/p19f-1213/scratch/plan/` (installed `joins/` and `gates/` copied, then this study
+installed as `joins/mailcraft.tsv` and the manifest as `gates/mailcraft.tsv`). Commands run from `plugins-home` with
+`tools/xtask/target/debug/xtask`:
+
+- `joins docs docs/system/plan/joins` (installed) exits 0. `joins docs <scratch>/joins` exits 0, and its report
+  differs from the installed one only in MA-03's case count (7 → 8), as in rounds 1 to 5.
+- Without the manifest, `joins docs <scratch>/joins` exits 1: "converted rows need a gate manifest naming them".
+- `seams <scratch>/joins ..` gives `seams 780 verified`.
+- `joins docs --gates mailcraft <scratch>/joins` exits 1 with no reviews (RB211 and RB212 missing). With two
+  stand-ins in `<scratch>/work/` whose only line is `Verdict MA119: accept cd4e691892cfa028` it exits 0 and prints
+  `MG1/ML-R1 1`. With RB212's stand-in naming round 5's hash `19438bc30d6fa603` it exits 1. The stand-ins were
+  deleted.
+- `joins docs --hash mailcraft MA119 docs/system/plan/work/P19-mailcraft-gates` prints `cd4e691892cfa028`.
+- `mailcraft.tsv` differs from round 5's only on line 84, which still has 12 fields. The acceptance has 20 `case:`
+  clauses, one `held:` and the `null:`. The new text writes no U+003B inside a clause: ORG values are written as
+  "Oa0 then Unit", and the exact bytes are in `order.vcf` above.
+
+### Not verified (hypothesis)
+
+- The host, writer, reader and saver are still a paper model. The D7 route (typing D's starting text into a native
+  Reply, then discarding it) and the Drafts counts rest on RB189's reading of `compose.rs` at the pin, not on a run.
+- I did not check that the compose window's To editor keeps K19's quoted line byte for byte when the owner sets it
+  natively. The row binds the projected list with `obs.handoff@1`, so a host that changes it fails the binding.
+- A raw-line cache key is argued, not modeled: the probe's request carries the projected entry, not the raw line.
+- I did not re-open RFC 6350 this round. The §3.3 point follows RB189's excerpt.
+- One writer. RB211 and RB212 are the real test.
+
 ## Round 5 · 13 December 2026, 22:31–22:44 UTC
 
 **Opus High · writer P19e.** Closes [RB160](../RB160-ml-review.md) (correctness, `reject cb3a323802707618`) and

@@ -1,17 +1,18 @@
 # Status
 
-## 13 December 2026 · P5: one entry point, seven gating rows, method audited
+## 13 December 2026 · P5: one entry point, eight gating rows, method audited
 
 The plan's single entry point is [docs/system/plan/README.md](docs/system/plan/README.md), refreshed from RI3
-and swapped in at 22:27 UTC (2765fab). It keeps the EffectCraft → FilmCraft writer proof first. Seven installed
-converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029 and PC035. Each pass is a
+and swapped in at 22:27 UTC (2765fab). It keeps the EffectCraft → FilmCraft writer proof first. Eight installed
+converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029, PC035 and, since 23:09
+UTC, SolidCraft SO121 round 6 (RB205, RB206), the first installed row for an app added under owner steering 3. Each pass is a
 document check on paper models. No app, guest, runner or cache ran, and no host delivery gate has passed.
 
 The method was audited by a second model. AX1 and AX2 found admission clauses and draw-domain bands that select
 draws to expose faults, which amended X70(7) bars. AX4 refuted one escape claim (MN112) and found the other two
 turn on an unstated strength domain: under [0,1] a guest capping strength at 0.5 passes. Round 18 of AE029 and
-PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) is under review
-by CV32 and CV33. Until it gains two accepts, read the first proof's gate passes as covering only the strengths
+PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) drew CV32's reject (a
+key rounding strength to 0.0001 passes about 58.8% of eight-draw runs); CV33 is pending. Until it gains two accepts, read the first proof's gate passes as covering only the strengths
 the rows actually run. MN112 round 5 removes its band and was installed at 23:06 UTC after RB185 and RB186b
 accepted it (RB186 was replaced after AD1 showed its figure used a reading the pinned source does not).
 
@@ -24,7 +25,7 @@ of every row is in the [ledger](docs/system/plan/LEDGER.md).
 At 21:40 UTC both rows of the EffectCraft to FilmCraft writer proof pass `xtask joins docs --gates`:
 FilmCraft PR071 round 16 (`872123ef68256186`, CV26 and CV27) and EffectCraft AE029 round 17
 (`3422376312644699`, [CV28](docs/system/plan/work/CV28-gates-confirm.md) and
-[CV29](docs/system/plan/work/CV29-gates-confirm.md)). Seven studies now pass their gates: EffectCraft,
+[CV29](docs/system/plan/work/CV29-gates-confirm.md)). Seven studies then passed the document validator: EffectCraft,
 FilmCraft, SoundCraft, MaterialCraft, TextureCraft, AniCraft and, since 22:15 UTC, PhotoCraft (PC035 round 8,
 `058e9b93f51f9e7b`, [RB154](docs/system/plan/work/RB154-pc-review.md) and [RB174](docs/system/plan/work/RB174-pc-review.md)). These are document checks on paper models.
 No app render, export, guest, runner or cache ran, and the in-app proof is still owed. Status of every row

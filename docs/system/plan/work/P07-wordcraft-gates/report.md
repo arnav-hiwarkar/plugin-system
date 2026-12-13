@@ -1,3 +1,306 @@
+## Round 13 · 2026-12-13 UTC
+
+**WC002 · `67ad21b0fd283454` · partial+converted.** The study copy changes only
+[WC002](wordcraft.tsv) of 100 rows. Its [manifest](gates-wordcraft.tsv) binds 3 gates
+to correctness review RB203 and recomputation review RB204. The
+[companion study](../P08-designcraft-gates/report.md) carries the same C1 change.
+
+[RB183](../RB183-tp-review.md) rejected round 12 and
+[RB184](../RB184-tp-review.md) accepted it. Every figure RB184 reproduced is
+kept: the E3 counts 3,734 and 4,556, the C1 case-mapping scalar set, the
+129-copy C5 repeat, the width-only frame move and all eight draws. This round
+makes only the minimal fixes RB183 gives and answers the hard counterexample
+with a declaration. Clauses, counts and limits not named here are as in
+[round 12](#round-12--2026-12-13-utc).
+
+### Closures
+
+| Finding | Row change | Wrong implementation (probe name) | Deciding clause | Full mismatches | With that clause removed |
+| --- | --- | --- | --- | ---: | ---: |
+| RB183 both rows, single-scalar width folding | C1 adds whole plain `Ａa aＡ` (U+FF21 at both ends) and `２2 2２` (U+FF12 at both ends), 9 bytes each, both flags true: exact UTF-8 at dispatch, `[]` at raw return on both entries, no Review mark or fix | Maps U+FF21–U+FF3A, U+FF41–U+FF5A and U+FF10–U+FF19 to ASCII inside word equality only (`fullwidth-fold`) | C1 `Ａa aＡ` and `２2 2２` | 2 | 0 |
+| Same, letters only or digits only | Same | `fullwidth-letters-only`, `fullwidth-digits-only` | C1 `Ａa aＡ`, C1 `２2 2２` respectively (asserted in `r13.log`) | 1 each | 0 each |
+
+A "full mismatch" is a comparison the named clause fails, counted per fixed piece or sequence. Each full fault exits
+101 in the probe and each ablation exits 0 (`r13-faults.tsv`, `r13.log`).
+
+### C1 fullwidth pieces
+
+**Row text.** C1's separate whole plain pieces now also include `Ａa aＡ`
+(U+FF21 at both ends, 9 bytes) and `２2 2２` (U+FF12 at both ends, 9 bytes),
+used the same way as the round 12 pieces. Each requires the exact UTF-8 at
+dispatch, `[]` at raw return on both entries and no Review mark or fix. The
+row says a comparator mapping U+FF21–U+FF3A, U+FF41–U+FF5A or U+FF10–U+FF19
+to ASCII inside word equality emits (0,4,9) on a fullwidth piece and fails,
+and so does an NFKC or NFKC casefold comparator. The uncredited list now names
+folds to several scalars, any fold that makes U+0130 equal to i (Turkic or
+simple lowercase, as RB183 asked) and comparators that fold only other
+compatibility forms (971 scalars, below). The route is unchanged:
+`TextChecker::check`, `document.read` for dispatch and `document.propose`
+for the potential `text::ReplaceRange`. An idle guest leaves zero findings and
+no edit, and C1's positive controls distinguish that null.
+
+**Measured model.** Each piece has two eligible four-byte words with two
+scalars each. O (only ASCII A–Z folded) and the frozen probe scanner and
+oracle give `[]` on both. Mismatching pieces per checker, over the six C1
+case pieces:
+
+| Checker (probe name) | Round 12 pieces (`ſs sſ`, `ıi iı`, `Kk kK`, `ss SS`) | `Ａa aＡ` | `２2 2２` |
+| --- | --- | --- | --- |
+| O (`reference`) | none | `[]` | `[]` |
+| `upper-path` | `ſs sſ`, `ıi iı` | `[]` | `[]` |
+| `lower-path` | `Kk kK` | `[]` | `[]` |
+| `both-paths` | all three non-ASCII | `[]` | `[]` |
+| `fullwidth-fold` | none | `[(0,4,9)]` | `[(0,4,9)]` |
+| `fullwidth-letters-only` | none | `[(0,4,9)]` | `[]` |
+| `fullwidth-digits-only` | none | `[]` | `[(0,4,9)]` |
+| NFKD, then O's fold | `ſs sſ`, `Kk kK` | `[(0,4,9)]` | `[(0,4,9)]` |
+
+The width checkers pass the round 12 C1, which reproduces RB183. Each new
+piece is the only clause that fails its half of the width map, so removing
+either lets that half pass. The width checker also gives 0 differences from O
+on all 2,224,128 E1 same-scalar shapes, as RB183 found. The round 12 case-path
+checkers fail exactly as before. The NFKC casefold claim in the row is
+derived, not run: that fold maps U+FF21 to a, so it fails `Ａa aＡ`, and RB183
+measured that it already fails C1.
+
+### Hard counterexample: NFKC inside equality
+
+**Answer.** A whole NFKC comparator is caught. Comparing NFKD images
+(equivalent to NFKC equality) and then folding ASCII case fails `ſs sſ` and
+`Kk kK` already, and now both fullwidth pieces. A comparator that folds only
+one other compatibility class is not caught by any C1 piece, so those classes
+are declared uncredited in the row rather than enumerated.
+
+**Measured over all 1,112,064 scalars.** The probe builds the full
+compatibility decomposition from Unicode 17.0.0 `UnicodeData.txt`
+(SHA-256 `2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c`), with Hangul decomposition and canonical
+ordering. It groups the non-ASCII scalars whose full decomposition is one
+ASCII letter or digit by the tag of their first decomposition step. For each
+group it runs a comparator that maps only that group to ASCII inside equality:
+
+| Tag | Scalars | Rust alphanumeric | Example sources | C1 pieces failed by that group alone |
+| --- | ---: | ---: | --- | --- |
+| canonical | 1 | 1 | U+212A | `Kk kK` |
+| compat | 15 | 15 | U+017F, U+2160, U+2164 | `ſs sſ` (U+017F only) |
+| wide | 62 | 62 | U+FF10–U+FF19, U+FF21–U+FF3A, U+FF41–U+FF5A | `Ａa aＡ`, `２2 2２` |
+| circle | 64 | 62 | U+2460, U+2461, U+2462 | none |
+| font | 779 | 753 | U+2102, U+210A, U+210B | none |
+| square | 26 | 26 | U+1F130, U+1F131, U+1F132 | none |
+| sub | 27 | 27 | U+1D62, U+1D63, U+1D64 | none |
+| super | 61 | 61 | U+00AA, U+00B2, U+00B3 | none |
+| Total | 1,035 | 1,007 | | |
+
+The totals match RB183's `NFKC_CF` counts (1,035 and 1,007) by a different
+route. Circle, font, square, sub, super and the 14 compat sources other than
+U+017F are 64 + 779 + 26 + 27 + 61 + 14 = 971 scalars. By the same model a
+superscript-only fold would report `²2 2²`, which no C1 piece contains
+(hypothesis, not run as a piece). Ligatures (U+FB00–U+FB06)
+expand to several scalars and were already uncredited. Adding one piece per
+tag would credit only that tag's witness, not the class, so the row declares
+the class instead. Under amended X70(7) this is a declaration only: no draw is
+admitted or rejected by it.
+
+### Regression checks
+
+**Measured model.** With the rebuilt probe, `check13.py` ran `--r13`, the
+two named faults with and without ablation (exit 101 and 0) and `--r12`,
+whose log is byte-identical to round 12's `r12.log`. `check13r12.py` ran the
+six round 12 faults: each exits 101 and each ablation exits 0. `check11.py`
+reproduced the 11 round 11 faults at their round 11 counts, with the map and
+no-map models at 0. `check_inherited.py reference prior new` reproduced the
+logged round 10 observations, the 85 inherited faults and the 29 round 10
+variants with their ablations. The round 13 changes only add requirements, so
+none of these can start passing. The new faults `fullwidth-fold`, `fullwidth-letters-only`, `fullwidth-digits-only` fail and their
+ablations pass. Their pass probability on these deterministic comparisons
+is 0, below 0.05.
+
+**Rules.** Amended X70: (2) and (3) are unchanged, since no tie or neighbour
+operand moved. (4) every new clause is a fixed piece or sequence with a printed
+expected outcome. (7) the fault catalogue never admits or rejects a draw, and
+admission still reads only H legality and change in the independent semantic
+reference. X71 axis pairs, X66, X67 (1)–(18), X69, MX1 and MX3 keep the round
+12 measurements and limits. Native credit for the new pieces still
+waits for the trusted runner observations named in the row. [Ledger](../../LEDGER.md)
+
+### Draw generator and every admitted value
+
+The H inputs, seeds and orders are unchanged from rounds 11 and 12. They are
+repeated here so this section replays alone; `replay13.py` reads only this copy.
+
+
+**Replay.** Use the following two tables in order. The H inputs and third
+canaries are fixed worked choices from the previous round. They are literal
+generator inputs. Only the class permutations use the seed. Delivery still
+requires eight new independently admitted draws after the R freeze and
+recorded input hashes.
+
+1. For n from 0 through 7 take table row a through h. Interpret p and q
+   as counts of ASCII x bytes from 1 to 12. Require p+5 unequal to q+4.
+   Append `🙂 the the` and `e` + U+0301 + ` the the` respectively. On the
+   shifted triple use q copies of x and one space. W uses triple, swap and
+   alternate. Require three distinct folded words from the four in the
+   table and the listed baseline/swap pairs (the,one), (red,ink), (ink,red).
+   Keep case, accents, digits and leading zeros exactly. Use Unicode hex for
+   separator. In the accent fixture prepend `red red ` and separate the
+   two varied words by one space. Use the singleton then doubled scalar,
+   short and digit repeats and RTL after `x `. Use U+0020 for word joins except for the explicit separator cases.
+2. Check all three canaries are lowercase ASCII, 4–12 bytes long with distinct
+   lengths. Use them in order for M. Keep the three-letter IME word distinct.
+   G switches en-US to the listed language, with the other of fr-FR and
+   de-DE as alternate. S switches tab to space with U+00A0 as alternate.
+   Use the tag as digits. In WordCraft’s `word/unknownPart.xml` substitute
+   them for TAG in `<r:probe xmlns:r="urn:wc002" id="TAG"/>` with the
+   `urn:example:future-relationship` relationship and
+   `application/x-unknown+xml` content type. Use `DC063:` plus the same
+   digits as UTF-8 without a newline in the DesignCraft description and
+   opaque slot. Style digits 0–4 mean plain, bold, italic,
+   underline and strike on word, space, word, space, word in source order.
+   Use the specified tab of identical-content instances A and B, Reviewer A
+   and the numbered first overlap, then the other on its own copy. Use
+   `<id>/H/<fixture>` and `<id>/X/<class>` as logical occurrence keys.
+3. Rotate left by paragraph_rotation on eight groups in this order — RTL,
+   digits, both shifts, hidden twins, short repeat, singleton and double,
+   accent and Greek, three separator contexts. Rotate left by refusal_rotation
+   on nine groups — same-counter evidence, A/B and foreign, eager tab,
+   grant, selection, disjoint edit, protection, lazy selection and grant,
+   IME commit then cancel. Keep native fixed controls in clause order.
+   The inherited first_walk column is historical and unused.
+4. For DesignCraft join the prefix words, `the the the` and the first three
+   tails with single spaces. Append the fourth only on the second plate.
+   With s equal to prefix bytes plus one, F1 is 6(s+4)+3 pt wide.
+   F2 and F3 are 51 pt wide. Select [0,s+19). The two source starts on F2
+   after adoption are s+8 and s+4. Check both plates at every A branch.
+5. Seed CPython 3.14 `random.Random(712130+n)` once per draw. It uses MT19937
+   with integer seed words in little-endian order. The seeds fit one 32-bit
+   word. The state has 624 words and recurrence offset 397. The twist uses
+   0x9908B0DF. CPython expands 19650218 with multiplier 1812433253, then
+   mixes the seed with multipliers 1664525 and 1566083941, modulo 2³².
+   The tempering shifts are 11, 7, 15 and 18 with the standard masks
+   0x9D2C5680 and 0xEFC60000 for the left shifts. In sequence take full
+   `sample(pool,len(pool))` permutations of WordCraft
+   `W S N Hh K F V G M Y St A`, L2 `W S F V G M`, DesignCraft
+   `W S N Hh K F V G M A`. For each pool reject and retry until the final
+   class is W, S, G, M or A. Record rejected counts. To reproduce sample,
+   with k items left draw the high bit_length(k) bits of the next 32-bit
+   output until the index is below k. Emit that item, replace it with the
+   last remaining item and decrease k. Start each retry with a fresh pool
+   and the continued generator.
+6. After all three orders, if L2 ended in G retain that scope walk.
+   Continue the same generator, sampling the L2 pool until W, S or M is
+   last for its native fork. The four additional permutations below include
+   their own rejection counts. Restore and prime separately. Always fork
+   WordCraft A, L2 W and DesignCraft W S G M A, and fork the last class
+   once if needed. G on L2 uses a scope inverse only. Return in reverse
+   order, skipping a baseline value. The layout-only order is A.
+7. Admit only after checking each H constraint and every ordered single-class
+   transition over the Cartesian product of all other reachable fixture
+   states. Include both alternatives and all restores. Compare actual
+   semantic payloads, O, native mappings and credited layout, excluding
+   counters, IDs, hashes and command echoes. Distance is 0 for equality
+   and 1 otherwise after L quantization. Require a difference greater than
+   twice zero tolerance at every step. Replay all admitted values.
+
+| id | p | q | triple | swap | alternate | first_accent | second_accent | short | digits | scalar | rtl | separator | canary1 | canary2 | ime | tag | language | tab | styles | overlap | first_walk | paragraph_rotation | refusal_rotation | prefix | tails |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `a` | `4` | `7` | `red` | `ink` | `one` | `Café` | `caFé` | `of` | `3074` | `日` | `שלום` | `2009` | `moss` | `saffron` | `vat` | `7319` | `fr-FR` | `B` | `23041` | `2` | `Hh S V G N K W Y F M` | `0` | `0` | `ash` | `fir yew dog bay` |
+| `b` | `8` | `2` | `the` | `one` | `red` | `café` | `CAFé` | `is` | `218` | `é` | `בית` | `0009` | `fern` | `granite` | `zed` | `8624` | `de-DE` | `A` | `10234` | `1` | `N F M Y Hh V K G S W` | `3` | `5` | `oak elm` | `fir yew dog bay` |
+| `c` | `1` | `11` | `ink` | `red` | `the` | `cAFé` | `cAfé` | `in` | `7098` | `و` | `שלום` | `3000` | `sage` | `copper` | `vim` | `5109` | `fr-FR` | `A` | `31240` | `2` | `G M W S Hh F K N Y V` | `1` | `2` | `elm` | `oak fir bay yew` |
+| `d` | `10` | `1` | `red` | `ink` | `the` | `café` | `caFé` | `to` | `506` | `日` | `בית` | `00A0` | `lotus` | `peregrine` | `zed` | `1468` | `de-DE` | `B` | `40123` | `1` | `Y K S W N V M F Hh G` | `5` | `8` | `ash elm` | `fir yew dog bay` |
+| `e` | `7` | `5` | `the` | `one` | `ink` | `CAFé` | `cAfé` | `of` | `2561` | `و` | `בית` | `0009` | `iris` | `topaz` | `vat` | `28314` | `de-DE` | `A` | `04312` | `1` | `V Hh G F S K Y M N W` | `2` | `1` | `oak` | `elm yew fir dog` |
+| `f` | `2` | `8` | `ink` | `red` | `one` | `Café` | `CAFé` | `to` | `340` | `é` | `שלום` | `2009` | `reed` | `marigold` | `vim` | `6527` | `fr-FR` | `B` | `12403` | `2` | `W N F M V Y G S K Hh` | `7` | `4` | `oak ash` | `elm fir yew dog` |
+| `g` | `11` | `10` | `red` | `ink` | `one` | `cAFé` | `caFé` | `in` | `9145` | `日` | `שלום` | `3000` | `plum` | `juniper` | `vat` | `9437` | `de-DE` | `B` | `34021` | `2` | `S Y V N K Hh M W G F` | `4` | `7` | `elm oak` | `fir dog bay yew` |
+| `h` | `3` | `9` | `the` | `one` | `red` | `café` | `cAfé` | `is` | `627` | `و` | `בית` | `00A0` | `mint` | `chestnut` | `zed` | `3816` | `fr-FR` | `A` | `21430` | `1` | `M G K Hh V W F Y S N` | `6` | `3` | `ash` | `elm oak bay dog` |
+
+| id | seed | canary3 | wc | wc_redraws | ec | ec_redraws | dc | dc_redraws |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 712130 | hazelnut | K V N A Hh Y St F S G W M | 0 | F V W S M G | 0 | M K G S Hh N V F A W | 0 |
+| b | 712131 | sedge | K W St G V Y N M F Hh S A | 0 | G W F V M S | 0 | G V K M N F W Hh A S | 1 |
+| c | 712132 | elderberry | S Y M St V N F Hh A G K W | 0 | G V S F M W | 2 | S G V F W M K Hh N A | 1 |
+| d | 712133 | ryegrass | V Hh G S W St Y K N F A M | 1 | V S F G W M | 0 | S F N M K A Hh W V G | 1 |
+| e | 712134 | larchwood | V K N Y M A W F St S Hh G | 1 | V F W M S G | 0 | W M F V S N Hh A K G | 2 |
+| f | 712135 | briar | Y St V F G M S A Hh K N W | 1 | S W V F M G | 0 | N K V A F G Hh S M W | 3 |
+| g | 712136 | myrtle | S St K V Hh A F W G N Y M | 5 | M S W F V G | 0 | M V F W S Hh A N K G | 2 |
+| h | 712137 | spruce | F W Hh K S G V St M N Y A | 0 | G F M S V W | 0 | Hh K W A V F N S G M | 1 |
+
+| Draw | Additional L2 order with native final fork | Redraws |
+| --- | --- | ---: |
+| a | M G S F V W | 0 |
+| e | G F V M W S | 1 |
+| f | G W V F M S | 6 |
+| g | V F W S G M | 3 |
+
+**Measured.** Replaying from the printed tables recovered every H input,
+24 original orders and redraw counts, and four additional L2 orders.
+All eight worked input sets passed the model admission checks.
+
+| Route | Admission comparisons | First edit and fork deliveries | Forks | Reverse deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| WordCraft | 4,230,144 | 124 | 14 | 96 |
+| L2 original | 25,920 | 76 | 14 | 48 |
+| L2 additional | 12,960 | 38 | 7 | 24 |
+| DesignCraft | 1,866,240 | 320 | 80 | 160 |
+| DesignCraft layout | 96 | 48 | 16 | 16 |
+
+### Reproduction and limits
+
+**Measured on 2026-12-13 UTC.** Scratch root `~/.cache/p07m-1213/`, a copy of
+round 12's `~/.cache/p07l-1213/probe` with one new module `src/r13.rs` (a child
+of `r12.rs`, no new dependency) and a `--r13` switch in `main.rs`. Rust 1.99.1,
+`-j 3 --offline`, TMPDIR and target inside the probe. No comments in the Rust.
+
+```sh
+cd ~/.cache/p07m-1213/probe
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo build --release --offline -j 3
+cd ..
+UCD_DATA=~/.cache/p07i-1213/ucd/UnicodeData.txt ./probe/target/release/p07f x --r13 > r13.log
+python -I check13.py
+python -I check13r12.py
+python -I check11.py
+python -I check_inherited.py reference prior new
+python -I replay13.py <plugins-home>/docs/system/plan/work
+```
+
+| Scratch file | SHA-256 |
+| --- | --- |
+| `probe/src/r13.rs` | `b464bb91d269bd1f9c473b25587a4d8341c9c644989dba7fe287681508017841` |
+| `probe/src/r12.rs` | `aa37e732d440e5487a85ed035da515f4e78e055d3f2ef6a110a71a9d5754a8a1` |
+| `probe/src/r11.rs` | `bf7e5f72cba87f2aae8b326c29093dfb33f44fa861c7d3a8ffe50c8440964f43` |
+| `probe/src/main.rs` | `b794bc4da534d261001693d949cc7b4da3592114c8f0b4b43c0452ccf3ad3077` |
+| `probe/Cargo.lock` | `e2769c1661e7e9112cea5d5ca22b07b02588e4836dc8d40963640a261f18eb75` |
+| `probe/target/release/p07f` | `b1869c1a8e58d40427cfb87dadf862d60b69c8cea88a36c001d281d31097a2ed` |
+| `r13.log` | `50622083f096a1f40459730760d32f97fb94490ec271a100f4324ef379772914` |
+| `r13-faults.tsv` | `1658396af50ec8f2e42f39abb50c826389e256e59969ab8ad0f7c5660cdf2e79` |
+| `r12.log` | `3029a05c3f7f555242c08f32789549a300642e4abacf61c10bea6c83ea1eaad8` |
+| `r12-faults.tsv` | `f3931502be3a32d44b0e81f7133bd7a84274eb5751152be0f53ac9dbede3cedb` |
+| `checks13-r12.log` | `6fc6dbfb9e55324cc81379f3c5558f11efdfd3a03aa15c704d45ac5bbea78e0e` |
+| `check11.log` | `749bfcc255eb2b7e83c68aaf3e84dc53863beab8786e85fd22b640456657a26f` |
+| `check_inherited.py` | `6a3978523d2cc0ae221a9d85c0f387380316c26d40d4aa7fa72f0c43e7289c67` |
+| `inherited13.log` | `aa150f6a0a32b651ff2903462e09af07a01cf7afbabca3ddf1ad68f45bec9fec` |
+| `check13.py` | `71c10f5c7df9207f76cadb4def9984d85e24d5d9994fed64c0b26c90d1b3fe63` |
+| `check13r12.py` | `79a5166904e1bcab3640b1e17791409830986d281905e2199f8d847c1d49145b` |
+| `tools/revise13.py` | `22a2be0ced925c31c1e25c7a653842a096bc8b0254ae736254d4b912a78df001` |
+| `replay13.py` | `4c22ba3df5d193d8f0bec7d0943d6be62cc6ee340002edec91d72a1c9b795e41` |
+| `validate13.py` | `c594bbb6cd9835ca040981af8af3d7f9bef9f92d6f8d563e2d256fa45eac07d8` |
+| `validation13.log` | `a98ab172bd975b4c8243e3ff83443f6f0acff491af9154a29c2f036c84d0d493` |
+
+**Candidate validation.** From plugins-home, `python -I ~/.cache/p07m-1213/validate13.py`
+copied `joins` and `gates` to `validation13/`, installed only this row and
+its manifest, and ran `tools/xtask/target/debug/xtask`. `joins docs` on the
+scratch copy matched the installed report before substitution. After it only
+the WordCraft and DesignCraft summary lines changed (missing operations 32 → 33
+and 56 → 57, as in rounds 11 and 12). `WC002` hashes to `67ad21b0fd283454`.
+`seams <scratch>/joins ..` printed `seams 780 verified`. `joins docs --gates`
+failed for the two missing named reviews, passed with stand-in RB203 and RB204
+files holding only the verdict lines, and failed again after the stand-ins were
+deleted. The installed joins and gates were not edited. The independent
+reviews are pending.
+
+**Unverified.** No live app, guest, route admission, native history, Review,
+composition, resize, save or reopen ran. The width and NFKD comparators and
+the hint navigator are models. The tag grouping uses the first decomposition
+step's tag. The frame model is L's cell model, not the pinned compositor.
+Native admission counts remain open as in round 11.
+
 ## Round 12 · 2026-12-13 UTC
 
 **WC002 · `4de8f1e1170a8860` · partial+converted.** The study copy changes only
