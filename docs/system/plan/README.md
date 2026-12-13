@@ -38,6 +38,8 @@ pinned revision without fetching.
 | X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
 | X46 | Proposed: a file install lands off in every app, and no CLI command, test harness or dev request can make an entry active without the consent route. Add it to the Kit gate | source | [G3](work/G3-author-loop.md) |
 | X47 | Proposed: saved references written by macros and expressions carry stable object and parameter identity with retirement and checked remapping, beyond Q16's outer frame; refusal tests for a renamed target and a removed parameter. X9 holds: only node editor, native-graph template and builder canvas share one stored form | source, scratch probe | [G1](work/G1-authoring-ways.md) |
+| X48 | Proposed: a native shot-fragment contract (owner and time mapping) in craft-libs as first-kit work, so an EffectCraft shot returned from FilmCraft stays editable without its plugin. The writer proof stays independent of it | source, two scratch probes | [CP3](work/CP3-shared-features.md) |
+| X49 | Proposed: plugin-to-plugin commands get a typed bounded reply, generated with the caller declaration and effect checks | source | [CP3](work/CP3-shared-features.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
@@ -74,8 +76,15 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 1. X36: keep the no-network rule and accept losing the network-enabled behaviour of existing EffectCraft scripts
    and FigCraft plugins, or define a brokered exception?
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
-. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
-5. X43: adopt Rule K (plugin panels get no key, text or IME events; text fields wait for an IME-under-undo test)?
+3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
+4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
+5. X43, before the first kit: adopt Rule K (plugin panels get no key, text or IME events; text fields wait for an
+   IME-under-undo test)? CP1 found that a searchable inspector and localised text entry need typed text, so typed
+   text would reach plugins only through a host filter field, bound property rows or a command text question.
+6. X46: make "a file install lands off in every app, and nothing activates an entry without consent" part of the
+   Kit gate?
+7. X48: add a native shot-fragment contract to craft-libs as first-kit work, beside the writer proof?
+
 ## Second track: authoring ways, more apps, more things
 
 Added by owner steering at 13:52 UTC. Each package traces source evidence to workflow, SDK operation, app seam,
