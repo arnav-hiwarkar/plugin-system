@@ -1,5 +1,127 @@
 # P14 · LightCraft LC082
 
+## Round 7 · 13 December 2026 UTC
+
+**Paper gate, measured model.** [LC082](lightcraft.tsv#L83) now issues every cached edit class at both tight L512 positions and both full-width positions. [RB142’s stale-exposure host](../RB142-lc-review.md) fails **8/8 draws** and passes **8/8** when the tight edit sessions are removed. The candidate is `ebd51142848ff21c`. Only LC082 changes in the 100-row study. The [manifest](gates-lightcraft.tsv#L2) names RB148 for correctness and RB149 for recomputation. Live proof remains open.
+
+### X71 crop by edit class
+
+The old matrix credited the walk. Its 192 binary edges and 128 third-value comparisons per sink are full-width reference comparisons. The old tight visits covered crop changes, saved steps and Clear. None issued an exposure-only commit while tight. A verified guest reset constrains guest operands, but the host can still return an old view. The corrected [X71](../X71r-review.md#L35) cell uses the following **issued product**. The columns count directed first deliveries per draw. K is an extra pick-only control.
+
+| Starting rectangle | Paths | E | O | S | Y | V | F | K |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wide centred | 17 | 68 | 68 | 68 | 68 | 68 | 68 | 68 |
+| Wide shifted | 17 | 68 | 68 | 68 | 68 | 68 | 68 | 68 |
+| Tight centred | 2 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
+| Tight shifted | 2 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
+
+**Replay.** Use the [full-plane recipe and plate](#full-plane-reference-replay) below. Run memory and disk separately at G128, G256, G384, G512, L512, L2048, L2560 and L3072, plus PNG. Tight uses only L512 memory and disk. For each starting rectangle, path and active item, open a separate cold session and cache root. Both records have F0, baseline S, 0 EV, Normal and that rectangle. The master has the left pick and its virtual copy the right. Verify the starting delivery and repeat.
+
+| Extent | Centred x and y intervals | Shift applied to both y edges | Output |
+|---|---|---|---|
+| Wide | [0,1] × [1/4,3/4] | 8d/w | w × w/16 px |
+| Tight | [1/4,3/4] × [3/8,5/8] | 4d/512 | 512 × 32 px |
+
+Use the draw's signed d in output rows. In binary64 multiply the shift by 2^40, round to integer ticks with ties away from zero, then scale by 2^-40. Tight shifts are exact. At tight the Mitchell intermediate is 1024 × 128 px. Sample at (256+x+0.5, 48+y+0.5), adding d to the second coordinate only for shifted tight.
+
+Issue **E, O, S, Y, V, K, F** in that order. For each action go out and back, restoring the starting operands before the next pair. E commits −1 EV then 0 EV. O commits a half turn then Normal. S commits the edited strength then baseline. Y switches to the other position of the same extent and returns. Only Y changes the rectangle. V selects the other item and returns. K commits the opposite pick on the same item and returns. F rewrites the shared scan to F1 then F0, using the master's Reload each way and checking both records, active first. Make each Develop change as a new native commit on each leg.
+
+On each leg confirm the outgoing hit immediately before acting. Compare the first result to the complete current reference and verify its producer before any repeat. Then require a hit under the same path's rules. On disk wait for the recorded write and evict only rendered memory. PNG needs a kit hit and new file publication. Bind actual source, recipe, item, version, placement, file and plane hashes through the consumer. A later correct repeat cannot repair stale delivery. [RN2 predicates](../RN2-runner-contract.md#L33) `obs.first_delivery@1`, `obs.handoff@1` and `obs.route_trace@1` decide order and producer. `obs.delivered_plane@1` checks the planes and conversion. `obs.native_state@1` checks both records.
+
+Each edit count is paths × two starting items × two legs. This gives **912** class edits and **152** pick-only controls per draw in 76 sessions, excluding initial deliveries, secondary record checks and repeats. Both starting positions issue Y in both directions. The scope covers the listed transitions. Other edit values, the separate fixed geometry probes paired with other edits, and History or Clear at shifted tight remain uncredited by this product. The original Crop tier, Saved crop tier, walk, History and Clear sessions run independently.
+
+### Source and counterexamples
+
+**Source.** A photographer [picks a film border](../../../needs/checks/lightcraft-workflows.md#L152) and adjusts a cropped preview. [`interact@1`](../../../ui.md#L389) sets the pick. [`raster.effect`, `plan`, `Raster::kernels` and `g.kernel`](../../../compute.md#L859) invert supplied pixels before geometry. Guest permission is `none`. A do-nothing entry leaves the negative and film border unchanged. Paths below are relative to `plugins-lightcraft@97d2fe48064c:crates/`. `Session::develop_op` commits settings and a saved step at `engine/src/lib.rs:1560–1592`. `reload_ops` updates the content records for copies sharing the file at `engine/src/cmd/convert.rs:602–649`. `loupe_job` attaches the settings-dependent view key at `engine/src/media/session.rs:350–396`. Sampling and gain are at `pipeline/src/lib.rs:850–872` and `pipeline/src/finish.rs:827–829`.
+
+**Exposure.** The faulty host commits the right recipe and reuses the outgoing producer only for E while centred tight. For seed 1401, left pick, S=0.747 and Normal, red C at (4,16) goes from 0.746999741 to 0.373499870 and back. Both directions fail on both paths at both picks, **64/64** across eight draws. Removing tight edit sessions gives zero triggers. The original two tight crop runs hold 0 EV. Both History blocks and the walk change E only at full width. Clear levels m4 and c4 enter tight last and keep their gain through Clear, Undo and Redo. The remaining new sessions are wide. A fault that includes shifted tight fails an additional 64 deliveries.
+
+**Orientation.** The 180° turn keeps the same source tier. `Orientation::swaps_axes` excludes Rotate180 at `geom/src/lib.rs:308–310`. At either tight position the shown extent is 1536 × 96 px. For a 512 × 512 px box, `source_edge_needed` gives 512 × 3072 / 1536 = 1024 px. `SourceLevel::for_size` therefore selects Preview 2560 before and after the turn. See `engine/src/media/session.rs:47–69`, `engine/src/media/source.rs:65–99` and `pipeline/src/geometry.rs:323–355`. A stale O-only producer fails **64/64** centred and **64/64** shifted. At seed 1401, centred tight and left pick, green C at (453,18) goes from 0 to 0.892645836. A separate fault substitutes Thumb 512 on the requested output grid at O. It fails all 128 tight O deliveries, including both directions, with a minimum whole-plane maximum gap of 1.041988015 linear C units. The wrong source operand itself also fails Capture.
+
+**Measured.** For each directed out or return leg take the maximum absolute channel difference in the complete C plane between the outgoing and requested states. The table gives the smallest such maximum over all eight draws, starting items and applicable paths. K and V have equal pixel changes. Their item and placement checks differ.
+
+| Starting rectangle | E | O | S | Y | V and K | F |
+|---|---:|---:|---:|---:|---:|---:|
+| Wide centred | 0.617624998 | 1.057288527 | 0.084374905 | 0.907723725 | 0.137250066 | 0.408560306 |
+| Wide shifted | 0.617624998 | 1.057288527 | 0.084374905 | 0.907723725 | 0.137250066 | 0.400512815 |
+| Tight centred | 0.421754867 | 0.825049639 | 0.056889594 | 0.756835282 | 0.137250185 | 0.713920057 |
+| Tight shifted | 0.421754867 | 0.825049639 | 0.056889594 | 0.756835282 | 0.137250185 | 0.725080073 |
+
+The smallest row maximum for Y is 0.301482737. For O the smallest row and column maxima are 0.316249669 and 0.134022146. Each exceeds the 0.00002 admission margin. The reference state and producer model passes **8,512/8,512** directed checks. Substituting each outgoing C in turn fails all 8,512. Equal route grids share arithmetic, with counts weighted by their paths. These are model comparisons. No real cache hit or file write is inferred from those counts.
+
+### Round 7 draw replay
+
+Initialize one unsigned 64-bit state with each seed 1401 through 1408. One draw adds `0x9e3779b97f4a7c15` with wraparound and returns `mix(state)`. In `mix`, apply XOR with a right shift of 30, multiply by `0xbf58476d1ce4e5b9`, apply XOR with a right shift of 27, multiply by `0x94d049bb133111eb`, then apply XOR with a right shift of 31. Both multiplications wrap in u64. `index(n)` uses one draw modulo n.
+
+1. Use two draws for the F0 and F1 salts in that order.
+2. In order for i=0,1,2, take j=`index(7)` then k=`index(2)` and set the strength numerator to `[732,812,902][i] + 5j + k`. Convert each numerator divided by 1000 to binary32 once.
+3. Take the signed output-row move from `[−3,−2,−1,1,2,3][index(6)]`.
+4. Start with `[0,1,2,3,4,5]` = S,E,F,Y,O,V. For j=5 down to 1 take `index(j+1)` and swap that slot with j. If the last entry exceeds 1, reset only the order to identity and continue with the next generator word until the last entry is 0 or 1. Delete F and V from this order to obtain the four History commits for both picks.
+5. Derive each file's `Z[c] = 0.75 + ((salt >> (12c)) & 4095)/2^17`. For the two odd blocks at x0=480 and 504 set `j = mix(salt XOR (3x0+c)) >> 45`. The numerators are `(j>>16)×131072 + 32768 + 2(j & 32767) + 1`, divided by `2^23`, with sign minus at 480 and plus at 504.
+
+**Admission order.** Check both plates for the exact swatches, input bands, endpoints, near-zero samples and precision witnesses. Check signed sample extremes, then all 192 binary edges and 128 third-value comparisons per sink. Check isolated edits, walk, Undo, fork, returns, border and tier-pick rewrites, crop tiers and the fine swap. Check all directed edits in the table above, then both History circuits and the Clear substitutions and setup commits, including each other item's actual recipe. Require a C gap above 0.00002 somewhere per changed pair, in every row for Y and in every row and column for O. Apply the specific equalities for unchanged operands. On any reference miss restart at the next two salts from the current generator state. All eight inputs passed the model on their first attempt, with 28 shuffle restarts. Candidate and fault results never filter inputs under [X70(7)](../../README.md#L78).
+
+| Seed | salt0 | salt1 | s | dy | Order | Restarts | Z0 words | Z1 words |
+|---|---|---|---|---|---|---|---|---|
+| 1401 | `604d77009c9b2fcc` | `45a8d26c21154ea6` | 747, 843, 917 | 1 | Y V O F S E | 2 | `3f47e600 3f44d900 3f404e00` | `3f475300 3f40aa00 3f461080` |
+| 1402 | `d516109fbc34ae7f` | `fae4b84c10ea35c8` | 732, 822, 907 | 3 | E V Y O F S | 5 | `3f473f80 3f41a500 3f47de00` | `3f42e400 3f475180 3f460800` |
+| 1403 | `fd5e9a83078b9037` | `f910efc03c8b67c4` | 762, 832, 908 | 3 | Y E V O F S | 2 | `3f401b80 3f445c80 3f418380` | `3f43e200 3f445b00 3f401e00` |
+| 1404 | `493f4e87b3a8ab2f` | `95376ce629ff6218` | 757, 842, 932 | −2 | S V F O Y E | 0 | `3f459780 3f454500 3f43d980` | `3f410c00 3f47fb00 3f431480` |
+| 1405 | `6802d24ee833c803` | `315bf34362d85ca3` | 747, 838, 908 | −3 | S V Y O F E | 5 | `3f440180 3f419e00 3f477400` | `3f465180 3f46c280 3f41b100` |
+| 1406 | `2fe1ecace818924a` | `dda6f3bb6482f88d` | 743, 842, 903 | 3 | Y E F V O S | 8 | `3f412500 3f40c480 3f467400` | `3f444680 3f441780 3f45b200` |
+| 1407 | `d270744ddd556814` | `eef53aa177d5994e` | 732, 837, 908 | 3 | O V E F Y S | 0 | `3f440a00 3f42ab00 3f46ee80` | `3f44a700 3f46ac80 3f40bb80` |
+| 1408 | `1c92c79db3374848` | `b8f9c6d5ed0cf33e` | 762, 812, 912 | −2 | F O V Y S E | 6 | `3f442400 3f41ba00 3f46d980` | `3f419f00 3f406780 3f42f680` |
+
+The four RGB triples give the odd numerators for F0 at 480 and 504 px, then F1 at 480 and 504 px.
+
+| Seed | Numerators |
+|---|---|
+| 1401 | 596203,855171,606841 · 455545,83609,863779 · 63895,172733,848135 · 469031,971417,963891 |
+| 1402 | 81253,229191,331969 · 178239,708749,880667 · 844171,218645,690053 · 1003059,358405,1010775 |
+| 1403 | 197113,998393,301929 · 93977,189623,192511 · 867655,621451,741767 · 202745,611435,609293 |
+| 1404 | 441593,491041,834059 · 1006783,841481,339807 · 714007,740397,995365 · 870411,724635,825091 |
+| 1405 | 732951,836627,876197 · 176499,176963,855881 · 352133,163917,298475 · 46513,747377,835909 |
+| 1406 | 470029,170945,833395 · 1013871,164629,695947 · 430413,838351,722029 · 342661,478465,296857 |
+| 1407 | 42375,211059,853631 · 76505,53389,431323 · 598339,82427,206475 · 444371,561201,429075 |
+| 1408 | 881935,964547,601681 · 597961,848365,340709 · 176629,988607,569347 · 737195,334997,175669 |
+
+Block values per draw. Block order is the History block's commit order. R is f32(f32(B−A) × f32(s/1000)) at the exact A swatch with the right pick. The left-pick fault gives (0,0,0).
+
+| Seed | Block order | Baseline S | R at baseline S (words) | Edited S | R at edited S (words) |
+|---|---|---|---|---|---|
+| 1401 | Y O S E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.843 | `be21db23 bd57ced9 3d57ced9` |
+| 1402 | E Y O S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.822 | `be1dd2f2 bd526e98 3d526e98` |
+| 1403 | Y E O S | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.832 | `be1fbe77 bd54fdf4 3d54fdf4` |
+| 1404 | S O Y E | 0.757 | `be115811 bd41cac1 3d41cac1` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1405 | S Y O E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.838 | `be20e560 bd56872b 3d56872b` |
+| 1406 | Y E O S | 0.743 | `be0ea7ef bd3e353f 3d3e353f` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1407 | O E Y S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.837 | `be20b43a bd5645a2 3d5645a2` |
+| 1408 | O Y S E | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.812 | `be1be76c bd4fdf3b 3d4fdf3b` |
+
+The conversion plate has its own stream, independent of the eight draws. Start the same generator at `0x4c43303832555038`. Map an f32 word to an ordered u32 by complementing negative words and toggling the sign bit otherwise. For the inclusive interval from −0.75 to 1.75 let a be the lower code and h the number of codes. Discard generator words at or above `u64::MAX − (u64::MAX mod h)`. Invert the ordering at a plus the word modulo h. In row-major Bayer order take 1,024 words per cell and then 4,096 for the LUT. This reproduces the scalar checks in [Round 3](#pinned-rounding-and-the-two-conversion-plates).
+
+### Retained results and validation
+
+[RB143](../RB143-lc-review.md) reproduced seed 1401 with two permutation restarts. The salts, 747/843/917 strength numerators, +1 row, YVOFSE walk, YOSE block and three A-swatch words above agree. The [History circuit](#crossed-history-block) still issues 20 direct restores per pick per path. That gives 680 per draw and **5,440** over eight draws, or **2,720** without the right block. The right-pick stale two-back model fails on 408 calls. At G512, seed 1401, jump 4→2, blue C at (388,3) is 1.260562420 against stale 0.711281240, a 0.549281180 gap. The O-specific restore faults each fail on 238 calls. [Clear levels](#clear-levels-for-replay) remain 15 × 6 + 2 × 8 = 106 per draw, **848** total. Changing only the item ID leaves C unchanged in all 848 comparisons. Check identity directly at handoff.
+
+**Measured regression checks.** Removing the new product lines from the probe output reproduces the Round 6 log byte for byte. The state model passes at starting lengths 1–200 for both picks. The inherited reference, fixed, round 4, round 5, state and two matrix logs match Round 6. They retain the green, band, forwarding, Undo, Redo, previous, next, restore and Clear controls. Both fault matrices rejected all listed cases (136/136 and 272/272, overlapping sets). The 72 missing-band controls failed as required. The 17 separate fault modes each exited 1. The scalar bypass model still separates seven U8 and three LUT mutations. Previously declared residuals, including three-factor Clear faults, remain as in [Round 6](#clear-admission-and-preserved-checks).
+
+Both scratch models ran offline on Rust 1.99.1 with `-j 3`. The probe checks the printed salts, strengths, move, order, shuffle restarts, Z, odd numerators and right-pick R words against Round 7 alone. The arithmetic and schedule above support replay without the scratch files.
+
+| Scratch evidence | SHA-256 |
+|---|---|
+| [Draw and state probe](/home/ash/.cache/p14g-1213/pixels/src/main.rs) | `fcddb425a7c6b007e30070867d7d9788a64f9c65af3b99648e1e1a32bb1bdd72` |
+| [Plane and producer probe](/home/ash/.cache/p14g-1213/pixels/src/pixels.rs) | `85bbe3e6d7827b1e0c60f9efe7df7e6cbf86734363623133be70543e336f3417` |
+| [Eight draws and fault results](/home/ash/.cache/p14g-1213/pixels/round7.log) | `ff3c27e0cec78b5c042906697896fe4839f2e3a328b46b3b14e5b3b4b6a5a28d` |
+| [All model source and result hashes](/home/ash/.cache/p14g-1213/probe.sha256) | `821085b01d51f8c8c23aa801807e3d1e391c3193b8efb1ae133d0cc18277e5d7` |
+
+```sh
+cd ~/.cache/p14g-1213/pixels
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --offline -j 3 --release -- /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/plan/work/P14-lightcraft-gates/report.md --pixels
+```
+
+**Scratch validation.** The [join report difference](/home/ash/.cache/p14g-1213/validation/joins.diff) is one extra use each of LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24. [Seams](/home/ash/.cache/p14g-1213/validation/seams.log) verified **780**. The LightCraft gate rejected both missing reviews, accepted two [stand-ins](/home/ash/.cache/p14g-1213/validation/gates.with-stands) containing only `Verdict LC082: accept ebd51142848ff21c`, and [rejected again](/home/ash/.cache/p14g-1213/validation/gates.after) after both were deleted. RB148 and RB149 are pending. The actual app, guest, recorder, source and rendered caches, first deliveries, codecs, files and reimport remain unverified.
+
 ## Round 6 · 13 December 2026 UTC
 
 **Paper proposal and measured reference models.** LC082 crosses film pick with direct restore distance on all 17 sink and cache paths. The Clear admission rule now uses each item's actual recipe and checks item identity at the native handoff. Only LC082 changes in the 100-row study. The candidate is [LG1/LC-R1, `49aeee9bba896ad3`](lightcraft.tsv#L83) and the [manifest](gates-lightcraft.tsv#L2) names RB142 for correctness and RB143 for recomputation. [RB125](../RB125-lc-review.md) · [RB126](../RB126-lc-review.md) · [X71](../X71r-review.md#L35)
@@ -470,7 +592,7 @@ Axes: colour (C), strength (S), source width (N), film pick (K), magnitude band 
 | **N** | | | net | net | func | func | func | func |
 | **K** | | | | net | inv + walk | inv + walk | inv + B, block | inv + all sinks |
 | **M** | | | | | inv + plates | inv + plates | inv + plates | inv + plates |
-| **Y** | | | | | | walk | block | every sink |
+| **Y** | | | | | | [crop product](#x71-crop-by-edit-class) | block | every sink |
 | **E** | | | | | | | block | every sink |
 | **Hc** | | | | | | | | block |
 
