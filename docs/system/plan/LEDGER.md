@@ -204,6 +204,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP12 | codex gpt-6-luna high | Second sources: saved-file project checks for Craft Anything, Inkscape cutting extensions for StencilCraft; completes all 22 hosts | `work/AP12-project-cutter/` | running (14:41) |
 | AP13 | codex gpt-6.2-sol high | Second source: REAPER (SWS, ReaPack listings) for SoundCraft, the last host without one | `work/AP13-reaper/` | running (14:44) |
 | RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | running (14:44) |
+| K3 | codex gpt-6-luna high | Apply S5's replacement text for its seven fixes to W7's chapter changes | chapters, `work/K3-applied.md` | running (14:45) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -423,3 +424,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:43 | RF1 and S6 integrated. FilmCraft rejected by both blind reviewers after the W6 rewrite; RF1's 20 cells applied. X62 decided as host operations. |
 | 14:44 | Launched AP13 and RC1. Running (lead) 7: M2, S5, RA, AP11, AP12, AP13, RC1. |
 | 14:45 | S5 integrated: 7 of W7's 8 changes need S5's replacement text; K3 applies it. |
+| 14:45 | Launched K3. Running (lead) 7: M2, RA, AP11, AP12, AP13, RC1, K3. |
