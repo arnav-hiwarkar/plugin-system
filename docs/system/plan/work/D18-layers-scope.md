@@ -85,6 +85,20 @@ held: reviewer picks a fresh nonblack marker and tick after freeze, swaps the ot
 null: a do-nothing effect leaves the black patch unchanged at both ticks
 ```
 
+**Added by the lead from [D18V](D18V-layers-check.md) (pair check, agree with changes).** Run these with the cases above; each defeats a wrong host that passes them.
+
+```text
+case: host tick 40 ms, guest requests the peer at 80 ms with both samples granted => refused: Denied, zero peer fetches
+case: fresh revision, tracks reordered, read saved A at 40 ms => red patch (the old index yields blue)
+case: same revision, B placed directly after A, read A at 80 ms => None (track lookup yields blue)
+case: warm A, then explicitly bind and grant B at 40 ms => blue patch (a stale cache yields red)
+case: at 80 ms two full-strength front Echoes at −40 ms, 0, 40 and 80 ms granted => yellow patch
+case: same stack with only 40 and 80 ms granted => refused: Denied before fetching 0 ms
+case: warm opaque red Source, then read Masked at the same tick => mask alpha 0.25 (stage-blind reuse yields 1)
+case: nested peer with two source In values, pick the green second occurrence => green patch (the shared sequence alone can return red)
+case: native Track Matte Key, alpha-1 then alpha-0 clips on the matte track above => foreground alpha 1 then 0
+```
+
 **Paper joins · 0 status changes.** PR049, PR057 and PR063 stay `partial`
 (`joins/filmcraft.tsv:50,57,63`). Their aligned `LayerStage::Source` cases fit.
 Typed stereo and depth projections and a dedicated third cut input remain missing.
