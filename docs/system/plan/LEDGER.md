@@ -200,6 +200,9 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | S5 | codex gpt-6.2-sol high | Second-model check of W7's eight chapter changes | `work/S5-w7-check.md` | running (14:41) |
 | S6 | claude-opus-5-5 medium | Second-model check of X62 (AniCraft rig baking) from AP7 | `work/S6-x62-check.md` | running (14:41) |
 | RA | codex gpt-6.2-sol high | Adjudicate the RG1 and RG2 splits: 13 class-e rows, GC024, MA124 | `work/RA-records-adjudication.{md,tsv}` | running (14:41) |
+| AP11 | claude-opus-5-5 medium | Second sources: Scribus for DesignCraft, Google Slides add-ons for DeckCraft, PDF-XChange for PdfCraft | `work/AP11-pages-pdf/` | running (14:41) |
+| AP12 | codex gpt-6-luna high | Second sources: saved-file project checks for Craft Anything, Inkscape cutting extensions for StencilCraft; completes all 22 hosts | `work/AP12-project-cutter/` | running (14:41) |
+| X63 | lead | Proposed: class a (inputs never varied, so a constant plugin passes) dominated every post-rewrite review (R10, RF2, RG2). When a host's work package converts its gating tests (X54), each acceptance states at least two input cases with different expected outputs, checked by `xtask joins` for those rows | before the first host conversion | proposed |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -414,3 +417,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:39 | W7 and AP7 integrated; P4 synthesis written (LEAD-p4-authoring.md); X62 proposed. |
 | 14:40 | RG1 delivered with a wrong sample. GridCraft: both reviewers find 2 of 10 wrong, so it has not converged. MailCraft: RG2 1 of 10, RG1 6 of 10 (class e), RA adjudicates. |
 | 14:41 | AP9 integrated. Launched S5, S6, RA. Running (lead) 5: M2, RF1, S5, S6, RA. |
+| 14:41 | Launched AP11 and AP12; X63 proposed. Running (lead) 7: M2, RF1, S5, S6, RA, AP11, AP12. |
