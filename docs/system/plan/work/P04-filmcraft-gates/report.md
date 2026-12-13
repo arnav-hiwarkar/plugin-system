@@ -1,3 +1,14 @@
+## Round 7 by the lead (17:56 UTC)
+
+[CV8](../CV8-gates-confirm.md) rejected round 6 because a host that refreshes only the first column crossed by an edge move is exact on sparse draws. [RB15](../RB15-tp-review.md) showed that a revision counter restored by Undo can collide. Round 7 changes:
+
+- **Edge step:** an isolated outward 3 px edge step must change each of the three newly included columns of C, and the null now uses the current exclusive edge.
+- **After each restore:** the first delivery is compared.
+- **End of the walk:** an Undo, then a different drawn value of the undone class.
+- **Draws:** the runner executes eight independently admitted draws, and all must pass.
+
+New hash: `da69cf6136864e80`. The manifest names CV9 and CV10.
+
 ## Round 6 by the lead (17:49 UTC)
 
 [CV5](../CV5-gates-confirm.md) and [CV6](../CV6-gates-confirm.md) rejected round 5. Round 6 makes these changes:
