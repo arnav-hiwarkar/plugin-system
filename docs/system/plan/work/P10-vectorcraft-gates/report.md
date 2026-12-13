@@ -1,3 +1,185 @@
+## Round 9 · P10j, 13 December 2026, 22:44–22:53 UTC
+
+**Paper gate, measured models.** [VC010](vectorcraft.tsv#L11) changes from `8fa5e4b8dfb67f56` to `0618a8287af04f19`. The [manifest](gates-vectorcraft.tsv#L2) assigns correctness to RB197 and recomputation to RB198. This round answers [RB166](../RB166-vc-review.md)'s three findings and its nit. It adds two fixed live-cache sequences, like round 8's deletion block, and one writer plate. Admission, the generator, the seed, the eight admitted draws and every figure [RB167](../RB167-vc-review.md) reproduced are unchanged. The Round 8 section below still gives the generator and all printed draw values. No live delivery is claimed.
+
+**What changed in the row.** Every edit adds text or tightens a check. No sentence was removed.
+
+- The comparison column (column 9) adds one uncredited clause for narrow or non-interval scale and offset cache keys.
+- The acceptance cell (column 10) goes from 410 to 443 pieces when split at `. `. That is 37 new pieces and 4 changed ones.
+- The 4 changed pieces:
+  - the rounding-control credit (s31 gains a pointer to the offset block);
+  - the deletion clear check, now "cleared count 2";
+  - the writer tie credit, now naming both routes;
+  - the per-coordinate credit, now naming the route.
+- Lines 1–10 and 12–101 of the TSV are byte-identical to round 8.
+
+### Finding 1 · Scale substituted on one live cache
+
+**Source.** Round 8's prestates hold scale 1 and 1.10 about the top S1 anchor (60,25) pt. The walk issues a second factor only when scale comes last. That happens in 24 of 96 orders.
+
+**Row text.** This is a new "Scale substitution block", placed after the deletion substitution block:
+
+- Use one live placement per sink, from F0, in a fresh process.
+- Add the effect at d=3.7 pt nonzero and prove a warm hit.
+- Scale uniformly by 1.100, then 1.101, then 1.102. Each scale is one transform edit about (60,25) pt with Scale Strokes & Effects off, followed by Undo, Redo, Undo.
+- The offset stays exactly 3.7 pt. The cache stays live.
+- Each factor's entry must survive until the next factor is first delivered.
+- After the sequence, `edit.clearHistory` must clear 2 steps.
+
+**Witness (measured, exact rational arithmetic).**
+
+- Scale s moves S3 to z_s=(60−20s, 25+125s) pt. That gives (38,162.5), (37.98,162.625) and (37.96,162.75) pt.
+- A result served for a neighbouring factor misplaces the S3 disk by 0.12659 pt per 0.001 of factor. The raw endpoint error is 0.125 pt on y, against eps 0.001 pt.
+- In all six ordered stale pairs, the y witnesses z_s±3.6u (must fill) and z_s±3.8u (must stay empty) flip.
+- The disk stays isolated. Scaled S4 is centred at (159,162.5) pt with radius 22 pt.
+
+**Measured cache model.** A host keys the scaled object on a function of the factor and caches the result. Undo returns to the unscaled entry. The table counts wrong first deliveries per sequence for three cache sizes. The last column lists round 8 recorded draws whose (s, s′) share a cell, ignoring walk order. That is an upper bound on what the round 8 schedule could catch.
+
+| Scale key | Unbounded / LRU 2 / LRU 3 | Recorded draws with s, s′ in one cell |
+|---|---|---|
+| scaled or not | 4 / 4 / 4 | all eight (only draw 7 ends in scale, per RB166) |
+| direction | 4 / 4 / 4 | 2, 6, 7, 8 |
+| nearest 0.1 | 4 / 4 / 4 | 2, 6, 7, 8 |
+| **floor 0.1** | **4 / 4 / 4** | **none** |
+| ceil 0.1, 0.05, 0.02, 0.01, 0.005 | 2 / 2 / 2 | none |
+| nearest or floor 0.05, 0.02, 0.01, 0.005 | 4 / 4 / 4 | 6, 7, 8 for nearest 0.05, else none |
+| nearest 0.04 / floor 0.04 / ceil 0.04 | 4 / 4 / 4 each | none / 8 / 7, 8 |
+| nearest, floor or ceil 0.002 | 2 / 2 / 2 | none |
+| exact | 0 / 0 / 0 | none |
+
+The block runs in every draw, so each faulty key fails all eight draws (8/8). Without the block, floor 0.1 passes the fixed prestates (1 and 1.10 are in different cells) and all eight recorded walks. This matches RB166's 0.794 figure.
+
+**Why every interval key at least 0.002 wide fails.**
+
+1. 1.100, 1.101 and 1.102 span 0.002.
+2. Cells at least 0.002 wide can put at most one boundary strictly inside that span.
+3. So two adjacent factors share a cell, in any phase and with any rounding direction.
+4. Adjacent factors are consecutive in the sequence, so a cache that keeps one predecessor is enough.
+
+The probe swept widths 0.00200 to 0.20000 in steps of 0.00005, with 97 phases each: 0 misses. From 0.00100 to 0.00195 it missed 799 of 1,940 cases. Those narrower keys are declared uncredited. Draw factors lie on a 0.001 grid, so a key narrower than 0.001 is exact on every draw.
+
+### Finding 2 · Offsets substituted on one live cache
+
+**Row text.** This is a new "Offset substitution block":
+
+- Use a second live placement per sink, from F0 in a fresh process. The base is d=3.7 pt and scale is 1.
+- Set A's offset to 4.375, 4.49, 4.4921875, 4.5, 4.5078125, 4.51, 4.8177 and 4.818359375 pt, in that order. Each is one parameter edit followed by Undo, Redo, Undo.
+- The cache stays live. Each entry must survive until the next value is first delivered.
+- Check the four signed S3 endpoints z±du at z=(40,150) pt within eps on the raw return, as for the separate rounding controls.
+- Clear history with cleared count 2.
+- The separate rounding-control inputs stay as they were (s31). The block is added beside them.
+
+**Measured cache model.** Same model as the scale table. The last column lists recorded draws with two of d, d′, d″, d‴ in one cell, counting every pair and ignoring walk order. This upper bound is looser than RB166's order-aware count, which found no draw catching a 0.10 pt key. I did not recompute walk order (cited, unverified here).
+
+| Offset key | Unbounded / LRU 2 / LRU 3 | Recorded draw pairs in one cell (order ignored) |
+|---|---|---|
+| **nearest 0.10** | **8 / 8 / 8** | draw 8 d″,d‴ (3.7550, 3.8105) only |
+| floor or ceil 0.10 | 6 / 6 / 6 | draw 5 d,d′ (3.0128, 3.0859) |
+| nearest 0.05 | 8 / 8 / 8 | none |
+| floor or ceil 0.05, 0.02 | 6 / 6 / 6 | none |
+| nearest 0.02; nearest, floor or ceil 0.01; nearest 0.005 | 4 / 4 / 4 | none |
+| floor or ceil 0.005 | 2 / 2 / 2 | none |
+| nearest, floor or ceil 0.002 or 0.001; binary16 value; exact | 0 / 0 / 0 | none |
+
+The 0.002 and 0.001 keys merge only 4.8177 with 4.818359375 pt. Those results differ by 0.000659 pt, inside eps, so the miss is harmless.
+
+**Why every interval key at least 0.007 pt wide fails.**
+
+1. The five values 4.49, 4.4921875, 4.5, 4.5078125 and 4.51 span 0.02 pt.
+2. Adjacent values are at least 0.0021875 pt apart, above eps.
+3. Cells at least 0.02/3 pt wide can put at most three boundaries inside that span.
+4. So two adjacent values share a cell, and the stale radius is off by more than eps.
+
+The sweep from 0.00700 to 0.20000 pt (97 phases each) gave 0 misses. From 0.00200 to 0.00695 pt it missed 3,350 of 9,700 cases, the largest missed width being 0.0066 pt. Draw ticks are at least 0.05 pt apart (s176), so no interval key narrower than 0.05 pt can merge two ticks. The row credits interval keys of 0.007 pt and wider. Narrower and non-interval keys are uncredited unless they merge two block values whose results differ by more than eps.
+
+### Finding 3 · Writer ties through path d
+
+**Source.** In `plugins-vectorcraft@98524ed58d7e`, `crates/svg/src/export/output.rs:462` `basic_shape` returns `None` unless the path has exactly one subpath. `path_d` (406–445) then writes `M`, the first pair, ` L` before each later pair and ` Z` for a closed contour. It skips the closing line and puts one space between contours. Every coordinate goes through `crate::push_num`, as in the polygon route.
+
+**Row text.** Both 14,880-vertex plates (original and transposed) are also exported split into two closed straight contours: vertices 0–7439 and 7440–14879. This forces `path` with `d` and no `points`. Every coordinate must hold its exact three-decimal rounding. The credit now names both routes. s328 credits faults that depend on one coordinate's axis, value and route only.
+
+**Measured.**
+
+- The model formats each SVG value from its exact decimal expansion, ties to even, as Rust 1.100.0 `{:.3}` does.
+- Each split plate gives 29,760 coordinate tokens. The first contour starts `M8.062 8.062 L8.062 8.062 L8.063 8.063 L8.188 8.188`. The second starts `M318.062 318.062`.
+- RB166's mutant rounds ties half up only inside `d`, and only below 64 or from 256 SVG units. It differs at 2,672 tokens on each split plate (5,344 total). The first is 8.0625 → 8.063 instead of 8.062.
+- Half-up and half-even differ only where even rounds down. That is half of the 3,424 X-list ties and 1,920 Y-list tie occurrences in those ranges on each plate.
+- The mutant leaves both polygon plates unchanged and passes the four 4.8125 pt cardinal ties, which all lie in [64,256). Without the split plates its pass probability is 1, as RB166 says.
+
+### RB166's nit
+
+The deletion block now says "cleared count 2 (the effect addition on Undo and the last deletion on Redo)". The scale and offset blocks require the same count of 2.
+
+### Hard counterexample
+
+**The host.** It keys on (scale nearest 0.01, offset nearest 0.01 pt) together, and serves stale results only when both round equal.
+
+**Does a fixed sequence change both by less than 0.01 at once?** No, and it does not need to. Each block holds one input exactly, so that component of the key always rounds equal:
+
+- The scale block holds d=3.7 pt and steps the factor by 0.001, giving 4 wrong deliveries (unbounded and LRU 2).
+- The offset block holds scale 1 and steps 4.49 → 4.4921875 pt, a change of 0.0021875 pt, giving 4 wrong deliveries.
+
+Without the blocks the host passes:
+
+- No recorded draw has two offsets, or s and s′, in one 0.01 cell. Ticks are at least 0.05 pt apart and factors at least 0.02 apart.
+- The prestates change 1 → 1.10 or 3.7023 → 4.8177 pt, which are different cells.
+
+### Earlier wrong hosts
+
+No check was removed or loosened. Every earlier failure in the null list still applies as written. That covers RB119's count cache, the separated Redo, path-for-polygon, the y-tie and below-10 writers, and the rounding guests. RB166's falsifier walk (attempt 6 with order offset, anchor, fill, deletion, scale) still fails as before, and its keys now also fail the scale block in every draw. The null list adds four new failures:
+
+- the d-route writer;
+- the scaled-or-not and floor-0.1 scale caches;
+- the 0.10 pt offset cache;
+- the combined 0.01 key.
+
+### X71, MX1 and trace
+
+**History.** The new blocks issue only `edit.undo`, `edit.redo` and `edit.clearHistory` (`engine/src/cmd/edit.rs:131–141`), plus normal transform and parameter edits. Groups and revert are not issued (s323–s324).
+
+**Finding classes.** Findings 1 and 2 were images of RB119's deletion cache finding in two more cached classes (MX1). The cached classes are now: offset (fixed block), anchor (fixed steps), subpath set (fixed block), scale (fixed block) and fill rule. Fill rule is binary, so the walk's toggle and the six prestate bit rows already cover both values. That leaves no class whose substitution only a random order exercises.
+
+**Trace.**
+
+- The user scales a live-offset path, undoes it and scales again by another factor (or changes the offset, undoes it and sets another), then exports.
+- That uses [`vector.effect@1`](../../../kinds.md#L517) with permission `none`.
+- The seam is the effect cache, `plugins/src/effect.rs:126–163` at the pin.
+- The null guest leaves the input path (`effects/src/geometry.rs:571–576`), so z_s+(3.6,0) pt or z+(d−0.1,0) stays empty.
+
+### Validation
+
+From plugins-home `cb1c8f4`, a scratch copy of `docs/system/plan/joins` and `gates` was taken, with the new row and manifest installed:
+
+- `tools/xtask/target/debug/xtask joins docs --hash vectorcraft VC010 <dir>/joins` printed `0618a8287af04f19`.
+- `joins docs <dir>/joins` matched the report from the installed joins line for line: 787 lines, 0 changed.
+- `seams <dir>/joins ..` printed `seams 780 verified`.
+- `joins docs --gates vectorcraft` exited 1 with no reviews and with either review alone, naming the missing file. It exited 0 with `VG3/VC-R1 1` once both stand-in reviews existed. The stand-ins were deleted and the scratch `work/` folder is empty.
+- The installed joins and gates were not edited.
+
+### Reproduction
+
+In `~/.cache/p10j-1213/` (Python 3.14.10, standard library only, exact `fractions` and `decimal` arithmetic), run `python3 -I probe.py recorded-values.tsv`, then `python3 -I write_row.py round8-vectorcraft.tsv row9/vectorcraft.tsv`, then `python3 -I validate.py`. `recorded-values.tsv` is round 8's recorded draw table (its values are printed in the Round 8 section below).
+
+| File | SHA-256 |
+|---|---|
+| probe.py | `3956554d4ce26a3d91471135625d4bddb2ade961279baa55bc9b74263f2a3802` |
+| probe.log | `031c43357cd5d7d3450973f5593b4d862791c93d808a45e47b871534bb775ffd` |
+| recorded-values.tsv | `6b59a1adb81d96897ab43e0cc2f24d533ca6e1bf3f79fc30e66c836adfd5b71d` |
+| write_row.py | `5ce0e89f47240002adbd5d4c5d4f96cc9d53c3ee40d7428c5b0ff1abe3fc601b` |
+| validate.py | `6542a356cd595c871be4d91204143200735c566604f4ddf9dfc5578742135163` |
+| validation.log | `231ed1b5314adacd33edca63732c98f0be146160a5f0e3621ecd51500c795c14` |
+| round 8 vectorcraft.tsv | `48092d2187d2e7656d18772fdd97db9eead93893c24f5d38da2476f4429c0dc8` |
+| round 9 vectorcraft.tsv | `c15326a22da112956cbb62c88bd7279495cbe508021e6bd31e9cfee94959b99e` |
+
+**Limits.**
+
+- This is a paper model. No app, guest, real cache, native file, SVG writer or importer ran.
+- The cache model covers keys that are functions of one scalar, with unbounded, LRU 2 and LRU 3 retention.
+- Survival probabilities for keys narrower than the credited widths were not recomputed. They are declared uncredited.
+- The S3 witnesses assume the scaled F0 geometry stays isolated, which I checked by hand for S1, S2 and S4.
+- Order-aware walk catches for the recorded draws are cited from RB166, not recomputed.
+- Observables still need [RN2](../RN2-runner-contract.md#L33).
+
 ## Round 8 · P10i, 13 December 2026 UTC
 
 **Paper gate, measured models.** [VC010](vectorcraft.tsv#L11) changes from `9f2c1bdbb785a370` to `8fa5e4b8dfb67f56`. The [manifest](gates-vectorcraft.tsv#L2) assigns correctness to RB166 and recomputation to RB167. The eight new draws pass the reference admission checks. The four [RB119](../RB119-vc-review.md) failures now have fixed controls on every draw. A draw can land exactly on a rounding grid. Fixed offsets supply the rounding tests. No live delivery is claimed.
