@@ -1,5 +1,152 @@
 # P11 · PhotoCraft scratch repair
 
+## Round 2 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash
+`def0deee96229f14`. [RB29](../RB29-pc-review.md) and [RB30](../RB30-pc-review.md)
+rejected the first hash. The [new manifest](gates-photocraft.tsv#L2) awaits RB39 and
+RB40. All three new faults fail on every draw and both axes in the model. Each has
+a deciding comparison in the row. None needs a new X68 mechanism to distinguish
+the outputs. Actual capture and delivery remain open.
+
+### What the row now tests
+
+| Fault | Deciding observation |
+|---|---|
+| Clamp straight RGB before repair | H fixes opaque centres at −0.25 and 1.25 on **each** plate. All four donors are −0.125 and 1.125 respectively. Every strength produces a real repair and keeps the centre outside [0,1]. H requires more than 0.00002 separation per RGB channel on return, at stored mixes and on associated C. Check the moved centres too. The guest return catches either one-sided clamp before opacity. |
+| Offset selection damage by one pixel when K has moved and M has not | H moves S from six mixed starts. In P,s,o,K,M order, both `10010` and `01110` put K off 256 px with M at 256 px. Each triggers all six signed moves with a verified warm hit. The first crossed column must change on both dense lines. The first delivered plane must match in full. No walk order can avoid these starts. |
+| Use canvas damage directly in a layer cache | H primes the baseline, translates the embedded layer +1 px with static masks, compares, verifies another warm hit, then moves S from 256 to 257 px. Canvas column 256 maps to local 255. Invalidating local 256 leaves the old column at canvas 256. The other axis exchanges rows and columns. Only this fixed translation earns credit outside the six-class walk. |
+| Lose an existing placement on destructive Undo, or leave baked pixels | U repeats D with a separate hidden layer already carrying L. Compare the exact placement and the raster separately across Apply, Undo and Redo. D still has its independent no-package reopen. |
+| Threshold the selection at 0.5 | H compares delivered coverage sample by sample. At L insertion the first grey would be 1 instead of 128/255. At alpha 0.3 the associated error is about 0.149412. |
+
+H uses the first five columns of the X67 array because each moving edge leaves five
+other classes. The probe checked all four value pairs for each of their ten pairs.
+There are 108 mixed moves (3 edges × 6 starts × 6 offsets) and 36 sharp or soft
+controls per axis per sink. These give 612 isolated live band probes. The separate
+baked comparison has 36 moves and 168 band probes per axis. Translation adds a
+separate warm S step. Interactions requiring three or more other classes or edit
+adjacency are uncredited. Every admitted class already has three distinct values,
+so the last-class redraw and baseline skip rules leave these eight orders intact.
+
+### Source · placement, opacity and TIFF
+
+The [workflow](../../../needs/checks/photocraft-workflows.md#L95) still uses
+`raster.effect`, `Coverage::Selection`, `plan`, `g.kernel` and `Raster::kernels`
+under **none**. The [kernel contract](../../../compute.md#L865) registers the tile
+function once. H checks invocation on cold requests. The host owns the layer,
+history and file edits. A no-op leaves both fixed defects black.
+
+At `plugins-photocraft@6f2c920b2f23` the following paths are relative to `crates/`.
+
+- `engine-core/src/cmd/smart_cmds/rendering.rs:202–228,272–280,554–617` places
+  the source before a canvas filter. Whole-pixel moves are exact. The transform
+  enters `stack_cache.rs:40–47` in that directory. `doc/src/lib.rs:250–254,637`
+  defines the mask links. H specifies the cropped placed input and transparent
+  exposed strip. The two damage faults are hypothetical.
+- PC-03 checks Pixels targeting, PC-04 checks adoption and Undo, and PC-08 changes
+  the embedded source. PC-19 is an explicit **proposed** checked opacity mix.
+  The pin calls `blend_surfaces` at `rendering.rs:228`. For this RGB fixture,
+  `compose/src/smart_mix.rs:82–90,121–163` checks and mixes Normal HDR samples.
+  The `normal_native` branch there handles other colour models. K follows opacity
+  in `compose/src/filter_mask.rs:40–61`.
+- `engine-core/src/cmd/file_cmds/save.rs:265–317` passes TIFF options through
+  encode to the file write. `io/src/lib.rs:1181–1205,1375–1389` selects flat CPU
+  export here. A masked raster or Smart Object bypasses the plain-layer shortcut
+  in `io/src/flat.rs:1484–1502`. At lines 1547–1576, 1656–1665, 1774–1781
+  and 1848–1855 the composite keeps the document depth and writes finite F32
+  channels directly. Only integer output clamps. Lines 2026–2047, 2063–2105
+  and 2457–2465 retain tagged RGB and encode it. With transparency on and no
+  extra channels, `io/src/tiff_layers.rs:755–769,791–795` leaves the samples alone.
+- `Cargo.lock:1910–1912` pins `craft-image-codecs` at `fe49a1892664`.
+  In `plugins-craft-libs` under `crates/image-codecs/src/`, `format.rs:127,339–340`
+  and `fidelity.rs:127–147,182–194` keep RGBA F32. `image.rs:638–639,714–718`
+  preserves matching samples. `codecs/tiff/encode.rs:320–325,349,381–409,585–604,629–638`
+  passes RGBA32Float to the writer with ICC and unassociated alpha (ExtraSamples 2).
+  **Neither a zero floor nor a white clamp applies.** Compare straight decoded RGB
+  at positive alpha, then multiply by decoded alpha to compare C. This is a source
+  trace. No TIFF was encoded or decoded in the probe.
+
+### Measured · all eight admitted draws
+
+The [scratch probe](/home/ash/.cache/p11b-1213/src/main.rs) uses the SplitMix64
+draw order now specified in H. Each line below contains seed, one-based attempt,
+decimal salt, two binary32 level bit patterns, then three groups of six fields
+in baseline, walk and branch order. Each group is plate index, strength bits,
+opacity bits and S,K,M edges in px. The final six fields are the edit order.
+All bit patterns use hexadecimal. These are the complete admitted inputs.
+The transpose, restores, covering states and fixed translation draw nothing else.
+
+```text
+1213 2 680021562 3e16d814 3f526a5d 0 3f1ba5e3 3f2b851f 256 256 256 1 3f5e353f 3f19999a 258 254 258 2 3f245a1d 3f666666 252 260 260 M K S o s P
+1214 3 1357646868 3e06703e 3f5d1a3a 0 3f283127 3f4f5c29 256 256 256 1 3f3f3b64 3f400000 253 255 253 2 3f516873 3f1c28f6 252 252 252 o S M P s K
+1215 8 4139742371 3de6e84a 3f5593e0 0 3f449ba6 3f2e147b 256 256 256 1 3f1e353f 3f3d70a4 255 259 253 2 3f5f7cee 3f570a3d 260 260 252 P o S M K s
+1216 21 3256915956 3e4b37bb 3f53f15f 0 3f645a1d 3f547ae1 256 256 256 1 3f1ba5e3 3f63d70a 257 254 253 2 3f3cac08 3f28f5c3 260 252 260 S o P s K M
+1217 16 3050871700 3e045f6e 3f589195 0 3f5b645a 3f63d70a 256 256 256 1 3f326e98 3f1eb852 254 257 254 2 3f283127 3f2e147b 260 252 252 s P M K S o
+1218 2 85261019 3e3b1a25 3f4ee3cc 0 3f5020c5 3f6147ae 256 256 256 1 3f25e354 3f2147ae 254 253 258 2 3f5ced91 3f30a3d7 252 260 260 K S M s o P
+1219 7 1037940627 3def65f0 3f540443 0 3f4ed917 3f1c28f6 256 256 256 1 3f3a1cac 3f570a3d 253 255 253 2 3f245a1d 3f3ae148 252 260 260 P M K o s S
+1220 5 3781616786 3e3c6197 3f524b5c 0 3f25e354 3f47ae14 256 256 256 1 3f608312 3f28f5c3 257 258 255 2 3f1df3b6 3f570a3d 252 260 260 K M s S P o
+```
+
+SHA-256 per draw covers the following concatenation without padding. Use original
+orientation then transpose. In each orientation take P0,P1,P2 as row-major straight
+little-endian RGBA32F, then the three mixed tuples' masks in tuple order, each S
+then K then M as row-major Grey8. This checks 12 logical files per draw. Individual
+file hashes are in `raw/<seed>-{normal,transpose}/hashes` in scratch.
+A separate reconstruction from these lines matched all 96 logical files byte for byte.
+Replaying the fields through the Rust generator also reproduced all 96 SHA-256 hashes.
+
+```text
+1213 abfe32374ba22818a7fa2227ec28023bc3e8a9a24df165d7bc5abba8589bea62
+1214 a2a85dc414792dd14474c741001419dc59385e8b2365dcdb17fd2f2e060cea82
+1215 62c563a7d56ea1a257eb0439a37e350b523a67eb74d6553259947d1c02ddc70e
+1216 cf850d24e22f6e251295c9e3779f9a1c80a4238e3d1cd1f8ed72a519e3bbdd74
+1217 9d0da83d8d58876234b636acc2b6d31ddf3e63b9b2bf0fa6af1a7b0467c1b502
+1218 e99883585d495da56c4b54fe1b1e237180eca5da4f77735bda49b428ac3829a8
+1219 2580f9e0976df6bda429ca1baa25072b1741d4790993de9b58c43e3fa7e343ad
+1220 348b97e77b075df27bc19bd1dd81da29eebbb2b9cecaed827be34659744bcfd7
+```
+
+The 16 value replays each checked 192 subset transitions and 12 branch comparisons.
+Across them the smallest full-plane maximum was 0.00866133. The smallest required
+mask-band change was 0.00502593 live and 0.03825712 baked. The translated S move
+changed both dense probes by at least 0.013784. The smallest of 192 quantizer
+errors on the L return exceeded 0.000154. Across the 64 mixed subset states of
+every replay, the stored negative and high centres cleared 0 and 1 by at least
+0.15817 and 0.07252 respectively. Admission also checked the centres on branches,
+isolated states, full tuples and the translated control.
+
+| Mode | Exits across 8 draws × 2 axes | Associated linear RGBA error |
+|---|---|---|
+| `reference` | 16 × 0 | Largest measured stage error below 0.000000176 |
+| `clamp` | 16 × 1 | Smallest maximum on L return above 0.15817 and on final L above 0.06838. On D above 0.13849 and 0.10287 respectively |
+| `dirty` | 16 × 1 | 12 of 36 mixed S moves failed per replay. Every triggered move had a maximum above 0.02268 |
+| `canvas` | 16 × 1 | Smallest maximum from stale column or row 256 above 0.02206 |
+
+On seed 1213 the 16 earlier fault modes also exited 1, as did `threshold`,
+`undo-placement` and `undo-pixels`. The last two only exercise a small snapshot
+comparator. They do not simulate the history engine. The old plate hashes and
+measurements below belong to round 1.
+
+From `~/.cache/p11b-1213`, `bash run` builds offline with three jobs, writes the
+draws and hashes, then replays from the recorded fields. For a single replay use
+`target/debug/p11 reference 1213 normal values`. Substitute `transpose` for
+`normal` or any of the three fault names for `reference`. The probe models the
+shared pixel reference for both sinks. It ran no app, Wasm guest, native history,
+cache, receipt chain, TIFF writer, independent decoder or publication fault.
+
+### Scratch validation · 18:44 UTC
+
+With the proposed row in copies of joins and gates, `xtask joins docs` exited 0.
+Only four seam counts changed against the installed table. PC-03 rose from 32
+to 33, PC-04 from 43 to 44, PC-08 from 3 to 4 and PC-19 from 18 to 19.
+The other 99 PhotoCraft rows matched byte for byte. The study still has 53 paper,
+42 partial, 2 blocked, 3 host-only and 0 verified rows. The review gate exited
+1 without reviews, 1 with one stand-in, 0 with both and 1 after a one-character
+row change. Restoring the row and deleting both scratch stand-ins returned it to
+exit 1. No installed table changed.
+
+## Round 1 · superseded by the revision above
+
 **13 December 2026 UTC · Paper proposal.** Submit [PC035, line 34](photocraft.tsv#L34) for
 [P5/PC-R1](gates-photocraft.tsv), hash `51875d2edb7c58bb`. The first two reviews are pending.
 This is a bounded repair within P5 with destructive controls from P3 and P4. The frozen
