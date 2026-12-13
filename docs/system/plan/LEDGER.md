@@ -458,3 +458,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 15:11 | Launched AL1 (measures X7 instead of arithmetic). Note: e56ffa2 swept in OT1's partial file; OT1's final file replaces it. Running (lead) 2: OT1, AL1. |
 | 15:12 | Lead wrote a recommendation for each owner question; added question 9 (W8 owner gates) and 10 (O13 licensing). Recommendations go to the P5 adversarial review. |
 | 15:12 | OT1 integrated: 26 objection statuses updated. Open objections now 6, each with an owner package; 15 carried by named gates that have not run. Running (lead) 1: AL1. |
+| 15:14 | Lead drafted ADR 0003 (first API 4 kit through F5) from D1, W8, RW8 and the invariants; marked ADR 0002 superseded in part by spine §12 (25c1694). ADR 0003 goes to the P5 adversarial review. |
