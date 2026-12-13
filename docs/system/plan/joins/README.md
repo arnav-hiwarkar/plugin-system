@@ -15,7 +15,7 @@ tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
 status counts, `missing:` operations and the number of cases that use each seam.
 `distinct_shapes` counts distinct operations-and-seams pairs. A low value means rows were filled from templates: R4 found 50% of sampled rows wrong in studies with 6–10 shapes, against 79–95 in hand-traced studies. Review a study before trusting it when the count is low.
 
-`repeated_nulls` counts unblocked rows whose text after `null:` is identical to another row's in the same study. A null outcome must name what a do-nothing or wrong plugin would leave for that case, so it is rarely shared. R5 found 28 of 30 sampled DeckCraft and PdfCraft rows using one generic "source unchanged" outcome, and 62.5–70% of sampled text rows wrong. Hand-traced studies score 0–10; at 13:50 on 13 December the templated studies scored 64–99.
+`repeated_nulls` counts unblocked rows whose text after `null:` is identical to another row's in the same study. A null outcome must name what a do-nothing or wrong plugin would leave for that case, so it is rarely shared. R5 found 28 of 30 sampled DeckCraft and PdfCraft rows using one generic "source unchanged" outcome, and 62.5–70% of sampled text rows wrong. Hand-traced studies score 0–10; at 13:50 on 13 December the templated studies scored 64–99. After the rewrites every study scored 0, and `joins` now rejects a study with more than 10.
 `seams` checks that every symbol occurs in its file at the pinned revision, without fetching.
 
 ## `<study>.tsv`
@@ -31,7 +31,7 @@ status counts, `missing:` operations and the number of cases that use each seam.
 | refusal | The input that must be refused or degrade |
 | saved | What persists in the document |
 | comparison | The native control for equal-quality timing |
-| acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). `xtask joins` reports unblocked rows without `null:` as `acceptance_without_null`; it becomes an error once the rewrites land |
+| acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). `xtask joins` rejects an unblocked row without `null:` |
 | status | `paper`, `partial`, `blocked`, `host-only` or `verified` |
 | evidence | Tag and reference. `verified` requires `measured:<record>` |
 

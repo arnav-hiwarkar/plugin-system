@@ -74,7 +74,7 @@ impl Drop for Fixture {
 
 fn row(id: &str, seams: &str, status: &str, evidence: &str) -> String {
     format!(
-        "{id}\traster.effect,missing:mask.read\tcommon::OwnData\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match\t{status}\t{evidence}"
+        "{id}\traster.effect,missing:mask.read\tcommon::OwnData\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match; null: pass-through leaves {id} unchanged\t{status}\t{evidence}"
     )
 }
 
@@ -100,7 +100,7 @@ fn a_complete_join_reports_statuses_missing_operations_and_seam_use() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100\t1\t0")
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t1\t0")
     );
     assert!(text.lines().any(|l| l == "filmcraft\tpending"));
     assert!(text.lines().any(|l| l == "S-01\t100"));
@@ -256,16 +256,16 @@ fn scopes_are_permission_families_and_guest_network_is_blocked() {
 }
 
 #[test]
-fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
+fn acceptance_without_a_null_outcome_is_rejected_unless_blocked() {
     let fixture = Fixture::new("null");
     let mut rows = complete("none");
-    let null = "exported pixels match; null: pass-through leaves the glow plane at 0";
-    for row in rows.iter_mut().take(60) {
-        *row = row.replace("exported pixels match", null);
-    }
-    for row in rows.iter_mut().skip(60).take(10) {
-        *row = row.replace("\tpaper\t", "\tblocked\t");
-    }
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    let bare = row(&id, "none", "paper", "paper")
+        .replace(&format!("; null: pass-through leaves {id} unchanged"), "");
+    rows[0] = bare.clone();
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.error().contains("acceptance needs a null: outcome"));
+    rows[0] = bare.replace("\tpaper\tpaper", "\tblocked\tpaper");
     fixture.join("effectcraft", &rows);
     let out = fixture.run();
     assert!(
@@ -273,32 +273,35 @@ fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let text = String::from_utf8(out.stdout).unwrap();
-    assert!(
-        text.lines()
-            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30\t1\t60"),
-        "{text}"
-    );
 }
 
 #[test]
-fn a_null_outcome_shared_by_several_rows_is_counted_as_repeated() {
+fn more_than_ten_rows_sharing_a_null_outcome_are_rejected() {
     let fixture = Fixture::new("repeated-null");
-    let mut rows = complete("none");
-    for (index, row) in rows.iter_mut().enumerate() {
-        let null = match index {
-            0..3 => "exported pixels match; null: the source is unchanged".to_owned(),
-            _ => format!("exported pixels match; null: pass-through leaves plane {index} at 0"),
-        };
-        *row = row.replace("exported pixels match", &null);
-    }
-    fixture.join("effectcraft", &rows);
+    let shared = |count: usize| {
+        let mut rows = complete("none");
+        for row in rows.iter_mut().take(count) {
+            let id = row.split('\t').next().unwrap().to_owned();
+            *row = row.replace(
+                &format!("null: pass-through leaves {id} unchanged"),
+                "null: the source is unchanged",
+            );
+        }
+        rows
+    };
+    fixture.join("effectcraft", &shared(10));
     let out = fixture.run();
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t0\t1\t3"),
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t1\t10"),
         "{text}"
+    );
+    fixture.join("effectcraft", &shared(11));
+    assert!(
+        fixture
+            .error()
+            .contains("11 rows share a null: outcome with another row, allowed 10")
     );
 }
 

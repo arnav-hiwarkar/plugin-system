@@ -35,6 +35,7 @@ const SCOPES: &[&str] = &[
     "native",
 ];
 const GUEST_OFFLINE: &[&str] = &["network", "local-service", "devices"];
+const MAX_REPEATED_NULLS: usize = 10;
 const CHAPTERS: &[&str] = &[
     "sdk",
     "kinds",
@@ -272,7 +273,6 @@ fn sample(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
 struct Tally {
     statuses: BTreeMap<&'static str, usize>,
     missing: usize,
-    without_null: usize,
     shapes: BTreeSet<(String, String)>,
     nulls: BTreeMap<String, usize>,
 }
@@ -377,10 +377,10 @@ fn check_join(
             }
         }
         if *status != "blocked" {
-            match acceptance.split_once("null:") {
-                Some((_, null)) => *tally.nulls.entry(null.trim().to_owned()).or_default() += 1,
-                None => tally.without_null += 1,
-            }
+            let (_, null) = acceptance.split_once("null:").ok_or_else(|| {
+                format!("{context}: acceptance needs a null: outcome naming what a do-nothing plugin leaves")
+            })?;
+            *tally.nulls.entry(null.trim().to_owned()).or_default() += 1;
         }
         tally.shapes.insert((operations.clone(), links.clone()));
         *tally.statuses.entry(status).or_default() += 1;
@@ -390,6 +390,13 @@ fn check_join(
             "{}: missing {id} and {} other sample rows",
             path.display(),
             expected.difference(&seen).count() - 1
+        ));
+    }
+    if tally.repeated_nulls() > MAX_REPEATED_NULLS {
+        return Err(format!(
+            "{}: {} rows share a null: outcome with another row, allowed {MAX_REPEATED_NULLS}",
+            path.display(),
+            tally.repeated_nulls()
         ));
     }
     Ok(tally)
@@ -405,7 +412,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     let defined = defined_operations(root)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
-        "study\trows\t{}\tmissing_operations\tacceptance_without_null\tdistinct_shapes\trepeated_nulls",
+        "study\trows\t{}\tmissing_operations\tdistinct_shapes\trepeated_nulls",
         STATUSES.join("\t")
     )];
     let mut errors = Vec::new();
@@ -435,11 +442,10 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
                     .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
                     .collect();
                 output.push(format!(
-                    "{study}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    "{study}\t{}\t{}\t{}\t{}\t{}",
                     expected.len(),
                     counts.join("\t"),
                     tally.missing,
-                    tally.without_null,
                     tally.shapes.len(),
                     tally.repeated_nulls()
                 ));
