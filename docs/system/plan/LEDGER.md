@@ -205,6 +205,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP13 | codex gpt-6.2-sol high | Second source: REAPER (SWS, ReaPack listings) for SoundCraft, the last host without one | `work/AP13-reaper/` | running (14:44) |
 | RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | running (14:44) |
 | K3 | codex gpt-6-luna high | Apply S5's replacement text for its seven fixes to W7's chapter changes | chapters, `work/K3-applied.md` | running (14:45) |
+| R11 | claude-opus-5-5 high | Adversarial audit of the whole decision log against the chapters, each other and the cited evidence | `work/R11-decision-audit.md` | running (14:47) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -427,3 +428,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:45 | Launched K3. Running (lead) 7: M2, RA, AP11, AP12, AP13, RC1, K3. |
 | 14:47 | M2 integrated: measured results support X61's Wasm decoder class and leave batching optional. |
 | 14:47 | RA integrated: four corrected cells applied to GridCraft and MailCraft; MailCraft accepted, GridCraft drafts per X54. Validator passes. |
+| 14:47 | Launched R11. Running (lead) 6: AP11, AP12, AP13, RC1, K3, R11. |
