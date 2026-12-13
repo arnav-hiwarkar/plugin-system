@@ -182,7 +182,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | done by N2 |
 | Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | done by E1 |
-| Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | Luna, batched after A1 and A2 deliver |
+| Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done 14:12 (lead): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain |
 | Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | Luna, next free slot |
 | Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | Sol, after AP2 |
 | Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | after AM2 lands, as an overlay |
@@ -302,3 +302,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:55 | Coordinator started two needs/ packages (API evolution, ecosystem failures). Count 17 with them: 2 over the ceiling of 15 because the note arrived after the launches. No new launches until the count is 15 or fewer. Memory 4.3 GB available, load 2.1. Active (lead) 15: A1, W1, W2, W3, T3a, T3b, W4, AM2, G1, G2, G3, AP1, AP2, CP1, CP3. |
 | 13:58 | W2 integrated; NoteCraft and Craft Anything joins installed (repeated nulls 0). Q24 added for an independent review of all rewrites. Active (lead) 14. |
 | 14:03 | AM2 integrated: 146 chapter amendments for ten decided groups. Count 15 with the coordinator's two; at the ceiling. |
+| 14:12 | Q18 partly done by the lead: product corrections overlay with tests (27 xtask tests pass, clippy clean); 51 corrections applied; kinds now 1,426 plugin, 337 script, 238 integration, 126 suite, 50 panel. |
