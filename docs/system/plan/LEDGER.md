@@ -202,6 +202,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RA | codex gpt-6.2-sol high | Adjudicate the RG1 and RG2 splits: 13 class-e rows, GC024, MA124 | `work/RA-records-adjudication.{md,tsv}` | running (14:41) |
 | AP11 | claude-opus-5-5 medium | Second sources: Scribus for DesignCraft, Google Slides add-ons for DeckCraft, PDF-XChange for PdfCraft | `work/AP11-pages-pdf/` | running (14:41) |
 | AP12 | codex gpt-6-luna high | Second sources: saved-file project checks for Craft Anything, Inkscape cutting extensions for StencilCraft; completes all 22 hosts | `work/AP12-project-cutter/` | running (14:41) |
+| AP13 | codex gpt-6.2-sol high | Second source: REAPER (SWS, ReaPack listings) for SoundCraft, the last host without one | `work/AP13-reaper/` | running (14:44) |
+| RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | running (14:44) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -419,3 +421,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:41 | AP9 integrated. Launched S5, S6, RA. Running (lead) 5: M2, RF1, S5, S6, RA. |
 | 14:41 | Launched AP11 and AP12; X63 proposed. Running (lead) 7: M2, RF1, S5, S6, RA, AP11, AP12. |
 | 14:43 | RF1 and S6 integrated. FilmCraft rejected by both blind reviewers after the W6 rewrite; RF1's 20 cells applied. X62 decided as host operations. |
+| 14:44 | Launched AP13 and RC1. Running (lead) 7: M2, S5, RA, AP11, AP12, AP13, RC1. |
