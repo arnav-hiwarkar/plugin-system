@@ -330,6 +330,9 @@ reducing samples or resolution.
 
 ### Worked admission checks
 
+Use the [video cost models](performance.md) to extend these lower bounds through
+odd mip grids, validation, overlapping temporal loans and the actual output sink.
+
 I checked the following arithmetic separately from any rendering. For an unpadded float RGBA surface,
 payload bytes are 16wh. A strip with no other data fits at most floor(64 MiB / (16w)) rows,
 capped by image height. Include stride, headers, retained halos and active loans in real scheduling.

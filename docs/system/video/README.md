@@ -34,6 +34,9 @@ judgments. Read the workflow and test together. Cross-host rows can describe dif
 - **[Media, inference and services](media.md)** checks 63 tasks including all 20 blocked
   workflows. Follow file bytes into decoder packets, model results into approved edits and
   actual picture and sound into a staged movie.
+- **[Video performance](performance.md)** traces two host paths and five inventory cases.
+  Check when one extra column breaks an 8K blur budget, when a cached sum changes
+  the picture and how much work remains on an upload cache hit.
 - **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
   operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
   to start from a product ID or find every workflow that needs a specific capability.
