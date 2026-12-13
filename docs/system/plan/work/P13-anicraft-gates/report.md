@@ -1,6 +1,270 @@
 # P13 · AniCraft AC116 converted under X66 and X67
 
-Round 5 is current. The earlier rounds record the proposals and review hashes at their respective dates.
+Round 6 is current. The earlier rounds record the proposals and review hashes at their respective dates.
+
+## Round 6 (P13f)
+
+**13 December 2026 UTC · paper proposal, measured models.** [AC116](anicraft.tsv#L65) is the only changed study row. Both [gate entries](gates-anicraft.tsv) bind `35da3956aac887f6` for RB127 and RB128. [RB109](../RB109-ac-review.md) found two passing faults. Both now fail on fixed inputs in every run, independently of the draw. [RB110](../RB110-ac-review.md) checked the clock arithmetic and two historical draws. All eight original draws remain fixed regressions. The fresh admission rule below removes fault-based filtering.
+
+**Source and workflow.** AniCraft `3466648aa806`. D and E denote `crates/doc/src` and `crates/engine/src`. Scrub a keyed wobbling outline, delete its owner, restore it and export the document. The proposed `vector.effect` slot takes the document-space path after tweening and before flattening at D/eval.rs:1096–1142, `eval_element`. `anim@1` uses D/lib.rs:1298 and D/eval.rs:367–438. The guest needs permission `none`. The host owns history and files. A no-op leaves path P. The runner must see B and the exact saved seed at the real consumer. [Repeatable seeds](../../../compute.md#repeatable-seeds), [placement identity](../../../persistence.md#identity-and-ownership), [adapter](../../../apps/anicraft.md#L287), [RN2 #25](../RN2-runner-contract.md#L121). The pin lacks this slot, `missing:anim.key.write` and `missing:placement.seed.set`. There is no live pass.
+
+### The variation fault
+
+**Measured.** Run case 1 at frame 9 with each integer v alone, in ascending order from 0 through 1,000. Keep P, the forced u64 seed `0x9e3779b97f4a7c61`, tick 264,600,000, step 3, amplitude 8 and R = 10,300 milli-steps/s. Use a fresh cold request each time. Require the complete returned path used by scrub, including off-stage anchors. The verifier recomputes every coordinate. Every pair of these 1,001 streams differs. The smallest maximum coordinate difference among 500,500 contour pairs was **11.154989243 units**, above twice the 0.001-unit tolerance. This distinguishes any substitution of one legal suffix for another at that input.
+
+| Suffix hashed | Stream u32 | Anchor 0 x offset in stage units |
+|---|---|---:|
+| `1000` | `0x81add1f7` | 2.151078224 |
+| `999` | `0x56a20305` | 3.496680260 |
+| `000` | `0x539712aa` | −2.065397263 |
+| `0` | `0x8d75dfdf` | 2.762986183 |
+
+A three-digit **capacity** has several outcomes. Saturation hashes `999`. Retaining the last three characters hashes `000`. A modulo operation followed by shortest decimal hashes `0`. A formatter may also refuse the call. These are distinct failures. A formatter that always pads to three digits already fails at zero. A minimum field width that expands to four digits at 1,000 does not overflow. The probe's wrap control writes canonical strings through 999 and then `000`. The clamp, wrap and missing-return controls each fail exactly once. Maximum path errors at 1,000 were 14.045169 and 15.226147 units for clamp and wrap. Both maximum errors include the model's binary32 host transform. The table gives exact model offsets before adding P.
+
+**Ablation.** Remove the variation sweep alone. The clamp and wrap pass the earlier fixed model and all nine distinct candidates in the two eight-draw transcripts. Every other new scalar or restored-seed fixture uses v = 0 or 7. All three v draws for each of the nine candidates are below 1,000. A refusal confined to 1,000 therefore also escapes. Separately, I reran RB109's reachability experiment at candidate 6,631,613. The reference passed and the clamp missed the painted frame 21 at logical frame 22 by **22.1643 units**. This diagnostic is outside the scored replay. With the sweep, the pass probability for each of these faults is **0 < 0.05**. No sampling estimate is needed.
+
+### Scalar domains and limits
+
+**Measured unless marked paper.** Use case 1 independently for each change. The variations and the entries below total **55,478 cold scrub requests**. They test the production resolver and vector slot at the consumed display list. They need no raster exports. Reset evaluation state for each request. The runner binds the actual entry digest, bypass P, resolved operands, full return and first use on that attempt. A substitute dispatch, stale return or missing request fails. Record byte-exact SHA-256 over the canonical inputs and verify again on reuse. [RN2 C1–C2](../RN2-runner-contract.md#L27). The counts measure model comparisons. They do not estimate live latency.
+
+| Axis | Domain and fixed checks | What decides |
+|---|---|---|
+| Variation | All 1,001 integers at frame 9 | Full path as above. Unexercised suffix × seed or route pairs remain uncredited. |
+| Boil rate R | All 12,001 integers from 3,000 to 15,000 milli-steps/s at frame 9 plus 24,000 boundary requests | Two requests per adjacent pair, using the construction below. |
+| Placement seed | u64. Frame 9 at 0, all 64 powers of two, the case 1 seed and u64::MAX | 67 different streams. Preservation and guest packing have different proofs below. |
+| Key positions | K₀ = 0. K₁ = 8…20, gap K₂ − K₁ = 6…12, shift −3…3 including no move. Keep K₂ and length K₂ + 4 unchanged. Shifted K₁ = 5…23. K₂ = 14…32. | 637 settings and 17,199 frames. Compare all frames 0…K₂+3 at each setting. No key collision since the final gap is at least 3. E/cmds_timeline.rs:604–623,710–746. |
+| Other resolver inputs | Separate 22-frame sweeps of all six first-span eases, a₀/a₁/a₂ each at 2 and 12 units, each of x translation, y translation and path move at −4, −1, 1 and 4 units, and the 27 walk rates plus 1, 240, 239.001 and 40.96 fps | 55 settings, 1,210 frames. Keep other values at case 1. Amplitudes use a 10⁻⁶-unit grid. Signed sizes use that grid on [1,4] for either sign plus zero at baseline. The four larger bound moves stay separate. The second ease is Linear. |
+| Stored stage rate, tick and playback | Binary32 from 1 to 240 fps. Frame 0…35 for geometry, end 1…36. Playhead K₁ − 3, the named moves and the separate past-end request. Barrier m = 1…K₂+2, jump j as defined below. | The guest receives the tick. It never selects a denominator or a presentation frame. Keep the Round 5 clock and APNG constructions below, including both endpoint rates. The alias, untied-pair and presentation exclusions still apply. No arbitrary playback schedule credit. |
+| Identity, order and saved value | Element e and seed are u64. Placement p is u32. Owner index i and stack slot j are zero-based in the two-element and one- or two-placement fixtures. Flattened placement index is i+j there. | Exact restoration product and 160-bit test below. Other stack lengths and positions are uncredited. |
+| Randomness | Candidate and generator words are u64. Walk order is a permutation of nine classes. | These select requests. The guest cannot read the attempt seed, walk order, history operation, e, p, i or j as additional entropy. Only the saved placement seed feeds the stream. |
+
+**Rate boundary proof.** A single frame can put adjacent R values in the same step. For r = 3,001…15,000 take the least k from 1 through 21 whose stored fps is the nearest binary32 to `((r−0.5) × k)/1000` computed in binary64, inside [1,240], and whose pinned tick gives steps 0 and 1 for r−1 and r. Require both requests. Every boundary worked by k = 2. For r = 3,001 use k = 2, bits `0x40c00831` and ratio 5971/995. For r = 15,000 use k = 1, bits `0x416ffdf4` and ratio 15/1. Minimum separation was **4.547791 units**. A deterministic substitution R → R′ within the domain, independent of tick, must cross the lower boundary of R if R′ < R or the upper one if R′ > R. The step is monotone there. At the lower boundary a decreased value gives 0. At the upper boundary an increased value gives at least 1. To distinguish higher steps from 0 use the finite step check below. This argument covers substitutions in the stated domain only.
+
+**Paper invariant for scalar interiors.** Check the exact loaded reference guest and the resolver at their reviewed digests. In the probe see `main.rs` at `stream_seed`, `guest_on` and `reference_on`. The only seed use is eight little-endian bytes at offsets 0…7 of a single SHA-256 input. The following length and ASCII bytes depend only on v. No seed-dependent branch, conversion, lookup or alternate stream is allowed before hashing. Byte b equals `(seed >> (8b)) & 255` for each b = 0…7. Reassembly by disjoint shifts gives the original value for **all** u64. The downstream code consumes only the verified low stream word, tick, R, anchor index, coordinates and resolved amplitude. In particular, seed zero has the same path. SHA-256 itself is nonlinear. There is no assertion of distinct hashes for every u64.
+
+For fixed stream, step and index, each component is `P + a × h` with constant h in [−1,1). The frame weights for fixed keys and ease are independent of amplitudes. P depends affinely on the signed edits. Inspect that the guest uses the same multiply and add for the full interval and that no hidden input, position test, quantizer or clamp can alter this path. The reference computes in binary64. Real input conversion and stored results must also pass the stated tolerances. Stage fps, K values and eases enter the guest only through resolved operands. Verify these restrictions from the executable and the actual handoff before extending the structural result past the fixed samples. If that evidence is missing, untested interiors, nonlinear substitutions, sub-tolerance errors and untested pairs have no closure. An arbitrary black box can special-case an untested u64. Endpoints alone cannot prove otherwise.
+
+**Finite step check, measured.** k ≤ 2 and fps ≥ 1 bound the in-range substituted step by 30. With the case 1 stream, take the maximum of `2 × |h(j,2n+b) − h(j,b)|` over j = 0…59 and b = 0,1 for each n = 1…30. The minimum of those 30 maxima is **3.410843372 units**. The tested amplitudes are at least 2. Thus an increase across the upper boundary cannot hide behind a different positive step with the same path.
+
+### Restore a deleted placement
+
+**Source.** A native `ElementId` wraps u64. `Document::alloc_id` takes at least 1 and saturates on increment. The initial layer already consumes an ID (D/lib.rs:584,2134–2146). The file scan includes element IDs and updates the high-water mark (D/lib.rs:2226–2244,2323). Use prepared records for zero and maximum IDs. They do not imply that a new document's allocator produces those IDs. No further allocation is needed in this history trial. A silent remap, inability to exercise such a record or an unavailable proposed format blocks that cell. Keep the earlier ordinary fixture with real allocated IDs and no seed override. D(e,p) for new placements remains a proposal under owner question 14. Preservation on restore is unconditional.
+
+**Fixture, paper.** Load each cell as its own native document on one drawing-object layer (ID 5), one key, frame 0. Use case 1's C and transform. Target E has constant amplitude 8. Use the complete product below. The comparison records position in the layer separately from position in the effect stack and durable ID. The one other element stays present and has a single Boiler. Its shape is translated by (+12,+6) stage units. Select E alone.
+
+| Field | Values |
+|---|---|
+| Owner e | 0, 1, 2, 3, 4,294,967,299 and 2⁶⁴−1 |
+| Persistent placement p | 0, 1, 2, 2,147,483,649 and 2³²−1 |
+| Index i of E in the layer | 0 or 1. The survivor has e = 4 and p = 9. |
+| (Stack length, target slot j) | (1,0), (2,0), (2,1). The extra effect on E has p = 7. |
+| Target saved seed | D(e,p), 0, `0x9e3779b97f4a7c61`, 2⁶⁴−1 |
+| Other effects | Amplitude 2, variation 0, D for their respective IDs. Keep both the survivor and any extra effect unchanged when E is present. |
+
+D is the first eight SHA-256 bytes read little-endian over `LE32(21) || ASCII("anicraft.placement.v1") || LE64(e) || LE32(p)`. An override is stored once before the sequence. Use exact ordered records in the native read, snapshot, restore and guest handoff. Bind every stage's output as the next stage's actual input. Two additive offsets can commute, so the final outline alone cannot establish order. Check bypass geometry and first delivery at each state. The extra slot disappears with E. The survivor must stay intact, including its saved seed and contour.
+
+**Measured.** The product gives 6 × 5 × 2 × 3 × 4 = **720 fixtures**. The four history actions give 2,880 first deliveries, including 1,440 restorations. For each restoration the model also serialized and read back the ordered tuples. This uses a 20-byte model tuple and separate structure and settings, without assuming that the proposed native file uses this encoding. For fresh-process adoption use the four named cells in case 21, branching separately at each restored state. That is eight proposed real save/reopen trials beyond the ordinary test. Demand writer drain and close, independent field reads through EOF and the same frozen bytes installed with empty state, recovery and cache. No new override. E/cmds_file.rs:302–303,344–350 and [RN2](../RN2-runner-contract.md#L39).
+
+| e = 3 at Undo, v = 7 | Saved seed | D(e,j) on restore | Absolute anchor 0 x error in units |
+|---|---|---|---:|
+| p = 0, slot 0 | `0x3aac1d5c9619888b` | `0x3aac1d5c9619888b` | 0 |
+| p = 1, slot 0 | `0x144b15a70c4c7200` | `0x3aac1d5c9619888b` | 6.970431328 |
+| p = 0, slot 0, forced | `0x9e3779b97f4a7c61` | `0x3aac1d5c9619888b` | 4.051006317 |
+| p = 2, slot 1 | `0x238a04e5ff4c1031` | `0x144b15a70c4c7200` | 13.188652039 |
+
+| Rule applied only when restoring the absent target | Rejected restorations out of 1,440 |
+|---|---:|
+| Preserve bytes | 0 |
+| Recompute D(e,j) | 1,368 |
+| Recompute D(e,i) | 1,368 |
+| Recompute D(e,i+j) | 1,368 |
+| Recompute D(e,p) even after a forced seed | 1,080 |
+| Treat zero as missing and derive D(e,p) | 360 |
+| Recompute D(e,j) only at a nonzero slot | 456 |
+| Recompute D(e,j) only at maximum e and p | 48 |
+
+For each wrong record the maximum absolute coordinate error over all intermediate contours exceeded twice tolerance. The smallest such maximum was **12.588802 units**. Exact record equality independently detects any changed field, even if a hash collides or a later stage masks the error.
+
+**Bit transfer invariant.** In a separate one-owner, one-placement fixture remove both controls. Use the all-zero vector and each of the 160 vectors with one bit set in `LE64(e) || LE32(p) || LE64(seed)`. These 161 fixtures add 644 first deliveries. For a fixed affine bit transfer over GF(2), the zero vector determines the constant. Each basis vector then determines a column of its matrix. Exact agreement on all 161 implies identity on all 160-bit tuples for such a transfer in this layout. Check the implementation for a fixed copy, mask, shift, permutation, XOR or constant map before making that inference. A nonlinear restore or branch on a specific ID is covered only where exercised. The guest never reconstructs a seed from a slot or owner. The host must preserve the record even when its seed equals zero.
+
+**Ablations and probability.** Drop all new restored-seed fixtures. With document-local p = 0 in the sole slot the earlier ordinary test accepts D(e,0). All other surviving placements avoid this absent-owner trigger. Removing only the 720-cell product also lets a slot-1-only recomputation pass. Removing only the basis lets a restore that copies owner bit 38 onto bit 37 pass the product, since those two bits agree for every listed e. It fails four basis restorations. Keeping all fixtures gives **zero probability of passing** for RB109's index-based restore and the listed alternatives, independently of the eight draws. Counts of bad cells are diagnostic. Every cell is required.
+
+### X71
+
+**Source and paper.** Deselect everything except E and call `edit.delete` (E/cmds_draw.rs:944–959). The selection and document are part of the snapshot. `restore` clears the logical display-list cache (E/lib.rs:1123–1137). Establish baseline v = 0 and compare, then record the v = 7 edit and deletion as two distinct entries. Compare each before any history action. Let H be the baseline history position. Keep the history entries resident and finish open gestures. On a normal unmodified History click the panel assigns the target, including zero for the opened document, and calls `Session::travel_to` once (`src/panels.rs:776–795,832–837`, E/lib.rs:1181–1196). The command registry also exposes individual Undo and Redo (E/cmds_file.rs:123–124, E/lib.rs:1153–1178).
+
+| Action in order | Position | First scrub result |
+|---|---:|---|
+| `edit.undo` | H+1 | Original E and ordered attachments, target v = 7 |
+| `edit.redo` | H+2 | E absent, no E dispatch or E contribution |
+| One panel click back, returned steps = 2 | H | Original E and ordered attachments, target v = 0 |
+| One panel click forward, returned steps = 2 | H+2 | E absent, no E dispatch or E contribution |
+
+Arm before the action. Inspect every native transition inside each call and the first resulting delivery, including any premature intermediate result. A pair of standalone commands cannot substitute for the panel. For the original nine classes keep the Round 5 fixed candidate 6479 and the complete 9 × 4 × 4 product of classes, actions and routes. The four routes are scrub, SVG sequence, PNG sequence and APNG. The minimum full-contour separation remains **0.635950 units** in the 144 comparisons. A writer can begin at frame 0, where an fps change leaves tick zero. Require the actual restored origin at first use and inspect the whole sequence, including the discriminating frame. The probe compares the discriminating frame under four route labels. It cannot establish real writer origin.
+
+**Pair scope.** Every identity cell crosses all four operations at first scrub use. All level pairs in the 720-cell product occur. Length and j form one legal layout axis. The K₁ × gap × shift × frame product includes every legal frame for each length. The nine baseline/walk classes keep the six unmasked states below, all four assignments for each of 36 pairs, confirmed on the nine distinct candidate fixtures (54 model states). Rate boundaries test both adjacent levels at one shared tick. No full v × R, seed × suffix, restoration × writer, arbitrary stage-rate × frame, history distance beyond two, or other untested pair is claimed. No closure for three-way conditions outside tested products. Playhead-only navigation has no separate Undo entry, copy history is outside the duplicate check and reorder still needs `missing:placement.reorder`. FrameCache, worker and texture reuse, unforced export caches, playback before its observable, tile and conversion exclusions remain as in Round 5. Only a forced and observed scrub display-list hit earns warm cache credit.
+
+### Replay the eight admitted draws
+
+**Amended X70.** Freeze the entire fault catalogue as separate controls. Do not redraw because a candidate fails to expose a particular mutant. The former sensitivity filter would discard 8843 because whole-frame hold differs by only 0.00001217 units on its baseline. The current schedule admits it. The earlier 30476 remains in the fixed Round 5 transcript. Keep the old candidate counts only for that historical generator. The current transcript has seven shared candidates and one additional candidate. Rechecking the 64 seed flips, low word, high word and binary64 round trip after selection gave 603 visible separations over all nine distinct baselines.
+
+**Oracle for replay.** Start at (−80,−40) and take 20 right, 10 down, 20 left and 10 up steps of 8 units in local coordinates, positive y down. List the starting point of each step once. Scale x by 1.25 and y by 0.8, rotate by 10 degrees using (cx−sy,sx+cy) with c and s the cosine and sine, then add (80,60). Add the key-0 translation multiplied by w = max(0,1−k/K₁), and for the 11 original points on x = 80 add w times the path delta to stage x. This gives P. Key moves change K₁ and keep K₂ fixed. For each span interpolate a = aᵢ + (aᵢ₊₁−aᵢ) × ease((k−Kᵢ)/(Kᵢ₊₁−Kᵢ)), with the drawn ease only on the first span. Hold a₂ from K₂. For the stage rate use the pinned denominator loop in “Generate the clock and APNG plates” below. Tick is round-half-even of 705600000 × k × q / p once. Step n is floor(tick × R / 705600000000). Add amplitude times the pair of hash multipliers in step 5 to each P. No path rounding in this reference.
+
+**Measured.** This is the complete deterministic reproduction used for the Round 6 witness, separate from fresh live seed draws. All integers below are unsigned unless marked otherwise. Floating draw arithmetic is binary64, with no fused multiply-add. Decode the fps list to nearest binary32. Candidate seed c starts at 1,213 and increases by 1 after **every** candidate, whether admitted or rejected. The printed count resets to zero after each admission. For the eight live draws take each candidate from eight independent random bytes interpreted as a little-endian u64. Use fresh bytes after a rejection. Keep fixed controls outside admission. The known eight values below are fixed regression controls and can also be replayed directly without resampling.
+
+1. Start the 64-bit counter at `c × 0x2545f4914f6cdd1d` modulo 2⁶⁴. For each word increment the counter by 1 modulo 2⁶⁴. Set z to that counter plus `0x9e3779b97f4a7c15`. Replace z by `(z xor (z >> 30)) × 0xbf58476d1ce4e5b9`, then by `(z xor (z >> 27)) × 0x94d049bb133111eb`, with wrapping arithmetic each time. The word is `z xor (z >> 31)`. Each bounded choice of size n consumes a word and takes its remainder mod n. A real range [lo,hi] consumes a word and gives `lo + (hi-lo) × ((word >> 11) / 2⁵³)`. A rounded micro-unit value is `round(x × 10⁶)/10⁶` with ties away from zero. Amplitude is one range draw on [2,12] rounded this way. Signed size consumes a sign word (low bit zero means negative), then a [1,4] real draw, then rounds the signed result to micro-units. Rate is `3000 + below(12001)`. Variation is `below(1001)`.
+2. Read draws in the following order. K₁ = `8 + below(13)`, K₂ = `K₁ + 6 + below(7)`, amplitudes a₀/a₁/a₂, baseline fps, rate and variation. The ordered baseline fps pool is `[13,17,19,22,23,26,29,31,34,37,38,41,43,44,46,47,52,53,58,59,29.97,23.976,59.94]`. The edit pool is that sequence followed by `[24,25,30,60]`. Baseline ease is Linear and baseline translation and path move are zero. Baseline playhead is K₁ − 3.
+3. Draw walk a₀, walk a₁, third a₀, third a₁. Next draw walk then third for each class in the following order. K₁ delta from `[-2,-1,1,2,3]`, ease from `[Linear,QuadIn,QuadOut,CubicIn,CubicOut,QuadInOut]`, rate, variation, K₀ translation (x then y per pair), fps, K₀ path delta. For the K₁ delta, ease, rate, variation and fps, redraw within that class until the value differs from the baseline and, for the third value, from the walk value. Amplitude and signed-size draws have no within-class reroll in the replay generator. The tests below catch any indistinguishable value in its tested transition.
+4. Shuffle class indices `[0,1,2,3,4,5,6,7,8]` with Fisher–Yates, swapping i with `below(i+1)` from i = 8 down through 1. The class index order is a₀, a₁, K₁ move, ease, rate, variation, K₀ translation, fps, K₀ path. Length is K₂ + 4, barrier m is `1 + below(length - 2)`, and the next full word is the placement seed.
+5. Use the contour, clock and interpolation defined above. For the stream, hash the little-endian u64 seed, little-endian u32 length of ASCII `boiler.v1.<v in decimal>`, then the ASCII bytes, and take the first four SHA-256 bytes as little-endian u32. In wrapping u32 arithmetic `mix32` applies XOR-right 16, multiply `0x7feb352d`, XOR-right 15, multiply `0x846ca68b`, XOR-right 16. For each axis use `2 × ((mix32(mix32(stream xor j) xor y) >> 8)/2²⁴) − 1`, with y = 2n for x and 2n+1 for y. This is the offset multiplier at anchor j. The replay oracle uses binary64 at the contour and easing stages. QuadIn and CubicIn are t² and t³, Out is `1 − In(1 − t)`, and QuadInOut is `In(2t)/2` below ½ and `1 − In(2−2t)/2` otherwise. Difference is the maximum absolute x or y difference across corresponding anchors, then frames as applicable. “Visible” in admission means > 0.002 units and ≥ 0.5 units. It is the model's geometry test, with no claim about actual raster coverage.
+
+Apply the replay admission steps below in order. Reject the whole candidate on the first failed condition. Fixed clock, APNG, identity and history controls score separately.
+
+1. Require a fractional baseline tick period. For baseline, walk and third fps crossed with baseline, walk and third rate, require the fractional part of rounded-tick step time at each frame 1 to length − 1 to be at least 10⁻⁶ from an integer. Check that the seed high word is nonzero and its f64 round trip loses precision.
+2. Require one baseline amplitude in [8,12] to be at least 0.0025 units from the half grid and 0.003 from the 0.01 grid, and both neighboring key differences to be at least 3 units. For the positive normal half grid use spacing `2^(floor(log₂(a))−10)` and round to that spacing. Check a boil step change after K₂.
+3. Check the adjacent scrub and playback requests. Require visibility on each adjacent scrub path pair `[k*,k*+1,k*,k*+2,k*,K₁−1,K₁,K₁−1,K₁+1,K₁−1,0,K₂,length−1]`, where k* = K₁ − 3. Require the first frame j at or after k* + 2 with a different boil step from k* + 1. Require visibility between its oracle and the frame-j amplitude/contour with the time from k* + 1. For the time-shifted alternative compute the transform, path, weight, tween fraction and ease in binary32, promote to binary64 for amplitude interpolation and offsets, and compare with the binary64 reference. Then require visibility from frame m − 1 to m.
+4. Check each legacy fixed step for visibility, both x-side extrema and geometric bands as applicable. The order is K₁ deltas `[+1,−1,+2,−2,+3,−3]`, then for each same delta one x translation, one y translation and one right-side path move. Then check the four key-0 positions (64.037517,60), (95.962483,60), (80,48.878666), (80,71.121334), the fps list `[1,24,25,30,60,240,29.97,23.976,59.94,239.001]` excluding the baseline fps, rate 3,000 then 15,000, and a₁ = 2 then 12. For each of 111111000, 111000111, 100110110, 010101101 and 001011011 in order (leftmost is class 0, 1 uses the walk value), check the 24 geometric steps in the same order, holding the stepped class at baseline before each step.
+5. Visit the 512 binary masks from 0 to 511, bit 0 for a₀. For each mask check both x-side extrema in every frame and visibility of its edge to each mask that adds one walk class, in ascending class index. The extrema check is an anchor below −0.001 units and one above 160.001 units. Check bands for every edge that moves K₁, translation or path. Bands are `floor(x/8)` and `floor(y/8)` of each old or new input anchor whose path moved by > 10⁻¹² units on either axis. Each such band must contain a corresponding comparison with > 0.002 units of oracle change on some frame, allowing either the old or new position.
+6. Undo the last walk class in the full drawn order and put in its third value. Require visibility against the Undo and full-walk states and check bands of the Undo-to-third change. Then restore the pre-walk values in reverse drawn order. Require visibility and bands at each restoration and an exact return to baseline. The printed minimum is the smallest maximum coordinate change among the visibility comparisons in steps 3–6, in stage units.
+
+The first state of the six-state check is the all-zero baseline. The other five use the unmasked words in step 4. Record the actual full input hashes in any live attempt. The paper transcript gives every drawn value and derived timing value. It contains no purported capture hashes. Replay directly from these values or regenerate from 1,213. Frame ranges are half open. SHA-256 of these 80 lines including the final newline is `d481a37a03f68ba2e89ff3a8dfe075ab9e59cc5846e0f8791d1a314d34b16db6`.
+
+```text
+draw seed 6479 (admitted after 5267 tries), smallest admitted change 0.538533 units
+  placement seed 0x6137c3e96be89f75, K0 0, K1 8, K2 14, frames 0..18, barrier frame 4
+  amplitudes a0 8.175198 a1 3.821271 a2 10.356191, ease K0->K1 Linear, rate 6700 /1000 per s, variation 402
+  fps 22 -> ratio 22/1, ticks per frame 705600000/22
+  ticks 0,32072727,64145455,96218182,128290909,160363636,192436364,224509091,256581818,288654545,320727273,352800000,384872727,416945455,449018182,481090909,513163636,545236364
+  boil steps 0,0,0,0,1,1,1,2,2,2,3,3,3,3,4,4,4,5
+  stream seed 0xbe1233f0
+  walk order ["translate-k0", "ease", "path-k0", "variation", "rate", "a1", "k1-move", "a0", "fps"]
+  walk values [A0(9.629594), A1(5.434591), Move(1), Ease(QuadIn), Rate(4130), Var(718), Translate(2.784704, 3.633932), Fps(37.0), Path(2.700971)]
+  third values [A0(4.32065), A1(10.764536), Move(3), Ease(CubicIn), Rate(12106), Var(415), Translate(-1.265071, 1.112421), Fps(38.0), Path(-3.406166)]
+draw seed 8843 (admitted after 2364 tries), smallest admitted change 0.530080 units
+  placement seed 0xd8a5a6ac67f34fd9, K0 0, K1 9, K2 17, frames 0..21, barrier frame 11
+  amplitudes a0 3.356902 a1 10.355321 a2 2.996406, ease K0->K1 Linear, rate 5955 /1000 per s, variation 553
+  fps 52 -> ratio 52/1, ticks per frame 705600000/52
+  ticks 0,13569231,27138462,40707692,54276923,67846154,81415385,94984615,108553846,122123077,135692308,149261538,162830769,176400000,189969231,203538462,217107692,230676923,244246154,257815385,271384615
+  boil steps 0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,2,2,2
+  stream seed 0x66908a16
+  walk order ["k1-move", "translate-k0", "rate", "path-k0", "a0", "ease", "variation", "a1", "fps"]
+  walk values [A0(2.5326), A1(7.803537), Move(-1), Ease(QuadInOut), Rate(3055), Var(388), Translate(-2.25522, 2.59315), Fps(34.0), Path(1.443808)]
+  third values [A0(10.867777), A1(6.088988), Move(1), Ease(QuadOut), Rate(12132), Var(74), Translate(3.606244, 3.987795), Fps(46.0), Path(-2.695714)]
+draw seed 19638 (admitted after 10795 tries), smallest admitted change 0.677854 units
+  placement seed 0xd99c5cd105ef63a6, K0 0, K1 12, K2 19, frames 0..23, barrier frame 18
+  amplitudes a0 9.496565 a1 3.671455 a2 11.35823, ease K0->K1 Linear, rate 12055 /1000 per s, variation 45
+  fps 23 -> ratio 23/1, ticks per frame 705600000/23
+  ticks 0,30678261,61356522,92034783,122713043,153391304,184069565,214747826,245426087,276104348,306782609,337460870,368139130,398817391,429495652,460173913,490852174,521530435,552208696,582886957,613565217,644243478,674921739
+  boil steps 0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11
+  stream seed 0x1fb03458
+  walk order ["ease", "path-k0", "a0", "rate", "translate-k0", "fps", "a1", "variation", "k1-move"]
+  walk values [A0(11.69436), A1(5.741889), Move(3), Ease(CubicOut), Rate(7395), Var(316), Translate(-3.246916, -1.87884), Fps(13.0), Path(3.852854)]
+  third values [A0(6.766309), A1(6.359671), Move(-2), Ease(QuadIn), Rate(7924), Var(198), Translate(-3.540318, -2.193202), Fps(59.0), Path(-1.67852)]
+draw seed 21534 (admitted after 1896 tries), smallest admitted change 0.542257 units
+  placement seed 0xed5491eb493466e1, K0 0, K1 10, K2 22, frames 0..26, barrier frame 4
+  amplitudes a0 11.844103 a1 3.092767 a2 8.346963, ease K0->K1 Linear, rate 14575 /1000 per s, variation 587
+  fps 23 -> ratio 23/1, ticks per frame 705600000/23
+  ticks 0,30678261,61356522,92034783,122713043,153391304,184069565,214747826,245426087,276104348,306782609,337460870,368139130,398817391,429495652,460173913,490852174,521530435,552208696,582886957,613565217,644243478,674921739,705600000,736278261,766956522
+  boil steps 0,0,1,1,2,3,3,4,5,5,6,6,7,8,8,9,10,10,11,12,12,13,13,14,15,15
+  stream seed 0x2d57257d
+  walk order ["translate-k0", "a1", "fps", "rate", "variation", "ease", "k1-move", "a0", "path-k0"]
+  walk values [A0(10.897959), A1(5.262513), Move(-1), Ease(QuadIn), Rate(3099), Var(448), Translate(-2.905524, -1.113462), Fps(31.0), Path(-1.489542)]
+  third values [A0(6.344138), A1(11.676586), Move(3), Ease(QuadInOut), Rate(14952), Var(630), Translate(-2.040038, -1.39574), Fps(46.0), Path(-2.082584)]
+draw seed 22086 (admitted after 552 tries), smallest admitted change 0.542513 units
+  placement seed 0xe93d91a0f21d5d13, K0 0, K1 9, K2 17, frames 0..21, barrier frame 17
+  amplitudes a0 4.510962 a1 9.393755 a2 2.001594, ease K0->K1 Linear, rate 8007 /1000 per s, variation 585
+  fps 26 -> ratio 26/1, ticks per frame 705600000/26
+  ticks 0,27138462,54276923,81415385,108553846,135692308,162830769,189969231,217107692,244246154,271384615,298523077,325661538,352800000,379938462,407076923,434215385,461353846,488492308,515630769,542769231
+  boil steps 0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4,5,5,5,6
+  stream seed 0x658b905c
+  walk order ["variation", "translate-k0", "rate", "a1", "ease", "path-k0", "a0", "fps", "k1-move"]
+  walk values [A0(5.235073), A1(10.063087), Move(-1), Ease(CubicIn), Rate(5312), Var(677), Translate(1.336357, -1.08755), Fps(52.0), Path(-1.363553)]
+  third values [A0(6.297098), A1(4.943945), Move(1), Ease(QuadInOut), Rate(14779), Var(460), Translate(1.573814, 3.036302), Fps(13.0), Path(3.88776)]
+draw seed 25997 (admitted after 3911 tries), smallest admitted change 0.564506 units
+  placement seed 0x0e79b180ded06372, K0 0, K1 8, K2 20, frames 0..24, barrier frame 18
+  amplitudes a0 10.963828 a1 2.564942 a2 11.813781, ease K0->K1 Linear, rate 3793 /1000 per s, variation 85
+  fps 29 -> ratio 29/1, ticks per frame 705600000/29
+  ticks 0,24331034,48662069,72993103,97324138,121655172,145986207,170317241,194648276,218979310,243310345,267641379,291972414,316303448,340634483,364965517,389296552,413627586,437958621,462289655,486620690,510951724,535282759,559613793
+  boil steps 0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3
+  stream seed 0x37a554b3
+  walk order ["a0", "path-k0", "translate-k0", "k1-move", "fps", "rate", "ease", "variation", "a1"]
+  walk values [A0(8.950888), A1(3.819075), Move(-1), Ease(QuadOut), Rate(8434), Var(885), Translate(-2.837367, -2.538112), Fps(31.0), Path(-1.138712)]
+  third values [A0(2.612964), A1(9.034914), Move(2), Ease(CubicOut), Rate(12201), Var(817), Translate(2.393083, -1.800346), Fps(60.0), Path(2.643567)]
+draw seed 26979 (admitted after 982 tries), smallest admitted change 0.517954 units
+  placement seed 0x95063bb7d4a23fd0, K0 0, K1 16, K2 23, frames 0..27, barrier frame 20
+  amplitudes a0 11.213551 a1 2.839688 a2 10.132579, ease K0->K1 Linear, rate 13701 /1000 per s, variation 665
+  fps 34 -> ratio 34/1, ticks per frame 705600000/34
+  ticks 0,20752941,41505882,62258824,83011765,103764706,124517647,145270588,166023529,186776471,207529412,228282353,249035294,269788235,290541176,311294118,332047059,352800000,373552941,394305882,415058824,435811765,456564706,477317647,498070588,518823529,539576471
+  boil steps 0,0,0,1,1,2,2,2,3,3,4,4,4,5,5,6,6,6,7,7,8,8,8,9,9,10,10
+  stream seed 0x040e32f0
+  walk order ["k1-move", "variation", "ease", "rate", "translate-k0", "a0", "a1", "fps", "path-k0"]
+  walk values [A0(7.148367), A1(3.860866), Move(-2), Ease(CubicIn), Rate(6484), Var(405), Translate(1.530975, -3.318927), Fps(22.0), Path(-1.28973)]
+  third values [A0(5.650295), A1(9.173596), Move(2), Ease(QuadOut), Rate(10001), Var(713), Translate(-2.774856, -2.582391), Fps(38.0), Path(1.892513)]
+draw seed 30272 (admitted after 3293 tries), smallest admitted change 0.637620 units
+  placement seed 0xfbced603945422fe, K0 0, K1 13, K2 22, frames 0..26, barrier frame 7
+  amplitudes a0 8.596316 a1 2.639356 a2 11.831794, ease K0->K1 Linear, rate 12603 /1000 per s, variation 875
+  fps 17 -> ratio 17/1, ticks per frame 705600000/17
+  ticks 0,41505882,83011765,124517647,166023529,207529412,249035294,290541176,332047059,373552941,415058824,456564706,498070588,539576471,581082353,622588235,664094118,705600000,747105882,788611765,830117647,871623529,913129412,954635294,996141176,1037647059
+  boil steps 0,0,1,2,2,3,4,5,5,6,7,8,8,9,10,11,11,12,13,14,14,15,16,17,17,18
+  stream seed 0xbf8fbfab
+  walk order ["fps", "rate", "ease", "path-k0", "translate-k0", "a1", "k1-move", "variation", "a0"]
+  walk values [A0(10.482859), A1(3.478471), Move(-2), Ease(QuadIn), Rate(11834), Var(412), Translate(3.073966, -3.739129), Fps(34.0), Path(-3.210604)]
+  third values [A0(4.680689), A1(2.386512), Move(3), Ease(QuadOut), Rate(13864), Var(45), Translate(1.934596, 1.990479), Fps(13.0), Path(1.695813)]
+```
+
+### Retained checks and ablations
+
+**Measured.** `fixed`, `witness`, `all` and `round5` reproduced the four P13e files byte for byte. The historical transcript SHA-256 remains `0ac310cf06df895da8eb9c94eefe5cf7bb1f582cb1c540c1c455ce868c6ca6f2`. The two streams checked by RB110 remain `0xbe1233f0` and `0x1fb03458` for candidates 6479 and 19638. The current and historical suites each pass the reference and reject all 47 earlier alternatives across fixed and drawn controls. Only the first reported grid failure frame for the small-offset flush changes between `all` and `all6` (10 to 14). Both reject it at case 1. These are fixed regression results. They do not estimate detection probabilities for arbitrary fresh draws.
+
+- **Clock.** Retain 4,133 ratios, 40,262 ties through 36, 39,716 renderable and 7,615 last-index parity representatives, generated exactly as in Round 5 below. Cached binary64 period fails 26, half up 3,815, half down 3,800, half even only at 40.96 then up 3,814 and half even through frame 33 then up 1,269. At bits `430178a5`, frame 11 is 59,948,438 ticks against 59,948,437 cached. At `43124925` and `42c04934`, frame 35 remains 168,820,312 and 256,867,188 ticks. The 40.96 fps contour ties and all 13 APNG end rows below remain fixed. Pinned half up passes the two delay layouts. Half even fails five ends and half down all 13. At `430f2ab9` the ratio is 66000/461 and end 33 is 231 ms. The nearest encoding to the ratio gives 47961/335.
+- **Identity and history.** The old reallocation, duplicate-ID alias, renumbered original and four stale-first controls still fail. The clock-use, APNG, owner and history ablations in Round 5 reran unchanged. Their old rate ablations use the original 31 rates. They make no claim about an enlarged rate set.
+- **Other scalar controls.** Without the adjacent pairs, changing only 14,999 to 15,000 leaves case 1 frame 9 at step 5 for both. The boundary at 15,000 changes the contour by 4.547794 units. Without the K sweep an effective K₁ of 22 for (23,32) escapes. It changes frame 22 by 0.347021 units. With the endpoint sweeps, substituting 11 for a₂ = 12 at frame 18 or +3 for x translation +4 at frame 0 changes B by 0.999037 or 1.000012 units. Without those sweeps the two replays lack those inputs. Treating seed 1 as zero at case 1 frame 9 changes B by 15.427204 units. A fault confined to that step and seed escapes without the frame-9 seed sweep, since the restored bit fixture uses frame 0. These are witness-specific comparisons. Inputs used by other fixtures do not count as full products.
+
+I also recomputed the five envelope rows **inside** the Round 5 search bounds using the pinned denominator loop. RB109 independently checked outside those bounds. Hexadecimal endpoints are inclusive. First and last do not imply a continuous interval.
+
+| Ratio | Search bounds | First and last match | Matches | Fallback only |
+|---|---|---|---:|---:|
+| 11264/87 | 43017893–430178b7 | 4301789d–430178a7 | 11 | 0 |
+| 66000/461 | 430f2aaf–430f2ad6 | 430f2ab9–430f2ab9 | 1 | 0 |
+| 1024/25 | 4223d686–4223d78f | 4223d700–4223d714 | 21 | 0 |
+| 64512/671 | 42c04926–42c0495b | 42c04934–42c04934 | 1 | 0 |
+| 1001/1000 | 3f801059–3f803130 | 3f801063–3f803118 | 4,225 | 4,217 |
+
+### Model and validator
+
+**Measured.** In `~/.cache/p13f-1213/` I used the following commands. The probe needs no dependencies. The transcript and generator support independent replay without the cache. I separately regenerated all eight sets of printed inputs, orders, ratios, ticks, steps and stream words with an adaptation of the Round 5 transcription (`verify.py`, SHA-256 `ec46b646865edfe80914c5d7db238e3c648d38bc86d27679d5735c45146f4b2a`). That second pass did not test admission. `round6` prints admitted draws to stdout and ablation diagnostics to stderr. `witness` and `all` use the archived admission rule only to reproduce the historical run.
+
+```sh
+export TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target"
+cargo build --manifest-path probe/Cargo.toml --release --offline -j 3
+for mode in scalars restore round5 fixed witness round6 all all6
+do
+    target/release/p13dprobe "$mode"
+done
+rustc --edition 2024 rates.rs -o rates
+./rates
+```
+
+| File | SHA-256 |
+|---|---|
+| `probe/src/main.rs` | `b8bd161efc15df87257a922ed92cb08b56e919a6d016e29c398db1b3a8ed6b75` |
+| `probe/src/pinned.rs` | `21b205db06fcbc3ce2271bb75039e2e914b9f073abb1659ac51ae9688d2f4cec` |
+| `probe/src/restore.rs` | `289b6f683587ee51d8e366f7d4821d4a27fb2437630d05b3837db9784696a1fc` |
+| `probe/src/round5.rs` | `92ad7f49211f6d4444061cf3900d4b10082a132bcbe8ac8583524a8750584b67` |
+| `probe/src/round6.rs` | `0ccfb1c5c390f1ea585f5e16f6155e513ee9cb153d61202d1e559d2181093a4d` |
+| `probe/src/scalars.rs` | `5d5f129c434ddd229a87e8094d1ab993fb0853ec83e6970b0886a10585615617` |
+| `rates.rs` | `26ef58467ad44877ceb1c90ffca3e242496f60e39fde29fc801b185d6fabbbe6` |
+| `round5.final` | `b2e2d15d381501b69aa0fc3e864afe74abd864fb90e20744991b8bb426ad3c07` |
+| `all.final` | `8a4b3b4def2c3d061d5bb52324587fea0c675354cde0b89657b5ee4ae778a93d` |
+| `all6.final` | `6508f3baea59e89042baa16c7a3896f2a562541e2b25ffab8e6e7432b0b9ddee` |
+| `scalars.final` | `fe089929dd575492a411cbdc286fd8a7984016e7502e227021b6b0d6bf412f74` |
+| `restore.final` | `eba2eba77657ca5f87dc2b08d0d2a94bff46d9e3dbd01a193404ed78c891a56f` |
+
+I compared the candidate against the installed join. All 101 lines have 12 columns. Only line 65 differs. From plugins-home I ran `tools/xtask/target/debug/xtask joins docs` with the installed set and with the scratch `~/.cache/p13f-1213/plan/joins` after copying both joins and gates and installing only the proposed pair there. Both succeeded. Only AniCraft missing operations (51 → 55), AC-03 (74 → 75) and AC-25 (11 → 12) changed in the count report. `seams <copy>/joins ..` returned **780 verified**.
+
+The current validator requires roles (`tools/xtask/src/joins.rs:682–720`). The manifest assigns correctness to RB127 and recomputation to RB128 following the previous pair. `joins docs --gates anicraft <copy>/joins` rejected the absent reviews, passed with two temporary files each containing only `Verdict AC116: accept 35da3956aac887f6` and rejected the prior hash in either file separately. Both stand-ins were removed. No review acceptance is asserted.
+
+**Unverified.** No live app, loaded guest, native fixture adoption, true history action, renderer, encoder, reimport, trusted capture or runner ran. The model uses shared hash primitives and simulated native fields. Reorder, placement policy, executable uniformity, real first deliveries, producer and conversion custody, and both independent reviews remain open. Neither the installed joins nor delivery grades change.
 
 ## Round 5 (P13e)
 
