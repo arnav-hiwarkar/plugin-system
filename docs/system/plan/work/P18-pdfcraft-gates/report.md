@@ -1,5 +1,326 @@
 # P18 · PDFCraft PD034 converted with the MX3 checklist
 
+## Round 5 · Page order and reference-only admission
+
+**13 December 2026 UTC · P18e · proposal.** PG1/PD-R1, PD034 hash **`1065b64d6ff9e012`**.
+The 100-row [study](pdfcraft.tsv#L33) changes only PD034. The [manifest](gates-pdfcraft.tsv)
+names RB179 for correctness and RB180 for recomputation. Round 4 was `4ac75e7542dab49c`.
+[RB158 correctness](../RB158-pd-review.md) [RB159 recomputation](../RB159-pd-review.md)
+
+### Findings and decisions
+
+| Finding or control | Round 5 result |
+|---|---|
+| RB158 · breadth-first page walk | C12o puts a root-level leaf after a child with two leaves. Reference order is `[5,6,3]`; breadth-first is `[3,5,6]`. Both selected-page tests fail for the wrong walk. |
+| RB158 · order by leaf object number | Object 3 comes last in the reference order. Ascending object order gives `[3,5,6]` and fails both selected-page tests. |
+| RB158 · inset arithmetic null overclaimed | The null names the two border associations that the fixed C7 controls reject. Subtracting 1 pt from the upper operand first and insetting both corners first remain explicit residuals when confined to operand bands outside C7 and C13. |
+| Hard case · depth-first walk prunes a `/Count 0 /Kids []` node | Empty intermediate nodes are expressly uncredited in the hashed row. In the scratch variant the node contributes zero leaves. Pure traversal pruning preserves order, geometry and saved page bindings. |
+| RB158 · equal crop origins | Remove the `x0 ≠ y0` predicate. The equal-origin control is legal and admitted. Both remaining fit predicates use only the input and reference. |
+| RB133 · leaf-only geometry, split rotation readers, rotation encoding, missing upper-x clipping | Keep all 18 inheritance fixtures. The pinned model and extracted box and rotation walks reproduce 27 legal saves and nine geometric refusals. The review probe again rejects both split rotation readers in 10 of 18 fixtures each, first at (0,1). |
+| RB133 · size, baseline and border operations | Keep all 36 C7 placements and 13 order controls. The pinned persisted and rebuilt appearance programs pass all 49 placements. |
+| AX1 · Rect/Content shortcuts in admission | Reference-only admission stays in place. C13 tests both precision faults as a fixed plate in both xref kinds. All four C13 input and saved files match the Round 4 byte receipts. |
+| RB159 · draw and control figures | No reproduced figure changes. Draw 0 still uses 43 words and ends at `0xe369843b6182d787`. Draw 7 still uses 45 and ends at `0x1fd877ae6017cfb8`. All eight draw records, all 32 held file receipts, all 13 C7 outputs and C12 (0,1) reproduce. |
+| Earlier permissions, edge, coordinate, xref and history closures | The structural model reproduces all 79 preceding fault results and their ablations byte for byte. The pinned permission matrix again gives 12 C5 accepts and four permission refusals, 192 flush saves and 384 modeled refusals in C8/C9, 33 C10 endpoint and large-coordinate cases and 36 C11 sessions with 144 saves. |
+
+### C12o · Mixed depths and out-of-order leaf numbers
+
+**Source.** PDFCraft `80acbd07015b` walks the page tree in depth-first `/Kids` order
+(`crates/organize/src/lib.rs:76–169`, `crates/model/src/lib.rs:131–137,206–244`).
+PD-16 indexes the inspected page list and effective user-space boxes by that position
+(`crates/automation/src/json.rs:382–395`). The native annotation route uses that page index to select the
+object and its effective rotation (`crates/annot/src/create.rs:319–325,479–500`). The writable operation is
+`document.edit` after a `document.read` of that page and confirmation, on PD-01 and PD-16, with PD-06 for save.
+The interaction is the same as C1. The no-op guest leaves the selected leaf without an annotation and fails Lists.
+[Seam map](../../joins/seams.tsv#L763) [Command and scope](../../../kinds.md#L277)
+
+The classic-table PDF 1.7 fixture uses these generation-0 objects, with a single `/Info`, a two-string
+`/ID`, blank page contents and no initial annotations. The asset contains no encryption.
+
+| Object | Type | Parent | Ordered Kids | Count | Raw geometry |
+|---:|---|---:|---|---:|---|
+| 1 | Catalog | — | `/Pages 2 0 R` | — | — |
+| 2 | Pages | — | `[4 0 R 3 0 R]` | 3 | `/MediaBox [0 0 632 812]`, `/Resources <<>>` |
+| 3 | Page | 2 | — | — | `/CropBox [36 48 576 744]`, `/Rotate 90` |
+| 4 | Pages | 2 | `[5 0 R 6 0 R]` | 2 | inherits |
+| 5 | Page | 4 | — | — | `/CropBox [0 0 612 792]`, `/Rotate 0` |
+| 6 | Page | 4 | — | — | `/CropBox [36 48 576 744]`, `/Rotate 0` |
+| 7 | Info | — | — | — | — |
+
+**Measured.** Use C1's `REVIEW-17`, offset `(18,24)` pt, size `(90,20)` pt and requested font size
+12 pt in two fresh sessions. Each session opens the original fixture and runs one placement and one save.
+The probe checks the selected MediaBox, CropBox and Rotate through the extracted page read and uses the
+pinned model and annotation code for the edit and reopen. Each correct save appends a classic-table
+increment. It reopens with one FreeText comment on the selected leaf and the unchanged raw page tree.
+
+| Zero-based request | Reference /P and /Rect (pt) | Both wrong orders, when used for both read and edit |
+|---:|---|---|
+| 2 | `3 0 R`, `[532 66 552 156]` | `6 0 R`, `[54 72 144 92]` |
+| 0 | `5 0 R`, `[18 24 108 44]` | `3 0 R`, `[532 66 552 156]` |
+
+Page 2 saves `/PCTextRotate 90` and the C3 90° appearance with `/BBox [0 0 90 20]`
+and `/Matrix [0 1 -1 0 552 66]`. Page 0 saves a `/BBox` equal to its /Rect and omits `/PCTextRotate` and
+`/Matrix`. For all descendants the raw boxes, rotation, parents and ordered child arrays match the input.
+The start file and both closed increments are in the scratch `round5-fixed/` directory. The probe also reopens
+altered saves from both orders, using each wrong order on the read alone, the edit alone and both. The read-only
+versions move /Rect, the edit-only versions move the annotation list and /P, and the joint versions change both.
+The fixed C12o case runs with every held draw, so each such fault has pass probability **0**.
+
+| Scratch ablation | Reference order | BFS | Ascending object order |
+|---|---|---|---|
+| Keep the numbers, flatten the tree | `[5,6,3]` | passes both requests | fails both |
+| Keep the mixed depth, number leaves in document order | `[3,5,6]` | fails both requests | passes both |
+| Flatten and number in document order | `[3,5,6]` | passes both requests | passes both |
+
+The last ablation removes the discriminators added by C12o. C12's inheritance cases all have one depth, and the
+held files have flat ascending leaf lists, so those fixtures supply no substitute C12o witness. RB158's same-depth
+reasoning covers the earlier cases as specified.
+
+**Measured, uncredited.** The probe also places object 7, an empty `/Pages` with parent 2, before leaf 3
+in root 2's child array and moves `/Info` to object 8. Both pinned walkers still see `[5,6,3]`, a depth-first
+walk that prunes that node sees the same three leaves, and both edits preserve the empty object. The C12o
+gate fixture has positive counts throughout. The erratum to PDF 2.0 requires a positive count and a nonempty
+`/Kids` array for a page tree node. This citation is to the PDF 2.0 erratum. [PDF Association, resolved issue 271,
+clause 7.7.3.2, excerpt accessed 13 December 2026 UTC](https://pdf-issues.pdfa.org/32000-2-2020/clause07.html#:~:text=7.7.3.2%20Page%20tree%20nodes)
+
+**Measured, uncredited.** RB158's border witness uses the third binary64 predecessor of 18,
+`17.99999999999999` pt. The review's search program takes three steps, where its prose names one. On F5 use that as the width-axis offset with width 128.0625 pt and set the other axis to offset
+24 pt and size 90 pt. The resulting upper coordinate is 146.0625 pt. The pinned border operand is
+`127.062` pt, and both upper-first subtraction and corner-first inset give `127.063` pt. Swapping those
+axis inputs gives the same result for height. These are research probes outside the fixed C7/C13 bands.
+The actual C7 width and height cases still yield `89.187` and `19.187`, and the lower-first grouping
+changes them to `89.188` and `19.188`. [RB158 arithmetic](../RB158-pd-review.md#2-arithmetic-the-f32-da-size-and-the-order-of-operations-variants)
+[Round 4 inputs and emitted values](#c7--stored-size-and-operation-order)
+
+### X71 · History and interacting axes
+
+The pin exposes single-step `edit.undo` and `edit.redo`. C2/C2s, C6 and C11 issue both. Compare the
+first native delivery after each command against the runner's replay, then compare the first closed
+file at each stated save. Two steps issue two commands and require an observation between them.
+Atomic multi-step Undo and Redo are unavailable and uncredited. Save checkpoints and history adjacencies
+receive only the coverage in the named sequences. The refused edits exercise the clean-byte return.
+The declaration and dispatch are in PDFCraft `80acbd07015b`
+(`crates/engine/src/commands.rs:209–210`, `crates/automation/src/tools.rs:1876–1877`,
+`crates/automation/src/dispatch.rs:174–183`, `crates/engine/src/session/editing.rs:455–525`).
+[Adopted X71](../../LEDGER.md)
+
+| Axis | Enumerated levels |
+|---|---|
+| Crop origins, crop width and height fractions, displayed edge, overrun and rotation | Origins (0,0), (36,48) and (36.0625,48.25) pt. Width and height fractions independently 0 and 1/2 pt. All four displayed sides, displacements 0, 1/16 and 1/4 pt and rotations 0°, 90°, 180°, 270°. |
+| Signed extreme coordinates | Magnitudes 2,048 and `next_down(14400)` pt with independent x and y signs. The separate 1,090 pt witness is retained. |
+| Page-tree geometry | CropBox, Rotate and MediaBox definition sites each range over leaf, parent and grandparent. Raw Rotate levels are 0°, 90°, 180°, 270°, -90° and 450°. Crop fits inside MediaBox or extends beyond its upper x side with a positive intersection. |
+| Page-tree order | C12o fixes one mixed-depth tree with the lowest-numbered leaf last. The two credited lookups in that tree are pages 2 and 0. |
+| Permission | Bit 4, bit 6, opening role and handler. Both bit states, user and owner, RC4 128-bit and AES-128. |
+| Increment history | Starting section kind table or stream, ancestry of one section or one opposite-kind section before it, and handler none, RC4 128-bit or AES-128. Every named save in single-pair, full and partial-Redo histories. |
+| Precision | Two exact positive ties and their binary64 neighbours for DA and for each of ten varying layout operands. C7 order controls and C13 supply their stated additional fixed operands. Tf comes from the parsed stored DA. |
+
+| Pairs | Coverage or invariant |
+|---|---|
+| Crop origin × both crop fractions × side × overrun × rotation | Full 576-cell product in C8/C9. |
+| Magnitude × signs × rotation | Full 32-cell endpoint product in C10. |
+| Bit 4 × bit 6 × role × encrypted handler | Full 16-cell product in C5. |
+| History checkpoint × latest xref kind × ancestry × handler | Full 36-session product in C11, 144 saves. |
+| All pairs among three attribute sources, raw rotation and crop relation | C12 covers 9 cells per source pair, 18 per source × raw rotation, 6 per source × crop relation and 12 for raw rotation × crop relation. For fixed k, j visits all three sites for each source. Changing k modulo 3 supplies all relative source offsets. Pairing k with k+3 reverses crop parity and each raw turn sees both parities. |
+| Effective rotation × attribute source or crop relation | Projection of C12's raw-rotation pairs. Effective turn derives by Euclidean remainder and each tested turn has a raw representative. |
+| Page order × selected index | Both indices run on the single C12o tree described above. Interactions with other tree geometry, xref kind, encryption or history remain uncredited. The scratch ablations are supporting controls. |
+| Rotation × latest xref kind | Full product in C13 and in each held draw. |
+| Input × output xref kind | The writer follows the latest section of its base (`craft-libs 9888a585552d crates/pdf/src/cos/writer.rs:320–339`). A rebased save takes its base from the most recent save (`PDFCraft 80acbd07015b crates/engine/src/session/save.rs:30–35`). Induction preserves kind after each correct step. |
+| DA size × Tf | `n(parse_f64(n(s))) = n(s)` on the tested sizes, with separate DA and Tf checks. |
+| Remaining pairs and faults requiring three or more axes | Uncredited. This includes cross-operand ties and source combinations with role, xref kind or history. |
+
+The hashed row declares the further residuals. Tree residuals include empty intermediate branches,
+other mixed-depth or object-number layouts, competing or absent attributes, deeper and indirect values,
+per-sibling inheritance, Resources, other rotation encodings, and other crop contacts, clipping sides or
+malformed boxes. Arithmetic residuals include operand and size bands outside C7 and C13, negative-only ties
+and unrelated joint ties. The crop and coordinate windows, role, history and display limits from Round 4 still
+apply. The gate credits the file and proposal, with X69 custody pending live verification. No cache input class
+is claimed. [MX1 mechanism map](../MX1-finding-classes.md) [MX3 checklist](../MX3-x67-checklist.md#the-checklist)
+[X69 runner contract](../RN2-runner-contract.md) [X70 admission amendment](../../README.md#gate-rows-today)
+
+For X70(2), the credited crop edge displacements are 0, 1/16 and 1/4 pt. C10 uses the stated signed
+extrema and the 1,090 pt witness. For X70(3), C7 gives each enumerated conversion input its fixed ties
+and immediate binary64 neighbours. The comparison checks all ten varying layout operands, the stored
+DA size and its derived Tf. C13 checks the pinned Rect and Content conversions at each rotation in both
+xref kinds. H compares the same conversions on all admitted pages after generation. All comparisons
+derive their expected values from the original inputs and bound reference operations. [X70 decision](../../LEDGER.md)
+
+### Held generator and eight audit draws
+
+**Seeds and words.** Use independent runner seeds for the held gate after candidate freeze. For this audit use
+`0x5018121300000000 + i` for i = 0…7, with a separate unsigned 64-bit SplitMix64 state per draw. For each
+word add `0x9E3779B97F4A7C15` to the state and copy it to z. Compute
+`z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9`, then
+`z = (z ^ (z >> 27)) * 0x94D049BB133111EB`, and return `z ^ (z >> 31)`. Addition and multiplication wrap
+at 64 bits. For a four-decimal grid `[lo,hi]`, take the integer
+`k = next() % (10000*(hi-lo)+1) + 10000*lo` and divide by 10000 in binary64. All stated grid intervals include
+their endpoints. For s take `(800 + next()%401)/100.0` in binary64.
+
+1. Start with `[0,90,180,270]`. For i = 3, 2, 1 swap index i with `next() % (i+1)`. Generate the four
+   pages in that rotation order as one complete candidate.
+2. On each page take x0 then y0 on [10,60], W on [400,540], and H on [500,700], each on the four-decimal
+   grid. The crop is `[x0 y0 x0+W y0+H]` with binary64 sums. With x1 and y1 the computed upper endpoints,
+   the MediaBox is `[0 0 ceil(x1+20) ceil(y1+20)]`. Omit `/UserUnit`. Take `next()%99 + 1` until the
+   suffix differs from 17 and from all suffixes already taken in this candidate. Format it as two digits in
+   REVIEW-dd. Draw s next. Then draw ox, oy, w and h, in that order, on the four-decimal grids
+   [5,60], [5,60], [80,140] and [18,40]. Dimensions and offsets are in pt.
+3. In page order test `ox+w <= dw`, then `oy+h <= dh`, then `5.39*s+6 <= w`. Compute dw and dh by
+   subtracting the crop endpoints, with sides swapped at 90° and 270°. On the first failed check discard
+   the whole candidate and repeat from step 1 with the advanced state and a fresh label set. Crop origins
+   may be equal. The first two checks have at least 200 pt and 300 pt of slack at the grid bounds, up to
+   binary64 roundoff. The last has at least 9.32 pt. Every generated candidate therefore fits. The fixed
+   precision controls and the wrong-order hosts are outside admission.
+4. After admission, map the two corners `(ox,oy)` and `(ox+w,oy+h)` to `(a*u+c*v+e,b*u+d*v+f)` in
+   binary64 in that order without fusion. Use matrices `[1 0 0 1 x0 y0]`, `[0 1 -1 0 x1 y0]`,
+   `[-1 0 0 -1 x1 y1]` and `[0 -1 1 0 x0 y1]` for 0°, 90°, 180° and 270°. Normalise to R
+   by per-axis min and max. B equals R at 0°, otherwise it uses the displayed size of R with origin
+   zero. Use PD034's printed p and Content operations in their prescribed binary64 order.
+5. Write both xref kinds with flat `/Kids` in the shuffled rotation order. Make one proposal per page and
+   save once per kind. Compare all expected fields after admission. Record all seeds and drawn values,
+   recompute each entire input and closed-file SHA-256, and check the same bindings on replay.
+
+**Measured.** All eight audit seeds admit on the first candidate. Final states below count every consumed word,
+including discarded label suffixes. W/H values and all four accepted requests follow each seed. The first
+/Rect coordinate of draw 7's 0° page is the binary32-exact 54.375 pt. It enters the sample and the fixed
+C13 precision control still detects narrowing.
+
+| Seed | Words | Final state |
+|---|---|---|
+| `0x5018121300000000` | 43 | `0xe369843b6182d787` |
+| `0x5018121300000001` | 44 | `0x81a0fdf4e0cd539d` |
+| `0x5018121300000002` | 43 | `0xe369843b6182d789` |
+| `0x5018121300000003` | 43 | `0xe369843b6182d78a` |
+| `0x5018121300000004` | 43 | `0xe369843b6182d78b` |
+| `0x5018121300000005` | 44 | `0x81a0fdf4e0cd53a1` |
+| `0x5018121300000006` | 43 | `0xe369843b6182d78d` |
+| `0x5018121300000007` | 45 | `0x1fd877ae6017cfb8` |
+
+```text
+seed 0x5018121300000000 rejected-before-admission 0
+0x5018121300000000: [[518.7966, 682.2683], [430.0621, 697.4775], [437.5291, 618.2361], [480.9942, 696.2085]]
+  rot 270 crop [23.1154 15.5478 541.912 697.8161] text REVIEW-07 off [49.8428 14.3211] size [94.4932 31.6246] s 11.9 -> Rect [37.4365 553.4801 69.06110000000001 647.9733]
+  rot  90 crop [35.626 26.4492 465.68809999999996 723.9267] text REVIEW-48 off [39.8587 34.2842] size [139.9048 26.7069] s 8.54 -> Rect [404.69699999999995 66.3079 431.40389999999996 206.21269999999998]
+  rot   0 crop [37.57 37.4253 475.0991 655.6614] text REVIEW-44 off [51.1461 18.2696] size [89.3537 26.5878] s 10.21 -> Rect [88.7161 55.694900000000004 178.0698 82.2827]
+  rot 180 crop [11.3302 51.9019 492.32439999999997 748.1103999999999] text REVIEW-57 off [59.9861 10.6142] size [124.4641 38.8455] s 9.65 -> Rect [307.8742 698.6506999999999 432.33829999999995 737.4961999999999]
+seed 0x5018121300000001 rejected-before-admission 0
+0x5018121300000001: [[486.076, 509.5865], [467.6967, 573.4033], [534.4815, 639.9731], [523.4765, 558.8433]]
+  rot 180 crop [13.9238 22.5423 499.99980000000005 532.1288] text REVIEW-33 off [46.5474 24.953] size [106.6261 27.7074] s 11.62 -> Rect [346.82630000000006 479.4684 453.45240000000007 507.1758]
+  rot 270 crop [50.3286 12.6596 518.0253 586.0628999999999] text REVIEW-96 off [45.953 46.5537] size [114.1103 37.2281] s 11.41 -> Rect [96.8823 425.9995999999999 134.1104 540.1098999999999]
+  rot  90 crop [52.0427 29.1524 586.5242 669.1255000000001] text REVIEW-08 off [14.0383 28.7642] size [133.2397 18.6709] s 9.44 -> Rect [539.0890999999999 43.1907 557.76 176.4304]
+  rot   0 crop [35.0686 25.5093 558.5451 584.3526] text REVIEW-62 off [59.5923 41.4307] size [88.1504 36.8097] s 8.34 -> Rect [94.6609 66.94 182.81130000000002 103.74969999999999]
+seed 0x5018121300000002 rejected-before-admission 0
+0x5018121300000002: [[496.4488, 527.915], [515.695, 584.84], [419.397, 528.598], [433.9259, 593.041]]
+  rot  90 crop [50.9223 20.0423 547.3711 547.9572999999999] text REVIEW-64 off [15.8579 57.3253] size [88.5147 39.3322] s 9.29 -> Rect [450.71359999999993 35.9002 490.0458 124.4149]
+  rot 180 crop [19.4909 41.4075 535.1859000000001 626.2475000000001] text REVIEW-63 off [51.6251 55.8365] size [103.6792 33.9054] s 9.62 -> Rect [379.88160000000005 536.5056000000001 483.5608000000001 570.4110000000001]
+  rot   0 crop [54.9794 17.2276 474.3764 545.8256] text REVIEW-34 off [39.6618 7.6436] size [113.2328 19.6037] s 8.87 -> Rect [94.6412 24.871199999999998 207.874 44.4749]
+  rot 270 crop [51.2683 32.6927 485.1942 625.7337] text REVIEW-70 off [20.1693 35.1558] size [134.0932 20.1196] s 8.29 -> Rect [86.42410000000001 471.4712 106.5437 605.5644]
+seed 0x5018121300000003 rejected-before-admission 0
+0x5018121300000003: [[483.7659, 517.0108], [503.331, 512.5741], [476.3883, 556.1672], [517.3389, 500.7644]]
+  rot   0 crop [53.3256 45.2687 537.0915 562.2795] text REVIEW-08 off [15.6268 16.5165] size [129.2486 19.7244] s 9.93 -> Rect [68.9524 61.7852 198.20100000000002 81.5096]
+  rot 270 crop [35.3065 38.8969 538.6375 551.471] text REVIEW-53 off [18.1712 14.4557] size [102.4008 31.3878] s 11.16 -> Rect [49.7622 430.899 81.15 533.2998]
+  rot 180 crop [28.892 46.7755 505.2803 602.9427] text REVIEW-62 off [33.7895 18.9952] size [114.4691 25.7757] s 11.68 -> Rect [357.0217 558.1718 471.49080000000004 583.9475]
+  rot  90 crop [22.3781 46.0617 539.717 546.8261] text REVIEW-55 off [21.7707 54.4867] size [108.6571 39.3295] s 11.9 -> Rect [445.9008 67.8324 485.2303 176.4895]
+seed 0x5018121300000004 rejected-before-admission 0
+0x5018121300000004: [[502.6868, 526.5101], [468.2804, 693.6208], [480.9349, 663.8565], [421.4918, 555.391]]
+  rot   0 crop [41.3521 34.9634 544.0389 561.4735] text REVIEW-19 off [31.3163 11.6981] size [103.1776 30.2903] s 9.09 -> Rect [72.66839999999999 46.661500000000004 175.846 76.95179999999999]
+  rot 270 crop [19.7232 24.0109 488.0036 717.6317] text REVIEW-93 off [28.5496 50.0684] size [118.7919 36.7048] s 8.44 -> Rect [69.79159999999999 570.2902 106.4964 689.0821]
+  rot  90 crop [53.1955 45.5264 534.1304 709.3829] text REVIEW-63 off [16.1827 55.2593] size [114.2273 33.6651] s 11.03 -> Rect [445.206 61.70910000000001 478.8711 175.9364]
+  rot 180 crop [35.929 49.9054 457.4208 605.2964] text REVIEW-23 off [37.0926 18.0744] size [132.3386 25.272] s 11.55 -> Rect [287.9896 561.9499999999999 420.3282 587.222]
+seed 0x5018121300000005 rejected-before-admission 0
+0x5018121300000005: [[474.1222, 676.8656], [402.0253, 506.4063], [462.1635, 516.1798], [470.1182, 572.5405]]
+  rot  90 crop [42.2706 53.8787 516.3928000000001 730.7443] text REVIEW-74 off [45.9924 38.1975] size [136.6129 25.0886] s 10.89 -> Rect [453.1067000000001 99.87110000000001 478.1953000000001 236.484]
+  rot 270 crop [42.8854 54.8722 444.9107 561.2785] text REVIEW-86 off [16.7517 36.72] size [90.5718 23.2704] s 11.36 -> Rect [79.6054 453.95500000000004 102.8758 544.5268]
+  rot 180 crop [10.5618 26.8979 472.7253 543.0777] text REVIEW-54 off [19.2687 35.1719] size [124.6664 34.4564] s 10.8 -> Rect [328.7902 473.4494000000001 453.4566 507.90580000000006]
+  rot   0 crop [28.3714 14.2943 498.4896 586.8348] text REVIEW-68 off [27.2595 28.1914] size [85.9685 26.0039] s 9.72 -> Rect [55.6309 42.4857 141.5994 68.4896]
+seed 0x5018121300000006 rejected-before-admission 0
+0x5018121300000006: [[404.9999, 603.252], [495.5988, 603.3681], [408.9577, 595.4919], [418.0594, 660.6605]]
+  rot 180 crop [52.2809 26.0004 457.2808 629.2524] text REVIEW-76 off [43.8681 48.9949] size [122.6575 33.5443] s 9.38 -> Rect [290.7552 546.7131999999999 413.4127 580.2574999999999]
+  rot   0 crop [55.5546 33.3203 551.1534 636.6884] text REVIEW-68 off [45.5506 34.0203] size [101.4573 36.0119] s 8.31 -> Rect [101.1052 67.3406 202.5625 103.35249999999999]
+  rot 270 crop [29.0963 48.8786 438.054 644.3705] text REVIEW-93 off [31.1061 23.2784] size [102.4113 32.8834] s 9.28 -> Rect [52.374700000000004 510.8531 85.2581 613.2644]
+  rot  90 crop [13.3315 43.7471 431.3909 704.4076] text REVIEW-48 off [5.5333 57.3889] size [130.3701 20.5318] s 10.64 -> Rect [353.4702 49.2804 374.002 179.65050000000002]
+seed 0x5018121300000007 rejected-before-admission 0
+0x5018121300000007: [[502.5231, 630.7584], [454.5254, 646.3967], [526.4988, 558.4077], [519.903, 677.8995]]
+  rot 270 crop [32.0183 39.2733 534.5414 670.0317] text REVIEW-54 off [57.6236 15.9516] size [108.4411 39.3403] s 11.51 -> Rect [47.9699 503.967 87.31020000000001 612.4081]
+  rot 180 crop [42.9798 35.4622 497.5052 681.8589000000001] text REVIEW-06 off [54.3005 26.6806] size [134.6358 28.9224] s 9.28 -> Rect [308.5689 626.2559000000001 443.2047 655.1783]
+  rot  90 crop [29.5062 18.3612 556.005 576.7689] text REVIEW-78 off [29.3644 19.6642] size [121.4371 34.1123] s 8.75 -> Rect [502.2285 47.7256 536.3408 169.1627]
+  rot   0 crop [29.2384 45.4397 549.1414 723.3392] text REVIEW-04 off [25.1366 42.2422] size [91.9512 23.8565] s 10.42 -> Rect [54.375 87.6819 146.3262 111.5384]
+```
+
+The pinned audit PDFs use catalogue 1, Pages 2, leaves 3–6 and Info 7. The stream fixture adds
+object stream 8 for the pages and xref stream 9 with its own row. The two /ID strings are
+`0123456789abcdef` and the save clock writes `D:20261213000004Z`. The runner records its own clock
+for live draws. The values and byte receipts all match Round 4.
+
+| Draw | Kind | Input SHA-256 | Saved SHA-256 |
+|---|---|---|---|
+| 0 | table | `38d451e02141f4913bc2ce623ba64b981cb91030fdf7b1c5a02287cca08202e4` | `63bd80b8d93361d46c0130b2b205cfbe9bf233f9f4f69317690828c3ba403ac2` |
+| 0 | stream | `8d4d9d383b0e2c6b6685d362aa4a6056c933cd00333d4fa57aa4e254d4eaab0c` | `33c0c2ee9b8ae64ed7a5139cf0aa6634c3391e35a43effef542624d15fcd390a` |
+| 1 | table | `c901bb1eb6837a92ed6e4c32f22f08c0c933f82e8055d363e8eca542c1f4f361` | `9d29c5f62ac5d9dda21c8c626d2c5854f810f0a33116845133d2ec8dc09f1c6b` |
+| 1 | stream | `127310ea2b1e06c86c1aa8f7834358a6d625f62190a6c0f08b33b162a71d5b28` | `703adefe91ac6d289a8afbf4049920b8bfb0a48b7991c41f9706d74902ed9f28` |
+| 2 | table | `908b61250e00eb44317902ede27d71f2d942940bcb59f67abcdeceda7af81043` | `3a89ec4592d0013e0c89fb3a4215e5c4cb98b5dc10d9f16c95c49da7860a2596` |
+| 2 | stream | `209d39e44102d3147f2eecd54c7ae041041a0d9dcb5ea66d47a3d972975b6621` | `92d1fc1a15df16c2b2fa3878d45165d430cef8535205401f35e2c0329d2a7b09` |
+| 3 | table | `5b5c14edecb83faaadec7ff11475116c372645f54b1ef058299604f20f660a9d` | `69e0d026c1ff2cd0984e336f0cd10a308b7ac4dcf2db6f238694593503005423` |
+| 3 | stream | `684128740857897dd251b2fc2ea94a6b535213d7b8cdcc8744c0df8198b047c6` | `985c3dae705606b7e5344480eaea7f24df74ecb9c1e2e9490cca5176b6ba4442` |
+| 4 | table | `12d44b30e89409d5205017dbd29337c5b532cd1fbf866d93873911390b01362e` | `da4c8dd4dab6a1375db63de4ca0791fdc4edf38ed21906f8e73427f4727dbb90` |
+| 4 | stream | `59372ede30ca74440d1b0ee1f3b6fb005cfe29999bfcdae49e0a95e80d4a02e3` | `e42db9abdb4d1b40532b41365699a2706d799c2157caa22686c4e91865501bcc` |
+| 5 | table | `5bb51fbea33c0913f6c8f58f5b1cf4c10f32009e68e8b645e1cc9bca76abedd9` | `520cdd86af9e8082271bad03c458c9678b8ecb3717ac74e9a36a7a0cbb47eb54` |
+| 5 | stream | `2cc6252569483f81910275b36246a8492910c8e71ac4268dbf77bcf24d2dcd49` | `7e1ef4a44627564d9681ffe3dd8bb2c1c5178173f85d0550bb69c153ed978cd9` |
+| 6 | table | `c411977c6528971ddf6a6341270501df945e2f7398977840b151e2f06687bb7d` | `cf62aceb37d8e20562fbcd7b66aa4c8e8de035b7af1bb36b61f5e20833b582b6` |
+| 6 | stream | `8a76f320e5dbef902ed6235d3abef9264ef0258322ee5008ab2af7daec955c3b` | `625f2c4ae91ead522b43d7251a9632ed0d359b1ec8a2815cd31df79fd1cc0257` |
+| 7 | table | `f4855ef8084190aca2dd7ddd25c56c04347afe7eca38c48596bd3dfd4d61d8bf` | `da6d1b514caca796eb63f8c54a1e76dd92c12d290d7a62ad4117f99842aab2b2` |
+| 7 | stream | `154904ef79b08fcc5c1a41cbea8b6b54c6080e72a33bbf4ba122bf0ff45474fc` | `c74d882b3dd94c0faf05046cff773e9b3da74da6608590e56c338b5670374640` |
+
+### Reproduction and document checks
+
+**Measured.** Scratch root `~/.cache/p18e-1213/`. The Rust replay reproduced all 48 printed lines of
+Round 4 byte for byte and printed the SplitMix64 states above. The pinned harness rebuilt and reopened all
+16 held inputs and 16 held outputs, and checked 64 stored and rebuilt annotations. All 32 files match the
+previous scratch copies byte for byte. The earlier pinned control output and the structural model output
+also match their Round 4 receipts. Both xref kinds exercise the same geometry and COS comparisons.
+
+```sh
+cd ~/.cache/p18e-1213
+export TMPDIR="$PWD/tmp" CARGO_HOME="$PWD/cargo-home"
+CARGO_TARGET_DIR="$PWD/pin-target" cargo run --locked --manifest-path pin/Cargo.toml --offline -j 3 -p pin-check -- --pinned
+CARGO_TARGET_DIR="$PWD/model-target" cargo run --manifest-path probe/Cargo.toml --offline -j 3 --release
+rustc --edition=2024 -O -C codegen-units=1 -o replay replay.rs
+./replay 5018121300000000 5018121300000001 5018121300000002 5018121300000003 5018121300000004 5018121300000005 5018121300000006 5018121300000007
+```
+
+The copied RB158 and RB159 probes have only the admission predicate changed. Their stdout remains byte for byte. The C12o fixture and both positive saves have separate receipts.
+
+| Scratch file | SHA-256 |
+|---|---|
+| `probe/src/main.rs` | `00ca6a5d3b18bb768c8a7899435af3041490a1fa99866ed85bb84680b402ff07` |
+| `probe/src/round4.rs` | `4bcefb013c5a2501cafb6093de12f50f40cd40f7860de5adad1b13037322b5f0` |
+| `probe/src/round5.rs` | `39210a83c87e92654d113ae7b0e4a899037632ce2f1500a21f95c100d667c4d3` |
+| `probe/src/pinned.rs` | `6302368528bfa7c2afe09302d3497051cf529fff331bd825eb788f4429dc17fd` |
+| `pin/pin-check/src/pd16.rs` | `ec227cb6f5af0852e01c1cf67aefdd3ee235214d4bba2e6613829b71acb19ba9` |
+| `pin/Cargo.lock` | `7e5b92fa228c0f0d293d7ddd97619f0081f79e615fdc11ccea352716728a7dc3` |
+| `replay.rs` | `75a6ea0b1c5746e92038fcb025263c3ac2224fdab882a08b468927eb8795c1fd` |
+| `replay.txt` | `970215129801e5983e12dce510fd31f4004ef277b8542f5e9db3707079afe2c3` |
+| `draw-states.txt` | `f7fc99caa63caf99ffaf1428e1388412e0c41394aefbae7eb0c73cdf9ab1d7c7` |
+| `model.txt` | `12fef765edebac5cd32f07568d4e3b734993eac2a3cc87f9aba33c4a6fa7ddfe` |
+| `pinned.txt` | `1f91ccf4816cb24961af2631cd2c1025daacceddd89e29c10ace65d4b3b713eb` |
+| `rb158.rs` | `ad912a9511783b3778a985b1dd6b4243e5d2a249cf46b0ddaa9b13bd69dcdc2b` |
+| `rb158.txt` | `b711fefbfca165d85f2f6d2710df67b524a456c44e39caa33afd8018bdba796e` |
+| `rb159.rs` | `69ff3ff4489a17d1d807d1506b39620801dc3ae41080e819ccb9390c173be99f` |
+| `rb159.txt` | `5566fe314663dac49c18d25a3481795cb9b8a829b9d9498aef968f26dcfcea5f` |
+| `round5-fixed/c12o-input.pdf` | `bddec294917a783dec885939a90d361bd2c439a9f4af14b724a9d8aaa7bdbfb6` |
+| `round5-fixed/c12o-page-2.pdf` | `bbb1517f3835105931b2ff5901220bb078a586c52a755e9bf7226c434937b7f5` |
+| `round5-fixed/c12o-page-0.pdf` | `5d77736d4c5f8aa62cb67a215b78ee26899113f4cc6cb01e0a47db5f505a8362` |
+
+**Measured document validation.** From `plugins-home`, `xtask joins docs ~/.cache/p18e-1213/validation/joins`
+matched the installed report apart from two inherited seam counts. PD-16 goes from 13 to 14 uses and PD-26 goes from 5 to 4 uses.
+`xtask seams ~/.cache/p18e-1213/validation/joins ..` verified **780** seams.
+`xtask joins docs --gates pdfcraft ~/.cache/p18e-1213/validation/joins` reported the two missing reviews.
+With scratch stand-ins holding one line each, `Verdict PD034: accept 1065b64d6ff9e012`, it passed PG1/PD-R1
+with one row. After the stand-ins were deleted, it again reported the two missing review files. The real
+gate awaits RB179 and RB180 at this hash.
+
+**Limits.** The probe runs the pinned model, the extracted organize walks, pinned annotation and COS code,
+and a structural fault model. The production viewer read and command dispatch, first-delivery custody,
+permission refusals through `Session::apply`, the production independent verifier and rendered output
+remain unverified. The permitted and refused save assertions in the row still require the real runner.
+
 ## Round 4 · Page inheritance, arithmetic order and draw admission
 
 **13 December 2026, 21:48–22:06 UTC · P18d · proposal.** PG1/PD-R1, PD034 hash **`4ac75e7542dab49c`**.
