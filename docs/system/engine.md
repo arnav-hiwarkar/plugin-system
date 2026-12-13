@@ -428,7 +428,7 @@ by format and implementation with input, output and work bounds and one executio
 
 | Class | Required evidence |
 |---|---|
-| `SafeRust` | No unsafe code in the decoder or its transitive decoding dependencies. Run its bounded fuzz target in CI. |
+| `SafeRust` | The kit decoder crate and its non-stdlib decoding dependencies forbid unsafe. For strict manifest and preset JSON only, internal unsafe behind safe Rust slice APIs is approved in a pinned pure-Rust closure: record versions, features, targets and the checks that bound each reachable unsafe operation; exclude FFI, system codecs and native fallbacks. A changed closure fails CI until reviewed. Run its bounded fuzz target and positive tests in CI. |
 | `Confined` | Host-shipped Wasm under the existing guarded runtime (§5.4, §12.3 on web), with memory and execution stops, no external actions and only a bounded, validated, inert typed result. |
 
 Withhold any other reader. A worker thread or user grant cannot qualify it. Never retry

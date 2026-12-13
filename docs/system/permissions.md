@@ -1272,7 +1272,7 @@ a distinct installation and fresh decisions. Do not present local removal as dev
 ```text
 Installed (off) → Eligible → Active
 Installed (off) → Not hosted here
-Any installed state → Blocked while the content digest is withdrawn
+Any installed state → Blocked (local digest decision)
 Active → retirement starts → Off or Suspended (reason)
 Active → retirement starts → Active with narrower permissions and fresh context
 Suspended → Eligible after recovery or a new grant
@@ -1347,7 +1347,10 @@ winning receipts. On restart reconcile closing decisions before admitting work. 
 on unreadable policy and recover pending closures before accepting work.
 
 Show the entry and its saved pins as Blocked. Enable, Retry, rollback, licence changes,
-removal and reinstall cannot clear the decision. Preserve the native slot, placement ID,
+removal and reinstall cannot clear the decision; a reinstall of a blocked digest is Blocked. This rollout has no
+unblock (owner question 6). If one is approved, it clears the block durably across its scope and invalidates prior
+authority for that digest: installed entries return to Off, keep their data and need a fresh Enable and consent
+where required. Expiry leaves local blocks and approvals intact. Preserve the native slot, placement ID,
 bypass, record version and opaque bytes through open and save without invoking the entry
 (D25, Q16). Another digest needs its own eligible binding and current authority.
 
@@ -1514,15 +1517,23 @@ Pin a host generation and the verified state when supplying this input. Change t
 generation on replacement, removal or expiry, even across a remove and re-add of the
 same file. Check it before reuse and handoff, including an export switch. Retire
 dependent session state, plans, prepared audio and pending replies. Reprepare off the
-audio thread. A final run cannot mix states. Stop unadmitted output and restart under
-the new state on explicit retry. Preserve [winning units](#output) and existing edits.
+audio thread. A final run that does not depend on the entitlement continues across expiry. A dependent run
+pins the verified generation, including dependencies inherited through session state and caches; its lease ends
+at the signed UTC cutoff, or earlier on a selection change. Recheck at new work, reuse and handoff. At lease end,
+retire dependent work still awaiting durable handoff, including held runs, and offer an explicit retry under the
+current entitlement. Preserve [winning units](#output) and existing edits.
 No installation code, file or live generation goes into a document.
 The result grants no host authority or activation. There is no activation service, dongle or network request.
 No expiry disables an installed, approved package. A licence term, a catalogue index, a publisher key or a platform
 signing certificate that runs out never changes an entry's enabled state or grant, and never makes its saved data,
 its preserved slot (Q16) or its winning units unreadable. Licence expiry withdraws only the named features, as above;
-behaviour the package offers without a licence keeps working. An out-of-date catalogue blocks only catalogue refresh
+behaviour the package offers without a licence keeps working. An out-of-date catalogue stops only catalogue refresh
 and catalogue installs (X57).
+
+A licence selection and an installation code belong to one installation. Before uninstall, including of a blocked
+build, the Plugins window says that the selection and code will be lost. After a reinstall, a still-valid unbound
+licence file can be imported again; a bound file needs reissue for the new code. Removing one digest keeps the
+surviving installation's selection, verified against each remaining digest.
 
 At the first licence gate compare pack output with the frozen signed bytes and verify the
 fixture in the current host and inspector. Require the exact `Licensed` and disjoint `Trial`
