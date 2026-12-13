@@ -1,0 +1,107 @@
+check	file	line	item	target	verdict	note
+link	README.md	5	[LEDGER.md](LEDGER.md)	LEDGER.md	exists
+link	README.md	19	[joins/README.md](joins/README.md)	joins/README.md	exists
+link	README.md	26	[W09](work/W09-runtime.md)	work/W09-runtime.md	exists
+link	README.md	26	[D1](work/D1-core.md)	work/D1-core.md	exists
+link	README.md	27	[W09](work/W09-runtime.md)	work/W09-runtime.md	exists
+link	README.md	27	[B2](work/B2-runtime.md)	work/B2-runtime.md	exists
+link	README.md	28	[O1](work/O1-originals.md)	work/O1-originals.md	exists
+link	README.md	29	[C2](work/C2-authoring.md)	work/C2-authoring.md	exists
+link	README.md	29	[S1](work/S1-ir-challenge.md)	work/S1-ir-challenge.md	exists
+link	README.md	29	[probe](probes/c2-recipe/)	probes/c2-recipe/	exists	directory
+link	README.md	30	[B2](work/B2-runtime.md)	work/B2-runtime.md	exists
+link	README.md	31	[W01](work/W01-census.md)	work/W01-census.md	exists
+link	README.md	32	[W09](work/W09-runtime.md)	work/W09-runtime.md	exists
+link	README.md	32	[B2](work/B2-runtime.md)	work/B2-runtime.md	exists
+link	README.md	33	[P1](work/P1-authority.md)	work/P1-authority.md	exists
+link	README.md	33	[W11](work/W11-runtimes.md)	work/W11-runtimes.md	exists
+link	README.md	34	[R1](work/R1-w12-review.md)	work/R1-w12-review.md	exists
+link	README.md	35	[C3](work/C3-ui-seams.md)	work/C3-ui-seams.md	exists
+link	README.md	35	[S3](work/S3-proposal-challenge.md)	work/S3-proposal-challenge.md	exists
+link	README.md	36	[K1](work/K1-permissions.md)	work/K1-permissions.md	exists
+link	README.md	37	[D1](work/D1-core.md)	work/D1-core.md	exists
+link	README.md	37	[S2](work/S2-core-challenge.md)	work/S2-core-challenge.md	exists
+link	README.md	38	[S2](work/S2-core-challenge.md)	work/S2-core-challenge.md	exists
+link	README.md	39	[G3](work/G3-author-loop.md)	work/G3-author-loop.md	exists
+link	README.md	39	[S3](work/S3-proposal-challenge.md)	work/S3-proposal-challenge.md	exists
+link	README.md	40	[G1](work/G1-authoring-ways.md)	work/G1-authoring-ways.md	exists
+link	README.md	40	[S3](work/S3-proposal-challenge.md)	work/S3-proposal-challenge.md	exists
+link	README.md	41	[CP3](work/CP3-shared-features.md)	work/CP3-shared-features.md	exists
+link	README.md	41	[S3](work/S3-proposal-challenge.md)	work/S3-proposal-challenge.md	exists
+link	README.md	42	[CP3](work/CP3-shared-features.md)	work/CP3-shared-features.md	exists
+link	README.md	42	[S3](work/S3-proposal-challenge.md)	work/S3-proposal-challenge.md	exists
+link	README.md	43	[R6](work/R6-rewrite-review.md)	work/R6-rewrite-review.md	exists
+link	README.md	43	[R7](work/R7-records-review.md)	work/R7-records-review.md	exists
+link	README.md	43	[R8a](work/R8a-review.md)	work/R8a-review.md	exists
+link	README.md	43	[R8b](work/R8b-review.md)	work/R8b-review.md	exists
+link	README.md	44	[Q17P](work/Q17P-mosaic-paper.md)	work/Q17P-mosaic-paper.md	exists
+link	README.md	44	[G1](work/G1-authoring-ways.md)	work/G1-authoring-ways.md	exists
+link	README.md	44	[S4](work/S4-x9-adjudication.md)	work/S4-x9-adjudication.md	exists	added by lead during this run; file is untracked
+link	README.md	45	[permissions](../permissions.md#licence-files)	../permissions.md#licence-files	exists, anchor ok	heading 'Licence files' at permissions.md:1463
+link	README.md	45	[roadmap E2](../roadmap.md)	../roadmap.md	exists
+link	README.md	46	[G2](work/G2-authoring-evidence.md)	work/G2-authoring-evidence.md	exists
+link	README.md	47	[Q1A](work/Q1A-preservation.md)	work/Q1A-preservation.md	exists
+link	README.md	56	[F1](work/F1-acceptance.md#recurring-missing-operations)	work/F1-acceptance.md#recurring-missing-operations	exists, anchor ok	heading at F1-acceptance.md:174
+link	README.md	61	[M1](work/M1-adoption.md)	work/M1-adoption.md	exists
+link	README.md	62	[joins/seams.tsv](joins/seams.tsv)	joins/seams.tsv	exists
+link	README.md	66	[T3b](work/T3b-repair.md)	work/T3b-repair.md	exists
+link	README.md	66	[R9](work/R9-light-review.md)	work/R9-light-review.md	exists
+link	README.md	68	[RV2](work/RV2-app-plans.md)	work/RV2-app-plans.md	exists
+link	README.md	73	[N2](work/N2-writer-path.md)	work/N2-writer-path.md	exists
+link	README.md	74	[LEAD-base-resolution](work/LEAD-base-resolution.md)	work/LEAD-base-resolution.md	exists
+link	README.md	75	[O1](work/O1-originals.md)	work/O1-originals.md	exists
+link	README.md	79	[BM1](work/BM1-benchmarks.md)	work/BM1-benchmarks.md	exists
+link	README.md	82	[W09](work/W09-runtime.md)	work/W09-runtime.md	exists
+link	README.md	82	[B2](work/B2-runtime.md)	work/B2-runtime.md	exists
+link	README.md	83	[BM1](work/BM1-benchmarks.md#which-written-claims-break)	work/BM1-benchmarks.md#which-written-claims-break	exists, anchor ok	heading 'Which written claims break?' at BM1-benchmarks.md:90
+link	README.md	106	[LEDGER](LEDGER.md#priority-queue-lead-backlog)	LEDGER.md#priority-queue-lead-backlog	exists, anchor ok	heading at LEDGER.md:189
+link	README.md	110	[LEDGER](LEDGER.md#evidence-tags)	LEDGER.md#evidence-tags	exists, anchor ok	heading at LEDGER.md:68
+link	README.md	120	[corrections overlay](../products/corrections.tsv)	../products/corrections.tsv	exists
+link	README.md	124	[M1 §Repeat](work/M1-adoption.md#repeat-for-another-host-or-another-100-products)	work/M1-adoption.md#repeat-for-another-host-or-another-100-products	exists, anchor ok	heading at M1-adoption.md:104
+link	README.md	125	[joins/README.md](joins/README.md)	joins/README.md	exists
+link	LEDGER.md	-	no relative links	-	none	0 markdown links in file
+link	joins/README.md	-	no relative links	-	none	0 markdown links in file
+number	README.md	32	X23 'Tiling alone leaves it at 1.71x native fused'	work/B2-runtime.md:8	match	G1 1.707x (rounded); B2:87 1.556x is a different comparison
+number	README.md	27	X4 'wasmi 7-15x slower'	work/W09-runtime.md:97-98	match	7.088x to 15.102x FAIL rows
+number	README.md	30	X10 '+126.6%'	work/B2-runtime.md:11	match	G4 canonicalization overhead 126.6%
+number	README.md	54	Blocked: 'missed a 100 us block bound by up to 2.87 ms'	work/B2-runtime.md:10	match	max 2,870.101 us vs <100 us gate
+number	README.md	46	X58 '1,373 of 2,604 deduplicated listings'	work/G2-authoring-evidence.md:23	match
+number	README.md	46	X58 '73 of 100 in the graph-rich Designer sample'	work/G2-authoring-evidence.md:44	match	73 found; denominator 100 not stated in that line
+number	README.md	38	X7 'EffectCraft about 2,260, FilmCraft about 2,515'	work/S2-core-challenge.md:34	match
+number	README.md	72	X7 'FilmCraft about 2,515, 15 over the cap'	work/S2-core-challenge.md:34	match	2,515 - 2,500 = 15
+number	README.md	43	X54 '58 of 100 rows wrong'	work/R6-rewrite-review.md:3	match
+number	README.md	43	X54 '6 of 30'	work/R7-records-review.md:14	match
+number	README.md	43	X54 '8 of 44'	work/R8a-review.md:12	match
+number	README.md	43	X54 '13 of 40'	work/R8b-review.md:3	match	13/40 (32.5%)
+number	README.md	56	F1 '74 missing operations in 50 of 100 rows'	work/F1-acceptance.md:176	match	74 occurrences across 50 distinct rows; denominator 100 not stated
+number	README.md	56	F1 family list (12, 11, 7, 3, 3, 2, 2)	work/F1-acceptance.md:178-189	partial	all seven counts match, but the list sums to 40 of 74; omits 'Online or live third-party access' (7) and smaller families
+number	README.md	70	RV2 'EffectCraft 89 to 41 buildable'	work/RV2-app-plans.md:17	match
+number	README.md	70	RV2 'FilmCraft 85 to 42'	work/RV2-app-plans.md:18	match
+number	README.md	70	RV2 'AniCraft 90 to 35'	work/RV2-app-plans.md:19	match
+number	README.md	66	T3b '91 of 200 rows need a local operation'	work/T3b-repair.md:5	match
+number	README.md	66	'at most 85 (possibly 82) of their 200 rows'	work/R9-light-review.md:67	match	R9 conservative count 85, possibly 82
+number	README.md	66	'R9 found 6 of T3b's 91 ... 3 more likely'	work/R9-light-review.md:1	match	R9: overstated by at least 6, possibly 9 (6 + 3)
+number	README.md	81	'K1's 22 permission tests'	work/K1-permissions.md:5	match	source tagged [hypothesis]; README states it as a criterion
+number	README.md	111	'20-37% of sampled rows wrong before rewrites'	work/R2-effectcraft-review.md:3	partial	37% (7 of 19) found; the 20% lower bound not located in the cited files
+number	README.md	115	'R5 found 62.5-70% of sampled text rows wrong'	work/R5-text-rereview.md:1	match	25/40 (62.5%) and 14/20 (70%)
+number	README.md	116	'6 of 30 (R9)'	work/R9-light-review.md:1	match	DeckCraft 1/15 plus PdfCraft 5/15
+number	README.md	117	'only VectorCraft and DeckCraft passed'	work/R9-light-review.md:1	match	DeckCraft passes in R9; VectorCraft pass not checked. LEDGER X54 says only VectorCraft passed (see id row)
+number	README.md	115	'c93d956' commit	git commit c93d956	exists	commit exists in plugins-home
+number	README.md	3	'plugins-home 9142d80'	git commit 9142d80	exists	commit exists in plugins-home
+number	README.md	112	'All 24 studies' (joins)	docs/system/plan/joins/*.tsv	match	24 study files excluding seams.tsv
+number	README.md	45	X57 'index expiry at ext-core/src/index.rs:123'	crates/ext-core/src/index.rs:123 at 7c9c70be34e1	match	'if index.expires_at <= now' in the kit repo at the pin
+number	README.md	39	X46 'fresh installs already land off (permissions.md:14-35)'	docs/system/permissions.md:14 and crates/ext-store/src/store.rs:200-202 at 7c9c70be34e1	differs	permissions.md:14 says 'A package is installed off', but store.rs:200-202 enables the installed entry for each app it names; LEDGER X46 matches the code
+number	joins/README.md	18	'R4 found 50% of sampled rows wrong'	work/R4-notes-cad-review.md:3	match	20 of 40 (50 %)
+number	joins/README.md	18	'studies with 6-10 shapes, against 79-95 in hand-traced studies'	work/R4-notes-cad-review.md	not found	no shape counts in R4
+number	joins/README.md	18	'R5 found 28 of 30 DeckCraft and PdfCraft rows using one generic source unchanged outcome'	work/R5-text-rereview.md:25	not found	R5 says the 30 rows all say paper and no host seam selected; no 'source unchanged' outcome or 28 count
+id	README.md	24-47	decision ids X3 X4 X5 X7 X9 X10 X12 X23 X33 X40 X42 X43 X47 X48 X49 X55 X57 X58 Q16 D1 X46 X54	README.md and LEDGER.md	no duplicate in README	README has 22 unique decision ids
+id	LEDGER.md	93 and 130	P1	LEDGER.md	duplicate	phase row 'P1 | 12:47-14:47' and worker row 'P1 | codex gpt-6.3-astra'
+id	LEDGER.md	182 and 220	Q27	LEDGER.md	duplicate	worker row (Apply CP1 section 7, to ui.md and kinds.md) and Q-table row (Apply CP1 section 7, ui.md section 14.2 Finder); different text under one id
+id	README.md vs LEDGER.md	README.md:37, LEDGER.md:122	D1	both	collision	README D1 is decision 'Proposed first kit'; LEDGER D1 is worker row 'Reconcile the current SDK'. Same id, two entities
+id	README.md vs LEDGER.md	README.md:39, LEDGER.md:276	X46	both	differs	README 'fresh installs already land off'; LEDGER 'a file install turns the entry on in every app it names' at the clean kit pin
+id	README.md vs LEDGER.md	README.md:43, LEDGER.md:284	X54	both	differs	README 'only VectorCraft and DeckCraft passed'; LEDGER 'Only VectorCraft passed'
+id	README.md vs LEDGER.md	README.md:47, LEDGER.md:224	Q16	both	consistent	README decision on preservation; LEDGER 'done by Q1A'
+id	README.md vs LEDGER.md	README.md:44, LEDGER.md:285	X55	both	consistent	both now say hold X9 after S4 (14:25 resolution)
+id	README.md vs LEDGER.md	README.md:29, LEDGER.md:239	X9	both	consistent	both say per-request Plan is not author IR; X9 held (S4)
+id	README.md vs LEDGER.md	README.md:32, LEDGER.md:253	X23	both	consistent	README 1.71x (B2:8); LEDGER 2.37x (B2:85, hypothesis); different comparisons
+id	README.md vs LEDGER.md	README.md:26-58 other shared ids	X3 X4 X5 X7 X10 X12 X33 X40 X42 X43 X47 X48 X49 X57 X58	both	consistent	same topic and verdict in both; X48 scope (rejected for first kit vs proposed native change) checked by text only
