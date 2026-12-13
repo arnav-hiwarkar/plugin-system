@@ -191,6 +191,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP9 | claude-opus-5-5 medium | Second sources: Thunderbird for MailCraft, LibreOffice Calc for GridCraft, LibreOffice Writer for WordCraft | `work/AP9-office-local/` | running (14:29) |
 | AP10 | codex gpt-6-luna high | Second sources: FreeCAD for CADCraft, Onshape custom features for SolidCraft | `work/AP10-cad/` | running (14:29) |
 | Q29 | codex gpt-6-luna high | K2's 7 judgment rows as validator-checked replacement rows | `work/Q29-rows.{tsv,md}` | running (14:29) |
+| W7 | codex gpt-6.3-astra high | N3's eight ranked chapter changes: X60 Blocked state, X61 decoder classes, X56 contradictions, archived Kit snapshot, offer table fields, signed licence format, `check --previous` loss check, store index versions; second-model check after | permissions, engine, kinds, adapter, tooling, persistence, roadmap; `work/W7-applied.md` | running (14:32) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -392,3 +393,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:30 | AP6 integrated; X59 proposed. Running (lead) 9. |
 | 14:31 | AP5 integrated. Running (lead) 8. |
 | 14:31 | N3 integrated; X60 and X61 decided; X56 widened. W7 launches to write the ranked changes. |
+| 14:32 | Launched W7. Running (lead) 8: W5, W6, AP7, AP8, AP9, AP10, Q29, W7. |
