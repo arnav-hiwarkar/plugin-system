@@ -1,5 +1,96 @@
 # P15 · TextureCraft seam-stroke gate
 
+## Round 7 · 13 December 2026 UTC, 22:29–22:37
+
+**Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `23a23eb2c530396f`. RB146 rejected round 6 because a PNG16 packer that loses the carry from the low byte passes every fixed control and all eight records. Round 7 adds one fixed case, the exhaustive E conversion plate. It sends every stored RGB word and every stored Height word, 0 through 65535, through the real E transfer and PNG16 writer, on the covered branch and on the padded branch of `map_renderer.rs:143`, and compares every PNG word bit-exactly against the pinned conversion of the plate's input word. RB146's packer fails the plate on 130 words per RGB lane. Admission, the draw generator, the eight records and every figure RB147 reproduced are unchanged. The manifest requests RB187 (correctness) and RB188 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB146](../RB146-tc-review.md) · [RB147](../RB147-tc-review.md) · [X70](../../README.md#L78)
+
+### Row changes
+
+Only TG174 changes. Admission sentences, the generator, the X71 axes and the guest nets are untouched.
+
+| Where | Round 6 | Round 7 |
+|---|---|---|
+| New fixed case, after the native quantizer control and before the placement row sweep | (none) | "Exhaustive E conversion plate", specified below. It consumes no RNG word, stays outside admission and earns E conversion credit only. |
+| Own-acceptance list | "The placement row sweep, reopen, flatten, isolated conversion and isolated guest value plates…" | Adds the exhaustive E conversion plate. |
+| Uncredited, inside the new case | (none) | A conversion fault gated on a seam-crossing padding address, rather than on the padded branch, is uncredited outside the reciprocal gutter words. The plate has one chart, so its flat and seam sources coincide. |
+| Null list | ends at "PNG ties-to-even writes 1014…" | Adds RB146's split-byte packer (130 words per RGB lane, first at word 1443: 10240 instead of 10496), the same packer on padded texels only (1,040 padded samples per lane), and truncation, round half down, byte swap and a 65536 scale. |
+| Evidence | "…RB146/RB147 reviews are owed." | Names the round 7 plate and RB187/RB188. |
+
+### The plate · paper
+
+Pinned source at `plugins-texturecraft@9db7c11ba5a5/crates/`: `formats/src/export/map_renderer.rs:133–155` picks `At::Texel(x, y)` for a covered texel and the dilation source otherwise, then calls the same `sampler.sample` and writes one shared `f32` buffer. `formats/src/export/mod.rs:1774–1791` applies `linear_to_srgb` to sRGB lanes and `clamp(0, 1)` to others, and `quantize_integer` writes `quantize_u16(value).to_ne_bytes()` for 16-bit output (`mod.rs:1824–1838`, `quantize_u16(v) = (v * 65535 + 0.5) as u16`). `texel/src/lib.rs:20–24` gives `linear_to_srgb`. `texel/src/tile.rs:233–247` gives `from_u16(w) = w * (1/65535)` and `from_u16_signed(w) = from_u16(w) * 2 − 1`. `texel/src/dilate.rs` pads each uncovered texel from its nearest covered texel in Chebyshev steps.
+
+Layout, as the row states it:
+
+- A separate staged native export directory, guest bypassed, Dilation(8), empty BakedMaps, default opacity and Specular, native size, no overrides.
+- One plate set of **768 × 768 px**, one UV tile, one chart. Its covered texels are exactly the **65,536 cell centres** (3i+1, 3j+1), i, j = 0…255. Each centre is covered by one axis-aligned UV square of 0.5 px side on the texel centre.
+- At centre (3i+1, 3j+1) store `w = 256·j + i`: BaseColor words (w, w XOR 0x5555, w XOR 0xaaaa) and Height word w. Each lane is a bijection of 0…65535.
+- Every other texel is in exactly one 3 × 3 cell. Its centre is one Chebyshev step away. Any other centre is at least two steps away. So its only nearest source is its own centre, whatever the tie rule. That gives **524,288 padded texels**, eight per word.
+- Precondition: the observed covered mask equals the 65,536 centres, and the observed flat and seam dilation source of each padded texel is its cell centre. Otherwise the plate is invalid, not passed.
+- Request the standard BaseColor RGB16 and Height Gray16 PNG maps. Each file is 768 × 768 px: 1,769,472 RGB samples and 589,824 Height samples.
+- Expected PNG word at every texel, with no tolerance: `quantize_u16(linear_to_srgb(from_u16(w)))` per RGB lane, and `quantize_u16` of the pinned Height sample clamped to 0…1 for Height, where w is the lane's word at the texel's cell centre. The verifier computes these on the same target and runtime as the native build, as the row already requires for E.
+
+So each of the four lanes carries every stored word once on the covered branch and eight times on the padded branch. The plate is fixed. It has no draws.
+
+### Decision-changing observation · measured
+
+The probe models the plate, the pinned conversion and six packer mutants. "Schedule" is RB146's word model of everything except the plate: the 87 fixed RGB words, the Height plate and Height-by-mask words, the ±1.5 mm marks, Height anchor 32772, and every RGB and Height word the eight records can issue over all 36 level, flow and mask combinations. Each schedule word is tried on both branches. The quantizer tie is the native control's constant `0x3a9d0bb6`, expected 1015. Counts are failing samples per lane: R, G, B, Height.
+
+| Packer (t = transferred binary32, s = t·65535) | Full plate | Covered-only plate | Schedule without plate (RGB, Height) | Tie | First plate failure |
+|---|---|---|---|---|---|
+| Pinned `(s + 0.5) as u16` | 0, 0, 0, 0 | 0, 0, 0, 0 | 0, 0 | 1015 | none |
+| Split byte: high byte of `s as u16`, low byte of `(s − high + 0.5) as u16` | 1,170 each RGB, 0 | 130 each RGB, 0 | **0, 0** | passes | w=1443, t `3e23ff6c`: 10240 not 10496 |
+| Truncate `s as u16` | 294,687 each RGB, 50,868 | 32,743, 5,652 | 934, 32 | fails | w=1: 12 not 13 |
+| Round half down `ceil(s − 0.5)` | 2,277 each RGB, 0 | 253, 0 | 8, 0 | fails | w=886: 7902 not 7903 |
+| Byte swap (wrong file byte order) | 587,655 each RGB, 587,520 | 65,295, 65,280 | 1,868, 946 | fails | w=1: 3328 not 13 |
+| Scale 65536: `min(t·65536 + 0.5, 65535)` | 408,348 each RGB, 295,479 | 45,372, 32,831 | 904, 604 | passes | w=119: 1538 not 1537 |
+| Split byte on padded texels only | 1,040 each RGB, 0 | **0, 0, 0, 0** | **0, 0** | passes | w=1443 on a padded texel |
+
+- **The split-byte packer fails on the plate alone.** It is wrong on 130 stored words per RGB lane, words 1,443 through 64,956, each 256 codes short. This matches RB146. On the plate that is 130 covered and 1,040 padded samples per lane. Without the plate it passes the whole schedule model and the tie, as RB146 found. Height never differs on this runtime.
+- **RB146's falsifier is on the plate.** Word 13,327 sits at covered texel (46, 157), with its padded copies at x 45…47, y 156…158. Pinned writes 32000. The split-byte packer writes 31744.
+- **The other four structural packers fail the plate too.** Truncation, round half down, byte swap and the 65536 scale fail it on every lane they change. Unlike the split-byte packer, they also fail without the plate: each changes at least 8 schedule samples, and truncation and round half down also fail the tie. So for them the plate is a second, exhaustive catch, not the only one. The brief expected them to pass with the plate removed; on this model they do not.
+- **Every packer is decided.** Each lane holds every stored word on both branches, so any packer that differs from pinned `quantize_u16` on any stored word, on either branch, fails the plate. This is by construction, not sampling: the probe checks that every word appears on both branches in each lane.
+
+### Hard counterexample · measured
+
+*A writer correct on the plate but wrong only on the padded-sample path at a seam gutter.* The plate runs through both branches of `map_renderer.rs:143`. The probe's last mutant applies the split-byte rule only to padded texels. It fails the full plate on 1,040 padded samples per RGB lane. With the plate's padded texels removed (the covered-only ablation: 65,536 covered, 0 padded) it passes, and it passes the schedule model too. So a covered-only plate would let it escape, and this plate does not.
+
+**What stays uncredited.** The pinned writer gets one flat `f32` buffer with no path flag (`map_renderer.rs:151`, `mod.rs:1777`). A fault that depends on the padding path must therefore sit in the renderer. The plate has one chart, so its flat and seam-crossing sources coincide (`at(true)` and `at(false)` at line 143). A conversion fault gated on a seam-crossing address, as opposed to the padded branch, is decided only on the reciprocal gutter words the seam plate and sweep already check. The row declares it uncredited elsewhere.
+
+### Falsifiable test
+
+Build the plate from the layout above and run it through the native E export. Null outcome: a route that writes no plate files, or writes the stored words without transfer, fails the closed-file comparison. The positive test is the table: with the pinned packer every one of the 2,359,296 PNG words matches, and each of the six mutants fails it. The ablation is the covered-only column: the padded-only split-byte mutant passes it.
+
+### Unchanged figures
+
+Round 6's figures all stand, and RB147 reproduced them. The eight records are byte-identical (SHA-256 `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`). The probe replays all eight lines from the round 6 generator before it collects schedule words. The placement sweep (96 first deliveries, 1,344 dabs), the guest nets (135 + 27 sink plates, 4,158 + 918 dabs), the Height-by-mask results, the round 4 matrix counts, the margin table and (15/16)^8 = 0.596719474 are unchanged. I did not rerun round 6's `checks6.sh`; nothing it reads changed.
+
+### Probe and validator · measured
+
+New dependency-free Rust probe at `/home/ash/.cache/p15g-1213/probe/`, one file, no comments. It reuses RB146's conversion and generator code and the round 6 `records` file. Built offline with `cargo +stable build --release --offline -j 3`, Rust 1.99.1, x86_64 Linux, with TMPDIR and target under `/home/ash/.cache/p15g-1213/`. Format and Clippy with warnings denied pass. Debug and release output are byte-identical. Run time under 1 s.
+
+- `probe/src/main.rs`: `dcbc4dbf8619583c06850bd3323420b07caf9b736981dd499ae39f351a4ae7f1`
+- `probe/Cargo.toml`: `1ef39cf4a54222e9974d2c95522dd1c6c1746e227844342d14a4b98ca83b5ec6`
+- `probe/records`: `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`
+- Output `results.txt`: `3774e1eda5f995a827ace10f5431bc31cc0459874c2310d9a4f879a4bff9a454`
+- Row edit `edit/row7.py`: `cd800b51508e13a4da410bf0d1b6e0212c14b251d30699620cc95a881838aa6a`; validator `validate7.sh`: `edb3383e8c6b09ea56621a44662dbba29525eb9a384c716e9072930d0ccdb89f`
+
+```sh
+cd /home/ash/.cache/p15g-1213
+TMPDIR=$PWD/tmp CARGO_TARGET_DIR=$PWD/target cargo +stable build --release --offline -j 3 --manifest-path probe/Cargo.toml
+./target/release/p15g > results.txt
+```
+
+**Validator.** `validate7.sh` runs from plugins-home on a scratch copy of `docs/system/plan/joins` and `gates`. `xtask joins docs` on the copy matches the installed report. With this row and manifest installed, the report is unchanged (empty diff) and `xtask seams` prints `seams 780 verified`. `--gates texturecraft` fails with both reviews absent, fails with only the RB187 stand-in, and passes with both stand-ins holding only `Verdict TG174: accept 23a23eb2c530396f`. The stand-ins were deleted. Result hashes are in `/home/ash/.cache/p15g-1213/results/validate.sha256`.
+
+### Limits
+
+- This is a numerical model of the conversion and the layout. The live plate needs the X69 runner, the native export, the observables and a real 768 px plate mesh. That a 0.5 px UV square marks exactly its own texel covered under the pinned bake is **unverified**; the row's precondition makes a wrong mask fail as invalid rather than pass.
+- The Height operand is RB146's model, `clamp(from_u16_signed(w)·0.5 + 0.5)`. I did not trace the pinned Height map's sample route beyond `tile.rs:245–247`. The row states the pinned Height sample, not this formula.
+- The schedule column is RB146's word model, not the full round 6 schedule. It shows the split-byte packers pass without the plate. It does not show which full-schedule check catches the other four.
+- The `powf` results, and so the 130-word set, depend on the target math runtime. The row requires a same-target verifier.
+- Seam-address-gated conversion faults are declared uncredited, not tested.
+
 ## Round 6 · 13 December 2026 UTC, 21:40–22:21
 
 **Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `5ba60f92180c29cc`. RB131 rejected round 5 because a brush that drops every dab on atlas row y=44 px passed all eight records. Round 6 adds a fixed placement row sweep: every y from 40 through 55 px, in both directions, on V, B and E. The y=44 brush now fails on every run, in both directions and in reverse only. Round 6 also adds nine Height-by-mask plates at flow 1, which close RB131's paired Height and mask fault. Admission, the draw generator, the eight records and every figure RB132 reproduced are unchanged. The only count that moves is the guest net, which gains 27 sink plates and 918 dabs beside the unchanged 135 and 4,158. The manifest requests RB146 (correctness) and RB147 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB131](../RB131-tc-review.md) · [RB132](../RB132-tc-review.md) · [X70](../../README.md#L78) · [X71](../X71r-review.md#L35)
