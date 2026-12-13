@@ -7,8 +7,9 @@ A playback decoder must also get the right packet after every seek. An editor ca
 a local template without acquiring its source pack. A model can run offline while a
 second step sends the transcript away. Four grades change among the 63 tasks
 checked here. They cover all 57 rows mapped to `codec`, `writer`, `model` or `service`
-plus AE074, AE083, AE087, PR042, PR074 and PR080. The tests below are proposed controls. See the scratch results
-in the review record. API 4 at `fe0fa21` and the delivery gates stay unchanged.
+plus AE074, AE083, AE087, PR042, PR074 and PR080. The tests below are proposed controls.
+See [scratch results](reviews.md#10--media-inference-and-services) separately.
+API 4 at `fe0fa21` and the delivery gates stay unchanged.
 
 ## Four grade changes
 

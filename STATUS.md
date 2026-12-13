@@ -63,6 +63,13 @@ Private timed paint and sampled mesh export give AE 40 full, 55 partial and
 45 partial and 15 blocked. Test timed picture inputs, selected title coverage
 and ordered contours independently. Sampled scene access remains withheld.
 
+[Review 10](docs/system/video/reviews.md#10--media-inference-and-services) checks
+[63 media, model and service tasks](docs/system/video/media.md), including all 20
+blocked workflows. AE has 41 full, 54 partial and 5 blocked on paper. Premiere has
+41 full, 44 partial and 15 blocked. Keep packet refill separate from pure decode.
+An enlarged sequence needs new read authority after publication. Local graphics
+and shape export require no service bridge. These findings are advisory.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

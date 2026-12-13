@@ -343,3 +343,53 @@ video chapters and current status entry. `xtask video`, `xtask needs` and all
 five video integration tests passed. No editor, vendor
 product, font shaping, GPU, broker or interchange consumer ran. API 4, permissions
 and delivery gates are unchanged.
+
+### 10 · Media, inference and services
+
+Three parallel reviews and an integration check covered [63 tasks](media.md)
+including [all 20 blocked cases](media.md#all-twenty-blocked-workflows).
+[Four revisions](media.md#four-grade-changes) in `56f8c49` give AE **41 full,
+54 partial, 5 blocked** and Premiere **41 full, 44 partial, 15 blocked** on paper.
+AE087, AE093 and PR074 fit their local workflows. AE092 lacks a defined packet
+refill after seek. `b7679f8` separates model results, delivery and file adoption.
+Of 68 public links in the chapter, 67 returned page content. The
+[MediaReactor table](https://www.drastic.tv/images/documentation/mediareactor_lite_adobe.pdf#page=6)
+used an indexed excerpt. The LottieFiles multi-animation detail and Adobe GXF listing
+also used indexed text.
+
+Eleven scratch Rust tests passed. Reduced native extracts use paths under
+`crates/` at the two [pinned snapshots](../../redesign/BASELINES.md).
+
+- [Packet supply](media.md#from-bytes-to-pictures). FilmCraft
+  `media/src/reader.rs:15–29,98–115` matched contiguous reads on all 4,096
+  splits with 1–64 bytes per side of 4 MiB. EOF and offset overflow failed.
+  Model two sources, two streams, three seek generations and two packet halves.
+  Only two of 576 ordered pairs complete the current packet. Omitting seek
+  identity admits 16 more. Reordering six pictures across 32 packet partitions,
+  three output capacities and ticks 0–13 recovered every presentation.
+  Using decode order instead changed 1,152 of 1,344 selections.
+- [Writer inputs](media.md#what-the-writer-receives). EffectCraft
+  `export/src/encode.rs:341–363` preserved both impulses across 96 combinations
+  of partition, format and byte order. Only 16 of 10,626 arrangements of four
+  5 cs and twenty 4 cs delays kept every boundary within ½ cs. At frame 15
+  the clock from `export/src/lib.rs:528–530,540–542` gives 62 cs versus 63
+  rounding exact ties upward. Both meet tolerance. At 120 fps positive delays
+  stretch one second to 120 cs.
+- [Model controls](media.md#models-and-local-assets). For eight ranked shots
+  vary both grant and freshness masks over all 256 values. Filtering after
+  top-one falsely returned empty on 42,591 of 58,975 nonempty queries.
+  A clamped three-tap 1,2,1 filter with one sample of overlap matched every
+  split of every binary eight-sample row. No overlap changed 896 of 1,792.
+  This tests a local dependency only.
+
+The remaining tests checked quotas, large media IDs and 448 trim cases.
+For lengths 1–8 and each interior eighth, both trim modes kept the same
+total length but changed its allocation between the two paths.
+A separate extraction of FilmCraft's relink fingerprint reproduced the same
+identity for all 255 nonzero substitutions at the unsampled middle byte.
+Rejoined names, all 498 primary proofs and mappings, 298 second proof pairs
+and cached manual headings and URLs. Recounted 17 groups and checked 457 local
+links and 58 tables across the video chapters and current status entry.
+`xtask video`, `xtask needs` and five video tests passed.
+No actual codec, model, editor, vendor product or service ran. API 4,
+permissions and delivery gates are unchanged.
