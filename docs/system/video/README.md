@@ -34,6 +34,9 @@ judgments. Read the workflow and test together. Compare the [20 shared families]
 - **[Media, inference and services](media.md)** checks 63 tasks including all 20 blocked
   workflows. Follow file bytes into decoder packets, model results into approved edits and
   actual picture and sound into a staged movie.
+- **[Author and artist walkthrough](authoring.md)** follows a glow, a two-sided cut and
+  a checkpointed solve through five Rust entries. Test the same edit by pointer and
+  keyboard, including a release that differs from the last preview.
 - **[Video performance](performance.md)** traces two host paths and five inventory cases.
   Check when one extra column breaks an 8K blur budget, when a cached sum changes
   the picture and how much work remains on an upload cache hit.
