@@ -1,3 +1,153 @@
+## Round 5 · 2026-12-13 UTC
+
+**DC063 · `53896155a8ad1fa6` · partial+converted.** The scratch model separates
+the faults in [RB37](../RB37-tp-review.md) and [RB38](../RB38-tp-review.md).
+The pin can supply the new style and edit inputs. It cannot yet pass the full
+authored-group and v6 requirements. The [proposed row](designcraft.tsv#L45)
+has 20 cases and two held clauses. Its [two bindings](gates-designcraft.tsv)
+await RB58 and RB59. [WordCraft companion](../P07-wordcraft-gates/report.md)
+
+### RB37 decisions
+
+| Finding | Deciding observation |
+| --- | --- |
+| F2 · run overrides alone, or only the assigned paragraph style and its parent | O starts with character defaults, then applies the paragraph chain, paragraph overrides, character chain and run overrides. C6 gives ProbeParaBase the literal locale fr-FR at depths one and two above ProbePara. Both dispatch fr-FR over [0,7) with only (0,3,7). Three additional copies dispatch de-DE, fr-FR and en-US as the next layers take precedence. |
+| F2 · hidden conditions read only from the run | X-Hh seeds a direct condition before priming. C6 puts the sole condition on the grandparent of the character style on [4,7). Toggle only visibility. The warm full hit must become just “the ” with (true,false) and [] and then return. StoryId and Story::rev stay equal. This requires no style editor UI. |
+| Q3 · under-fork or key by story and restored counter | X captures StoryId and Story::rev on both sides of all ten first edits. W, S and M add 2. G and A add 1. N, Hh, K, F and V add 0. Require all five forks, restored baseline and the same edited counter on the alternate. An unexpected move or missing third value fails. Draw a’s G must dispatch fr-FR then de-DE around Undo. D1 and X-A still require F2 at 16 versus 12 source bytes on the fixed plates. |
+| F1, Q1 and Q2 · WordCraft proofing, prior Delete and style dependency | The companion’s C6, H and X-St cover these. Here C6 exercises both grandparent chains. I and H keep the DesignCraft IME controls. No WordCraft table or noProof command is assumed. |
+
+**Pinned paths.** At `plugins-designcraft@3352c3c78dcb`, see
+`crates/doc/src/styles.rs:19–44,861–929` and `crates/doc/src/attrs/char_attrs.rs:171–177`.
+`crates/doc/src/attrs/language.rs:37–60,110–124` maps the name French to `fr`
+and the literal locale `fr-FR` to `fr-FR`. Use the latter. Visibility uses
+`crates/doc/src/lib.rs:260–273` and `crates/compose/src/lib.rs:1879–1882`.
+`crates/engine/src/cmd/conditions.rs:41–65,79–111` separates a visibility edit
+from direct condition application. `crates/engine/src/cmd/text.rs:163–196`
+replaces a range through `crates/doc/src/story.rs:486,545–552`.
+Nonempty formatting at `story.rs:569–586` covers G and A through
+`crates/engine/src/cmd/text/format.rs:402–431` and `cmd/changes.rs:11–31`.
+`cmd/edit.rs:276–293` restores the document and advances the session revision.
+
+**Writer and reader.** D2 and R bind each field before and after native load
+normalization, including format version, complete document, assets, proxies
+and preview. The P4 icon’s SHA-256 is
+`20c158c3f7180ffc84eb31bdf8c2655bc68ac6c07fc4dd5f7e9f5792987a8c31`
+at the row’s path. `crates/engine/src/cmd/file/bytes.rs:75–88,115` names the
+page 1 preview renderer and 320 px long edge. `crates/format/src/lib.rs:36–60,89–129`
+compacts assets and reconstructs the typed document.
+
+`Cargo.lock:1282–1284` pins `craft-libs@586aec6c0f36`. Its
+`crates/designcraft-format/src/lib.rs:16–33,47–52,104–117` sets a maximum of 5
+and infers the saved version. `crates/document-bundle/src/lib.rs:206–222,234–276`
+reads the version before the document. Forcing 6 must yield `TooNew(6)`.
+For a current writer witness use `fileInfo.description` at
+`crates/doc/src/lib.rs:990–996` and `crates/doc/src/file_info.rs:9–21` on the app pin.
+The L0 opaque v6 repeat remains mandatory. The description proves only its own
+round trip. `crates/doc/src/attrs/enums.rs:89–97` and
+`crates/engine/src/cmd/changes.rs:125–139` store and report mark kinds and ranges.
+The adapter must still supply a durable author and group. A union of runs cannot
+satisfy D1 or D2 by itself.
+
+### RB38 decisions
+
+| Finding | Deciding observation |
+| --- | --- |
+| §1 · all letters or all digits | C1 checks all 21 UTF-8 bytes of `B2 b2 éT ét a_b a_b` with both flags true on every checker route. The exact raw and Review lists are [(0,2,5),(6,9,13)] with all O fields. This checker drops the first hit. |
+| §1 · fold only the ASCII prefix | The same input uses U+00E9 before T. This checker drops the second hit. |
+| §1 · accept underscore | The same input produces an extra (14,17,21) under the identifier predicate. |
+| §2 · normalize tabs and remember only their presence | Xw warms the full 11-byte occurrence, witnesses the unchanged hit and exchanges [3,8) in one replacement each way. Same authority, instance, occurrence and flags. At the first deliveries the single triple goes (4,7,11) → (0,3,7) → (4,7,11). A stale middle fix would delete the tab at byte 7. |
+| §2 · claim a private hit on equal bytes | X binds observed lookup, fill, predecessor, sink, complete consumed inputs and exact producer and consumer results. Recompute SHA-256 independently. R still requires fresh dispatch and binding. A runner hit credits only the observed stage. |
+| §3 · ignore the selected finding | R approves overlap one, pauses, then switches only the live choice to overlap two within that reply. Native text selection is unchanged. Require trace Conflict and a separate live acceptance Conflict under S before publication. |
+| §3 · trust the mark snapshot at display | R starts from the same genuine approval and changes only the live mark at the pause. Capture the initial values, changed values and guard reads. Require the same two refusals. Retain the four display substitutions and unchanged success. Native adoption checks run on the editor’s desktop and headless routes. |
+| §3 · trust graph parents alone or confuse trace and live refusal | R retains the attempt-only substitution and actual captures. P2 separates two requests within an attempt. P3 delays real resolves across each generation change. The verifier cannot suppress the live guard challenge. |
+| Earlier failures and C4 observation limit | C4 retains six pages. Require cold scans and independent attempt traces. Page 4 ends at (768,770,773). Pages 5 and 6 refuse at (774,776,779) and (771,773,776) respectively. An attempted 130th on page 6 fails even if the reply is TooLarge. C1–C5, H, X and the native history and writer checks retain the earlier discriminators. |
+
+### Walk and comparison limits
+
+[X67](../../README.md) (1–4, 6–8, 12) uses X’s full product admission, per-sink
+restore, first delivery, observed hit, kept edits, Undo, distinct alternate and
+reverse return. Skip restored classes. Replay values and bytes from the receipts.
+The [eight recorded feasibility draws](#eight-recorded-feasibility-draws) below
+remain the witnesses for this round. All fixed additions run independently of
+those draws. At qualification draw eight fresh records after freeze and require
+all eight to pass.
+
+For (5, 9–11, 13–14) Xw moves the hidden gap from 8 bytes by each signed
+distance of 1 through 4 bytes. Check every endpoint of both downstream hits
+and the invariant upstream hits. Two sets of five masks cover all bit pairs.
+Any two distinct class indices differ in at least one base-4 digit. In that
+set, 0000 gives 00. Clearing just one of their two group bits gives 01 or 10.
+Clearing another group gives 11. The original baseline also runs separately.
+The credited interval is 4–12 bytes. X excludes edit adjacency and interactions
+requiring three classes. No geometric walk or continuous signal range is claimed.
+The checker uses discrete equality. L compares integers after rounding once to 0.000001 pt.
+D2 names the producer for each raster comparison and binds every field
+consumed on reimport. An error below comparison resolution earns no coverage.
+
+### MX1 coverage for this round
+
+| [Failure class](../MX1-finding-classes.md#findings-by-class) | Decision in the row |
+| --- | --- |
+| 1 · known inputs | H/X draw after freeze. Finite witnesses still allow recognition. |
+| 2 · omitted dependency | C6, X and Xw separate style inheritance, raw separators and mapped offsets. X binds exact consumed inputs. |
+| 3 · partial refresh or skipped direction | Xw checks both hits on each side and every outward and return step. |
+| 4 · restored counter | X requires before and after counters for all ten classes. It checks five distinct forks per plate. |
+| 5 · collapsed history or poisoned draft | D4 checks both stacks. D3 retries each branch warm after a returned error. |
+| 6 · damaged hit hidden by final output | O/R compare the complete raw reply. X checks the producer return against actual consumption. |
+| 7 · blind edit | X requires a changed semantic observation. G changes the role at dispatch. M moves mapped marks. |
+| 8 · inputs already rounded | Xw uses integer byte steps. No continuous input grid is claimed. |
+| 9 · arithmetic tolerance | O compares exact tuples. L compares integers after rounding once to 0.000001 pt. |
+| 10 · boundary omitted | C1–C5 and Xw cover both flags, scalar count, separators, page limits and gap endpoints. |
+| 11 · logger substitutes for use | R observes both ends. C4 adds the decision point. X requires observed reuse. |
+| 12 · guard skips a field | R isolates display and post-approval changes. D5 and P2/P3 challenge evidence, requests and generations. |
+| 13 · wrong route or source | H/X bind every sink. D2 uses actual closed bytes and fresh readers. |
+| 14 · unchecked fields | O fixes every diagnostic field. D2 and R bind reader fields and challenge them separately. |
+| 15 · undeclared operation | Check and resolve use document.read. Reviewed ReplaceRange uses document.propose. Native fixture and file actions remain host operations. |
+| 16 · external oracle | O/S/R, H, Xw, X and all fixed cases live in the hashed row. |
+| 17 · missing joint witness | The probe replays all eight complete value sets and orders against the report tables. |
+| 18 · ambiguous semantics | O states layer order, logical UTF-8 byte ranges, omissions and flags. C6 fixes actual roles and dispatch. |
+| 19 · indistinguishable algorithms | C1, C4, C6, R and Xw force the divergent observations above. |
+
+### Measured checks and open proof
+
+On 2026-12-13 UTC the dependency-free Rust 1.99.1 probe under
+`$HOME/.cache/p07f-1213/probe` ran with Unicode 17.0.0. From that directory use
+`cargo run --offline -j 3 -- <absolute-plan-work-path>`. Add `--list` after the
+path for the mode names or append one mode to run its fault. The reference exited
+0. All 58 modes exited 101 on a failed assertion. The sibling `mutations.tsv`
+records the mode, status and discriminator. `--bin tables` cross-checks the
+records in both reports. The same joint run underlies both reports.
+
+The probe uses extracts of the pinned style-chain and resolution functions with
+reduced document types and field overlays. It also exercises the pinned version
+comparison with scalar inputs. Other observations are models. They include
+21 separator and flag states, 16 dense moves per context, 65 trace and display
+challenges and 12 example reader-field substitutions. The graph model is linear.
+The byte counts and transitions below refer to model fixtures, before any
+installed runs.
+
+| Model over eight draws | Admission comparisons | Edit, Undo and alternate deliveries | Forks | Reverse deliveries | Additional Xw moves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DesignCraft, both plates | 1,866,240 | 320 | 80 | 160 | 2,560 |
+| L, A only | 96 | 48 | 16 | 16 | 0 |
+
+The model recorded 160 before and after counter pairs across the ten classes,
+two plates and eight draws. The 80 forks include all five advancing classes.
+
+**Scratch validation.** `xtask joins docs --hash designcraft DC063 <copy>` printed
+`53896155a8ad1fa6`. FNV-1a on the row agreed. Only DC063 changed among 100 study rows.
+Its 59,411 UTF-8 bytes exclude the newline. With this row alone installed in
+a copy, joins exited 0. Only the designcraft report line changed, with
+`missing_operations` 56 → 57. The seam check reported 780 verified.
+`--gates designcraft` exited 1 with four missing-review diagnostics and 0 with
+two temporary accepting format controls. Both were deleted. The proposed
+manifest names `RB58-tp-review.md` and `RB59-tp-review.md`. Neither verdict
+is supplied here.
+
+**Unverified.** No installed guest, app, warm cache, native guard or IME session
+ran. The runtime attempt trace, branching receipts, shipping hook parity, actual
+history, writer, reader and raster comparisons remain owed. Native composition, the returned-fault hook, authored grouping, opaque v6 retention, moved cells and full pair approval stay open.
+
 ## Round 4 · 2026-12-13 UTC
 
 **Paper proposal.** DC063 `dd7976186d0733fb` adds the RB25 and RB26 discriminators and
