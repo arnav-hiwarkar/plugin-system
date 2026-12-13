@@ -256,3 +256,26 @@ Rejoined all 50 proofs to their original tasks. Checked local links, tables,
 group counts and the 498 requirement mappings. `xtask video`, `xtask needs`
 and all five video integration tests passed. No editor, vendor product, live
 expression binding or delivery ran. API 4 and gates are unchanged.
+
+### 08 · FilmCraft editing
+
+Three parallel audits and an integration check covered [38 editing workflows](pr-editing.md)
+at FilmCraft `05825bc05f5a`. Opened the chapter's 27 public references. The
+[five revisions](pr.md#editing-revisions) in `abe72ef` bring Premiere to **41 full,
+44 partial, 15 blocked** on paper. [Reviewed extraction](pr-editing.md#a-reviewable-ripple),
+local title timing and paired effect and sound placement fit. [Caption styling and
+countdown timing](pr-editing.md#titles-sound-cues-and-delivery) still lose information.
+The [private draft](pr-editing.md#from-analysis-to-one-undo) must survive stale input
+tests without leaking edits through events, history or cached output.
+
+[Isolated Rust checks](pr-editing.md#source-experiments) covered 85,320 adjacent cue
+pairs, 32,800 preset keys in three modes and 8,280 subframe starts. On the short
+25 fps grid, 36,350 second cues disappeared with a warning. The independent ripple
+model matched 46,656 cue cases. Only the original channel order matched the
+[six impulse positions](pr-editing.md#audio-and-indexed-material) among 720 permutations
+under both block partitions in a separate model.
+
+Rejoined all 38 proofs and grade transitions, recounted nine groups and checked
+local links, tables and the 498 requirement mappings. `xtask video`, `xtask needs`
+and all five video integration tests passed. No app, DSP, vendor product or output
+writer ran. API 4 and delivery gates are unchanged.

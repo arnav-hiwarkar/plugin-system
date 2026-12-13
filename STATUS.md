@@ -50,6 +50,12 @@ give 38 full, 57 partial and 5 blocked AE tasks on paper. Keep paired layer
 insertion separate from transition rendering. Freeze queued variants at commit.
 Native curve and clock checks cover bounded examples only.
 
+[Review 08](docs/system/video/reviews.md#08--filmcraft-editing) checks
+[38 FilmCraft workflows](docs/system/video/pr-editing.md). Five revisions give
+41 full, 44 partial and 15 blocked Premiere tasks on paper. Require a private
+edit before one undo. Check source coverage after sync, individual channel
+order, caption loss at frame boundaries and countdown timing after trim.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**
