@@ -1776,7 +1776,8 @@ content, before any app uses it (workflow `extract-to-shared`).
 **craft-libs never depends on the kit.** None of these names a plugin, a package, a permission or a wire type.
 They speak of foreign records, contributed rows, owners and origins. The dependency runs one way and only from two
 kit crates: `craft-plugin-adapter` (changes 1, 2, 6 to 9) and `craft-plugin-ui` (changes 3 to 5, 10 and Craft UI
-itself). The wire, SDK, engine, host and compute crates depend on nothing in craft-libs. A CI check in the kit
+itself). Neither crate exists at the clean kit pin 7c9c70be34e1 (only `ext-core` and `ext-store`); both exist only
+in the read-only archive 68bd8c3e27f5, so both are new work against the clean pin. The wire, SDK, engine, host and compute crates depend on nothing in craft-libs. A CI check in the kit
 (`cargo tree -i`) and one in craft-libs keep both directions true.
 
 **Apps pin different revisions.** The [twelve local locks](research/delivery-review.md#host-lock-inventory)

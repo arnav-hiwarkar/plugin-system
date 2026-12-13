@@ -216,7 +216,8 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | R6 running for the 10 delivered studies; T3b, W3 and A1 follow |
 | Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Q1A part in RV1; AM2 spot check in H4 |
 | Q26 | Haiku spot check of 10 G3 kit citations at 7c9c70be34e1 and 68bd8c3e27f5 | Citation accuracy | done (H4: 9 of 10, one corrected) |
-| Q27 | Apply CP1 §7 chapter proposals (ui.md §14.2 Finder over a host filter, `ui.filter`, `cx.report` limits, built-in theme on trusted surfaces, kinds.md:1671 theme hosts) | Chapter accuracy | Q27 running (14:21) |
+| Q27 | Apply CP1 §7 chapter proposals (ui.md §14.2 Finder over a host filter, `ui.filter`, `cx.report` limits, built-in theme on trusted surfaces, kinds.md:1671 theme hosts) | Chapter accuracy | Q27 running (14:21); done by Q27 (14:26); open follow-ups in Q28 |
+| Q28 | Q27 follow-ups: define `ui.filter` and `ListSource::doc(..).filter(..)` in sdk.md; add ui.md §15 rows `consent_sheet_ignores_package_theme` and `plugin_report_cannot_render_as_decision`; recount `asset.theme` at L0 in the FigCraft, GridCraft, SoundCraft and Craft Anything plans against the narrowed kinds.md hosts | Chapter accuracy | queued; adapter.md pin note and AniCraft `asset.font` host done by the lead (14:26) |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | done by S2 |
 | Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | done by Q1A |
@@ -370,3 +371,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:24 | Launched H5 (link, id and count check). Running (lead) 10. |
 | 14:25 | S4 integrated: X9 held; X55 resolved. Running (lead) 9. |
 | 14:26 | Launched C4 (X58 pairing). Running (lead) 10. |
+| 14:26 | Q27 integrated (2fdd82a). Lead: AniCraft added to `asset.font` hosts (RV2) and the craft-plugin-ui pin note in adapter.md; validator output unchanged. Q28 queued. Running (lead) 9. |

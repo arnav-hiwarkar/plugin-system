@@ -1678,7 +1678,7 @@ The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 | `asset.model` | Graph and weights for `inference@1` only (D83, D123). A model in the `craft-nn-1` profile with input and output tensor schema and licence, validated at check and install with its memory stated (D66) | EC, FC, FG, AC, LC, MC, TC, SC, LP, WC, DC, DK, SO, ST, MA, NC, CA at L0 and PC at L1 | D |
 | `asset.mesh` | 3D geometry in the `mesh` layout, with optional timed sequences (D83) | EC, MC, TC, SO (new in revision 2; the app plans add the rows) | D |
 | `asset.bank` | A [version 1 preset index](persistence.md#bank-index-version-1) for instruments and effects | SC, LP (new) | D |
-| `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, PC, VC, FG, WC, DC, GC, DK, PD, NC | D, embedded where the format allows |
+| `asset.font` | A font the package registers for the session through the host font resolver (D91) | EC, FC, AC, PC, VC, FG, WC, DC, GC, DK, PD, NC | D, embedded where the format allows |
 | `asset.locale` | Strings for the package's entries | All except LP | D |
 
 Large content (sample libraries, scans, camera originals) is not an asset: it stays outside, read by range through
