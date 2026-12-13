@@ -1,3 +1,14 @@
+## Round 6 by the lead (17:49 UTC)
+
+[CV5](../CV5-gates-confirm.md) and [CV6](../CV6-gates-confirm.md) rejected round 5. Round 6 makes these changes:
+
+- **Admission check.** A draw is admitted only if all 448 one-edit transitions of the walk change the independent reference by more than 2e-5.
+- **Per-sink restore.** Before each sink, the pre-walk inputs are restored. Receipts name their sink, and no other sink's hit counts.
+- **Closed input list.** The row states the seven walk classes as its cached inputs. Every other input is held at a stated value and is uncredited for cache coverage.
+- **PR071 specifics.** Both T and (dx,−dy) keep the witness row within rows 1 to 94, and the swap back keeps the grey move.
+
+The new hash is `3b207cb1d7e2e9d1`. The manifest names CV7 and CV8. CV7 supplies the round-6 feasibility seed.
+
 ## Round 5 by the lead (17:35 UTC)
 
 [CV4](../CV4-gates-confirm.md) rejected round 4. This was the third round in a row where a cache omitting one untested input passed. Round 5 replaces the enumerated edits with the proposed X67 edit walk. After a primed, receipted warm hit, each sink independently applies seven kept edits, one at a time and in seeded order, with a whole-plane comparison after each. A refusal fails a step, and every reuse binds the SHA-256 of the full current input. The walk edits are strength s′, opacity w′, edge x_m+e, T to (dx,−dy), a sentinel move, a reserved-grey move inside an aligned 2×2 block, and frame n back to P_n. The oracle now reads the clip's current source S_i and uses one composite C with the sentinel. The new hash is `c30fcedf9c8d9ff7`. The manifest names CV5 and CV6.
