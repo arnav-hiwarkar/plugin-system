@@ -206,6 +206,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | integrated 14:50: the recipe alone does not produce a passing join: a new host must be registered in xtask (`unknown study`); 21 ArtCraft seams verified (801) with the right checkout root; five recipe fixes written into plan/README.md; the lead removed the duplicate `HOST_CODES` table so one `STUDIES` entry registers a host (28 tests pass, validator output identical) |
 | K3 | codex gpt-6-luna high | Apply S5's replacement text for its seven fixes to W7's chapter changes | chapters, `work/K3-applied.md` | integrated 14:51: all seven S5 fixes applied in the permitted chapters; X57 and X60 intact; validator byte-identical; three S5 targets outside its list (ui.md Blocked state and Versions action, compute.md decoder qualification rows, sdk.md `Unsupported` on index and vector operations) done by the lead |
 | R11 | claude-opus-5-5 high | Adversarial audit of the whole decision log against the chapters, each other and the cited evidence | `work/R11-decision-audit.md` | running (14:47) |
+| W8 | codex gpt-6.3-astra high | Implementation order to the FilmCraft writer proof: packages, gates, writer and reviewer per package, file-disjoint parallel batches, critical path; second-model review after | `work/W8-implementation-order.md` | running (14:52) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -432,3 +433,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:49 | AP12 integrated. |
 | 14:50 | RC1 integrated; recipe fixed in the entry point; xtask host registry made single-source. |
 | 14:52 | K3 integrated (1a27711). Lead applied S5's remaining targets: ui.md Blocked state and Block this build in Versions; compute.md decoder-registry condition on image codecs and fonts; sdk.md `Unsupported` on retained index and vector stores. Validator identical. |
+| 14:52 | Launched W8. Running (lead) 4: AP11, AP13, R11, W8. |
