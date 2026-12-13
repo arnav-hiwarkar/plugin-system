@@ -156,10 +156,8 @@ CC-06	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/prompt.rs	pub tra
 CC-07	cadcraft	../main/cadcraft	8273ef22d617	crates/io/src/dxf_read/document.rs	fn read_objects	Native DXF document reader creates object and layout records	persistence native refusal and codec gate	L	New proxy records disappear during older import
 CC-08	cadcraft	../main/cadcraft	8273ef22d617	crates/io/src/dxf_write/proxy.rs	pub(super) fn proxy_layout	DXF emitter rewrites proxy encodings for target versions	persistence target-specific opaque round trip	L	Rewriting unknown proxy data alters semantics or handle ownership
 CC-09	cadcraft	../main/cadcraft	8273ef22d617	crates/io/src/plotter.rs	pub fn plot_noted	Native plot builds final bytes from drawing and space with notes	kinds io.exporter immutable final coverage	L	The writer accepts stale dynamic geometry after a preview was reviewed
-CC-10	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/assoc.rs	pub struct SnapIndex	Associative commands maintain an index of snap references	document-api CAD anchors and generation	L	Recreated geometry inherits stale associativity
 SO-01	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	pub enum FeatureKind	SolidCraft models editable native parametric feature kinds	sdk §5.4 typed feature plan	L	An opaque processor returns preview meshes in place of exact editable features
 SO-02	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/persistent_name.rs	pub struct FaceName	Persistent names use feature lineage and semantic face roles	kinds cad.feature topology identity	L	Rebuild split or merge rebinds to an unrelated face
-SO-03	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	pub fn resolve_face_indices	Native projection resolves persistent names against current topology	document-api CAD exact picks and topology stamps	L	A current array index is accepted for a retired topology generation
 SO-04	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/assembly.rs	pub struct Occurrence	Assembly occurrence carries native component placement information	document-api scoped assembly/configuration projection	L	Repeated definitions count once or a suppressed insertion contributes
 SO-05	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/lib.rs	pub fn compute_commands	Native commands can run through a computed command batch	sdk §7.3 staged draft and grouped undo	L	A preview mutates live history or applies after a topology generation changes
 SO-06	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/lib.rs	pub fn rebuild_on_kernel	Session rebuilds native feature history on the chosen kernel	sdk §5.4 cadence and exact output coverage	L	Preview tessellation remains available after exact regeneration failed
@@ -244,3 +242,147 @@ DC-33	designcraft	plugins-designcraft	3352c3c78dcb	crates/pdf/src/export/walk.rs
 DC-34	designcraft	plugins-designcraft	3352c3c78dcb	crates/pdf/src/forms.rs	FieldKind::TextField =>	Writes typed widget fields with name, value, flags and appearance.	io.exporter typed form fields	M	Calculations and actions have no typed route.
 DC-35	designcraft	plugins-designcraft	3352c3c78dcb	crates/engine/src/cmd/states.rs	pub fn specs() -> Vec<CommandSpec>	Registers object state create, list, show, rename and release commands.	State membership edits	M	Bulk copy into chosen states has no command.
 WC-25	wordcraft	wordcraft	286aa1442625	crates/engine/src/cmd/insert/objects.rs	pub(super) fn icon(	Renders a library icon to a PNG at the chosen colour and places it as an inline picture.	Native raster fallback for generated icons where vector.generator has no WordCraft host	S	Raster output loses editable paths and later fill edits.
+CC-10	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/assoc.rs	pub struct SnapIndex	Sorts snap candidates by x for repeated lookup in one space	document-api §7.11 candidate lookup only	M	Reusing a cache across edits or spaces returns stale candidates
+CC-11	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/purge.rs	fn purge_one(	Removes an eligible named item by kind and name	document-api §7.11 deletion impact	L	Opaque links omitted from usage scan
+CC-12	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/tables.rs	pub xref_path: Option<String>	Block stores an optional external reference path	document-api §7.11 linked definitions	L	Remap changes every insertion
+CC-13	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/xref/load.rs	fn load_in(	Loads reference content in a drawing context	persistence linked inputs	L	Nested link escapes selection
+CC-14	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/block.rs	pub struct Insert {	Placed block reference with instance attributes	document-api §7.11 insertion path	L	Definition confused with instance
+CC-15	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/attedit.rs	pub fn attributes(	Collects attribute rows by handle	document-api §7.11 properties	L	Duplicate tag updates wrong row
+CC-16	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/burst.rs	fn burst_pieces(	Expands block content into loose entities	document-api §7.11 explode	L	Inherited styling lost
+CC-17	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/insert_file.rs	fn define_from(	Imports drawing content as a definition	document-api §7.11 insert	L	Name collision silently replaces a style
+CC-18	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/tables.rs	pub struct Layout {	Paper layout record	document-api §7.11 spaces	L	Order mistaken for layout identity
+CC-19	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/layout.rs	pub fn model_to_paper(	Maps through a viewport with scale and twist	document-api §7.11 frame	L	Ignoring clipping exposes hidden geometry
+CC-20	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/layout.rs	pub struct Image {	Drawing image placement	document-api §7.11 transform	L	Corner and centre conventions differ
+CC-21	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/text.rs	pub struct MText {	Multiline text geometry and formatting	document-api §7.11 annotate	L	Inline formatting discarded
+CC-22	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/table.rs	pub fn make_table(	Constructs native drawing tables	document-api §7.11 insert	L	Merged ranges lose anchors
+CC-23	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/layer.rs	fn run_set(	Applies a layer command	document-api §7.11 layers	L	Global layer leaks into later edits
+CC-24	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/draworder.rs	fn reorder_store(	Reorders entities in a store	document-api §7.11 space edit	L	Unselected order changes
+CC-25	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/draw/line_pline.rs	fn run_pline(	Creates a polyline from command input	document-api §7.11 insert	L	Lost closing edge
+CC-26	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/modify2.rs	fn set_polyline(	Replaces a polyline on a handle	document-api §7.11 curve edits	L	Width or signed sweep changes
+CC-27	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/curves.rs	pub fn at_length(	Returns position and direction along a curve chain	document-api §7.11 curve geometry	L	Wrong tangent at a corner
+CC-28	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/modify/offset.rs	fn offset_polyline(	Offsets a polyline under a gap policy	document-api §7.11 offset	L	Self intersection or missing join
+CC-29	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/assoc.rs	pub fn after_command(	Updates native dimension associations and refills hatches on changed drawings	kinds §3.2 withheld reactor	M	Treating a native update as a general guest callback
+CC-30	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/curves.rs	pub struct PolyfaceMesh {	Stores polyface vertices and face records	document-api §7.11 geometry	L	Display triangles treated as exact bodies
+CC-31	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/xdata.rs	pub fn check_xdata_groups(	Checks extended data group syntax	persistence entity data	L	Reserved data overwritten
+CC-32	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/layout.rs	fn run_rename(	Renames a layout	document-api §7.11 space identity	L	Collision in simultaneous rename
+CC-33	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/tables.rs	pub struct Block {	Stores shared block definitions	document-api §7.11 definition scope	L	Ungrantable uses inherit an edit
+CC-34	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/curves.rs	pub struct LwPolyline {	Drawing polyline record	document-api §7.11 curves64	L	Bulges treated as chords
+CC-35	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/text.rs	pub struct Text {	Single line text entity	document-api §7.11 annotate	L	Justification point lost
+CC-36	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/curves.rs	pub struct Arc {	Circular arc record	document-api §7.11 curves64	L	Sweep flips under reflection
+CC-37	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/curves.rs	pub struct Circle {	Drawing circle	document-api §7.11 exact geometry	L	Transformed circle is elliptical
+CC-38	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/extract.rs	fn found(	Filters records for drawing extraction	document-api §7.11 entities	L	Repeated inserts collapsed
+CC-39	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/curves.rs	pub struct Point {	Native drawing point	document-api §7.11 insert	L	Coordinate frames mixed
+CC-40	cadcraft	../main/cadcraft	8273ef22d617	crates/doc/src/entity/layout.rs	pub struct Table {	Stores an editable drawing table	document-api §7.11 drawing entities	L	Cell edits break merged regions
+CC-41	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/blocks/purge.rs	fn used_blocks(	Scans block usage for retention	document-api §7.11 deletion impact	L	Unresolved names treated as unused
+CC-42	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/file.rs	pub fn read_file_with(	Reads a drawing with explicit read control	sdk §5.14 batch input	L	Nested resources escape the picked set
+CC-43	cadcraft	../main/cadcraft	8273ef22d617	crates/engine/src/cmd/file.rs	fn commit_save(	Completes native save through supplied storage function	persistence file outcomes	L	Processing success mistaken for durable publication
+CC-44	cadcraft	../main/cadcraft	8273ef22d617	crates/io/src/dxf_write.rs	pub fn write(d: &Drawing)	Encodes a drawing as DXF text	persistence target writer	L	Filtered drawing lacks required tables
+SO-03	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	pub fn resolve_face_indices	Projects face indices supplied by the caller against a model body, with bounded mesh work	document-api CAD exact picks and topology stamps	L	A current array index is accepted for a retired topology generation
+SO-100	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn finger_joint(	Builds finger joint from selected bodies	sdk §5.4 exact plan	L	Only one board receives cuts
+SO-101	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn pattern_rect(	Builds rectangular pattern	sdk §5.4 exact plan	L	Instance count grows beyond budget
+SO-102	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn pattern_circ(	Builds circular pattern	sdk §5.4 exact plan	L	Duplicate seam instance
+SO-103	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn split_body(	Splits solid on selected tool	sdk §5.4 exact plan	L	Lost split lineage
+SO-104	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn hole(	Creates hole feature	sdk §5.4 exact plan	L	Through cut affects another body
+SO-105	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn sweep(	Builds swept feature	sdk §5.4 exact plan	L	Frame transported incorrectly
+SO-106	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn loft(	Constructs loft between sections	sdk §5.4 exact plan	L	Section correspondence twists
+SO-107	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn scale(	Scales body geometry	sdk §5.4 exact plan	L	Anchor changes during regeneration
+SO-108	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	CellGrid {	Sketch profile cell field feature	sdk §5.4 exact plan	L	Planar field treated as volumetric lattice
+SO-109	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	Coil {	Parametric coil feature with base and axis	sdk §5.4 exact plan	L	Solid coil mistaken for spatial wire
+SO-110	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn revolve(	Constructs revolved feature	sdk §5.4 exact plan	L	Profile crosses axis
+SO-111	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	Emboss {	Native embossed feature variant	sdk §5.4 exact plan	L	Wrap crosses trimmed seam
+SO-112	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn extrude(	Extrudes sketch profiles	sdk §5.4 exact plan	L	Unintended body joined
+SO-113	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/mesh.rs	fn convert(	Converts a selected mesh body in its owning component	sdk §5.4 feature rebuild	L	Shared body changed by occurrence selection
+SO-114	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/mesh.rs	fn section_stack(	Generates section sketches for mesh bodies	document-api §7.11 section	L	Mesh and exact body section paths confused
+SO-115	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/point_cloud.rs	fn edit(s: &mut Session	Validates scan placement matrix as rigid	document-api §7.11 transform	L	Outliers change alignment
+SO-116	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/gears.rs	fn twist_over(	Converts helix angle and axial length to twist at pitch radius	sdk §5.4 exact plan	L	Wrong sign at an inverted axis
+SO-117	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/name_lookup.rs	fn locate_owned_face(	Looks up a named face and witness on a named nonmesh body	document-api §7.11 resolve	L	Reuse of a name across histories mimics a valid witness
+SO-118	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/name_lookup.rs	pub fn locate_edge(	Finds an edge hit by name and nearby point	document-api §7.11 resolve	L	Proximity alone cannot authorize a successor
+SO-119	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/name_lookup.rs	pub fn locate_vertex(	Finds a named vertex with a witness	document-api §7.11 resolve	L	Coincident vertices confused
+SO-120	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	fn resolve_anchored_face_omitting(	Resolves an anchor to face indices before projecting them	document-api §7.11 project	L	Fallback projection loses source identity
+SO-121	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/appearance.rs	pub fn model_face_look(	Resolves a face appearance in the model	document-api scoped properties	L	Instance override omitted
+SO-122	solidcraft	../main/solidcraft	fbbba21c490a	crates/io/src/dxf.rs	pub fn read_dxf_file(	Reads exchange linework as typed DXF shapes	sdk §5.11 codec	L	Curve fidelity lost in parsing
+SO-15	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/mod.rs	pub fn find_command(	Resolves native command IDs	kinds asset.keymap	M	Unknown action silently rebound
+SO-16	solidcraft	../main/solidcraft	fbbba21c490a	crates/ui-egui/src/keymap.rs	pub fn bind(	Binds keys with explicit replacement option	kinds asset.keymap	M	Overwrite without conflict review
+SO-17	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn combine(	Runs native body combination	sdk §5.4 boolean	L	Tool consumed or placement lost
+SO-18	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch.rs	fn add_placed_point(	Adds a planar sketch point with placement expressions	document-api §7.11 sketch	L	Source frame ignored
+SO-19	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_3d.rs	fn point3d(	Maps spatial point into sketch owner frame	document-api §7.11 sketch	L	Double application of owner transform
+SO-20	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_import.rs	fn insert_airfoil(	Fits file coordinates at specified chord and closes open trailing edge	document-api §7.11 profile	L	Construction line direction lost
+SO-21	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_3d.rs	fn spline3d(	Adds a spatial spline	document-api §7.11 curves64	L	Interpolation error hidden
+SO-22	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch.rs	fn edit_solve	Edits and solves sketch	document-api §7.11 constrain	L	New residual accepted
+SO-23	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_create.rs	fn text(	Builds sketch lettering	document-api §7.11 sketch	L	Glyph contours detach
+SO-24	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_import.rs	fn export_dxf(	Writes sketch DXF	sdk §5.11 drawing export	L	Plane conversion changes arcs
+SO-25	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/config.rs	pub fn add_configuration_row(	Adds named configuration cells	document-api §7.11 configuration	L	Wrong active variant edited
+SO-26	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/config_rules.rs	pub struct ConfigRule {	Typed rules derive effective configuration from saved rows	document-api §7.11 parameters	L	Conflicts hidden by ordering
+SO-27	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/parameters.rs	fn change_many(	Changes several parameter expressions	document-api §7.11 set_parameters	L	Intermediate expression failure leaks
+SO-28	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/assembly.rs	pub fn path_placement(	Resolves placement along occurrence path	document-api §7.11 occurrences	L	Repeated leaf resolves to first path
+SO-29	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/assembly.rs	fn active_occurrences(	Enumerates active occurrences	document-api §7.11 occurrences	L	Suppressed parent leaks children
+SO-30	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/joints.rs	pub fn resolve(	Computes joint solution	document-api §7.11 mate	L	New pose violates joint limit
+SO-31	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/bom.rs	pub fn rows_deep(	Walks nested BOM rows	document-api §7.11 occurrences	L	Grouping hides distinct configurations
+SO-32	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/metadata.rs	pub struct Metadata(	Stores design and component metadata including unknown keys	document-api scoped properties	L	Private keys exposed
+SO-33	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/metadata.rs	fn set(	Applies metadata changes	document-api scoped edits	L	Equation link overwritten
+SO-34	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	pub struct Feature {	Feature record and identity	document-api §7.11 features	L	History reorder breaks mapping
+SO-35	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	pub struct TimelineGroup {	History group record	document-api §7.11 feature order	L	Disjoint range corrupts grouping
+SO-36	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/browser.rs	fn group(	Groups browser entries	document-api tree edits	L	Grouping changes solve order
+SO-37	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/browser.rs	fn set_items_visible(	Changes visibility of tree items	document-api common edits	L	Temporary mask changes persisted state
+SO-38	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/selection.rs	fn selection_get(	Projects selection and requested details	document-api selection	L	Retired selection reused
+SO-39	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	fn body_section(	Derives body sections with mesh fallback	document-api §7.11 section	L	Approximate result silently treated as exact
+SO-40	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	fn section_segments(	Derives section segments from a mesh	document-api §7.11 section	L	Open contours implicitly closed
+SO-41	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/measure_exact.rs	fn face_area(	Returns optional body face area	document-api §7.11 measure	L	Missing value counted as zero
+SO-42	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/physical_material.rs	pub struct MaterialCard {	Physical material record	document-api scoped materials	L	Defaults substituted for unavailable coefficients
+SO-43	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/appearance.rs	pub struct Look {	Native appearance data	document-api scoped properties	L	Appearance confused with physical material
+SO-44	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/mass_properties.rs	pub struct MassBody {	Body mass and inertia inputs for occurrence aggregation	document-api §7.11 measurement	L	Open body silently included
+SO-45	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/drawing_view_flat.rs	pub fn flat(	Builds a flat drawing representation	document-api §7.11 flat_pattern	L	Missing bend provenance
+SO-46	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/drawing.rs	pub struct Sheet {	Drawing sheet definition	document-api §7.11 project_view	L	Wrong sheet addressed
+SO-47	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/drawing_view_exact.rs	pub(super) fn lines(	Produces projected linework for drawing views	document-api §7.11 project_view	L	Fallback loses hidden lines
+SO-48	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/drawing_gdt.rs	fn read_controls(	Reads drawing tolerance controls	document-api §7.11 manufacturing	L	Drawing symbols mistaken for resolved model records
+SO-49	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/drawing_gdt.rs	fn frame_add(	Adds drawing tolerance frame	document-api §7.11 set_manufacturing	L	No semantic model attachment
+SO-50	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/drawing_template_import.rs	fn import(	Reads SVG sheet format and fields	sdk §5.11 importer	L	Field names collide
+SO-51	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/drawing_export.rs	fn drawn_sheet(	Builds sheet for export	sdk §5.11 exporter	L	Outdated view emitted
+SO-52	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn export_step(	Native STEP output path	persistence final writer	L	Exact entities lost in translation
+SO-53	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn save_mesh(	Native mesh save command	persistence mesh writer	L	Tessellation settings ignored
+SO-54	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn export_glb(	GLB output accepts chosen bodies and hierarchy flag	persistence scene output	L	Instances lose material variants
+SO-55	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/thumbnail.rs	pub fn render(	Builds model preview picture	persistence derived images	L	Cached preview stale
+SO-56	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn save(	Saves current document	persistence native save	L	Original overwritten on copy
+SO-57	solidcraft	../main/solidcraft	fbbba21c490a	crates/io/src/point_cloud.rs	fn read_point_cloud(	Reads bounded scan data with possible thinning	sdk §5.11 importer	L	Downsampling misses extrema
+SO-58	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/point_cloud_deviation.rs	fn deviation(	Measures scan deviation against faces	document-api §7.11 geometry	L	Thinned cloud presented as full result
+SO-59	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/gears.rs	fn insert_atomic(	Builds a gear via a native command	sdk §5.4 exact plan	L	Wrong pitch or tooth phase
+SO-60	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/eval_cable_body.rs	pub fn swept_cable_body(	Sweeps cable section along path segments	sdk §5.4 sweep	L	Tight bend self intersection
+SO-61	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/fastener_stack.rs	fn resolve(s: &Session	Resolves stack fit against hole walls	document-api §7.11 mate	L	Inadequate engagement
+SO-62	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/interference.rs	fn measure_overlap(	Measures overlap between parts	document-api §7.11 geometry	L	Uncertain result treated as clear
+SO-63	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/lib.rs	pub fn coalesce_undo(	Groups undo records	sdk §7.3 transaction	M	One undo mistaken for one evaluation
+SO-64	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/lib.rs	pub fn accept_commands(	Adopts computed command results	sdk §7.3 draft	M	Late invalidation overlooked
+SO-65	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/lib.rs	fn execute_registered(	Executes registered commands	kinds hook.event	M	Completion emitted before adoption
+SO-66	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/document.rs	pub units: String	Document unit setting	document-api §7.11 units	L	Physical rescaling on display edit
+SO-67	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_modify.rs	fn split_at(	Splits sketch geometry	document-api §7.11 trim	L	Relations left on wrong interval
+SO-68	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_constraints.rs	fn auto_constrain(	Infers sketch constraints	document-api §7.11 constrain	L	Overconstraint after suggestion
+SO-69	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/threads.rs	fn read_thread(	Reads thread designation	sdk §5.4 feature input	L	Cosmetic thread substituted
+SO-70	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_create.rs	fn spline_fit(	Fits planar sketch spline	document-api §7.11 profile	L	Fit silently exceeds tolerance
+SO-71	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn add_step_bytes(	Consumes STEP input bytes	sdk §5.11 importer	L	Hierarchy flattened
+SO-72	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn export_stl(	Native STL writer	persistence mesh writer	L	Units unspecified
+SO-73	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/component_properties.rs	fn placed_box(	Computes placed bounds	document-api §7.11 occurrences	L	Wrong coordinate space
+SO-74	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_3d.rs	fn line3d(	Draws spatial line	document-api §7.11 sketch	L	Edges drawn in plane
+SO-75	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn combine_placements(	Reads design placements for combination	sdk §5.4 named operands	L	Repeated part edited globally
+SO-76	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/features.rs	fn add_feature_in(	Adds native history feature under owner	sdk §5.4 plan adoption	L	Active owner differs from target
+SO-77	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/parameters.rs	fn graph(	Builds parameter dependency graph	document-api §7.11 parameters	L	Expression references lost
+SO-78	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/parameters.rs	fn import(	Imports parameters	sdk §5.11 importer	L	Conflicting units
+SO-79	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/parameters.rs	fn export(	Exports parameters	sdk §5.11 exporter	L	Expressions flattened
+SO-80	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	fn projected_wires(	Projects source wires	document-api §7.11 project	L	Edge direction lost
+SO-81	solidcraft	../main/solidcraft	fbbba21c490a	crates/io/src/dxf_out.rs	pub fn write_dxf_file(	Serializes typed drawing shapes	persistence DXF writer	L	Output version changes cut geometry
+SO-82	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_3d.rs	fn control_spline3d(	Creates spatial control spline	document-api §7.11 sketch	L	Control points treated as fit samples
+SO-83	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_pattern.rs	fn run(s: &mut Session	Creates sketch pattern	document-api §7.11 profile	L	Member IDs drift
+SO-84	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/persistent_name.rs	pub struct EdgeName {	Persistent edge identity	document-api §7.11 resolve	L	Split edge rebinds incorrectly
+SO-85	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/project.rs	fn edge_curves(	Projects edge representation to curve records	document-api §7.11 geometry	L	Trim interval discarded
+SO-86	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/component_link.rs	fn relink(	Replaces linked component source	document-api §7.11 occurrences	L	Unreviewed instances change
+SO-87	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/component_link.rs	fn link_mode(	Changes link loading mode	document-api §7.11 occurrences	L	Display mode loads hidden model
+SO-88	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/drawing/dimension.rs	pub struct Dimension {	Drawing dimension record	document-api §7.11 dimension	L	Wrong view or sheet
+SO-89	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/drawing/gdt.rs	pub struct FeatureFrame {	Drawing tolerance frame data	document-api §7.11 manufacturing	L	Missing model target
+SO-90	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/drawing/sketch.rs	pub struct SheetSketch {	Sheet sketch geometry and owner	document-api §7.11 project_view	L	Local coordinates placed in paper frame twice
+SO-91	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch.rs	fn connect_points(	Connects sketch points	document-api §7.11 profile	L	Existing geometry distorted
+SO-92	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/component_link.rs	pub fn resolve_design_links(	Resolves design links relative to source	document-api scoped dependencies	L	Accidental access outside approved manifest
+SO-93	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/assembly.rs	pub fn apply_capture_position_step(	Applies stored position state	document-api §7.11 occurrences	L	Mates violated by stale pose
+SO-94	solidcraft	../main/solidcraft	fbbba21c490a	crates/ui-egui/src/timeline.rs	fn hovered_feature(	Maps timeline hover to feature ID	kinds ui.overlay	M	Scroll reuses stale row
+SO-95	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/capture.rs	pub fn rgba(	Renders scene with camera and dimensions	permissions media.read	M	Wrong view rendered
+SO-96	solidcraft	../main/solidcraft	fbbba21c490a	crates/doc/src/text_params.rs	fn set_text_param(	Sets text parameter	document-api §7.11 parameters	L	Save feedback loop
+SO-97	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_create.rs	fn transform_text(	Transforms sketch text	document-api §7.11 transform	L	Baseline drifts
+SO-98	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/file.rs	fn export_obj(	Exports selected bodies to OBJ with mesh quality	persistence mesh writer	L	Frame transform missing
+SO-99	solidcraft	../main/solidcraft	fbbba21c490a	crates/engine/src/cmd/sketch_import.rs	fn export_svg(	Writes sketch SVG	persistence planar writer	L	Hole winding lost
