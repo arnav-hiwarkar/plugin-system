@@ -1,13 +1,69 @@
-# Can Craft authors build the major After Effects and Premiere plugins?
+# Engineering plan for EffectCraft and FilmCraft plugins
 
-**Build one image processor interface, one typed edit interface and one optional editor surface.**
-Add jobs for analysis that has to outlive a frame. Keep a cut, a layer stack and a timeline edit
-native to their hosts. The most valuable missing piece across the Sapphire cases is a safe way to
-refer to a second image. A shader alone cannot tell the editor which clip to read after a trim.
+[After Effects · 100](ae.tsv) · [Premiere Pro · 100](pr.tsv) · [Sapphire · 298](sapphire.tsv) · [33 requirements](capabilities.md) · [Selection limits](#why-these-products)
+
+**First prove that one local file changes the exported picture in both editors.** Use the
+proposed image processor and generated controls. Then test a host picker for an independent
+image. It addresses the only identified gap in 40 Sapphire tasks. A shader alone cannot tell
+the editor which clip to read after a trim.
 
 This investigation started 13 December 2026 against [API 4](../README.md) at `fe0fa21`.
 It is a feasibility assessment and an implementation plan. **No plugin or host is qualified.**
-The [review record](reviews.md) distinguishes initial findings from subsequent checks.
+The [16 review results](reviews.md#results) cover scheduled research and isolated checks.
+The [API 4 roadmap](../roadmap.md#first-dependency-graph) still governs delivery.
+
+## First vertical slice
+
+| Stage | Work and observable exit |
+|---|---|
+| [Base → E0, D-read and R](../../NEXT-WORK.md#first-proof) | Pin actual locks and native controls. In a private EffectCraft profile save, close and reopen. Fail wrong pixels and an old file independently. Trace both readers and every FilmCraft writer, including shortcuts and sidecars. Only after all three checks run a private Rust operation on a layer, clip and adjustment (A). Detect a skipped tile. |
+| [Kit and EffectCraft](changes.md#effectcraft-first) · E1–E5 | After A and Kit, build identical bytes twice. Include a preset, CPU coverage graph, separate guarded SIMD Wasm kernel and unsupported history sibling. Inspect inertly. Prove preservation and trusted input before E2. Install off, enable only the preset and refuse its disabled target. Bring the runner before E3. Approve code separately, prove independent dispatch and require Draft before E5 placement edits. |
+| [EffectCraft delivery](../roadmap.md#what-the-video-comparison-must-show) · E6–E8 | Join E4 rendering and E5 placement proofs. Key two instances, mask, reorder, undo, save, reopen missing and restore by digest. Compare warm and cold preview, CLI, still, queue and direct encode. Feed the writer the first successful plane instead of the second. It must refuse. Freeze archive, content and module digests, settings, denials and references at E8. |
+| [FilmCraft reuse](changes.md#filmcraft-second) · F0–F5 | With its own runner, preservation and trust checks, install the frozen file off and repeat consent independently. Reopen flat and folder projects. Exercise reverse, holds, proxies, nested and multicam clips. Put two moving sources below an adjustment and an untouched sentinel above it. Preserve sound and duration. Decode both export branches. Repeat both apps on one kit revision without rebuilding the guest. |
+
+Use the [coverage equations](../../redesign/pair/README.md#coverage-fixture-v1) on associated
+linear Rec.709 D65 samples. With radius one, threshold 1 and strength ½, a red impulse of 10
+produces 10.5 at its center. Its clear neighbor receives red and alpha ½. A black neighbor
+starting at alpha ¼ reaches ⅝. Check the [second placement](changes.md#two-placements-at-a-tile-boundary)
+before conversion, then compare each decoded file to its own codec and color reference.
+The introductory SDK glow, a separate designer package and the Lumen port have different proofs.
+
+## SDK changes to test
+
+Use [typed Rust entries](authoring.md) and [host-owned controls](changes.md#what-artists-must-see).
+Try each existing operation first. A failed fixture justifies a development experiment under
+[the existing promotion process](../tooling.md#11-versioning-and-compatibility-for-authors).
+
+| Next test | Shared kit | EffectCraft | FilmCraft |
+|---|---|---|---|
+| [SP232 cut](sapphire-cuts.md#four-clocks-and-real-handles) | Keep chronological `FromTo` distinct from reveal direction. | Bind adjacent layers over an overlap. Return to normal compositing afterward. | After F5 and the two-input driver, validate both handles and sample maps. Reject an unavailable frame before editing. |
+| [SP109 map](changes.md#bind-an-image-without-pretending-every-document-has-layers) | Try an adapter projection. If it loses identity or meaning, propose `PictureRef<Role>`. Keep saved identity separate from read authority. | Resolve a layer occurrence and pre-effect stage. Reject a cycle. | Bind one clip or track through reorder and proxy changes. Refuse an ambiguous split. A preview grants no pixels. |
+| [SP293 track](changes.md#analyze-one-side-of-a-cut) | Bind one side to the Job. Add a selector only if needed. Require side, stage, occurrence and presentation time. | Isolate the selected contribution from the surrounding stack. | Distinguish four moving presentations of a held source. Reject a changed Job stamp on resume or adoption. |
+| [AE058](ae-automation.md#timing-and-layout) and [PR017](pr-editing.md#a-reviewable-ripple) | One validated private draft and one undo. A custom panel is optional. | Copy two eases to four keys, preserving values and exterior tangents. Reject three targets. | Review two dialogue cuts against one timeline. A newly locked linked cue prevents both. |
+
+Keep the remaining proposals independent. Test a [strip cursor](changes.md#read-large-inputs-without-loosening-limits)
+only when a 64 MiB page cannot hold the required detail, a [weighted capture](changes.md#capture-a-statistic)
+when summaries fall short and [affine links](changes.md#build-a-designer-without-another-scripting-language)
+when an artist needs editable child mappings. The [11 example bundles](crosswalk.md#minimum-bundles-in-proof-order)
+show which tasks can reuse each proof. These trials do not delay the text pair after F5.
+
+## Performance and safety
+
+- **Measure only correct output.** Match quality, grids, device, workers and sink against native.
+  Keep guards on. Run [A/A first](../compute.md#comparison-protocol), then three fresh warm batches
+  with eight warm-up pairs and 32 measured pairs each, alternating order. Require each batch to
+  meet its applicable target. Report failures and drops. Separate cold load from warm planning
+  and validation (1 ms target, probes excluded). Require zero extra resident graph pixel copies.
+  Count conversion, validation, waits and peak bytes [through the writer](performance.md).
+- **Interrupt real work.** For 4K CPU on eight workers target p95 ≤10 ms from cancellation to
+  worker release, at least 400 observations per batch. Record unwind and final cleanup separately.
+  An [8K ten-frame sum](performance.md#ten-pictures-and-eight-bindings) with an extra partial read
+  costs 364,953,600 visits before checks. Refuse that lowering above 268,435,456 visits.
+- **Contain failures.** Isolate mutable state by entry, installation, document, placement and
+  authority. Recheck on reads, cache hits, adoption and handoff. Keep guest networking closed.
+  Cancelled drafts must stay out of autosave and export. [Revoke and restart](changes.md#what-survives-a-restart)
+  on either side of broker handoff. Before it, preserve the old files. After it, only the broker
+  may settle the admitted set. Record [evidence per route](../roadmap.md#evidence-required-to-advance).
 
 ## Find a workflow
 
@@ -48,10 +104,8 @@ judgments. Read the workflow and test together. Compare the [20 shared families]
 - **[Sapphire census](sapphire.tsv)** covers 298 distinct entries in the
   [Adobe manual index](https://borisfx.com/documentation/sapphire/ae/name-index/). Every entry
   has a method, required or optional input labels, separate host assessments and a test.
-  In the [route analysis](sapphire.md), **241 bounded operations** have a proposed route in both
-  hosts. **43** need a FilmCraft input binding, including **3** with further gaps. **14** have
-  other unresolved work in both hosts. Those three groups are disjoint. See the
-  [host exceptions](sapphire-hosts.md) for tracking, differing controls and playback behavior.
+  Read the [route analysis](sapphire.md) and [host exceptions](sapphire-hosts.md) for
+  tracking, differing controls and playback behavior.
   [SP001–112](sapphire-optics.md), [SP113–199](sapphire-synthesis.md),
   [SP200–229](sapphire-time.md) and [SP230–298](sapphire-cuts.md) add a second check
   and failure control per manual.
@@ -60,26 +114,20 @@ judgments. Read the workflow and test together. Compare the [20 shared families]
   the 298 SP rows and the suite's earlier inventory totals must stay separate. Sapphire is one
   suite per host here. The 298 are a breakdown of that suite, never 298 additional products.
 
-## What I would build first
+### Sapphire exceptions
 
-1. **A real test of the writer.** Start with [Base and E0](../../NEXT-WORK.md#first-proof).
-   Reject wrong pixels and stale files independently. After the reader and FilmCraft writer
-   checks, pass a private Rust operation through a layer, clip and adjustment. Detect a
-   skipped effect even when the application reports success.
-2. **The same file in both apps.** Ship the candidate glow through the private
-   [E and F proofs](../roadmap.md#first-dependency-graph). Put the image recipe in one package.
-   Execute a CPU host graph and a separately authored guarded Wasm kernel. Reuse the same bytes.
-   Keep consent separate and check [recovery](changes.md#what-survives-a-restart) in both hosts.
-3. **An asymmetric transition, a secondary plate and a tracked cutout.** Use SP232, SP109 and
-   SP293 to separate ordinary two-sided rendering, external reads and analysis permission.
-   Reject the wrong angle, source, side, timestamp or output. Trim during analysis and reject
-   the late result.
-4. **A full editing workflow in each app.** In EffectCraft transfer selected easing without
-   overwriting other keys. In FilmCraft analyze a recording and propose two ripple cuts with one
-   undo. Make the custom panel optional. Keep the base project isolated from tentative edits.
-5. **Promote reusable capabilities individually.** A deterministic trail, a designer with editable
-   controls, a particle scene, an import or export codec and a local model each have their own
-   dependencies. For each, use an inventory success and refusal before widening the offer.
+The [recount](crosswalk.md#sapphire-recount) separates 241 shared tests, 40 missing only
+the FilmCraft binding and 17 with further gaps. Three of the 17 also need that binding.
+Those are SP077 (motion tied to a frame pair), SP112 (two registered depth pairs) and
+SP216 (100 distinct times). The other 14 break down as follows.
+
+- [Optics](sapphire-optics.md) requires ordered strokes (SP027, 030, 031, 034),
+  cross-tile sorting or geometry (078, 083) and a pinned color configuration (101).
+- [Synthesis](sapphire-synthesis.md) needs a live contour (161) and verified lunar and
+  star data (197, 199).
+- [Time](sapphire-time.md) needs duration-changing retime (212) and 64 simultaneous
+  source times (217). [Builders and cuts](sapphire-cuts.md) need mapped links (230)
+  and selected-side tracking (293).
 
 ## Why these products
 

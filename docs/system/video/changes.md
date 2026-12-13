@@ -385,6 +385,20 @@ validated kernel, including every repeat and filter. These are optimistic bounds
   Implementations must distinguish an empty region from a valid black signal and handle each
   operation's denominator separately. These checks do not establish floating-point agreement.
 
+### Two placements at a tile boundary
+
+Use the [coverage fixture](../../redesign/pair/README.md#coverage-fixture-v1) twice with
+strengths ½ then ¼, full masks and a clear surround. Only the center remains above threshold
+after pass one. The second adds (10.5 − 1) / 36 = 19/72 red throughout the clipped 3×3 box.
+Expect center red 775/72 and alpha 1. Each in-bounds neighbor has red 55/72 and alpha 91/144.
+Outside the box remains clear. Keep the divisor fixed even at an edge.
+
+Put the impulse beside a tile boundary. Omit the second read halo to expose a seam.
+Separately send the intact first plane to the writer after both dispatches succeed.
+Its neighbor still reads ½ for red and alpha. Reject that plane by
+[consumed coverage](../adapter.md#what-reached-the-writer) before publication.
+Use the fractions for an independent pixel check on the successful run.
+
 ### What survives a restart
 
 Use these controls at the [existing gates](../roadmap.md#first-dependency-graph).
