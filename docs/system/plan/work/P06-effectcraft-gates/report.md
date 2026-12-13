@@ -1,5 +1,15 @@
 # P06 · EC-R1 on AE029
 
+## Round 14 by the lead (19:35 UTC)
+
+[CV20](../CV20-gates-confirm.md) and [CV21](../CV21-gates-confirm.md) rejected round 13 and judged the X68 stop condition unmet. Round 14 (AE029 364e9f9bf3450f42) adds:
+
+- **Both sides of the tile corner.** The faint witness runs at (ku−1,lv−1) and at (ku,lv), so it is read across a tile boundary in all eight directions (CV20 and CV21 independently found guests wrong only for faint samples from a later tile).
+- **A forced binary16 tie.** Each plate holds one opaque sample of exactly (0.5+2^-12, 0.5+3·2^-12, 0.5+2^-12) (CV21: a ties-away packer passed 6 of 8 variants).
+- **Packing order.** The pinned `finite` step runs after binary16 packing and again on disk reads; a reopened hit is linked to its original float capture (CV20; the lead confirmed `F16Frame::from_image` at the pin).
+
+The joins report on scratch r34 equals the baseline, and seams verify 780. Reviews: CV22 and CV23.
+
 ## Round 13 by the lead (19:21 UTC)
 
 [CV18](../CV18-gates-confirm.md) and [CV19](../CV19-gates-confirm.md) rejected round 12, and CV19 judged the X68 stop condition unmet. Round 13 (AE029 cca99cf8328988a5) adds:

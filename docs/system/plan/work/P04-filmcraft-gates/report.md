@@ -1,3 +1,12 @@
+## Round 14 by the lead (19:35 UTC)
+
+[CV20](../CV20-gates-confirm.md) and [CV21](../CV21-gates-confirm.md) rejected round 13 and judged the X68 stop condition unmet. Round 14 (PR071 e82cbcdaed7ab864) adds:
+
+- **Every leading strip width.** The adjustment runs with T=(dx,0) for every dx from 1 through 8, so a separate padding path for strips two or more columns wide is exercised (CV20: such a path passed round 13 exactly).
+- **Named 8-bit conversion.** The presented frame must equal `Image::over_black_with_alpha_rgba8` of the float capture byte for byte, with the Program monitor paused at Full resolution (CV21: FilmCraft's 12-bit table differs from the row's own `code()` at 2,110–2,380 bytes per variant, so the unnamed conversion could fail a correct host or pass a dithering one).
+
+The joins report on scratch r34 equals the baseline, and seams verify 780. Reviews: CV22 and CV23.
+
 ## Round 13 by the lead (19:21 UTC)
 
 [CV18](../CV18-gates-confirm.md) and [CV19](../CV19-gates-confirm.md) rejected round 12, and CV19 judged the X68 stop condition unmet. Round 13 (PR071 f04a2ee7bcf28a9f) adds:
