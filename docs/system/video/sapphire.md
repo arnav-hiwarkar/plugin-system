@@ -36,18 +36,21 @@ time. The vendor's [supported hosts](https://borisfx.com/products/sapphire/suppo
 not establish which controls work in each host. See the [host audit](sapphire-hosts.md) for
 contradictions and release notes. No product, external SDK or binary was used to make these plans.
 
+[SP001–112](sapphire-optics.md) revisits five grades and checks the input defaults, masking stages,
+frequency ranges and secondary controls behind these [additional tests](sapphire-optics.md#second-checks).
+
 ## How to read a result
 
-The unit is the short original **method and proof** in the row. Judge the full authoring experience
+The unit is the current **method and proof** in the row. Judge the full authoring experience
 separately. Compare the proposed [EffectCraft](../apps/effectcraft.md) and
 [FilmCraft](../apps/filmcraft.md) offers at design revision `fe0fa21`. No adapter is qualified.
 
 | EffectCraft | FilmCraft | Pages | Interpretation |
 |---|---|---:|---|
-| core | core | 222 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
-| core | binding | 22 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
-| gap | binding | 21 | Both need the route work below. FilmCraft also needs the second-input binding. |
-| gap | gap | 33 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
+| core | core | 224 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
+| core | binding | 25 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
+| gap | binding | 18 | Both need the route work below. FilmCraft also needs the second-input binding. |
+| gap | gap | 31 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
 
 A **core** entry uses the placed image, attached coverage, declared parameters and explicit inputs
 required by the test. A default transparent or same-source backdrop is sufficient only for a test that
@@ -56,7 +59,7 @@ the same binding requirement to **any** row. Never silently choose a default aft
 On FilmCraft a **binding** result cannot turn green by treating a decoded color stream as a scene plane.
 A **gap** includes missing author controls, data rights, unconstrained ranges, unspecified quality and
 semantic mismatches even if an image approximation is easy. This conservative assessment does not
-imply 222 complete product recreations. For example SP001 does not qualify editable tracking, all its
+imply 224 complete product recreations. For example SP001 does not qualify editable tracking, all its
 composite modes, a vendor preset browser or numerical identity with any proprietary glow.
 
 ## Author implementation by route
@@ -73,11 +76,11 @@ our own implementations, including deterministic behavior where the vendor permi
 | global | SP004/008 can use the existing distance field. Other rows need global ownership of connected sites, energy bins, stable line ordering or a bounded staged equivalent. | Sort across a tile seam with identical keys. Charge segmented scans and all merges. No independent per-tile sort. |
 | stroke | Generate stable mark IDs, bin by bounds, then use ordered `splat` or a qualified equivalent. SP233 needs this on each side before the mix. | Above the dab budget require a validated lower-cost version or reject. Do not drop late marks. |
 | aperture | Start with `convolve`, `frequency_convolve` or a fixed bounded gather. Kernel inputs need an origin, energy policy, grid, border and support. Spatially varying bokeh needs a separate quality test. | Try an off-center kernel larger than a tile, then a zero-sum kernel under normalization. |
-| plane | SP025/090/091 take an explicitly described normal or depth input. Others need ordered depth bands, occlusion, kernel scaling or binding depth to two separate sources. | Cross two translucent moving depth ramps, reverse the depth sense, then remove one depth producer. |
+| plane | SP011/025/090/091 take an explicitly described normal or depth input. Others need ordered depth bands, occlusion, kernel scaling or binding depth to two separate sources. | Cross two translucent moving depth ramps, reverse the depth sense, then remove one depth producer. |
 | asset | Use read-only package content or import once via picker, parse in isolation, seal data and digest. LUT mixing, arbitrary color configurations and calibrated astronomical content have different data requirements. | Remove a referenced transform or change the source catalog. Reopen must retain the prior digest or report the missing dependency. |
 | designer | `ui.page` plus native parameter rows, private draft and saved element collection. A scene light requires a separate typed sampled projection. | Edit two elements sharing a name, cancel one drag, reopen and render without loading the page. |
 | curve | SP119 samples `cx.params_at` across the shutter under `temporal@1`. SP161/195 need authored splines and, for imported paths, versioned topology. SP162’s manual endpoint path works. External path and 3D modes stay gated. | Reject an unbound path or topology change at a subframe rather than connecting arbitrary points. |
-| track | SP016 can start with connected peaks per frame. Stable tracking and SP293 need an analysis job, explicit selected source, editable results and freshness checks. | Trim or change tracking side before completion. Old analysis must fail to attach. |
+| track | SP016 ranks preblurred peaks per frame. Persistent identity and SP293 need an analysis job, explicit selected source, editable results and freshness checks. | Trim or change tracking side before completion. Old analysis must fail to attach. |
 | time | Resolve local brackets or exact anchors at the correct upstream stage. Cut detection, arbitrary continuous retimes and long windows need extra work detailed below. | A read beyond the admitted span fails even if the decoder has that frame. |
 | field | Carry field order, source cadence and exact per-field time before weaving or reversing. Distinguish progressive and unknown. | An odd-height interlaced clip on a reverse hold exposes row and field swaps. |
 | scan | Enumerate only the authorized clip range as a cancellable job and persist a compact index or reduced plate. A short shuffle may use anchors directly if the admitted range is known. | Include a valid match in the last chunk and invalidate it on relink. |
@@ -181,7 +184,7 @@ four within Kaleido. Page-level and plugin-binary counts are different.
 | SP032 | 2 | Distinguish additive light chalk on dark paper from dark ink on white. Keep directional placement fixed under polarity reversal. |
 | SP053 | 2 | A parametric shape cannot silently replace a tracked matte. Store separate mode-specific controls, invalidate a stale track and restore the old geometric radius on return. |
 | SP061 | 3 | Compare a constant-luma hue edge, a neutral luma step and primary-channel changes. Derive edge strength from the declared domain. |
-| SP074 | 2 | Compare color and monochrome interference on a neutral chart. Preserve the same timing seed. |
+| SP074 | 2 | Compare color and monochrome reception on saturated bars. Preserve the same timing seed. |
 | SP078, SP251 | 3 | Share line, ray and circle sorting. For the dissolve, sort after combining the sources. Fix polar tie ownership and avoid repeated center samples. |
 | SP082 | 3 | Distinguish a single optical facet from a row or radial array. Reuse the reference binding and check the maximum active sample count before dispatch. |
 | SP107 | 2 | The guide distinguishes two edge treatments without specifying the exact second algorithm. Use semitransparent, subpixel and out-of-frame edges. Treat comparative quality as unresolved. |
