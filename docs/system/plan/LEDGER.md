@@ -161,6 +161,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | CP1 | claude-opus-5-5 medium | Track 2. UI and app features: panels, docking, menus, shortcuts (Rule K), canvas tools, inspectors, themes, status, accessibility, localisation | `work/CP1-ui-features.{md,tsv}` | running (13:51) |
 | CP3 | codex gpt-6.3-astra high | Track 2. Plugin-to-plugin services, cross-app hand-offs, importers and exporters, collaboration, offline diagnostics | `work/CP3-shared-features.{md,tsv}` | running (13:51) |
 | H4 | claude-haiku-5-5 medium | Q23 recounts (ae-ops 35 to 229; PhotoCraft and LightCraft plan tallies), Q26 G3 citations, AM2 spot check of 15 rows | `work/H4-recounts.md` | running (14:00) |
+| CP2 | codex gpt-6-luna high | Track 2. Content packs without code: brushes, LUTs, presets, templates, fonts, palettes, models, materials, samples, document templates | `work/CP2-content-packs.{md,tsv}` | running (14:00) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -184,7 +185,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | done by E1 |
 | Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done 13:56 (lead): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain |
-| Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | Luna, next free slot |
+| Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | CP2 running |
 | Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | Sol, after AP2 |
 | Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | after AM2 lands, as an overlay |
 | Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | Opus Medium, next free slot |
@@ -312,3 +313,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:59 | T3a integrated; WordCraft and DesignCraft joins installed (repeated nulls 0). Active (lead) 12. |
 | 14:00 | Launched H4 (Haiku) for Q23, Q26 and an AM2 spot check. Count 15 with the coordinator's two. |
 | 14:00 | G1 integrated: X9 kept (3 of 6 authoring ways share the native graph); X47 proposed. |
+| 14:00 | Launched CP2 (Q19). Count 15 with the coordinator's two. |
