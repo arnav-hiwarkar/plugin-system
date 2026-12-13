@@ -1,3 +1,362 @@
+## Round 12 · 2026-12-13 UTC
+
+**DC063 · `f7fa60592868bdfb` · partial+converted.** The study copy changes only
+[DC063](designcraft.tsv#L45) of 100 rows. Its [manifest](gates-designcraft.tsv) binds two gates
+to correctness review RB183 and recomputation review RB184. The
+[companion study](../P07-wordcraft-gates/report.md) carries the same E3, C1 and C5 changes and the
+same model reproduction.
+
+[RB156](../RB156-tp-review.md) and [RB157](../RB157-tp-review.md) rejected
+round 11. Every figure they reproduced is kept. This round makes only the
+minimal fixes the two reviews give, plus one C1 piece for the hard
+counterexample below. Clauses, counts and limits not named here are as in
+[round 11](#round-11--2026-12-13-utc).
+
+### Closures
+
+| Finding | Row change | Wrong implementation (probe name) | Deciding clause | Full mismatches | With that clause removed |
+| --- | --- | --- | --- | ---: | ---: |
+| RB156 §3, stored cuts then mapped evidence | E3 captures every numeric map image emitted or used at readmission. A moving script requires the code that follows on the captured cut basis: the consumed map image, else the stored offsets. | Checks stored a, b, c for legal cuts, then reads evidence through a correct map (`stored-cut-mapped-evidence`) | E3 moving-script code | 3,734 (1,867 per boundary model) | 0 |
+| RB156 §3, same host with a wrong-side map | Same | As above, but an insertion at the range start lands inside the range (`stored-cut-wrong-side`) | E3 moving-script code and E3 image check, each failing alone | 4,556 (1,870 code and 408 image per model) | 0 with both removed |
+| RB157, ASCII fast path through uppercase | C1 adds whole plain `ſs sſ` and `ıi iı` pieces with both flags true: exact UTF-8, `[]` at raw return on both entries, no Review mark or fix | Folds a scalar whose full uppercase is one ASCII capital (`upper-ascii-fold`) | C1 `ſs sſ` (and `ıi iı`) | 2 | 0 |
+| Hard counterexample, path through lowercase | C1 adds whole plain `Kk kK` (U+212A first, then last) the same way | Folds a scalar whose full lowercase is one ASCII letter, U+212A to k (`lower-ascii-fold`) | C1 `Kk kK` | 1 | 0 |
+| RB157, Review truncated at 128 | C5 repeats its two-piece setup with 129 copies of `is` on the left and ` red red` on the right | Keeps the page cap and also truncates the combined Review to 128 (`combined-review-cap`) | C5 129-finding combined list and Next from item 128 | 2 | 0 |
+| RB157, DC063 surviving finding keeps the wrong frame | Xw adds a width-only edit on a copy of L's three-frame thread (75, 51, 51 pt, F1 resized to 123 pt and back) | Reuses the frame stored when Review first resolved the range (`stale-frame`) | Xw width-only frame transfer | 1 | 0 |
+
+A "full mismatch" is a comparison the named clause fails, counted across both
+E3 boundary models or per fixed piece, as applicable. Each full fault exits
+101 in the probe and each ablation exits 0 (`r12-faults.tsv`).
+
+### E3 cut basis
+
+**Source.** Document API §7.5 says to revalidate all dependencies after mapping
+and §6 gives `StaleRevision` for changed evidence and `StaleAnchor` for an
+unmappable target. [Document API §6](../../../document-api.md#L701) ·
+[Document API §7.5](../../../document-api.md#L1634)
+
+**Row text.** Two sentences are replaced as RB156 §3 gives them. Capture is now
+"every numeric map image emitted or used at readmission". On a moving script
+the row requires `StaleAnchor` if any endpoint on the captured cut basis is
+illegal or past the end, otherwise `StaleRevision`. If the host consumes a map
+image, its cut basis is that image. Otherwise it is the stored offsets. The
+coinciding-script rules, refusal, fresh scope and dispatch rules are
+unchanged. U+3000 replaced by `a` on the left is a new required control. The
+U+0600 control now names the code each basis requires.
+
+| Fixed edit | Required outcome |
+| --- | --- |
+| `b` + U+3000 + `the the`, U+3000 → `a` | Stored (4,7,11), inward image (2,5,9) in the 9-byte `bathe the`. The image is legal and the left role changed. A host consuming the image gives `StaleRevision`. A host without a map gives `StaleAnchor` (11 is past the end). The stored-cut host gives `StaleAnchor` with an image consumed, so it fails. A scalar-count image (4,7,11) fails the image check. Fresh [2,9) with (false,true) gives `[]`. |
+| U+0600 inserted at 0 | Image evidence [2,9), deletion [5,9). On the image basis byte 2 splits the cluster: `StaleAnchor`. On the stored basis: `StaleRevision`. Both then refresh [0,9) with both flags true and get `[]`. |
+
+**Measured model.** Mismatches per clause over the 6,444 scripts, listed as
+refusal, coinciding code, moving code, image, refresh. Each cell is the same in
+the extended-cluster model and the WordCraft-joins model except where two
+values are given (extended / WordCraft).
+
+| Host | Round 11 gate | Round 12 gate |
+| --- | --- | --- |
+| Map model (image basis) | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| RB129 no-map model (stored basis) | 0, 0, 0, 0, 0 | 0, 0, 0, 0, 0 |
+| Stored cuts, mapped evidence | 0, 0, 0, 0, 0 | 0, 0, 1,867, 0, 0 |
+| Stored cuts, wrong-side map | 0, 0, 0, 0, 0 | 0, 0, 1,870, 408, 0 |
+| Always `StaleAnchor` | 0, 3,843 / 3,835, 0, 0, 0 | 0, 3,843 / 3,835, 314, 0, 0 |
+| `wrong-prepend-image` | 0, 0, 0, 1, 0 | 0, 0, 0, 1, 0 |
+| `wrong-prepend-refresh` | 0, 0, 0, 0, 1 | 0, 0, 0, 0, 1 |
+| `scalar-refresh` | 0, 0, 0, 0, 424 / 432 | 0, 0, 0, 0, 424 / 432 |
+| `coinciding-code` | 0, 1, 0, 0, 0 | 0, 1, 0, 0, 0 |
+| `ascii-role` | 3,745 / 3,740, 0, 0, 0, 0 | 3,745 / 3,740, 0, 0, 0, 0 |
+
+The 1,867 per model is RB156's measured count of moving scripts on which the
+two bases give different codes. The wrong-side map's 408 are all insertions at
+byte 0, whose image start stays at 0. The round 11 gate passes both stored-cut
+hosts with 0 mismatches, which reproduces RB156. The two reference models
+still pass, so RB129's fault is not reintroduced. The probe's code for a host
+that consumes an image is computed from the image after the stored cut test;
+it is exact here because every E3 script changes the role or the bytes.
+
+### C1 case paths and the hard counterexample
+
+**Measured model.** Rust 1.99.1 `char::to_uppercase` and `to_lowercase`
+(Unicode 17.0.0 full mappings) over all 1,112,064 scalars give exactly two
+non-ASCII scalars whose full uppercase is one ASCII letter, U+0131 and U+017F,
+and exactly one whose full lowercase is, U+212A KELVIN SIGN. The probe asserts
+both lists. The cached `CaseFolding.txt` gives U+017F → s and U+212A → k
+(status C) and U+0130 → i (status T).
+
+| Fold (probe) | `ſs sſ` (7 bytes) | `ıi iı` (7 bytes) | `Kk kK` (9 bytes) | `ss SS` (5 bytes) |
+| --- | --- | --- | --- | --- |
+| O, only ASCII A–Z folded | `[]` | `[]` | `[]` | `[(0,2,5)]` |
+| Uppercase path | `[(0,3,7)]` | `[(0,3,7)]` | `[]` | `[(0,2,5)]` |
+| Lowercase path | `[]` | `[]` | `[(0,4,9)]` | `[(0,2,5)]` |
+| Both paths | `[(0,3,7)]` | `[(0,3,7)]` | `[(0,4,9)]` | `[(0,2,5)]` |
+
+The frozen probe scanner and the probe oracle both give the O column for all
+four pieces. `ss SS` is a control only; the row already exercises the ASCII
+fold with `the THE the`.
+
+**Hard counterexample answer.** No. RB157's `ſs sſ` piece does not catch a
+checker that folds U+212A to K: U+017F and U+0131 lowercase to themselves, so
+the lowercase-path fold passes that piece (the third row above). The E1 sweep
+does not catch it either. Its `aR aR` and `aRa aRa` shapes repeat the same
+scalar on both sides, so every fold gives O's result. Measured: 0 differences
+for all four folds across 2,224,128 E1 shapes (1,112,064 scalars × 2 shapes).
+The row therefore adds the `Kk kK` piece. With it, every fold that maps a
+single non-ASCII scalar to one ASCII letter through either full case mapping
+fails C1, since the three pieces cover the whole Unicode 17.0.0 set. Under
+amended X70(7) the rest is declared uncredited in the row: folds to several
+scalars (U+00DF and U+1E9E to `ss`, U+FB00–U+FB06 ligatures; 9 CaseFolding.txt
+F entries, 8 scalars by full case mapping) and Turkic folds (U+0130).
+
+### C5 combined Review beyond 128
+
+**Row text.** C5 repeats its setup with 129 copies of `is`, each followed by one
+space, as the left piece, and ` red red` as the right piece. The omitted
+four-byte run `moss`, the flags (true,false) and (false,true), and the scoped
+grants stay. Next is navigated from item 128.
+
+**Measured model.** The 387-byte left piece gives exactly 128 raw tuples
+(3i,3i+2,3i+5) for i = 0..127, ending at (381,383,386), so the page stays within
+the C4 cap. The 8-byte right piece gives `[(1,4,8)]`. In the host list the
+right piece starts at 387 + 4 = 391, so the 129th finding has native evidence
+[392,399) and deletion [395,399). The reference host lists all 129. A host that
+truncates the combined list to 128 loses exactly that finding while both raw
+returns stay correct: 2 mismatches (whole-list equality and the item-129
+check). A paged Review that fetches the next page still satisfies the row.
+[Document API §6](../../../document-api.md#L692) ·
+[SDK finding limits](../../../sdk.md#L2316)
+
+### Width-only frame transfer
+
+**Row text.** In Xw, a warm copy of L's three-frame thread holds the whole story
+`oak ash elm the the fir yew dog` at widths 75, 51 and 51 pt with both flags
+true. `transform.resize` with explicit object selection moves only F1's right
+edge to 123 pt. Story, bytes, styles, thread and admitted scope stay fixed. The
+first current Review and navigation must use F1's consumed layout and the same
+story ranges. The reverse resize and, separately, Undo must give F2 again.
+Where the geometry change retires an approval, the retirement is observed
+first and a fresh approval is acquired for the same logical span. Desktop and
+headless run with `obs.first_delivery@1` and `obs.handoff@1`. An idle guest
+leaves the resized native layout, zero findings and no plugin edit.
+
+**Measured model.** L's 6 pt cells, one 18 pt line per frame, greedy wrapping
+with hanging spaces, a frame width of W pt holding ⌊W/6⌋ cells:
+
+| F1 width | F1 | F2 | F3 | Overset | Frame of evidence [12,19) and deletion [15,19) |
+| --- | --- | --- | --- | --- | --- |
+| 75 pt | `oak ash elm` | `the the` | `fir yew` | `dog` at byte 28 | F2 |
+| 123 pt | `oak ash elm the the` | `fir yew` | `dog` | none | F1 |
+| 75 pt (reverse) | `oak ash elm` | `the the` | `fir yew` | `dog` at byte 28 | F2 |
+
+The checker gives `[(12,15,19)]` in every state. An adapter that keeps the
+frame stored at its first resolve points at F2 after the resize: 1 mismatch.
+If its first resolve happens after the resize it fails on the reverse instead.
+
+**Source.** `text.thread` links frames in story order
+(`crates/engine/src/cmd/thread.rs:14–42,78–110`). `transform.resize` takes
+explicit `from` and `to` rectangles (`crates/engine/src/cmd/object.rs:100–107,1665–1720`).
+`caret_line` resolves frame membership against current line ranges
+(`crates/compose/src/lib.rs:343–364,1603–1608,7845–7899`). These are RB157's
+citations at `3352c3c78dcb`; I did not reopen them in this round.
+[Document API §7.5](../../../document-api.md#L1618)
+
+### Regression checks
+
+**Measured model.** With the rebuilt probe, `check11.py` reproduced the 11
+round 11 faults at their round 11 counts, each failing and each ablation
+passing, with the map and no-map models at 0. RB130's three faults are among
+them (`currency` 80, `old-lo` 4,585, `width-stop` 17). `check_inherited.py
+reference prior new` reproduced the logged round 10 observations, the 85
+inherited faults (RB103/RB104 families) exiting 101 at their original
+assertions, and the 29 round 10 variants with their ablations. The round 12
+changes only add requirements, so none of these can start passing; the reruns
+confirm it. The new faults `stored-cut-mapped-evidence`, `stored-cut-wrong-side`,
+`upper-ascii-fold`, `lower-ascii-fold`, `combined-review-cap` and `stale-frame` fail and
+their ablations pass. Their pass probability on these deterministic
+comparisons is 0, below 0.05.
+
+**Rules.** Under amended X70(7) the fault catalogue never admits or rejects a
+draw: the new pieces and controls are fixed, and draw admission still reads
+only H legality and change in the independent semantic reference. The case-fold
+limit is enumerated or declared uncredited above. X66, X67 (1)–(18), X69, X71,
+MX1 and MX3 keep the round 11 measurements and limits. Native credit for the
+new E3 control, C1 pieces and C5 repeat still waits for the trusted runner
+observations named in the row. [Ledger](../../LEDGER.md)
+
+### Draw generator and every admitted value
+
+The H inputs, seeds and orders are unchanged from round 11. They are repeated
+here so this section replays alone; `replay12.py` reads only this copy.
+
+
+**Replay.** Use the following two tables in order. The H inputs and third
+canaries are fixed worked choices from the previous round. They are literal
+generator inputs. Only the class permutations use the seed. Delivery still
+requires eight new independently admitted draws after the R freeze and
+recorded input hashes.
+
+1. For n from 0 through 7 take table row a through h. Interpret p and q
+   as counts of ASCII x bytes from 1 to 12. Require p+5 unequal to q+4.
+   Append `🙂 the the` and `e` + U+0301 + ` the the` respectively. On the
+   shifted triple use q copies of x and one space. W uses triple, swap and
+   alternate. Require three distinct folded words from the four in the
+   table and the listed baseline/swap pairs (the,one), (red,ink), (ink,red).
+   Keep case, accents, digits and leading zeros exactly. Use Unicode hex for
+   separator. In the accent fixture prepend `red red ` and separate the
+   two varied words by one space. Use the singleton then doubled scalar,
+   short and digit repeats and RTL after `x `. Use U+0020 for word joins except for the explicit separator cases.
+2. Check all three canaries are lowercase ASCII, 4–12 bytes long with distinct
+   lengths. Use them in order for M. Keep the three-letter IME word distinct.
+   G switches en-US to the listed language, with the other of fr-FR and
+   de-DE as alternate. S switches tab to space with U+00A0 as alternate.
+   Use the tag as digits. In WordCraft’s `word/unknownPart.xml` substitute
+   them for TAG in `<r:probe xmlns:r="urn:wc002" id="TAG"/>` with the
+   `urn:example:future-relationship` relationship and
+   `application/x-unknown+xml` content type. Use `DC063:` plus the same
+   digits as UTF-8 without a newline in the DesignCraft description and
+   opaque slot. Style digits 0–4 mean plain, bold, italic,
+   underline and strike on word, space, word, space, word in source order.
+   Use the specified tab of identical-content instances A and B, Reviewer A
+   and the numbered first overlap, then the other on its own copy. Use
+   `<id>/H/<fixture>` and `<id>/X/<class>` as logical occurrence keys.
+3. Rotate left by paragraph_rotation on eight groups in this order — RTL,
+   digits, both shifts, hidden twins, short repeat, singleton and double,
+   accent and Greek, three separator contexts. Rotate left by refusal_rotation
+   on nine groups — same-counter evidence, A/B and foreign, eager tab,
+   grant, selection, disjoint edit, protection, lazy selection and grant,
+   IME commit then cancel. Keep native fixed controls in clause order.
+   The inherited first_walk column is historical and unused.
+4. For DesignCraft join the prefix words, `the the the` and the first three
+   tails with single spaces. Append the fourth only on the second plate.
+   With s equal to prefix bytes plus one, F1 is 6(s+4)+3 pt wide.
+   F2 and F3 are 51 pt wide. Select [0,s+19). The two source starts on F2
+   after adoption are s+8 and s+4. Check both plates at every A branch.
+5. Seed CPython 3.14 `random.Random(712130+n)` once per draw. It uses MT19937
+   with integer seed words in little-endian order. The seeds fit one 32-bit
+   word. The state has 624 words and recurrence offset 397. The twist uses
+   0x9908B0DF. CPython expands 19650218 with multiplier 1812433253, then
+   mixes the seed with multipliers 1664525 and 1566083941, modulo 2³².
+   The tempering shifts are 11, 7, 15 and 18 with the standard masks
+   0x9D2C5680 and 0xEFC60000 for the left shifts. In sequence take full
+   `sample(pool,len(pool))` permutations of WordCraft
+   `W S N Hh K F V G M Y St A`, L2 `W S F V G M`, DesignCraft
+   `W S N Hh K F V G M A`. For each pool reject and retry until the final
+   class is W, S, G, M or A. Record rejected counts. To reproduce sample,
+   with k items left draw the high bit_length(k) bits of the next 32-bit
+   output until the index is below k. Emit that item, replace it with the
+   last remaining item and decrease k. Start each retry with a fresh pool
+   and the continued generator.
+6. After all three orders, if L2 ended in G retain that scope walk.
+   Continue the same generator, sampling the L2 pool until W, S or M is
+   last for its native fork. The four additional permutations below include
+   their own rejection counts. Restore and prime separately. Always fork
+   WordCraft A, L2 W and DesignCraft W S G M A, and fork the last class
+   once if needed. G on L2 uses a scope inverse only. Return in reverse
+   order, skipping a baseline value. The layout-only order is A.
+7. Admit only after checking each H constraint and every ordered single-class
+   transition over the Cartesian product of all other reachable fixture
+   states. Include both alternatives and all restores. Compare actual
+   semantic payloads, O, native mappings and credited layout, excluding
+   counters, IDs, hashes and command echoes. Distance is 0 for equality
+   and 1 otherwise after L quantization. Require a difference greater than
+   twice zero tolerance at every step. Replay all admitted values.
+
+| id | p | q | triple | swap | alternate | first_accent | second_accent | short | digits | scalar | rtl | separator | canary1 | canary2 | ime | tag | language | tab | styles | overlap | first_walk | paragraph_rotation | refusal_rotation | prefix | tails |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `a` | `4` | `7` | `red` | `ink` | `one` | `Café` | `caFé` | `of` | `3074` | `日` | `שלום` | `2009` | `moss` | `saffron` | `vat` | `7319` | `fr-FR` | `B` | `23041` | `2` | `Hh S V G N K W Y F M` | `0` | `0` | `ash` | `fir yew dog bay` |
+| `b` | `8` | `2` | `the` | `one` | `red` | `café` | `CAFé` | `is` | `218` | `é` | `בית` | `0009` | `fern` | `granite` | `zed` | `8624` | `de-DE` | `A` | `10234` | `1` | `N F M Y Hh V K G S W` | `3` | `5` | `oak elm` | `fir yew dog bay` |
+| `c` | `1` | `11` | `ink` | `red` | `the` | `cAFé` | `cAfé` | `in` | `7098` | `و` | `שלום` | `3000` | `sage` | `copper` | `vim` | `5109` | `fr-FR` | `A` | `31240` | `2` | `G M W S Hh F K N Y V` | `1` | `2` | `elm` | `oak fir bay yew` |
+| `d` | `10` | `1` | `red` | `ink` | `the` | `café` | `caFé` | `to` | `506` | `日` | `בית` | `00A0` | `lotus` | `peregrine` | `zed` | `1468` | `de-DE` | `B` | `40123` | `1` | `Y K S W N V M F Hh G` | `5` | `8` | `ash elm` | `fir yew dog bay` |
+| `e` | `7` | `5` | `the` | `one` | `ink` | `CAFé` | `cAfé` | `of` | `2561` | `و` | `בית` | `0009` | `iris` | `topaz` | `vat` | `28314` | `de-DE` | `A` | `04312` | `1` | `V Hh G F S K Y M N W` | `2` | `1` | `oak` | `elm yew fir dog` |
+| `f` | `2` | `8` | `ink` | `red` | `one` | `Café` | `CAFé` | `to` | `340` | `é` | `שלום` | `2009` | `reed` | `marigold` | `vim` | `6527` | `fr-FR` | `B` | `12403` | `2` | `W N F M V Y G S K Hh` | `7` | `4` | `oak ash` | `elm fir yew dog` |
+| `g` | `11` | `10` | `red` | `ink` | `one` | `cAFé` | `caFé` | `in` | `9145` | `日` | `שלום` | `3000` | `plum` | `juniper` | `vat` | `9437` | `de-DE` | `B` | `34021` | `2` | `S Y V N K Hh M W G F` | `4` | `7` | `elm oak` | `fir dog bay yew` |
+| `h` | `3` | `9` | `the` | `one` | `red` | `café` | `cAfé` | `is` | `627` | `و` | `בית` | `00A0` | `mint` | `chestnut` | `zed` | `3816` | `fr-FR` | `A` | `21430` | `1` | `M G K Hh V W F Y S N` | `6` | `3` | `ash` | `elm oak bay dog` |
+
+| id | seed | canary3 | wc | wc_redraws | ec | ec_redraws | dc | dc_redraws |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 712130 | hazelnut | K V N A Hh Y St F S G W M | 0 | F V W S M G | 0 | M K G S Hh N V F A W | 0 |
+| b | 712131 | sedge | K W St G V Y N M F Hh S A | 0 | G W F V M S | 0 | G V K M N F W Hh A S | 1 |
+| c | 712132 | elderberry | S Y M St V N F Hh A G K W | 0 | G V S F M W | 2 | S G V F W M K Hh N A | 1 |
+| d | 712133 | ryegrass | V Hh G S W St Y K N F A M | 1 | V S F G W M | 0 | S F N M K A Hh W V G | 1 |
+| e | 712134 | larchwood | V K N Y M A W F St S Hh G | 1 | V F W M S G | 0 | W M F V S N Hh A K G | 2 |
+| f | 712135 | briar | Y St V F G M S A Hh K N W | 1 | S W V F M G | 0 | N K V A F G Hh S M W | 3 |
+| g | 712136 | myrtle | S St K V Hh A F W G N Y M | 5 | M S W F V G | 0 | M V F W S Hh A N K G | 2 |
+| h | 712137 | spruce | F W Hh K S G V St M N Y A | 0 | G F M S V W | 0 | Hh K W A V F N S G M | 1 |
+
+| Draw | Additional L2 order with native final fork | Redraws |
+| --- | --- | ---: |
+| a | M G S F V W | 0 |
+| e | G F V M W S | 1 |
+| f | G W V F M S | 6 |
+| g | V F W S G M | 3 |
+
+**Measured.** Replaying from the printed tables recovered every H input,
+24 original orders and redraw counts, and four additional L2 orders.
+All eight worked input sets passed the model admission checks.
+
+| Route | Admission comparisons | First edit and fork deliveries | Forks | Reverse deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| WordCraft | 4,230,144 | 124 | 14 | 96 |
+| L2 original | 25,920 | 76 | 14 | 48 |
+| L2 additional | 12,960 | 38 | 7 | 24 |
+| DesignCraft | 1,866,240 | 320 | 80 | 160 |
+| DesignCraft layout | 96 | 48 | 16 | 16 |
+
+### Reproduction and limits
+
+**Measured on 2026-12-13 UTC.** Scratch root `~/.cache/p07l-1213/`, a copy of
+round 11's `~/.cache/p07k-1213/probe` with one new module `src/r12.rs` (a child of
+`r11.rs`, no new dependency) and a `--r12` switch in `main.rs`. Rust 1.99.1,
+`-j 3 --offline`, TMPDIR and target inside the probe. No comments in the Rust.
+
+```sh
+cd ~/.cache/p07l-1213/probe
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo +stable build --bin p07f --release --offline -j 3
+cd ..
+./probe/target/release/p07f final --r12 > r12.log
+./probe/target/release/p07f final --r12 <fault> [ablate]
+python check11.py
+python check_inherited.py reference prior new
+python replay12.py <plugins-home>/docs/system/plan/work
+```
+
+| Scratch file | SHA-256 |
+| --- | --- |
+| `probe/src/r12.rs` | `ddb608b4a56221c48deee8840cf42bee9a31d12799dfa85758d7b2da92fec83a` |
+| `probe/src/r11.rs` | `9daa1db3a30fb4f8e684c4bd7a240eda0c550d0f33d5b221bfd0af5209817c36` |
+| `probe/src/main.rs` | `287fd0de65cebe79f30ac894979fc55aebb987ce40a0f02917ed88faf839b7a3` |
+| `probe/Cargo.lock` | `e2769c1661e7e9112cea5d5ca22b07b02588e4836dc8d40963640a261f18eb75` |
+| `probe/target/release/p07f` | `92b3102bcd309cb57696722ce6ffa593029b0f401839a5fcf2e898d34451f046` |
+| `r12.log` | `3029a05c3f7f555242c08f32789549a300642e4abacf61c10bea6c83ea1eaad8` |
+| `r12-faults.tsv` | `367a903d7b1e446ce87a8eea30d11133cda54d5b4a2d6bb9fb3222557c5a1958` |
+| `checks12-r11.log` | `dd28deb5ad21ebb50fa15f34e75c9ef020103cc358733766c57d4ea24602b56f` |
+| `new11.tsv` | `4df9ad6a2a4df9744b18b7c146c054275b5629b6bdb01e2a599f961bf3bb3d24` |
+| `inherited12.log` | `cae6b8b3fb8d772dd4bef9f25679378d22cbdf8d017a36dc647e391456476e90` |
+| `verified11-inherited.tsv` | `84ae5e82fd48ddd122b5447178a270db4a4f0fa1ea388857013679107ccad913` |
+| `r10-replay.tsv` | `208b8162396b2510ab1e393c8994117f9d6f385cdc010af45702bd72a02af53b` |
+| `tools/revise12.py` | `092a240e2c9220971040970ac529459afe72150dd8d677f54af3bca7750ecadc` |
+| `tools/report12.py` | `54399684b21c34017903c98ca567d3d10934ce8f94f40c52da33a8463023f958` |
+| `replay12.py` | `eeaf61e45f700c719da007c06342889ee7600512168f0629c4eb4a8e3ba9dffa` |
+| `validate12.py` | `9b6a9a359ab5d542050d128887cf17c4ffea9315a059e4bbbd7e1743876d9c4c` |
+| `validation12.log` | `0e390be1fb0a4de6529849a58d1666b80239410f4ccbeda38d445d9e31c8d7e5` |
+
+**Candidate validation.** From plugins-home, `python ~/.cache/p07l-1213/validate12.py`
+copied `joins` and `gates` to `validation12/`, installed only this row and
+its manifest, and ran `tools/xtask/target/debug/xtask`. `joins docs` on the
+scratch copy matched the installed report before substitution. After it only
+the WordCraft and DesignCraft summary lines changed (missing operations 32 → 33
+and 56 → 57, as in round 11). `seams <scratch>/joins ..` printed
+`seams 780 verified`. `joins docs --gates designcraft` failed for the two missing
+named reviews, passed with stand-in RB183 and RB184 files holding only the
+verdict lines, and failed again after the stand-ins were deleted. The
+installed joins and gates were not edited. The independent reviews are pending.
+
+**Unverified.** No live app, guest, route admission, native history, Review,
+composition, resize, save or reopen ran. The stored-cut host, case folds,
+Review truncation and stale frame are models. The width-only layout uses L's
+cell model, not the pinned compositor. RB157's source citations for thread,
+resize and `caret_line` were not reopened. Native admission counts remain
+open as in round 11.
+
 ## Round 11 · 2026-12-13 UTC
 
 **DC063 · `235d51327832a188` · partial+converted.** The study copy changes only

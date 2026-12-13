@@ -1,3 +1,3 @@
 gate	row	hash	reviews
-TP-DC/TX-R1	DC063	235d51327832a188	RB156-tp-review.md=correctness,RB157-tp-review.md=correctness
-TP-PAIR-DC/TX-R1	DC063	235d51327832a188	RB156-tp-review.md=correctness,RB157-tp-review.md=correctness
+TP-DC/TX-R1	DC063	f7fa60592868bdfb	RB183-tp-review.md=correctness,RB184-tp-review.md=recomputation
+TP-PAIR-DC/TX-R1	DC063	f7fa60592868bdfb	RB183-tp-review.md=correctness,RB184-tp-review.md=recomputation
