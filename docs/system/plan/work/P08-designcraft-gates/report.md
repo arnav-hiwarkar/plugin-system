@@ -1,3 +1,109 @@
+## Round 2 · 2026-12-13 UTC
+
+**Paper verdict.** DC063 can qualify the proposed TX-R1 slice under X66.
+The row carries its full oracle, draw, graph, layout comparison and typed
+failure observations. Each desktop or headless run uses an independent
+grant and the same frozen kit and checker as WordCraft. The cold composer
+runs on independent fixture models. The observer captures the actual warm
+model used by each route before a helper can recompose it. The scripted
+fixture branches and graph mutations give the gate reviewer finite cases
+with state barriers. [DC063](designcraft.tsv#L45) · [X66](../../joins/README.md#L41) · [RB13](../RB13-tp-review.md) · [RB14](../RB14-tp-review.md)
+
+### Closure
+
+| Review finding | Governing clause and observed difference |
+|---|---|
+| RB13 F1 and RB14 earlier RB11 F5 | D4 observes the native Typing entry and the actual history state immediately before Accept at a fixed clock tick. The first Redo must restore `notez` with the exact pre-Accept model and selection, no target deletion and only Accept pending. Redo again restores adoption. One further Undo keeps `notez` and restores pre-Accept state, exposing a joined Redo history even when both initial Redos had visibly worked. The ordered stacks and warm layout are checked at every step. |
+| RB13 F2 | D3 injects a returned error after the actual private native mark and caret change and F1 composition, before F3 or overset finishes. It keeps the original session and caches warm, reproposes and retries the same overlap there, and compares actual warm frame and line data with the cold L reference on both plates. A separate failed copy retries the other overlap in that same process and session with the same story ID and counter and a different byte range. This also exposes a complete cached layout for the wrong draft even when visible words agree. The original redo sentinel replays on a branch of the failed state. |
+| RB13 F3 and RB14 manifest binding | O/S/C1–C5/L/D1–D5/P2–P3/I/T/R/M/H provide the full acceptance contract inline. The row binds no normative report or external digest block. |
+| RB13 F4 and RB14 overflow/custody note | C4 explicitly permits 128 findings on the 773-byte page. Finding 129 on the 779-byte page rejects the whole page as `TooLarge`, with zero transient or settled partial output. This replaces the inherited under-128 wording. |
+| RB13 F5 and RB14 seed font check | L binds three 64-hex SHA-256 digests. The pinned JetBrains Mono hash starts `e6fd` and local Noto Sans Hebrew starts `cdef`. The exact file digests were measured. Native face resolution to those files remains a freeze check. |
+| RB13 nits 1–4 | I defers a whole composing window even when the [0,7) hit is outside preedit at [8,11). H still exercises live intersecting `Busy`. T compares a native tracking-off deletion and its history. L compares actual consumed layout. Style-definition and frame-geometry edits remain open in H. |
+| RB14 order | C5 calls the checker separately on `prefix red red the ` and `the is is`. The raw replies are [(7,10,14)] and [(4,6,9)] in logical piece order. The raw combined host list and Next navigation keep that order. A piece-local-end sort reverses the two findings. |
+| RB14 display | R captures the actual mark, selected finding, candidate, reviewed diff and approval. It keeps the genuine return and first approval while substituting the second overlap at display. The verifier and native guard return `Conflict` before adoption. The genuine display is accepted. The negative has equal visible final words, so checking just those words fails to distinguish it. |
+| RB14 passing checkers 1–2 | C1 requires `CAFé café` to give (0,5,11) and `red red CAFé café` to give [(0,3,7),(8,13,19)] on both installed routes. H varies ASCII case inside the accented word. Pure-ASCII-only folding, first-chain scanning, and stopping at the first non-ASCII word after pure-ASCII-only folding each omit the second hit on the mixed piece. |
+| RB14 passing checker item 3 and earlier RB11 nits | O fixes `doubled-word`, `Warning`, `doubled.message`, evidence, zero related ranges, and `doubled.fix` with exactly one empty plain replacement. C1 includes the mixed Hangul pair and both eligible same-spelling pairs, plus the U+0301 and U+0345 contrasts. R freezes the Unicode version and source. |
+| RB14 custody and attempt-only fault | R names the expected graph and stage payloads through actual composed layout, consumed approval, writer and both reopen reads. Its independent trials drop each required edge, duplicate a record, retarget a same-scope record, swap a foreign-scope record and change only a stage's attempt to another real attempt. Each yields trace `Conflict`. P2 separately refuses authentic retired A at B's live admission. |
+| RB14 earlier RB11 F1–F4 and RB12 items 2–3 | C1 forces two-scalar and digit hits and multibyte singletons. C2 includes the installed U+3000 case and all four installed separator choices with both outer edges and the internal negative. C3 covers both-clear on bare and padded projections with and without structure. D1 reads the actual tracked group. D2 parses the closed archive independently and reopens the same bytes in two fresh provider-absent processes. |
+| RB14 earlier RB12 items 4–5 | P2 and P3 force live A/B retirement and actual delayed lazy resolution. Each isolated generation change has successful resolutions before and after it, an unchanged positive control, and an old computed fix released at its real delivery gate. That old result returns `Retired` before display. The old candidate returns `StaleAnchor` if carried to review. |
+| RB14 earlier RB11 nits, RB12 draw and typed results | H adopts the exact logical RTL span and draws a same-length unequal-folded word. D5 checks same-counter evidence, the atomic field and the downstream lock separately. Its old approvals give `StaleRevision`, `StaleAnchor` and `Locked` for those respective triggers. H specifies the result at each tab, grant, selection, protection, disjoint-edit and IME boundary. C3 gives `Denied` for direct guest edit. S holds all refusals to live post-setup state. M tests the unoffered moved-cell route's `Unavailable` refusal. |
+| RB14 feasibility and pair credit | H and the seed below tie common keys and bytes to WordCraft, give both shifted triples and name the target tab. The manifest has two proposed bindings, TP-DC and TP-PAIR-DC. Full pair acceptance remains open. |
+
+### Joint feasibility seed `P07c-DC-1213-7319`
+
+Start from byte-identical native fixtures in independent tabs A and B.
+Use separate roots with the same basename, ordered page and story keys and
+the same revisions. Tab B is the target. Use Reviewer A and tracking on
+apart from T. Keep the footer story and its earlier revision. Use the
+L font files listed below and assign auxiliary runs explicitly. Finish
+a fresh draw after R freezes the subjects. Desktop runs the branch order
+below. Headless reverses independent branches and keeps procedural steps
+within a branch in order.
+
+| Fixture or branch | Seed and expected observation |
+|---|---|
+| Common window keys | Run C1–C5 with the same keys, bytes, flags and roles as the WordCraft seed. Number each fixed case's windows in its listed order, beginning with `C1/01`. Use `C5/left` and `C5/right` for the same omitted [19,23) over `prefix red red the mossthe is is`. They give (7,10,14) then (4,6,9). |
+| Common held shifts and accent | `H/emoji` is `xxxx🙂 the the`, p = 4 bytes, with (9,12,16). `H/decomposed` is `xxxxxxxé the the`, q = 7 bytes, with (11,14,18). The latter uses U+0301. On the same instance run these consecutively. `H/accent` is `red red Café café`, with [(0,3,7),(8,13,19)]. |
+| Common held scalar, separator and RTL inputs | `H/two-letters` is `of of`, `H/digits` is `3074 3074`, `H/singleton` is `日 日` and `H/two-scalars` is `日日 日日`, with (0,2,5), (0,4,9), empty and (0,6,13). `H/sep-between`, `H/sep-left` and `H/sep-right` use U+2009 (3 UTF-8 bytes) and give (6,9,13), (4,7,11), (0,3,7). `H/rtl` is `x שלום שלום`. Runs are LTR `x `, bold RTL word, plain space, italic RTL word, with Hebrew language on those words. Adopt [10,19) for (2,10,19). |
+| Common held hidden inputs | Use `H/gap-1` = `go go the mossthe`, gap [10,14), and `H/gap-2` = `go go the saffronthe`, gap [10,17). Exclude these as native hidden conditional spans. Each left piece `go go the ` has (true,false) and (0,2,5). Each right `the` has (false,true) and no hit. `H/private` is an unadmitted `the the` story. |
+| Native shifted triple, atomic and edit | `xxxxxxx red red red` has (8,11,15) and (12,15,19). Change the first word to `ink`. The old bytes [11,15) stay ` red`, and only (12,15,19) survives. The five native run properties are italic, underline, bold, strike and plain. Accept overlap 2 before overlap 1 on separate copies. Insert the custom variable of index 0 at byte 10 of `is is the the ink ink` in D5. That partitions the former middle repeat, leaves (0,2,5) and (4,7,11) in local coordinates and gives `StaleAnchor` for the old review. |
+| Fixed layout plates | Use `oak ash the the the elm fir yew`, with and without ` dog`. Widths 75, 51 and 51 pt. Each height 18 pt and origin (36,36) pt on pages P1–P3. Select [0,27). Findings are (8,11,15) and (12,15,19). Use distinct fills on all three repeat words and both spaces. Before, F1/F2/F3 show `oak ash the / the the / elm fir`, overset at byte 28. After either adoption the lines are `oak ash the / the elm / fir yew`. Overset clears on the base and moves to `dog` at byte 32 on the tail plate. |
+| Drawn layout plates | Select prefix `ash`, s = 4 bytes including its space. Use `the the the` and tail words `fir yew dog` with and without ` bay`. Use F1 width 51 pt and select [0,23). Findings are (4,7,11) and (8,11,15). Before, lines are `ash the / the the / fir yew`, overset at byte 24 with `dog` or `dog bay`. After either overlap the lines are `ash the / the fir / yew dog`. Overset clears or contains `bay` from byte 28. On each plate retry both same-overlap and alternate-overlap fault branches. Capture source-byte layouts to distinguish the alternate overlaps. |
+| Persistence, history and IME | Use tag `7319`, opaque payload `DC063:7319` with no newline in the L0 fixture slot, and the 16×16 px pinned PNG from D2 as a referenced image on P3, outside the target thread's geometry. Freeze its measured SHA-256 `20c158c3f7180ffc84eb31bdf8c2655bc68ac6c07fc4dd5f7e9f5792987a8c31`. Use the same native filename in separate roots, and the 320 px page 1 preview. For D4, type z into `note` in the footer. For D3, create then Undo `redo-mark` on a separate baseline, record the sentinel, and select the main thread. H uses intersecting preedit `vat vat` on [0,3) of `the the`, giving `Busy`. Commit yields `vat vat the` with (0,3,7). I separately uses preedit on `end` in `the the end`. |
+| Paragraph and branch order | Share held window order with WordCraft: RTL, digits, emoji, gaps, two-letter, singleton, decomposed, accent, separator-left, separator-between, separator-right and two-scalars. Keep the shifted emoji and decomposed dispatches consecutive. Then add the native triple, required clips, layout stories and disjoint footer. Run D5 same-counter, A/B return, A/B old review, foreign receipt, eager tab, grant, selection, disjoint edit and protection, lazy selection, lazy grant, D5 field, F3 lock, IME commit, IME cancel, I, D4, D3 fixed base and tail, D3 drawn base and tail, T and M. Use the genuine R graph first and run each negative independently. |
+
+**Measured fonts.** Freeze face 0 and the exact file bytes. The mono font's
+1,000 units per em and 600-unit lowercase and space advances give 6 pt
+cells at 10 pt. Its 300-unit descent puts the first baseline plus descent
+at 13 pt, within the 18 pt frame. The next baseline is at 24 pt.
+The host's actual font and shape resolution is a gate input to observe.
+
+| File | SHA-256 |
+|---|---|
+| `plugins-designcraft@3352c3c78dcb:assets/fonts/JetBrainsMono-Regular.ttf` | `e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1` |
+| `/usr/share/fonts/noto/NotoSansHebrew-Regular.ttf` | `cdefaf8efd47045f6820928eba84db5bed7557539328952b5f828315485e02ee` |
+| `/usr/share/fonts/noto/NotoColorEmoji.ttf` | `15671215ab769fdc7162a045d56fd7d7e477c51b04e6b3c761d914d8fdd6cc44` |
+
+### Measured validation
+
+Current `xtask joins docs --hash` printed `d6dbf3fd30465ef7` for DC063 and
+`68625c94af828533` for WC002. The proposal lists the installed seams in the
+seam column and cites the additional sources in evidence. It carries the
+open moved-cell projection as a missing operation with an uncredited M
+refusal case.
+
+| Check | Output |
+|---|---|
+| `xtask joins docs <copy>` versus installed | Both exited 0. Only the two study lines differed, with DesignCraft missing operations 56 → 57 and WordCraft 32 → 33. The other 99 row bytes per study matched. |
+| `xtask joins docs --gates designcraft <copy>` with no review files | Exit 1 with four missing-file errors for `RB15-tp-review.md` and `RB16-tp-review.md` across the two labels. |
+| Same command with two temporary accepting files | Exit 0. TP-DC/TX-R1 and TP-PAIR-DC/TX-R1 each report one binding. Both files were removed afterward. |
+| Dependency-free Rust 1.99.1, Unicode 17.0.0, `--offline -j 3` | Exit 0. It checked the 28 common C1 literals, both C4 pages, 72 separator contexts, seven clipped/flag inputs, both split fixtures, both seed shifts and the fixed and drawn layout plates. All eight adopted layout arithmetic comparisons honored source byte distinctions. The three checker mutants missed (8,13,19). |
+
+**Pinned source.** `plugins-designcraft@3352c3c78dcb:crates/doc/src/story.rs:567–586`
+increments the story counter on a tracked formatting change. The discarded
+and retried drafts both reach the same next counter. Native composition
+retains input allocations in `crates/compose/src/cache.rs:1–13,47–61`.
+D3's alternative overlap detects a cache that serves a different draft
+under just the story ID and counter. The fault is a source-grounded
+counterexample. The native history path is at
+`crates/engine/src/cmd/edit.rs:276–319`, the tracking toggle at
+`crates/engine/src/cmd/text/edit.rs:297–321`, the atomic variable at
+`crates/doc/src/vars.rs:8–15` and the native preview at
+`crates/engine/src/cmd/file/bytes.rs:75–88,115`.
+
+**Live proof pending.** The byte and cell model verifies feasibility.
+The actual installed routes still owe native warm and cold composition,
+author-attributed grouping, returned fault and warm retry, IME, custody,
+save and reopen. The v6 opaque slot belongs to the L0 retention fixture and
+needs its prerequisite proof. Shipping parity for injected states, L1
+screen/still/PDF, V1/V2, moved cells and the full pair stay open. The historical
+round below records the earlier approach. DC063's acceptance cell governs
+this proposal. [Proposed manifest](gates-designcraft.tsv)
+
+---
+
+## Round 1 (historical)
+
 # P08 · DesignCraft acceptance for DoubledWords
 
 **Verdict (a), on paper. Convert DC063 for TX-R1.** X66 carries over if the

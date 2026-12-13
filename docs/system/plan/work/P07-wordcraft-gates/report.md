@@ -1,3 +1,94 @@
+## Round 3 · 2026-12-13 UTC
+
+**Paper verdict.** WC002 can qualify the proposed TX-R1 slice under X66.
+The row holds O, S, R and H. The fixed and drawn tests force the known
+scan, review, history and custody failures. The EffectCraft L2 text-layer
+slot, WordCraft desktop and WordCraft headless each need their own receipts
+and grants. The row credits the WordCraft side of the pair. The gate runner
+can run the fixture and graph trials in batches with barrier-driven branches.
+[WC002](wordcraft.tsv#L2) · [X66](../../joins/README.md#L41) · [RB13](../RB13-tp-review.md) · [RB14](../RB14-tp-review.md)
+
+### Closure
+
+| Review finding | Governing clause and observed difference |
+|---|---|
+| RB13 F1 and RB14 earlier RB11 F5 | W3 fixes the clock and records the native typing state, top entry and document and selection snapshots. Its open-group clone enters the same Accept path. The first Redo must restore only typing, with `notez`, the exact pre-Accept selection and only Accept pending on redo. The second restores adoption. A further Undo must again keep `notez`. These checkpoints reject both a double replay and a replay that merges only the history entries. |
+| RB13 F2–F5 | The DesignCraft proposal closes these in D3, inline O/S/R/H, C4 and L respectively. WC002 uses inline O/S/R/H, its own C4 limit and W2's frozen DOCX/PDF comparison. [DesignCraft closure](../P08-designcraft-gates/report.md#round-2--2026-12-13-utc) |
+| RB13 nit 1 | I opens preedit over bytes [8,11) in `the the end`. The repeat at [0,7) stays disjoint. The whole window still defers the new requested check. A post-cancel refresh gives a positive control. H separately tests `Busy` during intersecting preedit at the otherwise-current guard. |
+| RB13 nit 2 | T turns tracking off and applies [3,7) to `the the`. The native comparison has the committed text `the` and zero new revision records, with round-trip Undo and Redo. |
+| RB13 nits 3–4 | W2 compares every final PDF page. Native screen composition, style-definition edits and geometry edits remain outside this WordCraft slice. |
+| RB14 order | C5 submits left and right as separate calls. The raw left list is [(7,10,14)] and the raw right list is [(4,6,9)]. The combined raw Review list and navigation are left first. Sorting on piece-local end gives right first. |
+| RB14 display | R keeps the genuine two-hit reply and the first selected finding and approval identity, then displays the second mark, candidate and diff under that first choice. The observer captures both identities and what was displayed. The verifier and native acceptance guard require `Conflict` before adoption. The genuine display passes. Both deletions yield the same visible text. |
+| RB14 passing checkers 1–2 | C1 requires `CAFé café` to give (0,5,11) and `red red CAFé café` to give [(0,3,7),(8,13,19)] on every credited checker route. H draws ASCII case inside the accented token. The pure-ASCII-only folder, first-chain scanner, and checker that folds only in pure ASCII and stops at its first non-ASCII word each return only (0,3,7) on the mixed piece. C1 rejects all three. |
+| RB14 passing checker item 3 and earlier Unicode/tuple nits | O compares `doubled-word`, `Warning`, `doubled.message`, both ranges, zero related ranges and one `doubled.fix` with an empty plain replacement. C1 forces U+0301 versus U+0345 and the mixed precomposed/jamo Hangul negative. R records equal Unicode 17.0.0 predicates. |
+| RB14 custody, request identity | P2 presents authentic retired A at B's real live admission while B is pending. Both share one attempt and equal scope, bytes and generations. Only B can reach Review. The foreign substitution and old approval have independent negative branches. |
+| RB14 custody, attempt-only fault and edge challenges | R separately copies a genuine graph and alters only one stage's attempt to another real attempt while retaining its request, parents and hashes. It also removes each expected edge, duplicates records, retargets same-scope records and substitutes a foreign-scope record. Each changed graph yields trace `Conflict`. |
+| RB14 earlier RB11 F1–F3 and RB12 items 2–3 | C1 preserves two-scalar, numeric, multibyte singleton and normalization controls. C2 puts tab, NBSP, thin space and U+3000 between and at both outer edges in the installed routes. The typed route enumerates the 24 Unicode separators. C3 preserves all flag pairs and the padded both-clear hit, including with structure withheld. |
+| RB14 earlier RB11 F4, F6 and RB12 item 1 | W1 reads the native revision table and W2 independently reads the written DOCX, then both fresh processes reopen those bytes. C4 returns all 128 tuples at 773 bytes. The 779-byte input returns whole-page `TooLarge` with zero partial output at any observation point. |
+| RB14 earlier RB12 item 5 | P3 successfully resolves before each isolated change, exposes the old computed resolve at the real delivery gate and resolves successfully again on fresh evidence after each change. The held old resolve returns `Retired`, and the old candidate returns `StaleAnchor` if carried to review. An unchanged-control resolve also succeeds. |
+| RB14 earlier RB11 nits, RB12 draw and typed states | H adopts a styled RTL repeat and draws unequal-folded replacement words and explicit inclusive prefix bounds. P1 observes unchanged counters and still refuses changed evidence. H, P1–P3, I, M, S and C3–C4 specify the trigger, typed result and post-setup live state. M records the open moved-cell offer and tests its `Unavailable` refusal. |
+| RB14 feasibility, binding and schema | The witness below makes the changed draw explicit. The four-column manifest carries **three** proposed gate bindings and names `RB15-tp-review.md` and `RB16-tp-review.md`. Current qualification checks use that schema. Earlier sections record past rounds. |
+
+### Joint feasibility seed `P07c-WC-1213-7319`
+
+Use this as the feasibility witness. Draw afresh after R freezes the
+runner, models, fonts, grants, options and evidence. Start each native
+branch with the named clean clone unless it specifies a live transition.
+Open byte-identical fixtures as tabs A and B from separate roots with the
+same basename, same paragraph path and paragraph counter. Target tab B.
+Use Reviewer A and tracking on apart from T. Start the W3 clone with empty
+history. Use the same tick for typing and Accept, and set `continue_typing`
+on the open-group clone. Give the native IME guard its live pending join.
+The held route order is EffectCraft, WordCraft desktop and WordCraft
+headless, with independent grants. On headless reverse the independent
+branch order. Use identical common fixture keys, UTF-8 bytes, flags and
+authorized roles in both editors, with host-local maps and handles.
+
+| Fixture or branch | Seed and expected observation |
+|---|---|
+| Fixed common windows | Use C1–C5 in their listed order with keys numbered within each case, starting with `C1/01` in C1. Use `C5/left` and `C5/right` for the ordered split. In `prefix red red the mossthe is is` omit source bytes [19,23). Send `prefix red red the ` with (true,false) and `the is is` with (false,true). The raw replies are left (7,10,14) then right (4,6,9). The host keeps that order. |
+| Held common shifts | `H/emoji` is `xxxx🙂 the the`, p = 4 ASCII bytes, and gives (9,12,16). `H/decomposed` is `xxxxxxxé the the`, q = 7 ASCII bytes, and gives (11,14,18). The second prefix uses literal U+0301. Run these two checks consecutively on one instance. |
+| Held common accents and scalar controls | `H/accent` is `red red Café café` with [(0,3,7),(8,13,19)]. `H/two-letters` is `of of` with (0,2,5) and `H/digits` is `3074 3074` with (0,4,9). `H/singleton` `日 日` is empty and `H/two-scalars` `日日 日日` gives (0,6,13). |
+| Held common separator and RTL | Use U+2009 (3 UTF-8 bytes) for `H/sep-between`, `H/sep-left` and `H/sep-right`. They give (6,9,13), (4,7,11) and (0,3,7). For `H/rtl` use `x שלום שלום`, LTR `x `, then RTL `he` word runs. First word bold, space plain, second word italic. The finding is (2,10,19). Adopt [10,19). |
+| Held common gaps | `H/gap-1` is `go go the mossthe`, with gap [10,14). `H/gap-2` is `go go the saffronthe`, with gap [10,17). Both send `go go the ` with (true,false) and `the` with (false,true). Both give (0,2,5) on the left and an empty right list. `H/private` holds an unadmitted `the the`. |
+| Native tracked triple and persistence | `xxxxxxx red red red` gives (8,11,15) and (12,15,19). Replacing the first word with `ink` keeps [11,15) equal to ` red` and leaves only (12,15,19). Use italic, underline, bold, strike and plain in order across the five runs. Accept overlap 2 before overlap 1 on separate clones. Use tag `7319` in prescribed `word/unknownPart.xml` and the internal relationship and content type from H, with no trailing newline. Save the unedited twin from the same starting package. |
+| IME, edit and history | The intersecting native preedit replaces [0,3) of `the the` with `vat vat`. It returns `Busy` at the live guard. Commit yields `vat vat the` with (0,3,7). Cancellation leaves `the the`. I separately replaces `end` in `the the end` and defers a check of the full window. H edits disjoint `note` to `notes`; W3 instead types z to give `notez`. T starts with tracking off. |
+| Recorded order and graph | Use RTL, digits, emoji, both gaps, two-letter, singleton, decomposed, accent, separator-left, separator-between, separator-right, two-scalars, native triple and typing paragraph. Run C3 source paragraphs in clause order. For independent branches use P1, A/B return, A/B old review, foreign receipt, eager tab, eager grant, eager selection, eager disjoint edit, eager lock, lazy selection, lazy grant, IME commit, IME cancel, I, T and M. Build the genuine two-hit R graph and then its edge edits and live display substitution from separate captures. |
+
+### Measured validation
+
+Both hashes came from the current `xtask joins docs --hash` against the
+scratch joins copy. WC002 is `68625c94af828533`. DC063 is
+`d6dbf3fd30465ef7`. The gate manifest binds WC002 to TP-C, TP-WC and
+TP-PAIR-WC. The seam column keeps the installed inventory entries. The
+additional native seams are cited in the evidence cell. The open moved-cell
+offer is listed as a missing operation, with only its refusal observed by M.
+
+| Check | Output |
+|---|---|
+| `xtask joins docs <copy>` versus installed | Both exited 0. Only the WordCraft and DesignCraft report lines differed, with missing operation counts 32 → 33 and 56 → 57. The remaining 99 WordCraft rows and 99 DesignCraft rows matched byte for byte. |
+| `xtask joins docs --gates wordcraft <copy>` with no review files | Exit 1 with six missing-file errors, one per binding and review. |
+| Same command with two temporary accepting files | Exit 0. TP-C/TX-R1, TP-WC/TX-R1 and TP-PAIR-WC/TX-R1 each report one binding. Both files were removed afterward. |
+| Dependency-free Rust 1.99.1, Unicode 17.0.0, `--offline -j 3` | Exit 0. The independent separator oracle and token scan agreed on 28 literals, 72 separator contexts, seven clipped/flag inputs, ordered and atomic splits, both C4 pages, 133 admissible prefix pairs and 36 shifted-triple draws. The three C1 mutants all omitted (8,13,19). |
+
+The pinned history source stores and swaps native document and selection
+snapshots at `wordcraft@286aa1442625:crates/engine/src/session/history.rs:236–283`.
+The open typing path is at lines 119–135. Native tracking dispatches on the
+document's flag at `crates/engine/src/cmd.rs:172–194`. The preparation and
+same-path file reuse path at `crates/engine/src/cmd/file.rs:233–254`
+motivates separate fixture roots for the two tabs.
+
+**Live proof pending.** The probe checks text, byte arithmetic, and the
+counterexamples in the scan. The validator checks row grammar and manifest
+binding. Installed dispatch, review, IME, native history, tracked saves,
+PDF, reopen, budget and live receipt capture still need the frozen hosts
+and drivers. Shipping parity for injected states, the planned native ZIP,
+L0 and recovery, V1/V2, moved-cell qualification and full pair acceptance
+remain open. Scratch transcripts are under `~/.cache/p07c-1213/`.
+[Proposed manifest](gates-wordcraft.tsv)
+
+---
+
 ## Round 2
 
 **Verdict (a), on paper.** WC002 now names inputs that distinguish all 11
