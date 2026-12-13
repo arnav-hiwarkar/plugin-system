@@ -132,6 +132,9 @@ Each question carries the lead's recommendation, amended where [FR1](work/FR1-ha
 10. O13 (provisional): adopt offline licence files now, or leave licensing out of the first kit?
     **Recommend (amended by FR1):** ask the owner to defer O13 for F5. Keep X57 at Kit and E2, and digest blocking unconditional. Condition every licensed fixture, including block versus expiry in both orders, on adoption; if adopted, test named features, free runs and dependent handoff at E3. Revisit O13 independently of store publication.
 
+11. X26 (added 16:2x UTC): when a user edits during an EffectCraft Job, the run stops and its folded units stay one undo step. Should a stopped Job instead continue in a new undo group?
+    **Recommend:** stop, as decided. Continuing adds a second group per interruption and a resume rule. Revisit only if a tracking workflow shows that stopping loses work the user expects to keep.
+
 ## Code, chains and graphs (P4)
 
 No shared author IR: each way keeps its host's stored form and only the requested evaluation is lowered to `Plan`
