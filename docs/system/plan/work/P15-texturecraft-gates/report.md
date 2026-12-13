@@ -1,12 +1,162 @@
 # P15 · TextureCraft seam-stroke gate
 
-13 December 2026 UTC · First proposal
+## Round 2 · 13 December 2026 UTC, 19:53
+
+**Decision.** TG174 stays `paper+converted` under **TC-S1** at new row hash `4c8fabdc97902290`. Round 2 closes all four RB52 failures, RB52's four paper notes and both RB53 points. It keeps every round 1 clause and fixed value. Only the TG174 acceptance and evidence fields changed. The manifest now names RB73 and RB74. App, guest and runner execution are still owed. [Join row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB52](../RB52-tc-review.md) · [RB53](../RB53-tc-review.md)
+
+**What changed in the row.** Three new fixed cases, wider held text and a longer null:
+
+- A direction-only replacement followed by native Undo, Redo and Undo.
+- One RGB component changed alone and returned, for each component.
+- A zero-mask stroke with full flow.
+- Case 2 repeats at y=63, the last row of the first 64 px block row.
+- On y=100, k=3 now has its own control, distinct from k=−4.
+- Padding admission runs per 64 px block row on each side.
+- Faint marks at 2/65,535 and 128/65,535 flow.
+- Exact tie samples for each stated rounding rule, with pinned conversions named.
+- A six-class history battery and per-component steps run from all six covering states.
+- A second exact byte comparison on V and E.
+- Every mark is painted through the guest route.
+- Versioned RN1 observables for each runner check.
+
+### Finding map
+
+App paths are `plugins-texturecraft@9db7c11ba5a5/crates/`. "Probe fault" names the scratch model in [main.rs](/home/ash/.cache/p15b-1213/src/main.rs). Each probe fault exits 1 at the location shown. The reference exits 0.
+
+| Finding | Deciding clause in TG174 | Observable | Probe fault, first failure · measured |
+|---|---|---|---|
+| RB52 1 and RB53: Undo repads nothing when only direction changed | New case 3: warm case 1, replace direction only at e=1 (same 14 hits and values), then Undo, Redo, Undo on each sink. At y=47 after Undo, red is 0 at x=50 and 24,576 at x=205. Redo gives 49,151 and 0. Held: from all six covering states, edit each class alone, then Undo, Redo, Undo. | `obs.native_state@1`, `obs.first_delivery@1`, `obs.delivered_plane@1` | `undo-direction` (V only): history Undo, V plane (50,47) red 49,151 vs 0 |
+| RB52 2: colour adopted only when red changes | New case 4: green 0.5→0.25 alone takes green from 32,768 to 16,384 at x=208 and its mate x=48, and from 16,384 to 8,192 at x=47 and x=207. Red and blue also change alone. Held: each component alone from all six covering states. Matches the full-vector `BlendKey` at `paint/src/commit.rs:156–183`. | `obs.handoff@1`, `obs.delivered_plane@1` | `red-key`: green-alone step, (36,47) green 32,768 vs 16,384 |
+| RB52 3: dab strengths below 1/255 dropped before U16 | Held: white marks at (−1,20), (0,21) with flow 2/65,535 and at (−1,22), (0,23) with 128/65,535. Coverage 2 and 128 on both charts. Gutter RGB 2 and 128 with padding coverage 0. Viewport codes 0 and 7. PNG words 26 and 1,654. | `obs.delivered_plane@1`, `obs.file_fields@1` | `faint-drop`: (47,20) coverage 0 vs 2 |
+| RB52 4: far chart for the first 64 rows, local reflection below | Held: y=100 has ((0.125,0.5,0.875),0.75,1) at k=−4 and ((0.875,0.25,0.5),−0.75,1) at k=3. Admission requires repeat and reflection to differ from the far chart in each block row of each gutter. | `obs.delivered_plane@1` | `lower-reflect`: (51,100) wrong source. `lower-repeat` fails at the same texel. |
+| RB52 paper: Height controls test guest faults only if they cross the guest | Held: every control, near, faint and tie mark is its own stroke through the guest `material.node` and `paint.brush` route. A host-prepainted mark earns no credit. | `obs.handoff@1`, `obs.route_trace@1` | Not modelled: route evidence only |
+| RB52 paper: zero mask is not isolated | New case 5: f=1, m=0. Even k keep full words. Odd k on y=47 stay control-only with coverage 0. The control endpoint claim is now about flow. | `obs.delivered_plane@1` | Oracle check in `fixed_cases` |
+| RB52 paper: exact delivery and block-end crossing | Held: V's texture bytes must equal `srgb_lut` and the f16 pack of V's own observed padded plane, exactly. E's PNG payload must equal `quantize_u16` of E's observed writer input, exactly. Case 2 repeats at y=63. | `obs.delivered_plane@1`, `obs.presented_frame@1` | `stale-from-left` and `stale-from-right` now fail first at y=63 |
+| RB53 runner boundary | Held names `obs.first_delivery@1`, `obs.delivered_plane@1`, `obs.compositor_branch@1`, `obs.handoff@1`, `obs.route_trace@1`, `obs.native_state@1`, `obs.presented_frame@1` and `obs.file_fields@1`, each against its checks. Each check stays uncredited until its observable runs. | as named | n/a |
+| RB53: two preserved runs never compared byte for byte | n/a (probe evidence) | n/a | The reference and the replay wrote separate PNG sets. `cmp` found all four identical. |
+
+**Ablation · measured.** With `P15B_ROUND1=1` the probe drops the history battery, the component steps and the literal round 2 sequences. `undo-direction` and `red-key` then pass all eight draws with 2,624 steps, the same count as round 1. This reproduces RB52 1 and 2 against round 1 clauses, and shows the new clauses are what close them. RB52 3 and 4 were already measured by RB52, so I did not ablate them. [ablation.tsv](/home/ash/.cache/p15b-1213/r2/ablation.tsv)
+
+### Hard counterexample: stale display padding on Undo
+
+**Setup.** The host restores paint on Undo and repads the material composite. On the viewport sink only, it reuses the display padding from before the stroke.
+
+**What catches it.** After the first Undo that padding happens to be correct, so the first Undo cannot catch it. The **Redo of case 1 on sink V** does. It requires red 24,576 at x=207 and 49,151 at x=48, the reciprocal copies of x=47 and x=208. Stale pre-stroke padding gives 0 at both. The **walk's Redo** and the **Redo of each history triple** in the held battery catch it again. The probe's `view-history-pad` fails at history Redo, V plane (48,47): 0 instead of 49,151. Under the round 1 clauses alone it still fails, at the walk Redo at (49,47).
+
+**Sinks.** B makes its own flatten and padding, so it passes. E passes unless the export borrows the same stale padded composite (`engine/src/file_cmds.rs:432–453`, `engine/src/solo.rs:76–78,104–132`). If it does, the gutter columns of the PNG catch it.
+
+**Observables.** The decision rests on V's actual textures: `obs.presented_frame@1`, `obs.delivered_plane@1` at the display pack, and `obs.first_delivery@1` after the Redo. The display padding is built by `engine/src/display_padding.rs:32–61,203–206`. Until those observables run, this is paper credit only.
+
+### X67 amendment (18) and the pinned conversions
+
+All source is at `plugins-texturecraft@9db7c11ba5a5`. The tie arithmetic was measured in binary32 Rust on this Linux host. [tie scratch](/home/ash/.cache/p15b-1213/ties/src/main.rs)
+
+| Stated rule | Pinned function | Fixed tie sample, compared exactly |
+|---|---|---|
+| Paint U16 rounds half up | `texel::to_u16`, binary32 `v*65535+0.5` truncated (`texel/src/tile.rs:225–247`) | Flow `0x3e800180` (0.25001144). 65,535 times that flow is exactly 16,384.5 in binary32. Coverage must be 16,385; ties to even give 16,384. Marks at (−1,26) and (0,27). Height at h=0 is the tie 32,767.5, which must give 32,768. |
+| Viewport Height pack, nearest even | `half::f16::from_f32` of `from_u16_signed`, binary32 `w*(1/65535)*2−1` (`compose/src/display.rs:257–267`) | 12 of the 65,536 words tie. Words 24 and 65,511 give ±0.99926758, halfway between binary16 neighbours. They must pack to ±0.9990234375 at the covered texels and their reciprocal padding. Rounding half away gives ±0.99951171875. Marks use h=∓1.998535 mm at (−1,28), (0,29), (−1,30) and (0,31). |
+| Viewport RGB | `texel::srgb_lut`, entry `w>>4`, binary32 `T((i+0.5)/4096)*255+0.5` truncated (`texel/src/lib.rs:20–43`) | None of the 4,096 entries is a tie. The closest is 1.5×10⁻⁵ code from a half, so no sample can force one. |
+| PNG colour | `quantize_u16(linear_to_srgb(v))` (`formats/src/export/mod.rs:1774–1777,1824–1826`) | 253 words tie if v = `from_u16(w)`. Word 886 converts to 7,902.5 and must write 7,903; ties to even give 7,902. Marks at (−1,32) and (0,33), and their gutters. |
+| PNG Height | `quantize_u16(clamp(v))` | No tie. Every word round-trips exactly, and the closest value is 0.496 code from a half. |
+
+**Hypothesis.** The PNG tie assumes the writer's binary32 input is `from_u16(word)`. The row compares the payload with `quantize_u16` of the input that `obs.delivered_plane@1` actually observes. If the real input differs, that comparison still holds, but the tie may not occur.
+
+**One-sided witnesses.** These all run on both sides:
+
+- the one-texel stop, in both directions and at y=47 and y=63
+- the direction-Undo witnesses x=50 and x=205
+- the component witnesses x=48 and x=207
+- the faint, near, tie and range marks, on both charts
+- block-row padding admission, on both gutters
+
+The credited gutter width is only 8 px (Space3d padding and Dilation(8)). x=56 and x=199 stay as controls just beyond reach.
+
+**Uncredited.** An interior 64 px block corner witness. The gutters sit in block columns 0 and 3, so they never reach a corner (RB52). That needs a different chart layout.
+
+### Probe and validation · measured
+
+The probe is round 1's dependency-free Rust, copied to `~/.cache/p15b-1213`. It has no code comments. I built it with `TMPDIR` and `CARGO_TARGET_DIR` inside that folder, using `cargo +stable build --release --offline -j 3`. `cargo +stable clippy --release --offline -j 3 -- -D warnings` and `cargo fmt --check` passed.
+
+- **Model changes.** The probe now models V separately from B and E. History steps are distinct from ordinary edits. Exact checks cover the tie samples.
+- **Reference.** Exited 0 with the same eight replay records as round 1 (SHA-256 `1d50e52b300316c0701400470b792a74623979dc000e39483d383511780c3a07`, file identical). It ran 3,072 directed admissions and 4,064 fixed or walk edits, with 1 redraw. Each draw now admits 180 more steps (history battery and component steps), all above twice tolerance in all five domains. The literal sequences add 19 more steps.
+- **Draw 1 minimum margins.** Unchanged: 5,491, 5,491, 86, 5,242 and 19,500.
+- **Replay.** Exited 0. Its four PNGs equal the reference run's byte for byte:
+
+| PNG | SHA-256 |
+|---|---|
+| BaseColor 1001 | `69ba7e8c3dda88a7e4defa833c8cb447b089e2920f1196e6c25e303308dafa5f` |
+| BaseColor 1002 | `8a8ca23b68413b192142b0a82114d413300f18e234d700648159ea7d8f33462c` |
+| Height 1001 | `8572ad95f09dc85367200af06a0b3971b7493eb31efb59f6a83d97c4a8f4add1` |
+| Height 1002 | `44ede7d0613695ea6c4281593f8625700ba7ef9dcb26e49ae2799b2d24cb4662` |
+
+These digests differ from round 1 because the new fixed marks change the payload.
+
+**Faults.** All 25 named faults exited 1. That is the 16 from round 1, RB52's four (`undo-direction`, `red-key`, `faint-drop`, `lower-reflect`) and five more:
+
+- `lower-repeat`
+- `view-history-pad`, the hard counterexample
+- `even-ties`: coverage tie 16,384 vs 16,385
+- `pack-ties-up`: (47,28) −0.99951171875 vs −0.9990234375
+- `export-ties-even`: PNG (47,32) 7,902 vs 7,903
+
+Round 1 faults now often fail first in the literal round 2 sequences or at the tie marks. For example, `edge-repeat` and `edge-reflect` first fail at pack tie (207,28). [faults.tsv](/home/ash/.cache/p15b-1213/r2/faults.tsv) · [reference log](/home/ash/.cache/p15b-1213/r2/reference.log) · [replay records](/home/ash/.cache/p15b-1213/r2/replay.tsv)
+
+**Validator.** I copied `docs/system/plan/joins` and `gates` to `~/.cache/p15b-1213/verify-plan` and installed this row and manifest.
+
+- `xtask joins docs <copy>` exited 0. The report changed only the TextureCraft seam totals TC-08, TC-19 and TC-23, as in round 1. [joins.diff](/home/ash/.cache/p15b-1213/verification/joins.diff)
+- `--hash texturecraft TG174` gave `4c8fabdc97902290`.
+- `--gates texturecraft` failed with no reviews and passed with two stand-ins accepting that hash. I deleted the stand-ins.
+- `xtask seams` printed `seams 780 verified`.
+
+The TSV keeps 101 lines of 12 fields. Only line 95 differs from round 1. Every case and the held clause have exactly one `=>`. [validator logs](/home/ash/.cache/p15b-1213/verification/)
+
+**Not run.** No app, guest, cache, importer or GPU code ran. The probe's PNG codec covers stored Deflate and filter 0 only. The V-only faults are modelled on the probe's V plane, not on a real display pad. Native execution and live receipt substitution remain owed, as in round 1.
+
+### MX1 classes · round 2 changes
+
+| MX1 class | Round 2 change (round 1 clause otherwise stands) |
+|---|---|
+| Known fixtures admit lookups or painted dots | Unchanged. The new fixed marks sit on rows 20–33, off the drawn rows 40–55. |
+| Missing cache dependency or weak identity | Per-component RGB steps close the case where a cache keys colour on part of the vector. |
+| Partial refresh or one direction skipped | The block-row padding admission and the y=63 crossing are added. |
+| Undo restores a counter and forks to the wrong cached value | Every class now gets Undo, Redo and Undo, including direction, from all six covering states. |
+| Collapsed history or a poisoned retry | The direction triple tests the history path with an equal hit count. |
+| Damaged hit hidden by final mix | Unchanged. |
+| Legal edit has no observable effect | Admission covers the 180 new steps per draw. |
+| Values land on a reduced-precision grid | Exact tie samples for to_u16, the f16 pack and PNG `quantize_u16`. |
+| Arithmetic passes tolerance | Faint marks at 2 and 128 codes, plus exact tie compares. |
+| Missing side, seam, endpoint, block or limit | Per-block-row padding on both sides, the y=63 crossing and the zero-mask endpoint. |
+| Declared or logged bytes stand in for consumed bytes | Marks must cross the guest (`obs.handoff@1`, `obs.route_trace@1`). |
+| Guard ignores one identity or displayed value | Unchanged. |
+| Wrong sink, route or missing positive run | The second exact point on V and E. The hard counterexample is V-only. |
+| Payload agrees with wrong file or canonical field | The PNG colour tie is exact against the observed writer input. |
+| Operation or route absent from the row | Unchanged. |
+| Oracle or receipts outside the reviewed line | The pinned conversions are now named inline. |
+| No exact joint witness | Unchanged replay records, plus all new fixed values in the row. |
+| Ambiguous behavior, comparison stage or units | Binary32 order stated for each conversion. |
+| Oracle cannot separate wrong algorithm | Nine more faults fail. |
+
+[MX1](../MX1-finding-classes.md)
+
+### Proof owed at `4c8fabdc97902290`
+
+- RB73 and RB74 reviews.
+- The native guest adapter.
+- Every RN1 observable named in the held clause. [RN1](../RN1-runner-observables.md) and [RN1r](../RN1r-review.md) say they need a frozen recorder.
+- Live receipt substitution.
+- Actual viewport, flatten, PNG writer and reimport runs.
+- The PNG writer input form behind the colour tie.
+
+Interior block corners, cross-GPU runs, project round trips, unequal tiles, normals and general seam topology remain uncredited.
+
+
+## Round 1 · 13 December 2026 UTC · first proposal, hash `cccb6bbe55ddc9c8`
 
 **Decision.** Convert TG174 to `paper+converted` under **TC-S1**, row hash `cccb6bbe55ddc9c8`. The gate covers a masked two-channel decal brush on one planar surface cut into two UDIM charts. The same committed stroke can feed a viewport, cooked channel textures and exported files. Each route has its own first delivery and cache-read check. The scratch oracle admitted eight draws and rejected 16 faulty models. App execution and the two independent reviews are owed. [Join row](texturecraft.tsv#L95) · [Proposed manifest](gates-texturecraft.tsv)
 
 TG174 is the study’s masked decal and brush boundary case. Its underlying product entry describes a generated decal with independent brush coverage. The gate preserves that workflow and uses an original analytic stamp. I used the recorded study evidence and local source. The public product page was not retrieved for this pass. [Study entry](../../../products/additions.tsv#L994) · [TextureCraft design](../../../apps/texturecraft.md#brush-engines-and-dabs)
 
-## Source and scope
+### Source and scope
 
 All TextureCraft citations below are from `plugins-texturecraft@9db7c11ba5a5`, read with `git --no-lazy-fetch show`. Pinned source supports the native paths in the table. The guest adapter and runner observations are proposed.
 
@@ -21,7 +171,7 @@ All TextureCraft citations below are from `plugins-texturecraft@9db7c11ba5a5`, r
 
 The existing join seams are retained. TC-08 adds checked history and rollback, TC-19 adds resource decode on return, and TC-23 adds format-specific channel storage. The app-specific padding substeps are traced under TC-03. `crates/geom/src/uv_seam.rs:17–55` pairs the two physical edges with common endpoint order. `crates/compose/src/seam_padding.rs:27–109` finds each outside texel’s mate at equal distance inside the opposite chart. The destination texel stays in its own UDIM. `PaddingMaps::new` at `crates/compose/src/padding_maps.rs:40–61` indexes destination 64 px blocks by the source blocks. `pad_tiles` at `crates/compose/src/eval.rs:5185–5234` visits both local neighbours and those indexed blocks. Both BaseColor and Height use the across-seam source. A normal-map lane would follow flat padding and is outside TC-S1. [Existing seam register](../../joins/seams.tsv) · [SDK brush stages](../../../sdk.md#56-paintbrush)
 
-## Fixture and deciding observations
+### Fixture and deciding observations
 
 The gate uses one 256 × 128 px atlas. The covered charts end at atlas x=47 and begin at x=208. Their physical edges are shared. The gutter at x=48–55 on UDIM 1001 takes its samples from x=208–215 on UDIM 1002. The gutter at x=200–207 on UDIM 1002 takes them from x=40–47 on UDIM 1001. The near and far edges are in sparse block columns 0 and 3. A one-block display expansion cannot bridge them. The asset also places fixed range marks in both charts and leaves an unaffected band at y=100 px for reuse. [Exact fixture](texturecraft.tsv#L95)
 
@@ -33,7 +183,7 @@ The gate uses one 256 × 128 px atlas. The covered charts end at atlas x=47 and 
 
 The chosen implementation scope is CPU painting, CPU material composition and CPU flatten. The world stroke adapter must replay the masked dabs into the native target without a new placement identity. The test driver replays a private stroke recipe inside the native snapshot transaction and keeps unchanged sparse blocks. The row does not introduce a public stroke rewrite operation. The pinned native stroke release and its dirty marking supply the separate ordinary endpoint-extension check. The study’s project save seam remains relevant to the product. This gate materializes an in-memory baked layer and reads the four PNGs. It grants no project-file or save/reopen conformance. The clean kit pin `7c9c70be34e1` has `ext-core` and `ext-store` only. This gate depends on future adapter dispatch and runner instrumentation. [Baseline](../W10-base.md)
 
-## Fully fixed held witness · measured in scratch
+### Fully fixed held witness · measured in scratch
 
 Use seed `0x54433137342d5031`, draw 1, row y=47 px and the fixed mesh, stamps, controls, formats and normals listed in the join. Reverse means k decreases, so state 0 first hits k=11. All integer coordinates and fixed controls follow the join. This table records every drawn scalar for the first admitted plate. The words are the exact binary32 values in order R, G, B, h, f, m.
 
@@ -67,7 +217,7 @@ The baseline model emitted four files. The system `file` reader identified RGB16
 | Height 1001 | `033b0739a9d0b7e228d9e66c4b256e4df77e1e7508f52f519bc04ff45ec5fdf1` |
 | Height 1002 | `857f303d160c8e025471de2979daa9ab2db0f7b173c3dc33f8fdf33f07fb8fda` |
 
-## Falsifiers · measured
+### Falsifiers · measured
 
 The reference exited 0. Each named alternative exited 1 after admission, at an output comparison. The cache faults below adapt the FilmCraft and EffectCraft one-sided stale-band examples. They preserve the changed source and the destination chart’s covered pixels while leaving its old linked gutter.
 
@@ -92,7 +242,7 @@ The reference exited 0. Each named alternative exited 1 after admission, at an o
 
 [Fault exits and diagnostic log](/home/ash/.cache/p15-1213/verification-final/faults.tsv) · [FilmCraft reference](../P04-filmcraft-gates/report.md) · [EffectCraft reference](../P06-effectcraft-gates/report.md) · [SoundCraft file field precedent](../P09-soundcraft-gates/report.md) · [PhotoCraft reference](../P11-photocraft-gates/report.md) · [AniCraft cache-class precedent](../P13-anicraft-gates/report.md)
 
-## MX1 failure classes
+### MX1 failure classes
 
 | MX1 class | Clause that closes it or bounds the claim |
 |---|---|
@@ -118,7 +268,7 @@ The reference exited 0. Each named alternative exited 1 after admission, at an o
 
 [MX1 failure-class source](../MX1-finding-classes.md)
 
-## Validation and proof owed
+### Validation and proof owed
 
 Built the dependency-free probe from `~/.cache/p15-1213` with `cargo +stable build --release -j 3 --offline`. Ran `target/release/p15-texturecraft reference witness-files verification-final/replay.tsv`, then `target/release/p15-texturecraft replay verification-final/replay.tsv records-replay`, and ran the same binary for each fault. Clippy passed with warnings denied. The probe uses no app checkout or third-party dependencies.
 

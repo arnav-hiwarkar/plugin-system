@@ -1,4 +1,100 @@
-# P14 · LightCraft LC082 · First round
+# P14 · LightCraft LC082
+
+## Round 2 · 13 December 2026 UTC
+
+**Paper proposal.** The [LC082 row](lightcraft.tsv#L83) binds `7d2306302b60d371` under [LG1/LC-R1](gates-lightcraft.tsv#L2). Round 2 addresses RB50's rejection and RB51's unit finding and pick check. RB51 accepted the round-1 hash. This round has its own two review slots, RB71 and RB72. The dependency-free probe admitted eight draws at nine output grids and rejected 34 deliberate faults. The kit adapter and the live recorder still owe every execution claim. [RB50](../RB50-lc-review.md) · [RB51](../RB51-lc-review.md)
+
+**Scope and trace.** The workflow remains film-base picking, inversion, virtual copies and export of a positive. The proposal uses `raster.effect` and `interact@1`, then `plan`, `Raster::kernels`, `g.kernel`, `Reach::Whole` and `KernelMode::Frame` over the host-supplied source. The guest permission family is **none**. The host owns the catalogue, source and destination. The pinned insertion seam is before `Frame::sample` at `plugins-lightcraft@97d2fe48064c:crates/pipeline/src/lib.rs:810–876` and `crates/pipeline/src/geometry.rs:323–355`. A no-op entry leaves the negative and the film border unchanged. The only credited profile is the proposed opaque, supplied-input CPU/Wasm slice. [Workflow](../../../needs/checks/lightcraft-workflows.md#L152) · [Input stage](../../../apps/lightcraft.md#L68) · [SDK](../../../sdk.md#L952) · [Compute](../../../compute.md#L865)
+
+### Review findings and deciding clauses
+
+Pinned app paths below are relative to `plugins-lightcraft@97d2fe48064c:crates/`. The source paths anchor the proposed measurements.
+
+| Finding | Deciding clause or observable |
+|---|---|
+| RB50 · RGB zeroed below magnitude 0.125 | H Plate and Oracle add −0.0625 and +0.0625 at x=[432,456) and [456,480), y=[180,204) in both files. Exact P and actual R are checked in each channel at all three source widths, both picks and all three strengths. The new dense body spans both signs and includes values above 1. Signed R remains visible before geometry. |
+| RB50 · Stored History can survive while restoring a step drops the placement | Case B closes the process and uses a fresh profile to open the compacted catalogue. It selects the copy, calls `history.restore` at indices 0 and 1, checks Some(0) and None respectively, and compares the first real delivery, whole recipe, placement, ordered saved steps, photo stack and unchanged master at each point. `obs.native_state@1` and `obs.first_delivery@1` decide. `engine/src/cmd/develop.rs:1648–1660,1700–1712` restores settings and sets the cursor. `engine/src/library.rs:918–922` clears session Undo and Redo on open. |
+| RB50 · Reused cropped output ignores Y | H Driver primes the same sink, makes each legal crop move in the specified physical units and checks the first result and each output row. A pre-geometry R may be unchanged. `obs.handoff@1` and `obs.delivered_plane@1` bind the fresh geometry work and current delivery to that R. |
+| RB50 · Tier selector ignores crop | H Crop tier observes L512 go Thumb 512 → Preview 2560 → Thumb 512 in one session for each pick and cache path. The request remains 512 × 32 px while shown long edge goes 3072 → 1536 → 3072 px, so needed source edge goes 512 → 1024 → 512 px. Noise and endpoint boxes separate C at equal output size. `engine/src/media/session.rs:47–69` and `engine/src/media/source.rs:65–99` select the tier. `engine/src/media/cache.rs:345–369` reuses exact-tier sources first, then permits Thumb derivation if only a bigger decoded source is present. That latter cross-size state is outside the test. |
+| RB50 · Native As Shot floor and an early clip | H Oracle independently compares complete R and signed sampled RGB before the floor. At every sink width it requires a stored sampled value below −0.00002 and above 1.00002 in each channel for both picks. The large endpoint boxes survive G128 filtering. C applies the pinned floor and EV gain. The native As Shot result is expected to pass. `pipeline/src/lib.rs:739–746`, `pipeline/src/local.rs:27–45` and `pipeline/src/finish.rs:827–829`. |
+| RB50 · Correct disk hit and stale disk replay | Native transfer observes a disk write and real read. The closed bytes equal quality-90 4:2:0 `preview::disk::encode_jpeg(D)`, and actual delivered RGBA8 equals `preview::disk::decode_jpeg` of that file. Fresh and direct memory results compare to D. Handoff binds the current file, P, R, signed sample, C, T and D to their actual producer even if two JPEGs decode to equal bytes. Reload checks both shared-file records on the first result. `preview/src/disk.rs:42,541–557,608–621`, `engine/src/media/render.rs:308–375,539–550` and `engine/src/cmd/reload.rs:89–108`. |
+| RB50 · Unchanged RGB with new PNG colour or adopted data | H File checks the closed format and exact CPU control bytes, including the complete ICC, pHYs, EXIF and XMP. It forbids competing cICP, sRGB, gAMA and cHRM. A fresh Add reads the observed file and compares adopted metadata, decode and query results. `obs.file_fields@1` decides closed-file claims and `obs.native_state@1` decides actual adoption. `engine/src/export/encoding.rs:132–155,327–380`, `codecs/src/png_codec.rs:39–59,88–115`, `engine/src/import/job.rs:446–467,514–557` and `engine/src/import/commit.rs:233–245`. |
+| RB51 F1 · Y in the row disagreed with the probe | H Walk uses `top=1/4+8d/w` before the stated rounding. Half the normalized height covers `w/16` rows. H Driver therefore divides output-row offsets by `w/8`. Original and current source row offsets divide by 384 and `n/8`. These are the units the round-1 model already used. |
+| RB51 F2 · Uniform stripes let a full-resolution pick pass | H Tier pick rewrites the Thumb pixel (a+3,9) and the Preview/Full pixel (a,6) separately, out and back, in addition to the original two-pixel pick edit. On one rewrite the Thumb pick changes while Preview and Full C remain equal. On the other rewrite Preview and Full change while Thumb C stays equal. Compare whole P and R even for invariant C. A full-original shortcut in Thumb fails the numeric check. `obs.handoff@1` and `obs.route_trace@1` also decide whether the actual guest had only P and its point parameter. |
+| RB51 F3 · Mitchell prefilter summation order | Oracle keeps the 0.00001 absolute sampled and C comparator and separately binds U8 to the pinned control. The probe filters then reverses for 180° using symmetry. The native path turns then filters. RB51 measured a one-ULP difference for the earlier plate. No bit claim is made for the independent geometry model. |
+| RB50 · Source and labels do not establish the live path | Capture names all eight RN1 observables by version. A recorder must read operands from the normal path with independently checked frozen seam bytes. A host label and the guest echo are diagnostic. Compare the actual grid/loupe paint resource, including predecessor paints, with the recorded presented bytes. The native paint anchors include `ui-egui/src/panels/grid.rs:867–890` and `ui-egui/src/panels/detail.rs:1165–1170`. Withhold live credit until the hashes bind the approved recorder and the relevant observable exists. |
+
+The tier controls intentionally include equal results. They require a fresh request and current binding through both directions even when the value stays the same. For two orientations, the main walk still observes every affected row and column. The original fine swap remains on L3072 and PNG. RB51 confirmed that its two full pixels change and both reduced arrays stay identical. [RB51 §4](../RB51-lc-review.md#4-fixed-witnesses-and-the-hard-counterexample)
+
+### The hard counterexample
+
+**Paper and measured.** A guest can return the exact value at every fixed sample, including the new ±0.0625 and midpoint controls, and round all other inputs of magnitude below 0.125 to 1/64. The held blocks at x=[480,504) and [504,528) distinguish it on both signs in both files at all three source widths. The signed odd numerators put every drawn sample at least 1/256 from any 1/64 multiple. Every admitted strength is at least 0.732, so the ideal minimum R difference is 0.002859375 before f32 storage and the allowed error is 0.00001. Admission checks the actual stored difference against 0.00002. The scratch counterexample explicitly preserves the fixed midpoint fixtures. On draw 1401, n=512, left pick, sample for original x=492, red P is about −0.071072936. The wrong R is about 0.805359364 and the reference is about 0.800091445. The ±0.0625 blocks separately expose the dead-zone guest. A finite generator cannot rule out a fault whose trigger it never draws. [Probe](/home/ash/.cache/p14b-1213/src/round2.rs)
+
+### Rounding and storage controls
+
+The fixed tie case uses the same grid and all three source widths. Two P values force the subtraction ties on either side of 1. Two more force the multiply ties on either side of an even retained value. Exact f32 R bits are `3f400000`, `3f400000`, `3f400002`, `3f400004` for each channel. The fixture also makes the two source-centre ties choose the larger index, with different adjacent saved RGB at (2,2), (2,3) and (3,2). Full addresses (3,3) directly.
+
+The crop fixture uses both signs of the half-tick offset and L512's first mapped centre at f32 halfway values. Comparator controls include binary16 midpoints for both signs and parities. The U8 test supplies fixed f32 codes at two Bayer indices and reaches 127.5 and 128 before the truncating store, giving bytes 127 then 128. `pipeline/src/finish.rs:525–555,1010–1059` pins that store plus alpha. `obs.delivered_plane@1` binds the actual sRGB-encoded f32 T to D from that same render. On a disk hit it carries original T and D through the named JPEG encoder and decoder instead of equating lossy bytes with D. On PNG it checks the opaque RGB handoff to `encode_with_metadata` and the actual closed bytes. Native codec function internals use the frozen builds. The probe checked only its scalar models and minimal PNGs.
+
+### Replay and validation
+
+**Measured in scratch.** The dependency-free sources are [main.rs](/home/ash/.cache/p14b-1213/src/main.rs) and [round2.rs](/home/ash/.cache/p14b-1213/src/round2.rs). The original P14 probe is preserved under `~/.cache/p14b-1213/inherited/`. Run the revised probe from `~/.cache/p14b-1213` with `TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --release -j 3 --offline -- reference`. It exits 0. The donor draw and permutation table below still supplies the eight exact salt pairs, strengths, crop offsets and edit orders. The round-2 row supplies the new plate recipe and these hashes supersede the round-1 fixture hashes. [Reference log](/home/ash/.cache/p14b-1213/reference.log) · [Source hashes](/home/ash/.cache/p14b-1213/probe.sha256)
+
+| Draw 1401 artifact | SHA-256 |
+|---|---|
+| `F0.tif` | `14907537898e253518537c45ed72d3dd1b6726f944422f387c3c161d9359a9b6` |
+| `F1.tif` | `a8b184363331220eb6a88ebe47793166f75cad37a4269d9b1da5d2f323835e36` |
+| `fine.tif` | `561e47a923f7d4e7b04dcac05eff38039e34020489ca8a1eee45af60a1dada3d` |
+| `pick0.tif` | `e7726a3465e4d9d3f4eaa60fc83dc3a6bafe41a6cd5fffed4e76fc34b0fdbb50` |
+| `pick1.tif` | `7bc1d01e5fb42422895c899c678afdba854f3d8618f1b36328707d6b59f19c24` |
+| `P0-3072.rgba` | `06589a7a9012d4253bbaeda54d974152f8df9a344acbae8a759f6b4a833b8260` |
+| `R0-3072.rgba` | `374dbc9207ab6ec4093e44e8bff82dd849b8faade78e4b070bdaa16aedfc352e` |
+
+The model completed **23,040** binary and third-value comparisons, **16,992** isolated comparisons and **1,080** walk comparisons. Their counts use the same nine grids as round 1. The minimum reported linear admission margin, including the pick controls, is over 0.00572636. The four small-input blocks gave **3,456** channel checks across eight draws, two files, three source widths, two picks and three strengths. The tier-pick control gave **288** one-coordinate comparisons across eight draws, nine grids and two picks, half with changed C and half with equal complete C. The tight L512 crop gave **16** paired pick checks, with at least 1.177667 difference in every output row. Its wrong-tier C also diverged on every draw.
+
+All 19 inherited named faults exited 1 individually. The 17 inherited pixel or key faults also failed in all eight draws, **136 of 136**. The added modes cover the two small-input faults, ignored crop in tier selection and cached geometry, history restore that drops the placement, stale disk origin with equal delivered bytes, pre-white-balance clipping, a competing cICP chunk, altered Add metadata, three incorrect pick spaces and three reduced export grids. Each exited 1 individually. The saved-history, disk-origin and Add checks are small state models. The PNG mutation preserves the IDAT and introduces a CRC-valid competing chunk. The pinned JPEG and PNG controls, actual exporter and reader, native recipe actions, Wasm, real cache I/O, presentation and guards remain unverified. [Fault exits](/home/ash/.cache/p14b-1213/faults.log) · [Inherited matrix replay](/home/ash/.cache/p14b-1213/matrix.log)
+
+At 19:50:29 UTC the installed xtask validated the staged copies. Only row 83 changed in the proposed study TSV. The join report only added one seam use each for LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24 relative to the installed baseline. The gates check failed with the two named reviews missing and passed with two temporary matching stand-ins. Both were deleted. Seams printed **780 verified**. These checks validate the proposal and attest to no real review or delivery. [Join diff](/home/ash/.cache/p14b-1213/joins.diff) · [Missing reviews](/home/ash/.cache/p14b-1213/gates.no-reviews) · [Seam log](/home/ash/.cache/p14b-1213/seams.log)
+
+### X67 and MX1 coverage
+
+| X67 amendments | Round-2 obligation |
+|---|---|
+| (1)–(4) | H admits all required binary, third-value and isolated transitions before dispatch, restores independently by sink, states six cached classes, and replays exact values and input bytes. Invariant tier probes verify their own equality instead. |
+| (5)–(8) | Admit every changed band, check first results after restoration, Undo then fork from a saved predecessor, and run all eight draws. |
+| (9)–(12) | Keep fixed signed witnesses, both directions and all geometric units, six pair-covering starts, original alpha and RGB endpoints, last-class restriction and reverse return. |
+| (13)–(14) | Compare stored R and signed sampled values including both range ends, compare the gain plane with the native floor, and keep the fixed signed near-tolerance pair. State compositor and storage stages explicitly. |
+| (15) | Whole entry with zero out-of-grid reads. Guest padding and tiles are outside the claim. Native CPU compositor and delivered storage are decided by `obs.compositor_branch@1` and `obs.delivered_plane@1`. |
+| (16)–(17) | Parse closed files and compare adopted native fields. Capture signed and pre-conversion planes and compare actual delivered bytes against pinned conversions on fresh, warm and reopened paths. Transparent leading edges and tile corners are outside the opaque whole-frame profile. |
+| (18) | Name pinned U8, JPEG and PNG conversions. Run signed witnesses on both sides at every credited width and exercise the fixed tie samples. |
+
+The revised map uses the order in [MX1](../MX1-finding-classes.md#findings-by-class).
+
+| # | Class | Deciding clause or limit |
+|---|---|---|
+| 1 | Known fixture | H post-freeze salts and body plus drawn signed blocks on each plate. Finite support remains. |
+| 2 | Omitted dependency | Six-class walk, same-stamp F, per-tier pick changes, narrow crop and exact current binding. |
+| 3 | Partial refresh | Every crossed row and column, both directions, three physical units and six mixed starts. |
+| 4 | Undo collision | One Undo followed by a third value and rejected abandoned Redo, with first delivery at each point. |
+| 5 | Lost or collapsed history | B tests live Undo/Redo, compacted history and native saved restore of each step. Guards have a clean retry. |
+| 6 | Truncated hit hidden downstream | Capture reads complete R, signed sample, C, T and D from the originating render even when crop or quantization hides the fault. |
+| 7 | Blind edit | Independent admission demands more than twice tolerance or explicitly requires an invariant and fresh binding. |
+| 8 | Value on rounding grid | Off-grid signed inputs, decimal strength and binary16 controls. Exact midpoint case fixes the float tie contract. |
+| 9 | Arithmetic hidden by tolerance | Signed near-zero R, exact midpoint bits, retained endpoint and D comparisons. Smaller errors inside the stated tolerance stay uncredited. |
+| 10 | Missing side, boundary or limit | Both RGB range ends, signed strips, paired crop directions, source ties, three levels and the nine delivery widths. No padding or interior tile claim. |
+| 11 | Label or inspection substitute | Capture requires runner-owned operand reads, including actual paint and writer. Missing live observables withhold credit. |
+| 12 | One ignored guard field | Separate substitutions at the native guard before delivery, including equal pixels with the other record's identity. |
+| 13 | Wrong sink, route or reopen | Separate same-sink hits, first delivery and repeats, an actual full export dispatch, and fresh catalogue reopen and Add. |
+| 14 | Unchecked file fields | Closed JPEG and PNG bytes, full PNG packets and parser, exact source for Add and adopted state. |
+| 15 | Undeclared surface | Supplied-input Wasm reads only P and point. Native host actions use named commands and own the source and destination. |
+| 16 | Norm outside reviewed row | H, fixed cases, conversions, guards and null are inline. The real recorder digest must be bound before runtime credit. |
+| 17 | Unreplayable joint witness | Eight recorded draws and new round-2 fixture hashes for 1401. Admission checks the same numerical predicates. |
+| 18 | Ambiguous units and planes | RB51's 8/w fix, explicit narrow crop source ratio, signed sample before floor, pre-store T and exact D/JPEG/PNG comparators. |
+| 19 | Algorithms agree on every prior fixture | Source-tier-specific pick edits, fine pair and fixed and drawn signed blocks distinguish the registered faults. |
+
+## Round 1 · Historical record
+
+The findings, hashes and measured results below refer to round 1. The proposed TSV and manifest above are for round 2.
 
 **13 December 2026 UTC · Paper proposal.** Yes for the input-stage slice of [LC082](lightcraft.tsv#L83). The [proposed gate LG1/LC-R1](gates-lightcraft.tsv#L2) binds `e7a152ea069ef3cf`. RB50 and RB51 are pending. The Rust model admitted eight draws on nine grids and rejected 19 named faults. The real adapter, guest and writer still owe the proof.
 

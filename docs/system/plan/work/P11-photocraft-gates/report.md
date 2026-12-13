@@ -1,6 +1,179 @@
 # P11 · PhotoCraft scratch repair
 
-## Round 3 · 13 December 2026 UTC
+## Round 4 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash `7543151c1033c821`.
+[RB60](../RB60-pc-review.md) and [RB61](../RB61-pc-review.md) both rejected `3fec5ccf36d0c9fb`.
+RB61 was present when this round started, so its two findings are closed here too. The
+[new manifest](gates-photocraft.tsv#L2) names RB75 and RB76. Only PC035 changed: the work table
+differs from the installed `joins/photocraft.tsv` on line 34 alone. Only the acceptance and evidence
+columns changed. Every clause RB39, RB40 and RB60 accepted is still in the row word for word, apart from
+the six edits below. None removes a check. Status stays `paper+converted`.
+
+### What changed in the row
+
+| Change | Where in H | Why |
+|---|---|---|
+| Fixture ICC is exactly the 648 bytes of craft-cms `Builtin::LinearSrgb.profile().to_bytes()` at craft-libs `fe49a1892664`, SHA-256 `34af3367e14e1d8e67d87441a0e38e5197c65cdb5dd32316d91f5cda49c0ac19`. The TIFF clause binds one UNDEFINED ICCProfile with those bytes. | Fixed setup, TIFF binding | RB60's ICC request. Measured below. |
+| Two opaque **repair-endpoint crosses**. At (192,192) the centre is −0.25 and its four axial neighbours −0.25+2⁻¹⁵. At (224,224) the centre is 1.25 and its neighbours 1.25−2⁻¹⁵. | Plate construction, after the endpoint crosses | RB60 (1). The endpoint crosses at (96,96) and (160,160) are homogeneous, so they never change and a guest that exempts unchanged samples skipped them. Here the correct return changes, by f×2⁻¹⁵, and lands at most 2.75e−5 inside each endpoint. |
+| Compare the actual guest return at both repair-endpoint centres with R's J at the dispatched factor, within 1e−5, before any host mix, on the same dispatches as the endpoint crosses. Caps more than 3.8e−5 short of an endpoint fail. Closer caps are declared uncredited. | After the endpoint-cross return comparison | RB60 (1), X67 (14). |
+| Endpoint checks split by domain. Straight stages, writer input and decode compare the straight endpoint. Associated stages, including the kit return and final C, compare RGB with endpoint × that stage's reference alpha and alpha separately. "Never compare associated RGB with the bare endpoint." | Replaces "Require the same endpoint at every later stage, on final C, in the writer input and in the independent decode." | RB60 (3), RB61 finding 1. |
+| RowsPerStrip one LONG 237. StripOffsets exactly [8, 1,001,096] and StripByteCounts exactly [1,001,088, 114,048], both LONG, contiguous after the 8-byte header and ending at byte 1,115,144, before the image directory. | Replaces "Strips only, with StripOffsets and StripByteCounts covering exactly 264 rows …" | RB60 (2), RB61 finding 2. |
+| Three more rejection controls: RowsPerStrip changed to 264 with both strips kept, the RowsPerStrip entry removed, and a one-strip rewrite (264, [8], [1,115,136]). Null adds "a capped changed return misses a repair-endpoint centre" and "strip layout". | TIFF controls, null | The hard counterexample below. Existing null items kept. |
+
+The evidence column adds tiff 0.11.3 `src/encoder/mod.rs:139,753–784,857–870`, craft-cms
+`builtin.rs:434` and `profile.rs:369`, and PhotoCraft `flat.rs:2093–2101` and
+`color_cmds.rs:543–560`. The seams column is unchanged.
+
+### RB60 and RB61 findings
+
+| Finding | Deciding clause or observable | Measured in scratch, 8 draws × 2 axes |
+|---|---|---|
+| RB60 (1): guest keeps unchanged samples and clamps changed ones to [−0.20, 1.20] | H repair-endpoint return comparison. On the host: `obs.handoff@1` at the entry return, before the opacity mix | **Fails 16/16.** Return error at least 0.04997273 (64 centre checks). The same guest on round-3 plates passes 16/16 (largest error 1.724e−7), so the new crosses alone decide it. |
+| Same guest with the tighter cap [−0.2499, 1.2499] (not raised by RB60, added here) | Same | **Fails 16/16.** Return error at least 7.278e−5. Passes on round-3 plates. |
+| RB60 (2), RB61 2: the pinned writer always writes RowsPerStrip 278, which the round-3 allowlist refused | H TIFF binding, RowsPerStrip 237 and both strip tables by value. `obs.file_fields@1` on the closed file | The round-3 literal allowlist (`tiff-r3-allowlist`) **refuses the reference file 16/16** ("unbound tag 278"). The new binding **accepts** it 16/16. Altered 278 (264, two strips) is refused 16/16 ("bad RowsPerStrip"), and so is omitted 278 ("missing tag 278"). |
+| RB60 (3), RB61 1: the endpoint compared on final associated C fails the reference | H endpoint clause, split into straight and associated comparisons. Actual stages need `obs.delivered_plane@1` | The round-3 literal reading (`literal-final-c`) **fails the reference 16/16**: final C is −0.22549020, 0.02450980 from −0.25. The probe stops at the first centre. RB60 measured 1.127450988 at the high centre, 0.122549012 away. The new rule passes the reference 16/16 at every admitted state and stage. |
+| RB60: fixture ICC was a stand-in | Fixed setup and TIFF ICCProfile clause | The probe now embeds the 648 real bytes, and the run checks their SHA-256 first. `tiff-icc`, one byte flipped, is still refused. |
+
+**Where the ICC bytes came from (measured).** I copied `crates/cms` at craft-libs `fe49a1892664`
+into scratch with `git --no-lazy-fetch show`, built it with `md-5` 0.10 and `rayon` 1 from the
+offline registry, and wrote `Builtin::LinearSrgb.profile().to_bytes()` to a file. Two runs gave the
+same 648 bytes. The header date is fixed (2026-01-01), so the bytes do not depend on the clock. This
+is the profile PhotoCraft keeps on a 32-bit document at open (`color_cmds.rs:543–560`). If a document
+had no ICC, the flat exporter would embed built-in sRGB instead (`flat.rs:2093–2101`). The row fixes
+the fixture ICC, so that branch is not taken. [Builder](/home/ash/.cache/p11d-1213/icc/dump/src/main.rs)
+
+**Where 237 and the offsets came from (source).** tiff 0.11.3 computes
+`rows_per_strip = 1_000_000.div_ceil(row_bytes)` for uncompressed data and writes it as a LONG
+(`encoder/mod.rs:668–690`). With 264 × 16 = 4,224-byte rows that is 237, so two strips of 237 and
+27 rows: 1,001,088 and 114,048 bytes. The classic header is 8 bytes (`mod.rs:139`, `1060`).
+`write_strip` writes each strip at the current offset and records it (`mod.rs:753–784`). Tag values
+and the directory are written at `finish`, after the data (`mod.rs:875–916`). Craft-libs never calls
+`rows_per_strip` (`codecs/tiff/encode.rs` at `fe49a1892664`). I did not run the pinned writer, so
+the exact offsets [8, 1,001,096] are source-level. If the real file differs, the row fails a correct
+host. That would show on the first positive run, with `obs.file_fields@1`.
+
+### Hard counterexample: one strip
+
+A writer emits RowsPerStrip 264, one StripOffsets value 8 and one StripByteCounts value 1,115,136.
+It is a valid TIFF. The pinned reader reads the tag and checks the number of strip tables against it
+(RB61's trace, craft-libs `decode.rs:524–532`), so it would reopen the same pixels. That reopen is
+source-level; I did not run it.
+
+**The row rejects it**, on RowsPerStrip and on both strip tables, and the probe's `tiff-one-strip`
+mode is refused 16/16. **It should.** PC035 credits one named file sink: `file.saveACopy` through the
+pinned `export_with_renderer`, tiff 0.11.3 and craft-libs `fe49a1892664`. X67 (18) says a byte
+comparison names the pinned conversion, and X67 (16) binds every field the reader consumes by
+value. A one-strip file means a different writer or a changed pin. A relational rule ("tables
+consistent with RowsPerStrip") would accept it, and would also accept 264 rows with any strip split.
+The reader then takes a different strip path that this row never traced. When the pin changes, the
+binding has to be traced again, as the round-3 report already said for new tags. The cost is that
+the row is tied to one writer version. That is the scope it claims.
+
+### Closures kept
+
+| Earlier closure | Still decided by | Measured |
+|---|---|---|
+| RB39 unconditional caps [−0.24, 1.24] and [−0.2499, 1.2499] | Endpoint-cross return comparison | `cap24` and `cap2499` fail 16/16. Return error 0.0100000 and 0.00010002. Both pass on round-2 plates 16/16 (control). |
+| RB39 1 px/in and centimetre unit | XResolution, YResolution and ResolutionUnit by value | `tiff-1ppi` and `tiff-cm` refused 16/16. The reference run also refuses the two in-file mutations. |
+| RB40 input clamp, dirty strip, canvas-space band, omitted negative cross | Unchanged H clauses | `clamp`, `dirty`, `canvas` and `omit-negative` fail 16/16. `rb40-alpha` reproduces 0.0640026 and fails admission (seeds 1213, 1214). |
+| RB60 table: RB29 items, hard Undo, RB30 replay, RB40 preservation | Unchanged D, U, L, F, G text and H clauses | The 19 earlier pixel and history modes and the 18 earlier TIFF field modes all fail on seed 1213. Hard Undo stays with `obs.native_state@1`, `obs.first_delivery@1` and `obs.delivered_plane@1`, as RB60 found. |
+
+### Measured · all eight admitted draws
+
+**Measured.** The eight value lines are unchanged: the run checks `values` against round 3's file
+with `cmp`. Only the plates changed, so each draw's SHA-256 changes. The hash is over the same
+concatenation as before: original, then transpose, P0, P1 and P2 as straight little-endian
+RGBA32F, then the three mixed tuples' S, K and M Grey8 masks.
+
+```text
+1213 1d1c96a023ca411d2d5262fdbb59dc16a742c9390a1ff81de6e0115df2173bd9
+1214 7b0beb5b2bbb15551480675e346fe7d02860372fbb5e556a8fd5f150afaf7038
+1215 64560f2be89eb8f2f263ae3a1053d53797a1be70d337fbb47af6f1f07a0a6d5a
+1216 afdf1568ecbd2f0951adba96ea92e3c6a89d56fc06a74e1daaecc450e4a2cab6
+1217 d292159359b535c99c692ffabbae365a83dc39f94c68d96de7a4783d2ab788b3
+1218 e3fb42c991275fe26a3c8c4fd21967068b1d2d9f8ce83dbcd8f9b57422152552
+1219 d36c83210fa935e3ed0054c10c51d1ed1801f19a67e2d4c4cddef525851e7089
+1220 b9b3c2667cab47cd084bd28d2b653f0e298e92d9300182ceb911b5cbb37b0d60
+```
+
+Every replay passed admission, with both endpoint checks and the repair-endpoint check at every
+tested state. Across the 16 replays the smallest maximum over 204 subset and branch comparisons was
+0.00925231 (round 3: 0.00922899). The smallest band change was 0.00502594. The translated S step
+changed both dense rows by at least 0.0137841. The repair-cross centres cleared 0 and 1 by at least
+0.15818 and 0.07253 after storage. At the baseline states the correct repair-endpoint returns lay
+between 1.528e−5 and 2.722e−5 inside each endpoint, under the 2.75e−5 bound the row states.
+
+| Mode | Exits, 8 draws × 2 axes | Measured |
+|---|---|---|
+| `reference` | 16 × 0 | Largest stage error 1.751e−7. TIFF accepted. Five rejection controls refused: numerators (6 bytes changed), unit (1 byte), RowsPerStrip 264, RowsPerStrip removed, one strip |
+| `keep-cap20` (RB60's guest) | 16 × 1 | Return error ≥ 0.04997273 at the repair-endpoint centres |
+| `keep-cap2499` | 16 × 1 | ≥ 7.278e−5 |
+| `keep-cap20-r3`, `keep-cap2499-r3` | 16 × 0 each | Round-3 plates: both pass, as RB60 found |
+| `cap24`, `cap2499` | 16 × 1 each | Return 0.0100000 and 0.00010002 at the endpoint crosses |
+| `cap24-r2`, `cap2499-r2` | 16 × 0 each | Round-2 plates, as RB39 found |
+| `literal-final-c` | 16 × 1 | Round-3 wording fails the reference by 0.02450980 |
+| `tiff-r3-allowlist` | 16 × 1 | Round-3 wording refuses the pinned layout: "unbound tag 278" |
+| `tiff-rps-264`, `tiff-rps-omit`, `tiff-one-strip` | 16 × 1 each | "bad RowsPerStrip", "missing tag 278", "bad RowsPerStrip" |
+| `clamp`, `dirty`, `canvas`, `omit-negative`, `tiff-1ppi`, `tiff-cm` | 16 × 1 each | As round 3 |
+| `rb40-alpha` | 1213, 1214 × 1 | As round 3 |
+
+On seed 1213 the 37 earlier modes (19 from threshold through bypass, and 18 TIFF field faults) each
+exited 1. In all, 359 of 359 expectations held. From `~/.cache/p11d-1213`, `bash run` checks the ICC
+hash, checks formatting and that `src/main.rs` has no comments, rebuilds offline with three jobs,
+regenerates draws and hashes, and replays every mode three at a time. It stops at the first wrong
+exit (3 min 47 s). The probe models the pixel reference, the tiff 0.11.3 layout and PhotoCraft's
+resolution rule. It ran no app, Wasm guest, history, cache, receipts, PhotoCraft writer or importer.
+[Probe](/home/ash/.cache/p11d-1213/src/main.rs) · [Results](/home/ash/.cache/p11d-1213/results) · [Run log](/home/ash/.cache/p11d-1213/run.log)
+
+### X67 (18) and the gaps RB60 named
+
+| Item | State on this row |
+|---|---|
+| Byte comparisons name the pinned conversion | Exact byte matches are only between like boundaries in one format. Grey8 to f32 is named ("Grey8 divided by 255 rounded to f32") and checked at codes 70 and 128. Straight and associated values are compared numerically within 1e−5, not as bytes. The TIFF layout now names tiff 0.11.3 and craft-libs `fe49a1892664`. |
+| One-sided witnesses on both sides and at every width | Border impulses sit on all four sides. Isolated edge steps run ±1, ±2, ±3 px on both axes. The only credited width is 264 px, which makes one full 256 px tile and one 8 px clipped tile. |
+| A fixed sample forcing each stated rounding tie | The stated rules round s=(602+5k+b)/1000, o and code/255 to f32. None of these values sits exactly halfway between two f32 values, so no tie exists to force. The drawn levels are rounded in the generator and replayed from recorded f32 bits. No candidate is judged on that rounding. |
+| Near-tolerance return witness one sample before the interior tile corner, X67 (14), (15), (17) (RB60's narrative) | **Still open.** The repair-endpoint witnesses sit inside tile 0, away from the corner. A flush or rounding guest that acts only at (255,255) stays uncredited. |
+| Capture-to-delivery rule and CPU branch (RB60's narrative) | **Uncredited until X69 exists.** The row names the CPU composite and the file sink. Proving which compositor produced the compared plane and that the same bytes reached the sink needs `obs.compositor_branch@1`, `obs.delivered_plane@1`, `obs.route_trace@1` and `obs.handoff@1`. Per RN1r, a host label is only diagnostic. |
+
+### MX1 classes
+
+| # | Class | Clause that closes it on this row, and limit |
+|---|---|---|
+| 1 | Known fixtures | H draws eight plates after freeze. A finite family can still be recognised. |
+| 2 | Omitted dependency | H walks six classes, seals full inputs on hits and changes P at equal means. Placement has the fixed translation only. |
+| 3 | Partial damage | H isolated ±1, ±2, ±3 px on both axes, three profiles, five covering starts, both dense rows, every crossed band. |
+| 4 | Undo collision | D forks h2. H checks the branch against parent and sibling for every last class. |
+| 5 | Collapsed history or bad retry | D and U compare exact Undo and Redo content. F compares the intervening state and retries. |
+| 6 | Hidden hit damage | H compares the whole returned plane before K and M, on hits too. G challenges cache reads. Needs `obs.handoff@1`. |
+| 7 | Invisible legal edit | H admission: 204 pairs and every isolated, translated and return step change C by more than 2e−5. |
+| 8 | Rounding grid | Separation from both strength grids and both binary16 shortcuts on each tuple. No stated rounding rule has a reachable tie (table above). |
+| 9 | Wrong arithmetic | 1e−5 comparisons and exact bytes for untouched storage. Computed signed zero stays uncredited. |
+| 10 | Missing boundary or endpoint | Both endpoints are fixed samples. A changed return near each endpoint is now fixed too. **Open:** the near-tolerance witness at the tile corner. Caps within 3.8e−5 of an endpoint are declared uncredited. |
+| 11 | Logged versus consumed | H captures actual Wasm reads and returns and recomputes digests. Uncredited until `obs.handoff@1` and `obs.route_trace@1` exist. |
+| 12 | Unchecked guard | G substitutes bytes, receipts and each identity field alone. |
+| 13 | Wrong route or sink | Each sink from empty caches. L reopens with and without approval. CPU branch needs `obs.compositor_branch@1`. |
+| 14 | Header or canonical field | **Closed at this pin.** Every field the reader consumes is bound by value, now including RowsPerStrip and both strip tables. Five rejection controls. `obs.file_fields@1` on the closed file. |
+| 15 | Undeclared route | Operations and compute match the supplied-input Wasm route. Native edits and writers are host actions. |
+| 16 | Unbound obligations | The strip rule the round-3 verifier used is now in the hashed line, with the ICC hash and the repair-endpoint oracle. |
+| 17 | Infeasible witness | The two infeasible round-3 predicates are replaced, and the reference passes all eight draws. The exact strip offsets are source-level until a real file is read. |
+| 18 | Ambiguous domain | Straight against associated is stated per stage. Units and the ICC bytes are stated. |
+| 19 | Algorithms coincide on fixtures | **Closed for the registered alternatives**, including RB60's changed-sample cap and its tighter twin. Undiscovered alternatives still need review. |
+
+### Scratch validation · 19:50 UTC
+
+**Measured.** With the proposed row and manifest in copies of `joins` and `gates` under
+`~/.cache/p11d-1213`, run from plugins-home: `xtask joins docs <copy>` exited 0. Its report differs
+from the installed one only in four PhotoCraft seam counts, as in rounds 2 and 3 (PC-03 32→33,
+PC-04 43→44, PC-08 3→4, PC-19 18→19). `--hash photocraft PC035` gave `7543151c1033c821` on the
+copy and on this folder. `--gates photocraft` exited 1 with no reviews, 1 with one stand-in, 0 with
+two, and 1 again after both stand-ins were deleted. `xtask seams` printed 780 verified.
+
+**Unverified.** No PhotoCraft build, Wasm guest, history, cache, receipt chain, PhotoCraft TIFF
+writer, import or publication ran. The strip offsets and the one-strip reopen are source-level. The
+ICC bytes were measured from craft-cms at the pin, not read from a PhotoCraft document.
+
+## Round 3 · 13 December 2026 UTC · superseded where Round 4 differs
 
 **Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash `3fec5ccf36d0c9fb`.
 [RB39](../RB39-pc-review.md) rejected `def0deee96229f14` with two passing wrong

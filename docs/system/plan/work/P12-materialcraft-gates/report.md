@@ -1,5 +1,158 @@
 # P12 · MaterialCraft MN112 converted under X66 and X67
 
+## Round 3 · 13 December 2026, 19:16–19:55 UTC
+
+Writer P12c (Opus High). Design only. No MaterialCraft build, guest, GPU, cache, editor or EXR decoder ran. Rounds 2 and 1 follow unchanged below for history. Where they disagree, round 3 wins.
+
+### Answer
+
+**Yes, with one stated exception.** Each of RB41's five findings and RB42's note now has a deciding clause in the row. Everything RB42 accepted is kept. The eight admitted draws replay unchanged.
+
+- **Row:** MN112 is revised to hash **`401d830f1b2cc796`**. Only line 40 of `materialcraft.tsv` changes: the acceptance and evidence columns. Seams and status (`paper+converted`) are unchanged, so no seam is dropped.
+- **Grammar:** the acceptance has 10 clauses: 8 cases, 1 held clause and a final `null:`. Each case and the held clause have one `=>`. It is 24,106 characters long.
+- **Manifest:** MG1/MC-R1 and MG2/MC-R1 bind `401d830f1b2cc796` and name `RB62-mc-review.md` and `RB63-mc-review.md`.
+- **Measured:** `p12probe all` exits 0 on the eight round-2 draws, replayed unchanged. The reference passes on both sinks and both routes, as does C2, the brief's "A when wB is 0" guest, which is correct. All 34 wrong implementations fail: P12b's 23 (RB31 and RB32), 9 from RB41, the brief's 1e−3 cache (C1) and a binary16 key I added (C3). Twelve of them pass the round-2 gate, so the new clauses decide them.
+- **Exception.** The brief's "guest that returns A when wB is exactly 0 but blends otherwise" is a correct implementation. At (1,0) the right answer is port A exactly, and elsewhere it blends. No gate can fail it without failing a correct host, so the probe keeps it as a control that must pass (C2). The wrong shortcut RB41 described, returning B whenever either weight is zero, fails (R1). The brief's other counterexample, a cache keyed on weights rounded to 1e-3, fails (C1).
+
+### RB41 and RB42, finding by finding
+
+Case numbers follow the row: 1 preview, 2 bake, 3 range, 4 refusal, 5 rebuild, 6 near tolerance, 7 weight key, 8 route control.
+
+| Finding | Deciding clause in round 3 | Probe |
+|---|---|---|
+| RB41 1. B whenever either weight is zero | Case 3 now runs at 0.25/0.75, then 0/1, then 1/0, on each sink and credited route. At 1/0 "the node plane and the direct output equal port A's plane exactly, −0.5 in the left half and 1.5 in the right half". The shortcut misses by 2 in two quadrants. | R1 passes the round-2 gate and fails case 3 at (1,0) on both sinks. |
+| RB41 2. No fixed small output tests 1e−5 | New case 6, a separate F32 graph G4. One pixel processor computes c1 + (c2 − c1) floor(2u) with f32 constants c1 = 1.5e−5 and c2 = −1/6 + 2e−5. It feeds both ports at 0.25/0.75. N goes to a direct output, and a Switch D4 (background 0.5, opacity 0.75) goes to a second output. N at (S/2 − 1, S/2) is 1.499999962e−5 and D4 at (S/2, S/2) is 1.500546932e−5, both strictly inside (1e−5, 2e−5) after storage. The held clause adds "Errors that never exceed 1e−5 are uncredited". | R2a (guest flush) and R2b (writer flush, bake only) pass round 2 and fail case 6. |
+| RB41 3. Cache key rounds the weight | New case 7 on G3 with inputs fixed and wB 0.75. It primes at f32(0.25025) and checks a warm hit, then sets f32(0.25125), then f32(0.2503), without clearing the cache. It compares the first delivery after each set, and every dispatch and reuse receipt must carry exactly the requested weight bits. The held clause adds the weight-bit check on every dispatch. RB41's pair shares one 0.005 and one 0.01 cell. I added 0.2503 because RB41's pair is in different 1e−3 cells (0.250 and 0.251), so the brief's 1e−3 cache would not collide on it. 0.25025 and 0.2503 share a 1e−3 cell and a binary16 value. The three references differ pairwise by at least 7.492652662e−5. | R3 (0.005 key) fails at 0.25125, C1 (1e−3 key) at 0.2503 and C3 (binary16 key) at 0.2503. All three pass round 2. |
+| RB41 4. Negative control does not isolate N | New case 8 replaces the round-2 control. It is a separate cold control on gpu-plan only, for each sink, with the kit cache cleared. G2 at baseline gains N2, a second MN112 placement with both ports from D at 0.5/0.5 and its own output (identifier n2). A test-only kit switch withholds N's plan alone. In that one cook the runner must see a fresh host-kernel completion for N and a fresh gpu-plan completion for N2. Each is bound to its placement, attempt, sink, route and the bytes the next node consumed. N2's plane must equal D_ref. The held trace is now the completion, not the submission (`obs.route_trace@1`), plus the consumed bytes (`obs.handoff@1`). It never counts other GPU work in the cook. A reuse cites its cold producer's completion trace and needs no new submission. | W14 (receipt from cook-wide GPU work) and R4a (recorder inferring from the cook) pass round 2 and fail case 8. R4b (correct completion, then a different buffer one ulp away to the next node) passes round 2 and fails the handoff hash. |
+| RB41 5. File custody and prior target | Case 4 first bakes G1 at 0.5/0.5 into folder F and keeps that file. The zero-total export then goes into F, where the retained file has the identical target name (`$(graph)_$(identifier)`, file_cmds.rs:474). `colorSpaces` is now the map `{"mn112": "raw"}` keyed by the output's `identifier` parameter (export_request.rs:76,109–129. ports.rs:95–100). A bare string is refused at export_request.rs:113. "On every successful bake, including a hit", the verifier opens the closed file (`obs.file_fields@1`). It requires a header channel list of exactly R, G and B with pixel type FLOAT, the current extent, bitwise-equal channels, and a receipted SHA-256 equal to its own hash of the closed file. On every dispatch, including one never reused, the returned-plane hash must equal the verifier's hash of the returned plane and of the bytes the next node consumed. | R5a (wrong digest on held bakes), R5b (extra A channel on held bakes) and R5c (wrong returned-plane hash on phase-step dispatches, never reused) pass round 2 and fail round 3. |
+| RB42 note: nearest-neighbour convention | The held clause now pins resampling. Resampling is pixel-centre aligned at a factor of 2. On upscale, nearest takes floor((x+0.5)/2), which has no ties, and bilinear samples (x+0.5)/2 − 0.5, clamped with edge repeat. On downscale, nearest is checked at all four source pixels (2x+i, 2y+j), which covers both tie directions on each axis, and box is their mean. A transition must beat every one of these on N and on D. It also states "Each phase-step value pA − k aA/S … is evaluated in f32 from the recorded f32 values and is recorded too". | Reconciled exactly (below). |
+
+### RB42 reconciliation
+
+**Phase minimum.** RB42 computed phase steps at preview sizes only (64 and 128). It used the printed decimals as f64 literals, not the recorded f32 values, and an f64 phase step. I copied RB42's probe to `~/.cache/p12c-1213/rb42copy` and changed only the draw literals to `(<printed>f32 as f64)`. It then prints 2.663283772e−4 and 2.648836493e−4 for draws 1 and 2. When I also compute the stepped phase in f32 as the writer does, it prints **2.663230528e−4 and 2.648783445e−4**. Those match my preview minima, 2.663231e−4 and 2.648783e−4. The writer's 1.732380e−4 for draw 1 is the bake minimum (state 1001101 in the order g, o, wA, reconnect, exchange, size, q, step −1 px), which RB42 did not compute. So the two minima measure different sinks and both are right. The 2.4e−7 gap from RB42's 2.660875587e−4 comes from the decimal literals and the f64 step. The row now records the f32 phase-step value.
+
+**Resampling margin.** RB42 checked only the upscale direction (64→128 and 128→256). Its centre-based nearest, floor((x+0.5)·So/Sn), equals floor(x/2) on upscale, which is the same as round 2's corner rule. My upscale-only minimum is **1.470523e−2 for draw 1 and 1.428333e−2 for draw 2, equal to RB42's 1.470522954e−2 and 1.428332858e−2**. Round 2's 6.998654e−3 comes from the downscale direction with the top-left source pixel (2x). RB42's centre rule picks 2x+1 there, a tie it broke by flooring. Under the round-3 rule (all four phases plus box, both directions) draw 1's margin is 1.664525e−3 and the smallest over all eight draws is **3.307649e−4 (draw 6)**, 16.5 times the 2e−5 bound. All eight draws are still admitted with the same seeds and candidate counts, because the new rule only adds requirements.
+
+### Draws (replayed, unchanged)
+
+The eight draws are byte-identical to round 2: the same seeds (`0x1d3c9ad694ca0000` … `0x11c0cdf8a1642c94`), candidate counts (19,644, 5,214, 6,441, 16,393, 6,043, 13,450, 4,350, 37,307), values and orders. They are printed in full in the round-2 section below and in `~/.cache/p12c-1213/run-all.txt`. Only the resampling and path-step margins move.
+
+| Margin (round 3) | Smallest | Draw |
+|---|---:|---|
+| Output change, 1,024 transitions per sink | 4.348569e−3 | 7 |
+| Node change, classes 1–7 | 6.707544e−3 | 7 |
+| Resolution against every resample, both directions | 3.307649e−4 | 6 |
+| Lit-row column, phase steps (preview 6.387047e−5, draw 7. bake 6.440385e−5, draw 8) | 6.387047e−5 | 7 |
+| Quantizer guests | 1.435231e−4 | 3 |
+| Clamp guests | 7.841978e−2 | 7 |
+| Reduced D writer | 2.439369e−4 | 5 |
+| Third value | 5.684614e−3 | 5 |
+| Executed path step | 3.304211e−3 | 5 |
+| Endpoint effect | 3.319815e−2 | 3 |
+| Case 6 witnesses inside (1e−5, 2e−5) | N 1.499999962e−5, D4 1.500546932e−5 | fixed |
+| Case 7 pairwise reference change | 7.492652662e−5 | fixed |
+
+### Measured: probe p12c-1213
+
+**Source.** `~/.cache/p12c-1213/probe/src/main.rs`, SHA-256 `c93d4b922b987fcae356e07850281c544c7e44c5bcc197191d109019d64f4f44`. It is a copy of P12b's probe, which is untouched. Dependency-free Rust, no comments (`grep -c //` prints 0), its own SHA-256 (`sha256("abc")` = `ba7816bf…15ad`).
+
+**Build and run.** `cargo build --release -j 3 --offline` with `TMPDIR` and `CARGO_TARGET_DIR` under `~/.cache/p12c-1213`. `p12probe all` took 927 s. Output `~/.cache/p12c-1213/run-all.txt`, SHA-256 `3a0133ab8823c79b0b199cd0bec20d47732b6cf06e506131e4ea577835ac2147`.
+
+**What changed from P12b's probe.**
+- **Admission:** the round-3 resampling rule, with per-sink phase minima and the round-2 and upscale-only gaps printed for reconciliation.
+- **Gates:** each implementation runs the round-3 gate and then the round-2 gate. Round 2 has no case 3 at (1,0) and no cases 6–8. It runs the old inline control, checks neither handoff nor returned hash at dispatch, accepts extra channels, and checks no file digest on held bakes.
+- **Route model:** a dispatch's trace is its completion, and a reuse has no new completion and cites its predecessor. W14 is remodelled as RB41 asks: its receipt follows cook-wide GPU work, so P12b's version, which always claimed the route under test, is gone.
+- **Files:** an EXR model with a channel list, pixel types, data and a receipted digest.
+- **New cases:** 4 (custody and the `colorSpaces` parse, modelled on export_request.rs:109–129), 6, 7 and 8.
+
+`p12probe <name>` exits 0 when that implementation passes the round-3 gate and 1 when it fails. `p12probe r2:<name>` runs the round-2 gate. `p12probe all` exits 0 only if the reference and C2 pass and every wrong implementation fails.
+
+| Implementation | Source | Round 3 | Round 2 | First round-3 failure (draw 1 where held) |
+|---|---|---|---|---|
+| reference | | pass, 3,184 compared deliveries, max f32 error N 2.0761e−6, D 1.6615e−6 | pass | none |
+| W1–W13, W15–W23 | RB31, RB32 (P12, P12b) | fail | fail | unchanged in kind from round 2, for example W1 at the +1 px phase step (7.540e−2) and W23 on the walk |
+| W14 receipt from cook-wide GPU work (remodelled) | RB31, RB41 §4 | fail | **pass** | case 8: N's receipt says gpu-plan, its trace host-kernel |
+| R1 B whenever either weight is zero | RB41 §1 | fail | **pass** | case 3 at (1,0): not exactly port A |
+| R2a guest flushes \|N\| < 2e−5 | RB41 §2 | fail | **pass** | case 6 preview: direct N off by 1.500e−5 |
+| R2b writer flushes \|v\| < 2e−5 | RB41 §2 | fail | **pass** | case 6 bake: direct N off by 1.500e−5 |
+| R3 weight key rounded to 0.005 | RB41 §3 | fail | **pass** | case 7 at f32(0.25125): reuse carries wA bits 0x3e8020c5, request 0x3e80a3d7 |
+| R4a recorder infers N's route from cook | RB41 §4 | fail | **pass** | case 8: N's trace gpu-plan, receipt host-kernel |
+| R4b completion, then a buffer 1 ulp away to D | RB41 §4 | fail | **pass** | first delivery: the next stage consumed bytes other than the completed plane |
+| R5a wrong file digest on held bakes | RB41 §5 | fail | **pass** | bake first delivery: receipted SHA-256 differs from the closed file |
+| R5b extra A channel on held bakes | RB41 §5 | fail | **pass** | bake first delivery: channels are not exactly R, G, B FLOAT |
+| R5c wrong returned hash on never-reused dispatches | RB41 §5 | fail | **pass** | +1 px phase step: receipted returned hash differs |
+| C1 weight key rounded to 1e−3 | brief | fail | **pass** | case 7 at f32(0.2503): reuse carries the bits of 0.25025 |
+| C3 weight key rounded to binary16 | added | fail | **pass** | case 7 at f32(0.2503) |
+| C2 A when wB is exactly 0, else blend | brief | pass (required) | pass | none: it is correct, see Answer |
+
+**Result:** `p12probe all` exits 0: 34 of 34 wrong implementations fail round 3, while the reference and C2 pass on all eight draws. Twelve wrong implementations pass the round-2 gate: all nine from RB41, C1, C3 and W14 as remodelled. So the round-3 clauses are what fail them. Single-implementation exits (`single-exits.txt`) are `reference` 0, `R1-B-when-either-weight-zero` 1, `r2:R1-B-when-either-weight-zero` 0 and `C2-A-when-wB-zero-else-blend` 0.
+
+### X67 (14)–(15) and RN1
+
+- **(14) Range endpoints.** Inputs −0.5 and 1.5 on each port are fixed samples in the reserved cells and case 3. Weights 0 and 1 on each port are fixed samples in case 3 at (0,1) and (1,0). Case 6 is the one fixed near-tolerance witness, and errors that never exceed 1e−5 are declared uncredited. The held clause names the producer of every compared plane: N from the MN112 entry on the route under test, D from the host Switch blend (ops.rs:369–387), each output node passing its plane through (atomic/output.rs:15–18), and each file from the host EXR writer (image.rs:100–145, exr.rs:437–465).
+- **(15) Border padding does not apply.** No node in G1–G4 reads a neighbouring pixel. The pixel processor, uniform, Switch blend and output nodes are pointwise, and matching extents skip resizing (input_resize.rs:77–86). So padding, edge repeat and reflection never enter a compared value. The resampling convention above is a model used only for admission, never a host operation.
+- **(15) Tile boundaries.** The host's pixel processor splits work into whole rows (processor.rs:127, `par_chunks_mut(row_len)`), and every whole-plane comparison crosses every row. The kit may tile N on gpu-plan, so case 6 puts its two witness pixels on either side of x = S/2 and y = S/2. That is a boundary of every power-of-two tile grid up to S/2.
+- **(15) Runner-observed provenance.** The held clause requires `obs.delivered_plane@1` and `obs.first_delivery@1` for every compared plane, including its F32 storage and producer, bound to sink, cook and attempt. It requires `obs.route_trace@1` and `obs.handoff@1` for N's completion and the bytes D consumed, and `obs.file_fields@1` on every closed bake. These are the names RN1 proposes for MN112 ([RN1:105](../RN1-runner-observables.md)). RN1 is a design, so these are unbuilt obligations, as X68 already says.
+
+### MX1 class checklist (round 3)
+
+| # | MX1 class | Closed by (row clause) or why not |
+|---|---|---|
+| 1 | Known fixtures admit a lookup | Held: post-freeze draws replayed from recorded values, eight independent draws. Cases 6 and 7 are fixed and are not trusted alone. |
+| 2 | Key omits a dependency or weakens an identity | Held closed list and reuse bound to the full ordered port bytes. Case 7 forces weight-key collisions under the 0.005, 0.01, 1e−3 and binary16 grids, and exact weight bits are required on every dispatch and reuse. W1, W3, W4, W22, W23, R3, C1 and C3 fail. |
+| 3 | Partial refresh or one direction skipped | Whole-plane comparison after every step. Phase steps of ±1, ±2 and ±3 px from six states. Resolution is checked in both directions against a pinned resampling convention with all four downscale phases. |
+| 4 | Undo restores a colliding counter | The last class has a third value and a document Undo on both sinks. W6 fails. |
+| 5 | History boundary or failed draft | Case 4 is now executable: a retained G1 file at the identical target name, refused before staging, keeps its SHA-256. Retry after a failed walk step is still open, because every walk edit is valid. |
+| 6 | Damaged hit hidden by the mix | N is compared separately from D. Served bytes must hash to the predecessor's returned plane and to the bytes the next node consumed. R4b fails. |
+| 7 | Legal edit with no effect | Admission: smallest output change 4.35e−3. Case 7's three weights differ pairwise by at least 7.49e−5. |
+| 8 | Value on the rounding grid | Draw rules keep drawn values off the grids. Case 7 deliberately places weights in shared grid cells to force a collision. W7, W8, W11 and R3 fail. |
+| 9 | Wrong arithmetic within tolerance, zero sign | Case 6 places N and D4 at about 1.5e−5, inside the band a flush guest or writer alters. Errors that never exceed 1e−5 are uncredited. R2a and R2b fail. Zero sign is unobservable here and uncredited. |
+| 10 | Missing side, seam, endpoint or limit | Both weight endpoints (case 3), both input endpoints on both ports, zero total (case 4). Padding does not apply (pointwise), and case 6 crosses the midline tile boundary. R1 fails. |
+| 11 | Declaration stands in for consumption | The verifier's ordered capture, a completion trace rather than a submission, and the hash of the bytes the next node consumed (`obs.route_trace`, `obs.handoff`). R4b fails. Unbuilt (X68 (4), RN1). |
+| 12 | Guard ignores one identity | Dispatch: weight bits and the returned-plane hash are checked even if never reused. Reuse: sink, route, module, weight bits, ordered ports and bytes. W21, W22 and R5c fail. |
+| 13 | Wrong sink, route or missing positive run | Both sinks on both routes. Case 8 requires fresh completions of N on kernel and N2 on GPU in one cold cook. W2, W12, W13, W14, W21 and R4a fail. |
+| 14 | Payload agrees, header unchecked | Exactly R, G and B with pixel type FLOAT, plus the closed-file SHA-256, on every bake including hits. R5a and R5b fail. Other header attributes (compression, line order, windows) are still unchecked and uncredited. |
+| 15 | Route absent from the declared surface | Both declared compute routes run separately, each traced by completion, with case 8 as the only exemption. The trace is unbuilt, so gpu-plan earns no credit until it exists. |
+| 16 | Oracle outside the reviewed line | Oracle, draw rules, resampling convention, phase-step rounding, stamps, walk, admission, route rule, receipts and file profile are all in the row. |
+| 17 | No replayable joint witness | All eight draws replay byte for byte, and the phase-step value is now a recorded f32. |
+| 18 | Ambiguous expected behaviour or units | Resampling convention, the `colorSpaces` map syntax, output identifiers and each plane's producer are now stated. RB42's two margins are reconciled above. |
+| 19 | Fixtures cannot separate algorithms | Case 3 at (1,0), case 6 and case 7 separate R1, R2a, R2b, R3, C1 and C3 from the reference, and C2 stays inseparable because it is correct. |
+
+### Capability trace (round 3)
+
+Unchanged from round 2 except for the bake contract. The falsifiable test now includes case 3 at (1,0), which returns exactly −0.5 and 1.5 by half, and case 6, which gives 1.5e−5 within 1e−5 in the raw float file. The null is still a pass-through that leaves D = (1−q)h + qX.
+
+### Validation (from plugins-home, `tools/xtask/target/debug/xtask`, scratch `~/.cache/p12c-1213/copy/plan/`)
+
+- **Hash.** `joins docs --hash materialcraft MN112 <copy>/joins` prints `401d830f1b2cc796` with the row installed in the copy, and the same for the deliverable folder.
+- **Report.** With the row and manifest installed, `joins docs <copy>/joins` exits 0. Against the baseline report of the unmodified copy it differs only in five MaterialCraft seam counts, the same as round 2: MC-08 12→13, MC-13 2→3, MC-17 28→29, MC-21 4→5 and MC-22 3→4.
+- **Gates without reviews.** `joins docs --gates materialcraft <copy>/joins` exits 1 and names RB62 and RB63 as missing on both gate lines.
+- **Gates with stand-ins.** With two stand-ins in `<copy>/work/` containing `accept 401d830f1b2cc796`, it exits 0 and lists MG1/MC-R1 and MG2/MC-R1. The stand-ins and their folder were then deleted.
+- **Seams.** `xtask seams <copy>/joins ..` prints `seams 780 verified`.
+- **Rest of the file.** Every line of `materialcraft.tsv` other than 40 is byte-identical to round 2, and on line 40 only columns 10 (acceptance) and 12 (evidence) differ.
+
+### Not verified
+
+- No MaterialCraft cook, export, decode, GPU dispatch or cache ran. Host facts are source reads at 66008fcf601f with `git --no-lazy-fetch show`.
+- That a pixel processor can express c1 + (c2 − c1) floor(2u) with f32 constants is assumed from the round-2 operations (sub, mul, add, floor, arithmetic.rs:97–110). The probe computes it in f32 and finds the right half equal to f32(c2). The row compares against the verifier's capture of the stored inputs, so an ulp difference would not matter.
+- That `file.export` with two outputs writes two files named by identifier comes from file_cmds.rs:464–487. It was not run.
+- The completion trace, handoff capture, reuse and route receipts, guest echo and test-only kit switch do not exist in the clean kit. They are row obligations, unbuilt. RN1 names them and has not been built either.
+- The probe models a recorder and receipts. It does not model a host that forges the runner's own records (RN1's trust boundary).
+- The probe models case 4 and the `colorSpaces` parse, not the host commands. It does not model case 5 (rebuild), which is unchanged.
+
+### For the lead
+
+1. **Exception.** The brief's "A when wB is exactly 0" guest is correct, and the probe requires it to pass. If a different guest was meant, name it and I can add it.
+2. **Route mechanism.** Gpu-plan credit now depends on `obs.route_trace@1` and `obs.handoff@1` (RN1). That is the X68 read-capture widening P12b asked for, now with RN1's names.
+3. **Seams.** RB41's seam repair is unchanged and still the lead's: register `graph.wire.swap` and `graph.connect`, and give MC-22 the `set_param` symbol. These are installed-joins edits.
+4. **Reviews.** RB62 and RB63 might check four things:
+   - whether case 8's N2 is a legal second placement fed twice from D,
+   - whether the case 6 witness survives the kit's GPU arithmetic within 1e−5,
+   - whether case 7's ladder misses a plausible key coarsening,
+   - whether the resampling convention admits a host resampler the row did not list.
+
+---
+
 ## Round 2 · 13 December 2026, 18:43–19:02 UTC
 
 Writer P12b (Opus High). Design only. No MaterialCraft build, guest, GPU, cache, editor or EXR decoder ran. Round 1 follows unchanged below for history. Where the two disagree, round 2 wins.
