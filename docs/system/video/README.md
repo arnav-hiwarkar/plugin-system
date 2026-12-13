@@ -13,8 +13,8 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
-| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 40 | 55 | 5 |
-| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 40 | 45 | 15 |
+| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 41 | 54 | 5 |
+| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 41 | 44 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
 distinguishing test and public evidence. A **full** grade applies only to the scoped task. A
@@ -31,6 +31,9 @@ judgments. Read the workflow and test together. Cross-host rows can describe dif
 - **[Scene inputs](scene-inputs.md)** covers 30 cases involving particles, lights, titles,
   paths, tracking and keys. It separates what a plugin can keep privately from the
   information both editors must supply at the requested time.
+- **[Media, inference and services](media.md)** checks 63 tasks including all 20 blocked
+  workflows. Follow file bytes into decoder packets, model results into approved edits and
+  actual picture and sound into a staged movie.
 - **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
   operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
   to start from a product ID or find every workflow that needs a specific capability.
@@ -87,10 +90,10 @@ entries carry different weight. The [additional cases](ae-evidence.md#additional
 stay outside the 100. The [Premiere ledger](pr-evidence.md) finds 15 repeated selections
 across seven shortlists. Keep PR053, PR088 and PR094 as research controls. For examples
 with Premiere host evidence, substitute [PX01–03](pr-evidence.md#additional-cases).
-All 16 PX cases stay outside the grades. The [six initial changes](pr.md#six-changes-to-the-assessment)
-and [five editing revisions](pr.md#editing-revisions), followed by the
-[crop correction](scene-inputs.md#crop-and-rolling-shutter), turn on the input, output or precision
-the named task requires.
+All 16 PX cases stay outside the grades. The [six initial changes](pr.md#six-changes-to-the-assessment),
+[five editing revisions](pr.md#editing-revisions),
+[crop correction](scene-inputs.md#crop-and-rolling-shutter) and [pack choice](media.md#four-grade-changes)
+turn on the input, output or precision the named task requires.
 
 ### Same name, different question
 
@@ -101,7 +104,7 @@ the named task requires.
 | Neat Video | AE037, PR041 | A five-sample 1080p plan is a bounded first case. Nine 8K input pictures exceed the texel ceiling even at one read per picture per output pixel. |
 | Lenscare | AE031, PR057 | EffectCraft can request an eligible auxiliary depth plane. FilmCraft needs a separately identified and calibrated picture. |
 | Twixtor | AE038, PR046 | Interpolation can be shared. Clip duration, retime keys, linked sound and source handles belong to the editor. |
-| AfterCodecs | AE095, PR085 | Encoding is only one step. Queue settings, source ranges, actual audio feeds and atomic output visibility still require host integration. |
+| AfterCodecs | AE095, PR085 | Encoding is only one step. Queue settings, source ranges, actual audio feeds and guarded publication still require host integration. |
 
 ## Search and verify
 

@@ -9,6 +9,7 @@ The 38 workflow checks below use [FilmCraft at 05825bc05f5a](../apps/filmcraft.m
 and its path abbreviations. The [kit at 7c9c70be34e1](../../redesign/BASELINES.md)
 has two crates, ext-core and ext-store. All author calls refer to the API 4 proposal.
 Examples and numerical expectations are ours. Arrows compare with review 02.
+[Review 10](media.md#four-grade-changes) updates PR074.
 
 ## From analysis to one undo
 
@@ -195,7 +196,7 @@ clamping. Verify saved key identities and values after reopening.
 | PR028 | Full | [Roll](https://fxfactory.com/info/manifesto/) a prelaid 2160 px block through a 1080 px frame. With both ends offscreen and linear motion, key offsets +1080 to −2160. Seek to midpoint −540 and include post-roll to see the exit. |
 | PR029 | Partial | Move an interior vertex at fixed endpoints after baking the route. Halfway along the new arc should change. Flag stale keys until rebuilt. |
 | PR030 | Full → Partial | [Easy Counter](https://fxfactory.com/help/easycounter/35AE2713-9787-459F-BA8C-0BB41CC18A84.localized/B499E8CD-4942-4F1A-A52E-70E7134D6451.localized/) offers clip and keyed controls. Our remaining-seconds test needs the current duration. At 30000/1001 fps with 300 frames, ceiling of time left changes 10→9 at frame 31. Trim to 270 frames and frame 30 must already show 9. |
-| PR074 | Partial | Keep editable and rendered variants keyed by format and digest. Disable the rendered choice and try its old drag payload. Do not silently insert another variant. |
+| PR074 | Full | Keep editable and rendered variants keyed by format and digest. Disable the rendered choice and try its old drag payload. Do not silently insert another variant. |
 
 PR020 and PR023 test local content authored for Craft. Neither test requires online
 acquisition, executing a foreign template or evaluating an arbitrary pack. [FilmCraft previews](../apps/filmcraft.md#5-ui-integration)

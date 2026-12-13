@@ -2,10 +2,11 @@
 
 [Product tasks and sources](ae.tsv) · [Selection evidence](ae-evidence.md#product-ledger) · [Review 07](reviews.md#07--effectcraft-automation)
 
-**18 full, 27 partial, 5 blocked on paper.** This slice includes the physics bake,
+**19 full, 26 partial, 5 blocked on paper.** This slice includes the physics bake,
 the bend with controller layers, all scripts and panels, and their interchange and
-delivery neighbors. Each row below challenges a different primary test. The seven
-arrows show changes since review 01. The grading unit is the operation in the row.
+delivery neighbors. Each row below challenges a different primary test. The seven original
+arrows compare with review 01. [Review 10](media.md#four-grade-changes) revises
+AE087, AE092 and AE093. The grading unit is the operation in the row.
 
 [Baseline](../../redesign/BASELINES.md) kit `7c9c70be34e1` contains package validation
 and storage in `crates/ext-{core,store}/src/lib.rs`. The author calls below belong to
@@ -187,13 +188,13 @@ Keep search, placement, capture and export separable so refusing one leaves earl
 | AE084 | Partial | Fit a two-ended fragment to a shorter layer. Scale unprotected intervals and speeds only. Reject when fixed spans no longer fit. [Expression baking](https://help.misterhorse.com/hc/en-us/articles/4828682494865-Convert-animations-to-keyframes-usually-for-Lottie-Bodymovin-compatibility) is a separate conversion. |
 | AE085 | Full → Partial | [Select two layers and Apply](https://motionbro.com/help/how-to-apply-presets-in-after-effects/) requires pair creation. [EC rendering](../apps/effectcraft.md#ordered-stack) consumes an existing pair. [Timeline](../document-api.md#72-timeline) describes a clip cut. [Preset application](../sdk.md#46-presets) needs an owned placement. None specifies a panel edit carrying both layer occurrences, interval, transition and preset together. |
 | AE086 | Partial | Drop a local asset after changing the destination tab. Reject expired source and destination handles. A preview or package identity supplies neither a download nor a fresh file grant. |
-| AE087 | Partial | Replace the media override on one nested layer and exposed slot. Check both revisions at restore. A global `tx.relink` would also change the sibling. See [older templates](https://help.maxon.net/mxs/en-us/Content/html/Tips_Tricks_Extras.html) and E/cmd/essential.rs:642–661. |
+| AE087 | Full | Replace the media override on one nested layer and exposed slot. Check both revisions at restore. A global `tx.relink` would also change the sibling. See [older templates](https://help.maxon.net/mxs/en-us/Content/html/Tips_Tricks_Extras.html) and E/cmd/essential.rs:642–661. |
 | AE088 | Blocked | [Overlord](https://battleaxe.co/overlord) can transfer editable art. Verify two independently editable paths after picked-file import. A flattened image cannot prove a live transfer. |
 | AE089 | Blocked | Differentiate a local cache hit from a new provider query. With no provider authorization, report unavailable even if the search string matches a cached filename. |
 | AE090 | Partial | [Swap](https://mtmograph.com/products/boombox) at 24 fps with cue 12→5 and playhead 30 needs layer start 18→25. Both hit sample 60,000 at 48 kHz. [EC §5](../apps/effectcraft.md#5-ui-integration) withholds `PreviewSource::Item`. A thumbnail cannot audition sound. |
 | AE091 | Blocked | Style offline attributes twice, then move beyond the supplied tile set. No live lookup or repeated edge tile is a valid continuation. |
-| AE092 | Full | [MKV](https://www.autokroma.com/Influx/) with audio starting later than picture requires stream IDs, time bases and first timestamps in `ImportReport`. Preserve the delay through seek. E/cmd/file.rs:453,589 handles native probe and adoption. |
-| AE093 | Partial | Export two shape trees with equal sampled frames but different trim grouping. A timed traversal must preserve operator scope or report loss before staging JSON. |
+| AE092 | Partial | [MKV](https://www.autokroma.com/Influx/) with audio starting later than picture requires stream IDs, time bases and first timestamps in `ImportReport`. Preserve the delay through seek. E/cmd/file.rs:453,589 handles native probe and adoption. |
+| AE093 | Full | Export two shape trees with equal sampled frames but different trim grouping. A timed traversal must preserve operator scope or report loss before staging JSON. |
 | AE094 | Partial | Bind an archive bitmap by digest. Replace its bytes under the same name after preview. Reject stale import and verify the actual exported archive separately from the working composition. |
 | AE095 | Full | [One software MOV profile](https://www.autokroma.com/AfterCodecs/) uses `Streams` and `Output::Mux`. Preserve both timestamps through drain. Compare the last impulse with the decoded picture clock. X/lib.rs:311–325 selecting a writer alone proves neither feed. |
 | AE096 | Partial | X/lib.rs:527–547 carries centisecond error. Twenty-four equal frames need twenty delays of 4 and four of 5 to total 100. Reject a repeat outside the approved run. |

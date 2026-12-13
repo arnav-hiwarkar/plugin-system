@@ -1,6 +1,6 @@
 # After Effects add-ons in EffectCraft
 
-**40 of the 100 selected workflows fit the proposed contract on paper. Another 55 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. The [automation review](ae-automation.md) includes bounded checks against native timing and keyframe code. No complete product test or host qualification ran.
+**41 of the 100 selected workflows fit the proposed contract on paper. Another 54 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. The [automation review](ae-automation.md) includes bounded checks against native timing and keyframe code. No complete product test or host qualification ran.
 
 ## What counts as a major product
 
@@ -29,8 +29,8 @@ documented behavior from our proposed stress tests. `opened` records a partial p
   coexist. An earlier Boombox pick gives weak support for Boombox Studio (AE090).
 - [Overlord 2](https://battleaxe.co/overlord/docs) uses a desktop app and host panels.
   AE088 assesses the live handoff. [Bodymovin and LottieFiles](https://ics.media/en/entry/230928/)
-  are separately usable. AE094 tests a Lottie import and dotLottie export. Multi-animation archive
-  import remains unverified.
+  are separately usable. AE094 tests a Lottie import and dotLottie export. [Multi-animation archive](https://docs.lottiefiles.com/en/integrations/after-effects/03_import)
+  import is documented. Playback of the delivered archive remains unverified.
 - [REZup](https://revisionfx.com/news/2022/10/04/rezup-a-new-way-to-increase-image-quality-2/)
   includes Enhance and Resize. AE044 counts the pair once. AE082 uses
   [Automation Toolkit Free](https://aescripts.com/automation-toolkit/) and excludes Pro capacity.
@@ -47,7 +47,7 @@ The [SDK](../sdk.md), [document API](../document-api.md), [permissions](../permi
 | AE038–052 | Time, reconstruction and deformation | 7 | 8 | 0 |
 | AE053–068 | Rigging, timing and project structure | 9 | 7 | 0 |
 | AE069–075 | Typography and subtitles | 3 | 4 | 0 |
-| AE076–087 | Authoring panels and libraries | 1 | 10 | 1 |
+| AE076–087 | Authoring panels and libraries | 2 | 9 | 1 |
 | AE088–100 | Integration, interchange and delivery | 3 | 6 | 4 |
 
 **Full** requires a coherent route for the stated bounded task. It makes no claim about the rest of the package. **Partial** identifies the lost operation, forced bake, narrower range or unresolved binding. **Blocked** means a defining operation is excluded. A possible local substitute in the route column describes how far the design gets. The change column records either normal host work or the missing contract. A proof describes what an observer should check, including refusals.
@@ -61,7 +61,8 @@ rechecked 50 workflows including all 15 earlier full grades in that set. Five ga
 a complete route and two lost one. [Review 09](scene-inputs.md#three-changes-to-the-assessment)
 adds AE005 and AE011. Private paint history and sampled mesh export both fit
 without native brush or queue access. The [host plan](../apps/effectcraft.md)
-assesses some broader cases. Current judgments below supersede the earlier ones.
+assesses some broader cases. [Review 10](media.md#four-grade-changes) credits AE087
+and AE093 and identifies the missing packet handoff in AE092.
 
 | ID | Decisive observation |
 |---|---|

@@ -1,6 +1,6 @@
 # Premiere Pro add-ons and FilmCraft
 
-**40 of 100 workflows fit on paper, 45 lose a capability and 15 are blocked.** The
+**41 of 100 workflows fit on paper, 44 lose a capability and 15 are blocked.** The
 [assessment](pr.tsv) tests the FilmCraft proposal at `fe0fa21`. These totals preserve the
 original IDs, including a disputed host listing and a bundled importer. They measure engineering
 scope, not the number of separately installable Premiere products.
@@ -40,6 +40,8 @@ No product, account, vendor development kit or implementation was exercised.
 
 ## Reading the verdicts
 
+[Review 10](media.md#four-grade-changes) credits PR074 for offering either editable graphics or a rendered clip when available.
+
 A full result means the named workflow has a coherent design path at the stated scale. It says nothing about proprietary algorithms, visual equality, other suite features, throughput or binary compatibility. Partial means a material step is lost or still needs a typed binding or qualified implementation. Blocked means the defining service, input or codec has no usable route. The test column describes observable future behavior, including refusals. No delivery gate has passed.
 
 | IDs | Workflow | Full | Partial | Blocked |
@@ -49,7 +51,7 @@ A full result means the named workflow has a coherent design path at the stated 
 | PR031–040 | Effect builders, grading and tracking | 8 | 2 | 0 |
 | PR041–058 | Restoration, retiming and optics | 10 | 8 | 0 |
 | PR059–073 | Graphics, transitions and finishing | 13 | 2 | 0 |
-| PR074–076 | Pack import, search and take selection | 0 | 3 | 0 |
+| PR074–076 | Pack import, search and take selection | 1 | 2 | 0 |
 | PR077–081 | Speech restoration | 1 | 4 | 0 |
 | PR082–088 | Collection, codecs and export | 0 | 5 | 2 |
 | PR089–100 | Stock, shared storage and generation services | 0 | 0 | 12 |
