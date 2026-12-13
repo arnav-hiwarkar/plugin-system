@@ -1,5 +1,351 @@
 # P20 · SolidCraft SO121 as a gating row (SG1/SO-R1)
 
+## Round 3 · 13 December 2026 UTC · P20c
+
+**For review.** [SO121](solidcraft.tsv) has fingerprint `c98f762138c56f5a`.
+The [manifest](gates-solidcraft.tsv) names RB144 for correctness and RB145 for
+recomputation. [RB123](../RB123-so-review.md) rejected round 2 because its insertion
+shape filter hid a valid squat-stock region. [RB124](../RB124-so-review.md)
+reproduced the fixed geometry, 213 level pairs, transition gaps and draws 0 and 2
+under the round-2 rule. The full round-2 transcript below retains those figures.
+
+Round 3 drops the insertion condition `2H > r + 1 mm` and adds C6, a fixed
+squat-at-insertion case in mm and inches. Both C6 heights are fractional in
+physical mm. The SDK guest step waits on `missing:model.cylinder`. The native
+reference uses `solid.cylinder`. The workflow reads the selected Box under
+`document.read` and uses `document.edit` to insert the planned `cad.feature`.
+The SDK's `tx.cad()?.insert` supplies the edit boundary. The runner owns native
+history, reads and files. The no-op leaves Prism alone with no F2 or Stock.
+[SDK §5.4](../../../sdk.md#54-vectoreffect-vectorgenerator-mesheffect-cadfeature),
+[document-api.md:2127–2131](../../../document-api.md#L2127).
+
+**Measured.** The reference passed 240 fixed and 256 generated sessions across
+eight blocks. All 69 inherited faults failed the fixed suite and each complete
+block. The squat refusal and integer-mm-only squat guest fail P(2) on both C6
+designs and on the squat member of draws 2, 5 and 7. A rank host with a correct
+saved name and a stale area rank fails on both designs in every draw. Draws 0, 1,
+3, 4 and 6 replay unchanged. The native control, SDK cylinder guest and trusted
+runner still await a live run.
+
+### Squat and area rank
+
+C6 keeps the C1 walk, group, checkpoint and reopen procedure. It adds two
+insertion designs on Z with allowance 0.5 mm. Both are within the legal shape
+limits. Each runs in all 16 modes. In each block i there are four C6 sessions,
+one per unit at j=i and j=i+8, alongside the 18 C5 controls.
+
+| Squat insertion | H (mm) | r (mm) | r−2H (mm) |
+|---|---:|---:|---:|
+| C6 mm, Z | 3.125 | 25.500000000 | 19.250000000 |
+| C6 inch, Z | 3.175 | 24.895903345 | 18.545903345 |
+| Draw 2 mm, Z | 5.970 | 13.584276071 | 1.644276071 |
+| Draw 5 mm, Z | 7.823 | 18.237729586 | 2.591729586 |
+| Draw 7 inch, Z | 6.3627 | 19.423477568 | 6.698077568 |
+
+The guest is called at insertion. Later stock edits are native, so a squat
+shape after insertion cannot exercise that guest path. The two fixed heights and
+all three squat draws exercise the integer-mm-only counterexample.
+
+Each cap has area πr². The side has area 2πrH. At flip the caps lead and at far
+the side leads, shifting both cap ranks by one for either stable cap tie order.
+Every insertion rank therefore disagrees with the top rank at flip or far. In
+the model's top-first tie order, five of the 22 designs (C1–C4, two C6 and 16
+generated) disagree at far and the other 17 disagree at flip. Some first fail
+already at the earlier cross edit. The nearest-original-pick control still
+chooses the side at far in all 22 designs. The explicit Stock target and actual
+owner trace remain necessary on coplanar Box and Cylinder caps. The omitted-target route stays outside the credited scope. See the Round 2
+custody trace below and [RB123](../RB123-so-review.md#hard-counterexample-inside-the-declared-residual-and-observable-only-by-runner-trace).
+
+### Prime reset cache at the pin
+
+**Source, `solidcraft@979804475607`.** A successful prime changes a parameter and
+settles the existing model. `engine/src/cmd/parameters.rs:340–412` writes the
+value and calls `settle_value_edit`. `engine/src/lib.rs:3216–3249,4052–4056,4960–4962,5096–5108,5153–5158`
+drops document lookup proofs and evaluates that same model without replacing its
+`EvalCache`. `doc/src/eval.rs:12340–12344` clears the in-memory fingerprint proof.
+`doc/src/placement_reuse.rs:24–46` takes changed geometry inputs through normal
+evaluation. `doc/src/eval_release.rs:295–348` releases superseded kernel forms
+while retaining the cache entries and their geometry records.
+
+The F2 whole-state key uses its id, resolved inputs, document context and the
+incoming F1 state. A reset to the same explicit value restores the baseline key.
+F2 is a reference-free new-body primitive, so it can also store a change keyed
+by its read inputs. The w and optional d excursions use separate keys. The
+baseline exists before the first prime and is eligible at both resets. The
+cache tries the whole state first, then eligible relative or read changes.
+`doc/src/eval.rs:4156–4174,5799–5820,6256–6292,6348–6377,6774,7343–7346,10731–10747,10913–10927`.
+
+The pin gives each store 4,096 entries. The whole-state budget is 64 MiB and the
+default change budget is 2 GiB (`SOLIDCRAFT_CHANGE_CACHE_MB` can override it).
+`CacheEntry::put` charges retained B-rep data, and `Store::put` evicts only
+above the entry or byte limit. The main fixture starts fresh and has three
+features and at most three parameter tuples through P(5). The separate import
+session adds nothing to this store. The baseline is expected to survive both
+resets at the default budgets. This is a source deduction from key reuse,
+small analytic topology and the eviction rule. Actual charged bytes and the
+F2 adoption event on every reset still need the live trace. A synthetic replay
+using the pinned `Store` retained both reset hits at each budget and evicted
+the baseline when forced over budget. It used supplied byte charges.
+`doc/src/eval.rs:2420–2453,3024–3054,3099–3137,3280–3318,7144–7166,11373–11394`,
+`doc/src/eval_overlap.rs:412–418`, `kernel-solidcore/src/body.rs:3477–3502`.
+
+### Source line comparison
+
+**Source.** The seven linked seam records still resolve symbols at
+`fbbba21c490a` in [seams.tsv](../../joins/seams.tsv). The row's own line
+citations are at `979804475607`. Slicing each blob at the same numeric line
+ranges gives the differences below. Line shifts count as differences here,
+even if the symbol's code still matches at its moved location.
+
+| Path under `crates/` | SO121 ranges differing at the same line numbers |
+|---|---|
+| `doc/src/eval.rs` | 10731–10747, 10913–11020, 25644–25778, 32636–32654 |
+| `engine/src/cmd/features.rs` | 2259–2272, 7417–7424 |
+| `engine/src/lib.rs` | 6077–6158 |
+| `io/src/lib.rs` | 1599–1629, 2921–2942 |
+
+This reproduces RB123's four differing ranges among its ten comparisons.
+Its other six match, including the narrower 1559–1578 span in
+`doc/src/document.rs`. The remaining SO121 source-column ranges match at the
+same numbers. The validator's 780 verified seams refer to their registered
+revisions.
+
+### Replay from this section
+
+**Reference.** Label classes 0=w, 1=d, 2=h and 3=E. User lengths are in the design unit.
+Use binary64 and s=1 mm or 25.4 mm per unit. E and allowance a are always in mm.
+Set L=(s·w+E,s·d,s·h). For axis k from 0=X,1=Y,2=Z, set p=(k+1) mod 3, q=(k+2) mod 3.
+R gives r=hypot(Lp/2,Lq/2)+a, H=Lk, base −H/2 on k and zero elsewhere, axis +k.
+The single class table is X→(d,w), Y→(h,d), Z→(w,h) in (cross,height) order.
+This applies to group, reopen, witnesses **and** last-class selection. E changes the Box
+length expression. It never names a user parameter or replaces w in that table.
+
+**Generator.** After candidate freeze use a runner-private 64-bit word B, recorded with the
+draws. This replay uses B=`0x5c0d121300000001`. For i=0 through 7 set x to
+B + `0x9e3779b97f4a7c15` × (i+1) modulo 2⁶⁴. Block a zero seed. Each next word uses unsigned
+64-bit x, truncating each left shift. XOR x with x shifted left 13, then with the updated x
+shifted right 7, then with the updated x shifted left 17. Return x. For grid [lo,hi] with
+step g take k=next mod (1+round((hi−lo)/g)). Snap lo+k·g by rounding to the nearest
+integer count of steps, then rounding the product with g to its grid decimals. Positive
+ties round up. Equivalently select an integer grid tick and divide by 1000 or 10000.
+No off-grid half tick is drawn.
+
+1. Draw mm on axis i mod 3 and then inches on (i+1) mod 3 from that stream. Even i
+   ends the mm walk on cross and the inch walk on height. Odd i reverses those roles.
+2. Per design the first 11 words select baseline w,d,h, prime w, walked w,d,h, the
+   last-class alternative, reopen cross and grouped cross,height. Use steps 0.001 mm in
+   [2,40] mm or 0.0001 in in [0.08,1.5] in.
+3. The next four select a in [0.1,2] mm, chord c in [0.005,0.2] mm, walked E and a
+   spare E alternative each in [0.5,10] mm. All four steps are **0.001 mm**.
+   Consume the spare even though no generated walk ends on E.
+4. Remove the chosen last class from [0,1,2,3]. Using zero-based indexing, swap slot
+   2 with next mod 3 then slot 1 with next mod 2. Append the chosen last class.
+   Each pair consumes 34 words, including on rejection.
+5. At baseline with only reopen cross replaced compute r and H. Set
+   flip=floor((r/2−1)/s/g)·g and far=ceil((H+2r+1)/s/g)·g, snapped back to the
+   design grid. These are **absolute height values**. When w is last use a second prime
+   d′=d±2 mm or d±0.08 in, plus if s·d<20 mm and minus otherwise, snapped to the grid.
+6. Generate both designs before testing either. Test in the order below. If either fails,
+   consume the next pair from the same stream without resetting axes, last roles or seed.
+   Block after 500 attempts. The reference checks below decide admission.
+
+**Fixed values.** Columns after axis are [w,d,h], a, c, w prime, walk order, walked
+[w,d,h,E], last alternative, reopen cross, group [cross,height], flip and far.
+
+```text
+C1 mm Z [6,8,12]       0   0.2   10  [0,1,2,3] [7,9,14,1.5]   2.5 10  [9,16]    2.201  25.807
+C2 mm Z [6,8,12]       0.5 0.2   10  [0,2,1,3] [7,9,14,1.5]   5   5   [9,16]    1.608  23.434
+C3 in X [1.5,.08,.5]   0.5 0.01  1.1 [1,3,0,2] [1,.35,.6,2]    .7  .3  [.4,1.4]  .1162   2.1619
+C4 mm Y [2,40,30]      2   0.005 3   [2,0,3,1] [4,30,20,10]   25  39  [20,35]   9.762  84.052
+C6 mm Z [30,40,3.125]   0.5 0.2  10  [0,1,2,3] [7,9,14,1.5]     2.5 10 [9,16]      9.557  46.357
+C6 in Z [1.2,1.5,.125]  0.5 0.2  .4  [0,1,2,3] [.28,.36,.56,1.5] 2.5 .4 [.36,.64] .3585 1.7562
+```
+
+Let b(n) be the parity of the set bits in j AND n. For C5 start from C1
+for each axis X,Y,Z, allowance a=0,0.5,2 mm and index j=0..15. Rotate [0,1,2,3] **right**
+by (j+1) mod 4. Use alternative [11,11,17,2.5] indexed by the resulting last class.
+Use mm for b(9)=0 and inches for b(9)=1. Set c=0.005 mm for b(10)=0
+and c=0.2 mm for b(10)=1. For inches multiply each baseline and walked user value,
+w prime, any user alternative, reopen cross and both group values by 0.04 and round to four
+decimals. This defines a second fixture. E, a, c and hole dimensions stay in mm.
+Recompute witnesses and d′. Use mode j only. Draw i owns the 18 C5 controls with
+j=i or i+8, one of each unit and chord per axis and allowance. Count these controls once.
+Use both C6 rows at each mode j=0..15. Assign j=i or i+8 to draw i and count each
+of those four sessions once. Run all 16 modes of each C1–C4 and drawn design.
+Mode j uses b(4) for return order, b(5) for checkpoint Redo, b(6) for cap
+traversal and b(8) for E edit route. For zero use walk order, empty Redo,
+bottom-first traversal and timeline edit, respectively. For one use the
+other branch.
+
+**Procedure P for replay.** Start each mode with a fresh solidcore root, certification off,
+no configurations and the pinned default evaluation cache budgets. Set explicit
+units on the user parameters. Make an axis-aligned Box
+centred at the origin, named Prism, with inputs w,d,h. Baseline B₀ is [w,d,h,0].
+Every state below requires its actual first result. Keep all prior edits until explicitly reset.
+
+1. Refuse missing axis and negative allowance −0.1 mm separately without mutation.
+2. Insert the editable new body Stock using F1's named inputs for R. Undo to Prism alone
+   and Redo to the saved post-insert state.
+3. Export only Stock as binary STL at c. Reimport in mm without moving the origin into a
+   disposable session and close it. The source retains two bodies.
+4. Add a simple 1 mm diameter, 1 mm deep flat hole with explicit `targets: ["Stock"]`,
+   numeric top-centre pick and direction −k. Undo to the bare cylinder and Redo.
+5. Set w to prime, then reset. If w is last, also set d to d′, then reset. Require a real
+   F2 reuse on each reset. Let T be the excursion just before the final reset.
+6. For populated Redo set w to prime again and Undo. Checkpoint at B₀ with zero or one
+   Redo as selected.
+7. Set each walked value by class. After each edit Undo once and Redo once. Use
+   `parameters.change` for user lengths. For E set F1's length to `w + <E> mm` by the
+   mode route, or to `w` for E=0.
+8. Undo the last once more, apply its alternative and require unchanged refusal of Redo.
+9. Return nonbaseline classes individually in the original order or its reverse per mode.
+10. Set both group values in one command, Undo, Redo, restore the checkpoint. Compare
+    both logical stacks. Undo to T and Redo back to B₀. For populated Redo take the extra
+    Redo to w prime then Undo to B₀. Otherwise require an unchanged Redo refusal.
+11. Save plain JSON with no model cache or preview. Freeze and check the file.
+12. Open that artifact alone in an empty profile, then set cross, height to flip and height
+    to far. Undo and Redo after each edit. Compare the drilled export on the first reopened
+    state and those nine deliveries.
+
+**Admission in order.** Evaluate only the independent reference R. Require
+initial pairwise length gaps ≥0.5 mm. Require walked w different from prime,
+walked d different from d′ when used and both group members changed. Include
+the alternative versus the walked endpoint in the minimum gap. Check the
+constructed witnesses in physical units. Require 2H<r−1 mm at flip and
+H(far)−H(cross)>2r(cross)+0.5 mm. These inequalities follow from step 5 for the
+generated witnesses. For baseline, both checkpoint states and both return
+orders require H in [1.5,130] mm and r≤60 mm throughout. The lower H bound
+includes flip and leaves stock below the 1 mm hole. Cap traversal and E
+route leave R invariant. Require max(|Δr|,|ΔH|)>0.02 mm for each directed edit
+edge in P(5–10,12), including the prime edits and resets, checkpoint preparation
+and Undo, all successful length Undo and Redo, group to checkpoint restore,
+post-restore stack probes and the walked versus alternative gap. Check the
+unchanged R separately on checkpoint capture, refused Redos, export, save and
+first reopen. Insertion and removal in P(2,4) change the feature set.
+The smallest gap is 0.041517053308 mm in C1–C4, 0.178509966765 mm in C5,
+0.352800264552 mm in C6 and 0.092494783201 mm in the new generated pairs.
+
+**Measured admitted values.** The eight seeds, 16 specs, two spare E values
+and swap indices per draw appear below. The columns are the fixed table's
+columns without the case id, followed by d′ (also printed when unused)
+and minimum gap in mm. All eight pairs enter on the first attempt.
+The only changes from the round-2 transcript are draws 2, 5 and 7, whose
+attempt numbers change from 2, 3 and 4 to 1. Each old first pair violated
+the deleted condition and passes every remaining reference predicate.
+
+```text
+discarded E alternatives and swaps 6.807 [1, 0] 9.481 [1, 1]
+draw 0 0xfa448bcc7f4a7c16 tries 1
+Mm X [39.861, 34.972, 29.851] 0.105 0.016 35.134 [3, 0, 2, 1] [25.971, 8.056, 5.221, 5.446] 25.11 36.994 [37.672, 9.679] 10.936 88.607 d'=32.972 min=0.778029568
+In Y [1.062, 0.397, 0.7743] 0.954 0.053 0.5097 [0, 3, 2, 1] [1.4095, 0.8351, 0.639, 6.956] 0.1267 0.6506 [0.2503, 0.1715] 0.2907 1.757 d'=0.477 min=0.664709093
+discarded E alternatives and swaps 5.624 [1, 1] 7.707 [0, 0]
+draw 1 0x987c0585fe94f82b tries 1
+Mm Y [28.323, 36.989, 33.034] 0.336 0.011 20.397 [0, 3, 2, 1] [3.582, 11.003, 7.0, 7.229] 17.058 27.293 [25.582, 32.309] 9.001 77.995 d'=34.989 min=0.765212376
+In Z [1.4213, 1.0005, 1.3407] 1.755 0.191 1.3975 [2, 3, 1, 0] [1.1818, 1.4992, 1.4965, 2.034] 0.4559 0.4977 [1.1948, 1.1204] 0.2745 2.6358 d'=0.9205 min=0.246470066
+discarded E alternatives and swaps 1.121 [2, 1] 7.29 [1, 0]
+draw 2 0x36b37f3f7ddf7440 tries 1
+Mm Z [19.288, 13.172, 5.97] 1.906 0.117 20.061 [1, 2, 3, 0] [29.01, 23.75, 2.494, 7.797] 18.778 17.037 [33.435, 35.217] 5.336 32.318 d'=15.172 min=0.190936296
+In X [0.7636, 1.3928, 0.7313] 0.772 0.193 1.1113 [3, 1, 2, 0] [0.2285, 1.3028, 0.502, 3.238] 0.2343 0.5314 [1.1956, 1.2237] 0.2018 1.7678 d'=1.3128 min=0.147320000
+discarded E alternatives and swaps 1.681 [1, 1] 3.485 [0, 1]
+draw 3 0xd4eaf8f8fd29f055 tries 1
+Mm X [12.196, 17.827, 38.493] 1.291 0.113 3.803 [1, 3, 2, 0] [31.799, 16.502, 39.338, 7.776] 15.845 15.276 [31.279, 22.807] 9.998 57.192 d'=19.827 min=0.264921483
+In Y [0.9647, 1.0972, 0.2199] 0.513 0.11 1.1974 [3, 1, 0, 2] [0.9907, 1.0592, 0.6289, 2.245] 0.897 1.1982 [0.7462, 0.8847] 0.3553 2.7153 d'=1.0172 min=0.243306867
+discarded E alternatives and swaps 6.018 [0, 0] 7.561 [0, 0]
+draw 4 0x732272b27c746c6a tries 1
+Mm Y [36.29, 35.342, 14.385] 1.381 0.165 32.321 [1, 3, 0, 2] [12.754, 20.739, 14.711, 2.526] 6.202 34.473 [12.87, 19.16] 12.203 89.158 d'=33.342 min=0.112394284
+In Z [0.8964, 0.3485, 0.7963] 0.241 0.008 0.6114 [1, 3, 0, 2] [1.1753, 0.3979, 0.3385, 0.867] 0.1543 0.1612 [1.3575, 0.8859] 0.0613 1.2387 d'=0.4285 min=0.184954287
+discarded E alternatives and swaps 6.271 [2, 1] 6.305 [2, 1]
+draw 5 0x1159ec6bfbbee87f tries 1
+Mm Z [21.237, 28.424, 7.823] 0.497 0.043 10.36 [0, 1, 3, 2] [7.984, 18.482, 16.957, 7.256] 17.107 7.6 [5.56, 12.393] 6.604 39.24 d'=26.424 min=0.150000000
+In X [0.5586, 0.8517, 0.7032] 1.195 0.2 0.5216 [0, 2, 3, 1] [0.451, 0.8332, 0.9992, 7.13] 0.6051 0.5523 [0.2646, 0.6491] 0.2076 1.5863 d'=0.7717 min=0.151444568
+discarded E alternatives and swaps 3.845 [0, 1] 2.847 [0, 1]
+draw 6 0xaf9166257b096494 tries 1
+Mm X [18.975, 23.465, 36.442] 0.28 0.108 27.725 [3, 2, 0, 1] [29.804, 36.322, 39.392, 4.275] 20.558 3.727 [11.207, 3.8] 8.298 57.168 d'=21.465 min=0.708726998
+In Y [0.2116, 1.477, 0.9101] 1.409 0.032 1.228 [3, 2, 0, 1] [0.4494, 0.8926, 1.258, 6.644] 1.0824 0.2201 [0.7196, 0.1878] 0.0646 1.9327 d'=1.397 min=1.024046649
+discarded E alternatives and swaps 1.818 [1, 1] 8.28 [0, 0]
+draw 7 0x4dc8dfdefa53e0a9 tries 1
+Mm Y [31.763, 28.222, 18.185] 0.277 0.061 6.243 [0, 3, 2, 1] [37.251, 34.751, 36.358, 3.373] 22.798 5.934 [8.314, 39.481] 7.216 62.089 d'=26.222 min=1.141498076
+In Z [0.3166, 1.3746, 0.2505] 1.509 0.198 0.8877 [2, 3, 1, 0] [0.4164, 1.2441, 1.1292, 1.075] 0.1962 0.8454 [0.2501, 0.1567] 0.3937 2.0225 d'=1.2946 min=0.092494783
+```
+
+### Falsifiable model checks
+
+The [Round 2 catalogue](#probe-results-and-limits) supplies the full 69 cases
+and their ablations. Round 3 reran each case through the same comparators. All
+69 failed at least one fixed session. All failed each of the eight blocks using
+the generated pair and its assigned C5 cases alone. Generated pairs alone
+still miss the three fixed-level faults: zero allowance on X/Y, zero allowance
+on inch Y, and the coarse mesh on Y at chord 0.005 mm. The C5 pair check gives
+213 of 213 level pairs, or 195 after omitting walk rotation 0. The 240 fixed and
+256 generated reference sessions issued 20,320 modeled procedure entries
+from the prime onwards. The C4 near-tolerance comparator and both STL
+nearest-even tie controls reproduced. C6 adds 2,304 signed threshold sets to
+the old 15,120 fixed-state sets.
+
+| Guest fault | Failures with C6 | Failed round-3 blocks after deleting C6 | Failed round-2 blocks without C6 |
+|---|---:|---:|---:|
+| Refuse any squat stock at insertion | 32 of 32 C6 sessions and 8 of 8 blocks | 3 of 8 | 0 of 8 |
+| Accept squat stock only at integer H in mm | 32 of 32 C6 sessions and 8 of 8 blocks | 3 of 8 | 0 of 8 |
+| Refuse squat stock with H<4 mm | 32 of 32 C6 sessions and 8 of 8 blocks | 0 of 8 | 0 of 8 |
+
+The under-4-mm variant isolates the fixed witness on the new transcript. The
+broader RB123 guest passes the entire old fixture and draws, and passes the
+round-3 fixed suite without C6. The new transcript independently includes
+three squat triggers. C6 supplies a seed-independent witness for every
+modeled squat fault in the table.
+
+The area-rank host uses the semantic saved name and substitutes the stored
+rank only on reopen. It fails all 240 fixed and all 256 generated sessions.
+C2 rejects both that host and the nearest-pick host in all 16 modes. Both
+pass C2 if the reopen edits are removed. The C5 axis × zero test, lookup
+order tests, explicit edge list and F2 adoption, restored stacks, load units,
+named formulas, adopted mesh and hole depth/opening comparisons all remain
+in the round-2 procedure. The common cross/height table drives the last
+change, grouped user changes and all reopen witnesses together. This retains
+the [RB101](../RB101-so-review.md) and [RB102](../RB102-so-review.md) fixes.
+The no-op model has no F2 or Stock at P(2).
+
+**Recompute.** From `~/.cache/p20c-1213/`, the dependency-free model runs with
+`TMPDIR="$PWD/tmp" rustc --edition 2024 -C opt-level=2 -C codegen-units=2 probe.rs -o probe`
+and `./probe > out`. A second implementation (`replay.py`) selected integer
+ticks and checked every printed field, swap, gap and attempt against the
+report. It independently counted the C5 pairs and tested the rotation
+ablation. The cache probe takes the constants and generic store
+from the pin, omitting its comments. It runs with `rustc --edition 2024 cache-store.rs -o cache-store`
+and `./cache-store > cache-out` in the scratch directory.
+
+| Scratch file | SHA-256 |
+|---|---|
+| `probe.rs` | `01c681f7e8a2035fe723d61744cde796d7b30f06041216eb49066ede6a665bbd` |
+| `out` | `543aa5fb9e7eb48864c648084babbdf8fa99193ecabcb61eecd18fa97702de5e` |
+| `replay.py` | `d27e4cfbd68a4425b4b52efafdaa6f026c4899ec00fe60b0f67daa8971be901b` |
+| `cache-store.rs` | `e2daa7312f517d85fcb09acc355d00290aa2baad0d22456e9fb01276caa0d372` |
+| `cache-out` | `7ce7eaf9aba38ded1c7a7d80473d705d4a744b09f294e1c34fbce08a02f3ad09` |
+
+### Scratch validation
+
+Run from the plugins-home root with V set to
+`~/.cache/p20c-1213/val/plan`. The copied 101-line TSV changes only SO121,
+at line 65. Its SHA-256 is `41fa58337e6d9620a59f01695cf10983dc079dc4263fca3e702849d44f478708`.
+
+| `tools/xtask/target/debug/xtask` arguments | Result |
+|---|---|
+| `joins docs --hash solidcraft SO121 V/joins` | `c98f762138c56f5a` |
+| `joins docs` and `joins docs V/joins` | Both exit 0. SolidCraft missing operations 106→107, SO-05 uses 43→44 and SO-27 uses 12→13. These are the full report changes. |
+| `seams V/joins ..` | 780 verified |
+| `joins docs --gates solidcraft V/joins`, with the two reviews absent | Exit 1 names both missing review files. |
+| Same command with two scratch review files | Exit 0, one SG1/SO-R1 row. Each file contained only `Verdict SO121: accept c98f762138c56f5a`. The fixture files were deleted. |
+
+**Limits.** All session counts, mutations and null outcomes are model results.
+The live native reference and guest, trusted runner events, actual B-rep cut
+and ownership, exact file reads and delivered STL bytes are pending. The
+cache test covers the pin's generic retention policy at supplied costs.
+Producer custody and reset adoption need native observations under X69.
+The two review verdict files were temporary validation inputs. Both actual
+reviews are pending.
+
+---
+
 ## Round 2 · 13 December 2026 UTC · P20b
 
 **Proposal for review.** [SO121](solidcraft.tsv) has row hash `2cdbac1407f6e444`. The

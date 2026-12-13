@@ -1,3 +1,321 @@
+## Round 7 · P10h, 13 December 2026 UTC
+
+The proposed [VC010 row](vectorcraft.tsv#L11) hashes to `9f2c1bdbb785a370`. The [VG3/VC-R1 manifest](gates-vectorcraft.tsv#L2) names `RB119-vc-review.md` as the correctness review and `RB120-vc-review.md` as the recomputation review. Round 7 closes RB99's three passing faults and RB100's replay finding. It keeps every value RB99 and RB100 reproduced: the 480 fixed transitions and their 960 bands, clearance 0.002215006 pt, the 222 shared centres, the V6 points, the 14-vertex writer tie plate, the three reader files, draws 2 to 9 and the history pass. None of those clauses changed. [RB99](../RB99-vc-review.md) · [RB100](../RB100-vc-review.md)
+
+Only line 11 differs from the installed `joins/vectorcraft.tsv`. Columns 9 (comparison), 10 (acceptance) and 12 (evidence) changed. The row still has 12 columns, 8 cases, one held clause and one null. The acceptance text grew from 41,969 to 52,263 characters.
+
+### Findings and deciding clauses
+
+| Finding | Round 7 clause | Measured or paper |
+|---|---|---|
+| RB99 1. A refresh that misses the outgoing segment of the compound's final stored anchor passes (≥ 0.609569 over eight draws) | Storage-position block: S1 stored first, third or last in the compound, from each of its five start slots, at all six prestates, with each star vertex moved once by a radial step of about 1 pt. 450 transitions. Each has one listed witness per incident segment. | Measured. Every one of the 60 (prestate, vertex, segment) witnesses exists. Weakest nine-sample clearance 0.002674037 pt (prestates 1111 and 0101, vertex 1, incoming). RB99's fault fails in every draw. |
+| RB99 2. A zip-prefix Undo forgets an appended subpath (0.8⁸ = 0.167772) | Deletion-slot history: S2, S3, S4 or S5 stored first, third or last (12 files), deleted with one `edit.clear`, then Undo, Redo, Undo, with first deliveries. Saved order is compared after the final Undo. | Measured on the history model. All 29 deletion-history faults fail. |
+| RB99 3. A writer rounding ties half up only below 10 SVG units passes | Complete writer tie plate: every odd sixteenth in (8,628) on x and (8,384) on y, each with its two f64 neighbours, 14,880 vertices. A random plate per draw. A fourth reader file over binade and digit-count cells. | Measured against the pinned formatter. The RB99 writer fails on 16 plate values, including 8.3125 → 8.313 where 8.312 is expected. |
+| RB100 F1. Step 10 read literally gives draw 4 origin x 41.91 pt, not 63.89 pt | The generator below states step 10 in exact binary64 operations. Draw 4 is printed with every intermediate value. | Measured. All eight recorded draws regenerate exactly. Draw 4 gives ⌊100·hi.x⌋ = 16502 and origin x 6389. |
+| RB99 hard question: Undo restoring several deleted subpaths in reverse order | Three double deletions in one `edit.clear` (S2 with S3, S2 with S4, S4 with S5), Undo, then save and export with the order compared. | Measured on the order model. Each of three reverse-order restorers changes the saved order for at least one pair. |
+
+### Hard counterexample: reverse-order restore
+
+**Before round 7 no clause deleted two subpaths in one step.** The walk deletes one subpath. Its third value deletes the other one only after Undo has restored the first. The fork deletes nothing. So a host whose Undo restores several deleted subpaths in reverse order passed every clause.
+
+**Restored order is observable in the files, but not in the geometry.** R is the fill of the union under the fill rule, and neither nonzero nor even-odd winding depends on subpath order. So no geometric witness can see the order. The native file stores the compound's subpath order, which the file-fields check already compares (case 3). The SVG writer serialises subpaths in compound order in one `d` attribute (`crates/svg/src/export/output.rs:406–445`). The importer keeps that serialized order (`crates/svg/src/import/importer.rs:743–766`). Both reads therefore see a wrong order.
+
+**Source.** At `98524ed58d7e`, `edit.clear` deletes direct-selected anchors as one undo step (`crates/engine/src/cmd/edit.rs:233–240`, body at 1351). A subpath left with one anchor is removed (`crates/engine/src/cmd/draw2/anchors.rs:222–224`). Undo swaps whole document snapshots (`edit.rs:826–855`), so the pinned host restores order. That a full anchor selection on two subpaths removes both in one step is a source reading. I did not run it.
+
+**Model (measured).** I modelled three wrong restorers. Starting from F0 order S1…S5, the results are:
+
+| Restorer | S2+S3 | S2+S4 | S4+S5 |
+|---|---|---|---|
+| Insert at the recorded indices, highest first | S1,S2,S4,S3,S5 | S1,S2,S3,S5,S4 | correct |
+| Append in reverse | S1,S4,S5,S3,S2 | S1,S3,S5,S4,S2 | S1,S2,S3,S5,S4 |
+| Reinsert as a reversed block | S1,S3,S2,S4,S5 | S1,S4,S2,S3,S5 | S1,S2,S3,S5,S4 |
+
+Each one fails at least one pair, and the snapshot restorer keeps all three. Deleting three or more subpaths in one step is uncredited.
+
+### X71
+
+**(a) History operations at the pin.** `crates/engine/src/cmd/edit.rs` at `98524ed58d7e` registers four history commands:
+
+- `edit.undo` and `edit.redo` (lines 131–132);
+- `edit.clearHistory` (133–141, body 926–934). It empties both stacks and bumps the revision, but changes no art;
+- `edit.newDocumentFromState` (142–150). It makes a new document from a History row.
+
+The History panel jump runs `edit.undo` or `edit.redo` n times in one UI action (`crates/ui-egui/src/panels/history.rs:238–249`). `edit.undoGroup.begin` and `.end` (from line 151) group later edits into one step. They do not move through history.
+
+Round 6 issued the first two commands and the jump. Round 7 adds `edit.newDocumentFromState`, run after the history pass from the pre-walk row, with the new document's first delivery compared to A2's input. It also adds `edit.clearHistory` at the end of the walk, with first deliveries for A and A2. Undo and Redo now also cross the 450 storage transitions and the 12 deletion-slot files. No clause issues a grouped step, so grouped steps are declared uncredited.
+
+**(b) Axes and pairs.** These are VC010's axes for the cached anchor class and its history:
+
+1. stored anchor index j in S1, 0 to 4, including first and last;
+2. S1's slot in the compound: first, third or last;
+3. geometric vertex, 0 to 4;
+4. incident segment: incoming or outgoing;
+5. edit axis and sign;
+6. step class;
+7. prestate;
+8. history operation;
+9. deleted subpath and its slot;
+10. order on restore;
+11. writer number range and tie class;
+12. reader number range and tie class.
+
+| Pair | Treatment |
+|---|---|
+| Stored index × vertex | Full product. Start slots 0–4 put each vertex at each stored index: 25 of 25. |
+| Stored index × compound slot | Full product: 5 × 3 in every prestate. |
+| Stored index or slot × prestate | Full product: 6 × 15 layouts. |
+| Incident segment × each of the above | Full product. Each transition checks both segment witnesses. |
+| Vertex × axis × sign × step class × prestate | Full product, unchanged from round 6 (480). |
+| Storage axes × axis, sign and step class | Not enumerated. The storage block uses one radial step per vertex. Declared uncredited, along with compound slots second and fourth. |
+| History operation × walk class, fixed step, storage transition, deletion slot | Full product for Undo and Redo. The jumps, `newDocumentFromState` and `clearHistory` run in the walk only (declared). |
+| Deleted subpath × slot × Undo or Redo | Full product: 4 × 3 × 2. |
+| Restore order × double deletion | Three pairs, with order compared in both files. Three or more at once is uncredited. |
+| Writer range × tie class, per axis | Complete. Every exact binary tie in the range, plus both f64 neighbours. |
+| Writer x × y | Factorised on a checkable invariant. `push_num` formats each coordinate in its own call (`lib.rs:728–744`, called per coordinate at `output.rs:406–413`). Faults that depend on the pair or on neighbouring coordinates are credited only at the scheduled deliveries (declared). |
+| Reader binade × digit count × direction, per axis | Full product over the 9 x cells and 8 y cells. Other features of the literal are uncredited. |
+| Offset plate × coordinate plate | Unchanged: declared uncredited. |
+
+### Measured: storage-position block
+
+The probe models S1 alone, as RB99 and RB100 did. Storage order does not change geometry, so the 60 witnesses serve all 15 layouts. For each (prestate, vertex, segment), the witness is the first main-grid point whose nine samples are filled in the moved state. Those samples are empty when only that segment stays at its prestate position, and both values are more than 2 eps from d. All 60 are filled after the move, as expected for an outward step.
+
+Three fault families were tested. Each fault skips the incoming or outgoing segment of the moved anchor, keyed as follows:
+
+- **F1**: on the stored index and the compound slot (30 faults);
+- **F2**: on the stored index and the vertex (50 faults);
+- **F3**: on the prestate and the compound slot (36 faults).
+
+RB99's fault is F1 (outgoing, j=4, last).
+
+| Schedule | F1 pass | F2 pass | F3 pass | RB99 final edge |
+|---|---|---|---|---|
+| Round 7 block | 0/30 | 0/50 | 0/36 | caught |
+| Round 6 storage (S1 first, start 0) | 20/30 | 40/50 | 24/36 | passes |
+| Without the final slot | 10/30 | 0/50 | 12/36 | passes |
+| Without the interior slot | 10/30 | 0/50 | 12/36 | caught |
+| Start slot 0 only | 0/30 | 40/50 | 0/36 | caught |
+| Prestate 0000 only | 0/30 | 0/50 | 30/36 | caught |
+
+The block is deterministic and runs in every draw on every sink. So the pass probability over eight draws is 0 for every listed fault. RB99 bounded it at no less than 0.609569 in round 6.
+
+### Measured: deletion-slot history
+
+The model runs delete, Undo, Redo, Undo in each of the 12 files. A stale step delivers the previous state. Every stale step changes the deleted subpath's case 1 witness, which has a margin of at least 0.1 pt at d=3.7 pt. The witnesses are S3's (43.6,150) at D=3.6 pt and S5's (150,150), which is D=10 pt while S5 is present and filled once it is deleted.
+
+The faults are:
+
+- zip-prefix Undo on all subpaths, on closed contours only (RB99's variant) and on open subpaths only;
+- zip-suffix Undo;
+- zip-prefix Redo;
+- 24 cell faults, one per Undo or Redo × S2–S5 × slot.
+
+| Schedule | Faults that pass (of 29) |
+|---|---|
+| Round 7 block | 0 |
+| Without the last slot | 12: all three zip-prefix Undo, zip-prefix Redo and the 8 last-slot cells |
+| Without the first slot | 9: zip-suffix and the 8 first-slot cells |
+| Without Redo | 13: zip-prefix Redo and the 12 Redo cells |
+
+RB99's zip-prefix Undo passed round 6 with probability 0.8⁸ = 0.167772. It now fails in every draw.
+
+### Measured: writer and reader ties
+
+**Complete writer plate.** The plate has 4,960 odd sixteenths on x and 3,008 on y. Each comes with t−δ and t+δ, where δ is the larger f64 ulp of t and t−64. That gives 23,904 coordinates.
+
+- Every value is exact in document points, and adding 64 gives the listed SVG value exactly.
+- The pinned `push_num` at Rust 1.100.0 matches the exact integer reference on all 23,904, with 0 mismatches.
+- The ties fill all 34 cells of axis × integral digit count × binade × direction. Each cell has at least one tie.
+
+| Writer | Plate mismatches |
+|---|---|
+| Pinned | 0 |
+| Half-up ties only below 10 units (RB99) | 16, including 8.3125 → 8.313 |
+| Same, plate without [8,10) | 0 (ablation passes) |
+| Treats values within 1e-6 of a tie as ties | 7,968, all on neighbours, 0 on ties (needs the neighbours) |
+| Rounds x·1000 in f64 ties to even | 0 (correct here; listed as a control) |
+
+**Random plate.** One xorshift64 stream seeded 0x0b107a1e gives 256 coordinates per draw. That is 2,048 in all, each 8 + k/2²⁰ SVG units. The pinned writer equals exact rounding on all 2,048. The first vertex of each draw and its written pair are:
+
+| Draw | x | y |
+|---|---|---|
+| 1 | 504.9446811676025390625 → 504.945 | 607.0063018798828125 → 607.006 |
+| 2 | 617.90627574920654296875 → 617.906 | 177.11617565155029296875 → 177.116 |
+| 3 | 417.46709537506103515625 → 417.467 | 357.35779857635498046875 → 357.358 |
+| 4 | 420.06522655487060546875 → 420.065 | 290.50878620147705078125 → 290.509 |
+| 5 | 103.2864475250244140625 → 103.286 | 72.089569091796875 → 72.09 |
+| 6 | 521.42292118072509765625 → 521.423 | 604.83483982086181640625 → 604.835 |
+| 7 | 525.49699878692626953125 → 525.497 | 197.5041675567626953125 → 197.504 |
+| 8 | 212.0542755126953125 → 212.054 | 92.424785614013671875 → 92.425 |
+
+All 2,048 values are in `random-plate.tsv` (SHA-256 `0e6947dcb5d9ca40…`). The columns are draw, index, k and the written string.
+
+**Fourth reader file.** It has 18 triangles. Their first anchors are exact f32 midpoints in all 9 x cells and 8 y cells of binade × integral digit count: [8,10), [10,16), [16,32), [32,64), [64,100), [100,128), [128,256), [256,512), and [512,628] on x or [256,384] on y. Each cell has one tie rounding down and one rounding up per axis. Every literal parses to its midpoint and casts to the named f32. The round-6 reader files have no tie below 10 units, so a reader rounding half up only there passed round 6. It fails the fourth file.
+
+### Earlier faults
+
+**Round 6 controls (measured).** I reran P10f's prebuilt round-6 probe (SHA-256 `e5979183188a30b1…`) from a copy in `~/.cache/p10h-1213/r6probe/probe6`. It exited 0 in 16 s, and all ten summary checks were true: calibration, admission, enumeration, sweep, thresholds, tolerance key, case 4, writer, reader and history. Its `schedule.tsv` is byte-identical to P10f's. Every clause that probe models is unchanged in round 7.
+
+**Round 5 controls.** These were rerun with P10e's binary (SHA-256 `728198d03f71bf4d…`) from `~/.cache/p10h-1213/p10e-rerun`. All 54 fault controls exited 1 as expected: 31 control, 5 history, 11 semantics and 5 delivery mutants, plus calibration-band-rounded and quantize-alternates. The 7 reference jobs exited 0: the replay, the reference, the history, semantics and delivery references, the ring margin and the reader-tie reference. The replay trace matched the inherited admission trace byte for byte. In total, 61 of 61 jobs gave the expected exit code. [Rerun exit codes](/home/ash/.cache/p10h-1213/p10e-rerun.out), SHA-256 `65a4aa67751d04ec…`.
+
+Round 7 only adds clauses, plus the comparison-column exclusions that match them, so no earlier fault can now pass.
+
+### Held draws: generator and recorded values
+
+The verifier replays from the recorded values. A runner that regenerates from the seed uses this generator. It reproduces all eight recorded draws exactly (measured).
+
+**RNG.** xorshift64 with state seeded to `0x12130b10`. `next`: x ^= x << 13; x ^= x >> 7; x ^= x << 17, all on u64, returning x. `int(lo, hi) = lo + next() mod (hi − lo + 1)`. Each call consumes exactly one `next()`, whatever the range. Attempts are numbered from 1, and one stream runs across all attempts.
+
+**Units.** Offsets are integers in 0.0001 pt. Coordinates and lengths are in 0.01 pt. Rotation is in 0.1°. Scales are in 0.001.
+
+**Draw order within an attempt:**
+
+1. d: repeat `int(30000,60000)` until k mod 50 ∈ [20,30].
+2. d′, d″ and d‴: the same, each also at least 500 from every earlier one.
+3. S1 centre (`int(4000,8000)`, `int(4000,8000)`), ρ `int(3000,4000)`, rotation `int(−900,−181)`.
+4. In order:
+   - P0 (`int(11000,13000)`, `int(3000,4500)`);
+   - P1−P0 (`int(5000,6500)`, `int(5500,7000)`);
+   - P2−P0 (`int(−500,500)`, `int(5200,6400)`);
+   - z (`int(3000,5000)`, `int(14000,16000)`);
+   - S4 centre (`int(14000,16000)`, `int(14000,16000)`);
+   - r4 `int(1500,2500)`;
+   - counter-clockwise when `int(0,1)=1`;
+   - r5 `int(m/100 + 201, r4−200)` in integer arithmetic, where m is the largest of the four offsets. This equals ⌈100·(m/10000+2)⌉, because m mod 100 is never 0.
+5. Start anchors: S1 `int(0,4)`, S4 `int(0,3)`, S5 `int(0,3)`.
+6. Subpath order: Fisher–Yates on [0,1,2,3,4], for i = 4 down to 1, swapping i with `int(0,i)`.
+7. Vertex k `int(0,4)`. v: repeat (`int(−200,200)`, `int(−200,200)`) until vx²+vy² ∈ [2500, 40000] in integers. v′: the same until (v′x−vx)²+(v′y−vy)² ≥ 2500.
+8. Deleted subpath `int(0,3)` (S2 to S5). Second deleted subpath: repeat until different.
+9. s: repeat `int(850,1150)` until outside [951,1049]. s′: the same until |s′−s| ≥ 20.
+10. Scale origin. The arithmetic here is exact IEEE 754 binary64 with round to nearest, ties to even, in this order:
+    - Convert each grid integer n to n/100.0, and ρ to ρ/100.0.
+    - S1 vertex k is (c.x + cos(a)·ρ, c.y + sin(a)·ρ), where a = (rot/10.0 + 72.0·k)·(π/180), with π/180 as the binary64 constant Rust's `f64::to_radians` uses.
+    - P1 = P0 + (P1−P0) and P2 = P0 + (P2−P0), as absolute points. P3 = (P0 + P1) − P2. The S2 lead is P0 + (0, −15).
+    - z is used as drawn.
+    - For S4 with radius r and orientation sign σ (+1 clockwise on screen, −1 counter-clockwise), the cardinal anchors are (c.x + r, c.y), (c.x, c.y + σr), (c.x − r, c.y) and (c.x, c.y − σr). S5 uses r5 and the opposite sign.
+    - lo and hi are the componentwise minimum and maximum over these 18 anchors.
+    - The origin is `int(⌈100·lo.x⌉, ⌊100·hi.x⌋)`, then `int(⌈100·lo.y⌉, ⌊100·hi.y⌋)`, with 100·x evaluated in binary64.
+
+    Over all eight draws every S1 coordinate lies at least 0.000117 pt from the 0.01 pt grid (measured with glibc cos and sin). So any faithfully rounded cos and sin give the same integers there. The grid-exact bounds come from the anchors other than S1, and the operations above fix them. This rule replaces "flattened at 0.001 pt". It reproduces the recorded origin of all eight admitted attempts.
+11. Walk order: Fisher–Yates restarted from [0,1,2,3,4] as in step 6, repeated until the last element is not 1 (the fill rule).
+
+**Then, in order:** the held clause's discard conditions at all four offsets, then its per-transition admission. A failure at either step moves on to the next attempt. Admission also rejects any offset exact in binary16. The generator's step 1 can emit one, for example 36875 (3.6875 pt), but the admission run rejects it, as RB99 confirmed in P10e's admission code. None of the 32 recorded offsets is binary16-exact. Attempts 2–9 were admitted. RB100 measured that attempt 1 fails the pair-distance discard: S1 to S2 is 10.761 pt, below 11.8358 pt.
+
+**Draw 4, every intermediate of step 10** (exact decimal values of the binary64 results):
+
+```text
+S1 v0	x=104.0238755269154893312588683329522609710693359375	y=59.87053404104324982881735195405781269073486328125
+S1 v1	x=93.3504434114939130040511372499167919158935546875	y=98.62018495199941980899893678724765777587890625
+S1 v2	x=53.19906349649399857071330188773572444915771484375	y=100.443448444975871325368643738329410552978515625
+S1 v3	x=39.05757812923577176889011752791702747344970703125	y=62.8206363431260115248733200132846832275390625
+S1 v4	x=70.4690394358607790081805433146655559539794921875	y=37.74519621885547593365117791108787059783935546875
+S2 lead	x=113.3700000000000045474735088646411895751953125	y=20.909999999999996589394868351519107818603515625
+S2 P0	x=113.3700000000000045474735088646411895751953125	y=35.909999999999996589394868351519107818603515625
+S2 P3	x=165.029999999999972715158946812152862548828125	y=29.780000000000001136868377216160297393798828125
+S3 z	x=44.36999999999999744204615126363933086395263671875	y=159.259999999999990905052982270717620849609375
+S4 east	x=156.719999999999998863131622783839702606201171875	y=143.44999999999998863131622783839702606201171875
+S4 south	x=140	y=126.729999999999989768184605054557323455810546875
+S4 west	x=123.280000000000001136868377216160297393798828125	y=143.44999999999998863131622783839702606201171875
+S4 north	x=140	y=160.169999999999987494447850622236728668212890625
+S5 east	x=151.469999999999998863131622783839702606201171875	y=143.44999999999998863131622783839702606201171875
+S5 south	x=140	y=154.919999999999987494447850622236728668212890625
+S5 west	x=128.530000000000001136868377216160297393798828125	y=143.44999999999998863131622783839702606201171875
+S5 north	x=140	y=131.979999999999989768184605054557323455810546875
+lo.x=39.05757812923577176889011752791702747344970703125 100*lo.x=3905.7578129235771484673023223876953125 ceil=3906
+hi.x=165.029999999999972715158946812152862548828125 100*hi.x=16502.99999999999636202119290828704833984375 floor=16502
+lo.y=20.909999999999996589394868351519107818603515625 100*lo.y=2090.99999999999954525264911353588104248046875 ceil=2091
+hi.y=160.169999999999987494447850622236728668212890625 100*hi.y=16016.999999999998181010596454143524169921875 floor=16016
+next=4380873735032228057 span=12597 mod=2483 origin.x=6389
+next=17353650496804126728 span=13926 mod=9606 origin.y=11697
+```
+
+Draw 4 has P0 = (113.37, 35.91), P1−P0 = (50.66, 56.99) and P2−P0 = (−1.00, 63.12), with S4 centre (140.00, 143.45), r4 16.72 and r5 11.47. hi.x is P3.x, and in binary64 it lands below 165.03. That gives 16502, and origin x = 3906 + 2483 = 6389, which is 63.89 pt, the recorded value. Exact rational arithmetic would give 16503 and origin 41.91 pt, RB100's mismatch.
+
+**Origin bounds of every attempt** (integers in 0.01 pt; attempt 1 drawn but not admitted):
+
+| Attempt | ⌈100·lo.x⌉ | ⌊100·hi.x⌋ | ⌈100·lo.y⌉ | ⌊100·hi.y⌋ | Origin |
+|---|---|---|---|---|---|
+| 1 | 4115 | 18174 | 474 | 16498 | (52.51, 8.99) |
+| 2 | 3603 | 17814 | 2643 | 15991 | (51.37, 139.11) |
+| 3 | 3143 | 17392 | 1631 | 18102 | (45.65, 19.02) |
+| 4 | 3906 | 16502 | 2091 | 16016 | (63.89, 116.97) |
+| 5 | 3228 | 18856 | 1703 | 15981 | (175.18, 38.02) |
+| 6 | 1149 | 16971 | 2641 | 16144 | (137.84, 55.73) |
+| 7 | 3103 | 17529 | 990 | 16756 | (131.10, 121.30) |
+| 8 | 812 | 18418 | 1267 | 16654 | (115.24, 150.64) |
+| 9 | 3621 | 17247 | 2482 | 17967 | (96.25, 88.77) |
+
+**Recorded values.** These are the eight lines of `recorded-values.tsv`, SHA-256 `6d8d20f4a1be53a73a48aea95740b61d28d4ccf56f1dd5b8b45845c79e2e22da`, unchanged since round 2. The columns are as listed in Round 6:
+
+- attempt, d, d′, d″, d‴, ρ, rotation, r4, r5, ccw4, s, s′;
+- S1 start, S4 start, S5 start, k, first deletion, second deletion;
+- subpath order (5), walk order (5);
+- then x,y pairs for the S1 centre, P0, P1−P0, P2−P0, z, S4 centre, v, v′, the scale origin and the S2 witness.
+
+The S2 witness is computed, not drawn. The probe regenerates every other value of all eight lines.
+
+```text
+2 48177 38722 37679 53578 3061 -827 1964 1054 1 1113 858 0 0 3 4 2 3 2 4 3 1 0 1 0 3 4 2 6647 5936 12512 4143 5534 6300 232 6334 3603 14575 14621 14027 157 109 -82 -13 5137 13911 15222 5029
+3 40471 41129 59224 49775 3488 -601 2361 1674 1 1096 929 3 0 0 3 0 3 2 4 0 3 1 1 0 3 2 4 7589 7465 12014 3131 5179 6869 -199 6242 3143 15652 14613 15741 -157 55 -76 -117 4565 1902 14747 4391
+4 35571 59875 58420 45777 3419 -206 1672 1147 1 898 1131 3 0 2 1 2 0 2 1 3 0 4 0 3 1 4 2 7202 7190 11337 3591 5066 5699 -100 6312 4437 15926 14000 14345 -189 22 2 -119 6389 11697 13790 4122
+5 54272 45173 51021 36170 3446 -590 1674 1104 0 1117 897 4 3 3 1 1 2 0 4 1 3 2 0 3 4 1 2 6946 6877 12642 3203 6082 5876 -132 5904 3227 14648 14516 14307 140 10 -9 79 17518 3802 15700 4123
+6 33572 38279 57528 44673 3252 -475 2083 1811 1 1150 1083 4 3 0 1 3 2 4 3 0 2 1 0 3 4 1 2 4335 5756 11178 4141 5628 6133 -165 6146 3049 14086 14383 14061 129 -85 -6 -125 13784 5573 14022 5055
+7 57480 40824 36471 45370 3763 -453 2039 1360 1 1103 927 0 0 2 3 1 2 4 2 0 3 1 0 3 2 1 4 6968 4333 11394 3325 6156 6312 21 5655 3103 14621 15453 14717 61 128 -88 81 13110 12130 14574 4613
+8 55928 43270 32978 57073 3836 -430 2339 1465 1 1101 911 3 0 2 0 0 1 1 0 4 2 3 3 1 0 2 4 4619 4743 12192 4009 5960 6677 -266 5343 4960 15541 15013 14315 -5 76 -120 -117 11524 15064 15416 5656
+9 47030 53573 32973 46223 3919 -621 2242 891 0 899 1054 2 3 3 1 1 2 2 1 3 4 0 1 2 3 0 4 7747 6357 11660 3982 5364 5627 -223 5718 3621 14473 14413 15725 -147 -27 -118 89 9625 8877 14369 4777
+```
+
+The walk admission of the recorded draws is unchanged from round 6. The storage, deletion-slot and tie clauses are fixed fixtures and do not depend on the draw. The random plate's stream is separate, so the draw stream is untouched.
+
+### Capability trace
+
+A user stores a star at the end of a compound path and moves its last stored anchor. Or they undo the deletion of the last subpath, or undo the deletion of two subpaths at once. Then they save and export SVG. All of this uses `vector.effect@1` with permission none. The app seams at `plugins-vectorcraft@98524ed58d7e` are:
+
+- `crates/engine/src/cmd/addons/pathtools.rs:558–586`: setAnchor;
+- `crates/engine/src/cmd/edit.rs:131–150,233–240,826–855,926–934`: history and edit.clear;
+- `crates/plugins/src/effect.rs:126–163`: the cache key;
+- `crates/svg/src/export/output.rs:406–445` and `crates/svg/src/lib.rs:681–744`: the writer;
+- `crates/svg/src/import/importer.rs:743–766`: reimport order.
+
+The falsifiable test is the storage block's 60 edge witnesses, the deletion-slot witnesses with saved order, and the tie plates. The null is a do-nothing guest. It leaves the input outline, so the 60 edge witnesses stay empty, because each lies about d outside the input fill, and z+(d−0.1,0) stays empty.
+
+### Reproduction and limits
+
+**Probe (measured).** The probe is in `~/.cache/p10h-1213/probe` and has no Cargo dependencies. Build it with `TMPDIR=~/.cache/p10h-1213/tmp CARGO_TARGET_DIR=~/.cache/p10h-1213/target cargo build -j 3 --offline`, then run `../target/debug/p10h-probe` from `probe`. It reads `recorded-values.tsv` and writes `random-plate.tsv`. It exited 0, with 22 of 22 checks true. [Output](/home/ash/.cache/p10h-1213/probe/probe.log)
+
+| File | SHA-256 |
+|---|---|
+| `src/main.rs` | `38537583287612c0365464ec46199b51ac54b6bc542c095a56587c5f1dcf1a11` |
+| `src/draws.rs` | `cf313ae831555cc01ba3c91e5eb618c2d3464165e7e25bd5eaf7f53ad6ace33a` |
+| `src/exact.rs` | `c7bfe41faf8045e995d606f18eff0ee06c6f8bcfbdca77509d6251f625eadd56` |
+| `src/star.rs` | `8666cafa8b54bce122664c4304060f09206d2d1297ee6e6abb3e11cace53e2da` |
+| `src/hist.rs` | `9936462eea975cd82cdf7114540a156eebc11b4e03eda3295452c300805239b0` |
+| `src/ties.rs` | `acb2a8afcb4c95c6fc5de58910cd118e91c9a5737e4f750f19c59cc1201f4a1c` |
+| `src/pin_formatter.rs` | `36a7a52efe7123d20ef9a334a9e99e9ae13a3e5fe0d7183693b740c1a07e97c2` |
+| `Cargo.toml` | `b0e8477eb0f8e78d3358115e34dc46686a7548bc20eb7032c02796cb2579e906` |
+| `probe.log` | `135ca88af2883206a97d1cc57c16dd359961fdbd6cc11522abf8f400fe6249dc` |
+| `random-plate.tsv` | `0e6947dcb5d9ca40a3edf529fc3fc5bae2aaaef87290c66a7eaecc5f841da797` |
+
+`pin_formatter.rs` is P10f's copy of `crates/svg/src/lib.rs:681–744`. It differs from the pin only in comments and line wrapping.
+
+**Structural (measured).** I ran this on a scratch copy of `joins` and `gates`, with the row and the manifest installed:
+
+- `xtask joins docs` gave the same 787 report lines as the installed copy, with 0 changed.
+- `xtask seams <copy>/joins ..` reported 780 verified.
+- `--gates vectorcraft` exited 1 with no reviews and with each stand-in alone.
+- It exited 0 with two stand-ins whose only line was `Verdict VC010: accept 9f2c1bdbb785a370`, listed in the manifest as correctness and recomputation. I then deleted the stand-ins.
+
+[Validation script](/home/ash/.cache/p10h-1213/build/validate.py) · [Row builder](/home/ash/.cache/p10h-1213/build/make_row.py)
+
+**Not verified.**
+
+- The geometry model covers S1 only. The storage witnesses lie within 15 pt of a star tip. Their margin to S2–S5 is inherited from round 6 (at least 11.7 pt), not remeasured for the radial steps.
+- The deletion-slot and double-deletion results come from an abstract model. The case 1 witnesses carry the geometry. That `edit.clear` on a full anchor selection removes whole subpaths in one step is a source reading.
+- `edit.newDocumentFromState` and `edit.clearHistory` are source readings. Nothing ran them.
+- No VectorCraft build, guest dispatch, real cache, History panel, native or SVG file, or importer ran.
+- The reader model is `parse::<f64>` followed by `as f32`, as in round 6. usvg 0.48.1 was not run.
+- The reopen, history and receipt claims need the frozen observers (`obs.first_delivery@1`, `obs.handoff@1`, `obs.native_state@1`, `obs.file_fields@1`). They stay proof owed.
+- I did not rerun the walk admission of the eight draws. It is unchanged from round 6.
+
 ## Round 6 · P10f, 13 December 2026 UTC
 
 The proposed [VC010 row](vectorcraft.tsv#L11) hashes to `9ccf3f3ff1240cc2`. The [VG3/VC-R1 manifest](gates-vectorcraft.tsv#L2) names `RB99-vc-review.md` and `RB100-vc-review.md`. Round 6 closes RB77's three findings and its wording fixes. It also applies the lead's X71 steer (history operations and interacting axes) and the replay steer. RB78 accepted round 5 with no findings. Every clause RB78 relied on is unchanged: the case 7 plates and witnesses, the 8.5 pt SVG witness, the 36 round-5 `dy` controls with their listed centres, and the held draw and replay rules. [RB77](../RB77-vc-review.md) · [RB78](../RB78-vc-review.md)
