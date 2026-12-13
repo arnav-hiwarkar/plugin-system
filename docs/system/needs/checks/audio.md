@@ -2,6 +2,10 @@
 
 12 December 2026 · Independent check of [audio.md](../audio.md) · Read-only, nothing built or run
 
+This check describes an earlier registry. Its object metadata references below are historical.
+Use the [current audio cases](audio-workflows.md#three-distinctions-that-change-the-test)
+for the narrower spatial offer and the [revised grades](audio-contract.md) for the 30 products.
+
 ## 1 Verdict on the research file
 
 1. Trust the product facts. Of 32 claims checked on the web, none was wrong, one is outdated and three could not

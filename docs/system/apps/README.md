@@ -179,9 +179,10 @@ evidence for each series. A complete route remains a design claim. Keep the seri
 | [GridCraft spreadsheet](../needs/checks/office-contract.md) | 131 | 52 | 50 | 23 | 6 |
 | [WordCraft word processing](../needs/checks/office-contract.md) | 112 | 46 | 44 | 17 | 5 |
 
-The [earlier inventory](../needs/workflows.md) contains 2,300 IDs across 23 lists. The current review
-has 2,000 individual proposed tests, 34 direct audio tags and [266 grouped IDs](../needs/checks/coverage.md#inventory-join)
-still awaiting individual checks. FC079 can test subtitle burn-in while FilmCraft P27 still lacks a
+The [earlier inventory](../needs/workflows.md) contains 2,300 IDs across 23 lists. All have
+individual proposed tests, including the [300 audio workflows](../needs/checks/audio-workflows.md).
+The underlying audio study still has [34 direct tags and 266 grouped IDs](../needs/checks/coverage.md#inventory-join).
+FC079 can test subtitle burn-in while FilmCraft P27 still lacks a
 safe-area report. The [141 API requirements](../research/api-scope.md#checks-run) form another sample.
 
 ## Where the design still needs work

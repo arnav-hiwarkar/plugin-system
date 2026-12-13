@@ -119,6 +119,9 @@ Run note effects before the built-in arp and echo, then deliver their validated 
 Track remapped note ownership. On overflow, stop, seek, bypass, fault or removal release owned notes without
 disturbing another source's equal pitch. Keep same-block chains on the guarded path. A note effect can analyse
 a key through `AudioLayout::side_input()`. Route note triggers to effects through `AudioLayout::note_input()`.
+Keep one note output per effect. LP015 and LP017 need multiple routed destinations.
+LP017 would also need a stable group field on each occurrence. Two notes of the same
+pitch may target different instruments. Separate mixer returns cannot route the strikes.
 
 ### 3.4 Control outputs
 
@@ -129,6 +132,9 @@ Controller. Reverse the channel order to verify the delay stays unchanged. A liv
 
 Check routes for cycles and pass key arrivals to `audio/src/pdc.rs`. Route all selected instrument returns
 in one reviewed command. Undo removes the new routes together. Use the same compensation for bypass and export.
+For [LP050](../needs/checks/audio-workflows.md#three-distinctions-that-change-the-test) feed the
+voice to the insert's main input and the external carrier to `key_input()` under `sidechain@1`.
+Delay either branch and test alignment. Disconnecting a required carrier must show a missing route.
 
 ### 3.6 Determinism
 
@@ -301,6 +307,9 @@ shared document API. Run one quantise package against equivalent notes in a regi
 | A16 | Fingerprint guard: CI renders `tests_exact.rs` and `tests_realtime.rs` with the adapter compiled in | Tests | S | Determinism stays provable | Fingerprints equal to the pre-change revision |
 
 ## 9. Reference plugins
+
+Use the [100 LP checks](../needs/checks/audio-workflows.md#loopcraft-patterns-and-playback)
+for individual inventory tasks. All LoopCraft bindings still need a source check.
 
 Use the [audio study](../needs/audio.md) and its [independent check](../needs/checks/audio.md), section 4.
 There is one shared set of 30 products. Compare each local rewrite against this host, including the proposed

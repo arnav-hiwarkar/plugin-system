@@ -71,7 +71,8 @@ Youlean guides could not be rechecked. The counts are **8 buildable, 17 with los
 Expanded every §3 heading and §4 range in [the study](../audio.md) against the three original tables.
 34 direct IDs plus 266 grouped IDs cover SC001–100, PT001–100 and LP001–100 once each. Several product
 rows have no inventory tag. Treat the class verdicts as leads. The following corrections take precedence
-for these tasks. The grouped rows still need individual source and implementation checks.
+for these tasks. Pass 24 adds [one proposed test per ID](audio-workflows.md) and separates
+three cases below. Individual source verification and host execution remain open.
 
 | IDs | What a recreation requires beyond the class label |
 |---|---|
@@ -84,7 +85,10 @@ for these tasks. The grouped rows still need individual source and implementatio
 | PT006–007, PT067, PT070 | Writing a reviewed lane interval is distinct from acquiring live write ownership or a physical control surface. Test a competing edit before adoption. |
 | PT038, PT042–043, PT061, PT065 | Compare main layouts and each extra bus before arm. A separate LFE return cannot authorize a change in main channel count. |
 | PT053–055, PT059, PT079 | Host export must identify the last gain and bit-depth conversion. Refuse a last-stage guarantee after an insert if any gain remains. |
-| PT087, LP050 | A recorded trigger needs a compensated audio input. Prove detector-to-sample alignment or use an offline note pass. A bare instrument note port cannot detect an incoming audio transient. |
+| PT087 | A recorded drum trigger needs compensated audio. Prove detector-to-sample alignment across a block cut or use an offline note pass. A bare instrument note port cannot detect an incoming audio transient. |
+| LP050 | A vocoder needs a modulator and a carrier. Bind the synth bus as a compensated key or route notes to an internal synth. A hit detector would discard the sustained input. |
+| SC034, PT030 | Match surround or ambisonic layouts. Withhold moving objects without a timed metadata event and sink. See the [three controls](audio-workflows.md#three-distinctions-that-change-the-test). |
+| LP015, LP017 | A note effect has one output. Independent destinations and per-note color groups need explicit support. Releasing one of two identical pitches must reach its original destination. |
 | SC024, LP018, LP025–028, LP070–071 | Route exported envelopes at the next block. Same-sample modulation stays inside one processor. |
 | LP040, LP062, LP089 | Distinguish authorized analysis from transport capture, private audition and writing library metadata. Test each independently. |
 | SC019–020, SC035–037, SC099, LP022–024, LP030–031, LP063, LP091–097 | Separate local mapping from physical, virtual or network delivery. Do not turn a note event, panel or native helper into device access. |

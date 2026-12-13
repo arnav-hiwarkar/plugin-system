@@ -3,7 +3,8 @@
 12 December 2026 · Research for the design, not a plan of record · Part of `docs/system/needs/`, under [the spine](../00-spine.md)
 
 The [current workflow review](checks/audio-contract.md) reassesses the 30 rows and the grouped inventory
-under D120–122. Keep the original verdicts and proposed gaps below as the research baseline.
+under D120–122. Pass 24 adds [300 individual tests on paper](checks/audio-workflows.md).
+Keep the original verdicts and proposed gaps below as the research baseline.
 
 ## 1 Summary
 

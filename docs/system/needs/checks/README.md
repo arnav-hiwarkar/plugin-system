@@ -5,7 +5,9 @@
 
 Use the [pass 20 audit](coverage.md) for the current counts, corrected claims and source limits.
 It joins all eleven product studies to their reviews and the 22 app plans. It reconstructs each
-operation census separately and lists the inventory IDs with only grouped evidence.
+operation census separately. The [inventory recheck](coverage.md#inventory-join) includes
+[300 individual audio tests](audio-workflows.md) across both SoundCraft inventories and
+LoopCraft. The original study grouped 266 of them. Manual verification is still partial.
 [The original motion pass](ae-ops.md) was a self-check. [The independent motion recount](motion-recount.md)
 checks both document operations and public SDK routes. The [motion review](motion-contract.md)
 retests the 53 disagreements and partial routes, then exercises key edits, retry stamps, a builder

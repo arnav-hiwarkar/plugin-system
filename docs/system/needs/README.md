@@ -26,6 +26,7 @@ editor operations and the earlier inventory. Use the app plans for current produ
 | [EffectCraft workflows](checks/effectcraft-workflows.md) | 100 checks, sampled scene and geometry gaps, draft scopes and output authority | EffectCraft |
 | [Publishing and local tools](checks/publishing-contract.md) | Public playback, booklet order, OCR, draft isolation, notebook ownership and project checks | DeckCraft, PdfCraft, DesignCraft, MailCraft, NoteCraft, Craft Anything |
 | [Current audio check](checks/audio-contract.md) | 30 product workflows, 300 inventory IDs, required author and host operations and bounded checks | SoundCraft, LoopCraft |
+| [Individual audio checks](checks/audio-workflows.md) | 300 proposed tests across the SC, PT and LP inventories, including separate carrier, trigger and spatial cases | SoundCraft, LoopCraft |
 | [audio-proof.md](audio-proof.md) | Real-time audio hosts and samplers: what the audio contract must prove | SoundCraft, LoopCraft |
 | [models.md](models.md) | Sixteen model classes, [evidence checks and qualification tests](checks/model-contract.md) | every app that offers inference |
 | [material-texture-ani.md](material-texture-ani.md) | Substance 3D Designer and Painter, Animate | MaterialCraft, TextureCraft, AniCraft |

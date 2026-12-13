@@ -44,12 +44,13 @@ Pass 13 adds [DeckCraft](checks/deckcraft-workflows.md), [PdfCraft](checks/pdfcr
 and [Craft Anything](checks/craft-anything-workflows.md). The [review](checks/publishing-contract.md)
 checks 500 more IDs, names and tasks. Reuse the DesignCraft table for publishing.
 
-**Current coverage.** Count IDs at the start of individual rows and bold list entries in
-`checks/*-workflows.md`. These identify 2,000 distinct checks in 20 inventories. Expand
-the [audio study](audio.md) §3 heading tags and §4 ranges for another 34 direct and 266
-grouped IDs. The union matches all 2,300 IDs exactly once across 23 inventories for 22
-hosts. Check both SoundCraft tables. A direct audio tag need not be a dedicated test.
-Manual sampling and runtime qualification remain separate. The earlier plan join above
+**Current coverage.** Each of the 2,300 inventory tasks has an individual proposed test.
+Count IDs at the start of table rows and bold list entries in the 18
+`checks/*-workflows.md` files. Match each once across 23 inventories for 22 hosts.
+Pass 24 adds the [SC, PT and LP tests](checks/audio-workflows.md), including both
+SoundCraft lists. The [audio study](audio.md) still has 34 direct tags and 266 IDs
+only classified in groups. Keep that source limitation separate from the test count.
+Neither a proposed test nor a tag proves product behavior. The earlier plan join above
 describes the historical evidence only. Pass 15 checks [nine foreign-format exclusions and mobile
 project exchange](../research/platform-review.md#affected-workflows) within the existing audio groups.
 
@@ -77,8 +78,7 @@ exchange. Recheck the native format and each handoff independently.
 
 ## Host checks that can break a group verdict
 
-These are proposed tests derived from the named inventory rows. They illustrate where to start the
-[assigned reviews](../work-plan.md). Each pass still covers the rest of its app's IDs. The examples
+These proposed tests illustrate the [review method](../work-plan.md). The examples
 do not establish product compatibility or a new offer.
 
 | Pass and inventory | Example to check | API or host behavior the test must distinguish |
@@ -115,8 +115,8 @@ cover EC001–100. The [worked examples](checks/motion-contract.md) exercise a s
 overlap several reviews.
 Do not sum overlapping reviews. The [pass 19 review](../research/api-scope.md) rejoined
 all IDs and traced representative failures across the twelve document families. Keep the
-266 group-only audio IDs open for individual checks. The [pass 20 join](checks/coverage.md#inventory-join)
-lists their exact ranges and distinguishes direct tags from individual test descriptions.
+266 originally grouped audio IDs visible in any source audit. The [inventory join](checks/coverage.md#inventory-join)
+lists their exact ranges and describes how to check the final set without double counting.
 Its [boundary checks](checks/coverage.md#boundaries-that-keep-their-grades) retain the gaps
 in chart insertion, watch-triggered Jobs, draft rules, editable stems and timed vector output.
-Carry grouped evidence, unchecked manual claims and missing host proofs into the final review.
+Check the relevant manual and run each proposed case on its host before claiming compatibility.

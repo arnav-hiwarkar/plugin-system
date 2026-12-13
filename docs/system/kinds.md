@@ -1913,7 +1913,7 @@ the core; **Not covered** with the reason.
 | K55 | Offline audio process, restoration | Host offline render of an admitted `audio.effect` | Loss. A Job cannot adopt new editable audio buffers |
 | K56 | Audio analysis | `job` returning typed artifacts + `command` mapping | Covered |
 | K57 | Meter and analyser | `audio.effect` + `telemetry@1` + view with `Meter`, `Spectrum` | Covered |
-| K58 | Spatial and surround | `audio.effect` + `spatial@1` | Loss: the final object renderer stays a host stage |
+| K58 | Spatial and surround | `audio.effect` + `spatial@1` | Loss. Matched surround or ambisonic layouts only. [Moving objects](needs/checks/audio-workflows.md#three-distinctions-that-change-the-test) lack a typed trajectory event and delivery route |
 | K59 | Modulator and automation source | `note.effect` + `control-out@1`; targets through `modulation@1` | Loss: visual hosts do not offer modulation links in v1 |
 | K60 | Chain host, rack, modular | Racks are host chains of installed entries; raster compounds use `nest@1` | Loss: no audio `nest@1` (D84); children are installed entries, never foreign plugins (D86) |
 | K61 | Routing, sync, external I/O | `audio.effect` + `sidechain@1`, `multi-out@1` | Loss: hardware ports and network sync are host-only |

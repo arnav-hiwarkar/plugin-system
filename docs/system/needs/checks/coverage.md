@@ -146,7 +146,7 @@ attribution, not the content of each source.
 
 ## Inventory join
 
-Read the ID and name from all 23 [earlier tables](../../../redesign/apps/). Match the first
+**Pass 20 baseline.** Read the ID and name from all 23 [earlier tables](../../../redesign/apps/). Match the first
 two-letter, three-digit ID at the start of a table row or bold list item in the 17
 [workflow check files](README.md). Require one occurrence, the matching name and suffixes
 001–100 for each inventory. **2,000** entries match individual proposed checks. Of these,
@@ -159,11 +159,26 @@ source IDs. I found no omissions, unknown IDs or overlaps. A heading tag is weak
 than an individual test. Keep [audio exceptions](audio-contract.md#inventory-reconciliation)
 attached to their original groups until each has its own check.
 
-| Prefix | Direct tags | Group only | Suffixes still awaiting individual treatment in the grouped set |
+| Prefix | Direct tags | Group only | Suffixes with only group evidence in the original study |
 |---|---:|---:|---|
 | SC | 18 | 82 | 001–007 009–037 040–044 046–047 049 051–053 055–059 061–062 067 069–076 078–079 081–090 093–094 096–100 |
 | PT | 2 | 98 | 001–002 004–029 031–100 |
 | LP | 14 | 86 | 001–011 013–029 031–038 040–055 057–060 062–071 074 076 078–084 089–091 093–100 |
+
+**Pass 24 recheck.** Include [audio-workflows.md](audio-workflows.md) as the eighteenth
+workflow file. Its 300 rows replace the tags and ranges **in the test count only**.
+Compare their IDs to the multiset of the 34 tags and 266 grouped IDs above. Require
+the same name and task as the corresponding TSV, plus a nonempty route or gap and
+a distinct test per row. Across all 18 files, 2,300 unique IDs and names match.
+1,600 include the literal task. The same seven inventories retain shorter descriptions.
+These are proposed checks. Source coverage remains uneven, particularly for the
+266 originally grouped audio entries.
+
+To reproduce the audio table fingerprint, sort the 300 rows by ID. For each write
+the ID, one tab, the complete Markdown table line including both outside pipes,
+then LF. The UTF-8 SHA-256 is
+`0bd24be66ac2e689e8a6f24e1e9ee6d34d82df3a7b0cf1fcbec89589537d3d2a`.
+The fingerprint detects a moved test even when the product totals and the ID list agree.
 
 ## Boundaries that keep their grades
 
@@ -176,8 +191,8 @@ attached to their original groups until each has its own check.
 - CADCraft A07 wall regeneration needs the native solver. No guest rule can repair a door inside
   the original transaction. A committed event arrives too late. LightCraft 21 retains a
   separately started ingest path only. A file arrival cannot start a delegated Job.
-- Audio 16 retains a single-placement route. Audio 26 stays blocked. SC027 is grouped and
-  LP039 directly tagged. Neither a qualified model nor staged files supply
+- Audio 16 retains a single-placement route. Audio 26 stays blocked. The study grouped
+  SC027 and directly tagged LP039. Both now have tests. Neither a qualified model nor staged files supply
   [joint track adoption](audio-contract.md#missing-operations). Lock the last destination
   and require zero changes to the original mix.
 - MaterialCraft M9, TextureCraft T9 and StencilCraft T06 keep credit on a qualified file

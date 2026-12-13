@@ -81,7 +81,7 @@ can give the user a copy without confirming delivery.
 | `control-out@1.0` | `audio.effect`, `audio.instrument`, `note.effect` control links | L1 |
 | `modulation@1.0` | `audio.effect` and `audio.instrument` parameter and voice offsets | L1 |
 | `streaming@1.0` | `audio.instrument` sample slots | L1 |
-| `spatial@1.0` | `audio.effect` surround, ambisonic and object-bed inserts | L1 |
+| `spatial@1.0` | `audio.effect` on matching surround or ambisonic layouts | L1 |
 | `taps@1.0` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` on approved buses | L2 |
 | `clip@1.0` | `audio.effect` on regions | L1 |
 | `clip@1.0` | `job` and `ui.lane` for a placed clip effect | L2 |
@@ -111,7 +111,9 @@ parameters, presets, automation and saved placement data. Only the named entry's
 
 Read `plugin.json` without instantiation. Match the declared `AudioLayout` against actual speaker roles and
 routes. Refuse mismatched layouts, including equal channel counts with different meanings. Under `spatial@1`
-map beds and object-position automation to the host mixer. Keep these apart from external renderer control.
+map matching beds to the host mixer. Withhold [object automation](../needs/checks/audio-workflows.md#three-distinctions-that-change-the-test)
+until a typed trajectory event and a corresponding sink can preserve the assignment through reorder and export.
+External renderer control remains unavailable.
 Check key and auxiliary edges for cycles. Show an unresolved required route before playback.
 
 | Kind | Mixer mapping |
@@ -472,6 +474,10 @@ separately. The kit owns common scheduling, admission, validation, diagnostics a
 
 ## 9. Reference plugins
 
+For the two inventories use the separate [SC checks](../needs/checks/audio-workflows.md#soundcraft-instruments-and-effects)
+and [PT checks](../needs/checks/audio-workflows.md#soundcraft-production-and-mixing). PT006 needs
+a clip gain edit. Writing a track lane would also change a second clip overlapping the first.
+
 Use the [audio study](../needs/audio.md) and its [independent check](../needs/checks/audio.md), section 4.
 There is one shared set of 30 products. Compare each local rewrite against this host, including the proposed
 additions. The checked baseline is 5 buildable, 13 with loss and 12 blocked. Performance, vendor file compatibility
@@ -505,7 +511,7 @@ Shared rows count once within this plan. Do not add the two apps' totals. Row nu
 | 19 · Ozone 12 | With loss | D66 enables offline assistance. No live inference or final dither guarantee. |
 | 20 · Youlean | With loss | Live summaries and a new scan fit. Lossy telemetry cannot preserve complete closed-view history. |
 | 21 · SPAN | Buildable | Spread a private FFT over calls. Send reduced traces and correlation. |
-| 22 · Atmos Music Panner | Blocked | Spatial layouts do not grant an external renderer connection. D67 refuses that connection. |
+| 22 · Atmos Music Panner | Blocked | No typed position stream or object sink. D67 also refuses the external renderer connection. |
 | 23 · Scaler 3 | With loss | Shared `NotePatch` and note chain. No scanning or hosting third-party instruments. |
 | 24 · VFX Sequencer | Buildable | Same-block note routing before the instrument. |
 | 25 · ShaperBox 3 | Buildable, from loss | D85 adds `AudioLayout::note_input()` to the keyed effect. Apply the envelope inside that call. |
