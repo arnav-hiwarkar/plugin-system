@@ -145,6 +145,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | R4 | claude-opus-5-5 medium | Independent 40-row meaning review: NoteCraft, CADCraft, SolidCraft ×2, Craft Anything; geometry null outcomes; X13 sampling bias | `work/R4-notes-cad-review.{tsv,md}` | integrated 13:36. Threshold exceeded: 20 of 40 sampled rows wrong (50%), 43 of 160 checks wrong. Cause: rows filled from a few templates (6–10 distinct operation-and-seam shapes per study). Wrong kinds (shortcut and EM solver as `cad.feature`, picture stacking as `text::rewriterange`), blocked without reason (SO164, CA116, CC092), nulls a correct plugin also produces (SO148, SO072, SO019), seams that lack the operation (NC-04), `cad::manufacturing` misread as CAM. X13 confirmed: NoteCraft 87 of 100 Onetastic macros; Craft Anything all VS Code. X44 |
 | BM1 | codex gpt-6.3-astra high | Benchmarks and rejection criteria: native-relative thresholds, measured vs contradicted vs guessed, each perf check paired with a correctness check, reusable protocol, what this laptop cannot measure | `work/BM1-benchmarks.md` | running |
 | AM1 | codex gpt-6.2-sol high | Exact chapter amendments for resolved decisions X3, X4, X9, X10, X23, X30, X32, X33, X35, X41, X42, D1/S2, Q1A as an overlay (chapters unchanged), with cross-chapter conflicts | `work/AM1-amendments.md` | running |
+| W1 | codex gpt-6.3-astra high | Rewrite CADCraft, SolidCraft ×2 joins row by row from products (X44); new CC/SO seams for real native routes; recheck R4's 18 rows | `work/W1-joins/`, `W1-cad.md` | running |
+| W2 | claude-opus-5-5 medium | Rewrite NoteCraft and Craft Anything joins row by row (X44); new NC/CA seams; five missed workflows per host from the X13 bias; recheck R4's 16 rows | `work/W2-joins/`, `W2-notes-anything.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -267,3 +269,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:32 | BM1 (Astra) launched for benchmarks and rejection criteria. M1 integrated. Active 10: A1, L1, F1, C3, S2, T1, T2, R3, R4, BM1. |
 | 13:32 | S2 integrated: D1 amended (keep D179 registry check), X7 narrowed (FC 2,515 lines), X1 proposed. Entry point draft written at plan/README.md. Active 9: A1, L1, F1, C3, T1, T2, R3, R4, BM1. |
 | 13:33 | C3 integrated: X43 (IME under undo) with proposed Rule K. AM1 (Sol) launched for chapter amendments. Active 9: A1, L1, F1, T1, T2, R3, R4, BM1, AM1. |
+| 13:37 | T1 and R4 integrated; T1 text joins installed; X44 added; validator reports `distinct_shapes`. Launched W1 (Astra) and W2 (Opus Medium) for the R4 rewrites. Active 9: A1, L1, F1, T2, R3, BM1, AM1, W1, W2. |
