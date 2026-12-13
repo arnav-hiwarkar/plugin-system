@@ -1,5 +1,200 @@
 # P14 · LightCraft LC082
 
+## Round 6 · 13 December 2026 UTC
+
+**Paper proposal and measured reference models.** LC082 crosses film pick with direct restore distance on all 17 sink and cache paths. The Clear admission rule now uses each item's actual recipe and checks item identity at the native handoff. Only LC082 changes in the 100-row study. The candidate is [LG1/LC-R1, `49aeee9bba896ad3`](lightcraft.tsv#L83) and the [manifest](gates-lightcraft.tsv#L2) names RB142 for correctness and RB143 for recomputation. [RB125](../RB125-lc-review.md) · [RB126](../RB126-lc-review.md) · [X71](../X71r-review.md#L35)
+
+**Source.** The user picks a film border and previews or exports the developed scan. The credited SDK route is `interact@1`, `raster.effect`, `plan`, `Raster::kernels` and `g.kernel`, fed by the ordinary raster stage before `Frame::sample` at `plugins-lightcraft@97d2fe48064c:crates/pipeline/src/lib.rs:850–872`. Guest permission is **none** on supplied pixels. A do-nothing guest leaves the negative and film border unchanged. References to app source below use that pin and paths below `crates/`. [Workflow](../../../needs/checks/lightcraft-workflows.md#L152) · [Develop stage](../../../apps/lightcraft.md#L284) · [Compute](../../../compute.md#L859)
+
+### Crossed History block
+
+Each path runs the draw's four S, E, Y and O commits in the same order in two blocks. The left block follows the main walk at F0 baseline and feeds the Clear levels. The right block uses its own cold session and cache root after those levels. Establish the master's right pick in native fixture setup, with baseline S, 0 EV, Normal and the baseline crop. Confirm the live recipe, latest saved step, cursor None and first baseline delivery. Keep one sink and cache path per session. Every recipe in a block keeps the same pick. The calls use the master in both blocks.
+
+From the latest retained index L after the fourth commit, use block-relative indices 0 through 4 for L−4 through L. Step 0 equals the live recipe before the block. Four single-step Undos and four Redos keep cursor None. Four previous actions reach L−1 through L−4, then four next actions reach L−3, L−2, L−1 and None at L. Starting from 4, the 20 direct restore destinations are:
+
+```text
+0,1,0,2,0,3,0,4,1,2,1,3,1,4,2,3,2,4,3,4
+```
+
+The absolute distances in that order are `[4,1,1,2,2,3,3,4,3,1,1,2,2,3,2,1,1,2,1,1]`. Each directed pair of distinct indices occurs once. After a direct restore to q, the cursor is Some(L−4+q) for q<4 and None at 4. Prime the outgoing state and confirm a warm repeat before every action. Check the complete restored recipe, cursor, and first delivery and producer before any repeat. The named paths are memory and disk for each of G128, G256, G384, G512, L512, L2048, L2560 and L3072, plus PNG. The row's prescribed disk and PNG handling applies to each block. [Pinned History and runner observations](../../../apps/lightcraft.md#L268) · [RN2](../RN2-runner-contract.md#L33)
+
+| Absolute distance, saved steps | Left backward | Left forward | Right backward | Right forward |
+|---:|---:|---:|---:|---:|
+| 1 | 4 | 4 | 4 | 4 |
+| 2 | 3 | 3 | 3 | 3 |
+| 3 | 2 | 2 | 2 | 2 |
+| 4 | 1 | 1 | 1 | 1 |
+| Total per path and draw | 10 | 10 | 10 | 10 |
+
+That is **680** direct restores per draw and **5,440** over eight, half per pick. The right block adds 40 first deliveries per path after setup, or 680 per draw, plus 17 first baseline deliveries. The left block and Clear levels account for 1,263 per draw. These History and Clear instructions account for 1,960 first deliveries per draw including right baseline and the Clear-level selection. Priming repeats are separate.
+
+| History axis pair | X71 coverage |
+|---|---|
+| Pick × distance | Full product of two picks and distances 1–4, each direction on every path. |
+| Pick × path | Both picks on all 17 retained paths. |
+| Distance × path | All four distances in both directions on every path. |
+| Pick × commit order | Both picks run every sampled order. Orders outside the draw are uncredited because the permutation is drawn once and reused. |
+| Distance × commit order | Every distance in both directions for each sampled order, including every contiguous run of commits for that order. Other order-dependent behavior is uncredited because the run order stays fixed inside a draw. |
+| Commit order × path | Each sampled order runs on all 17 paths. Independent order enumeration is uncredited because every path reuses the same draw. |
+
+The eight draws use seven distinct S/E/Y/O orders out of the twelve that can end in S or E. Single-step Undo, Redo, previous and next each cross all four edits at both picks and on all paths. Direct restore is the pinned one-command jump (`engine/src/cmd/develop.rs:1648–1660,1702–1712`). The pin exposes single-step Undo and Redo (`engine/src/cmd/edit.rs:7–11`). One-command multi-step Undo and Redo, History of F or V edits, restore endpoints outside the five steps, and distances above four are uncredited. The guest factorisation uses a fresh or verified-reset instance whose only operands are the observed P, strength word, pick point and n. The verified input list and full R comparison enforce that premise. Host-side coverage comes from the scheduled actions.
+
+### Falsifiers
+
+**RB125.** The faulty host applies the right recipe and cursor and delivers the outgoing cached result on a right-pick restore two saved steps back. Every right block issues 2→0, 3→1 and 4→2. All 51 trigger calls per draw differ in C, for 408 over eight draws. The host fails **8/8**. With the right block ablated, the left block still runs. The right-pick direct restores in B and Saved crop tier have distance one, so the model passes **8/8** with no trigger. On G512 for seed 1401, the 4→2 jump reproduces RB125’s blue sample at (388,3). Strength 0.747 and 0 EV produce C=1.260562420, whereas the outgoing 0.843 and −1 EV produce C=0.711281240. The absolute gap is 0.549281180 in linear gain-plane units. Both recipes have edited Y and the half turn. The deciding checks are `obs.first_delivery@1`, `obs.handoff@1` and the consumed producer in `obs.route_trace@1`. [RB125](../RB125-lc-review.md#a-right-pick-two-step-restore-passes-the-gate) · [Runner](../RN2-runner-contract.md#L33)
+
+**Orientation counterexample.** Restrict the fault to right-pick backward distance two crossing the O commit. O lies at position p in 1–4. A jump from a to a−2 crosses it exactly when a−2<p≤a. At least one of a=2,3,4 satisfies this for every p. In the model both reusing the whole outgoing C and using only the outgoing orientation with the target's other fields cause 238 bad deliveries each, across all 17 paths and all eight draws. Both fail **8/8**. At seed 1401, the RB125 4→2 witness keeps O in both recipes. The O-specific witness is 2→0, which crosses O and Y. The replay table below gives the witness per draw for the wrong orientation alone. Other three-factor combinations retain the row's uncredited status, except for the stated fixed-net product. [C model](/home/ash/.cache/p14f-1213/pixels/src/pixels.rs#L284)
+
+**Indices and caches.** The pin reads a zero-based index into the currently retained list, and at capacity each append drains the oldest step. Starting at lengths 1, 197 and 200 yields L=4, 199 and 199 with pre-block indices 0, 195 and 195. At capacity the first previous is Some(198). An absolute lifetime index fails all 20 jumps after the four cap drains. A cache keyed solely on absolute jump distance gives 16 wrong target reuses per circuit. The first pair is 0→1 followed by 1→0. Both picks separate those states. Trimming at the cap remains uncredited. A host delaying trim could keep 204 steps in the model, use L=203, and still pass the relative checks. Reuse keyed only on distance from latest after an intervening append is also uncredited. On an unchanged list each distance from latest denotes a fixed step. For steps 100–104, offset 3 denotes 101 before an append and 102 after it. The block issues its direct restores with the list unchanged. [RB125](../RB125-lc-review.md#history-indices-and-stale-restore-caches) · [RB126](../RB126-lc-review.md#history-indices-and-counterexample) · Source `catalog/src/lib.rs:90,1081–1113`, `catalog/src/model.rs:496–512`, `engine/src/cmd/develop.rs:1702–1712`.
+
+### Clear admission and preserved checks
+
+The ordinary six levels and the eight L512 levels reproduce all 60 and 70 pairs of item, pick, S, E, O and crop. Removing m1 loses master × left pick, edited strength × edited Y, and −1 EV × half turn. There are **106 clears per draw**, **848** in all. The default-left fault changes 53 levels per draw and the lost-tight-crop fault changes four, two on each L512 path. Both fail in every draw. At m4 the expected source request is edge 1024 px, producing Preview 2560. For the full-width substitution the request is edge 512 px and uses Thumb 512. After Clear check the unchanged live recipe, sole saved step, cursor None and first delivery. Undo must recover the previous list and cursor, and Redo must recover the sole step. [Clear levels table](#clear-levels-for-replay) · [RB107](../RB107-lc-review.md) · Source `engine/src/cmd/develop.rs:1641–1647`, `engine/src/media/session.rs:47–69`, `engine/src/media/source.rs:65–99`.
+
+For each level, substitute each other scheduled value of pick, S, E, O and crop one at a time. For item selection compare the other item's actual recipe. Use the copy's c1 from the master and the master's final m3 or m4 from the copy. These are reference comparisons. Require a C gap above 0.00002 somewhere on the grid for each substitution and each clear-level setup commit. The 848 identity-only substitutions in the model give C difference zero. Actual item, source, live version and placement are checked through `obs.native_state@1` and `obs.handoff@1`, including when the result is pixel-identical. The list and first delivery remain required after each Clear, Undo and Redo. [RB125 item finding](../RB125-lc-review.md#clear-admission-and-retained-values) · [RN2](../RN2-runner-contract.md#L36)
+
+| Whole-plane comparison | Count per draw | Smallest maximum gap across all draws, linear C |
+|---|---:|---:|
+| Other value of one recipe field | 546 | 0.028444827 |
+| Clear-level setup commit | 248 | 0.042187452 |
+| Pair of scheduled clear states on the same path, diagnostic | 281 | 0.5011159 |
+| Directed History jump, left pick | 340 | 0.06125003 |
+| Other item's actual current recipe | 106 | 0.5011159 |
+| Directed History jump, right pick | 340 | 0.05906248 |
+| Identity-only substitution, diagnostic | 106 | 0 |
+
+The 2,096 clear field-write instances with at most one predicate all fail when the separate default 0.750 is included. The two-predicate set still has 2,000 survivors out of 7,936. Restricted to level values there are 1,912 instances with at most one predicate, all rejected, and 2,000 survivors out of 7,232 with two predicates. A right-tight-only write of −1 EV remains uncredited. That clear already uses −1 EV and a harmful write would also require exposure to be 0 EV. A general exposure or orientation reset is distinguished by the scheduled levels. [Clear results](../RB125-lc-review.md#clear-coverage-and-the-hard-counterexample)
+
+The inherited RB108 controls reproduce: **42** drawn-strength choices, **44** net levels, **264** net requests, **4,488** exact swatch comparisons, and **1,496** sweep deliveries. At unit green and pick A the reference is (0.75, −0.046875, 0.65625) at 0.750 and (0.748, −0.04675, 0.6545) at 0.748. Each green pass-through fault fails six cells and survives when the swatches are removed. The red 0.748 band control still gives `0x3f44b959`. The 1,942 addressed samples at each width are distinct. Neither 0.748 nor 0.750 occurs as a drawn strength. In RB88 finding F1 the smallest lower-band magnitude is `8389×2^-23` and its product with stored 0.732 is about `7.320342×10^-4`, above 0.000732. F3 uses exact affine operand words. Its removed early-cast diagnostic stays out of the gate. [RB108](../RB108-lc-review.md#results-against-the-brief)
+
+### Draw replay
+
+Initialize one unsigned 64-bit state with each seed 1401 through 1408. One draw adds `0x9e3779b97f4a7c15` with wraparound and returns `mix(state)`. In `mix`, apply XOR with a right shift of 30, multiply by `0xbf58476d1ce4e5b9`, apply XOR with a right shift of 27, multiply by `0x94d049bb133111eb`, then apply XOR with a right shift of 31. Both multiplications wrap in u64. `index(n)` uses one draw modulo n.
+
+1. Use two draws for the F0 and F1 salts in that order.
+2. In order for i=0,1,2, take `index(7)` then `index(2)` and set the strength numerator to `[732,812,902][i] + 5×index(7) + index(2)`. Convert each numerator divided by 1000 to binary32 once.
+3. Take the signed output-row move from `[−3,−2,−1,1,2,3][index(6)]`.
+4. Start with `[0,1,2,3,4,5]` = S,E,F,Y,O,V. For j=5 down to 1 take `index(j+1)` and swap that slot with j. Restart the shuffle with the same generator state and identity order until the last entry is 0 or 1. Delete F and V from this order to obtain the four History commits for both picks.
+5. Derive each file's `Z[c] = 0.75 + ((salt >> (12c)) & 4095)/2^17`. For the two odd blocks at x0=480 and 504 set `j = mix(salt XOR (3x0+c)) >> 45`. The numerators are `(j>>16)×131072 + 32768 + 2(j & 32767) + 1`, divided by `2^23`, with sign minus at 480 and plus at 504.
+
+**Admission order.** Apply the input-side H plate checks first: exact colours, magnitude bands, endpoint and near-zero separation at all specified picks, strengths and source widths. Then check signed sampled endpoints at every sink, the 192 binary edges and 128 third-value comparisons per sink, and the isolated and ordered walk edits, fork and returns. Include the border and isolated tier-pick rewrites, tight and saved crop tier checks, and the fine full-size swap. Apply the row's per-row and per-column geometry conditions. Finally check all History jumps at left and right and the Clear levels substitutions and commits, including the other item's actual recipe. On an input admission miss take the next salts from the same generator and redraw the whole input set in this order. Candidate outcomes and the faulty-host catalogue never govern admission. In the scratch reference runs all eight seed attempts passed the checks modelled, with zero whole-input redraws. The 28 permutation restarts are separate.
+
+| Seed | salt0 | salt1 | s | dy | Order | Restarts | Z0 words | Z1 words |
+|---|---|---|---|---|---|---|---|---|
+| 1401 | `604d77009c9b2fcc` | `45a8d26c21154ea6` | 747, 843, 917 | 1 | Y V O F S E | 2 | `3f47e600 3f44d900 3f404e00` | `3f475300 3f40aa00 3f461080` |
+| 1402 | `d516109fbc34ae7f` | `fae4b84c10ea35c8` | 732, 822, 907 | 3 | E V Y O F S | 5 | `3f473f80 3f41a500 3f47de00` | `3f42e400 3f475180 3f460800` |
+| 1403 | `fd5e9a83078b9037` | `f910efc03c8b67c4` | 762, 832, 908 | 3 | Y E V O F S | 2 | `3f401b80 3f445c80 3f418380` | `3f43e200 3f445b00 3f401e00` |
+| 1404 | `493f4e87b3a8ab2f` | `95376ce629ff6218` | 757, 842, 932 | −2 | S V F O Y E | 0 | `3f459780 3f454500 3f43d980` | `3f410c00 3f47fb00 3f431480` |
+| 1405 | `6802d24ee833c803` | `315bf34362d85ca3` | 747, 838, 908 | −3 | S V Y O F E | 5 | `3f440180 3f419e00 3f477400` | `3f465180 3f46c280 3f41b100` |
+| 1406 | `2fe1ecace818924a` | `dda6f3bb6482f88d` | 743, 842, 903 | 3 | Y E F V O S | 8 | `3f412500 3f40c480 3f467400` | `3f444680 3f441780 3f45b200` |
+| 1407 | `d270744ddd556814` | `eef53aa177d5994e` | 732, 837, 908 | 3 | O V E F Y S | 0 | `3f440a00 3f42ab00 3f46ee80` | `3f44a700 3f46ac80 3f40bb80` |
+| 1408 | `1c92c79db3374848` | `b8f9c6d5ed0cf33e` | 762, 812, 912 | −2 | F O V Y S E | 6 | `3f442400 3f41ba00 3f46d980` | `3f419f00 3f406780 3f42f680` |
+
+Odd numerators, as F0 at x0=480, F0 at 504, F1 at 480, F1 at 504, each RGB:
+
+| Seed | Numerators |
+|---|---|
+| 1401 | 596203,855171,606841 · 455545,83609,863779 · 63895,172733,848135 · 469031,971417,963891 |
+| 1402 | 81253,229191,331969 · 178239,708749,880667 · 844171,218645,690053 · 1003059,358405,1010775 |
+| 1403 | 197113,998393,301929 · 93977,189623,192511 · 867655,621451,741767 · 202745,611435,609293 |
+| 1404 | 441593,491041,834059 · 1006783,841481,339807 · 714007,740397,995365 · 870411,724635,825091 |
+| 1405 | 732951,836627,876197 · 176499,176963,855881 · 352133,163917,298475 · 46513,747377,835909 |
+| 1406 | 470029,170945,833395 · 1013871,164629,695947 · 430413,838351,722029 · 342661,478465,296857 |
+| 1407 | 42375,211059,853631 · 76505,53389,431323 · 598339,82427,206475 · 444371,561201,429075 |
+| 1408 | 881935,964547,601681 · 597961,848365,340709 · 176629,988607,569347 · 737195,334997,175669 |
+
+Block values per draw. Block order is the History block's commit order. R is f32(f32(B−A) × f32(s/1000)) at the exact A swatch with the right pick. The left-pick fault gives (0,0,0).
+
+| Seed | Block order | Baseline S | R at baseline S (words) | Edited S | R at edited S (words) |
+|---|---|---|---|---|---|
+| 1401 | Y O S E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.843 | `be21db23 bd57ced9 3d57ced9` |
+| 1402 | E Y O S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.822 | `be1dd2f2 bd526e98 3d526e98` |
+| 1403 | Y E O S | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.832 | `be1fbe77 bd54fdf4 3d54fdf4` |
+| 1404 | S O Y E | 0.757 | `be115811 bd41cac1 3d41cac1` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1405 | S Y O E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.838 | `be20e560 bd56872b 3d56872b` |
+| 1406 | Y E O S | 0.743 | `be0ea7ef bd3e353f 3d3e353f` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1407 | O E Y S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.837 | `be20b43a bd5645a2 3d5645a2` |
+| 1408 | O Y S E | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.812 | `be1be76c bd4fdf3b 3d4fdf3b` |
+
+At both picks every draw uses these relative cursors after previous, next and the circuit:
+`L−1 L−2 L−3 L−4 · L−3 L−2 L−1 None · L−4 L−3 L−4 L−2 L−4 L−1 L−4 None L−3 L−2 L−3 L−1 L−3 None L−2 L−1 L−2 None L−1 None`.
+
+The G512 replay below changes only the sampled orientation on the first detected right-pick backward jump of distance two across O. All samples are blue. L and R in the margin columns mean the left and right pick, respectively. The margin is the smallest per-jump maximum C gap for that pick over all paths in that draw.
+
+| Seed | First backward jump across O | Pixel, px | Correct C | With outgoing orientation | Rejecting calls on 17 paths | Min L | Min R |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1401 | 2→0 | (101,4) | 1.260562420 | 0.000000000 | 34 | 0.16799998 | 0.16200006 |
+| 1402 | 3→1 | (110,4) | 0.617624998 | 0.000000000 | 34 | 0.078750014 | 0.07593751 |
+| 1403 | 3→1 | (103,1) | 1.285875082 | 0.000000000 | 34 | 0.06125003 | 0.05906248 |
+| 1404 | 2→0 | (102,4) | 1.277437568 | 0.000000000 | 34 | 0.14874995 | 0.1434375 |
+| 1405 | 3→1 | (100,4) | 1.414124966 | 0.000000000 | 34 | 0.15925002 | 0.15356255 |
+| 1406 | 3→1 | (102,1) | 1.253812432 | 0.000000000 | 34 | 0.08662504 | 0.08353132 |
+| 1407 | 2→0 | (102,4) | 1.235249996 | 0.000000000 | 17 | 0.09187502 | 0.08859378 |
+| 1408 | 2→0 | (103,4) | 1.285875082 | 0.000000000 | 17 | 0.087499976 | 0.084374905 |
+
+### Clear levels for replay
+
+Level order is top to bottom. b is the wide baseline crop, y is the drawn Y crop and t is the centred tight crop.
+
+| # | Item | Pick | S | E | O | Crop | Paths | Commits to reach it |
+|---|---|---|---|---|---|---|---|---|
+| m1 | master | left | edited | −1 | half | y | all | none (state after the restores) |
+| m2 | master | right | baseline | 0 | half | y | all | pick, S, E |
+| m3 | master | right | edited | −1 | Normal | b | all | S, E, O, crop |
+| m4 | master | right | edited | −1 | half | t | L512 | O, crop |
+| — | select copy (V) | | | | | | all | |
+| c1 | copy | right | baseline | 0 | Normal | b | all | none (copy's walk baseline) |
+| c2 | copy | left | baseline | −1 | Normal | y | all | pick, E, crop |
+| c3 | copy | left | edited | 0 | half | b | all | S, E, O, crop |
+| c4 | copy | left | baseline | 0 | Normal | t | L512 | S, O, crop |
+
+### Full-plane reference replay
+
+The C probe uses a 3,072 × 384 px F0 plate with alpha 1. Substitute the F1 salt to obtain F1 for the inherited checks. For each channel c outside the following overrides, use `k = mix(salt XOR (3(3072y+x)+c)) >> 41` and `(floor(5k/2)−6291456)/2^23`. Set A=(1,0.9375,0.875) and B=(0.8125,0.875,0.9375). Grey means the same value in all three channels. Use these overrides in precedence order from top to bottom.
+
+| Pixel region | Value |
+|---|---|
+| y<12, with `abs(x−768)<24` or `abs(x−2304)<24` | A or B respectively |
+| y outside [12,372) and `abs(x−1536)<12`, or x outside [12,3060) and `abs(y−192)<12` | (1.75, −0.75, 1.75) |
+| y in [120,264), x in [600,744) or [1872,2016) | Grey −0.75 or 1.75 respectively |
+| y in [180,204), 12 successive 24 px blocks from x=240 | Grey −0.75, grey 1.75, A−2^-16, A+2^-16, B−2^-16, B+2^-16, Z−2^-16, Z+2^-16, grey −0.0625, grey +0.0625, then the two drawn odd blocks |
+| y in [180,204), eight 24 px blocks from x=768 indexed i=0..7 | Channel c of (0.25,−0.25,0.5) if bit c of i is set, positive zero otherwise |
+| y in [180,204), seven 24 px blocks from x=960 indexed i=1..7 | Each channel c is bit c of i as binary32 |
+| y in [180,204), three 24 px blocks from x=1128 | A, B and Z |
+| (1536,194) and (1537,194) | Grey 0.125 and 0.75 respectively |
+
+For a source width n and height n/8, choose original coordinates `floor((2i+1)×3072/(2n))` on each axis. Pick from column n/4 or 3n/4 at row floor(n/512). At each pixel compute binary32 `R = round32(round32(pick−P)×S)`. Turn 180° when O is half. For output width w, ordinary paths use n=512 for G128/G256/G384/G512/L512, n=2560 for L2048/L2560, and n=3072 for L3072/PNG. The tight L512 crop uses n=2560. The probe shares a C plane between equal route grids and weights comparisons by the memory, disk and export paths using that grid.
+
+Use g=1 for a full-width crop and g=2 for the tight crop. If n/(gw)>1.25, downsample to width m=gw and height m/8 with a separable Mitchell–Netravali prefilter with both parameters 1/3. For each axis and destination index i, the centre in source edge coordinates is `(i+0.5)×scale` where scale is source size divided by destination size. Use source indices from `floor(centre−2×scale)` through `ceil(centre+2×scale)−1`, truncated to the source bounds. Evaluate the kernel at `(j+0.5−centre)/scale`, normalize by the sum of those weights, and accumulate in increasing j, first x then y, in binary32. Otherwise m=n and no prefilter runs.
+
+Use edge x0=0 for wide or m/4 for tight. The baseline top is 1/4, the Y top is `1/4 + round(2^40×8d/w)×2^-40` with halfway values away from zero, and the tight top is 3/8. Set y0=top×m/8. Use binary64 centre coordinates `(x+0.5)m/(gw)+x0` and `(y+0.5)m/(gw)+y0`, then pass them as binary32 to the bilinear sampler. Interpolate horizontally then vertically on pixel centres, clamping indices at the plane edge. Each output has w×w/16 samples. Apply a floor at zero then multiply by 1 at 0 EV or 1/2 at −1 EV. Compare full C by the largest absolute channel gap. For G512 in the tables, x and y count from zero.
+
+### Verification
+
+The state model passed for both picks over eight draws and starting lengths 1–200. Every C admission comparison exceeded the required margin. The state and scalar reruns retain the named Clear faults, the previous/next and second Undo/Redo faults, the plain two-back stale restore, RB87's two green pass-throughs and the band and forwarding faults. The inherited `round5`, `round4`, `fixed`, `reference`, `round3-matrix` and `matrix` logs are byte-identical to P14e's. They include 272 of 272 round-3 model rejections, all 72 required band removals and 136 of 136 initial pixel faults. Seventeen earlier individually runnable fault modes, including the Add, pick-space and placement cases, each exited 1. [Inherited fault exits](/home/ash/.cache/p14f-1213/model/inherited-individual.log) · [Probe and log hashes](/home/ash/.cache/p14f-1213/probe.sha256)
+
+Both probes are dependency-free and were built offline with Rust 1.99.1 and `-j 3`.
+
+```sh
+cd ~/.cache/p14f-1213/model
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --offline -j 3 --release -- round6-state
+cd ~/.cache/p14f-1213/pixels
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --offline -j 3 --release -- /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/plan/work/P14-lightcraft-gates/report.md --pixels
+```
+
+| File in scratch | SHA-256 |
+|---|---|
+| [pixels/src/main.rs](/home/ash/.cache/p14f-1213/pixels/src/main.rs) | `cb8e2fbbda0d6d36de8c29a3991add21314f2d7dd1a3388307997635711e6357` |
+| [pixels/src/pixels.rs](/home/ash/.cache/p14f-1213/pixels/src/pixels.rs) | `61a5571140f1b38a330f73c2febc6c994e4f94cff8f4aa84024f2dae1fe22b6f` |
+| [pixels/round6.log](/home/ash/.cache/p14f-1213/pixels/round6.log) | `ba3982afb9ade2872406aad38315f1e74d31ade42cca2477797ee97de5d09c5b` |
+| [model/src/main.rs](/home/ash/.cache/p14f-1213/model/src/main.rs) | `3216dcf4bab8d6526795a38c82e3a360278082c95a4b704c4d78305d3498abdb` |
+| [model/src/round5.rs](/home/ash/.cache/p14f-1213/model/src/round5.rs) | `193eb85d01d1722c7ca52b2102b5d2a1ab752120cc0692d7b360ff573ad4c902` |
+| [model/round6-state.log](/home/ash/.cache/p14f-1213/model/round6-state.log) | `06c8c66fea3b2b83b4ea4265b4f4836fd446b32daacdb84aeae1f199278458bf` |
+
+**Scratch gate check.** `xtask joins docs` on the copied joins and gates differs from the installed report by one extra use of LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24. `xtask seams` printed **780 verified**. `--gates lightcraft` failed with the two missing reviews and passed with two stand-ins containing only `Verdict LC082: accept 49aeee9bba896ad3`. Both stand-ins were deleted. [Join diff](/home/ash/.cache/p14f-1213/validation/joins.diff) · [Seams](/home/ash/.cache/p14f-1213/validation/seams.log) · [Missing reviews](/home/ash/.cache/p14f-1213/validation/gates.no-reviews) · [Stand-in check](/home/ash/.cache/p14f-1213/validation/gates.with-stands)
+
+**Unverified.** Live verification remains pending for native session behavior, the Wasm adapter and recorder, actual first delivery and producer, item custody, cache I/O, codecs, export, Add and the guard path. RB142 and RB143 are pending.
+
 ## Round 5 · 13 December 2026 UTC
 
 **Paper proposal with a measured state model.** LC082 round 5 closes RB107. It adds the clear state as an axis and enumerates it with a strength-2 covering array. The History block now takes its indices after the four commits, so a correct host passes at the 200-step cap. It also enumerates restore distance. Every value RB107 and RB108 reproduced is unchanged. The proposed [row](lightcraft.tsv#L83) is LG1/LC-R1 at `4efbd76a85ff3da9`. The [manifest](gates-lightcraft.tsv#L2) names RB125 (correctness) and RB126 (recomputation). Only LC082 changed in the 100-row study. App paths refer to `plugins-lightcraft@97d2fe48064c:crates/`. [RB107](../RB107-lc-review.md) · [RB108](../RB108-lc-review.md) · [X71](../../LEDGER.md#L579)

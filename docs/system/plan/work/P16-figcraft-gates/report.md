@@ -1,5 +1,148 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 5 (P16e, 13 December 2026, 21:17–21:30 UTC)
+
+FG062 now crosses the resolved G width with every sink and adds a two-page Redo scope fixture. The proposed row hash is **`7eb75f73025b59f9`**. FG1/FG-C1 and FG2/FG-C1 each require [RB135](../RB135-fg-review.md) as the correctness review and [RB136](../RB136-fg-review.md) as the recomputation review on this hash. Only FG062's acceptance field and its evidence note changed (acceptance 42,206 → 47,666 characters). The fixture, oracle B, draw generator, admission rule, eight admitted draws, class seed lists, guest design and length array are unchanged, so every figure [RB112](../RB112-fg-review.md) reproduced still holds (list below). [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB111](../RB111-fg-review.md).
+
+### RB111 findings
+
+| Finding | Round 5 closure | Measured discriminator |
+|---|---|---|
+| Decisive: SVG writer adds 1 to the path's x translation only when G is narrower than 64 units | New held clause "X71 width by sink": the 70 guest widths 56 + 8i, each delivered on all six sinks, SVG by case 5's full tree and import | At w 56 (P 240, I1 S 120, gap 40) I1's matrix x is 172; the wrong writer writes 173. Passes round 4 on 8/8 draws, fails round 5 on 8/8. |
+| Same width-conditioned 1-unit shift on the player, PNG, enabled reader or fallback reader | Same plates | Each passes round 4 on 8/8 and fails round 5 on 8/8 (delta 1.000000 units at I1, w 56). The canvas variant already failed round 4 through the canvas guest design. |
+| Redo routed to file scope whatever the scope asked | Two-page fixture: A seed 7 → 8, B rectangle, two file Undos, select B, page Redo, page Redo, file Redo | First page Redo must restore B's rectangle and keep A at seed 7 (I1 x −392.111201); the scope-blind host reapplies A's seed (−327.613104) and leaves no rectangle. |
+| Redo entry tagged with its Undo's scope; a Redo of the other scope refused | Same fixture, plus one mixed-scope cycle on case 1 (seed 7 → 8, file Undo, page Redo, page Undo, file Redo) | The tagged host answers `redone: false` at the first page Redo of the fixture, and at the page Redo of the mixed cycle. |
+| Page Redo with B's own entry absent | Second page Redo in the fixture | Must report `redone: false`, `elsewhere: A`, nothing changed. |
+| Echo released before the first paint (RB111 history table, row 3) | Added to the X70 pending replay as "Paint order" | Correct first paint and repeat show seed 9 (I1 x −333.592615); the stale-first-paint client shows seed 7 (−392.111201) first. Passes round 4's order, fails round 5. |
+| Fine split within a seed bin; seed bits outside u₀–u₈; width × randomness masked by a third value | Named uncredited in the row, each with RB111's reason | The masked example: at w 56 and r 0.35 every draw takes list index 7, whose anchor 0 bin is 7, so a fault needing bin 15 there is never reached. |
+| The design's coverage argument needs a bound on \|L\| | Bound proved in the row, design size rule tightened, runner checks coverage directly | Round 4's M = max(41, \|L\|) misses a (randomness, seed) pair for \|L\| in 71–81 and 112–122. The round 5 rule M = max(41, \|L\|) for \|L\| ≤ 70, else 41·⌈\|L\|/41⌉, covers every pair for all \|L\| in 16–144 (probe). All eight draws have \|L\| 37–42, so their designs are unchanged. |
+
+### Width by sink (X71 b, decisive)
+
+**Why the factorisation fails.** Round 4 credited "each sink against guest inputs" as factorised, because every sink consumes the same request and result bytes. RB111 showed the SVG writer applies its own matrix after that (`crates/svg/src/lib.rs:166–172,639–645` at `plugins-figcraft@3edf3755897f`, read by `git show`). A correct result can still be serialized at the wrong place. Round 5 credits no pair as factorised.
+
+**The plates.** From case 1 hold seed 7, main randomness 0.5 and I1 randomness 1.5. For i = 0..69 reach w = 56 + 8i with the crossed-guest rule: P = min(640, max(240, w + 72)), gap 8, I1 S override P − 32 − w, with any excess over 120 or shortfall under 8 moved into the gap. Deliver each state cold and then by repeat on the canvas, the player, SVG and PNG (case 5) and both fresh readers (case 6). That is 420 plates per draw. They do not depend on the draw, but the runner repeats them in each draw's sink run. Over the eight draws, the smallest I1 or I2 width any round 4 six-sink plate reached (on a modelled superset of those plates) was 158.574629, 136.194743, 153.125764, 138.607309, 135.027872, 109.368948, 131.936054 and 133.504289 units. So no round 4 export, player frame or reader saw a G narrower than 109 units.
+
+| w | P | I1 S | gap | I1 width | I2 width | I1 SVG matrix x | I1 anchor 0 x |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 56 | 240 | 120 | 40 | 56 | 136 | 172 | −494.407420 |
+| 64 | 240 | 120 | 32 | 64 | 144 | 164 | −497.537051 |
+| 408 | 480 | 40 | 8 | 408 | 408 | 60 | −392.111201 |
+| 600 | 640 | 8 | 8 | 600 | 568 | 28 | −307.222354 |
+| 608 | 640 | 8 | 0 | 608 | 576 | 20 | −310.351985 |
+
+The w 408 plate is exactly case 1. The w 56 values match RB111 (matrix x 172, anchor −494.407420).
+
+**Hard counterexample: a PNG fault only below 64 units, only at a fractional pixel edge.** Inside P every pixel is opaque, because P is filled white. With an integer P width at scale 2 no pixel has partial alpha, so a PNG fault that writes the premultiplied code as straight only at partial-alpha pixels never triggers. Round 5 adds three fractional twins of each width plate on the PNG sink only. P moves by 0.125, 0.25 and 0.375 units (added while P stays at most 640, otherwise subtracted; I1 moves with P). P's right edge then falls at device phase 0.25, 0.5 or 0.75 of a pixel. That is 210 twins per draw.
+
+| Twin | P | I1 width | PNG size | Edge column | Premultiplied (modelled) | Correct straight | Wrong straight |
+|---|---:|---:|---|---:|---|---|---|
+| w 56, +0.125 | 240.125 | 56.125 | 481 × 512 | 480 | 64 64 64 64 | 255 255 255 64 | 64 64 64 64 |
+| w 56, +0.25 | 240.25 | 56.25 | 481 × 512 | 480 | 128 128 128 128 | 255 255 255 128 | 128 128 128 128 |
+| w 56, +0.375 | 240.375 | 56.375 | 481 × 512 | 480 | 191 191 191 191 | 255 255 255 191 | 191 191 191 191 |
+| w 608, −0.125 | 639.875 | 607.875 | 1280 × 512 | 1279 | 191 … | 255 255 255 191 | not triggered (wide) |
+
+The decoded straight bytes are compared exactly with `to_rgba8` of the captured pixmap, so the wrong encoder fails at the first twin on all eight draws. Removing the twins lets it pass on 8/8. Removing only the integer width plates does not. The premultiplied codes are a model, round(255 × coverage). tiny-skia's exact edge codes are unverified, so the row requires the positive control to show that writing a partial-alpha white code as straight changes some code by more than 2. The blob outline also gives fractional-coverage pixels in every width plate, but they are opaque. Encoder errors there are caught exactly. Rasterizer errors there are caught when they exceed 2 codes.
+
+**Detection bound (uncredited in the row):** a sink fault confined to a width band shorter than 8 units with no level inside, to edge phases other than 0.25, 0.5 and 0.75 pixel, or to rasterized coverage errors of at most 2 codes.
+
+### Redo scope (X71 a)
+
+The pinned selector is `crates/engine/src/session/undo.rs:207–218` (`travel`) and `:498–527` (`PagePick`, `pick_for_page`). The live route calls the same `pick_for_page` through `live_pick` (`crates/engine/src/sharing/live/sync.rs:94–162`). The command answers `{redone}` and, for a page refusal, `elsewhere` (`crates/engine/src/cmd/edit.rs:126–151`). The pin already tests a cross-page Redo (`crates/engine/src/page_undo_tests.rs:92–109`). I read all four at `3edf3755897f` with `git show`.
+
+Two-page fixture. Page A holds case 1. Page B holds one independent native 8 × 8 rectangle. Every command is compared on every sink, and the live session settles after each Undo.
+
+| Step | Command | Result (reference) | A's seed | B's rectangle changed | I1 anchor 0 x |
+|---:|---|---|---:|---|---:|
+| 0 | on A, M seed 7 → 8 | done | 8 | no | −327.613104 |
+| 1 | select B | | 8 | no | −327.613104 |
+| 2 | on B, rectangle width 8 → 16 | done | 8 | yes | −327.613104 |
+| 3 | file Undo | undone true | 8 | no | −327.613104 |
+| 4 | file Undo | undone true | 7 | no | −392.111201 |
+| 5 | select B | | 7 | no | −392.111201 |
+| 6 | page Redo | redone true | 7 | yes | −392.111201 |
+| 7 | page Redo | redone false, elsewhere A | 7 | yes | −392.111201 |
+| 8 | file Redo | redone true | 8 | yes | −327.613104 |
+
+At step 6 the scope-blind host shows seed 8 (−327.613104) and no rectangle. The scope-tagged host answers `redone: false`. The mixed cycle on case 1 goes seed 8, 7, 8, 7, 8 with every command done. The tagged host refuses its page Redo. Probe: both hosts pass round 4's one-page, one-scope sequences. Without the two-page fixture the scope-blind host passes and the tagged host still fails through the mixed cycle.
+
+### X71 section
+
+**(a) History.** Unchanged from round 4, plus the scope fixture and the mixed cycle above. The pin has no multi-step command. Out-of-turn page Undo (`undo_at` across pages) and page Redo across pages beyond this fixture stay uncredited. So does history while a batch is pending.
+
+**(b) Axis pairs.** Round 4's table stands except the rows below. No pair is credited as factorised any more. Each former F is now E or U.
+
+| Pair | Round 4 | Round 5 | Argument |
+|---|---|---|---|
+| guest width × sink | E (via F) | **E** | 70 widths × 6 sinks, plus 3 PNG edge phases × 70. |
+| seed class × sink | E / F | **E** | Each seed of L on all six sinks (round 4 plate). The F half is dropped. |
+| seed class × editor origin | F | **E** | Each seed of L entered as a local command and as a peer batch, compared on canvas and player (2\|L\| = 74–84 plates per draw). |
+| anchor × queue, grouping, history, sink | F | **E** | Every comparison covers all 27 points of each compared placement, so anchor is crossed with every compared state. |
+| anchor × SVG sign/parity | F | **E** | Same reason, at the case 9 and case 10 cells. |
+| randomness × SVG sign/parity | F | **U** | The writer sees local coordinates, which randomness moves. Untested beyond case 9 (r 1.5 and 0.5) and case 10 (r 0). |
+| seed class × SVG sign/parity | F | **U** | As above, seed 7 only. |
+| presence × SVG sign/parity | F | **E / U** | E at case 9 (I1 present, I2 absent, cell +62.0625). U for the other three cells. |
+| queue, grouping, history × SVG sign/parity | F | **U** | No tie state is reached through a queue, a grouping or a history command. |
+| history scope × page × sink (new axis) | none | **E** | Two-page fixture and mixed cycle on every sink. |
+| echo-to-paint order × direct edit (new axis) | none | **E** | Both orders at depth 1 with Q's seed 9. |
+
+Triples beyond the guest design stay uncredited. RB111's three seed residuals are now named in the row.
+
+### Probe results
+
+The model reuses the round 2–4 sources unchanged and adds `round5.rs`. "Round 4" means a modelled superset of every state round 4 delivers on that sink. That is round 3's 95,222-state superset, the 237 single-level plates and the per-seed plates on all six sinks, plus the canvas-only guest design and length array. Passing that superset implies passing round 4.
+
+| Wrong implementation | Round 4 | Round 5 | Ablation that lets it pass on 8 of 8 draws |
+|---|---:|---:|---|
+| SVG +1 x translation when G < 64 (RB111 decisive) | 8/8 pass | 8/8 fail | Width plates removed |
+| Player +1 x when G < 64 | 8/8 pass | 8/8 fail | Width plates removed |
+| PNG geometry +1 x when G < 64 | 8/8 pass | 8/8 fail | Width plates and twins removed |
+| Enabled reader +1 x when G < 64 | 8/8 pass | 8/8 fail | Width plates removed |
+| Fallback reader +1 x when G < 64 | 8/8 pass | 8/8 fail | Width plates removed |
+| Canvas +1 x when G < 64 | 8/8 fail | 8/8 fail | none (the canvas guest design already catches it) |
+| PNG premultiplied-as-straight at a partial-alpha edge when G < 64 (hard counterexample) | 8/8 pass | 8/8 fail | Fractional twins removed |
+| Every Redo routed to file scope | pass | fail | Two-page fixture removed |
+| Redo refused across scopes | pass | fail | Two-page fixture and mixed cycle both removed |
+| Stale first paint when the echo arrives first | pass | fail | Echo-first order removed |
+
+The reference passed every width plate and twin against oracle B at all 27 points of each placement. It stayed in the credited ranges, with every G at least 56 units wide. It passed all 240,126 modelled sink plates of the round 5 plan over the eight draws and the 33 history commands. The coverage check passed for every \|L\| from 16 to 144.
+
+The inherited runs are unchanged. `r4-fixtures` plus `r4-all` match P16d's round 4 output line for line. `r4-seeds` matches the class seed lists. Round 3's 154 faults on 1,232 runs and round 2's 22 faults match P16d's copies of those outputs apart from timing. No clause was removed, so the RB93, RB55, RB68 and RB69 closures stand and their modelled faults still fail.
+
+### Draws, generator and fixed values (replayable from this file)
+
+The generator, admission rule, eight admitted draws and class seed lists are exactly those printed under Round 4 below. They are unchanged, and RB112 replayed draws 1613 and 1614 and both seed lists. The new plates are fixed, with no drawn input. They are the 70 width states in the width-by-sink rule above (seed 7, main r 0.5, I1 r 1.5), the 210 twins (P ± 0.125, 0.25, 0.375), the two-page fixture and mixed cycle (seeds 7 and 8), and the paint-order run (seed 9). The design size rule is M = max(41, |L|) when |L| ≤ 70, otherwise 41·⌈|L|/41⌉. For the eight draws M is 42, 41, 41, 41, 41, 41, 41 and 41, as in round 4.
+
+**RB112 figures kept unchanged:** inverse round trips and all 144 representatives (`(0,15)` → `3e3327d4e9687c52`, `(4,8)` → `4ceecae36d94961f`); design rows 2,940 (1613) and 2,870 (1614) with 10,080, 2,870 and 5,904 pairs; length array 5,858 rows and 19,457 pairs (5,757, 5,858, 2,121, 3,306, 1,197, 1,218); both replayed tries and their values; both class seed lists; saturation u₀ 0.465192451 and margin 0.030221132; S 10 delta 0.782408; cross-axis −540.830663 vs −551.235718. **Changed figures:** row hash `4bd2d49b244b4af9` → `7eb75f73025b59f9`; acceptance length 42,206 → 47,666 characters; manifest reviews RB111/RB112 → RB135/RB136.
+
+**Added cost per draw:** 420 width plates, 210 PNG twins, 74–84 origin plates, 9 two-page commands and 5 mixed-cycle commands on six sinks (84 comparisons), and 2 paint-order comparisons.
+
+### Join and gate validation
+
+- The study table has 100 rows plus a header. FG062 is the only row that differs from the installed table and from the round 4 copy. It has 12 columns.
+- On a copy of `docs/system/plan/joins` and `gates` under `~/.cache/p16e-1213/validation` with the row and manifest installed, `xtask joins docs` passed. Its report differs from the installed report only in FigCraft seam totals: FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22, as in rounds 3 and 4.
+- `xtask seams <copy>/joins ..` reported 780 verified.
+- `--gates figcraft` rejected the copy with no reviews present. It accepted one row per gate with two stand-ins holding only `Verdict FG062: accept 7eb75f73025b59f9`. It rejected a stand-in carrying round 4's hash. The stand-ins were deleted.
+- `xtask joins docs --hash figcraft FG062` gives `7eb75f73025b59f9` on the copy.
+- The copied joins came from the working tree, which also held other writers' uncommitted VectorCraft and GridCraft edits. They do not touch FigCraft.
+
+**Reproduce** from `/home/ash/.cache/p16e-1213`:
+
+```sh
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O probe/src/main.rs -o target/p16e
+target/p16e r5-fixtures; target/p16e r5-all
+target/p16e r4-fixtures; target/p16e r4-all; target/p16e r4-seeds; target/p16e all; target/p16e fixtures
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O round2/probe/src/main.rs -o target/p16probe-r2; target/p16probe-r2 all
+```
+
+Probe SHA-256: `probe/src/round5.rs` `c3a29c62e3c074b0c884a83574ae68b6bb674440601f106c32e97e94e06cad3b`, `probe/src/main.rs` `0abbf6cc6abeb3b4853ef14e1c1dfdeb7a7dbe05f959f255fac250eba39ba586`. The round 2–4 sources are unchanged (`round4.rs` `de642cc1…76d9d0`, `round3.rs` `68e7533b…f2b6d`, round 2 `11e43a65…78213`). The round 5 run takes under 0.3 s. [Round 5 results](/home/ash/.cache/p16e-1213/artifacts/round5-all.txt), [fixtures](/home/ash/.cache/p16e-1213/artifacts/round5-fixtures.txt), [hashes](/home/ash/.cache/p16e-1213/artifacts/sha256.txt).
+
+### Verification limits
+
+Everything here is a paper model. No FigCraft session, guest, export, reader, history command or paint ran. The sink faults are modelled as a 1-unit x shift of a narrow placement in that sink's output, or as a wrong edge-column code. Real sink faults may differ. The PNG edge codes are round(255 × coverage), not measured tiny-skia output. The two-page history model implements `pick_for_page` for steps on different pages, which are always independent. It omits the `After` refusal and live settling. RB111's independent probe used the pinned function body. Whether the pinned SVG writer keeps paths that leave the viewBox is not needed here, because every width plate's paths stay inside P. Owner question 13 is still open for the randomness clear. The row stays `paper+converted`, and RB135 and RB136 are owed.
+
+---
+
 ## Round 4 (P16d, 13 December 2026, 20:33–20:51 UTC)
 
 FG062 now crosses the axes that interact instead of adding single witnesses. The proposed row hash is **`4bd2d49b244b4af9`**. FG1/FG-C1 and FG2/FG-C1 each require RB111 and RB112 on this hash. Only FG062's acceptance field and its evidence note changed. The fixture, oracle B, draw generator, admission rule and the eight admitted draws are unchanged. All 59 figures that RB94 reproduced therefore still hold. The round 3 fixture printout from the copied probe matches round 3 byte for byte. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB93](../RB93-fg-review.md), [RB94](../RB94-fg-review.md).
