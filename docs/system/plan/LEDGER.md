@@ -443,4 +443,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:55 | Launched PX64 and PX63. Running (lead) 4: R11, W8, PX64, PX63. |
 | 14:56 | Launched H6. README: N3 no longer marked running. Running (lead) 5: R11, W8, PX64, PX63, H6. |
 | 14:57 | PX64 integrated; X64 decided and written into apps/soundcraft.md §3.5 (source lines rechecked at 6d26c3317e52). Running (lead) 4: R11, W8, PX63, H6. |
-| 15:00 | H6 and R11 integrated; uncontested R11 fixes applied; PR11 launched. Note: 3462d2f swept in W8's partial deliverable; W8's final file will replace it. Running (lead) 4: W8, PX63, PR11, and none idle beyond them. |
+| 15:00 | H6 and R11 integrated; uncontested R11 fixes applied; PR11 launched. Note: 3462d2f swept in W8's partial deliverable; W8's final file will replace it. Running (lead) 3: W8, PX63, PR11. |
