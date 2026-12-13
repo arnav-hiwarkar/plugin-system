@@ -896,7 +896,10 @@ cannot waive a Block. The output report lists stable placement IDs, display name
 result delivered. Drafts have a visible marker. An app can open the report at an affected placement.
 
 Admission and publication both check the relevant document and authority snapshot.
-Mid-job failure is an output failure, even if the renderer returns pixels with pass-through.
+For rendered delivery require [consumed coverage](adapter.md#what-reached-the-writer)
+for this attempt through writer drain. A preflight token or successful dispatch cannot
+prove the right frames reached the writer. Mid-job failure is an output failure, even
+if the renderer returns pixels with pass-through.
 One export is one `Publication`. The host stages its files on the destination volume, verifies completion
 and lengths, then publishes the approved set. A dependency block or cancellation before publication leaves no
 new files. The writer streams each file under `output.file` (no per-file cap). An exporter may read back its own

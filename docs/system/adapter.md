@@ -520,7 +520,8 @@ staged preview also ends on any document change or switch. Pending work never en
 For `ui.preview(&preview)` the kit checks `Preview { source, overrides, region, scale }` and routes
 `PreviewSource::{Placement, Child, Entry, Stack, Item, Plan}` according to the slot and
 [preview binding](ui.md#39-preview) to the authorized renderer (§5.1). The shell presents
-the result or an accessible placeholder. No pixels reach the entry and no media grant is needed.
+the result or an accessible placeholder. No pixels reach the requesting view.
+Display needs no media grant. Independently admit the entry that renders the preview.
 EffectCraft offers `view3d@1` for the view's own `draw@1` result with a non-shader fallback.
 
 ### 2.9 `PlacementHost`: persistence hooks
@@ -1254,7 +1255,7 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 | Thing | Owner | Rule |
 |---|---|---|
 | Input buffer | The app | Lent for one probe or `execute`. Read-only. The kit keeps no pointer after return |
-| Output buffer | The app pool | Allocated by `Medium::fill` from the app's pool, so the app's memory accounting sees it. Written whole or dropped |
+| Output buffer | The app pool | `Medium::fill` charges the app. Write the buffer whole or drop it. Hold its immutable lease through consumption |
 | Scratch (pyramids, pass targets) | The kit | Charge host scratch to the pool and device targets to the step and device budgets. Guest scratch stays inside linear memory. Lives for one `execute` or in the kit's bounded scratch cache |
 | Guest memory | The kit | The app never sees it |
 | GPU input texture | The app | `Medium::texture` grants sampling only by default. A planned readback requires explicit copy usage or a legal, separately charged device pass into a copyable texture. Reject the route if neither is available |
@@ -1392,8 +1393,12 @@ authority and quality checks and acquire a fresh handoff for this attempt.
 Pass planes through composition, conversion and the writer. A host transform derives a
 new plane from the actual ordered inputs and output lease, including the transform and
 coverage mapping. A fused pass retains the same logical dependencies. A writer consumes
-the plane through the guarded path. Do not accept a loose buffer plus a caller-supplied
-receipt. Keep immutable storage through asynchronous consumption and fences. Share
+the plane through the guarded path. Only the registered encoder input can record consumption
+for that stage, by taking the plane and recording its lease at successful submission.
+Bind the encoder instance and its drain result to the same stage. An ordinary byte
+write or a loose receipt cannot satisfy this obligation. For a guest exporter record
+the exact admitted stream inputs at the kit boundary. Require the sink's decoded
+control separately. Keep immutable storage through asynchronous consumption and fences. Share
 dependency records, charge metadata to the request and fold completed regions into
 bounded coverage as the writer drains. Refuse overflow before handoff.
 

@@ -107,6 +107,11 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
+- The [independent challenge](research/final-challenge.md) follows a clipped text selection,
+  a render that used the wrong buffer, interrupted publication, a stale panel action,
+  replay inside a Job, offline feature changes and incompatible host proofs.
+  D190–196 address those cases. The [18 defaults](decisions.md#left-for-the-owner)
+  remain recommendations.
 - The [delivery review](research/delivery-review.md) checks the archived pin tool,
   the 14 clean mirrors and 24 app lockfiles across 21 hosts. It recovers selected UI
   files for LightCraft and PdfCraft. LoopCraft still lacks a source check. WordCraft
@@ -114,11 +119,10 @@ does not fit this offline contract.
 - The [contract review](research/contract-review.md) follows the disputed calls through D189.
   It distinguishes permission markers from live grants, submission from file delivery, and
   offer compatibility from [local qualification](adapter.md#61-what-an-app-publishes). The bounded
-  checks preserve the product grades below. The [owner defaults](decisions.md#left-for-the-owner)
-  remain proposals.
+  checks preserve the product grades below.
 - The [coverage audit](needs/checks/coverage.md) matches 332 product cases to 22 plans.
   At D182, 72 were buildable on paper, 207 had a named loss and 53 were blocked.
-  Grades are unchanged through D189. It [recounts 1,149 editor operations](needs/checks/coverage.md#operation-recount) separately
+  Grades are unchanged through D196. It [recounts 1,149 editor operations](needs/checks/coverage.md#operation-recount) separately
   and lists the 266 audio inventory IDs still covered only in groups.
 - The [API review](research/api-scope.md) compares two example requests and reviews all
   nine entry shapes, 65 kinds, 45 shared extensions and twelve document families.

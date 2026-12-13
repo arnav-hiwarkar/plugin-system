@@ -2368,6 +2368,8 @@ impl DocChecker for Overlaps {
 `para.text()` borrows the admitted UTF-8 slice. `para.anchor(range)?` checks a half-open byte range and
 returns a `TextAnchor` for this projection and revision. `para.starts_paragraph() -> bool`
 and `para.ends_paragraph() -> bool` project only [admitted boundary roles](document-api.md#75-text).
+For `text.selection@1` include a positive role when the selection itself includes that
+paragraph boundary and the projection permits it. No extra read or adjacent text is needed.
 False means unproven. Never use a window edge alone as a word boundary. Reject a split character, protected gap or
 computed label. `TextFinding::new(evidence, rule, message).fix(fix)` binds a diagnostic to its evidence.
 Within `cx.fix`, use `tx.text()?.replace(anchor, text::Fragment::plain(value))` for a plain replacement.
@@ -2867,6 +2869,9 @@ before a guest cursor can persist. A one-time read alone cannot support a resuma
 | Pause and cancel | The user may pause or cancel at any unit. Pause saves at the next checkpoint. Cancel first discards the open unit. Commit first keeps it even if the checkpoint returns `Cancelled`. Propagate with `?`. Only paused or interrupted Jobs with eligible checkpoints offer Resume | `job.parked` (5 minutes) for a parked question | none |
 | End | `Done`; `DoneWith(report)` shows a `Report` in the host's place for messages; `Partial(result)` identifies prior committed results only. On cancel offer Keep or undo the group. No further publication or resume | none | none |
 
+Retirement can end delivery without another guest turn. The host records whether
+a checkpoint committed even when no acknowledgement arrived. A debugger reconstructs
+[the recorded invocation](tooling.md#7-debugging) before showing a later unit.
 A running Job has its own instance, so the package's panels stay live. A panel can observe an
 admitted run through `Topic::Job(handle)` (§7.4) or a separately authorized store partition
 (§8.5). The Job's `cx.shared` stays private.

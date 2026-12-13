@@ -653,9 +653,9 @@ shows a body within `ui.popover.size` (480 × 640 lp) that closes on Escape, out
 
 `FilePreview` implements the `io.preview` provider for file thumbnails (D104, SDK §5.11).
 `ui.preview(&preview)` shows the host's own render of a source inside a view
-(D78). The host renders it on an admitted backend with the plan an export would use, at preview quality, and draws
-it. The pixels
-go to the screen, never to the plugin: no `ViewTurn` carries them, and a preview needs no permission (D79). A plugin
+(D78). Use the same planning contract as export with Preview intent and Draft or Final
+quality. Display adds no permission (D79). The requesting view receives no rendered
+pixels in its `ViewTurn`. A plugin
 that needs the numbers asks for them under `media.read` with `cx.pixels(target, RenderSpec { region, scale, isolate,
 trim })` or `cx.stats(target, StatSpec)` ([document-api.md](document-api.md) section 10).
 
