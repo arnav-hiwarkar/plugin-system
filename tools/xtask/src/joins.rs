@@ -8,7 +8,7 @@ const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\t
 const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
 const STATUSES: &[&str] = &["paper", "partial", "blocked", "host-only", "verified"];
 const CONVERTED: &str = "+converted";
-const GATE: &str = "gate\trow\thash";
+const GATE: &str = "gate\trow\thash\treviews";
 const USAGE: &str = "usage: xtask joins <docs-directory> [--gates <study> | --hash <study> <row>] [joins-directory]";
 const COMPUTE: &[&str] = &[
     "none",
@@ -656,6 +656,45 @@ fn gates_dir(joins: &Path) -> Result<PathBuf, String> {
     }
 }
 
+fn work_dir(gates: &Path) -> Result<PathBuf, String> {
+    gates
+        .parent()
+        .map(|parent| parent.join("work"))
+        .ok_or_else(|| format!("{}: gates folder has no parent", gates.display()))
+}
+
+fn review_problems(work: &Path, id: &str, hash: &str, reviews: &str) -> Vec<String> {
+    let names: BTreeSet<&str> = reviews
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    let mut problems = Vec::new();
+    if names.len() < 2 {
+        problems.push(format!(
+            "gating row {id} needs at least two distinct reviews in work/"
+        ));
+    }
+    let verdict = format!("accept {hash}");
+    for name in names {
+        let plain = Path::new(name)
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)));
+        if !plain {
+            problems.push(format!("review {name} is not a plain path inside work/"));
+            continue;
+        }
+        match fs::read_to_string(work.join(name)) {
+            Err(error) => problems.push(format!("review {name}: {error}")),
+            Ok(text) if !text.contains(&verdict) => {
+                problems.push(format!("review {name} does not accept {hash}"));
+            }
+            Ok(_) => {}
+        }
+    }
+    problems
+}
+
 fn study_path(dir: &Path, study: &str) -> Result<PathBuf, String> {
     let valid = study.starts_with(|c: char| c.is_ascii_lowercase())
         && study
@@ -735,7 +774,9 @@ fn gates(root: &Path, study: &str, joins: Option<&str>) -> Result<String, String
         return Err(format!("{}: changed during the check", join.display()));
     }
     let lines = join_lines(&join, &text)?;
-    let manifest = study_path(&gates_dir(&dir)?, study)?;
+    let gates_folder = gates_dir(&dir)?;
+    let work = work_dir(&gates_folder)?;
+    let manifest = study_path(&gates_folder, study)?;
     let rows = table(&manifest, GATE)?;
     if rows.is_empty() {
         return Err(format!("{}: no gate rows", manifest.display()));
@@ -745,7 +786,7 @@ fn gates(root: &Path, study: &str, joins: Option<&str>) -> Result<String, String
     let mut errors = Vec::new();
     for (index, cells) in rows.into_iter().enumerate() {
         let context = format!("{}:{}", manifest.display(), index + 2);
-        let [gate, id, hash] = cells.as_slice() else {
+        let [gate, id, hash, reviews] = cells.as_slice() else {
             return Err(format!("{context}: malformed row"));
         };
         if !pairs.insert((gate.clone(), id.clone())) {
@@ -774,6 +815,12 @@ fn gates(root: &Path, study: &str, joins: Option<&str>) -> Result<String, String
             errors.push(format!(
                 "{context}: stale hash for {id}: the join row changed after review"
             ));
+        } else {
+            errors.extend(
+                review_problems(&work, id, hash, reviews)
+                    .into_iter()
+                    .map(|problem| format!("{context}: {problem}")),
+            );
         }
     }
     let report = match report {

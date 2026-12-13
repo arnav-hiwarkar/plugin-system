@@ -63,7 +63,7 @@ impl Fixture {
     fn gate_every_converted_row(&self, study: &str, ids: &[&str]) {
         let gates = self.0.with_file_name("gates");
         fs::create_dir_all(&gates).unwrap();
-        let mut text = "gate\trow\thash\n".to_owned();
+        let mut text = "gate\trow\thash\treviews\n".to_owned();
         for id in ids {
             let out = xtask(&["joins", DOCS, "--hash", study, id, self.0.to_str().unwrap()]);
             assert!(
@@ -72,7 +72,7 @@ impl Fixture {
                 String::from_utf8_lossy(&out.stderr)
             );
             let hash = String::from_utf8(out.stdout).unwrap();
-            text.push_str(&format!("X63\t{id}\t{}\n", hash.trim_end()));
+            text.push_str(&format!("X63\t{id}\t{}\tRA.md,RB.md\n", hash.trim_end()));
         }
         fs::write(gates.join(format!("{study}.tsv")), text).unwrap();
     }

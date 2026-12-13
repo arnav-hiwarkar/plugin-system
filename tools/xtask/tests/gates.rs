@@ -5,7 +5,7 @@ use std::process::{Command, Output};
 const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs");
 const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
 const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
-const GATE: &str = "gate\trow\thash";
+const GATE: &str = "gate\trow\thash\treviews";
 
 fn xtask(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_xtask"))
@@ -68,6 +68,7 @@ impl Fixture {
             .join(format!("gates-{test}-{}", std::process::id()));
         fs::create_dir_all(base.join("joins")).unwrap();
         fs::create_dir_all(base.join("gates")).unwrap();
+        fs::create_dir_all(base.join("work")).unwrap();
         fs::write(
             base.join("joins/seams.tsv"),
             format!("{SEAMS}\nS-01\teffectcraft\tplugins-effectcraft\tc365cc90aa69\tcrates/a.rs\tfn a\tRenders\tsdk §7\tM\tlow\n"),
@@ -120,11 +121,30 @@ impl Fixture {
     }
 
     fn manifest(&self, rows: &[(&str, &str, &str)]) {
+        let mut verdicts = String::new();
+        for (_, _, hash) in rows {
+            verdicts.push_str(&format!("Verdict: accept {hash}\n"));
+        }
+        self.review("RA.md", &verdicts);
+        self.review("RB.md", &verdicts);
+        self.reviewed(
+            &rows
+                .iter()
+                .map(|(gate, id, hash)| (*gate, *id, *hash, "RA.md,RB.md"))
+                .collect::<Vec<_>>(),
+        );
+    }
+
+    fn reviewed(&self, rows: &[(&str, &str, &str, &str)]) {
         let mut text = format!("{GATE}\n");
-        for (gate, id, hash) in rows {
-            text.push_str(&format!("{gate}\t{id}\t{hash}\n"));
+        for (gate, id, hash, reviews) in rows {
+            text.push_str(&format!("{gate}\t{id}\t{hash}\t{reviews}\n"));
         }
         fs::write(self.base.join("gates/effectcraft.tsv"), text).unwrap();
+    }
+
+    fn review(&self, name: &str, text: &str) {
+        fs::write(self.base.join("work").join(name), text).unwrap();
     }
 
     fn gates(&self) -> Output {
@@ -346,7 +366,7 @@ fn gates_reads_the_manifest_beside_the_named_joins_path_not_its_symlink_target()
     fs::write(
         apparent.join("gates/effectcraft.tsv"),
         format!(
-            "{GATE}\nX54\t{}\t0000000000000000\nX54\t{}\t{}\n",
+            "{GATE}\nX54\t{}\t0000000000000000\tRA.md,RB.md\nX54\t{}\t{}\tRA.md,RB.md\n",
             rows[0].0, rows[1].0, rows[1].1
         ),
     )
@@ -399,5 +419,116 @@ fn a_joins_folder_whose_name_starts_with_dashes_still_runs() {
         out.status.success(),
         "{}",
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn gating_rows_need_two_distinct_accepting_reviews_of_the_current_hash() {
+    let fixture = Fixture::new("reviews-pass");
+    let rows = correct(&fixture);
+    let accept = format!("Verdict: accept {}\n", rows[0].1);
+    fixture.review("R1.md", &accept);
+    fixture.review("R2.md", &accept);
+    fixture.reviewed(&[("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md")]);
+    fixture.review("R3.md", &format!("accept {}\n", rows[1].1));
+    fixture.review("R4.md", &format!("accept {}\n", rows[1].1));
+    fixture.reviewed(&[
+        ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
+        ("X54", &rows[1].0, &rows[1].1, "R3.md,R4.md"),
+    ]);
+    assert!(
+        fixture.gates().status.success(),
+        "{}",
+        String::from_utf8_lossy(&fixture.gates().stderr)
+    );
+}
+
+#[test]
+fn gating_rows_reject_a_single_or_repeated_review() {
+    let fixture = Fixture::new("reviews-one");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    fixture.reviewed(&[
+        ("X54", &rows[0].0, &rows[0].1, "RA.md"),
+        ("X54", &rows[1].0, &rows[1].1, "RA.md,RA.md"),
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains(&format!(
+            "gating row {} needs at least two distinct reviews",
+            rows[0].0
+        )),
+        "{error}"
+    );
+    assert!(
+        error.contains(&format!(
+            "gating row {} needs at least two distinct reviews",
+            rows[1].0
+        )),
+        "{error}"
+    );
+}
+
+#[test]
+fn gating_rows_reject_a_review_that_does_not_accept_the_current_hash() {
+    let mut fixture = Fixture::new("reviews-stale");
+    let rows = correct(&fixture);
+    fixture.manifest(&[
+        ("X54", &rows[0].0, &rows[0].1),
+        ("X54", &rows[1].0, &rows[1].1),
+    ]);
+    assert!(fixture.gates().status.success());
+    fixture.rows[1] = converted(&rows[1].0, "gray frame");
+    fixture.write_join();
+    let rehashed = fixture.hash(&rows[1].0);
+    fixture.reviewed(&[
+        ("X54", &rows[0].0, &rows[0].1, "RA.md,RB.md"),
+        ("X54", &rows[1].0, &rehashed, "RA.md,RB.md"),
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains(&format!("review RA.md does not accept {rehashed}")),
+        "{error}"
+    );
+    assert!(!error.contains("stale hash"), "{error}");
+}
+
+#[test]
+fn gating_rows_reject_a_rejecting_review() {
+    let fixture = Fixture::new("reviews-reject");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    fixture.review("R1.md", &format!("accept {}\n", rows[0].1));
+    fixture.review("R2.md", &format!("reject {}\n", rows[0].1));
+    fixture.reviewed(&[
+        ("X54", &rows[0].0, &rows[0].1, "R1.md,R2.md"),
+        ("X54", &rows[1].0, &rows[1].1, "RA.md,RB.md"),
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains(&format!("review R2.md does not accept {}", rows[0].1)),
+        "{error}"
+    );
+}
+
+#[test]
+fn gating_rows_reject_a_missing_or_escaping_review_path() {
+    let fixture = Fixture::new("reviews-path");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    fs::write(
+        fixture.base.join("outside.md"),
+        format!("accept {}\n", rows[0].1),
+    )
+    .unwrap();
+    fixture.reviewed(&[
+        ("X54", &rows[0].0, &rows[0].1, "RA.md,ghost.md"),
+        ("X54", &rows[1].0, &rows[1].1, "RA.md,../outside.md"),
+    ]);
+    let error = fixture.error();
+    assert!(error.contains("review ghost.md"), "{error}");
+    assert!(
+        error.contains("review ../outside.md is not a plain path inside work/"),
+        "{error}"
     );
 }
