@@ -104,24 +104,30 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows | `work/W02-excerpts.{tsv,md}` | cancelled 13:01 by steering. Partial kept: all 60 StencilCraft rows opened, 36 confirm, 23 correct, 1 replace (ST159). 142 rows return to Q6 |
 | W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness | `work/W03-duplicates.tsv` | cancelled 13:01. Partial kept: 6,291 candidate pairs (3 same-study names, 15 kind conflicts, 30 bundle members, 219 cross-study names, 6,024 shared-source pairs). Link liveness not run: Q7 |
 | W04 | claude-opus-5-5 medium | Adoption signals for FigCraft, DeckCraft, LightCraft | none written | cancelled 13:01 before output. Q8 |
-| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running |
+| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | integrated 13:13. 41 paper, 54 partial, 5 blocked; 42 seams, 196 refs across 81 files. Top reach: session offer and trusted activation (100 each), private edit and undo (96), checked project and recovery (96). Join uses its own columns: normalize (Q10). Contradictions X24–X31 |
 | W06 | codex gpt-6.2-sol high | FilmCraft seams at 05825bc05f5a, writer trace, 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | integrated ≈13:03. 43 paper, 43 partial, 13 blocked, 1 host-only; 46 seams, 179 anchors. Writer trace to decoded ProRes MOV. Free-text compute column needs normalization to the join schema (Q10). Discrepancies X15–X21 |
 | W07 | claude-opus-5-5 high | Independent architecture challenge | `work/W07-challenge.md` | integrated. Citations spot-checked. Objections X1–X7 |
 | W08 | claude-opus-5-5 medium | Allocator: decision-changing unknowns, host grouping, measurements | `work/W08-allocation.md` | integrated. EC and FC manifests verified to have no kit dependency; EC, VectorCraft and FigCraft pin wasmi 2 |
-| W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | running (owns the heavy build slot) |
-| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing, lock inventory, native controls, U7 readers | `work/W10-base.md`, `W10-locks.tsv` | running |
+| W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | integrated 13:13. measured: M1 fuel/epoch ≤ 1.036× PASS (5 kernels); M2 fresh instance per 4K tile on-demand 7.01% FAIL, pooling 3.59% PASS, dirty pages fail both; M3 copies 24.1% marginal PASS (4 of 9 runs over 25%); M4 wasmi 14.8× glow, 7.1× biquad FAIL, Wasmtime 1.21×/1.49× PASS; M5 planning 9 ns PASS but unfused three-pass graph 2.37× fused native (X23). Build slot passed to B2 |
+| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing, lock inventory, native controls, U7 readers | `work/W10-base.md`, `W10-locks.tsv` | integrated 13:13. U1: canonical kit Git URL plus full SHA, seeded isolated Cargo cache; `path` and `[patch]` drop Git provenance from the lock. Base still open: offline resolution stopped at EC `cpal` 46a1628163de and FC egui-fork c4550042e06a. Lead check: the egui commit exists in `work/main/egui` (not used by W10); `cpal` is in no local cache (Q14). U7: both flat project formats drop unknown same-schema fields on save; preservation primitive belongs in craft-libs. Native controls: EC Glow (`render-frame`, `render`), FC Alpha Glow (`render`, `export`). Nothing ran |
 | W11 | codex gpt-6.3-astra high | In-tree runtimes in every host, U2 loader reach, purge cost, U8 input origin | `work/W11-runtimes.{tsv,md}` | running |
 | W12 | codex gpt-6.2-sol high | WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, X2 pure-call test | `work/W12-*.tsv`, `W12-text.md` | running |
 | W14 | claude-opus-5-5 medium | PhotoCraft, LightCraft full, StencilCraft light | none | cancelled 13:01 within minutes of launch. Scope moved to A1 |
 | A1 | codex gpt-6.3-astra high | FilmCraft join normalization (Q10); full joins PC, LC, VC, AC, FG, MC, TC and read-only seams ST; excerpt and adoption evidence for those studies (Q6, Q8); portability verdict X5, X7 with typed corrections | `work/A1-joins/`, `A1-evidence.tsv`, `A1-coverage.md` | running |
 | A2 | codex gpt-6.2-sol high | Joins SC ×2, LP, GC, MA, NC, CC, SO ×2, CA; family contracts for audio, records and exact geometry; existing Wasmtime/WIT lessons; evidence for those studies | `work/A2-joins/`, `A2-evidence.tsv`, `A2-families.md` | running |
-| C1 | claude-opus-5-5 medium | Author journey to a dockable, replaceable Craft UI panel in three apps; smallest UI API; stale callbacks; consent overlap | `work/C1-ui-journey.md` | running |
-| C2 | claude-opus-5-5 medium | Same effect and stateful tool in code, chain and graph forms; shared IR decision (X9); round-trip limits; optional std-only probe | `work/C2-authoring.md` | running |
+| C1 | claude-opus-5-5 medium | Author journey to a dockable, replaceable Craft UI panel in three apps; smallest UI API; stale callbacks; consent overlap | `work/C1-ui-journey.md` | integrated 13:15. Smallest API: `View::ui` plus `Plugin::panel`, about 10 widgets, `cx.watch/doc/projection`, and a single-use revision-bound `Act` token. Moves saved panel place, missing-plugin placeholder and the consent pixel ban into layer 1. X32–X35; X33 paired with P1. Two headless tests proposed, none exist. Not traced: DesignCraft undo, WordCraft and DesignCraft focus seams |
+| C2 | claude-opus-5-5 medium | Same effect and stateful tool in code, chain and graph forms; shared IR decision (X9); round-trip limits; optional std-only probe | `work/C2-authoring.md` | integrated 13:15. X9 answer NO: per-request `Plan` is not the author IR; a separate acyclic Recipe (stable IDs, bindings, declared streams, one probe level) one level up; first SDK code-only plus a read-only lowered-plan view. MC106 is the deciding case. Probe (measured, symbolic only): 8 tests pass, two seeded breakages caught; kept at `probes/c2-recipe/` with panics removed. Contested: S1 challenge |
 | D1 | codex gpt-6.3-astra high | Reconcile the current SDK with W07's minimal core; typed layer-1 API compiled as a std-only stub with negotiation and lifecycle tests; verdicts X1–X7 | `work/D1-core.md`, `work/D1-stub/` | running |
 | L1 | codex gpt-6-luna high | Reduce W03 candidates to evidenced deltas (Q9); portability candidates; link liveness (Q7) | `work/L1-*.tsv`, `L1-identity.md` | running |
 | H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | integrated. 10 pages opened: 5 confirmed, 3 partly, 2 contradicted (JSPI support, wasmi release note). X22, X4 amended |
 | E1 | claude-opus-5-5 medium | DeckCraft product evidence for all 100 rows, WordCraft excerpt and spot checks, missing products, capability needs (Q13) | `work/E1-evidence.tsv`, `E1-office.md` | running |
 | O1 | codex gpt-6.2-sol high | Originals beyond parity: shared glow, planar repair, transition and caption editor, offline checker across hosts; ranked cross-host reuse list; X5 verdict | `work/O1-originals.md` | running |
+| B2 | codex gpt-6.2-sol high | Runtime part 2: G1 independent check of X23 (tiled and fused graph vs guarded Wasm), G2 cold compile and cache (D116), G3 audio jitter under epochs (D85), G4 NaN and bit equality (D3, X10), G5 fuel determinism with `memory_init_cow` off | `work/B2-runtime.{md,tsv}` | running (owns the heavy build slot) |
+| N1 | codex gpt-6-luna high | Normalize the W05 EffectCraft join and seams (E-01..E-42) to the canonical schema; both validators must pass; 10-row meaning check (Q10) | `work/N1-joins/`, `N1-normalization.md` | running |
+| N2 | codex gpt-6.2-sol high | Q11 writer path and first-proof fixture as exact headless commands; Q14 Base completion: seed egui c4550042e06a from `work/main/egui`, fetch the locked `cpal` commit into an isolated cache, rerun locked offline metadata; a pixel relation that tells "plugin ran" from "plugin dropped" | `work/N2-writer-path.md` | running |
+| P1 | codex gpt-6.3-astra high | Independent pairing on C1: X33 egui layer order and hit-testing at each pinned egui rev, including second viewports; X32 `Act` token vs undo-redo in four hosts; dev-grant-all recurrence in API 4 docs | `work/P1-authority.md` | running |
+| H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | running |
+| S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -139,10 +145,13 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q7 | Link liveness of unique source URLs | Stale-link rate | L1 after Q9 |
 | Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | A1 (FG, LC); DeckCraft open |
 | Q9 | Reduce W03 candidates to evidenced deltas | Product identity | L1 running |
-| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft); EffectCraft after W05 delivers |
-| Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | After W10 Base delivers |
+| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft), N1 (EffectCraft) running |
+| Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | N2 running |
 | Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | E1 running |
+| Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | N2 running |
+| Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | Sol, on D1 delivery |
+| Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | Next free Astra or Sol |
 
 ## Outstanding objections
 
@@ -150,18 +159,18 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 |---|---|---|---|---|
 | X1 | W07 | First SDK is specified at final-system size (65 kinds, 46 extensions, 212 limits). Ship a minimal core: `raster.effect`, `text.checker`, `asset.preset`; later layers named | Package C; owner for ordering vs "no deferrals" | open |
 | X2 | W07 | `text.checker` can be a pure call returning fixes as data, so the text pair could start after E3 instead of F5 (`roadmap.md:86`, `:178`) | W12 source test, then package D | open |
-| X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | W09 M2 | open |
-| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`). H1: Wasmtime docs say fuel differs across platforms unless `memory_init_cow` is off, so a replay profile must disable it. wasmi 2.0 does have a first-party changelog claiming about 2.2× geomean over 1.0 | W09 M1, M4 | open, public |
+| X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | W09 M2 | partly resolved, measured: fresh instance per 4K tile passes only with the pooling allocator (3.59% vs 7.01% on-demand), and dirty pages fail both. Contradicts the "no pooling allocator" line in engine.md and research/engine-perf.md. Per-tile instances stay out unless pooled and clean |
+| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`). H1: Wasmtime docs say fuel differs across platforms unless `memory_init_cow` is off, so a replay profile must disable it. wasmi 2.0 does have a first-party changelog claiming about 2.2× geomean over 1.0 | W09 M1, M4 | supported, measured: fuel within 1.036× of epoch on 5 kernels; wasmi 7–15× slower than Wasmtime, so wasmi only for offline replay if at all. Determinism with CoW off is B2 G5 |
 | X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording | open |
 | X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | Package B | open |
 | X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | Package A seam sizes | open |
 | X8 | W08 | Product cataloguing is over-invested before Suite | Lead | narrowed by steering: no standalone cataloguing workers; evidence work rides with host batches |
-| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR | Package C | open |
+| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR | Package C | proposed NO by C2 (Recipe above Plan); S1 (Sol) challenging |
 | X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | Package B (Q2) | open |
 | X11 | W08 | Full source joins only where a writable mirror exists | Lead | narrowed by steering: read-only hosts still get source seams at their pinned checkout |
 | X12 | W01 | Keep the 22 hosts. ArtCraft is a deferred research candidate; TokenCraft, AutoCraft, CraftHub, launcher and wiki are not hosts | Lead | accepted |
 | X13 | W01 | NoteCraft sample is 86 scripts from one macro ecosystem; StencilCraft mixes cutting and prepress; Craft Anything has only VS Code references | Package A, P5 open questions | open |
-| X14 | W08 | Seven hosts already ship plugin runtimes in tree; the clean video trees have no kit link; both video hosts have headless CLIs | W10, W11 | open |
+| X14 | W08 | Seven hosts already ship plugin runtimes in tree; the clean video trees have no kit link; both video hosts have headless CLIs | W10, W11 | partly resolved: W10 shows the kit can link by canonical URL plus SHA without pushing; W11 pending |
 | X15 | W06 | Captions can enter before the proposed export stage: `seq_canvas` and `plan_frame` already add captions and `Pipeline::frame` may bypass `finish` (FilmCraft 05825bc05f5a). Split picture and caption stages before an export processor | Package A, P5 FilmCraft plan | open, source |
 | X16 | W06 | A placement whose definition is missing disappears from routing and execution (`has_standard_effects`, `gpu_chain`, `item_layer_ex` filter by `EffectInstance::def()`). Missing-plugin recovery needs F-31 preservation and old-reader refusal | Package A | open, source |
 | X17 | W06 | Failed transition sides become blank, interpolation keeps the first picture, `video_frame` substitutes neighbours. Contract distinguishes empty, missing, pending and denied; source does not | Package A, package D refusal tests | open, source |
@@ -170,16 +179,29 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X20 | W06 | Native `extract` skips locked tracks; ripple has undo but no ex-ante authorization (PR017, PR003) | Package A | open, source |
 | X21 | W06 | MP4/MOV builds one program audio track; numbered EXR writer takes RGBA8. Format names do not establish stems or float output | Package B | open, source |
 | X22 | H1 | caniuse (opened 13 Dec) lists JSPI in Chrome 137+, Firefox 153+ and Safari 27+. W07 called browser session entries premature because Safari lacked it. D48 and the web session-entry restriction (`00-spine.md:204-206`) may be reopened, pending a real browser probe this machine cannot run | Package C, P5 open question | open, public |
+| X23 | W09 | Planning is 9 ns, but an unfused three-pass host graph runs 2.37× a fused native loop. The graph path loses to one guarded Wasm call unless the host tiles or fuses | B2 G1 independent check (Sol), then package C | open, measured |
+| X24 | W05 | `run_effect_stack` drops an enabled effect whose spec is missing (`find` filter, pipeline.rs:906–916) and `run_slot` returns the input on failure, clearing the error on a later success (725–732). Contract requires a result or fault for every occurrence | Package A | open, source |
+| X25 | W05 | `parent_fixes` returns empty for a singular matrix and `set_parent` assigns before the fix (EC S-32). Compensated parenting needs a fallible all-or-nothing result | Package A | open, source |
+| X26 | W05 | `collapse_undo` truncates the whole later undo suffix; tracking writes frames before finish (S-19). Interleaved user edits are lost | Package A | open, source |
+| X27 | W05 | `set_key` copies prior easing and flags; `KeyRef` is a tick (S-07, S-03). Key identity does not survive a move | Package A, SDK §7.7 | open, source |
+| X28 | W05 | `from_json_repaired` deserializes before checking; autosave writes direct `to_json_compact` (S-05). A checked save alone cannot protect recovery | Package A, with W10 U7 | open, source |
+| X29 | W05 | `replace_project` clears instance IDs; unoverridden mirrors read tick zero (S-35, S-36). Occurrence overrides are not durable | Package A | open, source |
+| X30 | W05 | `FrameKey.id` omits revision and `run_chain` returns an input clone on a deferred miss (S-11, S-12). Revoked or stale work can reach display or export | Package B | open, source |
+| X31 | W05 | Queue rows clone the project at execution, not enqueue (S-39); `lights_at` returns many but `comp_scene` takes the first (S-24); masked vs source differs by route (S-21) | Package A | open, source |
+| X32 | C1 | `ui.md:191` edit has no base revision: an action captured at N commits after undo to N−1. Proposed single-use `Act` token bound to revision plus document identity; EC state id is an address and passes after undo then redo | Package C, D119 | open, source |
+| X33 | C1 | egui `Tooltip` and `Debug` layers paint above `Foreground` dialogs, so plugin pixels can cover the consent button. Proposed rule: no plugin pixels in any window while a consent sheet is open | P1 pairing (Astra), package C | contested, source |
+| X34 | C1 | All four traced apps drop or rewrite unknown panel keys on layout load; DesignCraft shows Info for any unknown id. Saved panel place and missing-plugin placeholder move into layer 1 | Package A | open, source |
+| X35 | C1 | `adapter.md:1169` cites an EC `PanelKind::Plugin` absent at c365cc90aa69 | P5 doc fix | open, source |
 
 ## Progress measures
 
 | Measure | Now |
 |---|---:|
-| Decisions resolved this engagement | 1 (X12) |
-| Objections open | 11 |
-| Host studies with a validated join | 0 of 24 |
+| Decisions resolved this engagement | 1 accepted (X12); 1 supported by measurement (X4); 2 partly resolved (X3, X14); 1 proposed and under challenge (X9) |
+| Objections open | 29 (27 open, 1 contested, 1 under challenge) of 35 |
+| Host studies with a validated join | 0 of 24 (EffectCraft and FilmCraft normalizing) |
 | Corrected or blocked product claims | 24 (StencilCraft: 23 corrected, 1 replace) |
-| Measured runtime results | 0 |
+| Measured runtime results | 5 (W09 M1–M5) plus 1 symbolic IR probe (C2) |
 
 ## Checkpoint log
 
@@ -202,3 +224,5 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:07 | E1 launched (Opus Medium) for Q13. Active 13. |
 | 13:08 | H1 integrated. X22 added; X4 amended with the fuel and copy-on-write caveat. |
 | 13:09 | O1 launched (Sol) for originals beyond parity, a requested P2 item no one held. Active 13. |
+| 13:13 | W05, W09, W10 integrated. X3 partly resolved (pooling needed), X4 supported, X14 partly resolved, X23–X31 added. Lead found the FilmCraft egui pin in `work/main/egui`; `cpal` has no local copy (Q14). Policy: fetching an app's own locked dependency into an isolated cache under ~/.cache is allowed for metadata only; no build scripts, no third-party execution. |
+| 13:15 | C1 and C2 integrated; X32–X35; X9 proposed NO. C2 probe copied into `probes/c2-recipe/` with its unwraps and indexing panics replaced by errors (8 tests, clippy and fmt pass). Launched N1 (Luna), N2 (Sol), P1 (Astra), H2 (Haiku), S1 (Sol). Active 14: W11, W12, A1, A2, D1, L1, E1, O1, B2, N1, N2, P1, H2, S1. One slot kept for Q15 on D1 delivery. |
