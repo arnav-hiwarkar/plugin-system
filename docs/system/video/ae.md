@@ -1,6 +1,6 @@
 # After Effects add-ons in EffectCraft
 
-**35 of the 100 selected workflows fit the proposed contract on paper. Another 60 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. No installed plugin, compatible project, vendor binary, model quality, rendering speed or operating system support has been demonstrated. The proposed tests have not run.
+**38 of the 100 selected workflows fit the proposed contract on paper. Another 57 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. The [automation review](ae-automation.md) includes bounded checks against native timing and keyframe code. No complete product test or host qualification ran.
 
 ## What counts as a major product
 
@@ -45,10 +45,10 @@ The [SDK](../sdk.md), [document API](../document-api.md), [permissions](../permi
 | AE016–025 | Simulation, rendering and physics | 1 | 9 | 0 |
 | AE026–037 | Optics, color and cleanup | 7 | 5 | 0 |
 | AE038–052 | Time, reconstruction and deformation | 7 | 8 | 0 |
-| AE053–068 | Rigging, timing and project structure | 7 | 9 | 0 |
-| AE069–075 | Typography and subtitles | 1 | 6 | 0 |
+| AE053–068 | Rigging, timing and project structure | 9 | 7 | 0 |
+| AE069–075 | Typography and subtitles | 3 | 4 | 0 |
 | AE076–087 | Authoring panels and libraries | 1 | 10 | 1 |
-| AE088–100 | Integration, interchange and delivery | 4 | 5 | 4 |
+| AE088–100 | Integration, interchange and delivery | 3 | 6 | 4 |
 
 **Full** requires a coherent route for the stated bounded task. It makes no claim about the rest of the package. **Partial** identifies the lost operation, forced bake, narrower range or unresolved binding. **Blocked** means a defining operation is excluded. A possible local substitute in the route column describes how far the design gets. The change column records either normal host work or the missing contract. A proof describes what an observer should check, including refusals.
 
@@ -56,18 +56,23 @@ In the access column R is `document.read`, E is `document.edit`, M is `media.rea
 
 ## Where scope changes the grade
 
-Six bounded tasks move from partial to full. One moves the other way. These revisions affect
-only this study. The [host plan](../apps/effectcraft.md) assesses some broader cases.
+Review 01 moved six tasks to full and one to partial. [Review 07](ae-automation.md)
+rechecked 50 workflows including all 15 earlier full grades in that set. Five gained
+a complete route and two lost one. The [host plan](../apps/effectcraft.md)
+assesses some broader cases. Current judgments below supersede the earlier ones.
 
 | ID | Decisive observation |
 |---|---|
 | AE010 | [Supercomp](https://www.maxon.net/en/product-detail/red-giant/vfx/supercomp) adjusts the layers below a node in its own stack. Order the explicitly bound inputs in one graph. Inserting a layer outside it must have no effect. |
 | AE052 | A [bend and its followers](https://aescripts.com/bendio/) can evaluate the same function of rest position, controls and time. This avoids a pixel readback into the document. |
 | AE055 | [Five poses](https://aescripts.com/joysticks-n-sliders/) on numeric fields need captured values and a bound controller. Restoring arbitrary edits after a topology change exceeds that operation. |
-| AE061 | [Linked fills](https://aescripts.com/ray-dynamic-color/) need one project and typed swatch references. Cross-project synchronization remains outside the offer. |
-| AE070 | [TypeMonkey](https://aescripts.com/typemonkey/) uses marker moves to retime camera motion. The [motion schema](../document-api.md#motion-schema) can store markers and keys separately. Require regeneration until an author can bind a live camera evaluator to those marker times. |
-| AE085 | Applying one installed [Motion Bro](https://motionbro.com/) preset needs a local equivalent with known dependencies and paired inputs. Marketplace access is irrelevant to this test. |
+| AE061 | [Linked fills](https://aescripts.com/ray-dynamic-color/) require reachable controller paths. Nest one shared palette under each owner. An occurrence in another root cannot be used directly. |
+| AE063, AE068 | [Shared subcompositions and linked adjustments](ae-automation.md#timing-and-layout) fit typed remapping and member effects. Exclude name repair and post-composite adjustment. |
+| AE070, AE071 | Bind [TypeMonkey](https://aescripts.com/typemonkey/) cues as authored marker fields. Use imported kerning pairs for animated glyphs. Neither requires a live painted-bounds query. |
+| AE079 | A [gallery of authorized captures](ae-automation.md#fx-console-and-capture-authority) can use a normal host shortcut, retained project index and a separate file action. |
+| AE085 | A [Motion Bro](https://motionbro.com/) panel needs an edit to create the pair. The rendering slot and preset edit describe an existing placement. |
 | AE095 | The [AfterCodecs queue](https://www.autokroma.com/AfterCodecs/) case uses one software profile. The [exporter](../sdk.md#511-providers) takes `Streams`, declares a mux plan and supplies packets. Decode the published file to prove both streams reached it. |
+| AE099 | A [bin label](https://aescripts.com/queuemaster/) needs an identity separate from its editable display color to distinguish preset assignments reliably. |
 
 For AE034 keep stock and grain together. [Halation needs a separate entitlement](https://www.filmconvert.com/help?Product=halation).
 AE038 includes the learned mode explicitly. The motion estimate is the uncertainty there.
@@ -123,4 +128,4 @@ For [KBar](https://aescripts.com/kbar/), represent a reviewed action as an ID, v
 
 ### Batch identity and last-mile failure · AE096–100
 
-[Dataclay's batch guide](https://support.dataclay.com/templater/content/how_to/output/rendering_versioned_video_in_a_batch_process.htm) distinguishes render settings and output formats. Pin both classes separately under D188. [QueueMaster](https://aescripts.com/queuemaster/) also needs the composition’s label color and a scoped destination listing. Bind the next name to a create-new operation. If a competing writer wins, preserve its file. For each run compare the composition revision, row token, run stamp, output ID and file outcome, then decode the published pixels under D191. Revoke a destination before broker handoff and again after handoff but before the first move. Neither run may expose newly published output. [BG Renderer MAX](https://aescripts.com/bg-renderer/) additionally requires worker control. An observed queue status gives no such authority.
+[Dataclay's batch guide](https://support.dataclay.com/templater/content/how_to/output/rendering_versioned_video_in_a_batch_process.htm) distinguishes render settings and output formats. Pin both classes separately under D188. [QueueMaster](https://aescripts.com/queuemaster/) needs a stable label identity and a scoped destination listing. Display color alone can collide. Bind the next name to a create-new operation. If a competing writer wins, preserve its file. For each run compare the composition revision, row token, run stamp, output ID and file outcome, then decode the published pixels under D191. Revoke a destination before broker handoff and again after handoff but before the first move. Neither run may expose newly published output. [BG Renderer MAX](https://aescripts.com/bg-renderer/) additionally requires worker control. An observed queue status gives no such authority.

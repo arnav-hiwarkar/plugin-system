@@ -202,3 +202,14 @@ covered 41,600 freeze steps, 2,401 cyclic shift pairs, palette counts and color 
 Rejoined all 298 primary and secondary proofs and checked links, tables and
 totals. `xtask video`, `xtask needs` and all five video integration tests passed.
 No decoder, editor, tracking engine or vendor output was tested. API 4 and gates are unchanged.
+
+### 07 · EffectCraft automation
+
+Three parallel reviews and a delivery check challenged [50 operations](ae-automation.md)
+including all 15 prior full grades in this set. AE063, AE068, AE070, AE071 and AE079
+gain a complete route. AE085 needs an edit to create a layer pair. AE099 needs
+stable label identity. The [AE inventory](ae.md) now has **38 full, 57 partial and
+5 blocked** on paper. Product IDs, tasks, Premiere and Sapphire totals are unchanged.
+The chapter links 37 public sources. Web checks returned page content for 35.
+[Bendio](https://bendio.docs.animatable.co/attach-points/) and
+[Auto Crop](https://batchframe.com/support/manuals/auto-crop) used indexed excerpts.

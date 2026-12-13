@@ -51,10 +51,10 @@ AE049	image time
 AE050	image path
 AE051	image path
 AE052	image structure expression rig command
-AE053	structure expression rig command
+AE053	selection structure expression rig command
 AE054	keys structure path expression rig command
-AE055	keys structure expression rig command
-AE056	scene structure path rig command
+AE055	selection keys structure expression rig command
+AE056	scene selection structure path rig command
 AE057	controls panel library selection keys command
 AE058	selection keys command
 AE059	selection keys expression command
@@ -63,13 +63,13 @@ AE061	panel library keys structure expression command
 AE062	structure path command
 AE063	structure expression command
 AE064	structure timeline command
-AE065	analyze structure timeline command
+AE065	image time analyze structure timeline command
 AE066	selection structure command
 AE067	analyze structure path timeline command
-AE068	panel selection structure timeline command
+AE068	image panel selection structure expression command
 AE069	structure path expression text command
 AE070	scene keys structure expression timeline text command
-AE071	panel library structure timeline text command
+AE071	panel library structure timeline text command file
 AE072	time keys text
 AE073	keys expression text command
 AE074	keys structure path timeline text command file
@@ -77,12 +77,12 @@ AE075	panel keys timeline text command file writer service
 AE076	controls panel library selection keys command script
 AE077	controls panel selection expression command
 AE078	panel library command script
-AE079	image panel library selection command file writer
+AE079	image panel library selection command codec file writer
 AE080	panel library command file script
 AE081	controls panel selection expression command
-AE082	graph controls panel library command script
+AE082	graph controls panel library structure command script
 AE083	graph controls panel structure command script
-AE084	panel library keys structure timeline file
+AE084	panel library keys structure timeline command file
 AE085	cut panel library selection timeline command
 AE086	panel library structure file service
 AE087	panel library structure text file
@@ -95,7 +95,7 @@ AE093	keys structure path command file writer
 AE094	library keys structure path command file writer
 AE095	audio codec file writer
 AE096	panel timeline command batch codec file writer
-AE097	library structure text batch file writer
+AE097	library structure timeline text command batch file writer
 AE098	panel batch writer service
 AE099	library structure command file writer
 AE100	audio analyze structure text command

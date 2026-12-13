@@ -13,7 +13,7 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
-| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 35 | 60 | 5 |
+| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 38 | 57 | 5 |
 | [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 40 | 45 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
@@ -22,6 +22,9 @@ distinguishing test and public evidence. A **full** grade applies only to the sc
 A **blocked** grade means an essential operation is outside the design. These are engineering
 judgments. Read the workflow and test together. Cross-host rows can describe different scopes.
 
+- **[EffectCraft automation](ae-automation.md)** traces 50 tasks through selection, rigging,
+  curve transfer, text layout, panel actions and versioned renders. It distinguishes the
+  artist's accepted edit from later image capture and file delivery.
 - **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
   operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
   to start from a product ID or find every workflow that needs a specific capability.

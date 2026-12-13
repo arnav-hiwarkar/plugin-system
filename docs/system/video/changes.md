@@ -220,8 +220,9 @@ input after a failure. A render that completes with the wrong picture is the fir
    graph handles, expression ownership and parent transforms to a private edit in the engine.
    Reuse the [operation review](../needs/checks/motion-contract.md). Easing a selected interval
    must preserve unselected neighboring slopes. Refuse a nonlinear time mapping with no unique
-   inverse. A rig that needs a permanent dependency must show that live behavior after save,
-   not merely keyframes sampled once.
+   inverse. Reopen a rig and move its controller to prove the live dependency. The
+   [automation checks](ae-automation.md) separate missing author edits for paired
+   transitions from adapter work such as replacing both ease sides at the same tick.
 5. **UI and jobs.** Put generated rows in `ui-egui/src/panels/effect_controls`, handles through
    its viewer, panels through the named dock and run submission through `engine/src/render_queue.rs`.
    Check a second queued render against the exact newer source and preset, while the first keeps
