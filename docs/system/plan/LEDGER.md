@@ -167,6 +167,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RV2 | claude-opus-5-5 medium | Q22: revision 2 §7 of the EffectCraft, FilmCraft and AniCraft app plans with honest recounts | `apps/{effectcraft,filmcraft,anicraft}.md`, `work/RV2-app-plans.md` | running (14:04) |
 | Q17P | codex gpt-6.3-astra high | P4 provisional answer: Mosaic steps 1–3 traced in MaterialCraft and TextureCraft source at pins; maintained graph code counts and duplication; measurements that would overturn | `work/Q17P-mosaic-paper.md` | running (14:06) |
 | AP3 | codex gpt-6.2-sol high | Q20: file-based notes study beside OneNote, 40–100 cases, feasibility against NoteCraft seams | `work/AP3-notes-files/` | running (14:06) |
+| R7 | claude-opus-5-5 medium | Q24 for W3: 15 rows each of GridCraft and MailCraft, classes a–e; corrected PT049 cells | `work/R7-records-review.{md,tsv}` | running (14:07) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -330,3 +331,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:05 | H4 integrated: the handed-over self-graded counts hold; AM2 checks 15 of 15; one G3 citation corrected. Active (lead) 10. |
 | 14:06 | Launched Q17P (P4 paper pre-run) and AP3 (file-based notes). One slot kept for the A1 review. Count 14 with the coordinator's two. |
 | 14:06 | W3 integrated; GridCraft, MailCraft and PT132 installed (466 seams verified). PT049 open. |
+| 14:07 | Launched R7 (review of W3). Count 14 with the coordinator's two; one slot kept for A1's review. |
