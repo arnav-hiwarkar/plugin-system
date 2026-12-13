@@ -987,8 +987,10 @@ snapshot that reproduces those counts is 07c98d0 (20:14 UTC, AR5). CT1 numbers t
 rounds by distinct hash, so its round 12 is this page's round 14.
 
 At 22:25 UTC (commit 21622b3) the committed review files (162 `RB*-review.md` and 28 `CV*-gates-confirm.md`)
-hold 224 verdict lines: 59 accept and 165 reject. All seven installed converted rows pass the document validator:
-SC038, MN112, TG174, PR071, AC116, AE029 and PC035 ([Gate rows today](#gate-rows-today)). AE029 and PR071 carry
+held 224 verdict lines: 59 accept and 165 reject. At f06a38b (23:15 UTC) the 214 RB and 32 CV review files hold
+288 verdict lines, 89 accept and 199 reject, and 74 row and hash pairs have both an accept and a reject (counted
+with `grep` over `^Verdict <row>: accept|reject <hash>` lines). All eight installed converted rows pass the
+document validator: SC038, MN112, TG174, PR071, AC116, AE029, PC035 and SO121 ([Gate rows today](#gate-rows-today)). AE029 and PR071 carry
 the strength-credit ambiguity AX4 found. No host delivery gate has passed. The validator accepts two correctness
 reviews as well as one of each role (lines above); AR2 proposes requiring one of each. The split decisions below
 show why a correctness review matters even when recomputation passes.
