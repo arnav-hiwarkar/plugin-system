@@ -192,6 +192,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP10 | codex gpt-6-luna high | Second sources: FreeCAD for CADCraft, Onshape custom features for SolidCraft | `work/AP10-cad/` | running (14:29) |
 | Q29 | codex gpt-6-luna high | K2's 7 judgment rows as validator-checked replacement rows | `work/Q29-rows.{tsv,md}` | running (14:29) |
 | W7 | codex gpt-6.3-astra high | N3's eight ranked chapter changes: X60 Blocked state, X61 decoder classes, X56 contradictions, archived Kit snapshot, offer table fields, signed licence format, `check --previous` loss check, store index versions; second-model check after | permissions, engine, kinds, adapter, tooling, persistence, roadmap; `work/W7-applied.md` | running (14:32) |
+| RF1 | codex gpt-6.2-sol high | Blind review of the W6 FilmCraft join: W6's 10 weakest plus 10 hashed random rows, cheapest-wrong-plugin protocol | `work/RF1-filmcraft-review.{md,tsv}` | running (14:33) |
+| RF2 | claude-opus-5-5 medium | The same 20 rows, blind to RF1 | `work/RF2-filmcraft-review.{md,tsv}` | running (14:33) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -395,3 +397,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:31 | N3 integrated; X60 and X61 decided; X56 widened. W7 launches to write the ranked changes. |
 | 14:32 | Launched W7. Running (lead) 8: W5, W6, AP7, AP8, AP9, AP10, Q29, W7. |
 | 14:33 | W6 integrated and installed (filmcraft.tsv). Launching RF1 and RF2, two blind reviewers. |
+| 14:33 | Launched RF1 and RF2. Running (lead) 9: W5, AP7, AP8, AP9, AP10, Q29, W7, RF1, RF2. |
