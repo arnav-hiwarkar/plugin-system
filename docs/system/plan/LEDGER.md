@@ -209,6 +209,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W8 | codex gpt-6.3-astra high | Implementation order to the FilmCraft writer proof: packages, gates, writer and reviewer per package, file-disjoint parallel batches, critical path; second-model review after | `work/W8-implementation-order.md` | running (14:52) |
 | PX64 | claude-opus-5-5 medium | Second model on AP13 (X64): independence count for guest transport control; whether a chapter already exposes recording state | `work/PX64-transport-pair.md` | running (14:55) |
 | PX63 | codex gpt-6.2-sol high | Pilot X63 as a validator rule: acceptance grammar for converted rows in `xtask joins`, four unit tests, five class-a rows rewritten; joins output must stay byte-identical | `tools/xtask/src/joins.rs`, `work/PX63-varied-inputs.md` | running (14:55) |
+| H6 | claude-haiku-5-5 medium | Mechanical check of plan links and anchors, ledger ID uniqueness, README-ledger status agreement, cited work paths and evidence figures | `work/H6-links-ids.md` | running (14:56) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -439,3 +440,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:52 | Launched W8. Running (lead) 4: AP11, AP13, R11, W8. |
 | 14:54 | AP11 and AP13 integrated; X64 proposed. Every one of the 22 hosts now has a second source. Running (lead) 2: R11, W8. |
 | 14:55 | Launched PX64 and PX63. Running (lead) 4: R11, W8, PX64, PX63. |
+| 14:56 | Launched H6. README: N3 no longer marked running. Running (lead) 5: R11, W8, PX64, PX63, H6. |
