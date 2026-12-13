@@ -165,6 +165,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | R6 | codex gpt-6.2-sol high | Q24 independent review, 10 rows per study, of the W1, W2, W4 and T3a rewrites (10 studies); classes a–d; reject a study above 1 of 10 wrong | `work/R6-rewrite-review.{md,tsv}` | running (14:04) |
 | RV1 | codex gpt-6.3-astra high | Q21 and Q25: revision 2 §8 alignment of engine, ui, persistence and the sdk-examples rewrite, minus AM2's coverage; the 16 held Q1A amendments | chapters, `work/RV1-alignment.md` | running (14:04) |
 | RV2 | claude-opus-5-5 medium | Q22: revision 2 §7 of the EffectCraft, FilmCraft and AniCraft app plans with honest recounts | `apps/{effectcraft,filmcraft,anicraft}.md`, `work/RV2-app-plans.md` | running (14:04) |
+| Q17P | codex gpt-6.3-astra high | P4 provisional answer: Mosaic steps 1–3 traced in MaterialCraft and TextureCraft source at pins; maintained graph code counts and duplication; measurements that would overturn | `work/Q17P-mosaic-paper.md` | running (14:06) |
+| AP3 | codex gpt-6.2-sol high | Q20: file-based notes study beside OneNote, 40–100 cases, feasibility against NoteCraft seams | `work/AP3-notes-files/` | running (14:06) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -189,7 +191,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | done by E1 |
 | Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done 13:56 (lead): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain |
 | Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | CP2 running |
-| Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | Sol, after AP2 |
+| Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | AP3 running (file-based notes); other second sources after AP2 |
 | Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | RV1 running |
 | Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | RV2 running |
 | Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | done (H4: both hold) |
@@ -200,7 +202,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | done by S2 |
 | Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | done by Q1A |
-| Q17 | Mosaic decision test (S1 §Decision test): one source-editable graph, two instances, a diamond, six outputs; native route vs bounded Recipe in MaterialCraft and TextureCraft; count maintained code | Recipe yes or no | Spec exists; execution after the first proof |
+| Q17 | Mosaic decision test (S1 §Decision test): one source-editable graph, two instances, a diamond, six outputs; native route vs bounded Recipe in MaterialCraft and TextureCraft; count maintained code | Recipe yes or no | execution after the first proof; Q17P paper pre-run running |
 
 ## Outstanding objections
 
@@ -326,3 +328,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:04 | Launched R6 (Q24), RV1 (Q21, Q25) and RV2 (Q22). Active (lead) 13: A1, W3, T3b, G2, AP1, AP2, CP1, CP3, H4, CP2, R6, RV1, RV2. Count 15 with the coordinator's two. |
 | 14:05 | CP1 and CP3 integrated. X43 strengthened (decide before the first kit); X48, X49, X50 added; Q27 queued after RV1. Active (lead) 11. |
 | 14:05 | H4 integrated: the handed-over self-graded counts hold; AM2 checks 15 of 15; one G3 citation corrected. Active (lead) 10. |
+| 14:06 | Launched Q17P (P4 paper pre-run) and AP3 (file-based notes). One slot kept for the A1 review. Count 14 with the coordinator's two. |
