@@ -11,8 +11,8 @@ document check on paper models. No app, guest, runner or cache ran, and no host 
 The method was audited by a second model. AX1 and AX2 found admission clauses and draw-domain bands that select
 draws to expose faults, which amended X70(7) bars. AX4 refuted one escape claim (MN112) and found the other two
 turn on an unstated strength domain: under [0,1] a guest capping strength at 0.5 passes. Round 18 of AE029 and
-PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) drew CV32's reject (a
-key rounding strength to 0.0001 passes about 58.8% of eight-draw runs); CV33 is pending. Until it gains two accepts, read the first proof's gate passes as covering only the strengths
+PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) drew rejects from
+CV32 and CV33 (a 0.0001 key; history stored at 0.001 because no within-cell edit is undone; a 0.01-wide band key). No round 20 runs under P5, so read the first proof's gate passes as covering only the strengths
 the rows actually run. MN112 round 5 removes its band and was installed at 23:06 UTC after RB185 and RB186b
 accepted it (RB186 was replaced after AD1 showed its figure used a reading the pinned source does not).
 

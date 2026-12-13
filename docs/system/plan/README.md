@@ -23,8 +23,9 @@ the ledger row each line cites.
   Both sides of the EffectCraft → FilmCraft proof are among them, but neither row states which strengths it
   credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md)).
   Round 18 credits [0,1] and split: CV30 accepted, CV31 rejected (a cache keyed on strength rounded to 0.001
-  passes). Round 19 (PX19, dispatched 22:51 UTC) adds within-cell warm strength edits; CV32 rejected it (a key rounding strength to 0.0001 passes about 58.8% of
-  eight-draw runs) and CV33 is pending. This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
+  passes). Round 19 (PX19, dispatched 22:51 UTC) adds within-cell warm strength edits; CV32 and CV33 rejected it (a key rounding strength to 0.0001; a history
+  storing strength at 0.001, because no within-cell edit is undone; a key flat on a 0.01-wide band). No round 20
+  runs under P5. This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
 - **Decisions:** the [decision log](#decision-log) groups rows as Decided, Decided in part, Specified, Proposed,
   Open, Rejected or Redundant. The gate-runner rules X67–X70 are proposed. X71 (history operations and interacting
   axes) was adopted at 20:40 UTC (ffac4fd).
@@ -383,7 +384,12 @@ grid) plus 0.25 and 0.50; the rows hold under it. (b) Interval [0.33,0.40] plus 
 snapping guest passes. (c) The reference's [0,1]: a guest capping strength at 0.5 also passes. Read the installed
 passes under (a) only. Round 19 (PX19, dispatched 22:51 UTC) adds a within-cell strength edit on a warm cache on every
 sink and tier. [CV32](work/CV32-gates-confirm.md) rejected it: the fixed edit catches CV31's 0.001 and binary16
-keys, but a key rounding strength to 0.0001 passes eight draws about 58.8% of the time. CV33 is pending.
+keys, but a key rounding strength to 0.0001 passes eight draws about 58.8% of the time.
+[CV33](work/CV33-gates-confirm.md) rejected it too: no within-cell edit is undone or redone, so a history storing
+strength at round(1000·s) passes with probability 1, and the "exposure only" clause has no width bound, so a key
+flat on (0.3, 0.31) passes at least 84% of runs. Its fixes: Undo and Redo after each within-cell pair, and bound the
+clause to merges under δ = 0.0011. No round 20 runs under P5, so the installed rounds 17 and 16 stand under
+reading (a).
 
 - **SoundCraft SC038.** Round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) was the first installed row with two
   accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation, against the pinned writer
@@ -456,7 +462,7 @@ Every pixel round of the two rows before round 16 was rejected, and AE029 round 
 | 16 | CV26, CV27 | Installed under X71 (commit 7d34edb). Both accept PR071 and reject AE029 (above) |
 | 17 | CV28, CV29 | AE029 only (PR071 unchanged). Both accept; installed 21:40 UTC (0dcbf3b) |
 | 18 | CV30, CV31 | PX18b: credited strength domain [0,1], draw bands deleted, a 1001-point strength net and two free strengths per draw (AX3, AX4). CV30 accepted both; CV31 rejected both: a warm cache keyed on strength rounded to 0.001 passes |
-| 19 | CV32, CV33 (pending) | PX19: within-cell warm strength edits on every sink and tier. CV32 rejected both rows: a cache key rounding strength to 0.0001 passes eight draws about 58.8% of the time; the fixed edit catches CV31's 0.001 and binary16 keys |
+| 19 | CV32, CV33 | PX19: within-cell warm strength edits on every sink and tier. Both rejected both rows. CV33: history at 0.001 passes (no Undo or Redo of a within-cell edit) and a 0.01-wide band key passes at least 84% of runs. CV32: a cache key rounding strength to 0.0001 passes eight draws about 58.8% of the time; the fixed edit catches CV31's 0.001 and binary16 keys |
 
 CV23 judged that one sentence per fault will not reach the stop condition. So X70 (proposed, amended after
 [X70r](work/X70r-convergence.md)) closes each fault axis by enumeration or declares it uncredited. Fixed witnesses
@@ -743,7 +749,7 @@ roadmap delivery gates, BM1 cutover criteria and the plan's converted-row review
 | Capability | Why | Owner |
 |---|---|---|
 | Kit and app implementation (W8 batch 1 onward) | Home-only tools have landed in plugins-home: package 02's `--gates` validator (5c92776) and package 22's `xtask adapter-budget` (ledger P22, code row). No kit, app or launcher package has started: the owner has not approved ADR 0003, reconciled API 4 with goals steps 0–9, or granted push and CI scope ([Before batch 1](#before-batch-1-owner)) | Owner |
-| EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass the document validator (`--gates`, not a delivery gate), but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). Round 18 ([0,1] stated, bands deleted, fixed strength samples) split: CV30 accept, CV31 reject. Round 19 (PX19) adds a warm within-cell strength edit; CV32 rejects it (a cache key rounding strength to 0.0001 passes eight draws about 58.8% of the time) and CV33 is pending. No round 20 runs under P5 | Lead |
+| EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass the document validator (`--gates`, not a delivery gate), but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). Round 18 ([0,1] stated, bands deleted, fixed strength samples) split: CV30 accept, CV31 reject. Round 19 (PX19) adds a warm within-cell strength edit; CV32 and CV33 reject it (a 0.0001 key; history stored at 0.001; a 0.01-wide band key). No round 20 runs under P5; read the installed passes under the lattice reading only | Lead |
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
 | Hard real-time live audio | Guarded Wasm with epochs reached a 2.870 ms maximum against a 100 µs block limit on this desktop (X41) | Measure on a real-time host |
 | 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 12 EffectCraft rows ([F1](work/F1-acceptance.md), [RV2](work/RV2-app-plans.md)) and Element-class products need it (X39). EffectCraft also withholds `geometry@1`; fourteen rows need one of those two reads, including 12 that need camera or light (RV2) | SDK, author tooling and UI work (Package C) |
@@ -865,9 +871,18 @@ These ledger objections are not open questions: each is carried as a test at a n
 
 [BM1](work/BM1-benchmarks.md) is the benchmark and rejection set. Order of verdicts:
 
-1. Correct and installed first: every positive must fail on a no-op (K1's 22 permission tests).
-2. Then complete and simple: no lost capability, no surviving old dispatch, adapter ≤ 2,500 lines.
-3. Then fast enough against the same host's native control.
+1. Correct and installed first: 100% of applicable positive, denial, recovery and deliberate-failure cases give
+   their expected observations, with zero unexpected outcomes; missing evidence leaves the cell open. Every
+   positive must also fail on a no-op (K1's 22 permission tests are the worked example, not the whole set).
+2. Then complete and simple: compare separate old and removal binaries for every trigger, capability, saved
+   artifact, recovery path and author workflow; zero lost capabilities, no surviving old dispatch, adapter ≤ 2,500
+   lines.
+3. Then fast enough, with three comparisons in distinct roles: the same host's native control (H), the previous
+   accepted build of the same path (R) and, before retirement, the old binary.
+
+BM1 separates four outcomes: wrong, incomplete, a design proposal, and an inconclusive measurement. A failure
+blocks the affected claim and its dependent gates; an inconclusive measurement blocks nothing but proves nothing.
+ADR 0003 adds the operational stops (its lines 69–76).
 
 No host qualifies for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Three
 older thresholds in `research/engine-perf.md` are contradicted by the chapters
