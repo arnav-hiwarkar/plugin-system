@@ -640,7 +640,7 @@ fn gating_rows_reject_a_missing_or_escaping_review_path() {
     let error = fixture.error();
     assert!(error.contains("review ghost.md"), "{error}");
     assert!(
-        error.contains("review ../outside.md is not a plain path inside work/"),
+        error.contains("review ../outside.md is not a file name in work/"),
         "{error}"
     );
 }
@@ -734,6 +734,63 @@ fn gating_rows_reject_a_review_without_a_known_role() {
     let error = fixture.error();
     assert!(
         error.contains("review R1.md is named twice with different roles"),
+        "{error}"
+    );
+}
+
+#[test]
+fn gating_rows_reject_one_review_file_named_two_ways() {
+    let fixture = Fixture::new("reviews-aliases");
+    let rows = correct(&fixture);
+    fixture.manifest(&[("X54", &rows[1].0, &rows[1].1)]);
+    let accept = format!("Verdict {}: accept {}\n", rows[0].0, rows[0].1);
+    fs::create_dir_all(fixture.base.join("work/a")).unwrap();
+    fixture.review("a/r.md", &accept);
+    fixture.review("R1.md", &accept);
+    fixture.review("r1.md", &accept);
+    let other = (
+        "X54",
+        rows[1].0.as_str(),
+        rows[1].1.as_str(),
+        "RA.md=correctness,RB.md=recomputation",
+    );
+    fixture.reviewed(&[
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "a/r.md=correctness,a/./r.md=correctness",
+        ),
+        other,
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains("review a/r.md is not a file name in work/"),
+        "{error}"
+    );
+    assert!(
+        error.contains("review a/./r.md is not a file name in work/"),
+        "{error}"
+    );
+    fixture.reviewed(&[
+        (
+            "X54",
+            &rows[0].0,
+            &rows[0].1,
+            "R1.md=correctness,r1.md=correctness",
+        ),
+        other,
+    ]);
+    let error = fixture.error();
+    assert!(
+        error.contains("review r1.md names the same file as R1.md"),
+        "{error}"
+    );
+    assert!(
+        error.contains(&format!(
+            "gating row {} needs at least two distinct reviews",
+            rows[0].0
+        )),
         "{error}"
     );
 }

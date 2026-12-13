@@ -679,22 +679,47 @@ impl ReviewRole {
     }
 }
 
-fn review_roles<'a>(reviews: &'a str, problems: &mut Vec<String>) -> BTreeMap<&'a str, ReviewRole> {
-    let mut roles = BTreeMap::new();
+fn is_review_file_name(name: &str) -> bool {
+    name.len() > ".md".len()
+        && name.ends_with(".md")
+        && !name.starts_with('.')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn review_roles<'a>(
+    reviews: &'a str,
+    problems: &mut Vec<String>,
+) -> BTreeMap<String, (&'a str, ReviewRole)> {
+    let mut roles: BTreeMap<String, (&'a str, ReviewRole)> = BTreeMap::new();
     for entry in reviews.split(',').map(str::trim).filter(|e| !e.is_empty()) {
         let parsed = entry
             .split_once('=')
             .and_then(|(name, role)| Some((name.trim(), ReviewRole::parse(role.trim())?)));
-        match parsed {
-            Some((name, role)) => match roles.insert(name, role) {
-                Some(previous) if previous != role => problems.push(format!(
-                    "review {name} is named twice with different roles"
-                )),
-                _ => {}
-            },
-            None => problems.push(format!(
+        let Some((name, role)) = parsed else {
+            problems.push(format!(
                 "review entry {entry:?} needs a role: write <file>=correctness or <file>=recomputation"
+            ));
+            continue;
+        };
+        if !is_review_file_name(name) {
+            problems.push(format!(
+                "review {name} is not a file name in work/: use letters, digits, '-', '_' and '.', ending .md"
+            ));
+            continue;
+        }
+        match roles.get(&name.to_ascii_lowercase()) {
+            None => {
+                roles.insert(name.to_ascii_lowercase(), (name, role));
+            }
+            Some((first, _)) if *first != name => problems.push(format!(
+                "review {name} names the same file as {first} on a case-insensitive file system"
             )),
+            Some((_, first_role)) if *first_role != role => {
+                problems.push(format!("review {name} is named twice with different roles"))
+            }
+            Some(_) => {}
         }
     }
     roles
@@ -708,21 +733,18 @@ fn review_problems(work: &Path, id: &str, hash: &str, reviews: &str) -> Vec<Stri
             "gating row {id} needs at least two distinct reviews in work/"
         ));
     }
-    if !roles.is_empty() && !roles.values().any(|role| *role == ReviewRole::Correctness) {
+    if !roles.is_empty()
+        && !roles
+            .values()
+            .any(|(_, role)| *role == ReviewRole::Correctness)
+    {
         problems.push(format!(
             "gating row {id} needs at least one correctness review; recomputation reviews only check figures"
         ));
     }
     let prefix = format!("Verdict {id}:");
     let accepting = format!("{prefix} accept {hash}");
-    for name in roles.into_keys() {
-        let plain = Path::new(name)
-            .components()
-            .all(|part| matches!(part, Component::Normal(_)));
-        if !plain {
-            problems.push(format!("review {name} is not a plain path inside work/"));
-            continue;
-        }
+    for (name, _) in roles.into_values() {
         match fs::read_to_string(work.join(name)) {
             Err(error) => problems.push(format!("review {name}: {error}")),
             Ok(text) => {
