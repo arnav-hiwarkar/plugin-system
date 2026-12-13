@@ -1,31 +1,50 @@
 # Plugin system work queue
 
-**13 December 2026.** Pass 24 closes the [design programme](system/work-plan.md).
-Check the recorded results of passes 01–23 against the [design index](system/README.md),
-[roadmap](system/roadmap.md), [host index](system/apps/README.md) and status.
-Use [the independent challenge](system/research/final-challenge.md) for D190–196
-and the limits of the calculations. Keep the [18 recommendations](system/decisions.md#left-for-the-owner)
-provisional. Report the remaining evidence and finish the local handoff without publishing.
+**13 December 2026.** The [24 design passes](system/work-plan.md#record-of-completed-work)
+are complete. The [API 4 proposal](system/README.md) is ready for implementation planning.
+No delivery gate has passed. The sequence below applies when implementation is authorized.
 
-The [delivery review](system/research/delivery-review.md) distinguishes archived
-execution from the clean baselines. Keep pre-install preview parity open. The E8
-file used through F5, the build with a bound designer and the multiscale Lumen
-port have separate identities. WordCraft remains read-only here.
+## First proof
 
-Use the [pass 20 audit](system/needs/checks/coverage.md) to test any change to the
-[22 host plans](system/apps/README.md). Of 332 distinct product cases, 72 are buildable on
-paper, 207 have a loss and 53 are blocked. Motion T03 remains partial and design A51–52
-remain missing. Revisit a grade only with a supported route or a concrete gap.
+1. **Base.** Identify the [clean snapshots](redesign/BASELINES.md), writable targets,
+   actual dependency resolutions, input fixtures and a native control for each claimed route.
+   Use the [archived checker failures](system/research/delivery-review.md#what-the-archived-checker-missed)
+   to reject a missing consumer lock, wrong revision query or local override.
+2. **E0.** In a private EffectCraft profile save, close and reopen a native project. Show that
+   wrong pixels and a stale output file independently fail the driver. Verify ordinary recovery
+   separately from control mode. Record [the evidence](system/roadmap.md#evidence-required-to-advance).
+3. **D-read and R.** Alongside E0 trace readers, backups and cleanup, then inventory FilmCraft
+   writers including direct output and sidecars. Only after all three checks may the private
+   Rust operation exercise both compositors. Prove preservation before L0, trusted input
+   before approval and private drafts before edits.
 
-Keep the four operation censuses (1,149 IDs), [141 API requirements](system/research/api-scope.md)
-and [2,300 inventory entries](system/needs/workflows.md) separate. The inventory has 2,000
-individual proposed checks, 34 direct audio tags and 266 grouped audio IDs. LoopCraft lacks
-a local source check. Craft Anything has no product study. No app has passed a live proof.
+## What the pairs must prove
 
-For implementation follow the [roadmap](system/roadmap.md), [migration ledger](system/migration.md)
-and [captured baselines](redesign/BASELINES.md). Prove preservation before any offer, trusted input before
-consent, private drafts before editing, and a real changed frame before accepting package identity as evidence.
-The November queue below documents the archived implementation.
+Follow the [gate dependencies](system/roadmap.md#first-dependency-graph) and
+[40 migration steps](system/migration.md#10-ordered-migration-steps). Use the
+[seven counterexamples](system/research/final-challenge.md#what-to-break-first) as failure controls.
+
+- **EffectCraft → FilmCraft.** Freeze one coverage file at E8. Use it unchanged through F5,
+  with separate app grants. Show that the writer consumed the correct pixels. Revoke before
+  and after broker handoff. A designer build and the multiscale Lumen port each need a
+  different digest and proof. [Pre-install preview](system/research/delivery-review.md#which-old-behavior-needs-a-new-test)
+  remains a gap in replacement behavior.
+- **WordCraft → DesignCraft.** Use a writable WordCraft target. The checkout here is
+  read-only. Reuse one [offline checker](system/roadmap.md#the-text-pair) and reject
+  clipped words and stale fixes. Verify tracked edits and undo in WordCraft, then reflow
+  and rollback in DesignCraft.
+- **Other hosts.** Use the [18 app-specific starting cases](system/roadmap.md#expand-by-reusable-behavior).
+  LoopCraft needs source verification. Craft Anything needs a graded product study.
+  Recheck manual evidence, especially the 266 originally grouped [audio entries](system/needs/checks/coverage.md#inventory-join).
+  The [host index](system/apps/README.md) separates product grades, operations and proposed tests.
+
+Keep [O1–O18](system/decisions.md#left-for-the-owner) provisional. No distribution,
+signing, marketplace, launcher, guest network, local service or device work is in this queue.
+
+## Archived November queue
+
+The following API 2 and API 3 tasks describe the old implementation. Their branch names,
+approvals and sequencing do not apply to the [current roadmap](system/roadmap.md).
 
 Updated 2026-11-29. The four reviews this queue asked for are written, and their decisions are folded into
 [D-SUITE §2.11](reference/designs/D-SUITE.md#211-decisions-forced-by-the-2026-11-29-survey). Implementation is

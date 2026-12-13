@@ -1,6 +1,6 @@
 # Checks of the needs research
 
-12 December 2026 · Review of research, not a plan of record · Part of `docs/system/needs/`, under
+13 December 2026 · Review of research, not a plan of record · Part of `docs/system/needs/`, under
 [the spine](../../00-spine.md)
 
 Use the [pass 20 audit](coverage.md) for the current counts, corrected claims and source limits.
@@ -36,17 +36,20 @@ The [publishing and local tools review](publishing-contract.md) traces 33 furthe
 rows, revisits the 12 DesignCraft cases and adds 500 proposed workflow tests. It separates
 the two Craft Anything comparisons from the original product counts.
 
-## The brief every checker follows
+## Original checker brief
+
+This template records the earlier study method. Paths are relative to `plugins-home`.
+Use the [current workflow checks](../workflows.md) for the final evidence requirements.
 
 Each checker is given the file to check and an output file, which fill the `{{...}}` fields below.
 
 ```text
 You are the independent checker of one research file in a plugin-system design. The researcher tore down the real plugins of one source ecosystem and judged whether each can be built on our design. Your job is to find where that file is wrong. You write ONE Markdown file and change nothing else.
 
-FILE TO CHECK: /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/needs/{{FILE}}
-YOUR OUTPUT: /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/needs/checks/{{FILE}} (300–600 lines)
+FILE TO CHECK: docs/system/needs/{{FILE}}
+YOUR OUTPUT: docs/system/needs/checks/{{FILE}} (300–600 lines)
 
-READ: the file to check, completely. Then, under /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/: decisions.md (lead decisions; wins over every chapter), 00-spine.md, kinds.md (section 3.2 is the single list of extensions), and whichever of compute.md, ui.md, document-api.md, permissions.md, persistence.md, engine.md, native.md, sdk.md, adapter.md and apps/*.md the file cites. Read the cited sections themselves; do not trust the file's summary of them.
+READ: the file to check, completely. Then, under docs/system/: decisions.md (lead decisions; wins over every chapter), 00-spine.md, kinds.md (section 3.2 is the single list of extensions), and whichever of compute.md, ui.md, document-api.md, permissions.md, persistence.md, engine.md, native.md, sdk.md, adapter.md and apps/*.md the file cites. Read the cited sections themselves; do not trust the file's summary of them.
 
 DO FOUR CHECKS.
 1. Product facts. Pick at least 15 factual claims about real products spread across the teardowns (what the product does, what it reads, sizes, GPU or network needs, licensing), favouring the ones a verdict or a gap depends on. Check each on the web against the vendor's own pages, manuals or other primary sources. Record: claim, where in the file, verdict (confirmed, wrong, unsupported, outdated), the source URL and the date read. Never put our project, repository, app or people names in a query or URL.

@@ -3,8 +3,8 @@
 Revision 2 · 12 December 2026 · D24, D29, D56–D68, D76, D78, D88, D91, D95, D99, D102, D105, D138 and D145–146.
 
 Design for Microsoft Word workflows. Nothing described in this chapter is built yet.
-Source evidence comes from the read-only upstream checkout at
-`/home/ash/Projects/artCraft/work/plugin-system/wordcraft/`, pinned at `286aa1442625`. Implementation needs a
+Source evidence comes from the read-only sibling checkout
+`wordcraft`, [pinned at `286aa1442625`](../../redesign/BASELINES.md). Implementation needs a
 writable fork. Source paths below are relative to the checkout.
 The [spine](../00-spine.md) fixes the vocabulary. The [adapter contract](../adapter.md),
 [text and common model](../document-api.md),

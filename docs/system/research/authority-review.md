@@ -121,4 +121,5 @@ tests at admission, first input exposure, queued reply, commit and cleanup. Insp
 and new profiles, service counts, stage identities, journal recovery, access trees and
 outstanding reservations. Test a lost peer during removal and a late helper exit. Measure
 the added work separately. Timing channels, platform containment, atomic storage and
-real input provenance remain unproved. See [the next passes](../work-plan.md).
+real input provenance remain unproved. See the [platform review](platform-review.md)
+and [required host evidence](../roadmap.md#evidence-required-to-advance).

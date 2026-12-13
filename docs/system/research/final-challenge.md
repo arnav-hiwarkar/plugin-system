@@ -111,6 +111,24 @@ must preserve the stage as well as the weight.
   the effective offer. Require [current predecessor records](../roadmap.md#evidence-required-to-advance)
   independently of this calculation.
 
+## Two boundary checks from pass 24
+
+**When does custody begin?** Reuse the 60 [publication orders](#custody-ui-and-replay)
+above. In 30 orders handoff precedes both revocation and interruption. Only 12 have
+also moved the image before either event. Using the first move as the cutoff loses
+the broker's obligation in the other 18. For example, hand off the pair, revoke and
+interrupt before moving either file. On restart, [reconcile the set](../permissions.md#output)
+and keep later items stopped. The calculation assumes the same recoverable backend.
+It does not exercise storage barriers.
+
+**What can a saved placement use?** Take each of the 256 qualification combinations
+above twice, once for each choice of pinned implementation. Of 512 requests, 32
+can use their pin and 450 have no qualifying candidate. In the remaining 30, only
+the other implementation qualifies. [Keep the slot available](../roadmap.md#cases-the-caller-must-exercise)
+for eligible bindings and refuse the pinned use. Switching to the survivor silently
+would change the saved execution choice. This check models availability and evidence
+only. It assumes matching build and profile and grants no authority.
+
 ## What still needs proof
 
 I rechecked the [18 recommendations](../decisions.md#left-for-the-owner) in
@@ -134,6 +152,7 @@ remain open. No recommendation changes a standing rule or authorizes delivery.
   uses against the existing records. No fresh manual review. Counted the 141
   [requirements](api-scope.md#checks-run) separately. Rejoined 2,300 inventory IDs,
   including 2,000 individual checks, 34 direct audio tags and 266 grouped audio IDs.
+  [Pass 24](../needs/checks/audio-workflows.md) adds tests for all 300 audio tasks.
   Craft Anything has no graded product study.
 - **Retirement.** At the EC pin above, `crates/host/tests/it/library.rs:263–298`
   expects 24 frames without installation or registration. I read the test.

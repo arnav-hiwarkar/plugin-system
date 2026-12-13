@@ -86,7 +86,7 @@ They estimate neither frequency nor production performance.
 
 Keep the [18 product choices](../decisions.md#left-for-the-owner) provisional. No additional owner
 decision is needed to describe the first proofs. The [coverage totals](../needs/checks/coverage.md)
-remain design judgments. The [workflow join](../needs/workflows.md) has 2,000 individual checks,
+remain design judgments. At pass 21 the [workflow join](../needs/workflows.md) had 2,000 individual checks,
 34 direct audio tags and 266 grouped audio IDs. No new operation count or product grade follows
 from the calculations above.
 

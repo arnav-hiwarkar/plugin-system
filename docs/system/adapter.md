@@ -1506,8 +1506,8 @@ offline CLI comparison establishes a static match only.
 
 Bind evidence to the shipping app and kit revisions, OS and architecture or browser and page policy,
 execution variant, required device and output backend, operation and intent. Record the positive
-fixture, refusal control and recovery result. A missing proof removes that route. Remove the slot
-when any mandatory operation or sink is lost. Recompute dependent entries and level. An offline
+fixture, refusal control and recovery result. A missing proof removes that route from the
+affected implementation. Recompute eligible candidates, dependent entries and level. An offline
 processor alone cannot advertise live playback. Keep the [platform cases](research/platform-review.md)
 alongside the adapter tests. No package flag, grant or developer setting expands the target.
 
@@ -1519,7 +1519,7 @@ on its own backend under that combination. Preview and export may have distinct
 settings and devices within that profile. A Wasm preview plus a native-only export
 cannot qualify either variant. Keep optional capabilities only on candidates that
 prove them. Remove failed candidates before counting slots. Losing the last
-complete route withdraws the slot. An individual package mismatch refuses its
+complete candidate withdraws the slot. An individual package mismatch refuses its
 binding without removing a host slot usable by other packages.
 
 Commit one `offers/<app>.<target>.json` per build target, including the default (D105). For example,

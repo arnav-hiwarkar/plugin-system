@@ -27,8 +27,9 @@ compatibility, model availability or support on another target.
 | [DesignCraft](designcraft-workflows.md) | Reuse pass 10. Recheck [booklet and print output](../../apps/designcraft.md#color-imposition-and-final-output) against PdfCraft | D1–11 loss, D12 blocked, unchanged. |
 
 These are 33 newly reviewed product rows and 12 revisited publishing rows. The additional
-500 inventory checks bring the individual test tables to 2,000 IDs. The remaining 300 come
-from the [audio study](../audio.md), including 34 direct tags and 266 grouped entries.
+500 inventory checks brought the individual test tables to 2,000 IDs at pass 13. The other
+300 came from the [audio study](../audio.md), including 34 direct tags and 266 grouped entries.
+[Pass 24](audio-workflows.md) adds an individual test for each of those audio tasks.
 [Counting method](../workflows.md) distinguishes inventory coverage from verification.
 
 ### Where the verdict depends on the boundary

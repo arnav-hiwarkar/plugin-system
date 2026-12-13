@@ -124,7 +124,7 @@ adapter is built. In revision 2 each plan must:
    (paged reads, Job units, blobs and stamps, saved locations, the store, inference, RasterSource, bound pages and
    host preview, publication, and the family additions). For each one your app needs, name the app module or type
    that will carry it, from the app's source where the repository is in the workspace
-   (/home/ash/Projects/artCraft/work/plugin-system/plugins-<app>/, read only), and its level.
+   (sibling `plugins-<app>/`, read only), and its level.
 4. **Recount coverage honestly.** Read the needs study and its check for your ecosystem (needs/README.md names them)
    and the themes of needs/GAPS.md that name your app. Replace the plan's coverage claims with three counts for the
    checked product rows of your app: buildable, buildable with a stated loss, blocked, each after revision 2, with

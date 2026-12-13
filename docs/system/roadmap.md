@@ -1,11 +1,12 @@
 # Delivering API 4 across the Craft suite
 
-**No implementation gate has passed.** First make a wrong EffectCraft frame fail the test.
+**No implementation gate has passed.** Establish [Base](#first-dependency-graph) with a
+fresh native control. Make a wrong EffectCraft frame fail the test.
 Then prove one installed effect in EffectCraft and FilmCraft, followed by one offline checker
 in WordCraft and DesignCraft. Expand to the other 18 hosts by shared behavior. The
 [migration ledger](migration.md#10-ordered-migration-steps) gives file owners and tests.
 Its numbers identify work, while the dependencies here set the order. The
-[review programme](work-plan.md) measures design work separately.
+[completed review programme](work-plan.md#record-of-completed-work) records design evidence separately.
 
 ## Who owns each change
 
@@ -249,6 +250,9 @@ only. Reuse fixture bytes when the full typed contract matches. Never inherit a 
 Apply the [publishing checks](needs/checks/publishing-contract.md) to audience isolation,
 matched sheet sides and verified scan output. Run the [audio tests](needs/audio-proof.md#5-the-proof-set)
 for latency, overload and disk reporting, bounded arm, voice identity and offline parity.
+Use the [300 audio cases](needs/checks/audio-workflows.md) to choose the test for each
+specific task. A keyed insert cannot prove detector timing, multiple note destinations
+or delivery of moving objects.
 Keep the [geometry checks](needs/checks/geometry-contract.md) for exact bodies, painted
 paths, nesting and brush batches. An available decoder or model needs its own evidence.
 
@@ -330,15 +334,18 @@ at licence import and again at each dependent handoff, including warm results.
 
 Test D196 with the same static offer. Give one implementation only preview proof
 and the other only final proof. Neither can qualify a placement requiring both.
+Qualify both independently, pin a placement to one and withdraw only its final proof.
+Keep the slot for the other candidate. Refuse the affected placement without silently
+changing its implementation. Withdraw the last complete candidate and remove the slot.
 Restore the missing proof for one, then substitute a predecessor from an older
 build with identical offer bytes. Reject that chain. Fail missing, cyclic, skipped
 or superseded dependencies. A retry must identify the exact replacement evidence.
 Evaluate only the prerequisites for the claim in question.
 
 Invalidate dependent evidence on changed code, pins, policy, package, fixture or target.
-Walk the predecessor links and rerun each affected consumer. A lost mandatory sink removes
-the slot immediately. Restore from the last independently verified combination only if its
-reader can safely handle current data. Otherwise keep the placement inert and protect the
+Walk the predecessor links and rerun each affected consumer. A lost mandatory sink immediately
+disqualifies each candidate that depended on it. Restore from the last independently
+verified combination only if its reader can safely handle current data. Otherwise keep the placement inert and protect the
 newer files and recovery roots. Retain the failed attempt.
 
 ## Retirement and deferrals
@@ -359,6 +366,6 @@ cannot certify equivalent behavior.
   missing player actions, codecs, live web DSP and unqualified native helpers.
 - **Outside this rollout** are marketplace, catalogue, signing, launcher changes, guest
   network, local services, devices and a core script tier. The [18 product defaults](decisions.md#left-for-the-owner)
-  remain proposals. Keep the [266 grouped audio IDs](needs/workflows.md), missing LoopCraft
-  checkout and absent Craft Anything product study visible. No receipt closes a workflow
+  remain proposals. Keep the [source limits for 266 originally grouped audio IDs](needs/checks/coverage.md#inventory-join),
+  missing LoopCraft checkout and absent Craft Anything product study visible. No receipt closes a workflow
   beyond its measured subset.

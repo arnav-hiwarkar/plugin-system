@@ -1,8 +1,10 @@
 # Craft plugin system: home
 
 Start with the [API 4 design](docs/system/README.md), the [22 app plans](docs/system/apps/README.md)
-and the [implementation roadmap](docs/system/roadmap.md). The design is under review. For measured results
-and pending checks see the [status](STATUS.md). Product code lives in the separate [repositories](REPOS.md).
+and the [implementation roadmap](docs/system/roadmap.md). The [design review](docs/system/work-plan.md)
+is complete. No API 4 host has passed a delivery gate. See [status](STATUS.md) for evidence and
+[next work](docs/NEXT-WORK.md) for the first implementation proofs. Use the
+[project baselines](docs/redesign/BASELINES.md) for local revisions and archive references.
 
 | Read | For |
 |---|---|
@@ -10,12 +12,12 @@ and pending checks see the [status](STATUS.md). Product code lives in the separa
 | [RULES.md](RULES.md) | The rules every person and agent follows. Read first. |
 | [docs/goals.md](docs/goals.md) | Earlier milestones and product priorities. |
 | [docs/architecture.md](docs/architecture.md) | Architecture of the earlier implementation. |
-| [docs/runbooks/catalogue-resign.md](docs/runbooks/catalogue-resign.md) | Owner runbook: re-sign the catalogue (due by 2026-12-21). |
+| [docs/runbooks/catalogue-resign.md](docs/runbooks/catalogue-resign.md) | Owner runbook for the earlier catalogue. Signing remains deferred. |
 | [REPOS.md](REPOS.md) | Every repository: new ones, old superseded ones, branches, remotes. |
 | [STATUS.md](STATUS.md) | What is built, what state each branch is in, what is next. |
-| [docs/NEXT-WORK.md](docs/NEXT-WORK.md) | The implementation queue: EffectCraft Phase 0, FilmCraft stages, owner decisions, open questions. |
+| [docs/NEXT-WORK.md](docs/NEXT-WORK.md) | First API 4 proofs and unresolved dependencies, followed by the archived queue. |
 | [docs/AE-PLUGINS.md](docs/AE-PLUGINS.md) | 100 major After Effects plugins: what they need, can we build them, what is missing. |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | The ordered plan, phase by phase, to make all 100 buildable and to bring every Craft app onto the kit. |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Earlier rollout for 100 effects. Use the [API 4 roadmap](docs/system/roadmap.md) for current dependencies. |
 | [docs/WORKFLOWS.md](docs/WORKFLOWS.md) | How work is built, checked, landed, released and run; what is broken in those workflows now. |
 | [docs/reference/designs/D-SUITE.md](docs/reference/designs/D-SUITE.md) | One plugin system for all eleven apps: core + profiles, document core, adapter kit, runtimes, per-app plans. |
 | [docs/BUGS.md](docs/BUGS.md) | Every known bug and issue, with status. |
@@ -23,7 +25,11 @@ and pending checks see the [status](STATUS.md). Product code lives in the separa
 | [HISTORY.md](HISTORY.md) | How we got here, in order. |
 | [docs/reference/](docs/reference/) | Accepted designs (UI, performance, kit/app boundary, After Effects parity), the four system studies and the 2026-11-29 app studies (apps-web, apps-native, filmcraft, effectcraft-completion). |
 
-## Workspace layout (same on the Mac and archbox: `~/Projects/artCraft/plugins`)
+## Earlier workspace layout
+
+The setup and daily commands below describe the previous nested checkout.
+The current projectash workspace uses sibling repositories on `plugin-system`.
+The archived `plugins` heads are historical evidence.
 
 ```
 ~/Projects/artCraft/plugins/   this repo (plugins-home): rules, status, plans, agent setup, memory, tools

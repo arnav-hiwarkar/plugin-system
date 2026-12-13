@@ -1,6 +1,6 @@
 # What the real plugins need
 
-12 December 2026 · Research for the design, not a plan of record · Part of `docs/system/`, under
+13 December 2026 · Research for the design, not a plan of record · Part of `docs/system/`, under
 [the spine](../00-spine.md)
 
 Each file in this folder tests the design against one source ecosystem: it tears down the plugins people rely on
@@ -42,7 +42,10 @@ memberships. Its primary source sample touches 70 operations. Some rows cite dev
 material. Use those rows as research leads only. Derive our design from observed outcomes, public user guides
 and the Craft source, under [the clean-room rule](../../../RULES.md).
 
-## The brief every researcher follows
+## Original researcher brief
+
+This template records the earlier study method. Paths are relative to `plugins-home`.
+Use the [current workflow checks](workflows.md) for the final evidence requirements.
 
 Each researcher is given a scope, an output file, its app plans, its inventories and a gap-id prefix, which fill
 the `{{...}}` fields below.
@@ -50,13 +53,13 @@ the `{{...}}` fields below.
 ```text
 You are one of eleven researchers answering one question for a plugin-system design: "What do the real plugins people rely on in this source ecosystem actually entail and need, and can each be built on our design?" You do deep research (web and local), write ONE Markdown file, and change nothing else.
 
-CONTEXT. The Craft suite is 22 creative apps, each measured against a commercial product's plugin ecosystem. We are designing one plugin system for all of them (SDK, engine, kinds, permissions, UI, document API). The design lives in /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/. Nothing in it is built. Your job is to test it against reality for your ecosystem and say exactly what is missing.
+CONTEXT. The Craft suite is 22 creative apps, each measured against a commercial product's plugin ecosystem. We are designing one plugin system for all of them (SDK, engine, kinds, permissions, UI, document API). The design lives in docs/system/. Nothing in it is built. Your job is to test it against reality for your ecosystem and say exactly what is missing.
 
 YOUR SCOPE: {{SCOPE}}
 
-YOUR OUTPUT FILE: /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/needs/{{FILE}} (target 900–1,400 lines).
+YOUR OUTPUT FILE: docs/system/needs/{{FILE}} (target 900–1,400 lines).
 
-READ FIRST (local, under /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/):
+READ FIRST (local, under docs/):
 - system/decisions.md (lead decisions; wins over every chapter), system/00-spine.md (complete; Appendix A fixes kind names), system/kinds.md (complete: every kind's contract and the extension list in section 3.2; other agents are editing it now, so re-read the sections you cite just before you finish).
 - system/compute.md, system/ui.md, system/document-api.md, system/permissions.md sections 1–4, system/persistence.md (skim; read in full the parts your plugins touch). system/sdk.md and system/engine.md are being written; use them if they exist when you need them, and do not wait for them.
 - Your app plan(s): {{APPPLANS}} and the existing inventories: {{INVENTORIES}} (TSV columns: id, name, kind, family, workflow, needs, access, source; the "needs" column uses an older vocabulary, treat it as hints). Also system/research/requirements.md Part 4 (the 40 hardest plugins).

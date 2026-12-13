@@ -1,10 +1,39 @@
 # Status
 
-## 2026-12-12 · API 4 review in progress
+## 13 December 2026 · API 4 design review complete
 
-- Start at the [design index](docs/system/README.md). Use the [roadmap](docs/system/roadmap.md) for
-  implementation dependencies and the [review programme](docs/system/work-plan.md) for remaining design work.
-  This is local architecture work in `plugins-home`. The product repositories remain at their snapshots.
+**24 of 24 design passes recorded. No implementation gate has passed.**
+The [design index](docs/system/README.md) describes one local package, per-entry activation
+and shared host contracts for 22 apps. The [work record](docs/system/work-plan.md#record-of-completed-work)
+covers D115–196 and the checks behind them. [O1–O18](docs/system/decisions.md#left-for-the-owner)
+remain recommendations. This work is local to the `plugin-system` branch of `plugins-home`.
+Product repositories, pins, remotes and the catalogue were left alone.
+
+- **Coverage.** The [host index](docs/system/apps/README.md#checked-product-workflows)
+  accounts for 332 distinct product cases. **72 are buildable on paper, 207 have a named loss
+  and 53 are blocked.** The 1,149 editor operations and 141 API requirements have separate
+  grading rules. [All 2,300 inventory tasks](docs/system/needs/workflows.md) now have individual
+  proposed checks. None of those counts measures compatibility.
+- **Final integration.** Pass 24 added [300 audio cases](docs/system/needs/checks/audio-workflows.md)
+  and corrected the carrier, trigger and spatial requirements. The underlying study still has
+  34 direct tags and 266 grouped IDs. The [delivery plan](docs/system/roadmap.md#cases-the-caller-must-exercise)
+  now tests revocation after broker handoff but before any file moves. It separates the first
+  CPU comparison from later plugin GPU support and specifies code-free conformance at L0.
+- **Evidence still needed.** No generated SDK or installed API 4 plugin has been verified in an app.
+  Require [reader and recovery tests](docs/system/research/persistence-review.md#acceptance-matrix),
+  trusted input, scoped execution, changed output and [target measurements](docs/system/compute.md#comparison-protocol).
+  LoopCraft lacks source verification, WordCraft needs a writable target and Craft Anything lacks
+  a graded product study. [EffectCraft preview parity](docs/system/research/delivery-review.md#which-old-behavior-needs-a-new-test)
+  still blocks retirement.
+- **When implementation is authorized**, start with [Base and E0](docs/NEXT-WORK.md).
+  First catch an incorrect EffectCraft frame. Carry the identical coverage file to FilmCraft.
+  Then prove the same offline checker in WordCraft and DesignCraft.
+
+## Review history · passes 01–23
+
+The entries below describe the evidence at each pass. Later corrections and counts above take precedence.
+Use the [final record](docs/system/work-plan.md#record-of-completed-work) to follow work across passes.
+
 - Recovered the interrupted runtime and video host revisions, plus [Photoshop](docs/system/needs/photo-ops.md)
   and [Office](docs/system/needs/office-ops.md) studies. The initial [host index](docs/system/apps/README.md) covered
   322 of 332 product rows, with 114 buildable on paper, 153 with loss and 55 blocked. Pass 08 includes

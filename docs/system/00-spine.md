@@ -1,6 +1,6 @@
 # The Craft plugin system: spine
 
-12 December 2026 · Design, not yet built · Lead document for `docs/system/`
+13 December 2026 · API 4 proposal through D196 · Lead document for `docs/system/`
 
 This page defines the architecture and vocabulary. Later [decisions](decisions.md) amend earlier ones
 and take precedence over chapter text. [Limits](limits.md) owns resource limits. The [index](README.md)
@@ -291,7 +291,10 @@ Plugins that read or change a document use three levels. All three go through th
 3. **App commands.** Use generated bindings for the exact actions the app exposes to guests. Check the
    declared operation, phase and all resolved effects before dispatch.
 
-Checkers return findings. Fixes need declared proposal operations and host review before adoption.
+Text checkers need both read and proposal authority through acceptance. A whole-word rule
+needs evidence of both boundaries inside the admitted projection. Expire a selection fix after
+a selection change even when the same bytes are selected again ([D190](sdk.md#511-providers)).
+Fixes need declared proposal operations and host review before adoption.
 A snap provider returns points. The host ranks them and rechecks the target before use.
 
 Four rules make this scale. Reads are paged, and a projection read returns plain values with no handles, so a scan of
@@ -380,10 +383,13 @@ of checked outcomes. Full design in [permissions.md](permissions.md).
 - A placement may own named **blobs** beside its typed data: paged, content-addressed, stored with the document,
   counted against a quota the user sees. Stored analysis is keyed by source time and carries a source stamp; an edit
   that changes what it was computed from marks it stale, and the placement shows it.
-- A file export requires a [qualified destination](permissions.md#output). A browser download alone
+- A rendered file needs proof that the [writer consumed the required output](adapter.md#what-reached-the-writer).
+  A file export requires a [qualified destination](permissions.md#output). A browser download alone
   cannot confirm publication. Require a whole switch for a single file or new folder. For a set in an existing
   folder require guarded recovery. Confirm delivery only for a complete set or each complete item
   when per-item outcomes were declared. Check the broker outcome for every file.
+  Before broker handoff revocation stops publication. After handoff the broker must
+  reconcile the admitted set, even if no file has moved. Stop subsequent items.
   Recovery can leave an unconfirmed result or an outside replacement.
 - With the plugin missing or off, the document opens, the instance shows as missing, the fallback is used where the
   kind has one, everything is kept on save, and export warns or stops according to the kind.

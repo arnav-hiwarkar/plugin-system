@@ -1,15 +1,22 @@
 # Building plugins for the Craft suite
 
-**API 4 is a proposal for 22 hosts.** An author should be able to write one Rust package, install the same
-file in several apps and know which parts each app can run. The first test is one floating-point effect in
-EffectCraft and FilmCraft. A text checker in WordCraft and DesignCraft tests whether the same approach
-works for documents, edits and review. No host has passed those tests yet.
+**API 4 is a proposal for 22 hosts.** An author writes one Rust package. A user installs
+the same file in several apps, sees which entries each can run and enables them separately.
+The kit owns the common contracts. Each app owns its native edits, output and recovery.
 
-**Start implementation with [E0](roadmap.md#first-dependency-graph).** Prove that the
-EffectCraft driver catches wrong output and stale files. Inspect prior readers and FilmCraft
-sinks alongside it. The [roadmap](roadmap.md) sets the sequence through both pairs and the
-[other 18 hosts](roadmap.md#expand-by-reusable-behavior). The [migration ledger](migration.md#10-ordered-migration-steps)
-maps that work to 40 steps. Use [work-plan](work-plan.md) for the separate design reviews.
+The [24 design reviews](work-plan.md#record-of-completed-work) concluded on 13 December 2026
+through D196. **No API 4 host has passed a delivery gate.** The
+[18 product recommendations](decisions.md#left-for-the-owner) remain provisional.
+
+1. **Establish the baseline.** At [Base](roadmap.md#first-dependency-graph) identify the
+   actual source, dependency graph and working native output. At E0 make the EffectCraft
+   driver fail on a wrong frame and a stale file. Inspect readers and FilmCraft writers alongside it.
+2. **Prove two kinds of reuse.** Take one [coverage effect](roadmap.md#what-the-video-comparison-must-show)
+   unchanged from EffectCraft to FilmCraft. Then run one [offline checker](roadmap.md#the-text-pair)
+   in WordCraft and DesignCraft. Compare what reached the writer and what the user could safely accept.
+3. **Expand by demonstrated behavior.** Each of the [other 18 hosts](roadmap.md#expand-by-reusable-behavior)
+   has its own first proof. The [roadmap](roadmap.md) orders the work. The
+   [migration ledger](migration.md#10-ordered-migration-steps) identifies 40 steps and their owners.
 
 ## Find the right contract
 
@@ -24,7 +31,7 @@ maps that work to 40 steps. Use [work-plan](work-plan.md) for the separate desig
 | Implement or review an app binding | [Host plans](apps/README.md), [source audit](apps/provenance.md) | [Rollout and proof dependencies](roadmap.md), [migration steps](migration.md), [pinned baselines](../redesign/BASELINES.md) |
 | Resolve a build or review a port | [Owners and allocation](roadmap.md#who-owns-each-change), [archive and actual pins](research/delivery-review.md) | [Per-consumer checks](tooling.md#pin), [reference ports](migration.md#6-port-the-17-reference-packages), [retirement](roadmap.md#retirement-and-deferrals) |
 | Decide whether to expose a slot | [Effective offer](adapter.md#61-what-an-app-publishes), [host conformance](adapter.md#7-conformance) | [Proof record](roadmap.md#evidence-required-to-advance), [caller tests](roadmap.md#cases-the-caller-must-exercise), [platform limits](research/platform-review.md) |
-| Check a real workflow or challenge a coverage claim | [Studies](needs/README.md), [independent checks](needs/checks/README.md) | [Gaps](needs/GAPS.md), [original conflicts](needs/CONTRADICTIONS.md), [current design work](work-plan.md) |
+| Check a real workflow or challenge a coverage claim | [Workflow tests](needs/workflows.md), [studies](needs/README.md), [independent checks](needs/checks/README.md) | [Coverage audit](needs/checks/coverage.md), [original gaps](needs/GAPS.md), [original conflicts](needs/CONTRADICTIONS.md) |
 
 For conflicts use the newest applicable decision, then the system outline, then the chapter that owns the
 contract. Resource ceilings come from the limits table. Compute owns its named kernel domains and benchmark
@@ -44,13 +51,15 @@ Five hosts skip the Processor level and first run code at L2.
 - The **kit** generates schemas and bindings from [one registry](engine.md#21-one-registry).
   The engine admits bounded calls. Kind drivers apply the contract, authority and
   output rules. A shared mailbox can schedule [isolated instances](engine.md#62-authority-contexts).
-  Revoking a grant also retires pending delivery and mutable state in that scope.
+  Revocation closes new delivery and retires mutable guest state in that scope.
+  The broker retains custody of any [set already handed off](permissions.md#output).
 - **Craft libraries** own generic format protection and UI primitives. The kit provides
   the Plugins window, permissions and plugin views. The app supplies document meaning,
   native transactions, clocks, output routes and recovery. The [dependency rules](adapter.md#9-shared-changes-made-once-in-craft-libs)
   keep plugin types out of the libraries.
 - The **app** publishes a target ceiling. Local evidence can narrow it. Binding selects
-  eligible implementations per slot. Each use still requires live authority and resource
+  eligible implementations per slot. One candidate must cover all required routes on a
+  compatible profile. Each use still requires live authority and resource
   admission. A queue event, a brokered file outcome and adoption by a document each have
   [different evidence](research/contract-review.md#findings-and-dispositions).
 
@@ -65,13 +74,16 @@ Five hosts skip the Processor level and first run code at L2.
    `.craftplugin` with its generated `plugin.json`. Describe content with a digest. Keep host-specific paths,
    grants, caches and precompiled Wasm out of the package. Declared native libraries are separate
    variants and require a qualified helper and explicit authorization.
-3. **Resolve per target.** Every adapter generates `offers/<app>.<target>.json`. Match kind and version, slot,
+3. **Resolve per target.** Every adapter generates `offers/<app>.<target>.json`. This gives a static
+   comparison. Narrow it to the locally proved routes in the app. Match kind and version, slot,
    extensions, operations, layouts, resource needs and eligible implementations per slot. Record
    why each rejected slot or implementation failed. Recheck dynamic requirements at use. Losing
-   a mandatory output withdraws the slot even if the file is unchanged.
+   a mandatory output disqualifies that implementation. Withdraw the slot only when
+   no complete candidate remains. A saved placement cannot silently change implementation.
 4. **Install locally.** The host checks bytes without executing them, stores the package and leaves entries
    off. The Plugins window explains availability, grants and dependencies. Enable each entry separately.
-   A pure Wasm effect needs no permission sheet. The host owns any future file download and feeds the same
+   An effect using only supplied inputs and ordinary resources needs no permission sheet.
+   The host owns any future file download and feeds the same
    verifier. Guest networking, local services, device access and a marketplace are outside this core.
 5. **Run by kind.** A processor receives explicit inputs and produces a plan or bounded outputs. A session
    entry can ask for typed snapshots and propose a draft. A long Job checkpoints work in units. A view
@@ -107,66 +119,41 @@ does not fit this offline contract.
 
 ## What the evidence supports
 
-- The [independent challenge](research/final-challenge.md) follows a clipped text selection,
-  a render that used the wrong buffer, interrupted publication, a stale panel action,
-  replay inside a Job, offline feature changes and incompatible host proofs.
-  D190–196 address those cases. The [18 defaults](decisions.md#left-for-the-owner)
-  remain recommendations.
-- The [delivery review](research/delivery-review.md) checks the archived pin tool,
-  the 14 clean mirrors and 24 app lockfiles across 21 hosts. It recovers selected UI
-  files for LightCraft and PdfCraft. LoopCraft still lacks a source check. WordCraft
-  remains read-only. Craft Anything has inventory tasks and no graded product study.
-- The [contract review](research/contract-review.md) follows the disputed calls through D189.
-  It distinguishes permission markers from live grants, submission from file delivery, and
-  offer compatibility from [local qualification](adapter.md#61-what-an-app-publishes). The bounded
-  checks preserve the product grades below.
-- The [coverage audit](needs/checks/coverage.md) matches 332 product cases to 22 plans.
-  At D182, 72 were buildable on paper, 207 had a named loss and 53 were blocked.
-  Grades are unchanged through D196. It [recounts 1,149 editor operations](needs/checks/coverage.md#operation-recount) separately
-  and lists the 266 audio inventory IDs still covered only in groups.
-- The [API review](research/api-scope.md) compares two example requests and reviews all
-  nine entry shapes, 65 kinds, 45 shared extensions and twelve document families.
-  The [141 requirements](research/api-scope.md#checks-run) include 74 covered on paper,
-  59 with loss, one after core, six unsupported and one outside the kind list.
-- The [Diffusion walkthrough](research/author-workflow.md) follows an effect and its editor
-  from Rust and TOML to a complete manifest, per-host bindings, debugging and a placement
-  upgrade. Reproduce both archive identities with its inert module. The host tests require
-  a real build.
-- The [saved data review](research/persistence-review.md) compares archived and current readers,
-  backup retention and two different results after a failed folder flush. Use its
-  [acceptance matrix](research/persistence-review.md#acceptance-matrix) for old files, upgrades,
-  shared undo, handoffs and interrupted writes. Only the isolated probes have run.
-- The [platform review](research/platform-review.md) follows one package across desktop, browser
-  and mobile deployments. It tests the design against unavailable runtimes, suspended workers,
-  offline recovery and retired audio formats. Platform documentation identifies requirements.
-  Each shipped host must still demonstrate them.
+The following counts answer different questions. A task can involve several requirements.
+One operation can appear in many tasks. Do not add the rows or infer a compatibility rate.
 
-- The [isolation and consent review](research/authority-review.md) follows a two-page export
-  from verified choice through delegation, cancellation, recovery and observation. It pairs
-  host scenarios with ten bounded calculations. [Required tests](permissions.md#14-negative-relations-required-in-ci)
-  still need observations outside each guest.
-- The [inventory](../redesign/README.md) is 2,300 workflow samples, including historical extensions, modules,
-  integrations, built-ins and adjacent tools. It cannot establish a popularity ranking or current compatibility.
-- The [product assessments](apps/README.md) use a smaller, separately graded sample. The operation censuses
-  ask a different question. Can an author construct every argument, identify a target and observe the result
-  using the public surface? The [motion recount](needs/checks/motion-recount.md) and
-  [worked motion examples](needs/checks/motion-contract.md) show why those distinctions matter.
-  The [Figma and FigJam census](needs/figma-ops.md) separates 311 user tasks from the
-  [100 FigCraft workflow checks](needs/checks/figcraft-workflows.md). The [design review](needs/checks/design-contract.md)
-  records the independent recount, 47 product verdicts and transfer checks. Check the SDK before assuming
-  that a native command can be invoked by a plugin. The [photo review](needs/checks/photo-contract.md)
-  separates 361 Photoshop operations, 56 product decisions and 200 proposed workflow tests
-  for PhotoCraft and LightCraft. The [Office review](needs/checks/office-contract.md)
-  distinguishes native trials from workbook edits, formatting-preserving fixes from
-  decisions on tracked changes, and linked text from recipient slots. It covers 243
-  operations, 20 product cases and 200 proposed tests. The [publishing and local tools review](needs/checks/publishing-contract.md)
-  checks six hosts, including shared booklet output, and adds 500 workflow tests. The
-  [workflow join](needs/workflows.md) now identifies 2,000 individual checks, 34 direct
-  audio tags and 266 grouped audio IDs across all 22 hosts.
-- The [performance review](research/performance-review.md) rechecks the [pair probes](../redesign/pair/experiments.md)
-  and [kernel study](research/engine-perf.md). It prices transfers, reservations and queue delays.
-  Use the [comparison protocol](compute.md#comparison-protocol) to test equal results and resource
-  lifetimes before timing guarded builds. No editor has qualified under this protocol.
-- The [kit history](research/kit-audit.md) and [EffectCraft history](research/effectcraft-audit.md) explain
-  which mechanisms to recover from the archived branches. API 4 starts at the recorded clean baselines.
-  A port must demonstrate the original behavior and pass the new host proofs before retirement.
+| Question | Evidence at the end of the review | What remains open |
+|---|---|---|
+| Can the design recreate the studied product workflows? | [332 distinct cases](apps/README.md#checked-product-workflows) across eleven studies. **72 buildable on paper, 207 with a named loss, 53 blocked.** | The [audit](needs/checks/coverage.md#product-join) checks IDs and grades. Compatibility needs an actual host run. Craft Anything lacks a graded product study. |
+| Can an author express specific editor operations? | [1,149 operations](apps/README.md#editor-operations-and-inventory-evidence) across motion, collaborative design, image editing and Office. | Check the public arguments, required authority and observable result. A native command alone cannot establish plugin access. Manual checks were selective. |
+| Does the shared API cover the requirements? | [141 requirements](research/api-scope.md#checks-run). 74 covered on paper, 59 with loss, one after core, six unsupported and one outside the kind list. | Generate and type-check the SDK and offers. Test the actual slot, phase and rejection path for every proposed binding. |
+| Is every inventory task addressed? | [2,300 individual proposed tests](needs/workflows.md) in 23 lists, including [300 audio tasks](needs/checks/audio-workflows.md). | The [audio study](needs/checks/coverage.md#inventory-join) directly tags 34 and groups 266. Individual test designs do not turn those group references into independent source checks. |
+| What has been demonstrated in the apps? | [22 host plans](apps/README.md) and [24 lockfiles across 21 hosts](research/delivery-review.md#host-lock-inventory). **Zero qualified hosts.** | LoopCraft lacks a source check. WordCraft is read-only here. Every target needs [installed evidence](roadmap.md#evidence-required-to-advance). |
+
+### Evidence to use at the first gates
+
+- **Source and build.** Start from the [clean baselines](../redesign/BASELINES.md).
+  The [kit](research/kit-audit.md) and [EffectCraft](research/effectcraft-audit.md)
+  histories identify mechanisms to recover. The [delivery review](research/delivery-review.md)
+  found false positives in the archived pin checker and recovered selected LightCraft and
+  PdfCraft UI sources. Verify actual resolution for each consumer.
+- **Author and host.** The [Diffusion walkthrough](research/author-workflow.md)
+  traces a two-entry package through its manifest, bindings, debugging and upgrade.
+  Its inert archives test identity. A real build still has to execute. Use the
+  [contract review](research/contract-review.md) and [seven counterexamples](research/final-challenge.md)
+  to reject stale suggestions, wrong buffers, interrupted output, stale panel actions,
+  incomplete replay, invalid feature sets and mismatched proofs.
+- **Safety and recovery.** Exercise the [isolation cases](research/authority-review.md),
+  [negative tests](permissions.md#14-negative-relations-required-in-ci) and
+  [24 persistence cases](research/persistence-review.md#acceptance-matrix) in the consuming
+  apps. A broker can already own an output set before the first file moves. Test revocation
+  on both sides of [that handoff](permissions.md#output).
+- **Performance and platforms.** The [performance review](research/performance-review.md)
+  revisits [pair measurements](../redesign/pair/experiments.md) and [kernel timings](research/engine-perf.md).
+  Check equal output before timing [guarded builds](compute.md#comparison-protocol).
+  [Platform qualification](research/platform-review.md) is specific to each deployment.
+  Browser workers, live audio, native helpers, models and GPU paths need separate proof.
+- **Retirement.** An enabled designer or an inert thumbnail cannot reproduce EffectCraft's
+  [pre-install preview](research/delivery-review.md#which-old-behavior-needs-a-new-test).
+  Keep [cutover](roadmap.md#retirement-and-deferrals) open until each replacement
+  demonstrates equivalent behavior and recovery.
