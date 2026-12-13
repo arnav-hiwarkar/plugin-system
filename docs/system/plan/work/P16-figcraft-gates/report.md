@@ -1,5 +1,159 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 2 (P16b, 13 December 2026, 19:31–19:50 UTC)
+
+**Writer P16b (Opus High).** Proposal only, not committed. Only FG062 changed: [figcraft.tsv](figcraft.tsv) differs from the installed join in one row (2 diff lines). FG062's refusal, saved, acceptance and evidence cells changed. Its operations, scopes, seams, compute, comparison and status cells did not. [gates-figcraft.tsv](gates-figcraft.tsv) proposes **FG1/FG-C1** and **FG2/FG-C1** at hash **`10221cea8a4eb60c`**, reviews RB68-fg-review.md and RB69-fg-review.md. Round 1's hash `5bcbf5e5ba63c1a3` is replaced.
+
+**Answer.** Yes. All five RB54 findings close as row text. Each new requirement is either a fixed value or an observation already named in X69 (`obs.file_fields@1` and the seven others at version 1). None needs a new runner observable. Every value RB55 recomputed is unchanged: the six case numbers, draw 1613's 448 transitions (smallest change 5.455081 units), the covering array and the typed refusal. Round 2 adds five things:
+
+- two new fixed cases, the native reopen (6) and the two-client blind writes (8);
+- one new held clause, the blind writes repeated with drawn seeds;
+- a frozen `mix` with test vectors;
+- two admission rules, (8) and (9);
+- revised rules (2) and (6).
+
+The row stays executable against plugins-figcraft `3edf3755897f`. Every symbol it cites exists at that pin, checked with `git --no-lazy-fetch show`. It still needs the adapter work listed under "Not verified".
+
+### RB54 findings → deciding clause
+
+| RB54 finding | Deciding clause in the round 2 row | Observable | Probe wrong (exits 1) |
+|---|---|---|---|
+| **1. No winner for concurrent edits.** | **Case 8.** Two writable Sessions join one Server through scripted LiveLinks (`crates/engine/src/collab_live_tests.rs:47-69,208-227`). A writes seed 9 and B writes seed 8 blind, and both echoes are withheld. With B ordered first, A must show 9 before and after B's confirmation, and everyone settles at 9. With A ordered first, B must show 8 until its own echo, and everyone settles at 8. **Held 1** repeats this with the drawn walk and third seeds in both orders, credited independently of the adjacency exclusion. **Held 2** gives the serial driver: one ordered Sync at a time through `live_poll` (`events.rs:171`); author, batch, server sequence, pending IDs, installed document and first consumer recorded before the next message; confirmations and repairs drained; both views and the server equal the expected state; Undo on the author only. | `obs.first_delivery@1`, `obs.handoff@1`, `obs.native_state@1` | `LatestOverPending`, `NoReplay` (the hard counterexample) |
+| **2. SVG rounds local numbers and the translation separately; a fill-only writer passed.** | **Case 5.** The blob is written as a path in G's local space under `matrix(1 0 0 1 tx ty)`, and `num` rounds each operand on its own (`crates/svg/src/lib.rs:108,130,166-172,644`). I1 has translation 60 12 and local start 248.389,48, which composes to 308.389,60. The full ordered SVG tree must equal FigCraft's own export of the bypass scene with B as a native path. The tree covers viewport, groups, transforms, IDs, path commands and closure, fill paint and rule, stroke, clipping, masks, filters, visibility, order, opacity, blend and no extra node. `import_svg` must report no warnings. Admission (6) now runs on the serialized operands. New admission (8) requires an operand where num(c) + num(t) differs from num(c + t). | `obs.file_fields@1` | `SumRounding`, `FillOnly`, plus round 1's `SvgTruncate` |
+| **3. pHYs at 5,669 px/m halves default placement.** | **Case 5.** The PNG must have exactly IHDR (960 × 512, depth 8, type 6, compression, filter and interlace 0), then sRGB intent 0, then one contiguous IDAT run, then a final IEND. Signature, lengths and CRCs must be valid. On reimport with no sizing arguments the file must be sRGB at density 1 and placed at 960 × 512 units (`crates/format/src/density.rs:6-20`). | `obs.file_fields@1` | `PhysWriter`, plus round 1's `PngNoSrgb` |
+| **4. Explicit-override saver; fallback-only enabled reader; NativeReopen exempted from the hit check; guest run on NativeFallback.** | **Case 6.** The file must be the plugin-bearing v2 envelope with exact archive members and image index. Its complete typed document comes after native save preparation, with no repairs. I1's override set holds randomness 1.5 only, I2's override set is empty, and no seed override appears anywhere. The enabled reader must run cold wasm evaluation and serve a warm repeat hit in the same process. In a disposable enabled reopen, only M's seed changes to 8, and I1 and I2 must follow (case 2's numbers) while I1 keeps 1.5. The package-absent reader must make zero guest calls, emit an explicit substitution receipt and draw the stored fallback; it is exempt from the hit rule. **Held 2** saves every native state from the continuing live session and repeats the reseed with s + 1. | `obs.file_fields@1`, `obs.route_trace@1`, `obs.native_state@1` | `ExplicitOverrideSaver`, `FallbackOnlyEnabled`, plus round 1's `FallbackFromMain` |
+| **5. Frozen fixture; live retained consumers; frozen mix; four invalid pairs; refusals counted as witnesses.** | **Case 1** freezes P height 256, padding 0, S 40 × 96, the instances at height 120, start alignment, no wrap, no size limits, all paints, clipping off, visibility and the canvas and player at one pixel per unit. **Case 5** freezes the export settings (`contentsOnly` and `includeBoundingBox` true, the three SVG options false). **Cases 2 and 4** and **held 2** keep one `Retained` (`retained.rs:296`) and one `Presenter` (`present.rs:320`) alive for the whole sink run. The runner observes node values, damage, texture selection and the first committed full-resolution picture, and tracks held previews separately. **Held 2** defines `mix` as SplitMix64 with three test vectors and u_0…u_8 for seed 7. **Case 7** and **held 2** test all four invalid target and value pairs at each editor: refusal at the author, no history, no outbound change, no dispatch and no store. Admission (2) counts only successful witnesses. New rule (9) keeps every small step inside the credited ranges. An I1 size step starts from the effective width, and its Undo clears the override. | `obs.first_delivery@1`, `obs.presented_frame@1`, `obs.delivered_plane@1`, `obs.compositor_branch@1`, `obs.handoff@1` | `StaleRetained`, `MainOnlyNegativeClamp` |
+
+**RN1r.** Every bound observable must read an operand on the normal path. A host label is diagnostic only. The row says this once, in held 2, for all eight observables. The PNG and SVG field checks and the closed-file typed document are runner-side as written. The other seven depend on RN2's frozen recorder (RN1r §1), so FG1 credit waits for that recorder. This is the same status as every other X69 row.
+
+### Probe (measured)
+
+**Source.** `~/.cache/p16b-1213/probe/src/main.rs`:
+
+- copied from the round 1 probe, which is unchanged in `~/.cache/p16-1213/`;
+- 1,578 lines of dependency-free Rust with no comments;
+- SHA-256 `11e43a65c26f34e6a0341fa3ffd13c5b7a152e38ef5518a4b78cd6a700878213`.
+
+**Build.** `TMPDIR=~/.cache/p16b-1213/tmp CARGO_TARGET_DIR=~/.cache/p16b-1213/target cargo build --release --offline -j 3`. `p16probe selftest` passes the SHA-256 "abc" vector.
+
+**What changed from round 1.** The model now covers:
+
+- the SVG tree with operands rounded separately;
+- the PNG chunk sequence and its reimport density (a port of `density_from_pixels_per_meter`);
+- the typed native records with per-instance override sets;
+- a fresh reader process per native check, with cold, warm and reseed reads;
+- fallback drawn from the live session's save, with no guest call;
+- one retained picture per placement on the canvas and player, kept across the run;
+- all four refusal pairs, checked for no state, history or depth change;
+- a two-client last-writer-wins model, checked at every delivery.
+
+**`p16probe all` exits 0** (`all.txt`, SHA-256 `7a638755…556cc7`):
+
+- the reference passes all 8 draws, with 20,592 compared steps, 60,431 warm hits and 1,345 misses;
+- each of the **22** wrong implementations fails all 8 draws.
+
+`p16probe <name>` exits 1 for each of the nine new names below and 0 for `reference`.
+
+| New wrong implementation | First failure on draw 1613 |
+|---|---|
+| `LatestOverPending`: installs the latest received value over a pending edit, then recovers at the echo | Fixed blind writes, B first. After server sequence 1, A shows seed 8 instead of 9. I1's anchor 0 x is −327.613104 instead of −333.592615 units. |
+| `NoReplay` (hard counterexample): as above, but takes its own echo as acknowledgement only | Same first failure. With per-delivery checks ablated it still fails at settle in **both** orders: A settles at 8 with B first, and B settles at 9 with A first (`settled-only.txt`). |
+| `SumRounding`: bakes the translation into the coordinates and rounds the sum | SVG first delivery: `transform matrix(1 0 0 1 0 0)` instead of `69.425 12`. On draw 1613, 10 of 54 I1 operands and 13 of 54 I2 operands round differently split than summed. Example: local 243.851233336 + 69.425371 gives 313.276 split and 313.277 summed. |
+| `FillOnly`: right coordinates, wrong fill colour | SVG first delivery: fill `#e8731a` instead of `#1a73e8` |
+| `PhysWriter`: adds pHYs 5669 5669 1 | PNG first delivery: an extra chunk. The reimport is placed at 523.5 × 256 instead of 1047 × 512 on this draw, and at 480 × 256 instead of 960 × 512 at case 5. |
+| `ExplicitOverrideSaver`: saves each instance's effective seed and randomness as overrides | NativeReopen first delivery: the typed record has `i1_seed: Some(..)`. With field checks ablated, the disposable reseed still fails it, off by 173.70 units. |
+| `FallbackOnlyEnabled`: the enabled reader draws the stored fallback | NativeReopen first delivery: route `cold wasm false`. With field checks ablated, the reseed fails it, off by 173.70. |
+| `StaleRetained`: marks only M's owner node on main seed and randomness edits | Canvas, fixed main seed 0 (local): off by 162.76 |
+| `MainOnlyNegativeClamp`: refuses −0.25 on M but stores I1's −0.25 as 0 | The fourth refusal pair stores a value |
+
+All 13 round 1 wrong implementations still fail all 8 draws, with the same first failures (`all.txt`).
+
+**Ablations.** `P16B_ABLATE=<name> p16probe all` removes one clause. Each removal lets exactly the expected wrong implementation pass. Every other wrong one still fails all 8 draws, and the reference still passes, except where noted.
+
+| Ablation | Removed clause | Now passes |
+|---|---|---|
+| `settled` | Per-delivery view check in cases 8 and held 1 | `LatestOverPending`. `NoReplay` still fails in both orders. |
+| `fresh` | One `Retained` and one `Presenter` alive across the run | `StaleRetained`. RB54's "a fresh player per comparison hides that defect" is reproduced. |
+| `three-refusals` | Fourth invalid pair (I1, −0.25) | `MainOnlyNegativeClamp` |
+| `numbers-svg` | Full SVG tree | `FillOnly` |
+| `header-png` | Chunk sequence and reimport density (IHDR and sRGB only, as in round 1) | `PhysWriter` |
+| `native-geometry` | Typed document, route and reseed (geometry only) | `ExplicitOverrideSaver`, `FallbackOnlyEnabled` |
+| `native-fields-only`, `native-edit-only` | Either the reseed or the typed document and route | Nothing. Each of the two native wrongs is caught twice, independently. |
+| `sum-reference` | Round 1's sum-rounded SVG reference | **The reference fails all 8 draws.** RB54's "a correct writer fails" is reproduced, and admission (8) guarantees a split-rounding witness on every draw. |
+
+**Walk-only** (`P16_WALK_ONLY=1`, `walkonly.txt`): `PlayerLag`, as in round 1, and `MainOnlyNegativeClamp` pass. All 20 others fail all 8 draws. The refusals are fixed witnesses, which is why the fixed refusal set is required.
+
+**Draws.** Six of the eight baselines are the round 1 baselines: draw seeds 1613 and 1616–1620, admitted after 16, 12, 17, 4, 9 and 8 tries. The new rules rejected round 1's draws for seeds 1614 and 1615. They are redrawn after 14 and 67 tries instead of 8 and 8. In 2,000 sampled raw draws, rule (8) was the first rejection reason 8 times and rule (9) 15 times. `witness.txt` (SHA-256 `52316206…dcfd86`) lists every drawn value, every baseline request hash and the split-rounding count per placement. Rule (8) held on every draw: on draw 1619, I1 has 0 split-rounding operands and I2 has 2.
+
+**Fixed values** (`fixture.txt`, SHA-256 `3a8eb2b8…a7a4b1`):
+
+- `mix` vectors: mix(0) = `0xe220a8397b1dcdaf`, mix(1) = `0x910a2dec89025cc1`, mix(7) = `0x63cbe1e459320dd7`.
+- u_j for seed 7: 0.465192451, 0.107775733, 0.908213199, 0.263163697, 0.557207501, 0.168960066, 0.227477799, 0.809739497, 0.524069486.
+- I1 anchor 0 x: −392.111201 at seed 7, −327.613104 at seed 8, −333.592615 at seed 9 (RB54's numbers).
+- I1 with randomness 0: anchor 0 x = −289.62.
+- Case 5 SVG: I1 translation (60, 12), raw local (248.388799278, 48), written (248.389, 48).
+
+### Validation (measured, 19:41–19:43 UTC)
+
+The installed `docs/system/plan/joins` and `gates` were copied to `~/.cache/p16b-1213/plan/`, with this row and manifest installed in the copy. The prebuilt `tools/xtask/target/debug/xtask` was used and not rebuilt.
+
+- **`joins docs <copy>/joins`.**
+  - Exits 1 with no manifest ("converted rows need a gate manifest naming them").
+  - Exits 0 once the manifest is installed.
+  - Its report differs from the installed joins only in five FigCraft seam lines: FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22. These are round 1's changes, since round 2 changes no seam. The figcraft summary line is unchanged.
+- **`--hash figcraft FG062`** prints `10221cea8a4eb60c`, for the copy and for this folder.
+- **`--gates figcraft`.**
+  - Exits 1 with no reviews ("No such file").
+  - Exits 0 with two stand-ins in `<copy>/work/` holding `Verdict FG062: accept 10221cea8a4eb60c` (FG1/FG-C1 1, FG2/FG-C1 1).
+  - Exits 1 when one stand-in holds a one-digit-changed hash ("does not accept").
+  - The stand-ins were deleted.
+- **`seams <copy>/joins ..`** prints `seams 780 verified`.
+
+### MX1 classes (round 2 changes in bold)
+
+| MX1 class | Closed by | Residual |
+|---|---|---|
+| Known fixtures admit a lookup | Held draws, 8 per run, replayed from recorded values. **Held 1 draws the blind-write seeds.** | A lookup of cases 1–8 still fails the draws |
+| Key omits a dependency | Closed list of 7 classes plus origin, on every sink | Held inputs stay uncredited |
+| Partial refresh or one direction | Steps of ±1 to ±3 from the baseline and 5 covering states. **Live `Retained` and `Presenter`, with first committed picture and repeat.** | Damage inside one anti-aliased band is not modelled |
+| Undo counter collision | Undo after every witness, then Undo plus a third value. **Undo on the author only.** | Redo is not exercised |
+| History boundaries or failed draft | **A refusal adds no history, outbound change or dispatch. Confirmations and repairs are drained before the next step.** | No failed-batch retry |
+| Damaged hit hidden by the final mix | Consumed geometry is compared, not only pixels | — |
+| Legal edit with no effect | Admission (1) and (2). **Refusals are excluded from (2).** | — |
+| Value on the rounding grid | Admission (5)–(7). **(6) on serialized operands, and (8) split versus summed rounding.** | Errors below 1e-3 |
+| Wrong arithmetic within tolerance | Tolerance 1e-3 against changes of at least 0.5 | Sub-tolerance arithmetic |
+| Missing side, endpoint or boundary | Every endpoint is fixed. **All four invalid pairs. (9) keeps steps in range.** | Renderer tile seams |
+| Declaration stands in for consumption | **Cold wasm in the fresh reader through `obs.route_trace@1`. Fallback with zero guest calls and a substitution receipt. Every hit followed to its cold producer.** | Seven observables wait for RN2's recorder |
+| A guard ignores a field | **Typed refusal at the author on all four pairs. The typed document includes override absence.** | No writer refusal case |
+| Wrong sink or missing positive run | Six sinks, each restored. **Two clients' canvas and player in cases 8 and held 1.** | Clipboard, PDF and other formats uncredited |
+| Header or canonical field unchecked | **Full SVG tree. Exact PNG chunk sequence and reimport density. v2 envelope, members and complete typed document.** | Display P3 is held out |
+| Operation outside the declared surface | Only `vector.generator` reading frame bounds | Override group and range refusal are adapter work |
+| Obligations outside the row | **`mix`, its vectors, the fixture paints and sizes, and the export settings are now in the row.** | — |
+| No replayable joint witness | `witness.txt` lists every value. **`mix` is defined in the row, not a stand-in.** | — |
+| Ambiguous expectation or units | **Server-order last-writer-wins with pending replay, stated with expected views at each delivery** | The override rule waits on owner question 13 |
+| Fixtures cannot separate algorithms | Admission separates the binary16, grid, clamp, truncation **and sum-rounding** variants | Other blob algorithms may coincide on some draws |
+
+### Not verified (hypothesis)
+
+- **Nothing ran in FigCraft.** No adapter, guest, live session, renderer, SVG import, PNG codec or native reopen ran. The probe models what each sink consumes or writes, and its two clients model last-writer-wins with pending replay as `crates/collab/src/client.rs:626-667` describes it. It is not the Room harness.
+- **The SVG tree.** The probe's tokens stand for the tree. They are not FigCraft's writer output. The row compares against FigCraft's own export of the bypass scene, so it does not depend on the probe's token spelling.
+- **Adapter work still needed.**
+  - the `vector.generator` slot;
+  - per-key placement records (FG-04);
+  - an instance override set for placement parameters, which needs owner question 13, still open;
+  - the typed range refusal;
+  - node marking for record changes;
+  - the v2 envelope writer (`crates/figcraft-format` writes v1 today, per RB54).
+- **The runner.** Seven of the eight observables need RN2's recorder, and FG1 credit waits on it.
+- **Blind writes.** The two blind writes to one property rely on `docs/system/persistence.md:1507-1514`: last-writer-wins applies only where the native policy permits ordering an independent blind replacement as one write. Question 13 stays open (`plan/README.md`).
+- **Not re-derived.** I did not recompute RB55's covering-step minimum of 0.596641 units. Draw 1613's values are unchanged, and admission still requires at least 0.5 on every covering step.
+- **Scope of the joins copy.** My joins copy was taken at 19:41. This proposal touches only figcraft.
+
+---
+
+## Round 1 (P16, 13 December 2026, 19:00–19:20 UTC; superseded by Round 2 where they differ)
+
+
 **Writer P16 (Opus High), 13 December 2026, 19:00–19:20 UTC.** Proposal only, not committed. Only FG062 changed. Every other line of [figcraft.tsv](figcraft.tsv) equals the installed join (diff: 2 changed lines, one row). [gates-figcraft.tsv](gates-figcraft.tsv) proposes gates **FG1/FG-C1** (canvas and prototype player) and **FG2/FG-C1** (SVG, PNG and the native file), hash **`5bcbf5e5ba63c1a3`**, reviews RB54-fg-review.md and RB55-fg-review.md. FG-C1 is the rule this row defines for cached geometry on a collaborative, component-based host.
 
 **Answer.** Yes. The template carries over in one round, with three FigCraft changes:
@@ -10,7 +164,7 @@
 
 The probe passes the reference on all 8 draws. Each of 13 named wrong implementations, including both hard counterexamples, fails all 8 draws.
 
-## Why FG062
+### Why FG062
 
 FG062 is Blobs: a seeded closed organic shape (`vector.generator`, status `paper`, in the A1 sample). Per [kinds.md `vector.generator@1`](../../../kinds.md) it "may read the frame bounds it fills", so its output depends on layout. On FigCraft that frame can sit inside a main component, under auto layout, edited by two people. Every edit class the brief names therefore reaches one placement:
 
@@ -26,7 +180,7 @@ Rejected candidates:
 - **FG061 (text on path).** It needs `missing:text.path`.
 - **FG065 (raster generator).** It would duplicate the pixel template without the layout dependency.
 
-## What the source says (plugins-figcraft `3edf3755897f`)
+### What the source says (plugins-figcraft `3edf3755897f`)
 
 All rows are **source**. E, R, S and U stand for `crates/engine/src`, `crates/render/src`, `crates/svg/src` and `crates/ui-egui/src`.
 
@@ -45,7 +199,7 @@ All rows are **source**. E, R, S and U stand for `crates/engine/src`, `crates/re
 
 **Consequence (source → hypothesis).** Two caches can go stale. The adapter's plugin result cache is the obvious one. FigCraft's host-owned caches are the second, because placements live "in a typed extension section of the native document keyed by document-local owner node" ([apps/figcraft.md §6](../../../apps/figcraft.md)). A seed edit, or a randomness override, that changes only the record changes no node. `changed_ids` and `same_picture` would then reuse the old picture. This is the FigCraft form of CV8's host-owned cache. The row catches it on the canvas and player sinks (wrong 4 below).
 
-## The four decisions the brief asked for
+### The four decisions the brief asked for
 
 1. **Remote edits are an edit class.** Every walk step carries a drawn origin: the local editor or a second editor in the same live session, with at least two of each. Every fixed witness runs once from each origin. A peer edit arrives through `Client::receive` and `apply_remote`, which skips the command path. A cache refreshed only by local commands therefore serves the old blob (hard counterexample 2, wrong 2).
 2. **Main edits and instance overrides are separate classes.**
@@ -68,7 +222,7 @@ All rows are **source**. E, R, S and U stand for `crates/engine/src`, `crates/re
    - **PNG:** IHDR width and height from `area_pixels`, 8-bit RGBA, the `sRGB` chunk with intent 0, no `iCCP`, and decoded pixels.
    - **Native file:** the placement record fields (seed, randomness and I1's override) and the fallback paths of every instance. They are checked by reopening without the package.
 
-## The row (summary; the row text is normative)
+### The row (summary; the row text is normative)
 
 **Oracle B (Blobs v1).** For frame bounds w × h, seed s, randomness r and 9 anchors:
 
@@ -120,7 +274,7 @@ Every endpoint is a fixed witness.
 
 None was dropped. Symbols that have no seam ID are cited inline in the row (`apply_remote`, `Retained`, `same_picture`, `num`, `import_svg`, `area_pixels`).
 
-## Feasibility witness (measured)
+### Feasibility witness (measured)
 
 **Probe.** `~/.cache/p16-1213/probe/src/main.rs`:
 
@@ -176,7 +330,7 @@ About 7% of raw draws are admitted. In a sample of 2,000, the rejections were mo
 
 **Case numbers.** `p16probe fixture` prints the case 1–6 numbers in the row. One check by hand: M's anchor 0 is x = 84.5 + 124 + 0.36·248·0.767404 = 277.0146. The probe gives 277.013809, and the difference is rounding of u0 in the hand check.
 
-## Wrong implementations (measured over the eight draws)
+### Wrong implementations (measured over the eight draws)
 
 `p16probe <name>` exits 0 for `reference` and 1 for each wrong one. `p16probe all` exits 0: the reference passes all 8 draws with 20,496 compared steps and 49,898 warm hits, and every wrong implementation fails all 8.
 
@@ -205,7 +359,7 @@ About 7% of raw draws are admitted. In a sample of 2,000, the rejections were mo
 
 The probe models geometry at every sink. The PNG and canvas pixel comparisons, and the codec bytes, are represented by geometry plus the header fields. Nothing was rasterized.
 
-## MX1 class checklist
+### MX1 class checklist
 
 | MX1 class | Closed by | Residual |
 |---|---|---|
@@ -229,7 +383,7 @@ The probe models geometry at every sink. The PNG and canvas pixel comparisons, a
 | Ambiguous expectation or units | Document units at zoom 1. SVG units after `num`. PNG pixels at scale 2. Codes per channel | The resolution rule for a plugin parameter override is this row's choice |
 | Fixtures cannot separate algorithms | Admission separates the binary16, 0.01-grid, clamp and truncation variants. Each wrong one fails | A blob algorithm outside those may coincide on some draws |
 
-## Validation (measured, 19:15–19:17 UTC)
+### Validation (measured, 19:15–19:17 UTC)
 
 The joins and gates were copied to `~/.cache/p16-1213/plan/`, with this row installed in the copy. The prebuilt `tools/xtask/target/debug/xtask` was used and not rebuilt.
 
@@ -244,7 +398,7 @@ The joins and gates were copied to `~/.cache/p16-1213/plan/`, with this row inst
   The stand-ins were deleted.
 - **`seams <copy>/joins ..`** reports 780 verified.
 
-## What is not verified (hypothesis)
+### What is not verified (hypothesis)
 
 - **Nothing ran in the app.** No app, guest, runner, renderer, codec or live session ran. The pixel tolerance (2 codes), the cold CPU render and the `import_svg` round trip rest on source reading, not on a run.
 - **Adapter work that does not exist yet.** The row assumes:
