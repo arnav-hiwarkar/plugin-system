@@ -1,3 +1,182 @@
+## Round 7 · 2026-12-13 UTC
+
+**DC063 · `eba7e47cf1788fcf` · partial+converted.** The proposal contains only
+[DC063](designcraft.tsv#L2). Its [two bindings](gates-designcraft.tsv) await RB66
+and RB67. Scratch checks distinguish RB58's passing wrong implementations.
+[WordCraft companion](../P07-wordcraft-gates/report.md)
+
+### DesignCraft source and C6
+
+**Source.** On `plugins-designcraft@3352c3c78dcb`, `text.insert` registers at
+`crates/engine/src/cmd/text.rs:99`. The text parameter converts CR, CRLF and
+vertical tab at `crates/engine/src/cmd.rs:303–313`. C1 contains none. Calling
+the command directly with `raw: true` and tracking off bypasses the preferences
+for smart quotes and autocorrect. In a plain frame the literal goes through
+`crates/engine/src/cmd/text/edit.rs:14–30,65–85,105–115` to `Story::replace`
+and `Story::insert_with_raw` at `crates/doc/src/story.rs:428–431,441–486,548–553`.
+These write the same UTF-8 string by `insert_str`. The direct command has no
+preedit. `crates/doc/src/lib.rs:270–309` checks visible spans, then appends the
+actual story slices. A fully composed, included story can supply the 31 bytes on
+desktop and headless. Actual checker dispatch is owed.
+
+**Source and measured model.** On the second warm Hh twin, both conditions
+come from the base character style on [4,7). `conditions_hide` requires every
+named condition to exist and be hidden at `crates/doc/src/lib.rs:260–273`.
+`condition.options` changes visibility at
+`crates/engine/src/cmd/conditions.rs:41–65`. Keep source bytes, style definitions,
+StoryId and Story::rev fixed. The visibility sequence is (visible,visible),
+(hidden,visible), (hidden,hidden), (visible,hidden), (visible,visible),
+with an unchanged hit after prime. The three states containing a visible
+condition dispatch the full piece with flags (true,true) and `[(0,3,7)]`.
+Both hidden dispatches `the ` with flags (true,false) and `[]`. Hiding on any
+hidden condition fails at the first mixed state and again at the second.
+
+On the warm deep French copy, `style.paragraph.edit` changes only
+`ProbeParaBase.chars.language` to de-DE and restores fr-FR. It parses and
+merges those characters at `crates/engine/src/cmd/style/paragraph.rs:656–669,713–715`.
+Keep the same occurrence, assigned style, intervening style, runs, text and
+scope. Prime, hit, edit and restore dispatch respectively fr-FR, fr-FR, de-DE
+and fr-FR over [0,7), with flags (true,true) and `[(0,3,7)]` each time.
+A cache keyed by paragraph style ID returns fr-FR after the edit. The control
+covers this fixed base-language change and its inverse.
+[RB58 §3 and §4](../RB58-tp-review.md#3-two-fixed-controls-for-resolved-styles)
+
+**Paper workflow.** A user checks the visible story, reviews one proposed
+deletion and accepts it against the exact live draft. `TextChecker::check`
+and `TextChecker::resolve` use `document.read`. Adoption of the offered
+`text::ReplaceRange` uses `document.propose`. The app keeps authority for
+native compose, commit, Undo and Save. An idle guest leaves source, layout,
+history and native artifacts without a plugin deletion. Desktop and headless
+must each exercise the native guard. D2 uses
+`designcraft_render::Renderer::render_page` for the 320 px long-edge preview
+control and independently parses the closed native ZIP. The pin's v5 ceiling
+and absent durable authored-group proof still block full qualification.
+[SDK example](../../../sdk-examples.md#L432) · [Document API](../../../document-api.md#L697)
+
+### RB58 shared controls
+
+**Measured.** C1 verifies the exact native source and whole [0,31) dispatch of
+`𐐀 𐐀 ٣² ٣² 𐐀a 𐐀A` with both flags true. The frozen checker returns exactly
+`[(10,14,19),(20,25,31)]`, with every O field at raw return and in Review
+before sorting. The first two tokens are each one U+10400 scalar. The middle
+tokens use U+0663 and U+00B2. The last two tokens differ only in the ASCII
+letter's case. [RB58 §1](../RB58-tp-review.md#1-both-rows--c1-misses-two-unicode-distinctions)
+
+| Wrong checker | Difference in the 31-byte input |
+| --- | --- |
+| Counts UTF-16 units for the minimum | Adds `(0,4,9)`, a deletion after one scalar. |
+| Uses alphabetic or ASCII-digit eligibility | Drops `(10,14,19)`, the repeated non-ASCII numeric token. |
+| Limits alphanumerics to the BMP | Drops `(20,25,31)`, the two-scalar token starting with U+10400. |
+
+**Measured guard model.** R starts from one authentic two-hit reply for
+`the the the`. The two deletions have the same visible result and distinct
+source spans [3,7) and [7,11). It keeps the four display substitutions, the
+live choice and mark switches and the unchanged success. After genuine approval,
+two further warm copies change only the live candidate or only the live diff.
+Each adoption route also receives overlap two's valid draft at the last native
+draft validation input. The displayed values and approval stay on overlap one
+in the draft trial. Each change independently rejects under the trace verifier
+and at the real native guard on adoption routes. S requires no publication.
+In the model each wrong guard passes the former R cases and fails its new case.
+[RB58 §2](../RB58-tp-review.md#2-both-rows--r-can-miss-a-changed-value-after-approval)
+
+| Wrong guard | First failing trial in the model |
+| --- | --- |
+| Uses the candidate recorded at display | Live candidate alone changes after approval. |
+| Uses the diff recorded at display | Live diff alone changes after approval. |
+| Checks approval and omits final draft comparison | Valid second draft alone replaces the first. |
+
+**Paper.** The route and operand checks require `obs.route_trace@1`,
+`obs.handoff@1` and `obs.first_delivery@1`. Refusal and publication use
+`obs.native_state@1`. Save and actual reopen use `obs.file_fields@1`,
+with an empty runner-owned profile and state directory on each fresh reader.
+The case binds the separately reviewed recorder and seam bytes. C4 retains
+its exact six replies, append positions and no-partial-result checks. The
+model detects the late 130th attempt. Live early-stop credit depends on
+`obs.guest_work@1` for Wasm. The native guest still has no private stop proof.
+[RN1](../RN1-runner-observables.md) · [RN1r §4 and §6](../RN1r-review.md#4-the-two-unprovable-findings)
+
+### X67 and earlier reviews
+
+| X67 amendments | Application in this row |
+| --- | --- |
+| (1)–(4), (6)–(8), (12) | X admits only distinguishing edit steps over a closed input list. On each sink restore the starting inputs, compare first delivery, require its own unchanged hit, and keep edits in drawn order. Replay recorded values and observed hashes over eight independently admitted draws. Fork through Undo and the distinct alternate. The last class has a third value. Return in reverse order and skip a restored class. |
+| (5), (9)–(11), (13)–(14) | Xw checks both signs of each 1–4 byte displacement about the 8-byte omitted span. Both downstream endpoints and the invariant upstream hit must agree. The fixed endpoints are 4 and 12 bytes. The two sets of five states cover every pair of other classes. C1/C4/C6/R supply separate fixed boundary tests. Three-class and adjacency faults remain outside walk credit. Text uses exact byte and tuple equality. Continuous values and geometric bands are outside this row's credited inputs. |
+| (15) and (17) | The writer's named producer and stored output comparisons are given above. Texture padding, tile seams, conversion rounding and delivered video frames have no text-route credit. |
+| (16) | The writer binds the typed reader profile from actual writer input to independently parsed closed bytes and fresh native reader state. Challenge each consumed field with the other observations held. |
+
+C1–C5, the original French and exclusion controls, the Xw tab exchange and
+the two seed records independently recomputed by RB59 retain their expected
+results. H and X retain all eight recorded draw inputs and orders below.
+The C6 base-language change is a separate fixed witness. A warm hit credits
+only the observed stage. [RB59](../RB59-tp-review.md) · [X67 (1)–(17)](../../README.md)
+
+| Review | Retained discriminator |
+| --- | --- |
+| [RB11](../RB11-p07-review.md) and [RB12](../RB12-p07-review.md) | C1–C5 retain Unicode, separator, size and order cases. H retains shifted bytes and logical RTL adoption. O/S require the full typed result and unchanged native state on refusal. P2/P3 retain actual retired replies and lazy resolution. |
+| [RB13](../RB13-tp-review.md) and [RB14](../RB14-tp-review.md) | The native history and save cases still inspect tracked source and exact closed bytes. R and P2 keep the attempt, request, stage and approval challenges. DesignCraft D3 retains the partial-compose injected fault and same-session retry. |
+| [RB15](../RB15-tp-review.md) and [RB16](../RB16-tp-review.md) | O/H retain the tracked omission and IME controls. X checks role, flags and native layout or adoption across Undo and an alternate. C1/C3/C4 and H retain prior-fold, flags, preflight and simple-fold controls. Xw distinguishes equal-length separator edits. |
+| [RB25](../RB25-tp-review.md) and [RB26](../RB26-tp-review.md) | Inherited proof properties, tracked offsets and counter forks remain bound. C4 retains the multi-chain 779-byte limits. Xw checks first mapped endpoints and exact separators in both directions. R keeps independent verifier and live-guard outcomes. |
+| [RB35](../RB35-vc-review.md) and [RB36](../RB36-vc-review.md) | Their VC010 findings are outside these two rows. Xw retains both directions and return paths. The writer retains independent file custody and decoded comparisons for this text route. |
+| [RB37](../RB37-tp-review.md) and [RB38](../RB38-tp-review.md) | The native style chains, counter and coordinate controls, mixed-token C1 witness, Xw tab exchange and live choice and mark substitutions all remain. C4 keeps the exact page-six stop requirement with the runtime observation deferred to the named seam. |
+
+### MX1 coverage
+
+| [Class](../MX1-finding-classes.md#findings-by-class) | Observation or limit |
+| --- | --- |
+| 1 · Known fixtures | H/X use eight post-freeze draws. A finite fixture family can still be recognized. |
+| 2 · Omitted key input | C6 edits the paragraph base language on the same warm occurrence. X/Xw bind exact consumed inputs and compare the edited results. |
+| 3 · Partial refresh or skipped direction | Xw checks both ends of each moved hit and the unchanged upstream hit on every forward and return step. |
+| 4 · Restored counter | X forks every class advancing Story::rev, then the drawn last class when separate. |
+| 5 · Merged history or poisoned draft | D3/D4 checks native history. R checks that a wrong final draft stops before publication. |
+| 6 · Damaged cached return hidden downstream | O/R check all raw fields. X links the warm producer bytes to the actual consumer. |
+| 7 · Blind edit | X admits only changes that alter an exact observation. C6 changes the dispatched language even when the findings agree. |
+| 8 · Inputs on a rounding grid | Xw uses exact integer byte displacements. There is no continuous input grid in this row. |
+| 9 · Arithmetic tolerance | O uses exact offsets. D2 uses exact decoded raster channels in the stated profile. |
+| 10 · Missing boundary | C1 separates scalar length and eligibility. C2/C3 exercise separators and endpoint flags. C4 checks both sides of the finding limit. |
+| 11 · Logger substitutes for actual consumption | R requires observed operands at both ends. C4 names obs.guest_work@1 for the private stop. |
+| 12 · Guard skips identity or value | R changes one live operand at a time. D5, P2 and P3 keep source, request and generation challenges. |
+| 13 · Wrong route or reopen source | Check DesignCraft desktop and headless as declared. D2 reopens the actual closed bytes in empty fresh profiles. |
+| 14 · Unchecked file or canonical field | O fixes all finding fields. D2 binds and mutates each reader-consumed field. |
+| 15 · Undeclared operation | Check and resolve use document.read. Reviewed ReplaceRange uses document.propose. Fixture setup and file actions are native. |
+| 16 · Oracle outside reviewed row | O/S/R, C1–C6, H, Xw and X remain inline in the hashed row. |
+| 17 · Missing joint replay | The Rust probe replays eight exact recorded value sets and orders. R and X require the runner to record its own values and consumed bytes. |
+| 18 · Ambiguous semantics | O names logical UTF-8 byte offsets and resolved roles. C1 and C6 explicitly fix the applicable flags and returned fields. |
+| 19 · Indistinguishable algorithms | C1, C6 and R separate the new checkers, style rules and guard shortcuts with fixed witnesses. |
+
+### Measured checks and open proof
+
+The row has 20 fixed cases, two held clauses and a final null.
+Rust 1.99.1, Unicode 17.0.0, ran the reference under
+`~/.cache/p07g-1213/round7` with `cargo run --offline -j 3` and the candidate
+work directory as its argument. Both the target directory and TMPDIR were
+under `~/.cache/p07g-1213`. The original copied probe in the `probe`
+subdirectory is byte-identical to its source. All **68** mutations
+failed at the expected assertion, **58 inherited and 10 new** across the pair.
+The assertion and exit-code table is in `~/.cache/p07g-1213/mutations.tsv`.
+The unchanged RB59 probe also replayed with output identical to its recorded
+output. The model read the proposed rows and checked their grammar, bound
+fixtures and hashes. It exercised eight recorded draws per row. The complete
+recorded values and orders are below.
+
+| Eight-draw model | Admission comparisons | Edit, Undo and alternate deliveries | Forks | Reverse deliveries | Extra Xw moves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DesignCraft checker and Review | 1,866,240 | 320 | 80 | 160 | 2,560 |
+| DesignCraft isolated layout model | 96 | 48 | 16 | 16 | 0 |
+
+In the scratch copies, `xtask joins docs <copy>` exited 0 after installing
+both rows and their manifests. Only the wordcraft and designcraft summary lines
+changed. The independent FNV calculation and `--hash` agree on the hash above.
+Both `--gates` checks exited 1 without RB66 and RB67 and exited 0 when two
+scratch stand-ins supplied the exact acceptance hashes. They were then removed.
+`xtask seams` verified all 780 symbols. The 2 bindings above still need
+the named independent reviews.
+
+**Unverified.** The runs exercised the frozen rules and scratch models.
+DesignCraft native composition, adoption, writer and reopen remain owed.
+The authored group and opaque v6 positive also remain open. The observable hooks, real cache receipts, fresh native reader state,
+actual 31-byte adapter dispatch and Wasm stopping point remain unverified in an app.
+
 ## Round 5 · 2026-12-13 UTC
 
 **DC063 · `53896155a8ad1fa6` · partial+converted.** The scratch model separates
