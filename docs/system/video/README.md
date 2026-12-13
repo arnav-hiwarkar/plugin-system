@@ -27,12 +27,12 @@ judgments. Read the workflow and test together. Cross-host rows can describe dif
 - **[Sapphire census](sapphire.tsv)** covers 298 distinct entries in the
   [Adobe manual index](https://borisfx.com/documentation/sapphire/ae/name-index/). Every entry
   has a method, required or optional input labels, separate host assessments and a test.
-  In the [route analysis](sapphire.md), **229 bounded operations** have a proposed route in both
-  hosts. **43** need a FilmCraft input binding, including **9** with further gaps. **26** have
+  In the [route analysis](sapphire.md), **236 bounded operations** have a proposed route in both
+  hosts. **43** need a FilmCraft input binding, including **3** with further gaps. **19** have
   other unresolved work in both hosts. Those three groups are disjoint. See the
   [host exceptions](sapphire-hosts.md) for tracking, differing controls and playback behavior.
-  [SP001–112](sapphire-optics.md) and [SP113–199](sapphire-synthesis.md) add a second
-  check and failure control per manual.
+  [SP001–112](sapphire-optics.md), [SP113–199](sapphire-synthesis.md) and
+  [SP200–229](sapphire-time.md) add a second check and failure control per manual.
 - **[Original paired study](../../redesign/pair/README.md)** remains useful for baselines and
   failure cases. Its EC and FC identifiers describe a different selection. The 200 AE/PR rows,
   the 298 SP rows and the suite's earlier inventory totals must stay separate. Sapphire is one

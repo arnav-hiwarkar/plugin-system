@@ -114,7 +114,9 @@ Slip A while its job finishes. Any old mask returned to the live placement fails
 
 ### Read large inputs without loosening limits
 
-A 64 MiB ordered page cannot carry one full UHD float RGBA image. The existing
+A 64 MiB ordered page cannot carry one full UHD float RGBA image.
+See the [UHD and DCI 4K page splits](sapphire-time.md#the-64-mib-boundary) and
+[scan order conflict](sapphire-time.md#job-pages-and-private-data). The existing
 [region reader](../sdk.md#79-pixels-in-session-code) already works for a resolved render target
 under a separate pixel grant. Reuse its grid, tile and range validation. A job with only
 `OwnFrames` cannot implicitly acquire that grant or a random-access render target. First use
@@ -138,9 +140,12 @@ whole-frame random access must present a validated full allocation or a differen
 
 For SP222–229 expose a host-owned capture button on a numeric parameter or its bound page.
 A render plan may read a reduction and use it for that evaluation. It may never write the baseline.
-First try the existing scoped media statistics operation plus a typed parameter draft.
-If weighted masks cannot be expressed, extend the existing statistics request with an explicit
-coverage binding, rectangle, linear channel role, empty-sample rule and source stamp.
+Start with the [bounded capture](sapphire-time.md#selection-and-measurement) and typed
+parameter draft. If only summaries are authorized, never fetch pixels. For a weighted
+summary beyond the existing offer, consider adding a coverage binding, transform,
+channel, inversion and weight rule to StatSpec. Check both inputs under media::Stats
+for this paired measurement. Return only the approved mean, contributing count and
+region identity pinned to both versions, or Empty. Keep partial sums and masks private.
 A second plate or mask needs scope covering its own binding. A page with only display access can
 preview but cannot recover a statistic from the preview.
 
@@ -149,8 +154,8 @@ shows the measured value and its target. Accept makes one ordinary undoable edit
 placement's data authority. Cancel, a zero denominator, an absent guide or an intervening
 change leaves the prior value intact. Never substitute a denominator chosen by an undocumented
 epsilon. Make an intentional minimum part of the effect and the saved parameter schema.
-At render time, gather the same reduction in a bounded probe round and cache by its declared
-dependencies. Reject a graph exceeding [probe limits](../compute.md#content-probes).
+At render time, prefer an equivalent host reduction where available. Cache by all declared
+dependencies. Reject a probe exceeding [probe limits](../compute.md#content-probes).
 
 ### Build a designer without another scripting language
 

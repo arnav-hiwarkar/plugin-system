@@ -40,6 +40,8 @@ contradictions and release notes. No product, external SDK or binary was used to
 frequency ranges and secondary controls behind these [additional tests](sapphire-optics.md#second-checks).
 [SP113–199](sapphire-synthesis.md) revisits fourteen grades and separates local projection,
 connected guides and live contours in [87 further tests](sapphire-synthesis.md#second-checks).
+[SP200–229](sapphire-time.md) revisits thirteen grades with [tests for holds, fields,
+replay and weighted measurements](sapphire-time.md#second-checks).
 
 ## How to read a result
 
@@ -49,10 +51,10 @@ separately. Compare the proposed [EffectCraft](../apps/effectcraft.md) and
 
 | EffectCraft | FilmCraft | Pages | Interpretation |
 |---|---|---:|---|
-| core | core | 229 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
-| core | binding | 34 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
-| gap | binding | 9 | Both need the route work below. FilmCraft also needs the second-input binding. |
-| gap | gap | 26 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
+| core | core | 236 | A bounded version of this operation fits both designs. A shader or substantial algorithm work may still be needed. |
+| core | binding | 40 | EffectCraft has a route. FilmCraft needs a typed reference to a clip or track for a defining secondary input. |
+| gap | binding | 3 | Both need the route work below. FilmCraft also needs the second-input binding. |
+| gap | gap | 19 | Both need further design, bounded substitutes or a product decision on a defining behavior. |
 
 A **core** entry uses the placed image, attached coverage, declared parameters and explicit inputs
 required by the test. A default transparent or same-source backdrop is sufficient only for a test that
@@ -61,7 +63,7 @@ the same binding requirement to **any** row. Never silently choose a default aft
 On FilmCraft a **binding** result cannot turn green by treating a decoded color stream as a scene plane.
 A **gap** includes missing author controls, data rights, unconstrained ranges, unspecified quality and
 semantic mismatches even if an image approximation is easy. This conservative assessment does not
-imply 229 complete product recreations. For example SP001 does not qualify editable tracking, all its
+imply 236 complete product recreations. For example SP001 does not qualify editable tracking, all its
 composite modes, a vendor preset browser or numerical identity with any proprietary glow.
 
 ## Author implementation by route
@@ -85,7 +87,7 @@ our own implementations, including deterministic behavior where the vendor permi
 | track | SP016 ranks preblurred peaks per frame. Persistent identity and SP293 need an analysis job, explicit selected source, editable results and freshness checks. | Trim or change tracking side before completion. Old analysis must fail to attach. |
 | time | Resolve local brackets or exact anchors at the correct upstream stage. Cut detection, arbitrary continuous retimes and long windows need extra work detailed below. | A read beyond the admitted span fails even if the decoder has that frame. |
 | field | Carry field order, source cadence and exact per-field time before weaving or reversing. Distinguish progressive and unknown. | An odd-height interlaced clip on a reverse hold exposes row and field swaps. |
-| scan | Enumerate only the authorized clip range as a cancellable job and persist a compact index or reduced plate. A short shuffle may use anchors directly if the admitted range is known. | Include a valid match in the last chunk and invalidate it on relink. |
+| scan | Enumerate only the authorized clip range as a cancellable job and persist a compact index or reduced plate. A short fixed window can reduce directly in the plan. | Include a valid match in the last chunk and invalidate it on relink. |
 | history | Use `feedback@1` with explicit initialization, immutable checkpoints and serial state publication. Recoverable output in arbitrary request order is a stronger requirement than some manuals describe. | Render 10, 9, 10, 10 and compare with sequential replay after changing frame 3. |
 | probe | Combine typed statistics with a host capture action and an undoable saved reference. Sampling in a plan cannot edit the project. | No weight, invalid denominator, stale reference or missing channel leaves the old target untouched. |
 | builder | Compose named child nodes, declared ports, pinned built-ins and same-package entries. Edit topology using a private graph draft. | Reject a proposed cycle, undeclared child, incompatible link or removal of an animated control before committing. |
@@ -123,11 +125,11 @@ declared invalid-sample policy. A second color clip does not acquire calibrated 
   minimum across the requested sample set. Pair a distance and an original source index to make
   tie breaking independent of chunk order. SP210 needs source bounds and deterministic segment
   selection. A long SP215 moving average needs a bounded running sum and outgoing sample or a job.
-  SP215 tests ten frames and needs neither. SP216–217 cannot silently collapse a 100-frame selection
-  into 32 layers. Offer a smaller explicit span or a baked result.
+  SP215 tests ten frames and needs neither. SP216 and SP217 require 100 and 64 distinct times respectively.
+  Neither fits a 32-layer atlas. Offer a smaller explicit span or a baked result.
 - **Carry state.** SP077 and SP201–203, SP219–220 must key prior state by resolved dependencies,
-  cadence and policy, including any changing displacement plate. The [Feedback page](https://borisfx.com/documentation/sapphire/ae/feedback/)
-  documents reset on nonconsecutive requests. Preserve seek-independent project output. Treat a
+  cadence and policy, including any changing displacement plate. The [manuals disagree](sapphire-time.md#analysis-and-replay)
+  on resets. Preserve seek-independent project output. Treat a
   reset boundary as authored data instead of deriving it from the order of render requests. The
   same applies to seeds in [DissolvePixelMosh](https://borisfx.com/documentation/sapphire/ae/dissolvepixelmosh/).
   The user may opt into an explicitly labeled approximation for preview, never for export by accident.
@@ -136,12 +138,9 @@ declared invalid-sample policy. A second color clip does not acquire calibrated 
 
 [Match](https://borisfx.com/documentation/sapphire/ae/flickermatch/) measures another image.
 [Remove](https://borisfx.com/documentation/sapphire/ae/flickerremove/) measures the current one.
-Rectangular coverage and a weighted matte need distinct measurement paths. For SP222–229 build
-the reduction once. For valid samples accumulate weight, weighted luma or RGB and valid count in
-fixed order. Specify how zero coverage, black and negative channels are handled. A held correction
-uses reference/current, while a transferred variation uses current-reference-plate/saved-reference-plate.
-Check a twofold brightness change yields reciprocal ratios. Never let a render write its own baseline.
-See [capture and authority](changes.md#capture-a-statistic).
+Use the [same reduction](sapphire-time.md#selection-and-measurement) for the explicit
+capture and the render. A twofold measurement change doubles Match gain and halves
+Remove gain. Only an approved edit can replace the reference.
 
 ### Families that look like individual effects
 
