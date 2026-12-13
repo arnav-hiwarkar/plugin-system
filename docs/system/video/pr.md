@@ -1,6 +1,6 @@
 # Premiere Pro add-ons and FilmCraft
 
-**41 of 100 workflows fit on paper, 44 lose a capability and 15 are blocked.** The
+**40 of 100 workflows fit on paper, 45 lose a capability and 15 are blocked.** The
 [assessment](pr.tsv) tests the FilmCraft proposal at `fe0fa21`. These totals preserve the
 original IDs, including a disputed host listing and a bundled importer. They measure engineering
 scope, not the number of separately installable Premiere products.
@@ -47,7 +47,7 @@ A full result means the named workflow has a coherent design path at the stated 
 | PR001–018 | Editorial tools, timing and multicamera | 4 | 13 | 1 |
 | PR019–030 | Captions, titles and asset panels | 4 | 8 | 0 |
 | PR031–040 | Effect builders, grading and tracking | 8 | 2 | 0 |
-| PR041–058 | Restoration, retiming and optics | 11 | 7 | 0 |
+| PR041–058 | Restoration, retiming and optics | 10 | 8 | 0 |
 | PR059–073 | Graphics, transitions and finishing | 13 | 2 | 0 |
 | PR074–076 | Pack import, search and take selection | 0 | 3 | 0 |
 | PR077–081 | Speech restoration | 1 | 4 | 0 |
@@ -83,6 +83,10 @@ explicit refusal when the review would miss another track. [PR020 and PR023](pr-
 fit local templates and a configured effect paired with one sound. Foreign pack execution
 is outside both tasks. PR024 loses inline styling and can lose a cue during frame snapping.
 PR030 needs the current title duration after trim. The latter two move to partial.
+
+[Review 09](scene-inputs.md#crop-and-rolling-shutter) moves PR044 to partial.
+The Job knows the active span at analysis. The render plan still needs to
+distinguish a changed crop from a valid source measurement after a trim.
 
 ## Traces that change the design verdict
 
@@ -128,7 +132,7 @@ D78 and SDK §5.12 let a mounted view display `ui.preview` with typed parameter 
 
 Use [Neat Video's profile workflow](https://www.neatvideo.com/features) with a genuinely flat patch and a detailed control. A 1920 × 1080 RGBA32F frame is 33,177,600 bytes. Read one frame per `OwnFrames` page in the Job. The five temporal neighbors including center are separately requested by the Processor at render, never passed as a single 165,888,000-byte analysis page. A 3840 × 2160 frame alone is 132,710,400 bytes, beyond the default 64 MiB page. Reject that read. A scaled proxy is unsuitable evidence for a full-resolution noise profile.
 
-D61 ties reuse to verified content, stream, mapping, covered source range and rendition. Replace bytes halfway through the original without changing its size. A stale profile must not pass. Trim a stabilizer and preserve still-covered motion samples but solve the crop again. D82 gives [Mocha-style removal](https://borisfx.com/products/mocha-pro/) up to 32 local samples within ±10 seconds plus four distant anchors. Require a separate derived result or refuse a fifth necessary distant plate. A placement value is limited to 16 MiB and named blobs share a default 1 GiB package budget per document. Store tracks or features instead of indefinitely accumulating pictures.
+D61 ties reuse to verified content, stream, mapping, covered source range and rendition. Replace bytes halfway through the original without changing its size. A stale profile must not pass. Trim a stabilizer and preserve still-covered motion samples but solve the crop again. D82 gives [Mocha-style removal](https://borisfx.com/products/mocha-pro/) up to 32 local samples within ±10 seconds plus four distant anchors. [Save a patch or refuse](scene-inputs.md#a-solve-that-survives-editing) when five simultaneous distant reads are necessary. A placement value is limited to 16 MiB and named blobs share a default 1 GiB package budget per document. Store tracks or features instead of indefinitely accumulating pictures.
 
 ### 6. PR046, PR049 and PR057 · A source time and a source identity are different promises
 

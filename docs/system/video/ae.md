@@ -1,6 +1,6 @@
 # After Effects add-ons in EffectCraft
 
-**38 of the 100 selected workflows fit the proposed contract on paper. Another 57 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. The [automation review](ae-automation.md) includes bounded checks against native timing and keyframe code. No complete product test or host qualification ran.
+**40 of the 100 selected workflows fit the proposed contract on paper. Another 55 lose a named capability and five require a refused operation.** The [100-row assessment](ae.tsv) uses the EffectCraft offer at `plugins-home` revision `fe0fa21` on 13 December 2026. Each row describes an independent implementation. The [automation review](ae-automation.md) includes bounded checks against native timing and keyframe code. No complete product test or host qualification ran.
 
 ## What counts as a major product
 
@@ -41,7 +41,7 @@ The [SDK](../sdk.md), [document API](../document-api.md), [permissions](../permi
 
 | IDs | Scope | Full | Partial | Blocked |
 |---|---|---:|---:|---:|
-| AE001–015 | Suites, tracking, keys and analysis | 7 | 8 | 0 |
+| AE001–015 | Suites, tracking, keys and analysis | 9 | 6 | 0 |
 | AE016–025 | Simulation, rendering and physics | 1 | 9 | 0 |
 | AE026–037 | Optics, color and cleanup | 7 | 5 | 0 |
 | AE038–052 | Time, reconstruction and deformation | 7 | 8 | 0 |
@@ -58,7 +58,9 @@ In the access column R is `document.read`, E is `document.edit`, M is `media.rea
 
 Review 01 moved six tasks to full and one to partial. [Review 07](ae-automation.md)
 rechecked 50 workflows including all 15 earlier full grades in that set. Five gained
-a complete route and two lost one. The [host plan](../apps/effectcraft.md)
+a complete route and two lost one. [Review 09](scene-inputs.md#three-changes-to-the-assessment)
+adds AE005 and AE011. Private paint history and sampled mesh export both fit
+without native brush or queue access. The [host plan](../apps/effectcraft.md)
 assesses some broader cases. Current judgments below supersede the earlier ones.
 
 | ID | Decisive observation |

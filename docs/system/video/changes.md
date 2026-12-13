@@ -74,7 +74,10 @@ document, containing occurrence, typed target (layer, clip or track), stable ide
 sample stage, clock, basis and explicit interpretation. Separate that persistent record from
 a short-lived permit to read it. The plugin cannot construct the permit from serialized data.
 
-At plan time resolve a named port to an image handle or a typed absence. The host maps the
+For current-only use resolve the port to an image or a typed absence.
+[Animated sprites](scene-inputs.md#particle-time-and-scene-projection) need a timed
+input before graph construction. Reuse `Temporal` with that scoped `Input` and
+reject a rendered `Image` where a source is required. The host maps the
 requested time, grid and color exactly once, verifies `media.read` on the selected target and
 checks the read would precede the requesting placement. Build a dependency key over the entire
 binding, resolved sample, revision, grant epoch and interpretation. Unresolved stored references

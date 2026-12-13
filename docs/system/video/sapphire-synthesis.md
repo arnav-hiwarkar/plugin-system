@@ -122,7 +122,7 @@ fixtures unchanged. A camera-linked mode would require sampled identity and tran
   ties by ordinal and displace with one animated swirl. In a 640×360 test, exhaustive
   evaluation takes at most 18,432,000 chord comparisons. The Aurora menu lists local
   spline and Follow Path despite its 3D summary.
-- **SP161 stays gap/gap.** Its primary test moves an external handle. The manual also
+- **SP161 stays gap/gap.** [Four expressions](scene-inputs.md#titles-and-path-binding) miss an appended segment. The manual also
   distinguishes a single path, all masks, current text and tracked outlines. Its AE
   path/text choice excludes Premiere. Reverse the contour order on two visually identical
   masks, or reshape a ligature. The starting point, traversal and glyph association matter

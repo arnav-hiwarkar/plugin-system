@@ -3,13 +3,13 @@ AE001	image cut time graph controls panel keys
 AE002	image synth peer history motion sim analyze path
 AE003	image cut panel library keys
 AE004	image time motion controls panel analyze path
-AE005	image motion controls analyze path timeline
+AE005	image time motion controls panel analyze path
 AE006	image peer motion controls analyze
 AE007	image motion controls analyze
 AE008	image peer analyze
 AE009	image plane controls analyze
 AE010	image peer graph panel
-AE011	image peer motion scene analyze command file writer
+AE011	image peer time motion scene analyze command file writer
 AE012	image plane color controls analyze
 AE013	image plane model
 AE014	image model
@@ -125,7 +125,7 @@ PR023	image audio panel library timeline command file
 PR024	time timeline text file writer
 PR025	analyze timeline text file writer
 PR026	scene controls library timeline text
-PR027	image time selection path text
+PR027	image plane time text
 PR028	keys timeline text command
 PR029	library keys path text
 PR030	time library timeline text
@@ -142,7 +142,7 @@ PR040	image color controls
 PR041	image time motion analyze
 PR042	image motion analyze
 PR043	image time motion
-PR044	image motion analyze
+PR044	image time motion analyze
 PR045	image motion scene analyze
 PR046	image time motion audio timeline
 PR047	image time motion

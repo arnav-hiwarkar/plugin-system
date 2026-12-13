@@ -13,8 +13,8 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
-| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 38 | 57 | 5 |
-| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 41 | 44 | 15 |
+| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 40 | 55 | 5 |
+| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 40 | 45 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
 distinguishing test and public evidence. A **full** grade applies only to the scoped task. A
@@ -28,6 +28,9 @@ judgments. Read the workflow and test together. Cross-host rows can describe dif
 - **[FilmCraft editing](pr-editing.md)** traces 38 tasks through a private review and
   one undo. It checks which tracks move, which cue survives frame snapping and whether
   switching pictures changes the sound.
+- **[Scene inputs](scene-inputs.md)** covers 30 cases involving particles, lights, titles,
+  paths, tracking and keys. It separates what a plugin can keep privately from the
+  information both editors must supply at the requested time.
 - **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
   operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
   to start from a product ID or find every workflow that needs a specific capability.
@@ -85,7 +88,8 @@ stay outside the 100. The [Premiere ledger](pr-evidence.md) finds 15 repeated se
 across seven shortlists. Keep PR053, PR088 and PR094 as research controls. For examples
 with Premiere host evidence, substitute [PX01–03](pr-evidence.md#additional-cases).
 All 16 PX cases stay outside the grades. The [six initial changes](pr.md#six-changes-to-the-assessment)
-and [five editing revisions](pr.md#editing-revisions) turn on the input, output or precision
+and [five editing revisions](pr.md#editing-revisions), followed by the
+[crop correction](scene-inputs.md#crop-and-rolling-shutter), turn on the input, output or precision
 the named task requires.
 
 ### Same name, different question
