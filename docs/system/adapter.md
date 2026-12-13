@@ -1857,14 +1857,20 @@ AniCraft, TextureCraft, SoundCraft and CADCraft would also exceed it at L3. The 
 leave EffectCraft at an estimated 2,510 lines, 10 lines above the target. Check the actual count before
 offering L3. Factor repeated mappings into the kit if the adapter runs over.
 
+S2's recount ([S2](plan/work/S2-core-challenge.md)) sizes desktop L2 with shared helpers and a 200-line allowance at
+about 2,260 lines for EffectCraft and 2,515 for FilmCraft, 15 over `adapter.lines` (X7). These are hypotheses; the
+counted FilmCraft adapter is a proof requirement at F5. S2's sizing predates X60's block checks, X61's decoder
+routing and X35's `Plugin(PlaceId)`: put the block checks and decoder routing in kit helpers so that they add no
+handwritten adapter lines.
+
 The recount adds 20 lines at L1 for the path period, prepared handoff and meter connections in the five audio
 hosts. EffectCraft also lacked the basic audio mapping in §12. The kit owns read-ahead, stream queues and
 scheduling. Native render threads belong to app infrastructure. Their adapter call sites count here.
 
 | App | L0 | L1 | L2 | L3 | Without shared changes, L2 / L3 | Main risk |
 |---|---:|---:|---:|---:|---:|---|
-| [EffectCraft](apps/effectcraft.md) | 250 | 1,170 | 2,240 | 2,510 | 2,900 / 3,320 | Static registry, lost unknown effects and command exposure |
-| [FilmCraft](apps/filmcraft.md) | 230 | 1,180 | 2,170 | 2,440 | 2,680 / 3,000 | Five render paths (CPU, GPU planner, direct RGBA8, preview segments, proxies) that each skip unknown definitions |
+| [EffectCraft](apps/effectcraft.md) | 250 | 1,170 | 2,240 (D1) / 2,260 (S2) | 2,510 | 2,900 / 3,320 | Static registry, lost unknown effects and command exposure |
+| [FilmCraft](apps/filmcraft.md) | 230 | 1,180 | 2,170 (D1) / 2,515 (S2) | 2,440 | 2,680 / 3,000 | Five render paths (CPU, GPU planner, direct RGBA8, preview segments, proxies) that each skip unknown definitions |
 | [PhotoCraft](apps/photocraft.md) | 220 | 1,040 | 2,110 | 2,380 | 2,480 / 2,790 | Straight alpha, CMYK, banded and tiled evaluation, scratch-file errors after render |
 | [VectorCraft](apps/vectorcraft.md) | 210 | 910 | 1,940 | 2,200 | 2,230 / 2,570 | Live and baked forms of an appearance effect must agree. Interaction cancel and paint restore |
 | [FigCraft](apps/figcraft.md) | 190 | 750 | 1,910 | 2,180 | 2,160 / 2,520 | Collaboration: peers must merge host diffs without running the plugin |

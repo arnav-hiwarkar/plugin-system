@@ -2176,7 +2176,7 @@ tiling, `nn.time` and the sixteen model classes are specified in [compute.md](co
 
 | Path | Promise | Basis |
 |---|---|---|
-| Wasm on CPU, any qualified runtime, audio Processors excepted | Bit-exact for finite outputs: the same module digest, request and inputs give the same finite output bits across qualified machines, OSes, thread counts, tile layouts and instance ages. NaN payloads are unspecified | Relaxed SIMD and threads are off under `craft-wasm-1`. Benchmark 16 must qualify each advertised path |
+| Wasm on CPU, any qualified runtime, audio Processors excepted | Bit-exact for finite outputs: the same module digest, request and inputs give the same finite output bits across qualified machines, OSes, thread counts, tile layouts and instance ages. NaN payloads are unspecified | Relaxed SIMD and threads are off under `craft-wasm-1`. Benchmark 16 must qualify each advertised path. Across machines and OSes this is a target until kinds.md's two-machine conformance test passes; B2 measured one machine |
 | Audio Processor, same engine | Bit-identical finite samples for equivalent successful live and offline processing | Same denormal mode and inputs under section 11.6 |
 | Audio Processor, different engines | Within `audio.agreement` (−120 dBFS) | Check software flushing and the host's reported mode on every path |
 | GPU shader | Apply [compute §12](compute.md#12-preview-and-final) to each plane and frame, including alpha. Require exact discrete outputs | Check normalized maximum and RMS errors on every advertised route |
