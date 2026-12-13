@@ -181,7 +181,9 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP6 | claude-opus-5-5 medium | Live-device (Ableton MIDI Tools, Max for Live) for LoopCraft and a second photo-library developer (Capture One) for LightCraft, 20 cases each | `work/AP6-live-and-library/` | running (14:21) |
 | Q27 | claude-opus-5-5 medium | Apply CP1 §7 chapter proposals as narrowed by S3 to ui.md and kinds.md; validator output unchanged | ui.md, kinds.md, `work/Q27-applied.md` | running (14:21) |
 | Q18H | claude-haiku-5-5 medium | Q18 remainder: A1 and A2 product corrections, AC109/AC110, two excerpt rows, as overlay rows checked on a scratch copy | `work/Q18-remaining.{tsv,md}` | running (14:21) |
-| (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
+| N3 | claude-opus-5-5 high | Integrate or reject the coordinator's needs/api-evolution.md and needs/ecosystem-failures.md: verdict per rule and fix against the chapters, the three Open classes (C04, C08, C11) | `work/N3-needs-integration.md` | running (14:22) |
+| R10 | claude-opus-5-5 medium | Reviewer calibration: blind re-review of 20 of R6's 100 rows, then agreement and kappa against R6; tests X54's error rates | `work/R10-calibration.{md,tsv}` | running (14:22) |
+| (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
 
@@ -356,3 +358,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:12 | T3b integrated; DeckCraft and PdfCraft installed. All 24 studies have repeated nulls 0. X53: light text hosts move later. |
 | 14:13 | Validator strict (c93d956): no join can pass without case-specific nulls. X45 enforced. Launched R9 (T3b review). Count 14 with the coordinator's two. |
 | 14:21 | RV1, RV2, AP3, AP4 and R9 integrated. RV2: buildable counts EC 41, FC 42, AniCraft 35 of 100; first proof unchanged. R9: PdfCraft rejected, DeckCraft passes, T3b's 91 is at most 85. S3 applied to the decision log (X43, X46 narrowed; X47, X49 redundant; X48 rejected); X54 and X55 recorded. Launched K2, W6, S4, AP5, AP6, Q27, Q18H. Running (lead) 9: G2, W5, K2, W6, S4, AP5, AP6, Q27, Q18H; with the coordinator's two, 11. |
+| 14:22 | Launched N3 (needs studies) and R10 (reviewer calibration). Running (lead) 11; the coordinator's two studies are committed. |
