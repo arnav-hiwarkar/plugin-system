@@ -226,8 +226,9 @@ rows. These rates are one reviewer's judgment; class b (a passing check that rel
 across reviewers. Reviews now name the cheapest wrong plugin and use two blind reviewers on 10 rows ([joins/README.md](joins/README.md)). Product name, kind and source fixes are applied through the checked
 [corrections overlay](../products/corrections.tsv).
 
-Converted gating rows (X66–X69) are a second, stricter evidence tier. On 13 December 18 pixel confirmation files and
-52 row reviews in [work/](work/) carried 86 verdict lines: 12 accept and 74 reject. One row gates: SoundCraft SC038,
+Converted gating rows (X66–X69) are a second, stricter evidence tier. At commit 2d5ac0d (13 December, about 19:45 UTC)
+the 18 pixel confirmation files (`CV*-gates-confirm.md`) and 53 row review files (`RB*-review.md`) in
+[work/](work/) held 87 verdict lines in 59 files: 13 accept and 74 reject. Reviews still running will add more. One row gates: SoundCraft SC038,
 accepted by RB48 and RB49 after six rounds. FilmCraft PR071 and EffectCraft AE029 are at round 13. Every pixel
 review pair since round 9 found one to five new one-sentence faults, so row prose is not converging. X68 therefore
 moves the remaining checks to a gate runner, and X69 names its observables. RN1r then found that 7 of those 8
