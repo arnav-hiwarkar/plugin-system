@@ -1668,7 +1668,7 @@ The file forms are in [sdk.md §5.17](sdk.md#517-assets-entries-without-code).
 | `asset.brush` | Tips, dynamics, textures; `.abr` subset through the host reader | PC, VC, AC, TC | D |
 | `asset.pattern` | Tileable raster or vector, with scale and repeat | EC, FC, PC, VC, FG, AC, MC, TC, DC, CC, ST | D |
 | `asset.template` | A document or fragment with typed slots (text, colour, media, choice) and protected ranges (D98); motion templates; material graphs; symbol libraries and reusable graph instances (symbols are templates, D16) | All 22 | D, copied |
-| `asset.theme` | UI colour tokens within host contrast limits; document themes | All 22 | D |
+| `asset.theme` | UI colour tokens within host contrast limits; document themes | UI tokens: FC, WC, PC, VC, LC, DK, PD, the 7 checkouts that link the user theme library. Other hosts first need one. Document themes: see each app plan | D |
 | `asset.workspace` | Panel layouts by stable panel keys | All except SC and LP | D |
 | `asset.keymap` | Shortcut sets by command id | All 22 | D |
 | `asset.shader` | WGSL plus a parameter table, naming one interface (D23, D54, D96). `image`: the host derives a `raster.effect`, `raster.generator` or `raster.transition`. `canvas`: a shader canvas in views. `surface`: material shading in a lit viewport, the host owning the vertex stage, with a flat-material fallback | EC, FC, FG, AC, MC, TC, DC, DK at L0; PC, VC, LC at L1 | As derived kind; `surface` is D |

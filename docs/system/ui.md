@@ -521,6 +521,7 @@ is a theme token; no raw pixel gaps outside canvas. Logical start and end are us
 | FileField | `ui.file(&mut Option<FileRef>, spec)` | purpose, read or write, types, saved locations of the package; opens the host picker (the pick is the grant) | chosen, cleared | button + text |
 | TextField | `ui.text_field(&mut String)` | placeholder, max length, validator (regex subset, host-run), password-less | Edit(String) on commit; `.on_change()` | text box |
 | Search | `ui.search(&mut String)` | placeholder, filters, recents | changed (debounced 150 ms), submit, clear | search box |
+| Filter | `ui.filter(field)` | placeholder; a host field over a host list source (`ListSource::doc`). Returns an opaque filter that the source applies to the named text field. The draft, preedit, commit and query stay in the host | none (the host refilters, clears the list selection and retires row actions) | search box |
 | TextArea | `ui.text_area(&mut String)` | rows, wrap, max length, read-only | Edit on blur or Ctrl+Enter | multiline text box |
 | TextEditor | `ui.text_editor(&mut TextDoc)` | revisioned text, styled runs, read-only ranges, wrap | Edit(delta, revision), selection (interest) | multiline text box with runs |
 | CodeEditor | `ui.code_editor(&mut TextDoc, lang)` | language id (host highlighter list), plugin tokens, diagnostics, folds, tab policy | Edit(delta), completion request, go-to | multiline text box |
@@ -530,6 +531,8 @@ is a theme token; no raw pixel gaps outside canvas. Logical start and end are us
 
 Text editing stays on the host: caret, selection, preedit, local undo and clipboard UI. Only committed text or
 revisioned deltas reach the plugin. A stale delta (older revision or broken UTF-8 boundary) is rejected.
+A Filter sends nothing: typing costs zero guest turns and the plugin sees only the selected row keys. A Filter
+cannot filter a guest source or run custom search logic. Those still need Search.
 
 ### 3.4 Collections and the paging contract
 
@@ -598,7 +601,7 @@ wait on UI.
 |---|---|---|---|---|
 | Progress | `ui.progress(f32)` or `ui.job_progress(&job)` | stage and fraction for an authorized observer. Offer separately authorized host actions as in the Jobs list (§8.3) | pause, cancel, resume | progress bar |
 | Busy | `ui.busy(t)` | reason; static symbol under reduced motion | — | status |
-| Toast | `cx.report(Report::info(text))` (section 8) | severity, attributed message | dismiss | alert |
+| Toast | `cx.report(Report::info(text))` (section 8) | severity, attributed message. A passing card only: no plugin buttons and never a decision card | dismiss | alert |
 | StatusItem | inside `ui.status@1` views | text, icon, priority | activate | button or status |
 
 ### 3.7 Menus and context menus
@@ -1204,6 +1207,11 @@ toolbar or overlay item can cover them.
 - **Notifications.** The host presents `cx.report(Report::info(text))` to the admitted audience
   with attribution and deduplication, at most `ui.toasts` (3 a minute per entry). Use only
   [approved host fields](permissions.md#diagnostics-and-replay) for the log and Problems badge.
+  A report is always a passing card. The host draws the provider name first. The plugin adds no buttons. The
+  only action is one host Show link to the plugin's own panel. A report can never use the host's decision card,
+  so it cannot imitate a consent prompt. Show at most one plugin card per package. Count plugin cards apart from
+  the host's own card cap, so a plugin never pushes a host notice out. Hold reports while a trusted sheet (§10)
+  is open. Elide text to the card width and keep the full text in the tooltip and the accessible name.
 - **Floating panels.** A panel can float as a host window. The host creates OS windows; the plugin never sees window
   handles. Floats clamp to visible displays on restore.
 
@@ -1607,6 +1615,8 @@ Rules:
 1. Only the host draws consent and access review, Use-in-this-workspace, file pickers, the Plugins window, provider
    badges and strips, dialog attribution, Restore built-in, Suspended and placeholder states, safe mode, the log,
    publication review and receipts, size prompts, "Edit in" and the Jobs list.
+   Render every one of these surfaces with the host's built-in theme for the current mode and contrast, never
+   with a package theme. A contrast floor alone cannot keep Cancel and Turn on distinct.
 2. Ordinary host chrome remains reachable without freezing the app. A trusted **decision** requires the
    following modal protocol, including when entered from Plugins, a floating window or a plugin page.
    An entry may request a host action. Only the host can construct or approve the review.
@@ -1868,6 +1878,10 @@ Beyond the view runtime of sections 1 to 4: the `Preview` bridge from a source t
 pending state shared by a bound page, the inspector and the canvas (section 8.1); staged previews held by a mount
 (section 8.2); the Jobs list (section 8.3); the Plugins window parts of section 9; the sheets of section 10.
 
+This crate does not exist at the clean kit pin, plugins-craft-extensions 7c9c70be34e1, which holds only the
+ext-core and ext-store crates. It exists only in the read-only archive 68bd8c3e27f5. Cite that archive for history.
+Everything in this section is paper.
+
 ## 14. Worked examples
 
 The `plan` side of effects is in [compute.md](compute.md); registration and `Craft.toml` in [sdk.md](sdk.md) section 3
@@ -1928,8 +1942,8 @@ craft_plugin::export!(plugin);
 
 ### 14.2 Dock panel with a searchable virtual list that edits the selection
 
-Finder uses a host-backed virtual list. Search the project domain by name with `common::Names`
-(whole-document read). In a host offering both operations, Select replaces the project selection and
+Finder uses a host-backed virtual list with a host Filter. Search the project domain by name with
+`common::Names` (whole-document read). The query stays in the host and never reaches the plugin. In a host offering both operations, Select replaces the project selection and
 Hide sets visibility under `common::SetSelection` and `common::SetVisible` (document edit).
 The host retains row identities and supplies inert links only for explicitly picked durable targets.
 No `NodeId` survives a turn. A `Projection` containing one would be invalid.
@@ -1937,7 +1951,6 @@ No `NodeId` survives a turn. A `Projection` containing one would be invalid.
 ```rust
 #[derive(Default)]
 struct Finder {
-    query: String,
     picked: ListSelection<SavedNode>,
 }
 
@@ -1974,14 +1987,13 @@ impl Finder {
 
 impl View for Finder {
     fn ui(&mut self, ui: &mut Ui<'_>, cx: &mut ViewCx<'_, Self>) {
-        let changed = cx.watch(Topic::Document).changed();
-        let typed = ui.search(&mut self.query).placeholder(t!("finder.search")).changed();
-        if changed || typed {
+        if cx.watch(Topic::Document).changed() {
             self.picked = ListSelection::default();
         }
+        let filter = ui.filter(common::NAME).placeholder(t!("finder.search"));
         let doc = cx.doc();
-        let query = doc.query().name_contains(&self.query);
-        ui.virtual_list(&mut self.picked).source(ListSource::doc(query).text(common::NAME));
+        let source = ListSource::doc(doc.query()).filter(filter).text(common::NAME);
+        ui.virtual_list(&mut self.picked).source(source);
         let any = !self.picked.is_empty();
         let select = ui.button(t!("finder.select")).enabled(any).clicked();
         let hide = ui.button(t!("finder.hide")).enabled(any).clicked();
@@ -1998,14 +2010,18 @@ pub fn plugin() -> Plugin {
 craft_plugin::export!(plugin);
 ```
 
-Here `.source(ListSource::doc(query).text(common::NAME))` uses the offered project list, with
-`ListSelection<SavedNode>::explicit_keys()` returning a fallible slice of picked links. Disable editing
+Here `ListSource::doc(doc.query()).filter(filter)` uses the offered project list, with
+`ListSelection<SavedNode>::explicit_keys()` returning a fallible slice of picked links. The host matches the
+filter against the name field, clears `picked` and retires row actions when the filter changes. Typing costs
+zero guest turns. The selected-row action still needs its own document edit grant. Disable editing
 for unsupported rows. Keep selection local to the list until Select. Invalidate action routes on filter,
 scope, membership or revision changes **before** delivering a click. Recheck at commit. A stale link,
 a locked last row or a handle or call budget failure means no edit. Reject an unexpanded Select all
 with `TooLarge` and offer a smaller selection. Never truncate. Charge each resolve and edit against
 `call.host_calls` (64). Test scrolling 100,000 results with zero guest page turns, then hide two
 same-named items and undo once. A sorted row at the old screen position must stay unchanged.
+Type the preedit "にほ" and commit "日本" in the filter. Expect zero guest turns, no view turn that carries the
+query, and the matching names shown. A do-nothing filter leaves the full list.
 
 ### 14.3 A vectorscope fed by frames
 
@@ -2297,3 +2313,10 @@ designer page bound to a placement in PhotoCraft (section 14.7).
 2. **Additional replacements.** Qualify the obligations for each candidate in the app plans independently.
 3. **Pins.** Recheck [LightCraft's recovered sources](research/delivery-review.md#recovering-the-locked-ui-files) and each app's resolved features. Exercise input provenance,
    bridge failure and resource release at each supported pin before exposing the corresponding routes.
+4. **Direct text and key input (X43, owner decision pending).** The proposed rule gives plugin panels no direct
+   key, text or IME input and no chord. Typed text would then reach a plugin only through a bound row
+   (`ui.bound`), a one-shot command text question (`AskText`) or a host Filter. These routes deliver text to the
+   guest today and would wait for the stale-preedit test under undo in each host: TextField, Search, TextArea,
+   TextEditor, CodeEditor, free text in ComboBox, the Tokens query, rename in List, VirtualList and Tree,
+   editable Table cells, canvas `Key` and `Text` (§4.7) and the tool `key` route (§5.4). Until the owner
+   decides, they stay as written above.
