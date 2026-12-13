@@ -13,18 +13,28 @@ repeat work that is in flight and never edit a worker's output file while that w
 | Starting commit | plugins-home `9142d80` on `plugin-system` |
 | Lead and integrator | Claude Opus 5.5 High in this T3 thread. Sole owner of canonical tables, decisions and commits |
 
-## Owner steering (received 13:01, binding for every checkpoint)
+## Owner steering (13:01, corrected 13:08, binding for every checkpoint)
 
-- Run a small, high-output research centre that grows the evidence base, not a swarm. Keep the
-  original deadline, full suite scope and all substantive goals. X8 and X11 do not remove scope.
-- Core: 3–4 GPT-6.3 Astra High workers with broad, coherent ownership, plus at most two focused
-  supporting workers when independently justified. One build at a time. No Opus High swarm.
-  Future major packages go to Astra High. The Opus lead stays sole canonical integrator.
-- Each Astra package gets full context, several related hosts or one deep vertical capability,
-  high autonomy, a question that can change the architecture, and responsibility to investigate,
-  challenge its own reading, produce a typed design or concrete correction and verify it end to end.
-  It may pursue adjacent high-value gaps inside its scope. Batch by shared contract, not one worker per app.
-- Contested claims get an independent check. No self-certification.
+The 13:08 correction supersedes the 13:01 Astra-centric team limit. Do not restart the
+W02, W03, W04 and W14 tasks cancelled at 13:01. Their partial findings stay, and their open questions
+live inside the broader packages below.
+
+- Run a research centre that grows the evidence base. Keep the original deadline, full suite
+  scope and all substantive goals. X8 and X11 do not remove scope.
+- Use the full model mix in parallel on independent questions, with real deliverables. Example
+  at eight workers: two Astra High, two Sol High, two Opus Medium, one Luna, one Haiku. Adapt
+  to the phase and bottleneck. No Astra quota and no blanket six-worker cap. At most 15 active
+  agents, within verified machine limits, and only one heavy build at a time. Keep no slot idle
+  when useful safe work fits. Few extra Opus High workers.
+- Astra High takes the hardest cross-cutting unknowns: performance and runtime, permissions and
+  proof design, reconciling incompatible proposals. Sol High owns deep source-to-output research
+  and host joins and shares consequential architecture choices. Opus Medium does domain and UX
+  journeys. Luna and Haiku do bounded evidence reduction, citation and identity checks.
+- The Opus lead owns global architecture, trade-offs and canonical integration.
+- Every brief states the question, inherited evidence, the observation that would change a decision,
+  the deliverable and its path, one hard counterexample, a falsifiable test and a stop condition.
+  Workers look for stronger alternatives and new gaps before recommending.
+- Contested claims are paired with an independent model. No self-certification.
 - One feedback loop: reuse evidence by canonical product identity and pinned host revision.
   Prioritize by decisions unblocked, workflows served, severity of wrong output or authority
   exposure, uncertainty and cost. Trace each bottleneck as source evidence → user workflow →
@@ -44,8 +54,12 @@ repeat work that is in flight and never edit a worker's output file while that w
 - Clean room. Public manuals, product listings, published research and first-party references only.
   No competitor SDK internals, plugin downloads, GPL code or third-party execution.
 - Researcher web access is allowed. Guest plugin networking stays disallowed in every design.
-- The machine has 8 cores and 7 GB RAM with swap already full. At most six active workers
-  (four core, two supporting) and one cargo build at a time, `-j 3` or less.
+- The machine has 8 cores and 7 GB RAM with swap already full. At most 15 active agents,
+  fewer when free memory drops under 2 GB. One heavy cargo build at a time, `-j 3` or less.
+  Small std-only stub checks (`-j 1`, under 5 minutes) may run beside it.
+- `/tmp` has a per-user quota that filled at 13:09. Scratch goes under `~/.cache/craft-plan/`.
+  The 12 Dec engine-perf scratch moved from `/tmp/claude-1000/craft-engine-perf` to
+  `~/.cache/craft-engine-perf-1212` (cited by `research/engine-perf.md`).
 - Preserve the 24 design reviews, 16 video reviews, 22 app plans, 24 source studies and the
   2,400-row sample. Corrections go into overlays that keep earlier grades reproducible.
 
@@ -65,10 +79,10 @@ repeat work that is in flight and never edit a worker's output file while that w
 
 | Package | Contract it owns | Current holder | Next holder |
 |---|---|---|---|
-| A. Host capabilities and coverage | Per-host joins, seams at pinned revisions, product identity, every host covered | W05 EffectCraft, W06 FilmCraft; W12 text hosts (supporting) | One Astra High batching the remaining 16 hosts by shared contract once W05 finishes |
-| B. Runtime, data path and measurement | Engine, copies, instances, determinism, audio, writer path, Base | W09 measurements; W10 Base (supporting) | W09's successor takes Q2 and the writer data path |
-| C. SDK, author tooling and UI | Minimal core vs layers, package and negotiation, Craft UI, authoring forms (P4) | Lead backlog | One Astra High after W11 (UI input origin feeds it) |
-| D. Adversarial integration and permissions | Independent checks of X1–X4, runtime purge, authority and refusal tests | W11 runtimes and input origin | One Astra High in P5, independent of A–C authors |
+| A. Host capabilities and coverage | Per-host joins, seams at pinned revisions, product identity, every host covered | W05 EffectCraft (Astra), A1 pixel/vector/graph hosts + FilmCraft normalization (Astra), A2 audio/records/CAD hosts (Sol), W12 text hosts (Sol), L1 identity reduction (Luna) | Independent join review by a different model when A1 and A2 deliver |
+| B. Runtime, data path and measurement | Engine, copies, instances, determinism, audio, writer path, Base | W09 measurements (Astra), W10 Base (Sol), H1 runtime citations (Haiku) | Q2 runtime part 2 (Sol or Astra) when the build slot frees; writer data path probe |
+| C. SDK, author tooling and UI | Minimal core vs layers, package and negotiation, Craft UI, authoring forms (P4) | D1 minimal core typed and compiled (Astra), C1 UI author journey (Opus Medium), C2 authoring forms and IR (Opus Medium) | Independent challenge of D1 by Sol |
+| D. Adversarial integration and permissions | Independent checks of X1–X4, runtime purge, authority and refusal tests | W11 runtimes and input origin (Astra) | Permissions and proof design review in P5, by a model that did not author A–C |
 
 ## Phases
 
@@ -90,15 +104,22 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows | `work/W02-excerpts.{tsv,md}` | cancelled 13:01 by steering. Partial kept: all 60 StencilCraft rows opened, 36 confirm, 23 correct, 1 replace (ST159). 142 rows return to Q6 |
 | W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness | `work/W03-duplicates.tsv` | cancelled 13:01. Partial kept: 6,291 candidate pairs (3 same-study names, 15 kind conflicts, 30 bundle members, 219 cross-study names, 6,024 shared-source pairs). Link liveness not run: Q7 |
 | W04 | claude-opus-5-5 medium | Adoption signals for FigCraft, DeckCraft, LightCraft | none written | cancelled 13:01 before output. Q8 |
-| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running (core A) |
+| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running |
 | W06 | codex gpt-6.2-sol high | FilmCraft seams at 05825bc05f5a, writer trace, 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | integrated 13:06. 43 paper, 43 partial, 13 blocked, 1 host-only; 46 seams, 179 anchors. Writer trace to decoded ProRes MOV. Free-text compute column needs normalization to the join schema (Q10). Discrepancies X15–X21 |
 | W07 | claude-opus-5-5 high | Independent architecture challenge | `work/W07-challenge.md` | integrated. Citations spot-checked. Objections X1–X7 |
 | W08 | claude-opus-5-5 medium | Allocator: decision-changing unknowns, host grouping, measurements | `work/W08-allocation.md` | integrated. EC and FC manifests verified to have no kit dependency; EC, VectorCraft and FigCraft pin wasmi 2 |
-| W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | running (core B, owns the build slot) |
-| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing, lock inventory, native controls, U7 readers | `work/W10-base.md`, `W10-locks.tsv` | running (supporting B) |
-| W11 | codex gpt-6.3-astra high | In-tree runtimes in every host, U2 loader reach, purge cost, U8 input origin | `work/W11-runtimes.{tsv,md}` | running (core D) |
-| W12 | codex gpt-6.2-sol high | WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, X2 pure-call test | `work/W12-*.tsv`, `W12-text.md` | running (supporting A) |
-| W14 | claude-opus-5-5 medium | PhotoCraft, LightCraft full, StencilCraft light | none | cancelled 13:01 within minutes of launch. Scope moves to Q1 |
+| W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | running (owns the heavy build slot) |
+| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing, lock inventory, native controls, U7 readers | `work/W10-base.md`, `W10-locks.tsv` | running |
+| W11 | codex gpt-6.3-astra high | In-tree runtimes in every host, U2 loader reach, purge cost, U8 input origin | `work/W11-runtimes.{tsv,md}` | running |
+| W12 | codex gpt-6.2-sol high | WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, X2 pure-call test | `work/W12-*.tsv`, `W12-text.md` | running |
+| W14 | claude-opus-5-5 medium | PhotoCraft, LightCraft full, StencilCraft light | none | cancelled 13:01 within minutes of launch. Scope moved to A1 |
+| A1 | codex gpt-6.3-astra high | FilmCraft join normalization (Q10); full joins PC, LC, VC, AC, FG, MC, TC and read-only seams ST; excerpt and adoption evidence for those studies (Q6, Q8); portability verdict X5, X7 with typed corrections | `work/A1-joins/`, `A1-evidence.tsv`, `A1-coverage.md` | running |
+| A2 | codex gpt-6.2-sol high | Joins SC ×2, LP, GC, MA, NC, CC, SO ×2, CA; family contracts for audio, records and exact geometry; existing Wasmtime/WIT lessons; evidence for those studies | `work/A2-joins/`, `A2-evidence.tsv`, `A2-families.md` | running |
+| C1 | claude-opus-5-5 medium | Author journey to a dockable, replaceable Craft UI panel in three apps; smallest UI API; stale callbacks; consent overlap | `work/C1-ui-journey.md` | running |
+| C2 | claude-opus-5-5 medium | Same effect and stateful tool in code, chain and graph forms; shared IR decision (X9); round-trip limits; optional std-only probe | `work/C2-authoring.md` | running |
+| D1 | codex gpt-6.3-astra high | Reconcile the current SDK with W07's minimal core; typed layer-1 API compiled as a std-only stub with negotiation and lifecycle tests; verdicts X1–X7 | `work/D1-core.md`, `work/D1-stub/` | running |
+| L1 | codex gpt-6-luna high | Reduce W03 candidates to evidenced deltas (Q9); portability candidates; link liveness (Q7) | `work/L1-*.tsv`, `L1-identity.md` | running |
+| H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -107,16 +128,19 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 
 | # | Work | Decision or gap it serves | Goes to |
 |---|---|---|---|
-| Q1 | Remaining 16 hosts' joins batched by contract: raster (PC, LC, ST), vector and canvas (VC, AC, FG), surface graphs (MC, TC), audio (SC ×2, LP), records and geometry (GC, MA, NC, CC, SO ×2, CA). Full source joins where a mirror exists; real seams at the pinned read-only checkout elsewhere | Every host covered; seam counts decide the adapter-size target (X7) | Package A Astra |
-| Q2 | Cold compile and cache (D116), live audio jitter with epochs (D85), NaN and bit equality (D3, X10) | Three runtime decisions | Package B Astra |
-| Q3 | Minimal core vs layered SDK, typed stubs compiled on stable Rust for glow and the checker; independent check of X1, X2 | First kit scope and gate order | Package C Astra, checked by D |
-| Q4 | Craft UI integration: generated controls, docking, retained drawing, handles, keyboard and IME, consent surface (uses W11 U8) | UI promises with a refusal test each | Package C |
-| Q5 | Authoring forms and IR decision (X9) with MC106 and one EffectCraft case | P4 decision | Package C |
-| Q6 | 142 excerpt rows outside StencilCraft (AniCraft 39, VectorCraft 30, TextureCraft 24, others) | Evidence quality of selected cases | Package A host batches, by shared product identity |
-| Q7 | Link liveness of unique source URLs | Stale-link rate | Lead, mechanical, when the build slot is idle |
-| Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | Package A vector/canvas and raster batches |
-| Q9 | Review W03 candidates: 3 same-study duplicates, 15 kind conflicts, 30 bundle members | Product identity | Lead |
-| Q10 | Normalize W06 and W05 joins into the canonical schema (compute vocabulary, operation names, one primary anchor per seam) and pass `xtask joins` and `xtask seams` | Validated joins for the two video hosts | Package A |
+| Q1 | Remaining 16 hosts' joins batched by contract | Every host covered; seam counts decide X7 | A1 (8 studies), A2 (10 studies) running |
+| Q2 | Cold compile and cache (D116), live audio jitter with epochs (D85), NaN and bit equality (D3, X10) | Three runtime decisions | Next heavy-build holder after W09 |
+| Q3 | Minimal core vs layered SDK, typed and compiled | First kit scope and gate order | D1 running; independent Sol challenge after |
+| Q4 | Craft UI integration with a refusal test per promise | UI layer placement, consent surface | C1 running; needs W11 U8 |
+| Q5 | Authoring forms and IR decision (X9) | P4 decision | C2 running |
+| Q6 | 142 excerpt rows outside StencilCraft | Evidence quality | A1 (AC, VC, TC, MC, PC rows), A2 (MA, SO, LP, PT, GC, SC rows); WC, DC, PD rows to W12's successor |
+| Q7 | Link liveness of unique source URLs | Stale-link rate | L1 after Q9 |
+| Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | A1 (FG, LC); DeckCraft open |
+| Q9 | Reduce W03 candidates to evidenced deltas | Product identity | L1 running |
+| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft); EffectCraft after W05 delivers |
+| Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | After W10 Base delivers |
+| Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
+| Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | Opus Medium or Sol when a slot frees |
 
 ## Outstanding objections
 
@@ -170,3 +194,6 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | ≈13:00 | W01 delivered; X12. W14 launched. |
 | 13:01 | Owner steering received. Cancelled W02, W03, W04, W14 and kept their partial evidence. Active: W05, W06, W09, W11 (core), W10, W12 (supporting). |
 | 13:04 | W06 integrated: writer trace, 46 seams, X15–X21. Joins need normalization (Q10). |
+| 13:06 | W06 integrated: writer trace, 46 seams, X15–X21. A1 launched (Astra). |
+| 13:08 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
+| 13:09 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
