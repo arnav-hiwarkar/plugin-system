@@ -194,8 +194,7 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | ≈12:58 | W08 delivered and checked. W10, W11, W12 launched (10 active). |
 | ≈13:00 | W01 delivered; X12. W14 launched. |
 | 13:01 | Owner steering received. Cancelled W02, W03, W04, W14 and kept their partial evidence. Active: W05, W06, W09, W11 (core), W10, W12 (supporting). |
-| 13:04 | W06 integrated: writer trace, 46 seams, X15–X21. Joins need normalization (Q10). |
-| ≈13:03 | W06 integrated: writer trace, 46 seams, X15–X21. A1 launched (Astra). |
+| ≈13:03 | W06 integrated: writer trace, 46 seams, X15–X21; joins need normalization (Q10). A1 launched (Astra). |
 | ≈13:04 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
 | ≈13:05 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
 | 13:07 | E1 launched (Opus Medium) for Q13. Active 13. |
