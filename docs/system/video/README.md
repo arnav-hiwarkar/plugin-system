@@ -20,7 +20,7 @@ Each row gives a defining workflow, proposed SDK route, change or loss, authorit
 distinguishing test and public evidence. A **full** grade applies only to the scoped task. A
 **partial** grade means the workflow would lose a capability even if the proposed design shipped.
 A **blocked** grade means an essential operation is outside the design. These are engineering
-judgments. Read the workflow and test together. Cross-host rows can describe different scopes.
+judgments. Read the workflow and test together. Compare the [20 shared families](crosswalk.md#product-crosswalk) by task and host.
 
 - **[EffectCraft automation](ae-automation.md)** traces 50 tasks through selection, rigging,
   curve transfer, text layout, panel actions and versioned renders. It distinguishes the
@@ -100,14 +100,11 @@ turn on the input, output or precision the named task requires.
 
 ### Same name, different question
 
-| Product | Two entries | Why a shared package can still need different work |
-|---|---|---|
-| Sapphire | AE001, PR031 | The broad composition and transition builder requires parent ownership of temporal work. A narrower single published lane and one active child preview fit D129. |
-| Magic Bullet Looks | AE032, PR035 | A display-only preview can show two predetermined orders. Computing plugin-visible statistics over an uncommitted draft is a different permission and output. |
-| Neat Video | AE037, PR041 | A five-sample 1080p plan is a bounded first case. Nine 8K input pictures exceed the texel ceiling even at one read per picture per output pixel. |
-| Lenscare | AE031, PR057 | EffectCraft can request an eligible auxiliary depth plane. FilmCraft needs a separately identified and calibrated picture. |
-| Twixtor | AE038, PR046 | Interpolation can be shared. Clip duration, retime keys, linked sound and source handles belong to the editor. |
-| AfterCodecs | AE095, PR085 | Encoding is only one step. Queue settings, source ranges, actual audio feeds and guarded publication still require host integration. |
+The [crosswalk](crosswalk.md#product-crosswalk) pairs 20 families, including three aliases.
+Eight pairs differ in grade. For example, AE095 tests one movie with stereo sound while
+PR085 also requires named ranges and separate tracks. Use the [minimum capability bundles](crosswalk.md#minimum-bundles-in-proof-order)
+to choose a test, then check the whole row. All 82 full product verdicts and the
+[298 Sapphire results](crosswalk.md#sapphire-recount) were rechecked against the proposed API.
 
 ## Search and verify
 

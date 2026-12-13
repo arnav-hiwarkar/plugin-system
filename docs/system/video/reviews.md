@@ -50,6 +50,9 @@ No editor or vendor product ran.
 
 ## Results
 
+Counts below describe the inventory at each review. Use the [current product table](README.md#find-a-workflow)
+and [Sapphire recount](crosswalk.md#sapphire-recount) for the latest grades.
+
 ### 01 · After Effects selection and depth
 
 Three parallel reviews and a separate ranking check covered [AE001–100](ae-evidence.md#product-ledger).
@@ -393,3 +396,49 @@ links and 58 tables across the video chapters and current status entry.
 `xtask video`, `xtask needs` and five video tests passed.
 No actual codec, model, editor, vendor product or service ran. API 4,
 permissions and delivery gates are unchanged.
+
+### 14 · Two-host crosswalk
+
+Three independent reviews and an integration check joined [20 families](crosswalk.md#product-crosswalk)
+and audited [all 82 full verdicts](crosswalk.md#audit-of-the-other-full-verdicts). Reviewed
+the available results for 01–10 and the [performance analysis](performance.md) at `bc23737`.
+No result entries for 11–13 were present at that revision. No completion is inferred from
+the schedule. All 19 public links in the crosswalk returned page content.
+
+[Corrections](crosswalk.md#corrections-behind-the-grades) in `25264e8` preserve grades.
+Check AE033's bound editor, PR031's preview override and PR072's displayed reference
+against the host offer. Keep people records out of the live skin filter. Exact joins
+verified 17 equal names and three aliases, nine full AE and eleven full Premiere cases
+in pairs, plus 62 other full rows. The full rows have 60 distinct requirement sets.
+Checked every named example in the [11 priority bundles](crosswalk.md#minimum-bundles-in-proof-order)
+against its complete set.
+
+The [live alphabetical index](https://borisfx.com/documentation/sapphire/ae/name-index/)
+matched 298 names after removing colons from the two Brush and four Kaleido headings.
+Rejoined the cached links, article headings, ordered inputs, Mocha markers, primary tests
+and second proof pairs. [The four blocks](crosswalk.md#sapphire-recount) agree with the host
+grades. Every FilmCraft binding corresponds to one SP peer requirement and vice versa.
+
+Scratch Rust checks exercised independent controls. No product code ran.
+
+- **AE043.** For bases 4…12 and contrasts 1 and 2, alternate minus and plus contrast
+  for four pixels. Repeat 16 units brighter. Average samples within four levels of each
+  center. All 54 tests at strengths −1, 0 and 1 preserved the step and produced zero,
+  original and double line contrast respectively.
+- **SP211.** For every ordered pair of distinct dot positions 0…12 separated by a multiple
+  of three, a crossfade missed the moving peak at both interior thirds, 88 failures.
+- **PR047.** For heights 2…16, width twice height, extend pixel centers by a whole image
+  on each side. Folding with a half-turn matched 26,910 spherical projections using
+  `atan2` and `asin`. Independent axis wrapping failed 17,940.
+
+The web reader returned content for 449 of 500 distinct public URLs across the video
+chapters and inventories outside the 298 cached articles. The 51 unresolved reads include
+15 of the 189 product URLs. These affect AE010, AE012, AE036/PR043, AE045, AE052, AE061,
+AE065, AE067, AE069, AE071–073, AE082–083 and AE086. Search excerpts alone did not
+count as page reads. Retain earlier evidence with its original date. A failed read does
+not establish retirement. Updated PR082, PR083 and PR085 to verified vendor pages.
+
+Recounted 17 product groups, checked 514 local links and 63 tables across video and the
+current status section, and rejoined all 498 proofs and mappings. `xtask video`,
+`xtask needs` and all five video integration tests passed. No editor, renderer or vendor
+product ran. The API 4 proposal, policy and gates are unchanged.

@@ -11,64 +11,24 @@ with separate SDK, EffectCraft and FilmCraft responsibilities and checks for fai
 The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
 and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
 
-[Review 01](docs/system/video/reviews.md#01--after-effects-selection-and-depth) separates
-[100 AE selections from 16 additional cases](docs/system/video/ae-evidence.md).
-Seven scope corrections yield 35 full, 60 partial and 5 blocked workflows on paper.
+[Review 14](docs/system/video/reviews.md#14--two-host-crosswalk) joins
+[20 product families](docs/system/video/crosswalk.md) across both samples. Eight pairs differ
+in grade. On paper, [AE](docs/system/video/ae.md) has 41 full, 54 partial and 5 blocked
+tasks. [Premiere](docs/system/video/pr.md) has 41 full, 44 partial and 15 blocked.
+The [Sapphire recount](docs/system/video/crosswalk.md#sapphire-recount) finds 241 shared,
+40 needing FilmCraft binding alone, three needing binding and other work, and 14 with
+other gaps alone. Read [prior results](docs/system/video/reviews.md#results) as dated checkpoints.
 
-[Review 02](docs/system/video/reviews.md#02--premiere-selection-and-depth) checks
-[100 Premiere selections and 16 additional cases](docs/system/video/pr-evidence.md).
-Keep disputed, bundled and unsupported examples visible in the original sample.
-Six workflow corrections yield 40 full, 45 partial and 15 blocked on paper.
-
-[Review 03](docs/system/video/reviews.md#03--optics-color-and-stylization) adds
-[112 second checks and failure controls](docs/system/video/sapphire-optics.md).
-Five revised assessments bring the shared count to 224 bounded operations on paper.
-Per-frame peak detection leaves identified scene lights and persistent tracking open.
-
-[Review 04](docs/system/video/reviews.md#04--lenses-geometry-and-synthesis) adds
-[87 lens, geometry and synthesis checks](docs/system/video/sapphire-synthesis.md).
-Five more tests fit both designs and nine more fit EffectCraft with FilmCraft binding
-still open. The shared count is 229. Local knots and camera controls need no new
-permission. Live paths and shaped text remain unavailable to processors.
-
-[Review 05](docs/system/video/reviews.md#05--time-tracking-and-measurement) checks
-[30 time and flicker cases plus eight neighbors](docs/system/video/sapphire-time.md).
-Seven more tests fit both designs and six more fit EffectCraft with FilmCraft
-binding open. The shared count is 236. Keep variable-rate sample identity and
-held keys separate. Whole-frame 4K float reads exceed the default page limit.
-Strip paging remains a proposal.
-
-[Review 06](docs/system/video/reviews.md#06--transitions-and-builders) checks
-[69 builder and transition cases](docs/system/video/sapphire-cuts.md) and 12 related
-workflows. Five revised assessments bring the shared count to 241. Check every
-required source bracket, including offset palette frames. Editable scale and
-offset links and selected-side tracking Jobs remain proposals.
-
-[Review 07](docs/system/video/reviews.md#07--effectcraft-automation) rechecks
-[50 authoring workflows](docs/system/video/ae-automation.md). Seven revisions
-give 38 full, 57 partial and 5 blocked AE tasks on paper. Keep paired layer
-insertion separate from transition rendering. Freeze queued variants at commit.
-Native curve and clock checks cover bounded examples only.
-
-[Review 08](docs/system/video/reviews.md#08--filmcraft-editing) checks
-[38 FilmCraft workflows](docs/system/video/pr-editing.md). Five revisions give
-41 full, 44 partial and 15 blocked Premiere tasks on paper. Require a private
-edit before one undo. Check source coverage after sync, individual channel
-order, caption loss at frame boundaries and countdown timing after trim.
-
-[Review 09](docs/system/video/reviews.md#09--compositing-and-scene-input) checks
-[30 scene and compositing workflows](docs/system/video/scene-inputs.md).
-Private timed paint and sampled mesh export give AE 40 full, 55 partial and
-5 blocked on paper. Crop validity after trim brings Premiere to 40 full,
-45 partial and 15 blocked. Test timed picture inputs, selected title coverage
-and ordered contours independently. Sampled scene access remains withheld.
-
-[Review 10](docs/system/video/reviews.md#10--media-inference-and-services) checks
-[63 media, model and service tasks](docs/system/video/media.md), including all 20
-blocked workflows. AE has 41 full, 54 partial and 5 blocked on paper. Premiere has
-41 full, 44 partial and 15 blocked. Keep packet refill separate from pure decode.
-An enlarged sequence needs new read authority after publication. Local graphics
-and shape export require no service bridge. These findings are advisory.
+- Keep the 16 [AE](docs/system/video/ae-evidence.md#additional-cases) and 16
+  [Premiere](docs/system/video/pr-evidence.md#additional-cases) alternatives outside the grades.
+- [Automation](docs/system/video/ae-automation.md) and [editing](docs/system/video/pr-editing.md)
+  need separate layer-pair placement and timeline edits. [Scene inputs](docs/system/video/scene-inputs.md)
+  distinguish private geometry from sampled host data. [Media](docs/system/video/media.md)
+  separates packet supply, pure decode and approved output.
+- The [minimum bundles](docs/system/video/crosswalk.md#minimum-bundles-in-proof-order)
+  order the next checks by dependency. Displaying a second clip supplies no render input.
+  Price the [complete path](docs/system/video/performance.md) through validation and delivery.
+  These are advisory findings. The first proof remains [Base and E0](docs/NEXT-WORK.md).
 
 ## 13 December 2026 · API 4 design review complete
 
