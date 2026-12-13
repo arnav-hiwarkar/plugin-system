@@ -1,5 +1,204 @@
 # P15 · TextureCraft seam-stroke gate
 
+## Round 6 · 13 December 2026 UTC, 21:40–22:21
+
+**Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `5ba60f92180c29cc`. RB131 rejected round 5 because a brush that drops every dab on atlas row y=44 px passed all eight records. Round 6 adds a fixed placement row sweep: every y from 40 through 55 px, in both directions, on V, B and E. The y=44 brush now fails on every run, in both directions and in reverse only. Round 6 also adds nine Height-by-mask plates at flow 1, which close RB131's paired Height and mask fault. Admission, the draw generator, the eight records and every figure RB132 reproduced are unchanged. The only count that moves is the guest net, which gains 27 sink plates and 918 dabs beside the unchanged 135 and 4,158. The manifest requests RB146 (correctness) and RB147 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB131](../RB131-tc-review.md) · [RB132](../RB132-tc-review.md) · [X70](../../README.md#L78) · [X71](../X71r-review.md#L35)
+
+### Row changes
+
+Only TG174 changes. Admission sentences are untouched.
+
+| Where | Round 5 | Round 6 |
+|---|---|---|
+| New fixed case, before the held oracle | (none) | "Placement row sweep": for each y in 40..55 and each direction, a fixed e=1 stroke with RGB (0.75, 0.5, 0.25), h=1.5 mm, f=1, m=0.5, compared at the first delivery on V, B and E (complete planes, textures, both PNG files, covered reimport). 96 first deliveries and 1,344 dabs per run. It consumes no RNG word and stays outside admission. The native flatten transaction, save and reopen, and the isolated plates earn no row credit. |
+| Guest value net | 45 plates per sink | Adds nine Height-by-mask plates at f=1: m=j/8 for j=0..8, each with h=−2+i/4 mm for i=0..16, RGB (0.75, 0.5, 0.25), the same odd-mask dab places. 9 more plates per sink. |
+| Gap claim | "…in the Height-by-flow domain contains a tested pair." | "…in the Height-by-flow domain at unit mask, or in the Height-by-mask domain at f=1, contains a tested pair." |
+| Net uncredited list | ends at "unlisted flow and mask pairings are uncredited." | Adds: Height with mask at any flow other than 1 is uncredited. A rounding fault gated on a mask band is uncredited (example: flow rounded to binary16 only for mask 0.45 to 0.58), with the corrected reason below. |
+| Own-acceptance list | "The reopen, flatten, isolated conversion and isolated guest value plates…" | Adds the placement row sweep. |
+| X71 axes | E, D, C, K, H, F, S, T | Adds P, the active placement row. P-D, P-C and P-S are enumerated by the sweep. P-E, P-K, P-H, P-F and P-T are exercised only at the drawn row and y=47 and 63; a fault on another row that needs any of them is uncredited. Height with mask gets its own 17 by 9 grid at f=1. |
+| Second declared uncredited class | Height paired with mask or RGB, example Height 1.0 to 1.45 mm with mask 0.45 to 0.66 | Height with RGB stays uncredited. Height with mask is credited only on the f=1 grid; regions narrower than 0.25 mm or 1/8 in mask, or needing flow below 1, are uncredited. The example region now fails. |
+| Null list | ends at the two-step Redo and PNG tie faults | Adds the Height-at-mask guest (32768 instead of 43008 at h=1.25 mm, f=1, m=0.5) and the y=44 brush in both directions or reverse only. |
+| Evidence | "…RB131/RB132 reviews are owed." | Names the round 6 additions and RB146/RB147. |
+
+### Decision-changing observation · measured
+
+**Placement row table.** The sweep stroke gives the same words on every row and in both directions, as the oracle says it must. "Mates" are the reciprocal red words at x=48 and x=207, on the padded plane and on the viewport plane. Forward fills gutter columns x=48, 49 and 200–207. Reverse fills x=48–55, 206 and 207. Each run compares the complete flat plane (B), padded and packed viewport planes (V), both PNG files and the covered reimport (E) at every texel. [Sweep log](</home/ash/.cache/p15f-1213/results/sweep.log>)
+
+| y px | Direction | Painted texels | Coverage k=−1, 0 | Red k=−1, 0 | Height k=−1, 0 | Mates x=48, 207 (padded and view) | Non-zero gutter reds |
+|---|---|---:|---|---|---|---|---:|
+| 40 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 40 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 41 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 41 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 42 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 42 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 43 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 43 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 44 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 44 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 45 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 45 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 46 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 46 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 47 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 47 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 48 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 48 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 49 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 49 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 50 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 50 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 51 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 51 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 52 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 52 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 53 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 53 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 54 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 54 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 55 | forward | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+| 55 | reverse | 14 | 32768, 65535 | 24576, 49151 | 45056, 57343 | 49151, 24576 and 49151, 24576 | 10 |
+
+**Row faults.** A fault drops every dab of the active stroke on one row, either in both directions or only in reverse. The fixed marks and every other row stay correct. Each of the 32 faults fails the sweep at its row. The "without sweep" column runs the round 5 schedule: the fixed cases plus all steps of all eight recorded draws. [Row-fault table](</home/ash/.cache/p15f-1213/results/row-faults.tsv>)
+
+| Dropped row | Both directions: sweep | Reverse only: sweep | Records passing without sweep (both / reverse only) |
+|---|---|---|---|
+| 40 | fails at (36,40), forward | fails at (46,40), reverse | 6/8 / 6/8 |
+| 41 | fails at (36,41), forward | fails at (46,41), reverse | 8/8 / 8/8 |
+| 42 | fails at (36,42), forward | fails at (46,42), reverse | 7/8 / 7/8 |
+| 43 | fails at (36,43), forward | fails at (46,43), reverse | 8/8 / 8/8 |
+| 44 | fails at (36,44), forward | fails at (46,44), reverse | 8/8 / 8/8 |
+| 45 | fails at (36,45), forward | fails at (46,45), reverse | 7/8 / 7/8 |
+| 46 | fails at (36,46), forward | fails at (46,46), reverse | 8/8 / 8/8 |
+| 47 | fails at (36,47), forward | fails at (46,47), reverse | 0/8 / 0/8 |
+| 48 | fails at (36,48), forward | fails at (46,48), reverse | 8/8 / 8/8 |
+| 49 | fails at (36,49), forward | fails at (46,49), reverse | 8/8 / 8/8 |
+| 50 | fails at (36,50), forward | fails at (46,50), reverse | 7/8 / 7/8 |
+| 51 | fails at (36,51), forward | fails at (46,51), reverse | 8/8 / 8/8 |
+| 52 | fails at (36,52), forward | fails at (46,52), reverse | 8/8 / 8/8 |
+| 53 | fails at (36,53), forward | fails at (46,53), reverse | 8/8 / 8/8 |
+| 54 | fails at (36,54), forward | fails at (46,54), reverse | 8/8 / 8/8 |
+| 55 | fails at (36,55), forward | fails at (46,55), reverse | 8/8 / 8/8 |
+
+- **The hard counterexample fails.** A brush that drops dabs only at y=44 in reverse fails the sweep at (46, 44) on its first reverse stroke. Each fixed row is painted in both directions, so direction by row is enumerated, not declared uncredited.
+- **Without the row enumeration it passes.** No recorded draw uses y=44, so both y=44 faults pass all eight records and the fixed cases at y=47 and 63. Rows 41, 43, 44, 46, 48, 49 and 51–55 all escape the same way. A fresh set of eight admitted draws misses a given row with probability (15/16)^8 = 0.596719474, since admission leaves y uniform (RB131). With the sweep the escape chance is 0: the sweep is fixed and runs on every run.
+- **All earlier faults still fail.** See "Unchanged figures" below.
+
+### Height by mask · measured
+
+- **Closed.** RB131's guest zeroes Height on 1.0 to 1.45 mm only while mask is 0.45 to 0.66. The new grid has four pairs inside: h=1.0 and 1.25 mm with m=0.5 and 0.625. The first failure is h=1.0 mm, m=0.5 at (45, 37) on V: Height word 32768 instead of 40960. At h=1.25 mm, f=1, m=0.5 the word is 32768 instead of 43008, as RB131 measured. With the nine new plates removed, the guest passes again (`omit-height-mask`).
+- **Second route for Height.** The new grid also catches the RB83 Height-knot mutant at m=0.125, because the effective flow equals the flow net's f=0.125. So removing only the flow net's Height plate no longer lets that mutant pass (`omit-height` now exits 1). Removing both Height grids does (`omit-all-height` exits 0).
+- **What remains declared.** Height with mask at any flow below 1, and Height-by-mask fault regions narrower than 0.25 mm in Height or 1/8 in mask. Height-only faults inside the 0.25 mm gap (for example 1.01 to 1.24 mm). Height paired with one or more RGB lanes. These are all named in the row.
+
+### Correction to round 5 · paper
+
+Round 5 said the flow-by-mask band 0.45 to 0.58 contains no drawn or fixed mask level. That is wrong, as RB131 found: it contains m=0.5. At that level the fixed strokes use flow 1 or 0 and the plates use j/8. Those operands and their products are exact in binary16, so a flow rounding gated on that band never changes a tested result. RB131 measured that at an unissued flow 0.67716 with m=0.5 it changes coverage from 22,189 to 22,192 codes. The row now declares mask-gated rounding uncredited with this reason. The fault stays a declared residual.
+
+### Unchanged figures · measured
+
+- **Records.** The eight records are byte-identical to round 5's (SHA-256 `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`). Draw 6 is still seed `…5036` attempt 1 at y=47 px. Replay of all eight records passes, and its log is byte-identical to round 5's.
+- **Counts.** The round 4 matrix on the eight records gives 25,920 endpoint sequences (9,216 change the touched chart set), 11,520 class histories, 8,640 two-step histories, 576 ordered-mask histories and 28,224 reference transition checks. The round 5 guest net still has 135 sink plates and 4,158 dabs; the Height-by-mask plates add 27 sink plates and 918 dabs. [Matrix](</home/ash/.cache/p15f-1213/results/matrices-reference.log>) The replay gives 3,072 directed one-edit admissions and 7,712 fixed or walk edits. 32 of the 90 ordered endpoint pairs cross the −1/0 boundary.
+- **Faults.** The warm-cross, Height-knot, Height-at-flow, two-step-Redo and Height-at-mask mutants fail. The `omit-endpoints`, `omit-height-flow-pairs`, `omit-jumps`, `omit-height-mask` and `omit-all-height` ablations pass, because each removes the check that catches its mutant. `omit-height` now fails, as explained above. [Negatives](</home/ash/.cache/p15f-1213/results/negative.tsv>) The 29 catalogue faults fail on all eight records (232 failures). The 13 rounding guests fail on all eight records. `catalogue.log`, `rounding.log` and `rounding-control.log` are byte-identical to round 5's. The four draw-1 model PNGs are byte-identical to round 5's and replay reproduces them.
+
+### Exact draw generator and replay · unchanged from round 5
+
+Each independent draw has its own 64-bit state. For recorded draw number d=1 through 8, set `seed(d) = 0x54433137342d5031 + (d - 1)`. Those eight seeds are feasibility and replay inputs. A live runner chooses its independent seeds after candidate freeze. The generator uses SplitMix64 with unsigned 64-bit wrapping and logical right shifts.
+
+```text
+next():
+    state = state + 0x9e3779b97f4a7c15
+    z = state
+    z = (z XOR (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z XOR (z >> 27)) * 0x94d049bb133111eb
+    return z XOR (z >> 31)
+
+index(n):
+    threshold = unsigned_64(-n) mod n
+    repeat x = next() until x >= threshold
+    return x mod n
+
+level(lo, hi):
+    v = lo + index(hi - lo + 1)
+    return binary32(binary64(v) / 1000000)
+```
+
+For one attempt, first draw y=40+`index(16)`. Then draw the initial direction, which is reverse if `index(2)=1`. Consume the three recipes in order. Within each one, take an endpoint draw if one is listed, then take R, G, B, H, F and mask in that order. Bounds below are inclusive integer millionths. Recipe 1 reverses the initial direction and recipe 2 uses it. A constant consumes no RNG word.
+
+| Recipe | Endpoint px | R | G | B | Height mm | Flow | Mask |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | 250000…330000 | 420000…490000 | 140000…210000 | −1850000…−1450000 | 660000…780000 | 600000…700000 |
+| 1 | 2 + `index(2)` | 710000…830000 | 150000…240000 | 580000…680000 | 1610000…1910000 | 850000…940000 | 320000…440000 |
+| 2 | 5 + `index(2)` | 470000…560000 | 650000…790000 | 360000…450000 | 300000…500000 | 470000…590000 | 820000…950000 |
+
+Start the order at `[0,1,2,3,4,5]` for endpoint, direction, RGB, Height, flow and mask. Fisher–Yates runs indices j=5 down through 1, swapping j with `index(j+1)`. If direction is last, shuffle a fresh identity order using the next RNG words. All other admission is deterministic and consumes no RNG words. Admission compares only the reference, in this order.
+
+1. Check the 384 directed binary-cube moves in ascending bitset order, then class order. Check the inherited isolated edits from each covering state in their printed order. For each, take both orientations, start lengths 4 then 1, offsets −3, −2, −1, +1, +2 and +3, and each immediate return. Then test −2→−1 and its return. Check the native single-step history battery and the component changes, then the seed walk and its reverse-order return. In each move, require a reference change above twice tolerance in each compared domain. For geometry, require this in each world column entering or leaving support. The tolerances are 1 flat or padded code, 1 viewport RGB code or 0.0005 signed Height, 3 PNG codes and 12/65,535 reimport units. Use the row's per-domain maximum within a column, and never pool across sinks for credit.
+2. Check the fixed ±1.5 mm marks after storage, the near-band controls in the reciprocal gutters, then the per-gutter and per-block-row padding discriminators. No reduced-precision or other fault test takes part.
+3. Check the new endpoint pairs from each covering state, both directions and all crossed columns. Check the new single-class sequences, the A↔C jumps with A→B and B→C, and the ordered-mask direction specimens. The isolated guest nets and native standalone cases have their own comparisons.
+
+Stop at the first reference failure, and continue with the next attempt from the same PRNG state. The scratch generator selected with steps 1 and 2, then ran step 3 on all eight selected records. All passed, so the full rule admits these records. No attempt was rejected.
+
+**Exact records.** Each tab-separated row has 33 fields. Read the seed as hex and the attempt and y as decimal. Then read six decimal class IDs in walk order. Each of the three recipes has eight fields: signed decimal e, direction (0 forward, 1 reverse), then binary32 bits in hex for R, G, B, Height in mm, flow and mask. Decode the float bits directly. For hit number i starting at 0, use q=i−12 through e, and k=q forward or k=−1−q in reverse. The world position, timestamps, fixed controls, covering states, net locations and history sequences are defined in the row. Copy the eight lines below with one LF after each. The record SHA-256 is `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`. The eight lines are byte-identical to round 5's.
+
+```text
+54433137342d5031	1	47	4	3	2	1	0	5	1	1	3e85475a	3eea57eb	3e2107b8	bfd01893	3f2950db	3f32ec29	2	0	3f41ac15	3e28a761	3f2accf7	3fd61180	3f5bb225	3ed82667	5	1	3f02c81d	3f280d3d	3ee2a3ad	3e9d651b	3f03d0e1	3f52e0e3
+54433137342d5032	1	45	0	5	3	4	1	2	1	0	3e9f74ef	3ef77caa	3e277ccc	bfeb99f6	3f416a48	3f1d4d1f	2	1	3f4148ed	3e700608	3f170fe0	3fdb3587	3f6b8983	3ea6ff5c	6	0	3f06b485	3f3fe77d	3ec8eb25	3eb98245	3efdfdce	3f54ad79
+54433137342d5033	1	42	2	1	4	3	5	0	1	1	3ea6310e	3edff067	3e4ca298	bfc062a2	3f2eea21	3f2a5322	2	0	3f38521e	3e3eac86	3f28dfad	3fd2cf9e	3f691cc1	3ec29414	5	1	3f04e571	3f497a9a	3ed195ee	3ee3af53	3f106f37	3f63e282
+54433137342d5034	1	40	1	0	3	5	4	2	1	1	3e874752	3ef19e95	3e15f6ba	bfbc177f	3f380a6c	3f23b1d1	2	0	3f3d1dac	3e462d41	3f16031d	3ff123dd	3f6509f2	3ed96e16	6	1	3ef301c9	3f36338b	3eda4d0a	3ec97bb7	3f0c063a	3f71f9f0
+54433137342d5035	1	47	0	4	1	5	3	2	1	1	3e84b429	3ee2f5dc	3e24ec20	bfd4d2f6	3f291559	3f1cf6be	2	0	3f3e1709	3e1d944b	3f2caada	3fdcbbf5	3f6c54ef	3ec03c8e	6	1	3ef79f02	3f418f60	3ec8e8a7	3ef9da59	3f0092bc	3f72c1d3
+54433137342d5036	1	47	3	0	4	2	1	5	1	0	3e87f2c3	3ee71759	3e5517a4	bfcebe2f	3f2d5a5c	3f2413fd	2	1	3f41758e	3e30b4e1	3f2846fa	3feb9abf	3f59d580	3ebe7664	6	0	3f0ca70d	3f31e796	3edb43fa	3eca2b9d	3ef979c0	3f63fc87
+54433137342d5037	1	50	2	1	3	5	4	0	1	1	3e9c4dcb	3eef0e0b	3e2cfaad	bfc79b13	3f370026	3f317072	2	0	3f465f42	3e33397e	3f1d63dc	3fd89995	3f6477ff	3eb2dc4d	6	1	3f020b0b	3f2fe3d2	3ecbbcb2	3ecc5176	3f08b567	3f526cc2
+54433137342d5038	1	40	1	5	3	0	4	2	1	0	3e842763	3ef8941d	3e383d79	bfcb68be	3f29d7cb	3f1d054b	2	1	3f4b486f	3e1eb5f6	3f23e511	3fe6ffa0	3f5a8416	3eb7820a	6	0	3efdee9a	3f26dfb5	3ed069e8	3ea0bd45	3f13ef4a	3f699221
+```
+
+Line 6 decodes as follows. Row y=47 px. Walk order: Height, endpoint, flow, RGB, direction, mask.
+
+| State | e | Direction | R | G | B | Height mm | Flow | Mask |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 | 1 | forward | 0.265524 | 0.45135 | 0.208098 | −1.615179 | 0.67716 | 0.64093 |
+| 1 | 2 | reverse | 0.7557 | 0.172565 | 0.657333 | 1.84066 | 0.850914 | 0.371997 |
+| 2 | 6 | forward | 0.549424 | 0.69494 | 0.428253 | 0.394864 | 0.487257 | 0.890572 |
+
+The binary cube's minimum margins are listed below, in this order: flat words, padded words, viewport tolerance units, PNG words and reimport units of 1/65,535. All eight rows equal round 5's.
+
+| Seed suffix | Flat | Padded | View | PNG | Reimport |
+|---|---:|---:|---:|---:|---:|
+| 5031 | 5,491 | 5,491 | 86 | 5,242 | 19,500 |
+| 5032 | 5,212 | 5,212 | 79 | 4,616 | 18,464 |
+| 5033 | 5,587 | 5,587 | 76 | 5,598 | 19,200 |
+| 5034 | 4,775 | 4,775 | 83 | 4,231 | 14,868 |
+| 5035 | 4,561 | 4,561 | 86 | 6,248 | 17,104 |
+| 5036 | 5,140 | 5,140 | 73 | 4,598 | 18,392 |
+| 5037 | 5,435 | 5,435 | 80 | 4,538 | 18,152 |
+| 5038 | 5,381 | 5,381 | 77 | 4,950 | 17,612 |
+
+
+### Probe and validator · measured
+
+The probe is round 5's dependency-free Rust probe, copied to `/home/ash/.cache/p15f-1213/probe/`. Changes: `main.rs` adds a `DropRow` fault in `candidate` and a `round6` mode. New `src/round6.rs` runs the placement sweep (`round6 sweep`) and one row's two faults with and without the sweep (`round6 row-fault-<y>`). `round4.rs` adds the Height-by-mask plates, the `height-at-mask` mutant and the `omit-height-mask` and `omit-all-height` ablations. Built offline with `cargo +stable build --release --offline -j 3` on x86_64 Linux, with TMPDIR and target under `/home/ash/.cache/p15f-1213/`. Format and Clippy with warnings denied pass. `checks6.sh` runs the full batch in 670 s, with up to three row-fault processes at a time. SHA-256 values:
+
+- `probe/src/main.rs`: `94b9d0c97165c1cfe97c6b07fcf453672ee0e4d3a7a400ee63ca158ace1ed86b`
+- `probe/src/round6.rs`: `e0a67aed856ab594f3e99244e26dfcfffc930099d18ed6b6e6180b6a1ac2954b`
+- `probe/src/round4.rs`: `9f23a06c45c28481a9f27e13a5254b1bb2021b72a30182cbac6a34c133d8da59`
+- Unchanged from round 5: `pinned.rs` `74bad98b…af87f`, `png.rs` `d97abf8d…9875`, `rounding_control.rs` `f027d32d…ff06`, `rounding.rs` `d81182db…9c66`
+- `checks6.sh`: `2214b67e3844739b2154cada33ffbfacca5a890bd7299ee42cbd971648d5e9ae`; `validate6.sh`: `121c6401c8a0b452c1055045c0810d5d59912558767c1990e1f946417c4ecac7`
+- All result hashes are in `/home/ash/.cache/p15f-1213/results/sha256.tsv`.
+
+```sh
+TMPDIR=/home/ash/.cache/p15f-1213/tmp CARGO_TARGET_DIR=/home/ash/.cache/p15f-1213/target cargo +stable build --release --offline -j 3 --manifest-path /home/ash/.cache/p15f-1213/probe/Cargo.toml
+bash /home/ash/.cache/p15f-1213/checks6.sh
+```
+
+**Validator.** `validate6.sh` runs from plugins-home on a scratch copy of `docs/system/plan/joins` and `gates`. `xtask joins docs` on the copy matches the installed report. With this row and manifest installed, the report is unchanged and `xtask seams` prints `seams 780 verified`. `--gates texturecraft` fails with the two reviews absent, fails with only the RB146 stand-in, and passes with both stand-ins holding only `Verdict TG174: accept 5ba60f92180c29cc`. The stand-ins were deleted. [Validation output](</home/ash/.cache/p15f-1213/results/validate>)
+
+### Limits
+
+- This is a numerical and schedule model. Live guest, cache, history, flatten, texture presentation, writer, reader and receipt checks still need the X69 runner and its observables.
+- The model paints one canvas and derives all three sinks from it. A row fault that hits only one sink is decided by the row's per-sink first-delivery comparison, which the model cannot separate. The sweep is specified on each of V, B and E independently.
+- The without-sweep column runs the fixed cases and `check_steps` on the eight records. It does not rerun the round 4 line-model matrices with a row fault: those use only the recorded rows, where every row fault is the identity, so they give the reference result (paper).
+- Row faults paired with another class, edit, cache read or history command on rows other than the drawn row and 47 and 63 are declared uncredited, not tested.
+- I did not rerun the 20,000-attempt rounding escape estimates. The rounding-control log is byte-identical to round 5's.
+
 ## Round 5 · 13 December 2026 UTC, 21:08–21:21
 
 **Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `84f313be8fb7a933`. Draw admission no longer tests reduced precision. The binary16, 0.01 and 0.005 rounding faults now run as an unconditioned control, and all of them fail on every record. Draw 6 changes to its first attempt. Every other record, count and fault result from round 4 is unchanged. The row now names the three uncredited axis classes RB105 asked for. The manifest requests RB131 (correctness) and RB132 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB105](../RB105-tc-review.md) · [RB106](../RB106-tc-review.md) · [X70](../../README.md#L77) · [X71](../../LEDGER.md#L599)
