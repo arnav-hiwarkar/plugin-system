@@ -44,6 +44,8 @@ pinned revision without fetching.
 | X55 | X9 holds for Mosaic (S4, second model). Q17P's source gaps are real: TextureCraft starts a fresh MaterialCraft export per linked request and loses output identity at the fill boundary. They close natively with a retained, bounded MaterialCraft worker, explicit typed port bindings and ID-based fill (estimated 540–870 changed lines, hypothesis). S4's Rust acceptance test decides at runtime (Q17) | source, 10 checks | [Q17P](work/Q17P-mosaic-paper.md), [G1](work/G1-authoring-ways.md), [S4](work/S4-x9-adjudication.md) |
 | X57 | No expiry (licence term, catalogue index, publisher key, platform signing certificate) disables an installed, approved package, changes its grant or makes its saved data unreadable; licence expiry withdraws only named features; an out-of-date catalogue blocks only refresh and catalogue installs. Tested at E2 by moving the clock past every expiry and reopening. The clean kit at 7c9c70be34e1 already confines index expiry to `ext-core/src/index.rs:123` | source; public case in the failure check | [permissions](../permissions.md#licence-files), [roadmap E2](../roadmap.md), needs/checks/ecosystem-failures.md |
 | X58 | Editable graph assets are tested at the MaterialCraft `material.node@1` gate (L1), not in EffectCraft's first kit, which has no saved editable graph (C4, second model). The test: save, reopen and rewire one graph asset. Nuke gizmos are 1,373 of 2,604 deduplicated listings; functional graphs are 73 of 100 in the graph-rich Designer sample; Photoshop's sampled catalogue is mostly recorded actions. The stored form stays with Q17 and S4 (X55) | public counts | [G2](work/G2-authoring-evidence.md), [C4](work/C4-graph-asset-cost.md) |
+| X60 | Local withdrawal: a host-owned "Block this build" by digest survives remove and reinstall and is checked at bind, admission, cache fill and sink handoff (E2). The chapters claimed withdrawal without a mechanism | source | [N3](work/N3-needs-integration.md) |
+| X61 | Every host decoder of package or plugin bytes (fonts, presets, images, model packs) is registered as safe Rust under fuzzing or as Wasm under the existing runtime; anything else is withheld (Kit, E1) | source | [N3](work/N3-needs-integration.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
@@ -88,10 +90,14 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
    and FigCraft plugins, or define a brokered exception?
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
 3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
-4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
+4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover, as one bound that
+   also covers the previous release and cold start (N3)?
 5. X43, before the first kit: adopt Rule K as narrowed by S3 (no direct key, text or IME input for plugin panels;
    typed text only through bound property rows, command text questions and a host-owned Finder query)? This also
    decides the first-view input policy.
+6. X60 and N3: may a user undo "Block this build", and may an app build ship a deny list of digests?
+7. N3: what support clock do plugins get (the 24-month window for old plugins is backed by public cases; the SDK window
+   of two minor versions and 12 months rests only on O2), and does a platform's end date shorten it?
 
 ## Second track: authoring ways, more apps, more things
 

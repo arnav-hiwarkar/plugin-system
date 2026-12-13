@@ -1,0 +1,46 @@
+id	source	verdict	chapter_lines	gate	test	null_outcome	evidence_tag
+G1	api-evolution gap 1	gate test	adapter.md:1558-1564	Kit>F5	archive offers, fixtures, expected decoded outputs and reader digest at Kit; compare later releases to the archive	today's binary checking yesterday's offer passes	source
+G2	api-evolution gap 2	already covered	engine.md:85,120-122,133,1063; permissions.md:98,1438-1443	Trust	see R10	host refusing every operation fails the unchanged selection read	source
+G3	api-evolution gap 3	chapter change	permissions.md:1096-1104,1465-1473	Later	see R14, R15	see R14, R15	source
+R01	api-evolution R01	chapter change	engine.md:86-87,120-122; persistence.md:546-550,579-589	Kit	mutate a stable default and regenerate registry.lock in the same change; CI fails against the Kit snapshot	comparing with the committed regenerated lock passes	source
+R02	api-evolution R02	chapter change	engine.md:129 vs engine.md:1117; tooling.md:1669	Kit	module with descriptor revision 2 refused before execution	CraftSpan stride change under revision 1 decodes	source
+R03	api-evolution R03	chapter change	kinds.md:2102 vs engine.md:1063; engine.md:1051,1058	Kit	1-byte body plus 7 padding; append bool default true; old bytes decode true; explicit false round-trips	reader taking the bool from padding reads false	source
+R04	api-evolution R04	reject	kinds.md:2104-2105,2112; engine.md:131-133	-	-	-	source
+R05	api-evolution R05	reject	tooling.md:1676-1691; kinds.md:251-264	-	-	-	source
+R06	api-evolution R06	already covered	engine.md:130,180-182; tooling.md:1670,1704	Kit	forged low wire_min refused at bind	install skipping the floor check binds	source
+R07	api-evolution R07	chapter change	adapter.md:1519-1528 vs engine.md:184	Kit/A2	offer without api 4 yields NotHosted::Api	binder ignoring apis binds	source
+R08	api-evolution R08	chapter change	tooling.md:534,598-603; adapter.md:1552,1578	Kit	drop a web slot while desktop stays green; check --previous fails naming the lost pair	check --all-offers passes	source
+R09	api-evolution R09	owner question	kinds.md:2110; decisions.md:236	-	fixture calendar; platform end date caps a promise	-	source
+R10	api-evolution R10	gate test	engine.md:85,133; permissions.md:98,1253-1254	Trust	fixed package; host splits selection from whole text as a new major; prior grant delivers nothing outside the selection	unchanged selection read still delivers its marker	source
+R11	api-evolution R11	chapter change + owner question	permissions.md:1454-1455; engine.md:457,493-505; adapter.md:1552	E2	see C08 trace	host blocking everything fails the clean sibling positive	source
+R12	api-evolution R12	gate test	persistence.md:1006-1013; adapter.md:1631	Preserve,E5	P3 per row: none, older only, newer only, both, same version different digest; zero guest calls at open	host that never opens fails the reopen compare	source
+R13	api-evolution R13	chapter change	persistence.md:591-600; limits.md:381	Later	pack reports encoded source list against 1 MiB; shared fixtures never widen admitted digests	-	source
+R14	api-evolution R14	chapter change + owner question	permissions.md:1096-1104,1456	Later	interrupt the switch, reopen old digest, race old writer; old reader writes nothing	store refusing every read fails the same-version read	source
+R15	api-evolution R15	chapter change + owner question	permissions.md:1465-1467	Later	changed version byte or purpose grants nothing	a valid file still yields Licensed	source
+R16	api-evolution R16	already covered	decisions.md:142,245; persistence.md:1000-1002; compute.md:1169; tooling.md:544-560	Later	swapped output ports fail check	-	source
+R17	api-evolution R17	already covered	native.md:316-317,327,572-575	-	-	-	source
+R18	api-evolution R18	gate test	roadmap.md:85	Kit>E8/F5	archive at Kit; swap first effect's pixels in after second succeeds	a green result with swapped pixels invalidates the test	source
+E1	api-evolution check 5.1	owner question	adapter.md:1491-1494	-	with R09	-	source
+E2	api-evolution check 5.2	already covered	engine.md:228-231,466; adapter.md:1631	Preserve	lock the store at open; no state change and no repair prompt	-	source
+E3	api-evolution check 5.3	owner question	plan/README.md:89	E8	per-entry regression against previous host release	-	source
+E4	api-evolution check 5.4	already covered (unsure)	engine.md:279-284	Later	pack declaring a newer floor fails with a reason	-	source
+E5	api-evolution check 5.5	reject	permissions.md:1460-1461	-	-	-	source
+F1	ecosystem fix 1 C15	already covered	adapter.md:1618,1620,1622; persistence.md:1443; roadmap.md:78,84	E7,F4	blind rollback control from the check	writer that never publishes fails the complete new file set	source
+F2	ecosystem fix 2 C08	chapter change + owner question	permissions.md:1232-1235,1324-1330,1454-1455; engine.md:457,493-505; kit store.rs:161-205@7c9c70be34e1	E2	block digest in two apps and two profiles; zero instances and markers; reinstall stays blocked; clean sibling renders	host blocking everything fails positive; host only turning entries Off fails reinstall	source
+F3	ecosystem fix 3 C11	chapter change	permissions.md:1068; compute.md:1062-1071; engine.md:466; kit palette.rs:186@7c9c70be34e1	Kit,E1	fuzz plugin.json, descriptor, preset codec; hostile font, image and preset refused before activation; editor responsive; revision unchanged	host decoding nothing fails the valid sibling font positive	source
+F4	ecosystem fix 4 C07	chapter change	permissions.md:1092-1104,1115-1122,1136-1139	Later	marker through delayed hit, file, clipboard, transfer; only approved recipient gets it	clean export still succeeds	source
+F5	ecosystem fix 5 C10	already covered	adapter.md:1342,1629; persistence.md:1037-1044; roadmap.md:75,78	E4,E7	existing P1 and halo controls	-	source
+F6	ecosystem fix 6 C03	owner question	engine.md section 5; plan/README.md:89	E8	hold a mount reply; native edit commits first; bound from owner	host never starting panels fails the working-panel step	source
+F7	ecosystem fix 7 C13	already covered	decisions.md:185; roadmap.md:68	Kit	add several installations and one held retirement	host rejecting all background work fails eventual progress	source
+F8	ecosystem fix 8 C09	already covered	adapter.md:1618,1631; roadmap.md:69; persistence.md:1545-1551,1634-1637	Preserve	add detached asset digest and old-reader refusal	-	source
+F9	ecosystem fix 9 C05	owner question	plan/README.md:36	Kit	X42 compile-fail examples	well-typed calls must still work	source
+F10	ecosystem fix 10 C04	already covered	engine.md:1891,1932; decisions.md:128; adapter.md:1500-1501,1645	E0/Kit A2	build without live record advertises no live route; audio entry binds offline only	binder refusing every audio entry fails the offline bounce	source
+F11	ecosystem fix 11 C12	already covered	adapter.md:1639	E4,E6	save and cancel after injected device loss	-	source
+F12	ecosystem fix 12 C02	already covered	engine.md:499-501; ui.md:1167	Kit,E3	-	-	source
+F13	ecosystem fix 13 C14	chapter change	persistence.md:1039-1040; permissions.md:1484-1489	Later	expire a trial after enqueue; blocked item and zero new files	-	source
+F14	ecosystem fix 14 C17	already covered	permissions.md:1153,1163-1169,1202-1210; adapter.md:1651	Trust	reason contradicts scope fixture	-	source
+F15	ecosystem fix 15 C16	reject	ui.md:172; roadmap.md:71	Draft	-	-	source
+M1	ecosystem check missing class	already covered	permissions.md:1422-1424,1460-1461	E2	advance clock past any key date; reopen offline; entries keep running	-	source
+C04	ecosystem grade	already covered (relabel Withheld)	engine.md:1891,1932; adapter.md:1500-1501	-	see F10	-	source
+C11	ecosystem grade	chapter change (split plugin decoders from app importers)	compute.md:1062-1071; permissions.md:1068	-	see F3	-	source
+C06	ecosystem grade	Prevented upheld for package updates	engine.md:511-519; permissions.md:1239-1240,1430-1452,1696,1896	E2,E3	d1 no families vs d2 adds Layers under media.read; d2 inactive, no secret pixel, d1 still renders	host never activating updates fails the identical-scope d2 intersection positive	source
