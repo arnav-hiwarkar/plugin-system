@@ -102,8 +102,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | 12:46:51 | Engagement started at plugins-home 9142d80. Ledger created. |
 | 13:05 | Wave 1 launched: W01–W07 (four Codex, two Claude Opus, one Codex luna). Models available as requested: gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, claude-opus-5-5, claude-haiku-5-5. No substitutions. |
 | 13:06 | Scheduled one-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final synthesis 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread; if a checkpoint fails to post, continue from task completions. |
-| 13:20 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
-| 13:22 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
+| 12:52 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
+| 12:54 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
 | 13:01 | W07 delivered and spot-checked; objections X1–X7 recorded. W09 runtime measurements launched in its slot. |
 | 13:10 | W08 delivered and checked. Worker cap raised from 8 to 10 because 4.6 GB stays available and load is under 1; still one heavy build at a time (W09). Launched W10 Base, W11 runtimes, W12 text hosts. W13 queued behind W09. |
 | 13:15 | W01 delivered; decision X12 recorded. |
