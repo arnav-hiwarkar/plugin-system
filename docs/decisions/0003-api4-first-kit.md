@@ -2,9 +2,10 @@
 
 13 December 2026 · **Proposed, awaiting the owner** · Kit, EffectCraft, FilmCraft, craft-libs fork
 
-This record asks the owner to approve one build: the first API 4 kit, carried through EffectCraft and then FilmCraft,
-ending at gate F5. It gathers decisions already made in the [plan](../system/plan/README.md) and adds none of its own.
-Where this record and a chapter differ, the chapter wins and this record is wrong.
+This record proposes one build: W8's packages through gate F5, the first API 4 kit carried through EffectCraft and
+then FilmCraft. The text checker gets typing tests only here; Text follows F5. It gathers decisions already made in the
+[plan](../system/plan/README.md) and adds none of its own. Where this record and a chapter differ, the chapter wins and
+this record is wrong. Amended after [FR1](../system/plan/work/FR1-handover-review.md).
 
 ## Decision
 
@@ -32,40 +33,48 @@ Each is already in a chapter and a gate. This list is for the reviewer of every 
 
 | Invariant | Gate | Source |
 |---|---|---|
-| A file install lands Off in every app it names; only the activation boundary, or an isolated test host's synthetic decision, makes it Active (X46) | Kit, then Trust and E2 | [roadmap](../system/roadmap.md), [permissions](../system/permissions.md) |
-| A File parameter cannot read outside the user's grant; no blocking or following reads; size cap; one digest per stamp (goals step 2) | W8 package 25, before any plugin code runs | [goals](../goals.md), [architecture](../architecture.md) |
+| A fresh, unblocked file install lands Off in every app it names; only the activation boundary, or an isolated test host's synthetic decision, makes it Active; a blocked digest stays Blocked (X46) | Kit (package 17, checked again at 21), then Trust and E2 | [roadmap](../system/roadmap.md), [permissions](../system/permissions.md) |
+| A File parameter assignment needs FilesRead plus edit rights; reads are confined to the project, bounded, non-blocking, regular-file only and never follow links; one digest per stamp (goals step 2) | W8 package 25, before installed guest execution | [goals](../goals.md), [architecture](../architecture.md) |
 | No expiry disables an installed, approved package, changes its grant or makes its data unreadable (X57) | Kit (no expiring dependency), E2 (reopen offline) | [permissions §Licence files](../system/permissions.md#licence-files) |
 | A blocked digest stays Blocked through removal and reinstall; this rollout has no unblock (X60) | E2 | [permissions](../system/permissions.md) |
-| Every decoder of package or plugin bytes is `SafeRust` or `Confined`; manifest and preset JSON use a reviewed, pinned closure (X61) | Kit, E1 | [engine §3.4](../system/engine.md) |
-| A host's gating join rows are converted under review, with two distinct cases and a `null:` outcome (X54, X63) | Each host's first package | [joins README](../system/plan/joins/README.md) |
+| Every decoder of package bytes or plugin-named files is `SafeRust` or `Confined`; manifest and preset JSON use a reviewed, pinned closure (X61) | Kit, E1 | [engine §3.4](../system/engine.md) |
+| A host's gating join rows are converted under review, with distinct inputs and distinct expected outputs and a `null:` outcome, each named in the host's gate manifest (X54, X63, `xtask joins --gates`) | Each host's first package | [joins README](../system/plan/joins/README.md) |
 
 ## Not in the first kit
 
 Guest network, local services and devices (X36, owner question 1). Web session entries (X22, question 3). Licence
 files unless the owner adopts O13 (question 10). Native plugins for third parties. Live audio and the SoundCraft
 transport and recording rules (X41, X64). `scene@1` (X39). Editable graph assets (X58, MaterialCraft). Direct key,
-text and IME input in plugin panels while Rule K is pending (X43, question 5). The full list with owners is the plan's
-[Blocked capabilities](../system/plan/README.md#blocked-capabilities).
+text and IME input in plugin panels if Rule K is adopted (X43, question 5; until then the chapter retains it). Also
+excluded: catalogue, signing, marketplace, launcher changes and core scripts. The plan's
+[Blocked capabilities](../system/plan/README.md#blocked-capabilities) lists selected gaps, not all of them.
 
 ## What the owner approves before batch 1
 
 1. This record, or the changes to it.
-2. Owner questions 2 (narrow first SDK), 5 (Rule K) and 10 (licensing) in the plan, since each changes the first
-   kit's surface.
-3. Question 9: a standing authorization to push this unit's project branches of the kit, EffectCraft, FilmCraft and
-   craft-libs forks; a targeted CI gate on those forks (none of the three clean pins has `run-gate.yml`); and, before
-   batch 5, the writable craft-libs fork and its base revision.
+2. The exact interfaces, file owners, tests, worktrees and destinations. Reconcile API 4 explicitly with goals steps
+   0–9: keep the separate serial 4 deadline of 21 December 2026 and three green Tier 2 runs at exact revisions unless
+   expressly changed; authorize any change to steps 2–5, early capability work and the second adapter, or wait.
+3. Format breaks, the File parameter cap in bytes, consent wording and any rule exceptions. Separate approval for UI
+   runs and publication. Contract changes are settled before freeze; the interface review records the disposition of
+   X42.
+4. Owner questions 2 (profiles as a private proof candidate), 5 (Rule K) and 10 (defer licensing for F5).
+5. Question 9: scoped pushes to this unit's project branches of the kit, EffectCraft and FilmCraft forks and a named
+   targeted CI gate before batch 1 (none of the three clean pins has `run-gate.yml`); the writable craft-libs fork and
+   its base before batch 5.
 
 ## Rejection criteria
 
-Stop and return to design if any of these happens: a gate's first failing command cannot be made to fail for the
-right reason (W8 command key); a package needs a file another package in its batch owns; the counted FilmCraft L1
-adapter projects over `adapter.lines` at L2 with the shared helpers in place; or an end-to-end route misses the
-performance bound the owner sets (question 4). The plan's
+Stop and return to design if a gate's first failing command cannot be made to fail for the right reason (W8 command
+key). If a package needs a file another package in its batch owns, serialize the shared edit and repeat the review.
+If the counted adapter is oversized, extract shared code and recount before redesigning; X7 stays open until a
+measured L2 count (the 2,515-line estimate already assumes the shared helpers). Apply approved performance thresholds
+(question 4) to the affected claim. The plan's
 [benchmarks and rejection criteria](../system/plan/README.md#benchmarks-and-rejection-criteria) hold in full.
 
 ## Tasks
 
-The task list is W8's package table. No two packages in one batch edit the same file; RW8 checked every pair. Each
-package names its writer and reviewer models, its files, its size band and a command that fails before the change and
-passes after it.
+The task list is W8's package table. Verify file ownership before each batch and resolve unnamed paths before
+parallel work; RW8 left two pairs uncertain. The commands are proposed, not run. Each package names its writer and
+reviewer models, its files, its size band and a command that should fail before the change and pass after it.
+Package 02 has landed in plugins-home (5c92776).

@@ -92,38 +92,28 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 
 ## Open questions for the owner
 
-Each question carries the lead's recommendation (15:12 UTC) and the evidence it rests on. None is decided here.
+Each question carries the lead's recommendation, amended where [FR1](work/FR1-handover-review.md) (Astra High) found the evidence or reasoning short (15:12 UTC) and the evidence it rests on. None is decided here.
 
 1. X36: keep the no-network rule and accept losing the network-enabled behaviour of existing EffectCraft scripts
    and FigCraft plugins, or define a brokered exception?
-   **Recommend:** keep the rule and accept the loss, listed under Blocked capabilities. Plugin network access is a
-   goals non-goal (goals.md:41), and every remote-model product in AP9 and AP11 is refused by the core gate, not by a
-   gap. Reopen a brokered exception only after API 3 is frozen (goals step 5).
+   **Recommend (amended by FR1):** keep guest networking closed and preserve ordinary automation. Block affected retirements until equivalent workflows pass, or until the owner explicitly changes the parity rule and goals for named losses. A broker could preserve gated TCP and HTTP (EffectCraft `crates/script/src/socket.rs`, FigCraft `crates/plugin/src/sandbox.rs`); decide any broker separately under O12.
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
-   **Recommend:** narrow first SDK, full gates. RV2 cut the coverage claims to 41, 42 and 35 buildable of 100, so a
-   narrow SDK states what is true; "no deferrals" (2026-11-18) then applies to retiring a host, which still needs
-   full capability (BM1).
+   **Recommend (amended by FR1):** approve the three profiles as a private proof candidate, subject to the milestone decision. Keep every replacement gate. F5 proves the video pair; the checker is qualified at Text afterwards.
 3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
    **Recommend:** not now. No milestone step before 8 needs the web, and W8's path to F5 is desktop only.
 4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover, as one bound that
    also covers the previous release and cold start (N3)?
-   **Recommend:** adopt it end to end, measured on matched work. M2 shows a Wasm-hosted PNG decode alone at 1.39–2.14×
-   native, so hot-path decoders stay `SafeRust` host code (X61) rather than Wasm.
+   **Recommend (amended by FR1):** trial ≤1.10× matched native elapsed time per cold, warm-miss, hit and edit case, including interactive p95. Keep separate previous-build noise checks, startup budgets and the required win over the retired path. Measure both qualified decoder classes (`SafeRust`, `Confined`) end to end; M2's 1.39–2.14× includes copies outside the apps and keeps Wasm eligible. Withhold unqualified readers.
 5. X43, before the first kit: adopt Rule K as narrowed by S3 (no direct key, text or IME input for plugin panels;
    typed text only through bound property rows, command text questions and a host Filter)? This also decides the
    first-view input policy.
-   **Recommend:** adopt. The stale-preedit undo bug is in shipping code (WordCraft `text.rs:1077–1080`), and the loss
-   is now listed under Blocked capabilities so each host counts it before retirement.
+   **Recommend (amended by FR1):** adopt Rule K for panels: no direct key, text or IME events or shortcuts; bound rows, one-shot command questions and host Filters, with filter queries kept local. The history-clearing behaviour is in craft-libs `823197fcff9e` `crates/ui-contract/src/contract/text.rs:212–225,1077–1082`; the plugin undo trace is a hypothesis (S3). Gate direct input on each host's undo test, decide canvas and tool scope explicitly, and count lost search workflows before retirement.
 6. X60 and N3: the chapters give this rollout no unblock. May a later release add one (the entry returns to Off and
    needs fresh consent; a reinstall of a blocked digest stays Blocked), and may an app build ship a deny list of digests?
-   **Recommend:** yes to a later unblock on exactly those terms (PR11 found them consistent with X57 and X60); no
-   deny list baked into app builds. Ship revocation once, through the signed catalogue (trade-off 4: one mechanism
-   per need).
+   **Recommend (amended by FR1):** keep local "Block this build" now and leave shipped deny lists out of F5. A warned user selects the exact digest in Versions; after durable closure, new work and warm delivery are rejected across this OS user's shared store, even after offline restart and reinstall, with prior receipts and other digests preserved. There is no automatic fleet protection; decide app and catalogue distribution of withdrawals separately. A later durable unblock returns only to Off, with data intact, old authority invalidated and fresh Enable and consent where required.
 7. N3: what support clock do plugins get (the 24-month window for old plugins is backed by public cases; the SDK window
    of two minor versions and 12 months rests only on O2), and does a platform's end date shorten it?
-   **Recommend:** 24 months for an installed plugin's API major, as the cases support; the SDK window stays
-   provisional until a second source backs it. A platform end date shortens it for native plugins only, since Wasm
-   does not depend on the platform build.
+   **Recommend (amended by FR1):** propose 24 months per kind major and target, counted from a working successor. Show any earlier unavoidable platform cutoff for an affected route, Wasm included (a lost browser worker can remove the only qualified route). Preserve saved placements. Keep two SDK minors and 12 months, with removal only in a major, provisional under O2.
 8. Q16 and RULES 3: generic opaque frames and ownership checks stay in craft-libs with no kit dependency, typed
    payloads stay in the kit, and the native key and namespace are supplied at the format boundary. If craft-libs must
    own shared plugin grammar, approve that exact exception to RULES 3, or put the grammar in the kit (R11, PR11).
@@ -132,11 +122,9 @@ Each question carries the lead's recommendation (15:12 UTC) and the evidence it 
 9. W8 owner gates before implementation: a standing authorization to push this unit's project branches of the kit,
    EffectCraft, FilmCraft and craft-libs forks; a targeted CI gate on the forks (none of the three clean pins has
    `run-gate.yml`, RW8); and which writable craft-libs fork and base revision package 13 uses.
-   **Recommend:** grant all three before batch 1; without them every kit-pin move on the 30-package critical path
-   waits for the owner, and goals step 1's three green Tier 2 runs cannot be met.
+   **Recommend (amended by FR1):** approve scoped fork pushes and name the targeted CI before batch 1. Confirm the writable craft-libs fork and its base before batch 5 (package 10), and pin both consumers to the same landed revision in packages 13 and 14.
 10. O13 (provisional): adopt offline licence files now, or leave licensing out of the first kit?
-    **Recommend:** leave it out until store publication (goals step 6). X57's invariant (no expiry disables an
-    installed package or its data) holds either way, and E3's licence test runs only if O13 is adopted.
+    **Recommend (amended by FR1):** ask the owner to defer O13 for F5. Keep X57 at Kit and E2, and digest blocking unconditional. Condition every licensed fixture, including block versus expiry in both orders, on adoption; if adopted, test named features, free runs and dependent handoff at E3. Revisit O13 independently of store publication.
 
 ## Code, chains and graphs (P4)
 
