@@ -456,3 +456,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 15:06 | PR11 integrated; R11 closed: every finding applied or routed (F1 X61 rule narrowed; F2/F3 X57 tests split and lease rule; F4 Blocked has no unblock, owner question 6 reworded; F6 Kit gate carries X46; F9 owner question 8). Running (lead) 2: OT1, RW8. |
 | 15:10 | RW8 integrated; W8 amended and marked reviewed in the entry point. Running (lead) 1: OT1. |
 | 15:11 | Launched AL1 (measures X7 instead of arithmetic). Note: e56ffa2 swept in OT1's partial file; OT1's final file replaces it. Running (lead) 2: OT1, AL1. |
+| 15:12 | Lead wrote a recommendation for each owner question; added question 9 (W8 owner gates) and 10 (O13 licensing). Recommendations go to the P5 adversarial review. |

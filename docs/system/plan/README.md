@@ -91,22 +91,51 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 
 ## Open questions for the owner
 
+Each question carries the lead's recommendation (15:12 UTC) and the evidence it rests on. None is decided here.
+
 1. X36: keep the no-network rule and accept losing the network-enabled behaviour of existing EffectCraft scripts
    and FigCraft plugins, or define a brokered exception?
+   **Recommend:** keep the rule and accept the loss, listed under Blocked capabilities. Plugin network access is a
+   goals non-goal (goals.md:41), and every remote-model product in AP9 and AP11 is refused by the core gate, not by a
+   gap. Reopen a brokered exception only after API 3 is frozen (goals step 5).
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
+   **Recommend:** narrow first SDK, full gates. RV2 cut the coverage claims to 41, 42 and 35 buildable of 100, so a
+   narrow SDK states what is true; "no deferrals" (2026-11-18) then applies to retiring a host, which still needs
+   full capability (BM1).
 3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
+   **Recommend:** not now. No milestone step before 8 needs the web, and W8's path to F5 is desktop only.
 4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover, as one bound that
    also covers the previous release and cold start (N3)?
+   **Recommend:** adopt it end to end, measured on matched work. M2 shows a Wasm-hosted PNG decode alone at 1.39–2.14×
+   native, so hot-path decoders stay `SafeRust` host code (X61) rather than Wasm.
 5. X43, before the first kit: adopt Rule K as narrowed by S3 (no direct key, text or IME input for plugin panels;
-   typed text only through bound property rows, command text questions and a host-owned Finder query)? This also
-   decides the first-view input policy.
+   typed text only through bound property rows, command text questions and a host Filter)? This also decides the
+   first-view input policy.
+   **Recommend:** adopt. The stale-preedit undo bug is in shipping code (WordCraft `text.rs:1077–1080`), and the loss
+   is now listed under Blocked capabilities so each host counts it before retirement.
 6. X60 and N3: the chapters give this rollout no unblock. May a later release add one (the entry returns to Off and
    needs fresh consent; a reinstall of a blocked digest stays Blocked), and may an app build ship a deny list of digests?
+   **Recommend:** yes to a later unblock on exactly those terms (PR11 found them consistent with X57 and X60); no
+   deny list baked into app builds. Ship revocation once, through the signed catalogue (trade-off 4: one mechanism
+   per need).
 7. N3: what support clock do plugins get (the 24-month window for old plugins is backed by public cases; the SDK window
    of two minor versions and 12 months rests only on O2), and does a platform's end date shorten it?
+   **Recommend:** 24 months for an installed plugin's API major, as the cases support; the SDK window stays
+   provisional until a second source backs it. A platform end date shortens it for native plugins only, since Wasm
+   does not depend on the platform build.
 8. Q16 and RULES 3: generic opaque frames and ownership checks stay in craft-libs with no kit dependency, typed
    payloads stay in the kit, and the native key and namespace are supplied at the format boundary. If craft-libs must
    own shared plugin grammar, approve that exact exception to RULES 3, or put the grammar in the kit (R11, PR11).
+   **Recommend:** the split as written, which needs no exception: craft-libs carries opaque bytes, the kit owns
+   plugin grammar.
+9. W8 owner gates before implementation: a standing authorization to push this unit's project branches of the kit,
+   EffectCraft, FilmCraft and craft-libs forks; a targeted CI gate on the forks (none of the three clean pins has
+   `run-gate.yml`, RW8); and which writable craft-libs fork and base revision package 13 uses.
+   **Recommend:** grant all three before batch 1; without them every kit-pin move on the 30-package critical path
+   waits for the owner, and goals step 1's three green Tier 2 runs cannot be met.
+10. O13 (provisional): adopt offline licence files now, or leave licensing out of the first kit?
+    **Recommend:** leave it out until store publication (goals step 6). X57's invariant (no expiry disables an
+    installed package or its data) holds either way, and E3's licence test runs only if O13 is adopted.
 
 ## Code, chains and graphs (P4)
 
