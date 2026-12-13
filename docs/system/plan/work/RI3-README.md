@@ -2,8 +2,8 @@
 
 Design and planning record for the 13–14 December 2026 engagement, from plugins-home `9142d80`. Nothing here is
 built or proven in an app. **No host delivery gate has passed.** The live state, owners and objections are in
-[LEDGER.md](LEDGER.md). This page is the map. Status lines quote the ledger timeline row they rest on. Draft: the
-lead refines it as results land and finalizes it in P5.
+[LEDGER.md](LEDGER.md). This page is the map. Status lines quote the ledger timeline row they rest on. Finalized
+at P5 (22:50 UTC); rows still under review at that time are marked with their ledger state.
 
 ## At a glance
 
@@ -17,9 +17,11 @@ lead refines it as results land and finalizes it in P5.
 - **Why EffectCraft → FilmCraft first:** goals and RULES 1 put EffectCraft first. FilmCraft then runs the same
   frozen guest through a second, independent native picture writer. So the first public claim does not rest on one
   app's writer ([M1](work/M1-adoption.md), lines 5 and 79).
-- **Gate rows:** at 21:39 UTC five of six converted rows pass the document validator: SC038, MN112, TG174, PR071
-  and AC116. Each has two matching accepts of its current hash, at least one for correctness. AE029 round 16 has
-  two rejects. This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
+- **Gate rows:** at 22:23 UTC all seven installed converted rows pass the document validator: SC038, MN112,
+  TG174, PR071, AC116, AE029 and PC035. Each has two accepts of its current hash, at least one for correctness.
+  Both sides of the EffectCraft → FilmCraft proof are among them, but neither row states which strengths it
+  credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md));
+  round 18 is being written. This is a document check, not a delivery gate ([Gate rows today](#gate-rows-today)).
 - **Decisions:** the [decision log](#decision-log) groups rows as Decided, Decided in part, Specified, Proposed,
   Open, Rejected or Redundant. The gate-runner rules X67–X70 are proposed. X71 (history operations and interacting
   axes) was adopted at 20:40 UTC (ffac4fd).
@@ -232,8 +234,9 @@ The timing below is the lead's proposal for the owner to confirm.
     effect behaves like the built-in one. The on case remains uncredited pending this decision
     ([P10 report](work/P10-vectorcraft-gates/report.md)). VC010 round 4 drew one accept (RB57) and one reject
     (RB56). Round 5 (`acba408cb638692a`) split the same way: RB78 accepted and RB77 rejected it. RB99 and RB100
-    rejected round 6 (`9ccf3f3ff1240cc2`). Round 7 is being written by P10h, relaunched after P10g stopped on a
-    provider content flag (ledger, 20:58 UTC; no later row through 21:37 UTC).
+    rejected round 6 (`9ccf3f3ff1240cc2`). Round 7 (P10h) split: RB120 accepted it and RB119 rejected it (a
+    count-keyed deletion cache). Round 8 (`8fa5e4b8dfb67f56`, P10i) is under review by RB166b and RB167 (ledger,
+    22:22 UTC).
 13. FG062: may a FigCraft instance override a plugin placement's parameters, as it can override native properties?
     FigCraft rebuilds instances from the main and re-applies overrides (plugins-figcraft 3edf3755897f,
     components.rs:1–34), but plugin parameters have no override group today. FG062 assumes yes.
@@ -241,8 +244,9 @@ The timing below is the lead's proposal for the owner to confirm.
     reaches every parameter the instance did not override. Treat the FG062 override-dependent cases as provisional
     until this question is decided. No live collaboration or app ran. FG062 round 2 split: RB69 accepted and RB68
     rejected it. RB93 and RB94 rejected round 3; RB94 found no fault, because its brief lacked the recomputation
-    verdict rule. Round 4 (`4bd2d49b244b4af9`) split again: RB111 rejected it and RB112 accepted it. P16e delivered round 5
-    for review (ledger, 21:30 UTC).
+    verdict rule. Round 4 (`4bd2d49b244b4af9`) split again: RB111 rejected it and RB112 accepted it. Rounds 5 and 6 split as well; round 6
+    (`c801b6593306a2fd`) drew RB153's accept and RB152's reject (a PNG decoder coupling red and green). P16g is
+    writing round 7 with a complete two-channel decoder plate (ledger, 22:21 UTC).
 14. AC116: how is a placement's random seed derived when the user does not set one? compute.md bans wall-clock seeds
     but gives no formula, and a relation test cannot reject a coarse clock (two runs in the same second agree).
     AC116 round 3 pins the low u64 of SHA-256 over `anicraft.placement.v1`, the element ID and the placement
@@ -273,6 +277,7 @@ tools/xtask/target/debug/xtask joins docs --gates soundcraft
 tools/xtask/target/debug/xtask joins docs --gates materialcraft
 tools/xtask/target/debug/xtask joins docs --gates texturecraft
 tools/xtask/target/debug/xtask joins docs --gates anicraft
+tools/xtask/target/debug/xtask joins docs --gates photocraft
 tools/xtask/target/debug/xtask products docs
 cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 3 --test-threads 3
 ```
@@ -319,8 +324,8 @@ before installation.
 
 ## Gate rows today
 
-Exits of the six gate commands at 21:39 UTC, run from plugins-home with the validator built at 21:31 UTC from
-2d3742b (no source newer):
+Exits of the seven gate commands at 22:23 UTC, run from plugins-home with the validator built from 2d3742b (no
+source newer):
 
 | Command | Exit | Last line |
 |---|---:|---|
@@ -329,58 +334,66 @@ Exits of the six gate commands at 21:39 UTC, run from plugins-home with the vali
 | `--gates texturecraft` | 0 | `TC-S1 1` |
 | `--gates filmcraft` | 0 | `F5/FC-R1 1` |
 | `--gates anicraft` | 0 | `AG2/AC-T1 1` |
-| `--gates effectcraft` | 1 | `review CV27-gates-confirm.md does not accept 1ec24ce3855d8b69` |
+| `--gates effectcraft` | 0 | `E8/EC-R1 1` |
+| `--gates photocraft` | 0 | `P5/PC-R1 1` |
 
 Every pass below is a document check, not a delivery gate. No app, guest, codec, writer, reader or runner ran for
 any of these rows. No host delivery gate has passed.
 
-- **SoundCraft SC038.** Round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) was the first installed row with two
-  accepting reviews of its current hash. [RB48](work/RB48-sc-review.md) (recomputation) recomputed the header
-  check against the pinned writer, using synthetic files. [RB49](work/RB49-sc-review.md) (correctness) walked every
-  field the reader consumes on reimport. SC038 reached two accepts in six rounds, with one review relaunched after
-  a provider filter. No SoundCraft bounce, guest or reader ran, and the offline bounce and reimport proof remains
-  open.
-- **MaterialCraft MN112.** Round 4 (`ce17b55c2be46448`, installed 20:41 UTC, commit 57f849c) has two accepting
-  reviews. [RB91](work/RB91-mc-review.md) (correctness) found no passing wrong implementation outside the declared
-  residuals; four new faults inside them go to the catalogue. [RB92](work/RB92-mc-review.md) (recomputation)
-  recomputed a subset and states its limits. MN112 took four rounds. It was the first row to gain two accepts under
-  amended X70's enumeration; PX15 had delivered amended rows earlier. No MaterialCraft cook, guest, GPU, EXR file
-  or runner ran.
-- **TextureCraft TG174.** Round 4 (`68afe32bc9dc5a7c`, installed 20:57 UTC, commit 07978d0) has two accepting
-  reviews: [RB105](work/RB105-tc-review.md) (correctness; no passing wrong host or guest outside the declared
-  residuals) and [RB106](work/RB106-tc-review.md) (recomputation). It took four rounds. No TextureCraft guest,
-  history, flatten, writer or reader ran. RB105 and RB106 accept this document revision, but it still conditions
-  draw admission on reduced-precision faults, in breach of amended X70(7). RB105 measured 23.9% rejection of
-  200,000 unconditioned attempts in its stored-word model, including the first attempt for recorded draw 6.
-  Remove that condition from admission and keep the rounding comparisons as fixed or unconditioned controls.
-  Regenerate the admitted records and seek both reviews of the resulting hash before crediting X70 compliance
-  ([AR2](work/AR2-gate-method.md)). P15e submitted round 5 (`84f313be8fb7a933`) without the admission filter.
-  RB131 rejected it (a dab drop at y = 44 px) and RB132 accepted it, a split; P15f is queued for round 6 (ledger,
-  21:35 and 21:36 UTC). The gate result above is for round 4.
-- **FilmCraft PR071.** Round 16 (`872123ef68256186`, PX16, installed 20:50 UTC, commit 7d34edb) has two accepting
-  correctness reviews for its four gate entries F2–F5 under FC-R1. [CV26](work/CV26-gates-confirm.md) found no
-  surviving fault in the enumerated scope and checked numerical positive controls for the Program buffer and the
-  ProRes encoder operand. [CV27](work/CV27-gates-confirm.md) found no escape outside the declared residuals: its
-  history faults need two Undo or Redo commands in a row, which the row declares uncredited (FilmCraft exposes
-  single-step history only, X71). CV27 modelled history and recomputed none of PX16's report figures. It took
-  fourteen reviewed rounds (3 to 16). So the FilmCraft side of the first writer proof has a gating row, but no
-  FilmCraft preview, ProRes export, guest or runner ran. It has no recomputation review, which AR2's two-role rule
-  still asks for.
-- **AniCraft AC116.** Round 6 (`35da3956aac887f6`, installed 21:27 UTC, commit 27e92f9) passed AG1 and AG2.
-  [RB127](work/RB127-ac-review.md) (correctness) found no passing wrong host or guest above 0.05 outside the
-  declared residuals. [RB137](work/RB137-ac-review.md) (recomputation) worked from the committed report; it
-  replaced [RB128](work/RB128-ac-review.md), which read a stale scratch copy. It took six rounds. No AniCraft guest,
-  runner, renderer or exporter ran. Its ordinary-placement seed policy still needs question 14.
-- **EffectCraft AE029.** `--gates effectcraft` fails, by design. Round 16 (`1ec24ce3855d8b69`) was rejected by
-  both confirmations. CV26: the fixed red cluster at 10.0 cannot reach the working-float values the row's admission
-  requires, because the pinned interpretation turns stored `0x41200000` into `0x41200001`, so a correct host and
-  reference guest fail. CV27: a host that keys history pictures on (parent state, edit label) passes with
-  eight-draw probability 1, and four more hosts pass because no history command starts below the top of the
-  working line. PX17 submitted AE029 round 17 (`3422376312644699`) alone, and PR071 stays as it is. CV28 and CV29
-  review it, both for correctness. CV28 accepts it; CV29 is pending (ledger, 21:35 UTC). The gate result above is
-  for round 16.
+**Method defect carried by installed rows.** Amended X70(7) says admission reads only the reference on legal
+inputs and the draw domain excludes no neighbourhood chosen to expose a fault. Two admission audits by different
+models ([AX1](work/AX1-admission-audit.md), [AX2](work/AX2-admission-confirm.md)) agree on ten fault-conditioned
+clauses. AX2 also found draw-domain bands around the 0.005 grid and binary16 values in AE029, PR071 and MN112.
+[AX3](work/AX3-carveout-check.md) claimed a passing escape in each. [AX4](work/AX4-escape-confirm.md), the second
+model, refuted the MN112 claim (the pinned Switch has no snap and the row does not credit its arithmetic). For
+AE029 and PR071 AX4 found the claim turns on a sentence neither row has: which strengths are credited. Read
+broadly (the reference's [0,1]), a guest capping strength at 0.5 also passes with probability 1, because no
+strength above 0.5 or in (0.398, 0.5) is ever run. Lead ruling: credit [0,1], delete the bands and add fixed
+strength samples at 0 and 1 and a strength net. PX18b is writing that round 18 for both rows (ledger, 22:21 UTC).
+Until two reviews accept it, the EffectCraft and FilmCraft gate passes hold only for the 28 legal strengths, 0.25
+and 0.50.
 
-Every pixel round of the two rows before round 16 was rejected:
+- **SoundCraft SC038.** Round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) was the first installed row with two
+  accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation, against the pinned writer
+  on synthetic files) and [RB49](work/RB49-sc-review.md) (correctness, every field the reader consumes on
+  reimport). Six rounds. No SoundCraft bounce, guest or reader ran.
+- **MaterialCraft MN112.** Round 4 (`ce17b55c2be46448`, installed 20:41 UTC, 57f849c):
+  [RB91](work/RB91-mc-review.md) (correctness) and [RB92](work/RB92-mc-review.md) (recomputation). Four rounds;
+  the first row accepted under amended X70's enumeration. It carries an s132 draw band (AX2), which AX4 found
+  confines no credited fault; remove it in the next round. No MaterialCraft cook, guest, GPU, EXR file or runner
+  ran.
+- **TextureCraft TG174.** Round 4 (`68afe32bc9dc5a7c`, installed 20:57 UTC, 07978d0):
+  [RB105](work/RB105-tc-review.md) (correctness) and [RB106](work/RB106-tc-review.md) (recomputation). Its
+  admission still conditions on reduced-precision faults, which X70(7) bars (RB105 measured 23.9% rejection; see
+  [AR2](work/AR2-gate-method.md)). Round 5 removed that condition and split (RB131 reject: a dab drop on row
+  y = 44 px; RB132 accept). Round 6 (`5ba60f92180c29cc`, P15f) adds a fixed placement-row sweep and Height-by-mask
+  plates; RB146 and RB147 review it (ledger, 22:22 UTC). The gate result is for round 4.
+- **FilmCraft PR071.** Round 16 (`872123ef68256186`, PX16, installed 20:50 UTC, 7d34edb): two correctness
+  reviews, [CV26](work/CV26-gates-confirm.md) and [CV27](work/CV27-gates-confirm.md). Fourteen reviewed rounds (3
+  to 16). No recomputation review, which AR2's two-role rule still asks for. Strength credit is ambiguous (above).
+  No FilmCraft preview, ProRes export, guest or runner ran.
+- **AniCraft AC116.** Round 6 (`35da3956aac887f6`, installed 21:27 UTC, 27e92f9):
+  [RB127](work/RB127-ac-review.md) (correctness) and [RB137](work/RB137-ac-review.md) (recomputation; it replaced
+  [RB128](work/RB128-ac-review.md), which read a stale scratch copy). Six rounds. Its ordinary-placement seed policy
+  still needs question 14. No AniCraft guest, runner, renderer or exporter ran.
+- **EffectCraft AE029.** Round 17 (`3422376312644699`, PX17, installed 21:40 UTC, 0dcbf3b):
+  [CV28](work/CV28-gates-confirm.md) (3,123 words, 8,793 history replays and 72 catalogue lines over all 36
+  sources) and [CV29](work/CV29-gates-confirm.md) (CV27's five hosts fail; two new history-cache hosts pass only
+  inside declared residuals; the amended X70 stop condition is met), both correctness. Round 16 had failed both
+  confirmations: the pinned interpretation turns stored 10.0 into 10.000000954, so the row's own admission failed
+  the reference (CV26), and a host keying history on (parent state, edit label) passed (CV27). The words are
+  measured on x86_64 GNU/Linux glibc 2.44; other targets must regenerate them (CV28). No recomputation review.
+  Strength credit is ambiguous (above). No EffectCraft render, export, guest, runner or cache tier ran.
+- **PhotoCraft PC035.** Round 8 (`058e9b93f51f9e7b`, installed 22:15 UTC, f55044d):
+  [RB154](work/RB154-pc-review.md) (correctness) and [RB174](work/RB174-pc-review.md) (recomputation). RB174
+  replaced [RB155](work/RB155-pc-review.md), whose reject rested on its own generator: it shuffled once per plate
+  (33 words per attempt) where the report specifies 23. The lead's independent probe reproduced the report's salts
+  before RB174 ran. Eight rounds. No PhotoCraft guest, runner, renderer or exporter ran.
+
+So both sides of the EffectCraft → FilmCraft writer proof have gating rows, with the strength caveat above. That
+is the first proof's document gate only; the in-app proof is still owed.
+
+Every pixel round of the two rows before round 16 was rejected, and AE029 round 16 too:
 
 | Round | Reviews | What they found |
 |---|---|---|
@@ -398,6 +411,8 @@ Every pixel round of the two rows before round 16 was rejected:
 | 14 | CV22, CV23 | Installed, then rejected. CV22: a right-edge padding fault under an 8 px crop, and a one-ULP capture that flips binary16 tie bits. CV23: mirror-image padding faults, a disk-cache tier the host may never write, and binary16 packers wrong outside [0.5,1) |
 | 15 | CV24, CV25 | Installed under the amended X70 (PR071 `15aa484dcf0c99e2`, AE029 `aeff5667df916de1`, commit 37a6cf4), then rejected. CV24: two pinned-host positive controls fail (ProRes float input; EXR channel RAM unreachable). CV25: Redo is never issued |
 | 16 | CV26, CV27 | Installed under X71 (commit 7d34edb). Both accept PR071 and reject AE029 (above) |
+| 17 | CV28, CV29 | AE029 only (PR071 unchanged). Both accept; installed 21:40 UTC (0dcbf3b) |
+| 18 | CV30, CV31 (pending) | PX18b: credited strength domain [0,1], draw bands deleted, fixed strength samples (AX3, AX4) |
 
 CV23 judged that one sentence per fault will not reach the stop condition. So X70 (proposed, amended after
 [X70r](work/X70r-convergence.md)) closes each fault axis by enumeration or declares it uncredited. Fixed witnesses
@@ -657,7 +672,8 @@ from the ledger:
   transitions already cover them. LC082 +204 comparisons per draw.
 - **Evidence:** CV25 (Redo never issued), RB83 and RB87.
 - **First trial:** pixel round 16. CV27 found PR071 closed under it; AE029 escaped through a same-class sibling
-  that its goto commands can reach.
+  that its goto commands can reach. AE029 round 17 enumerates sibling class pairs, command start position, Redo
+  length and branch switches; CV28 and CV29 accept it.
 
 ## Gates in order
 
@@ -683,7 +699,7 @@ roadmap delivery gates, BM1 cutover criteria and the plan's converted-row review
 | Capability | Why | Owner |
 |---|---|---|
 | All implementation (W8 batch 1) | The owner has not approved ADR 0003, reconciled API 4 with goals steps 0–9, or granted push and CI scope ([Before batch 1](#before-batch-1-owner)) | Owner |
-| EffectCraft AE029 gate row | No round has two accepting reviews; rounds 3 to 16 were rejected (CV2–CV27). Round 16, the second trial of proposed X70 and the first under X71, was rejected by CV26 (working-float admission infeasible) and CV27 (same-class sibling in history). PX17 submitted round 17 (`3422376312644699`); CV28 accepts it and CV29 is pending (ledger, 21:35 UTC). FilmCraft PR071 round 16 passes the document check (CV26, CV27; see [Gate rows today](#gate-rows-today)) | Lead; gate runner proposed (X68) |
+| EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass their gates, but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). PX18b writes round 18 with [0,1] stated, the bands deleted and fixed strength samples; CV30 and CV31 then review it | Lead |
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
 | Hard real-time live audio | Guarded Wasm with epochs reached a 2.870 ms maximum against a 100 µs block limit on this desktop (X41) | Measure on a real-time host |
 | 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 12 EffectCraft rows ([F1](work/F1-acceptance.md), [RV2](work/RV2-app-plans.md)) and Element-class products need it (X39). EffectCraft also withholds `geometry@1`; fourteen rows need one of those two reads, including 12 that need camera or light (RV2) | SDK, author tooling and UI work (Package C) |
@@ -852,6 +868,19 @@ More apps. Secondary-source coverage now reaches all 22 hosts. Most samples are 
   state is needed for parity and is missing today).
 - The rest of the AP follow-up studies add 20 cases per host.
 
+First converted rows for more apps (owner steering 3). Each was written from the [MX3 checklist](work/MX3-x67-checklist.md)
+and amended X70, and each report lists the fault classes the checklist lacks for its domain:
+
+| App | Row | What one action must do | State (ledger) |
+|---|---|---|---|
+| DeckCraft | DK001 | Show state per visit, group versus slide space, thumbnail after a grouped edit | Round 1 split: RB151 accept, RB150 reject (changed key after review, PNG after grouped edit, forward re-entry, `file.revert`); P21b brief ready |
+| NoteCraft | NC095 | Checking a task changes the flag and a dated suffix; one Undo restores both | RB163 accepts; RB162 pending |
+| CadCraft | CC125 | Double Offset places two entities as exactly one undo step | RB164 and RB165 reviewing |
+| PDFCraft | PD034 | Annotation geometry under inherited page attributes | Round 4 split (RB159 accept, RB158 reject: breadth-first page order); P18e writing round 5 |
+| MailCraft | MA119 | Reply greeting chosen from the address book | Round 4: RB161 rejects (local-part case twin); RB160 pending |
+| SolidCraft | SO121 | Mesh export and reload | Round 4 split (RB171 accept, RB170 reject: internal cavity); P20e writing round 5 |
+| GridCraft | GC102 | Spreadsheet edit through the guest | Round 3 in progress (P17c) |
+
 Two app plans changed. AniCraft adds host rig operations at L2 (X62). SoundCraft refuses guest transport control and
 needs read-only `missing:transport-recording@1` for parity, refusing entries that require it until implemented
 (X64).
@@ -888,9 +917,10 @@ running will add more. Later, at 20:12 UTC, [CT1](work/CT1-convergence-tracker.m
 86 files, with 19 accepts and a single matching accepting pair (SC038) at its snapshot. CT1 numbers the pixel
 rounds by distinct hash, so its round 12 is this page's round 14.
 
-At 21:39 UTC five of six converted rows pass the document validator: SC038, MN112, TG174, PR071 and AC116
-([Gate rows today](#gate-rows-today)). EffectCraft AE029 round 16 was rejected by CV26 and CV27. No host delivery
-gate has passed. The split decisions below show why a correctness review is required alongside recomputation.
+At 22:25 UTC (commit 21622b3) the committed review files (162 `RB*-review.md` and 28 `CV*-gates-confirm.md`)
+hold 224 verdict lines: 59 accept and 165 reject. All seven installed converted rows pass the document validator:
+SC038, MN112, TG174, PR071, AC116, AE029 and PC035 ([Gate rows today](#gate-rows-today)). AE029 and PR071 carry
+the strength-credit ambiguity AX4 found. No host delivery gate has passed. The split decisions below show why a correctness review is required alongside recomputation.
 
 **Replay.** Evidence tied to a scratch probe is local. A source digest identifies a probe if its bytes are still
 available; it cannot reconstruct them. Give quantitative credit only to checks replayable from the repository, with
@@ -902,15 +932,24 @@ records in the repository, while its executable model and control logs live in s
 
 X70r counts 5, 5, 5, 3, 4 and 5 distinct findings in pixel rounds 9–14, including repeats of earlier mechanisms.
 Round 15 added two positive-control failures and an untested Redo path. So row prose was not converging. Round 16
-gave PR071 its first two CV accepts; both confirmations still rejected AE029.
+gave PR071 its first two CV accepts; both confirmations still rejected AE029, and round 17 gained both.
 X68 therefore proposes moving the remaining checks to a gate runner, and X69 names its observables. RN1r then found
 that 7 of those 8 observables rest on in-host hooks that do not exist at any pin. The RN2 recheck, corrected by
 RN2r, found only 11 of the 27 runner closures hold even on paper (2 need new anchors, 14 are blocked). So the
 runner is a design, not evidence.
 
-Six rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071 and AC116. The separate paper drafts
-cover WC002 and DC063 (the text pair), VC010, PC035, LC082 and FG062, and the first rows of four more apps:
-PDFCraft PD034, MailCraft MA119, GridCraft GC102 and SolidCraft SO121.
+Seven rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071, AC116 and PC035. Paper drafts
+under review cover WC002 and DC063 (the text pair), VC010, LC082 and FG062, and the first rows of seven more apps:
+PDFCraft PD034, MailCraft MA119, GridCraft GC102, SolidCraft SO121, DeckCraft DK001, NoteCraft NC095 and CadCraft
+CC125. Every first round on a new app has drawn a new fault class from its correctness review.
+
+**Method checks on the method.** Two admission audits by different models (AX1, AX2) found ten admission clauses
+conditioned on faults, which amended X70(7) bars, and draw-domain bands that exclude fault-exposing
+neighbourhoods. AX3 and AX4 then tested whether those bands hide escapes: one claim was refuted, two turned on an
+unstated credit domain. Recomputation reviews have twice rejected on their own replay errors (RB128 read a stale
+scratch copy; RB155's generator drew 33 words per attempt instead of 23); both were caught because the lead or a
+replacement reviewer replayed independently. Provider content filters stopped three benign runs (P10g, PX18,
+RB166); each was restarted on another provider without loss of repository state.
 
 At 2d5ac0d eleven row and hash pairs had both a rejection and an acceptance ([AR1](work/AR1-evidence-audit.md)).
 They were two pixel pairs, three SC038 pairs, one each for AC116, PC035, MN112 and FG062 round 1, and both text
