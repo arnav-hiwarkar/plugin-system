@@ -1,3 +1,15 @@
+## Round 8 by the lead (18:14 UTC)
+
+[CV7](../CV7-gates-confirm.md) found a PR071 cached entry plane that is wrong where the mask hides it. [CV10](../CV10-gates-confirm.md) rejected round 7 for three reasons. A host that repaints 1–2 px edge moves in only one direction passes with probability 1. PR071's 0.5-grid levels let a half-precision guest pass. More independent draws cannot catch a fault whose trigger the text never issues. Round 8 (PR071 8c32ab4b07ba99cc) adds fixed witnesses under X67 amendment (9):
+
+- **Lit row:** each plate has a full-width row (red continuous in (1,1.5], alpha 1), at least 3 px from other non-clear samples and witness rows, so every edge move changes every crossed column.
+- **Edge steps:** six isolated steps (1, 2 and 3 px, inward and outward), each from the restored baseline, each admitted only if every crossed column changes.
+- **Undo and return:** the Undo step applies a third value that the class has not held (or a second Undo where the class has no third value), then a return pass restores each class in reverse drawn order.
+- **Levels:** continuous in (1,10], with at least one in (1,1.5) and at least one not exact in half precision. The isolated impulse stays at level 2.
+- **Entry planes:** every entry plane, whether dispatched or served from cache, equals R of the plane it consumed within 1e-5 at every pixel (CV7).
+
+Reviews: CV9 (admitted draws and the round-8 seed) and CV11 (adversarial). Validation on install: joins report unchanged, seams 780, products exit 0.
+
 ## Round 7 by the lead (17:56 UTC)
 
 [CV8](../CV8-gates-confirm.md) rejected round 6 because a host that refreshes only the first column crossed by an edge move is exact on sparse draws. [RB15](../RB15-tp-review.md) showed that a revision counter restored by Undo can collide. Round 7 changes:
