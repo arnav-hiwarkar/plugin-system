@@ -191,6 +191,8 @@ Each question carries the lead's recommendation, amended where [FR1](work/FR1-ha
    **Recommend:** yes, scale it the same way as native Offset Path, so a plug-in effect behaves like the built-in one. VC010 round 2 carries this as case 6, and that case earns no gate credit until you decide ([P10 report](work/P10-vectorcraft-gates/report.md)).
 13. FG062 (added 19:20 UTC): may a FigCraft instance override a plugin placement's parameters, as it can override native properties? FigCraft rebuilds instances from the main and re-applies overrides (plugins-figcraft 3edf3755897f, components.rs:1–34), but plugin parameters have no override group today. FG062 assumes yes.
    **Recommend:** yes, with the override stored in the instance's override set so a main-component edit still reaches every parameter the instance did not override.
+14. AC116 (added 19:42 UTC): how is a placement's random seed derived when the user does not set one? compute.md bans wall-clock seeds but gives no formula, and a relation test cannot reject a coarse clock (two runs in the same second agree). AC116 round 3 pins the low u64 of SHA-256 over `anicraft.placement.v1`, the element ID and the placement ordinal.
+   **Recommend:** adopt that formula as a kit rule for every host (with the host's own namespace and stable placement ID in place of the ordinal), so seeds repeat across processes and survive reorder; AC116's ordinary-placement case earns no gate credit until you decide ([P13 report](work/P13-anicraft-gates/report.md)).
 
 ## Code, chains and graphs (P4)
 

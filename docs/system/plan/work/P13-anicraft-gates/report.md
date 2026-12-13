@@ -1,6 +1,110 @@
 # P13 · AniCraft AC116 converted under X66 and X67
 
-**Round 2 (P13b) at the end of this file supersedes the row, the hash and the review names below.**
+**Round 3 (P13c) below supersedes the row, the hash and the review names in rounds 1 and 2.**
+
+## Round 3 (P13c)
+
+**Writer P13c (Opus High), 13 December 2026, 19:26–19:41 UTC (`date -u`).** Proposal only, not committed. Only AC116 changed. Every other line of [anicraft.tsv](anicraft.tsv) equals the installed join and round 2. New hash **`95c8649edfbd7d96`**. [gates-anicraft.tsv](gates-anicraft.tsv) keeps AG1/AC-T1 and AG2/AC-T1 and names RB64-ac-review.md and RB65-ac-review.md.
+
+**Answer.** Yes for six of RB34's seven findings. Each now has a row clause that a correct host passes at plugins-anicraft `3466648aa806`. Finding 2 cannot be stated that way. At the pin no named command or setting fixes the playback clock step, so the forced repeat, the observed frame 11 and the forced jump move to `obs.presented_frame@1`. **The app playback sink is uncredited until that observable exists.** Every closure RB47 relied on is unchanged. Case 1 numbers, the 29.97 ticks, the seed admission, the covering states and the eight admitted draws are the same (the witness file hash is unchanged, below).
+
+### Finding 2 decided from the pinned clock (source)
+
+- `tick_playback` adds `min(stable_dt, 0.25)` to `play_acc` and advances `Session.frame` once per whole frame period inside one update (src/app.rs:4593–4654). There is no fixed-step preference and no paused-step command on this path. Without a sound device the picture follows the wall clock.
+- The stage renders 12 look-ahead frames while playing (src/stage.rs:32–33, 1390–1407). A barrier armed late can miss tiles of frame m that are already cached.
+- When the playhead moves past a pending frame, the stage keeps targeting it until it is ready, unless the playhead frame is already complete (src/stage.rs:1245–1258). It repaints the prior complete set meanwhile (1416–1432).
+- So frame m − 1 is painted twice only if the runner (a) feeds egui input-time steps of exactly one frame period and (b) blocks every job for frame m, look-ahead included, before Play starts. Both are runner controls, not product commands. RN1 row 6 and RN1r already place this barrier in `obs.presented_frame` (RN1r stage 4).
+- The row now states that schedule inside the playback case and marks the sink uncredited until `obs.presented_frame@1` exists.
+
+### Mapping: each RB34 finding to its deciding clause
+
+| RB34 finding | Deciding clause (round 3) | Probe, first failure (measured) |
+|---|---|---|
+| 1. Past-end scrub conflates the retained playhead with the clipped stage frame | New case 7. Cold stage (fresh process, `timeline.goto 22` first). The logical display list at frame 22 holds no E and no receipt names 22. The stage paints frame 21 with a receipt naming frame 21 and tick 617,400,000. Held: the same rule at K₂ + 4, cold after each reopen. Credited range: a past-end playhead is kept logically while the stage shows K₂ + 3. Source: E/cmds_timeline.rs:835–838, E/lib.rs:1224–1237 and 1292–1297, E/editing.rs:278–287. | `PastEndBlankStage`, `PastEndPlayheadTime` (frame 21 contour at frame 22's tick) and `PastEndLogicalE`: each fails case 7 |
+| 2. Clock skips frames, look-ahead fills m before a late barrier, no required missed presentation | Case 8 names the runner schedule: one-frame-period input steps, a barrier armed before Play on every frame-10 job including look-ahead, release on the tile-readiness event at frame 11, an unblocked loop, and a loop with one update of three periods (9 → 12). The first paint after the jump must match a cold render at tick 352,800,000. Admission (9) requires a jump target and (3) requires it to separate a one-frame-gap guest. **Decided by `obs.presented_frame@1`, uncredited until it exists.** | `GapCountsOneFrame`: case 8, frame 12 off by 19.1102 (RB34 measured 19.110156) |
+| 3. Report detached from the paint, and keys from the wrong view | Case 8 and held: `obs.presented_frame@1` resolves each paint's texture IDs to tile keys and producing renderer. It binds them, the consumed display list and the paint's state to one sink, frame and attempt. Painted keys must equal the report and the `frame_key` recomputed from each painted tile's own View and the paint's state (CPU raster, camera preview off, no reference video, so the plain `make_job` key). Frames 19 and 20, which have equal pictures, must each bind their own keys. Source: src/stage.rs:1227–1236, 1416–1432 and 1500–1506, E/render_service.rs:382–414. | `DetachedReport`: case 8, painted keys ≠ report at frame 20. `RepeatReportsNext` now fails on painted keys too. |
+| 4. APNG can extend the last delay, and 239.001 fps uses milliseconds | Case 9: the runner reads every fcTL delay (`obs.file_fields@1`). Over each logical interval from start(k) to start(k + 1) the picture equals frame k's oracle, and the file ends at start(22) = 22/24 s. start(k) = k·q/p when p ≤ 65,535. Otherwise it is the native millisecond schedule ⌊(2000kq + p)/(2p)⌋/1000 (E/anim.rs:99–131). 239.001 fps is a fixed witness on every sink: ratio 191918/803, first delay 4/1000 s, end 92/1000 s. | `ApngLongLast`: case 9, ends at 23/24 s. `ApngNoMsBranch`: frame 1 starts at 803/65535 s, not 4/1000 s. |
+| 5. A narrower input clamp passes, and the change threshold is not per band | Four fixed cold input contours: E's K₀ position set to (64.037517, 60), (95.962483, 60), (80, 48.878666) and (80, 71.121334). These put P(0)'s extreme anchors at x = −40 and 200 and y = 0 and 120 within 1e-6 units (measured). New admission (8): every geometric edit (fixed, covering, walk, Undo-then-third and return steps of the K₁, T₀ and m₀ classes, and the four bound moves) must change B by > 2e-3 units in every 8-unit x band and y band holding a moved anchor's input position before or after the edit. | `InputClamp` (x to [−33, 193], y to [7, 113]): fixed "input x to −40", frame 0 off by 7.0000 |
+| 6. Injected seeds skip ordinary creation | New case 6. The same command script runs from `file.new` in two fresh processes. Each places Boiler with no seed override, saves, and reopens in a further fresh process. The runner reads e and the u64 seed from each closed file. Both must equal D(e, 0) (defined below), and every receipt and frame must use it. The forced high-bit seed stays as the precision witness (case 5). | `OrdinaryNotSaved`: case 6, no seed field in the file. `WallClockSeed`: case 6, seed ≠ D(3, 0). |
+| 7. Boil rate scale implicit | Held: R is an integer in milli-steps per second. n(k) = ⌊tick(k)·R/(705,600,000·1,000)⌋. Case 1 gives R = 10,300 and step 3 = ⌊3.8625⌋. Case 3 gives step 4. Admission (1) and (4) use R. The walk, third draws and fixed samples are stated in R. | `UnscaledRate` (drops the 1,000): case 1, step 3,862, off by 13.5425 |
+
+### Hard counterexample: wall-clock seed saved as u64
+
+**The row requires the repeatable derivation, and case 6 catches the counterexample.** compute.md:1480–1485 says "Derive a placement seed once and save its u64 value … Never seed from a worker, tile or wall clock". It gives no derivation, so a relation test alone cannot reject a coarse clock: two runs in the same second, or the same day, would agree. The row therefore pins
+
+D(e, n) = the low little-endian u64 word of SHA-256 over: the byte length of the ASCII ID `anicraft.placement.v1` as 4 LE bytes, that ID, the element ID e as 8 LE bytes, and the placement ordinal n as 4 LE bytes.
+
+The ordinal n counts the placements made on that element before this one. Element IDs come from the document's saved counter (`alloc_id`, crates/doc/src/lib.rs:2143–2145, **source**), so the same script gives the same e.
+
+- A wall-clock host saves its clock seed exactly and reopens it exactly. It fails case 6 in the first process because its saved seed is not D(e, 0). On this fixture a different seed changes B by 18.78 units (measured).
+- The two-run equality is a second check. It catches only clocks that differ between the runs.
+- **Owner or kit decision.** D is a row choice, like the round-2 wire framing. If the kit picks another stable derivation, replace D in case 6 and keep the clause.
+- The probe illustrates with e = 3, giving D(3, 0) = `0x3aac1d5c9619888b`. The real e is read from the file. That AniCraft gives E the ID 3 is a **hypothesis**.
+
+### X67 (14)–(17) after round 3
+
+- **(16) file fields.** New held sentence: after every save the runner reads, from the closed native file, each field `file.open` consumes for this row. These are the u64 seed, R, v, the amplitude keys with their eases, and E's transform keys and path. Each must equal the current input (`obs.file_fields@1`). APNG fcTL delays are read the same way.
+- **(14) pixel witness.** E now has a fixed fill: opaque black with no stroke on white. The pixel probe compares every channel of every pixel. There is still **no fixed pixel witness at the 2-code threshold**, because no rasterizer ran. The geometric near-tolerance witness (anchor 18, −0.001565 units) lies outside the stage at x = 164.34. Residual.
+- **(15) tile seam and stored format.** At scale 1 the stage fits one 512-device-pixel tile (src/stage.rs:37–39). The row declares tile-seam faults and the stored tile format uncredited until `obs.delivered_plane@1` exists. Residual.
+- **(17) two-point comparison.** Not added. Pixel sinks compare the delivered bytes with a cold oracle render only. Residual, for the lead to weigh.
+
+### Probe (measured)
+
+- **Source:** `~/.cache/p13c-1213/probe/src/main.rs`, SHA-256 `36936d941cb9ac8d59ff2fe9fcc09067be71c07fa167249ce26887b4d5579701`. It is the round-2 probe copied and extended, with no comments and no dependencies. Built with `cargo build --release --offline -j 3` under `~/.cache/p13c-1213` (3–4 s).
+- **New model parts:**
+  - painted texture keys separate from the report;
+  - the runner playback schedule with the barrier, the unblocked loop and the jump;
+  - APNG fcTL delays ported from E/anim.rs:99–131 and checked as exact fractions;
+  - the cold past-end stage;
+  - the ordinary placement over two runs and reopens, with the file seed field;
+  - the four input-bound moves and the per-band admission.
+- **Results:**
+  - `p13cprobe all` exits 0 in 29 s. Output `all.txt`, SHA-256 `a04675a6…ce4c8f`.
+  - `p13cprobe <name>` exits 0 for `Reference` and 1 for all 40 wrong implementations. Output `exits.txt`, SHA-256 `806d92b5…d2c6`.
+  - The 40 are the 29 earlier ones plus 11 new ones: `PastEndBlankStage`, `PastEndPlayheadTime`, `PastEndLogicalE`, `GapCountsOneFrame`, `DetachedReport`, `ApngLongLast`, `ApngNoMsBranch`, `InputClamp`, `OrdinaryNotSaved`, `WallClockSeed` and `UnscaledRate`.
+- **Witness:** `p13cprobe witness` gives the same eight draws as round 2 (6479, 19638, 21534, 22086, 25997, 26979, 30272, 30476). Output SHA-256 `0ac310cf…6ca6f2`, identical to round 2. The new admissions (8) and (9) rejected none of them, so RB47's draw-6479 check still applies.
+- **`p13cprobe fixed`** prints every new number in the row:
+  - the bound-move positions;
+  - D(1..4, 0);
+  - steps 9–13 as 3, 4, 4, 5, 5, with jump target 12;
+  - frames 19 and 20 equal;
+  - the APNG starts at 24 and 239.001 fps;
+  - the past-end tick 617,400,000.
+
+### Validation (measured, 19:38–19:40 UTC)
+
+The joins and gates were copied to `~/.cache/p13c-1213/plan/`, with this row and manifest installed. The prebuilt `tools/xtask/target/debug/xtask` was used and not rebuilt.
+
+- **`joins docs <copy>/joins` exits 0.** The report differs from the unmodified copy only in the anicraft line (missing_operations 51 → 54), AC-03 (74 → 75) and AC-25 (11 → 12). This is the same as round 2.
+- **Hash:** `--hash anicraft AC116` gives `95c8649edfbd7d96`, on the copy and on this folder.
+- **`--gates anicraft`:**
+  - It exits 1 with no reviews ("No such file").
+  - It exits 0 with stand-ins RB64 and RB65 holding `accept 95c8649edfbd7d96`.
+  - It exits 1 when one stand-in names a hash one digit off ("does not accept").
+  - The stand-ins were deleted.
+- **`seams <copy>/joins ..`** prints `seams 780 verified`.
+
+### MX1 classes changed in round 3 (all others as in round 2 below)
+
+| MX1 class | Round 3 change |
+|---|---|
+| Missing side, endpoint or boundary | Fixed cold contours at all four input bounds. The past-end frame is split into the logical and stage views. 239.001 fps covers the APNG millisecond branch. |
+| Partial refresh or one direction | Per-band admission (8) on every geometric edit |
+| Declaration stands in for consumption | Painted texture keys are bound to the paint. The seed is read from the closed file. |
+| Header or canonical field unchecked | Every APNG fcTL delay and the file end. Native file fields under (16). |
+| Ambiguous expectation or units | Integer R in milli-steps per second. D(e, n) is pinned. |
+| Wrong sink, reopen source or missing positive run | The ordinary placement runs in two processes plus reopens. App playback is uncredited until `obs.presented_frame@1`. |
+
+### Not verified (hypothesis)
+
+- No app, guest, runner, rasterizer or exporter ran. The probe models geometry, receipts, painted keys, APNG delay arithmetic and file seed fields only.
+- That the runner can drive egui's input time in the real app, and that look-ahead jobs can be blocked by key before Play starts, is read from source and not run.
+- That the stage dispatches frame 21 once at playhead 22 in a cold process follows from `stage_picture`'s clip. It was not run.
+- The element ID of E in the scripted fixture is unknown, and e = 3 is only illustrative.
+- D(e, n) is a row choice awaiting a kit or owner decision.
+- The pixel-threshold witness, tile seams and (17) remain open.
+
+---
 
 **Writer P13 (Opus High), 13 December 2026, 18:19–18:45 UTC.** Proposal only, not committed. Only AC116 changed. Every other line of [anicraft.tsv](anicraft.tsv) equals the installed join (diff: 2 changed lines, one row). [gates-anicraft.tsv](gates-anicraft.tsv) proposes gates **AG1/AC-T1** (stage scrub and app playback) and **AG2/AC-T1** (exports), hash **`559c994cdc1ef01e`**, reviews RB33-ac-review.md and RB34-ac-review.md.
 
