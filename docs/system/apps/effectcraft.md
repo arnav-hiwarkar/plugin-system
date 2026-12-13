@@ -231,7 +231,7 @@ composition, key track or queue in one reply.
 | Pin group | source mesh revision, pins with rest and animated position, attachment, weight (E/cmd/puppet.rs:152–562) | pin id inside the group UID |
 | Camera and light | world transform, lens, cone, type, color, intensity | layer and sample time |
 | Template control | exposed property, type, default, range, group, order (P/essential.rs:26,36) | control id, never a display name |
-| Queue row | queue id, submitting revision, composition snapshot, span, render preset, outputs, status, progress, optional run stamp | immutable snapshot, destination shown as a label only |
+| Queue row | queue id, submitting revision, composition snapshot, span, render preset, outputs, status, progress, optional run stamp | pin the snapshot and both preset versions at `tx.enqueue` commit; start resolves inputs from that pin; destination shown as a label only |
 
 Selection reads state their order. `selected_properties` follows the captured property list order.
 `selected_keys` follows property order then local time. Layers return in stack order, top first.
@@ -438,10 +438,25 @@ On conflict, grant loss or failure at operation two, leave editor state, revisio
 unchanged. A later undo restores the original graph and key selection. Gesture coalescing never crosses a user
 edit.
 
-A Job runs in units (D58). `cx.checkpoint(&cursor)` commits the unit's transaction and its cursor together within
-`job.cursor` (1 MiB). All committed units of one run collapse into one native undo step through
-`collapse_undo` (`E/background/jobs.rs:326`). The run holds no write lock between units. A checkpointing Job has no
-total time cap. `job.concurrent` (2) Jobs run per installation. Reopening a project never resumes a Job.
+A Job runs in units (D58). `cx.checkpoint(&cursor)` commits the transaction and cursor together within
+`job.cursor` (1 MiB). Tag each history entry with its run. Fold only the run's contiguous entries since its
+baseline into one step. Never fold across another entry. On any user edit during the run, close the group, stop
+the run and invalidate the cursor before recording the edit. Undo of unfinished work also stops the run. A
+baseline trimmed by the undo limit is an error, never a silent skip. Refuse an unsafe overlap with `Conflict`
+before publishing a unit. Keep speculative tracking private. At the pin `collapse_undo`
+(`E/background/jobs.rs:326–333`) truncates the whole later suffix, user entries included, and returns silently
+when the baseline was trimmed (X26, [D26](../plan/work/D26-ec-negatives.md), [D26V](../plan/work/D26V-ec-check.md)).
+Release the write lock between units. A checkpointing Job has no total time cap. `job.concurrent` (2) Jobs run per
+installation. Reopening a project never resumes a Job.
+
+case: Start with empty history and room for eight entries. Checkpoint A opacity keys at frames 0, 1 and 2
+(10%, 20%, 30%). Between units 2 and 3, use native `mask.setVertex` to move B's vertex 0 from (8,8) to (12,8) px.
+Expect history [Job, mask edit], oldest first, and no unit 3. Track (key count, vertex x in px) through both undos
+and both redos: (2,12) → (2,8) → (0,8) → (2,8) → (2,12). Require the original key values on redo. The pinned
+helper yields only (3,12) → (0,8). Repeat with the user setting the frame-1 key to 50%: expect [Job, key edit],
+cursor 2. Repeat with no user edit and an undo limit of 2: expect one Job step (the pin leaves two unit steps).
+Repeat with unit 3 writing the path with its unit 2 stamp. Expect `Conflict`, cursor 2, two keys and the user's
+vertex at 12 px. A no-op Job leaves only the mask entry.
 
 ## 4. Compute integration
 
@@ -1270,11 +1285,42 @@ what the order proves: the first proof qualifies one of 41 buildable join rows, 
     the same pending state. Drag a handle through a half-resolution nested view, cancel once, then commit one undo.
     The entry holds no `media.read` and receives no pixels. An orbit in the page leaves the composition camera
     unchanged. Revoke while the page is open.
-12. **Queue and joined output (L2).** `tx.enqueue`, stamped notices, file outcomes, `Streams` and `MuxPlan`: change items 9 and
-    19. *Proof:* enqueue three rows from a data file under `batch@1`. Nothing starts before confirmation. Edit the
-    composition after enqueue. Check the output against the pinned revision in its run stamp. An exporter
-    receives picture and sound in presentation order. Cancel after staging file two but before handoff of the set and expect no publication. Repeat during a switch
-    with an outside replacement and require [guarded recovery](../permissions.md#output).
+12. **Queue and joined output (L2).** `tx.enqueue`, stamped notices, file outcomes, `Streams` and
+    `MuxPlan` cover items 9 and 19. Validate required plan inputs against the pinned row before dispatch.
+    Resolve Source and Masked explicitly through one resolver for viewer and queue at either time. Include
+    stage, occurrence and sample time in cache identity. Refuse an unsupported required stage before pixel delivery.
+    Withhold live sampled lights until both routes resolve and cache all supported lights by ID and
+    transform at each shutter sample. Refuse a missing required light before dispatch or publication.
+    Offer explicit bake or manual input where supported (X31, [D26](../plan/work/D26-ec-negatives.md),
+    [D26V](../plan/work/D26V-ec-check.md)).
+
+    case: Under `batch@1`, enqueue three data rows. Use the same comp for rows A and B, enqueue A on red,
+    change the solid to green, then enqueue B. Then change the Movie render template to Half and the output
+    template to PNG. Before confirmation expect no output. Decode A as red and B as green at frame 0, both at
+    full size in EXR, with distinct run stamps naming their enqueue revisions. At the pin both read green.
+    A no-op submitter leaves the queue and files unchanged.
+
+    case: At frame 0 in Classic 3D, light a white card (accepts lights, 100% ambient) with active red and
+    green ambient lights at 25% and 50%, red first, and a blue ambient light at 12.5% placed first. A separate
+    black probe patch writes the sum of sampled lights. Require both patches to give linear RGB
+    (0.25,0.50,0.125) within 1/1024 in the viewer buffer and decoded float EXR at the same revision. Use
+    full-resolution linear CPU renders with draft and blur off. Reverse the light order and expect the same
+    color and IDs. Restore order, warm the cache and change green to 12.5%. Expect (0.25,0.125,0.125). The
+    pinned adapter keeps only the first light; a host summing the first two fails the blue-first order.
+    While withheld, require a refusal with no guest dispatch or output file. A no-op probe leaves black.
+
+    case: At frame 0, bind a static 200 × 100 px opaque green peer with an unfeathered Add rectangle
+    80 × 80 px centered at (50,50) px and an Invert effect after masks. Match the probe and peer grids.
+    At (50,50) and (150,50) px, both read routes give Source alpha (1,1) and Masked alpha (1,0).
+    Both give green inside. One probe reads Source then Masked of the same peer in the same frame, then in
+    reverse order. Encode (sample alpha, sample green, 0) as opaque markers over black. Compare
+    viewer and decoded queue markers. Repeat requesting frame 1 while rendering frame 0, with a warm cache.
+    The pinned timed false branch gives Source alpha (1,0). Withhold any stage that cannot meet the contract.
+    A no-op probe leaves black.
+
+    The exporter receives picture and sound in presentation order. Cancel after staging file two but before
+    handoff of the set and expect no publication. Repeat during a switch with an outside replacement and require
+    [guarded recovery](../permissions.md#output).
 13. **Retire the old systems.** Change items 21, 22 and 23 after
     [replacement checks](../roadmap.md#retirement-and-deferrals). *Proof:* a legacy profile opens with no startup plugin code
     run. Old binaries, helper search paths and installed scripts are inert. A management call from a guest, script
