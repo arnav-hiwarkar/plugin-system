@@ -1,18 +1,42 @@
 # Premiere Pro add-ons and FilmCraft
 
-**100 products, 42 full routes on paper, 43 with a named loss and 15 blocked.** The [product ledger](pr.tsv) tests one defining workflow per product against the API 4 design in plugins-home at `fe0fa21`. The strongest dividing line is who has to provide the next input. FilmCraft can supply two frames at a cut. A second camera angle needs a stable, authorized projection. A subscription service needs an entire relationship the local design excludes.
+**40 of 100 workflows fit on paper, 45 lose a capability and 15 are blocked.** The
+[assessment](pr.tsv) tests the FilmCraft proposal at `fe0fa21`. These totals preserve the
+original IDs, including a disputed host listing and a bundled importer. They measure engineering
+scope, not the number of separately installable Premiere products.
 
 ## Selection and evidence
 
-I treated prominence as an editorial selection. [Adobe's third-party directory](https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html) gives Premiere-specific evidence for postproduction suites, filters, transitions and codecs. [FxFactory's Premiere listings](https://fxfactory.com/products/generators/premierepro/) and [audio catalogue](https://fxfactory.com/products/audio/premierepro/) identify separate products by host. [The Premiere Blog guide](https://adobepremiereblog.com/guides/best-premiere-plugins) recommends Universe, Sapphire, Continuum, Excalibur, BeatEdit and Twixtor. [FileFeedback's shortlist](https://www.filefeedback.com/best-premiere-pro-plugins) also names Looks, Beauty Box, Neat Video and Motion Array. [PrimCut's comparison](https://www.primcut.app/blog/best-premiere-pro-plugins) and [Voyager's survey](https://voyager.so/blog/ai-plugins-for-premiere-pro) help distinguish editing panels, hosted generation and separate applications. Affiliate links and vendor interests weaken those signals. None gives comparable install counts across the market.
+The [ID ledger](pr-evidence.md#product-ledger) links each workflow to its evidence.
+**15** appear in two or more [shortlists](pr-evidence.md#how-to-reproduce-the-cross-check).
+Excalibur, Sapphire, Universe and Neat Video have support across different lists. Watchtower
+appears on just one, yet editors mention it in nine of the 14 sampled threads. The sample
+overrepresents active discussions. Neither mentions, affiliate picks nor marketplace sales
+give comparable install counts. Adobe’s directory names 42 products, including older editions.
 
-I prioritized products appearing in several of those sources, then filled gaps with named Premiere products documented by their maker, particularly editing utilities, captions, speech restoration, production storage and delivery. For example, [iconik's published customer example](https://www.iconik.io/integrations/adobe-premiere-pro) describes editors working with proxies across different storage systems. That supports including asset management. The example says little about market share. PR numbers group workflows and carry no popularity order. Inclusion at the specialist end has lower confidence than cross-listed recommendations.
+Keep PR001–100 stable for comparison. For a selection with explicit Premiere host evidence,
+replace PR053, PR088 and PR094 with [DEFlicker, RX Voice De-noise and Brevidy](pr-evidence.md#additional-cases).
+Those three and 13 other probes have no grades here. Historical examples remain in both sets.
 
-The 100 rows use **87 distinct source URLs opened in this pass**. The evidence field records page access. A catalogue entry can substantiate a product and host while leaving exact parameters, current version support or availability uncertain. Adobe's directory is the sole row URL for PR029, 039, 044–045, 054, 066–069 and 086–088. It mixes generations. Treat those as documented Premiere workflows with current support unconfirmed. PR007–009 share a [maker catalogue](https://knightsoftheeditingtable.com/) describing separate utilities. PR078 relies on an [editorial product listing](https://audiovideotools.com/supertone-clear). No binary, account, vendor development kit or implementation was exercised. Algorithms, limitations and tests in the last columns are proposed Craft work.
+- **PR053** is a negative control for selection. Adobe lists Video Gogh, but the maker
+  [excludes Premiere for 3.5](https://revisionfx.com/news/2010/05/11/revision-effects-ships-new-versions-of-all-their-adober-after-effectsr-compatible-plugin-products/)
+  and [lists AE for version 4](https://revisionfx.com/products/video_gogh/after-effects/).
+  A feasible brush-stroke test cannot establish that Premiere runs that product.
+- **PR088** tests legacy EXR exchange. [Fnord](https://www.fnord.com/) says Premiere now
+  includes the plugin. [Other exclusions](pr-evidence.md#exclusions-and-lifecycle) distinguish
+  built-ins, separate apps and retirement. Maxon’s [limited maintenance notice](https://www.maxon.net/en/article/pluraleyes-to-enter-limited-maintenance-mode)
+  for PR018 promised one year of critical fixes in January 2023.
+- **PR094** is historical. [Pond5’s support notice](https://www.pond5.com/help/en/articles/10086128-why-can-i-not-see-all-my-files-or-purchases-in-the-add-on)
+  supersedes the still-visible download offer for assessing support.
+- Count one suite each for AutoPod, Sapphire, Continuum and CrumplePop. Mocha Pro is separately
+  available. The old Premiere Composer name and Animation Composer for Premiere share PR020.
+  Include PR022 for its reviewed panel workflow and PR074 for an editable versus rendered
+  import choice. A pack name alone cannot establish an extension. PR089–100 require an actual
+  in-editor integration. O12 keeps their account, storage or compute services unavailable.
 
-- Each suite contributes once. PR031 counts Sapphire once and evaluates a bounded Builder operation. PR032 includes the title and effects cases inside Continuum. PR033 is the separately available Mocha Pro product. PR015 combines the AutoPod pack. PR077 combines the CrumplePop inserts. PR020 uses the [current Animation Composer name](https://misterhorse.com/animation-composer-for-premiere), including its prior Premiere Composer identity.
-- Panels must do something beyond supplying presets. Compare [Motion Bro's timing repair](https://motionbro.com/plugin/) and [AEJuice's editable versus rendered import](https://aejuice.com/blog/improve-render-speed-premiere-pro/). For PluralEyes only the [Premiere panel workflow](https://help.maxon.net/rg/en-us/Content/html/Pluraleyes-export-via-pluraleyes-4-panel.html) counts. [Maxon lists limited maintenance](https://www.maxon.net/en/product-detail/red-giant/pluraleyes). Treat it as a historical benchmark. PR023 is also based on [a dated review](https://premieregal.com/blog/2022/9/10/premiere-pro-fx-new-plugin-review).
-- Excluded integrated Film Impact effects, [Premiere's included Frame.io panel](https://helpx.adobe.com/x-productkb/multi/install-activate-frameio.html), native transcript features, standalone XML round trips and repeated modules. PR100 is specifically the [Premiere extension that uses Topaz Cloud](https://docs.topazlabs.com/topaz-video/topaz-panel). A desktop upscaler alone would not qualify.
+The TSV has 95 distinct source URLs. `opened` records a page read, sometimes partial, across
+the investigation. The evidence ledger adds other sources, including indexed excerpts.
+No product, account, vendor development kit or implementation was exercised.
 
 ## Reading the verdicts
 
@@ -20,17 +44,36 @@ A full result means the named workflow has a coherent design path at the stated 
 
 | IDs | Workflow | Full | Partial | Blocked |
 |---|---|---:|---:|---:|
-| PR001–018 | Editorial tools, timing and multicamera | 4 | 13 | 1 |
-| PR019–030 | Captions, titles and asset panels | 5 | 7 | 0 |
+| PR001–018 | Editorial tools, timing and multicamera | 3 | 14 | 1 |
+| PR019–030 | Captions, titles and asset panels | 4 | 8 | 0 |
 | PR031–040 | Effect builders, grading and tracking | 8 | 2 | 0 |
-| PR041–058 | Restoration, retiming and optics | 12 | 6 | 0 |
-| PR059–073 | Graphics, transitions and finishing | 12 | 3 | 0 |
+| PR041–058 | Restoration, retiming and optics | 11 | 7 | 0 |
+| PR059–073 | Graphics, transitions and finishing | 13 | 2 | 0 |
 | PR074–076 | Pack import, search and take selection | 0 | 3 | 0 |
 | PR077–081 | Speech restoration | 1 | 4 | 0 |
 | PR082–088 | Collection, codecs and export | 0 | 5 | 2 |
 | PR089–100 | Stock, shared storage and generation services | 0 | 0 | 12 |
 
 Read the routes as Rust kit design descriptions. FilmCraft §§2–6 supply offers, clock resolution, project edits and output. The SDK §§5 and 7 define the callable surface. The permissions, limits, compute and document chapters constrain each call. Earlier FC inventory rows helped identify cases. The selected PR workflows have independent scopes and grades. All picture proofs use interpretable linear premultiplied inputs, a specified working space, a known time mapping and an admitted resource budget. Use 1080p or smaller for whole-frame analysis unless explicitly qualified. A processor's bound input grants no general project browsing rights.
+
+## Six changes to the assessment
+
+Four workflows move from full to partial. Two move from partial to full. The earlier 42/43/15
+split therefore changes even though the service refusals stay fixed.
+
+| ID | Decisive test | Consequence for API 4 |
+|---|---|---|
+| [PR006](https://knightsoftheeditingtable.com/anchor) | Move an animated pivot by (10, 0) while rotation sweeps from 0° to 90°. At 45° the compensating translation is (7.071, 7.071). Interpolating the endpoints gives (5, 5), a 2.929 px error. | Partial. [FilmCraft motion edits](../apps/filmcraft.md#family-edits) can bake bounded frame samples. Check between keys and after a frame-rate change before promising continuous compensation. |
+| [PR027](https://fxfactory.com/info/motype/) | Select part of a title as a trail emitter, then overlap it with unselected letters. Two different selections can produce the same flattened pixels. | Partial. [Unit deltas](../sdk.md#57-motionmodifier) move letters. They supply neither isolated ink nor a separate trail output. A trail from the complete title is a weaker result. |
+| [PR042](https://digitalanarchy.com/beauty-box-video/) | Automatic masking must follow skin as the light changes beside a similarly colored wall. | Partial. A picked range demonstrates selective smoothing. The automatic estimator and moving mask still need evidence. No particular model is assumed. |
+| [PR063](https://fxfactory.com/help/wipology/69E7B329-F896-4391-A5A6-C010EDCC0393.localized/49461AA3-F7C6-4A01-9AA1-C789B9D2BC39.localized/) | Change only the video track used as the wiping object. Both cut sources are identical to the prior render. | Partial. Two transition ports and a stored graphic cannot see that change. The third track needs the binding in trace 6. |
+| [PR065](https://pixelan.com/sm25/smh/atv001.htm) | Align two opaque copies, grade only the upper one and scale its premultiplied color and alpha by the reveal mask. | Full. The [host compositor](../apps/filmcraft.md#picture-stages) sees both tracks. The effect needs only its own input. It never calls the grading plugin. |
+| [PR070](https://fxfactory.com/info/nodes/) | Rotate connected labels through a depth crossover inside a private projection. | Full. A generator can compute line endpoints and visibility from local geometry. The vendor’s native AE camera claim adds no Premiere scene requirement. |
+
+For PR065 a quarter reveal of opaque red over opaque blue gives (0.25, 0, 0.75, 1).
+If both copies instead have alpha 0.5, a fully open upper copy gives alpha 0.75 under source-over.
+This setup cannot promise an alpha-preserving grade on translucent originals. Check the base
+copy’s alignment and keep just one audio stream.
 
 ## Traces that change the design verdict
 
@@ -40,11 +83,23 @@ Read the routes as Rust kit design descriptions. FilmCraft §§2–6 supply offe
 
 Pin source, stream, channel, occurrence and time map for each approved window. A Job stores private evidence. Stage `clip.synchronize` with a fixed reference and signed offsets, then use `multicam.switchAngle` for picture alone. A single clip-bound analysis cannot read the other microphones. Revoke one stream before review and require no writes. Compare the uninterrupted audio with the switched sequence. Exceed the 1,000-step draft limit with individual switches and require a refusal or explicit smaller review.
 
+[PluralEyes drift repair](https://help.maxon.net/rg/en-us/Content/html/Pluraleyes-troubleshoot-the-sync.html) produces
+replacement audio. With the two claps 60 reference seconds apart, the recorder spans 2,880,100
+samples against 2,880,000. A constant offset leaves 100 samples of error. A uniform drift model
+would map recorder intervals by 28,800/28,801. Verify a third clap before trusting that model.
+Adopting corrected media requires its own identity and relink review.
+
 ### 2. PR017 and PR076 · A missing transcript word does not establish silence
 
-[AutoCut's feature list](https://knowledge.autocut.com/en/article/what-are-the-10-features-available-in-autocut-ajr5se/) and [PrimCut's take selection](https://www.primcut.app/) lead to different edits. Verify pause candidates against actual sound. Pin each rejected take to its occurrence and word revision. A held or reversed instance may lack an ordinary word mapping. Ask for a decision on ambiguous content. Never cut all copies of a repeated phrase by text equality.
+[AutoCut's padding controls](https://knowledge.autocut.com/en/article/what-are-the-autocut-silences-settings-c1d975/) and [PrimCut's take selection](https://www.primcut.app/) lead to different edits. Verify pause candidates against actual sound. Pin each rejected take to its occurrence and word revision. A held or reversed instance may lack an ordinary word mapping. Ask for a decision on ambiguous content. Never cut all copies of a repeated phrase by text equality.
 
 Snap padded silence inward and selected speech outward using native frame indices. With half-open removal spans [10,14), [13,17) and [17,20), D132 produces one ten-frame removal. A synced cue at 25 moves to 15 once. An absolute marker remains at 25. Present `timeline.extract` with original coordinates and every linked consequence. A sync-only track crossing the span, an invalidated transition or a stale review must prevent publication unless explicitly resolved. One list edit consumes one step but its byte cost still matters.
+
+[PrimCut’s local workflow](https://www.primcut.app/blog/remove-bad-takes-premiere-pro) duplicates
+the sequence before trimming. FilmCraft can review extraction on a private draft, but a draft
+does not leave two editable sequences. Withhold that result until a checked copy maps every
+occurrence, nested reference and override. A human-approved cut list cannot authorize changes
+to the original in its place.
 
 ### 3. PR019 and PR025 · The cue text can be correct while the delivery fails
 
@@ -70,7 +125,7 @@ D61 ties reuse to verified content, stream, mapping, covered source range and re
 
 For [Twixtor](https://revisionfx.com/products/twixtor/premiere-pro/) provide frames at 0, 40 and 100 ms. A mapped request at 70 ms uses the last two presentations at fraction 0.5. A nominal 25 fps index would supply the wrong fraction. Test a reversed occurrence, a held picture with advancing effect keys, and a missing upper sample. D131 resolves the map once and rejects a missing required bracket. Duration, pitch and linked sound require an editorial change of their own.
 
-[RE:Match](https://revisionfx.com/products/rematch/premiere-pro/) needs a synchronized second view. [Lenscare](https://www.frischluft.com/lenscare/) needs depth for its spatially varying blur. FilmCraft advertises clip and track references for `layers@1`, but SDK §5.1.5 accepts `NodeRef<kind::Layer>`. Require a typed host projection resolving clip or track, stage, time, occurrence, dimensions and grant before claiming that route. A reference supplied as an independent clip still requires `media.read`. An EXR decoder selecting a named plane does not expose a live auxiliary channel to arbitrary effects. Change only the hidden reference and require a cache miss, then revoke its grant and reject dependent output.
+[RE:Match Pro’s stereo mode](https://revisionfx.com/products/rematch/premiere-pro/) needs a synchronized second view. [Lenscare](https://www.frischluft.com/lenscare/) needs depth for its spatially varying blur. FilmCraft advertises clip and track references for `layers@1`, but SDK §5.1.5 accepts `NodeRef<kind::Layer>`. Require a typed host projection resolving clip or track, stage, time, occurrence, dimensions and grant before claiming that route. A reference supplied as an independent clip still requires `media.read`. An EXR decoder selecting a named plane does not expose a live auxiliary channel to arbitrary effects. Change only the hidden reference and require a cache miss, then revoke its grant and reject dependent output.
 
 ### 7. PR077–081 · Model admission and a live audio block
 
@@ -78,15 +133,34 @@ For [Twixtor](https://revisionfx.com/products/twixtor/premiere-pro/) provide fra
 
 [dxRevive](https://fxfactory.com/info/dxrevive/) targets missing speech components. [DeRoom](https://fxfactory.com/info/deroom/) separates reflections from direct sound. D120 and D123 prohibit model-service calls inside `audio.effect`, including offline export blocks. A separately authorized Job can prepare source-timed results only for a qualified local graph. Test a split at the overlap boundary, a slipped clip with uncovered samples and a canceled analysis. A dry live substitute must never become accepted final output. Verify CrumplePop plug-in identity against [Boris FX's Adobe support page](https://support.borisfx.com/hc/en-us/articles/14456302361485-My-CrumplePop-plugins-are-not-appearing-in-Adobe-Premiere-or-Audition) separately from the standalone products advertised alongside it.
 
+[Clear](https://antinodeaudio.com/clear) exposes three live gains in one insert. Separate
+output buses are unnecessary. Preparing three mono float components at 48 kHz costs 576,000
+bytes per second. Even with no other data, 32 minutes takes 1,105,920,000 bytes, beyond
+the 1 GiB package allowance in a document. Reject that representation before a partial save.
+A compact mask would need its own reconstruction and seek proof.
+
 ### 8. PR082–088 · An encoder is only one part of delivery
 
 [PlumePack](https://www.autokroma.com/PlumePack) motivates a source used in two nested spans with different handles. Rebind each use into an independent destination project. The 4 MiB limit on each range read does not limit source length. Replace the original between reads and fail on the changed stamp. Cutting through a predicted frame may require earlier reference frames. Re-encoding or retaining the entire source loses packet-preserving trim.
 
 For [BRAW Studio](https://www.autokroma.com/BRAW_Studio/User_Guide) invalidate proxies, thumbnails and analysis when a development setting changes. The named decoder remains unqualified. For [AfterCodecs](https://www.autokroma.com/AfterCodecs) pin the render preset separately from the target format, source revision, selected span and saved destination. Feed presentation-ordered picture and sound. Independently decode an output containing alpha and a delayed audio marker. Prove D191 by replacing the encoder input with a stale frame while leaving the effect callback successful. Publication must fail. Revoke the destination after broker handoff and before the first move. No sidecar or incomplete movie may escape an all-or-none run.
 
+For PR085 put a signal on track one and its exact negative on track two at equal gain.
+The sum is indistinguishable from two silent tracks. A [joined exporter input](../apps/filmcraft.md#media-streams-and-delivery)
+cannot recover stems from that mix. Require distinct identified feeds or decline the track request
+before encoding. [Bound streams](../permissions.md) need no extra `media.read` grant. Reading
+separate ranges does. Queue editing, saved location access and publication remain independent.
+
 ### 9. PR089–100 · A local substitute changes the user task
 
 [Soundstripe](https://www.soundstripe.com/adobe-premiere) preserves edits when replacing watermarked audio. A manually supplied master permits a separately reviewed relink against expected identity, stream order and all uses. It cannot authorize purchase. [LucidLink](https://support.lucidlink.com/hc/en-us/articles/31125292192909-LucidLink-Panel-for-Premiere-Pro) distinguishes a pin from evictable range caching. A read grant on an existing file cannot inspect or change either service state. [Runway](https://help.runwayml.com/hc/en-us/articles/55121421123987-Using-Runway-Plugins-in-Adobe-Premiere-Pro) and [Topaz](https://docs.topazlabs.com/topaz-video/topaz-panel) involve an external account, a chargeable operation and a returned derivative. O12 leaves network, local-service and device phases closed under D67, even for optional declarations. Refuse before resolving a remote destination, reading media for transfer or spending credits. If that owner decision ever changes, qualify recipient, cancellation, retry, duplicate charging, returned media identity and user review separately.
+
+Keep the refusal tests specific. [IPV](https://help.ipv.com/docs/how-to-import-assets-into-an-adobe-project)
+lets an editor override the configured proxy choice for a Premiere subclip. A local master does
+not establish that choice. For PR097 a 20-second interior range with 5% handles at each end
+spans 22 seconds and can still be evicted. For PR100 the source monitor’s range switch is
+independent of automatic placement above a timeline selection. A returned asset in a bin
+would establish neither the intended edit nor a 4K result on an HD sequence.
 
 ## What would change the results
 

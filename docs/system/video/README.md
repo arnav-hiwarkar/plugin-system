@@ -14,7 +14,7 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
 | [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 35 | 60 | 5 |
-| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 42 | 43 | 15 |
+| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 40 | 45 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
 distinguishing test and public evidence. A **full** grade applies only to the scoped task. A
@@ -69,11 +69,11 @@ asset pack, exact visual result or performance level is implied.
 The [AE evidence ledger](ae-evidence.md) pairs every ID with its selection signal and a
 documented operation. Studio choices, retailer positions, discussion frequency and directory
 entries carry different weight. The [additional cases](ae-evidence.md#additional-cases)
-stay outside the 100. For Premiere, [Adobe's directory](https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html),
-[a publisher's shortlist](https://adobepremiereblog.com/guides/best-premiere-plugins) and a
-[vendor selection](https://www.silentcut.ai/blog/premiere-pro-plugins) overlap on recognizable
-effects and expose differences in coverage of workflow tools. Commercial selection, affiliate
-incentives, self-selection and retired add-ons all limit inference.
+stay outside the 100. The [Premiere ledger](pr-evidence.md) finds 15 repeated selections
+across seven shortlists. Keep PR053, PR088 and PR094 as research controls. For examples
+with Premiere host evidence, substitute [PX01–03](pr-evidence.md#additional-cases).
+All 16 PX cases stay outside the grades. The [six verdict changes](pr.md#six-changes-to-the-assessment)
+turn on the input, output or precision the named task requires.
 
 ### Same name, different question
 

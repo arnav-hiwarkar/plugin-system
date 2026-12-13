@@ -9,8 +9,9 @@ through D196. **No API 4 host has passed a delivery gate.** The
 [18 product recommendations](decisions.md#left-for-the-owner) remain provisional.
 
 For the first two hosts, use the [video implementation plan and inventory](video/README.md).
-It maps 100 After Effects and 100 Premiere Pro add-ons to author operations, host changes
-and tests. Its [Sapphire study](video/sapphire.md) covers 298 manual entries separately.
+It maps 100 After Effects and 100 Premiere Pro workflows to author operations, host changes
+and tests. The [Premiere ledger](video/pr-evidence.md) flags a disputed listing and a bundled
+plugin. The [Sapphire study](video/sapphire.md) covers 298 manual entries separately.
 These follow-up assessments do not change the suite-wide denominators or qualify an adapter.
 
 1. **Establish the baseline.** At [Base](roadmap.md#first-dependency-graph) identify the

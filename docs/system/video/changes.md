@@ -15,7 +15,7 @@ candidates for the existing registry and conformance process. Nothing here chang
 | Author task | Shortest entry and operation | Host responsibility | Cases |
 |---|---|---|---|
 | Filter pixels | `Raster` with `Source`, typed parameters, `g.read`, host operations and `g.output` | Supply immutable association, color and grid, schedule, cache and validate the complete result | AE029–030, PR036, SP001 |
-| Create or mix images | Generator or transition. Build from time, seed or chronological `FromTo` | Support declared stage, origin and exact sample maps. Check both sides before applying a cut | PR063–069, SP165, SP232–298 |
+| Create or mix images | Generator or transition. Build from time, seed or chronological `FromTo` | Support declared stage, origin and exact sample maps. Check both sides before applying a cut | PR064, PR066, PR068–070, SP165, SP232–298 |
 | Implement a new pixel algorithm | Package a checked shader or bounded CPU kernel with a reference profile | Validate addresses, support, storage, work, outputs and guards. Require a qualified route for every required sink | SP077–078, SP113, SP166 |
 | Analyze a shot | `job` on a bound placement, `OwnFrames` for its ordered inputs and `OwnData` to seal results | Recheck the source stamp before adoption. Render from immutable state, never wait on an editor | AE004, AE037, PR041, PR044 |
 | Change a project | Scoped command or job returns one validated private draft | Resolve full write set, get approval where required and commit once. Reject stale or inaccessible dependencies | AE057–060, PR001, PR011, PR015 |
