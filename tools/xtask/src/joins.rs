@@ -225,6 +225,7 @@ fn sample(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
 struct Tally {
     statuses: BTreeMap<&'static str, usize>,
     missing: usize,
+    without_null: usize,
 }
 
 fn check_join(
@@ -248,7 +249,7 @@ fn check_join(
             _,
             _,
             _,
-            _,
+            acceptance,
             status,
             evidence,
         ] = cells.as_slice()
@@ -313,6 +314,9 @@ fn check_join(
                 *usage.entry(seam.to_owned()).or_default() += 1;
             }
         }
+        if *status != "blocked" && !acceptance.contains("null:") {
+            tally.without_null += 1;
+        }
         *tally.statuses.entry(status).or_default() += 1;
     }
     if let Some(id) = expected.difference(&seen).next() {
@@ -334,7 +338,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     let seams = load_seams(&dir)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
-        "study\trows\t{}\tmissing_operations",
+        "study\trows\t{}\tmissing_operations\tacceptance_without_null",
         STATUSES.join("\t")
     )];
     let mut errors = Vec::new();
@@ -364,10 +368,11 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
                     .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
                     .collect();
                 output.push(format!(
-                    "{study}\t{}\t{}\t{}",
+                    "{study}\t{}\t{}\t{}\t{}",
                     expected.len(),
                     counts.join("\t"),
-                    tally.missing
+                    tally.missing,
+                    tally.without_null
                 ));
             }
             Err(error) => errors.push(error),

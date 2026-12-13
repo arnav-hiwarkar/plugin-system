@@ -1,0 +1,83 @@
+id	check	verdict	note
+AE001	operations	wrong	The ops cover only the Effect Builder graph. Most of Sapphire's use is single effects driven by inputs the row lacks. 207 of 298 Sapphire effects list a Mocha Project control: a per-effect planar-tracked mask, which needs job + interact@1 + a mask input. 78 take a Matte or Background layer port (layers.layer is absent). 21 are Time Effects that need temporal.at or temporal.atlas. The Flare Designer is an ordered optical-element editor. Source: video/sapphire.tsv groups, inputs and mocha columns.
+AE001	ui	doubtful	"workspace + inspector" fits the Builder. Users drive most effects from the inspector, using the preset browser and on-comp point handles (Glow centre, LensFlare position), so interact@1 or host point handles are needed. The row lists no preset browser (asset.preset).
+AE001	acceptance	wrong	Every step tests graph bookkeeping: keyed instance, cycle rejection, failure attribution. A Builder whose children are all identity kernels passes. No assertion compares pixels with a known result.
+AE001	comparison	doubtful	A native two-branch stack plus dissolve times the graph shape. It is not an equal-quality control for the effects inside it. Pin the same child kernels in both arms.
+AE004	operations	wrong	The row has track and patch, but Mocha's AE workflow centres on export: corner-pin or transform keys and spline masks written back to the host layer. tx.keys_set and a mask-path write are missing. The 3D camera solve, which writes a host camera, is also missing. ae.tsv names "refine the matte", but no mask output op is listed.
+AE004	ui	ok	A workspace with viewer handles matches Mocha's separate tracking window and spline editing.
+AE004	acceptance	wrong	Its assertions cover the bake offer, refusal of the old fit and zero patch writes. A pass-through that never patches passes the zero-writes step and offers a bake through UI alone. No step checks that the tracked plane follows a known homography, or that patched pixels match the clean plate.
+AE004	comparison	doubtful	native.md and apps/effectcraft.md mention planar work, but the native clean-plate reconstruction needs a citation to show it does equal work: same anchors, same donor count.
+AE011	operations	doubtful	The track/warp/export chain is covered. Lockdown's mesh is placed and corrected on the comp, so the row needs interact@1 or viewer handles to add and refine mesh points.
+AE011	ui	wrong	"inspector + export command" omits on-viewer mesh placement and correction, the main way users drive the tracker.
+AE011	acceptance	doubtful	The phrase "check UV attachment and changed positions" has no reference positions. Use a synthetic fold with known per-vertex motion and a tolerance. The frame-2,0,1 reimport and the whole-stage invalidation are good negatives.
+AE011	comparison	wrong	EffectCraft has no native mesh tracker: no mesh-track entry in apps/effectcraft.md (asset.mesh is a model item). The control names an arm that does not exist.
+AE022	operations	wrong	missing:sampled-camera is listed, but FreeForm's on-comp 3D mesh-warp control points (interact@1) and its use of comp lights for shading (missing:sampled-light) are not.
+AE022	ui	doubtful	"displacement inspector" omits the on-comp mesh-warp grid handles that users drag.
+AE022	acceptance	doubtful	"inspect occlusion" has no assertion. "Read the frontmost check at the ridge" is concrete but needs a stated expected check index. As written, a flat-plane implementation that ignores the height parameter might pass.
+AE022	comparison	ok	Native height-field tessellation plus depth draw does equivalent work.
+AE027	operations	ok	The ops cover optics, a grime layer and the baked light path. The light-binding gap is stated honestly.
+AE027	ui	doubtful	Real Lens Flares has a lens/flare designer with element presets. "lens inspector" alone omits it (ui.page and asset.preset).
+AE027	acceptance	ok	A ghost crossing the optical centre the opposite way and grime fixed to the lens are both measurable. Pass-through fails.
+AE027	comparison	ok	Native ghost projection with an animated texture is equal work.
+AE038	operations	doubtful	Basic Twixtor is covered. The Pro workflow, foreground/background separation through matte layers and user-guided track points, has no layers.layer or point input. The "frame number" mode, which keys the source frame directly, is not distinguished from the speed curve.
+AE038	ui	ok	The speed-curve inspector matches the effect controls.
+AE038	acceptance	ok	The checks are one dot at x≈2 at a quarter, x≈6 at three quarters, and unchanged audio. Pass-through and frame blending (two half dots) both fail. Add a pixel tolerance.
+AE038	comparison	ok	Native bracketed optical-flow interpolation is equal work, provided the native arm exists (apps/effectcraft.md has one flow mention).
+AE045	operations	doubtful	ScaleUp is an in-comp effect. The job + stage folder + adoption route exists only because extent@1 is not offered to raster.effect. That design gap is recorded as an operation detour.
+AE045	ui	doubtful	Users apply it in Effect Controls. "job progress + import review" is a workaround UI.
+AE045	acceptance	wrong	Its only content assertion is 160×90 → 1600×900 with aligned tiles. A bilinear or nearest resize passes, and so does any implementation that ignores the model and its enhancement parameters. Require a model-specific fixture (a reference output hash under a pinned model digest) and a check that edge enhancement changes the output.
+AE045	comparison	ok	A native tiled 10× upsample plus encode and reprobe is equal pipeline work.
+AE053	operations	doubtful	The core rig ops are present. Duik's walk-cycle and connector tools are expression or animation generators (covered). Missing: binding to the puppet pins Duik links bones to (apps/effectcraft.md lists pin groups, but the row has no pin op).
+AE053	ui	wrong	Duik is a dockable panel with many tools. "role selection dialog" describes one disambiguation step.
+AE053	acceptance	wrong	"Rename the elbow and move the wrist" states no expected elbow position. A rig that parents layers without IK passes. Add a numeric two-bone check: lengths 1 and 1, wrist at (1.2, 0.5), elbow at the analytic solution, with the flip parameter selecting the other root.
+AE053	comparison	ok	Native compensated parenting plus two-bone IK is equal work (apps/effectcraft.md lists IK).
+AE066	operations	ok	The ops cover namespaced bags, selection and restorable solo.
+AE066	ui	doubtful	Zorro is a dock panel listing tags with click-to-select, solo or shy. "tag and isolate commands" omits ui.panel and the shy and lock isolation modes.
+AE066	acceptance	ok	Recall after rename and restoring an unrelated pre-existing solo would catch a stateless fake. Add an assertion on the exact recalled member set.
+AE066	comparison	ok	The native multi-select plus solo update is equal work.
+AE068	operations	ok	The ops cover membership links, linked effect copies and a shared controller.
+AE068	ui	ok	The membership dock matches the panel.
+AE068	acceptance	wrong	A no-op passes the headline numeric check. Squaring white (1.0) per member leaves it at 1.0, so the per-member result is 0.5, the same as an implementation that applies no effect at all. Only the post-composite wrong answer (0.25) is excluded.
+AE068	comparison	ok	The native linked per-layer correction is equal work.
+AE072	operations	ok	missing:incoming-unit-history is a real gap: delayed reads of the inherited animator per unit.
+AE072	ui	ok	TextDelay is an effect on the text layer, which the text animator inspector matches.
+AE072	acceptance	ok	Peaks differ by exactly three frames, with an overshoot and an interior non-key tick. Pass-through or an ignored delay fails.
+AE072	comparison	ok	A native word selector with shifted tracks is equal work.
+AE074	operations	ok	The ops cover the picked file, timed text, hold keys and box contours.
+AE074	ui	ok	The import dialog matches the script.
+AE074	acceptance	ok	The overlap, gap and reopen steps would catch a fake that imports the first cue only. Add a check of exact frame boundaries for a cue at a non-integer frame time.
+AE074	comparison	ok	Fair.
+AE076	operations	ok	The ops cover the ease library, pivot compensation and palettes. Script actions are honestly marked missing.
+AE076	ui	ok	The tool dock plus curve editor matches the product.
+AE076	acceptance	wrong	The pivot math is checked: (2,0)·scale(2,1)·rot90 = (0,4) is correct. But "Apply a curve" has no assertion, so an implementation that ignores the curve passes. The dock's primary function goes untested. Assert the eased value at an interior tick against the chosen bezier.
+AE076	comparison	ok	Fair.
+AE081	operations	ok	The ops cover authored read, set_expression and missing multi-cursor. Autocomplete would need a symbol query, not listed: minor.
+AE081	ui	ok	The code editor dock is right.
+AE081	acceptance	wrong	Only the failure path is tested. An implementation that never writes any expression leaves "both old expressions intact" and passes. Add the positive path: two unlocked targets both receive the same bound plan and evaluate to the expected value. Also check that an evaluator error reports its line and column.
+AE081	comparison	ok	Fair.
+AE083	operations	ok	Honestly marked missing:user-program.
+AE083	ui	ok	The disabled action is appropriate.
+AE083	acceptance	ok	The refusal test with a dispatch counter of zero is adequate for a blocked row.
+AE083	comparison	ok	Native rejection.
+AE083	blocked-reason	doubtful	The block is a design choice (O4 deferred), not an impossibility. E-18 shows that EffectCraft already dispatches scripts with a call counter. A fuel-metered Wasm interpreter that runs a block program inside one transaction and one undo group would express the loops. Automation Blocks is a major tool, and five other rows hit the same gap (user-loop, script-file, script-button, script-action, executable-widget).
+AE088	operations	ok	Honestly marked missing:live-peer-session.
+AE088	ui	ok	Manual import as a fallback is reasonable.
+AE088	acceptance	ok	The positive manual-import path, editing one group without touching the other, catches a fake importer.
+AE088	comparison	ok	Fair.
+AE088	blocked-reason	ok	The block is real for third-party app IPC under D67. A suite-internal VectorCraft→EffectCraft push is the in-house equivalent and should be noted as a separate host feature.
+AE089	operations	ok	Honestly marked missing:federated-search.
+AE089	ui	ok	The local library dock is fine.
+AE089	acceptance	ok	Adequate for a refusal.
+AE089	comparison	ok	Fair.
+AE089	blocked-reason	ok	The block is real under the local-core scope (no network, no remote credentials).
+AE091	operations	ok	The offline route is correctly limited to the importer plus vector.generator.
+AE091	ui	ok	Fine.
+AE091	acceptance	ok	The positive route-visibility check over the last local tile catches a no-op.
+AE091	comparison	ok	Fair.
+AE091	blocked-reason	ok	The block is real: geocoding and tiles need the network.
+AE098	operations	ok	Honestly marked missing:worker-control and missing:remote-monitor.
+AE098	ui	ok	The read-only queue dock is fine.
+AE098	acceptance	ok	Adequate for a refusal.
+AE098	comparison	ok	Fair.
+AE098	blocked-reason	doubtful	The block is real for plugins, which may not spawn processes. But the user need, rendering in the background while editing, is a host queue feature (E-39 run_items). The plan should record it as a native gap, not only as a plugin refusal.
+AE019	operations	wrong	Out-of-sample counterexample. Element 3D's defining workflow is rendering models matched to the comp's 3D camera, usually from a camera track. The row lists only missing:sampled-light, and its acceptance asserts that "the composition camera stays fixed". The camera dependency is missing: scene@1 is withheld (sdk.md:421).

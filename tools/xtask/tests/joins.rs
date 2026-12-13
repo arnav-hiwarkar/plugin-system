@@ -100,7 +100,7 @@ fn a_complete_join_reports_statuses_missing_operations_and_seam_use() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100")
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100")
     );
     assert!(text.lines().any(|l| l == "filmcraft\tpending"));
     assert!(text.lines().any(|l| l == "S-01\t100"));
@@ -253,4 +253,30 @@ fn scopes_are_permission_families_and_guest_network_is_blocked() {
     rows[0] = with("document.read, network[api.example]", "blocked");
     fixture.join("effectcraft", &rows);
     assert!(fixture.run().status.success());
+}
+
+#[test]
+fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
+    let fixture = Fixture::new("null");
+    let mut rows = complete("none");
+    let null = "exported pixels match; null: pass-through leaves the glow plane at 0";
+    for row in rows.iter_mut().take(60) {
+        *row = row.replace("exported pixels match", null);
+    }
+    for row in rows.iter_mut().skip(60).take(10) {
+        *row = row.replace("\tpaper\t", "\tblocked\t");
+    }
+    fixture.join("effectcraft", &rows);
+    let out = fixture.run();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        text.lines()
+            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30"),
+        "{text}"
+    );
 }

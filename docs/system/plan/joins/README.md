@@ -28,7 +28,7 @@ status counts, `missing:` operations and the number of cases that use each seam.
 | refusal | The input that must be refused or degrade |
 | saved | What persists in the document |
 | comparison | The native control for equal-quality timing |
-| acceptance | One observable end-to-end check |
+| acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). `xtask joins` reports unblocked rows without `null:` as `acceptance_without_null`; it becomes an error once the rewrites land |
 | status | `paper`, `partial`, `blocked`, `host-only` or `verified` |
 | evidence | Tag and reference. `verified` requires `measured:<record>` |
 
