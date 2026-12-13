@@ -1,8 +1,67 @@
 # P04 · FilmCraft gate rows for W8 F0–F5
 
+## Round 2 (P04b, 13 December 2026, 15:37–15:45 UTC)
+
+Writer B (Opus Medium). Proposal only, not committed. Base `a41ce67`, FilmCraft pin `05825bc05f5a`. Answers [RB1](../RB1-p04-review.md) and [RB2](../RB2-p04-review.md), both of which rejected both rows, and applies X65. [filmcraft.tsv](filmcraft.tsv) is now the installed join with **one row changed (PR071)**. [gates-filmcraft.tsv](gates-filmcraft.tsv) has **4 gate rows**, down from 7.
+
+### Decision: PR001 is dropped and the native preset gate is left uncredited
+
+PR001 goes back to its installed text (`partial`, not converted). Both reviewers say it is the wrong row. Its cells claim `wasm`, guest `document.edit` and no `asset.preset`, but the FC-P1 cases test a host action with zero guest calls (RB1 trace, RB2 coverage). No other FC row carries `asset.preset` (grep of the join). The chapters do support a fair held-out case: personal presets go through the same validator (`persistence.md` §9, line 1086 onward), and `roadmap.md:187–190` defines the disabled-target refusal. **What is missing is a join home.** `xtask joins` rejects IDs outside the 100-row sample (`tools/xtask/src/joins.rs:427–428`). **Decision-changing for the lead:** F0, F1 and the preset half of F5 have no FC credit until W8 names a row or the manifest can point at a non-join test. Ready text for that row (hypothesis):
+
+- **F0.** Install off, then enable only the frozen preset (strength 0.50, pinned to the disabled glow entry). The library shows it with a missing-target marker. Applying it to either placement refuses: pair (0.25,0.25), zero history entries, zero guest calls. Disable it, reopen offline: the preset is hidden.
+- **F1.** After Draft, enable the entry separately. Run A selects placement 1: (0.50,0.25). Run B selects placement 2: (0.25,0.50). Cancel and undo each restore (0.25,0.25). Reopen after a reorder keeps the committed pair by placement ID.
+- **held.** After freeze, a seed draws N in 2–5 placements, each start strength in [0.05,0.45], a target k and a personal preset value v in [0.05,0.95]. Only k reads v. The others keep their drawn values exactly. Undo restores k. Flat and folder reopen keep the result.
+- **Cheats.** The RB1 "always edit the last duplicate" adapter fails run A and the held case whenever k is not N. The RB2 lookup keyed by values 5 and 7 (or 0.50) fails the held v. Editing a disabled target fails F0. The old disabled-target *edit* case, which contradicted the roadmap, is gone.
+
+### PR071 · FC-R1 (hash `5967b8fd8b8d7699`)
+
+| Reviewer point | Change |
+|---|---|
+| RB1: keep the identity Motion run; translation cannot prove blur order | Case 1 is identity Motion. Case 2 also requires the entry's own output plane to equal the oracle (s,0,0,s) at the untranslated (25,24), so the halo is checked before Motion. |
+| RB1: partial alpha 0.625 | Case 1: plane alpha 0.625 ±1e-5 at (73,24) before flattening. The MOV cannot show it, because the writer flattens over black (N2 line 128). |
+| RB1: fix the adjustment tick | Cases 3 and 4 are separate runs at the same clip frame 1, with strengths 0.50 and 0.25. A frame lookup gives one answer for both. |
+| RB1: two moving sources, half mask, forced CPU | Case 5. Mask x<64, plus a second copy keyed x 4/0/−4 px. The plate's own (81,24) and the copy's (73,64) fall outside the mask. GPU and CPU must agree within 8 codes. FC opacity masks on adjustments exist at the pin (`render/src/lib.rs:377`). |
+| RB1/RB2: F4/F5 receipts, both segments, six frames, identities | Case 6: both segments' high−low ≥32 and low−bypass ≥100 codes, i/25 s, each substitution fails only its own segment, plan and Wasm `Raster::kernels` routes, and a cold receipt per live frame bound to placement, tick, strength, route, attempt and plane hash, with E8 digests. Case 7 (F5): repeat, warm replay names its cold predecessor, and a host rebuild fails the digest match. |
+| RB1: move the impulse after freeze; RB2: change source at the same frame | Held 1: a seed draws (x,y), y in [32,80], s in [0.32,0.43] and n in {0,1,2}. A fresh one-impulse plate replaces the source at frame n. Held 2: a seed draws the adjustment s and the mask edge. |
+
+At these strengths the codes fall between about 153 and 175. That is my arithmetic with the sRGB curve, which reproduces N2's 137 and 188. It is a hypothesis, not calibrated.
+
+| Cheating plugin (source) | Fails |
+|---|---|
+| Fixed-position halo at local (25,24) and (33,24) (RB1) | Held 1: y is never 24, so its dots sit more than one sample from (x+8,y) and must be at bypass. It also fails case 1, where (73,24) needs alpha 0.625. |
+| Pre-rendered frame keyed by frame number (RB2) | Held 1: same n, new source, so the halo moves and the code is for an unseen s. Cases 3 and 4: one tick, two outputs. Case 6: no attempt receipt. |
+| Lookup keyed by strength 0.25 and 0.50 | Held 1 and 2: s is drawn from [0.32,0.43], at least 8 codes from both table values. |
+| Constant gain | Case 2: frame 1 must be ≥32 codes above frame 0. Also case 4. |
+| Host-specific rebuild (RB1) | Case 7: digests differ from E8 even with equal pixels. |
+| Baked-only, bypass or adjustment over the sentinel | Case 6 (live segment ≥100 over bypass) and cases 3 and 4 ((41,60) at bypass). |
+
+**Rejected or deferred.** RB1's decisive repeat (impulse at x=48) is replaced by held 1, which is stronger because nobody knows the position before freeze. RB1's `anim@1` and compute-cell trace: I left the product cells (`host-kernel,gpu-plan`) as they are and put both routes in case 6. Changing them would restate PR071's product claim. Seam F-10 stays added from round 1.
+
+### Not credited by these rows (explicit gaps)
+
+- **F0, F1, F5-preset:** everything above (no row). Also cross-app revocation, historical items, detached checkpoints and unsafe-write refusal (RB2).
+- **F2:** Motion scale (no oracle for resampled codes), origin, reverse, speed, Hold Filters, refused growth, two placements before Motion (W8 package 41).
+- **F3:** timed audio and preview/monitor branches. The FC064 product row itself has no join ID.
+- **F4:** sink inventory beyond MOV, proxies, failed or duplicate tile, stale attempt and draft plane, revocation cuts, sidecar failure, caption order, interrupted switch (W8 package 43, N2 item 4).
+- **F5:** the L1 adapter count with its L2 projection (X7), refusal pairs and the N2 timing series.
+- **PR071-wide:** spread and intensity (4 uncredited cases).
+
+### Validation (measured, 15:40–15:41 UTC)
+
+The scratch copy is at `~/.cache/p04b-1213/{joins,gates}`, using the prebuilt xtask (not rebuilt).
+
+- `joins docs`: exit 0. Compared with the installed run, the only differences are filmcraft `distinct_shapes` 94→95 and F-10 22→23.
+- `joins docs --gates filmcraft`: exit 0. F2, F3, F4 and F5 under FC-R1 have one row each.
+- **Falsified:** turning the two `held:` clauses into `case:` fails ("needs a held: case"). A hash changed by one digit fails ("stale hash for PR071").
+
+**Not verified:** no app, render, decode or receipt ran. The seed-drawn codes and the GPU/CPU agreement are predictions. The tags (`[FC-R1, F3]`) are my convention, and no tool checks them. Fresh blind reviews are owed.
+
+---
+
+## Round 1
 13 December 2026 UTC, writer B (Opus Medium). Proposal only. Base `9f5e36a`, FilmCraft pin `05825bc05f5a`. Files: [filmcraft.tsv](filmcraft.tsv) (full copy of the installed join, two rows changed) and [gates-filmcraft.tsv](gates-filmcraft.tsv) (manifest, 7 gate rows). No review has run yet.
 
-## Rows chosen
+### Rows chosen
 
 | Row | New status | Gates (manifest) | Why |
 |---|---|---|---|
@@ -13,13 +72,13 @@
 
 **Seams.** All present at the pin, source: render `item_layer_ex`:580 and `adjustment_layer`:346, plan `plan_frame`:283, engine `Session`:584 and `edit`:1238, export `frame`:288 (`git --no-lazy-fetch show 05825bc05f5a:<path>`). `xtask seams` reports 780 verified. PR071 gains seam F-10 (`motion_matrix`) because its cases now translate the clip. That one change raises filmcraft `distinct_shapes` from 94 to 95. It is the only other difference in the report.
 
-## Rows left uncredited
+### Rows left uncredited
 
 - **File parameter (W8 line 108): no FilmCraft gate. Decision-changing.** Its consumers are EffectCraft only (`project/src/props.rs`, `engine/src/cmd/prop.rs`), and its package 25 is E2. F4's broker is export custody, not `FileRef::read`. The FileRef rows PR024, PR082 and PR084 stay plain. A refusal-only form was not the problem: grant range A gives bytes A, range B gives bytes B, deny gives nothing. That makes two distinct outputs. Hypothesis: if the lead wants an FC File-parameter gate, W8 must name an FC seam first.
 - **No FC row carries `asset.preset`.** Source, `grep` of the join. PR001 (`tx.apply_preset`, wasm, `document.edit`) is a related control, like PR071. It is not equivalent. PR008 has a `missing:` operation, so I did not use it. The reviewers should confirm the PR001 choice.
 - PR064 (transition), PR031 (glow graph), and the PX63 pilots PR024, PR046 and PR047 gate no F0–F5 package. They stay unconverted here.
 
-## Cheapest wrong plugin per row
+### Cheapest wrong plugin per row
 
 All of these are hypotheses, reasoned from the fixture. The expected codes come from N2 lines 74 and 139 (137 codes at 0.25, 188 at 0.50, ±8, high minus low ≥32, low minus bypass ≥100). Nothing was rendered.
 
@@ -39,7 +98,7 @@ All of these are hypotheses, reasoned from the fixture. The expected codes come 
 
 **New fixture parts, hypothesis.** Two parts are mine, not N2's: the +8 px translation (N2 line 133 only says "at F2 add a translated case") and the sentinel, an opaque red (10,0,0,1) at (40,60) on an upper track. The sentinel is above threshold, so a wrongly applied adjustment would put a halo on it. The moved coordinates (33,24) and green (106,14) follow from N2's geometry. The undo-after-reopen order is kept separate because FC undo uses in-memory snapshots (seam F-05 "today" text). Whether undo survives a reopen was not checked.
 
-## Validator runs (measured, 15:29–15:30 UTC)
+### Validator runs (measured, 15:29–15:30 UTC)
 
 Scratch copy at `~/.cache/p04-1213/{joins,gates}`, with prebuilt `tools/xtask/target/debug/xtask` (not rebuilt).
 
@@ -48,6 +107,6 @@ Scratch copy at `~/.cache/p04-1213/{joins,gates}`, with prebuilt `tools/xtask/ta
 - Hashes: PR071 `f77d2401d2bca508`, PR001 `86a86d184c79eb36`.
 - Falsified: dropping PR001 from the manifest fails plain `joins` ("converted row PR001 is not named"). A one-digit hash change fails `--gates` ("stale hash for PR001"). Restoring the file passes.
 
-## Not verified
+### Not verified
 
 No app, guest, render, export or decode ran. The text check cannot show that the cases are the right ones. Two blind reviews must try the cheapest wrong plugin on both rows (W8 line 98). The subset-tag convention is mine, and no tool enforces it.
