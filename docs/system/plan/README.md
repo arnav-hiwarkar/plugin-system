@@ -28,6 +28,8 @@ complete (deleting a manifest line still passes, [RW1](work/RW1-readme-review.md
 runner proves those with cold receipts at the gate. Compare each manifest's gate list with the proof plan by hand. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
 after any data edit: `tests/products.rs` pins counts from the live docs.
 
+Both `--gates` commands fail at present, and that is by design. [CV2](work/CV2-gates-confirm.md) rejected round 3 of both rows. Round 4 is installed, and its manifests name CV3 and CV4, which have not yet delivered. The ledger tracks them.
+
 ## Decision log
 
 | # | Decision | Evidence | Source |
