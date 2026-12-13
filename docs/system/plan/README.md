@@ -48,6 +48,7 @@ pinned revision without fetching.
 | X61 | Every host decoder of package or plugin bytes (fonts, presets, images, model packs) is registered as safe Rust under fuzzing or as Wasm under the existing runtime; anything else is withheld (Kit, E1). Measured: a 4K PNG decodes in Wasm at 1.39–2.14× native with identical pixels (M2) | source, measured | [N3](work/N3-needs-integration.md), [M2](work/M2-runtime.md) |
 | X62 | AniCraft adds host-owned `rig.bake`, `rig.restore` and `rig.capture-drawing` at L2 as single-host `app.anicraft` operations a plugin command may call (S6), not a new SDK kind; a plugin cannot read the evaluated rig. Evidence: two tools by two authors plus one stated workflow (S6). Sample every frame on one pinned revision, then write all keys in one publication | public, source | [AP7](work/AP7-design-anim/summary.md), [S6](work/S6-x62-check.md) |
 | X64 | SoundCraft: a guest never starts, stops or moves the project transport (refusal test at a marker crossing; three later host-owned routes); recording state is offered read-only as `transport-recording@1` for parity with the native per-block flag | public, source | [AP13](work/AP13-reaper/summary.md), [PX64](work/PX64-transport-pair.md) |
+| X63 | A converted gating row states two or more `case: input => output` clauses with distinct inputs and outputs and a `null:` outcome; `xtask joins` enforces the structure on rows whose status ends in `+converted`; reviewers still judge meaning | measured (validator tests) | [PX63](work/PX63-varied-inputs.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
@@ -75,6 +76,7 @@ pinned revision without fetching.
   claim fell from 89 attachable to 41 buildable with a null outcome, FilmCraft's from 85 to 42 and AniCraft's from 90
   to 35. Cite join counts, not adapter levels, for coverage; these counts come from acceptance cells X54 calls drafts, so they are upper bounds until each host's tests are converted under review. EffectCraft no longer offers `scene@1` or `geometry@1`
   (X39); FilmCraft's adapter estimate is about 2,515 lines, 15 over the cap (X7).
+- Implementation order, 45 packages with writer, reviewer, files and exit test, critical path 30, parallel pairs: [W8](work/W8-implementation-order.md) (second-model review [RW8](work/RW8-review.md) pending).
 - First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
   half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
 - Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md).

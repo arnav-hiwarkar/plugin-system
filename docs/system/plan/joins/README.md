@@ -38,7 +38,7 @@ every split. A single reviewer's count decides a study only at 0 wrong (accept) 
 | saved | What persists in the document |
 | comparison | The native control for equal-quality timing |
 | acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). The passing check may use only operations the chapters define; each `missing:` feature is tested as a refusal, never as part of the passing check (R5 class b; R7 found it behind 5 of 6 wrong GridCraft and MailCraft rows). `xtask joins` rejects an unblocked row without `null:` |
-| status | `paper`, `partial`, `blocked`, `host-only` or `verified` |
+| status | `paper`, `partial`, `blocked`, `host-only` or `verified`. A host work package that converts a row's test appends `+converted` (for example `paper+converted`); the acceptance then reads `case: <input> => <expected output>; case: …; null: …` with at least two distinct inputs and outputs, enforced by `xtask joins` (X63, [PX63](../work/PX63-varied-inputs.md)); meaning stays a reviewer's call. |
 | evidence | Tag and reference. `verified` requires `measured:<record>` |
 
 SoundCraft's two studies and SolidCraft's two studies share their host's seams.
