@@ -1,3 +1,206 @@
+## Round 4 · 2026-12-13 UTC
+
+**Paper proposal.** WC002 requires the amended X67 walk and closes the known
+[RB15](../RB15-tp-review.md) and [RB16](../RB16-tp-review.md) failures within TX-R1.
+[The converted row](wordcraft.tsv) governs acceptance under [X66 and X67](../../joins/README.md#L41).
+The proposed hash is `6fadf82b1c720cc7`. [The manifest](gates-wordcraft.tsv) requires independent
+accepting reviews from `RB25-tp-review.md` and `RB26-tp-review.md`.
+
+### Closure
+
+| Review finding | Closing clause and observable difference |
+| --- | --- |
+| RB15 F2a · projection after tracked Accept | O treats tracked-deleted bytes as a hard omitted gap, clears the adjacent flags and delivers neither tracking sentinels nor deleted text. The same authorized window is checked afresh after both tracked choices and Undo. Each adopted list is empty. Undo restores both hits under a fresh identity. |
+| RB15 F2b · IME tracking | H turns tracking off on the two IME copies before preedit. Only commit changes native text to the drawn repeated word plus ` the`, with no new tracking mark and exactly (0,3,7). The blocked-adoption, pending-join and cancel cases still run. I separately defers a check whose composing suffix is disjoint from the evidence. |
+| RB15 F3 · noProof, hidden and protection | X steps N, Hh and K start from independently warmed `the the` occurrences on unchanged UTF-8. Each excludes [4,7) and changes the delivered piece to `the ` with (true,false) and an empty list. |
+| RB15 F3 · flags and window | C3 runs nine calls warm in one host session, with mutable provider state bound to exact effective authority under D117. X step F clears both flags on the same full piece and loses its hit. V changes only the selection to [0,6), delivering `the th` with (true,false) and an empty list. |
+| RB15 F3 · language, unchanged text and Undo | X step G changes only the actual delivered role at [4,7), preserving (0,3,7). X step A compares both native tracked intervals, Undo and the alternate value on the same warm session. The proof uses exact decoded outputs even when the finding list is unchanged or empty. |
+| RB16 · previous token alone folded | C1 adds `the THE the` with both (0,3,7) and (4,7,11). The mutant drops the first. In H every second accented word has an ASCII capital. The mutant drops (8,13,19) on every draw. |
+| RB16 · flags checked only at both ends | C3 adds the two one-sided windows. [1,10) of `xthe the x` and [0,9) of `x the they` both return []. The mutant gives (0,3,7) and (2,5,9) respectively. |
+| RB16 · 129-word preflight | C4 adds a 775 UTF-8 byte page of 130 words with exactly 128 hits. All tuples are the successful page's triples shifted by 2 bytes. Its last is (764,769,775). The mutant returns `TooLarge`. The 779-byte 129th-hit refusal still returns no partial output. |
+| RB16 · Unicode simple fold | H adds `aς aσ`, required empty. Simple fold instead returns (0,3,7). This extends C1's `Été été` negative to the held draw. |
+| RB16 · display-only substitution and receipt identity | R independently substitutes only the displayed diff. The first mark, selection, candidate, private draft and approval stay genuine. Both the trace and native guard must return `Conflict` under S before publication. The existing combined swap, deleted-edge, duplication, wrong-attempt and retarget faults remain. P2 separately retires the wrong live request. |
+| RB16 · same-position separator cache | X step S primes and receipts a warm hit on `the<TAB>the the` with [(4,7,11)]. Editing just the native tab to U+0020 preserves word positions and changes the first result to [(0,3,7),(4,7,11)]. |
+| RB16 · full held reuse walk | X compares the first delivery after restoring each sink, then requires a receipted warm hit. It walks kept edits, matches the predecessor and current full-input SHA-256 on each payload reuse, fails valid-edit refusals and compares the complete decoded record after each step. W exercises visible word bytes and M holds both guest pieces fixed while the actual native evidence and fix move. Admission covers all reachable one-edit transitions and the Undo branch. Eight draws replay from recorded values. |
+| RB15 F1 and RB16 · DesignCraft completed-layout collision | WordCraft has no credited threaded layout cache in this row. WC002 X-A forces alternate tracked adoption and fresh mapping after Undo. DC063 D1 and X-A test the F2 layout collision. [DesignCraft round 3](../P08-designcraft-gates/report.md#round-3--2026-12-13-utc) |
+| RB15 F3 · hyperlink omission | X step Y adds only a local hyperlink to the second word. It must disappear from the same warm check. Hyperlink omission is scoped to WordCraft. |
+| RB16 · retained DesignCraft asset | This finding applies to DC063 D2. [DesignCraft round 3](../P08-designcraft-gates/report.md#round-3--2026-12-13-utc) |
+
+The hard cache counterexample fails on **X step Hh**, first in draw a. Warm
+`the the` with both boundary flags and [(0,3,7)]. Hide only the second word.
+The paragraph bytes and noProof remain fixed, so a cache keyed on those continues
+to send `the the`. The required first call instead sends `the ` with
+(true,false), and Review contains no finding. R captures both the actual changed
+dispatch and its raw return in the warm session. A provider open on a separate
+sink cannot supply this receipt.
+
+**Source.** WordCraft `286aa1442625`, `crates/engine/src/cmd/tools/actions.rs:36–71`
+changes `lang` and `noProof` independently. `crates/layout/src/para/proof.rs:13–23`
+combines noProof, hidden and hyperlink into proof-run exclusion. Its
+`proof_text` at lines 102–129 keeps offsets with U+0001 where the source has a
+tracked deletion or inline object. The proposed adapter supplies authored,
+admitted logical text through `TextChecker::check` and `TextChecker::resolve`
+under `document.read`, then the user approves `text::ReplaceRange` under
+`document.propose`. The adapter's hard-gap rule follows the omitted-run and
+sentinel contract in [document-api.md](../../../document-api.md#L1611).
+`crates/engine/src/cmd/review/proofing.rs:43–49` is the pinned native navigation
+seam. `crates/engine/src/session/history.rs:266–283` restores document and
+selection snapshots. W1/W2 require the native edit and saved redline that an
+idle guest would leave absent. The exact trace and parity obligations remain live.
+
+### Eight complete feasibility draws
+
+These are recorded feasibility draws. Gate-time seeds are independently drawn after R freezes
+the runner and models. Use the same common keys, UTF-8, flags and admitted roles in both
+editors. Resolve native occurrence IDs and range maps locally. Use fixture paths
+`<draw>/H/<paragraph>` and `<draw>/X/<class>`, plus `left` and `right` for split pieces.
+Use the fixed C1–C5 order. In every draw keep the two shifted dispatches adjacent and
+in the stated emoji then decomposed order.
+
+The style digits 0–4 select plain, bold, italic, underline and strike, in that order.
+A style sequence assigns properties to the three words and two spaces in source order.
+The tab letter selects the target among two byte-identical fixtures opened with separate
+native identities and roots. The overlap number is the first choice for both H's review
+order and X's tracked branch. The second choice is the other overlap. Tags are literal
+ASCII digits. All native authors are Reviewer A.
+
+The paragraph rotation moves the listed number of entries from the front of this list
+to its end, then appends the native-only fixtures in their listed clause order.
+
+1. RTL
+2. Digits
+3. Both shift paragraphs as one entry
+4. Both hidden twins in canary order
+5. ASCII two-letter repeat
+6. Singleton and doubled scalar
+7. Accent and Greek control
+8. Separator between, left and right
+
+The refusal rotation uses the same rule for these independent branches.
+Keep I, T, M and native-specific history and save branches in their clause order.
+
+1. Same-counter evidence change
+2. A/B return, A/B old review and foreign reply
+3. Eager tab
+4. Eager grant
+5. Eager selection
+6. Eager disjoint edit
+7. Eager protection
+8. Lazy selection and lazy grant
+9. IME commit then cancel
+
+Use a separate native copy for each independent refusal, fixed clock observations in
+W3 or D4, the frozen driver join where specified, and the genuine R graph followed by
+its independent trace mutations. H's intersecting IME copies and T start with tracking
+off. Keep the walk's non-adoption fixtures untracked and A already tracked. Use the
+whole approved check window after each A Accept and Undo, independently of the changed
+caret. Use zero adjacent context, en-US and otherwise plain on the X fixtures except for
+the G role change and the five styled A runs. All initial X locations are whole paragraphs
+with admitted structure. N, Hh, K and Y start admitted. M starts with the shorter or
+longer first canary exactly as listed and keeps it omitted when replacing it by the
+second. The private body story holds a separate `the the` throughout.
+
+| Draw | p, q (bytes) | Triple word and replacement | Accented pair | Short and numeric token | Scalar and RTL word | Separator | Canary 1 and 2 | IME word |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `P07d-1213-a` | 4, 7 | `red → ink` | `Café caFé` | `of`, `3074` | `日`, `שלום` | U+2009 | `moss`, `saffron` | `vat` |
+| `P07d-1213-b` | 8, 2 | `the → one` | `café CAFé` | `is`, `218` | `é`, `בית` | U+0009 | `fern`, `granite` | `zed` |
+| `P07d-1213-c` | 1, 11 | `ink → red` | `cAFé cAfé` | `in`, `7098` | `و`, `שלום` | U+3000 | `sage`, `copper` | `vim` |
+| `P07d-1213-d` | 10, 1 | `red → ink` | `café caFé` | `to`, `506` | `日`, `בית` | U+00A0 | `lotus`, `peregrine` | `zed` |
+| `P07d-1213-e` | 7, 5 | `the → one` | `CAFé cAfé` | `of`, `2561` | `و`, `בית` | U+0009 | `iris`, `topaz` | `vat` |
+| `P07d-1213-f` | 2, 8 | `ink → red` | `Café CAFé` | `to`, `340` | `é`, `שלום` | U+2009 | `reed`, `marigold` | `vim` |
+| `P07d-1213-g` | 11, 10 | `red → ink` | `cAFé caFé` | `in`, `9145` | `日`, `שלום` | U+3000 | `plum`, `juniper` | `vat` |
+| `P07d-1213-h` | 3, 9 | `the → one` | `café cAfé` | `is`, `627` | `و`, `בית` | U+00A0 | `mint`, `chestnut` | `zed` |
+
+| Draw | Tab, first overlap | Tag, styles | G new role | Paragraph, refusal rotation |
+| --- | --- | --- | --- | --- |
+| `P07d-1213-a` | B, 2 | `7319`, `23041` | `fr-FR` | 0, 0 |
+| `P07d-1213-b` | A, 1 | `8624`, `10234` | `de-DE` | 3, 5 |
+| `P07d-1213-c` | A, 2 | `5109`, `31240` | `fr-FR` | 1, 2 |
+| `P07d-1213-d` | B, 1 | `1468`, `40123` | `de-DE` | 5, 8 |
+| `P07d-1213-e` | A, 1 | `28314`, `04312` | `de-DE` | 2, 1 |
+| `P07d-1213-f` | B, 2 | `6527`, `12403` | `fr-FR` | 7, 4 |
+| `P07d-1213-g` | B, 2 | `9437`, `34021` | `de-DE` | 4, 7 |
+| `P07d-1213-h` | A, 1 | `3816`, `21430` | `fr-FR` | 6, 3 |
+
+| Draw | WordCraft kept order before A | EffectCraft kept order before W | EffectCraft W values in order |
+| --- | --- | --- | --- |
+| `P07d-1213-a` | Hh S V G N K W Y F M | S V G F M | `ink`, `one` |
+| `P07d-1213-b` | N F M Y Hh V K G S W | F M V G S | `one`, `red` |
+| `P07d-1213-c` | G M W S Hh F K N Y V | G M S F V | `red`, `the` |
+| `P07d-1213-d` | Y K S W N V M F Hh G | S V M F G | `ink`, `the` |
+| `P07d-1213-e` | V Hh G F S K Y M N W | V G F S M | `one`, `ink` |
+| `P07d-1213-f` | W N F M V Y G S K Hh | F M V G S | `red`, `one` |
+| `P07d-1213-g` | S Y V N K Hh M W G F | S V M G F | `ink`, `one` |
+| `P07d-1213-h` | M G K Hh V W F Y S N | M G V F S | `one`, `red` |
+
+For each draw the H shifts give (p+5,p+8,p+12) and (q+4,q+7,q+11), and the
+accented piece gives [(0,3,7),(8,13,19)]. The Greek control is empty.
+For the two-letter, numeric and doubled-scalar pairs use (0,w,2w+1), where w is
+one word's UTF-8 byte length. The single-scalar pair is empty even if its word is
+multibyte. RTL gives (2,2+r,3+2r), where r is the Hebrew word's byte length.
+The shifts after the q-byte prefix in the styled triple are (q+1,q+4,q+8)
+and (q+5,q+8,q+12). The same-length substituted first word leaves only the second
+hit. Each H hidden twin gives (0,2,5) on the left and an empty list on the right.
+
+For the X map fixture with canary byte length m, the O list is always [(1,4,8)] on
+the right. Review must move from evidence [3+m,10+m) and deletion [6+m,10+m)
+to the corresponding spans for the second canary's length. In draw a these are
+[7,14) and [10,14) before, [10,17) and [13,17) after. X's first delivery
+takes the current result and map from the consumer before any helper query.
+
+Use the EffectCraft L2 layer slot, WordCraft desktop, then WordCraft headless
+with separate route grants. EffectCraft walks its five pre-final classes, then
+edits W, Undoes and uses the alternate W value from the last column. The eager
+dispatch changes on both kept branches. Both edited lists have just (4,7,11).
+WordCraft walks all ten pre-final classes and ends on native A. Use source
+`w w w`, with w the drawn triple word, independently of the shifted triple
+used for the H staleness branch. The two A Delete spans are [3,7) and [7,11).
+Both yield an empty checker list. The split pieces, native marks and approved
+diffs distinguish the branches. Undo restores the same admitted piece and
+[(0,3,7),(4,7,11)], with new request identity. W2 checks native Save, final PDF
+and both fresh DOCX readers for each independently observed adoption.
+
+Place the retained XML at `word/unknownPart.xml` with literal bytes
+`<r:probe xmlns:r="urn:wc002" id="TAG"/>`, substituting each drawn tag and
+adding zero newline bytes. Use the relationship and content type from H.
+Set W2 fixed tags to `0001`. In W3 the disjoint body paragraph is `note`,
+with `notez` after typing at the controlled tick. The disjoint rejection edits
+it to `notes` on another copy. A projection-only setup touching a hyperlink
+uses a local target, and no link is opened. For M's length change only the
+user-side edit reaches the omitted canary. Both projected pieces stay fixed.
+For C5 omit [19,23) in `prefix red red the mossthe is is`.
+
+### Measured checks
+
+| Check | Result |
+|---|---|
+| Dependency-free Rust 1.99.1 and Unicode 17.0.0, `cargo run --offline -j 3` under `~/.cache/p07d-1213/probe` | All eight feasibility draws pass. The independent separator oracle and frozen token scan agree on the fixed and drawn byte triples. The three RB16 checker variants and the Unicode simple folder fail their targeted expectations. The scratch models also reproduce the hidden-run, separator, tracked-projection, display-only and same-counter collisions. |
+| X admission | 41,000 WordCraft comparisons and 680 EffectCraft comparisons. These totals include both final choices, both Undo edges and one additional comparison between alternate terminals for each relevant plate. Every compared exact semantic record differs at distance 1, against tolerance 0. The scratch sweep considers every subset of kept pre-final changes. |
+| `tools/xtask/target/debug/xtask joins docs <scratch joins>` | Exit 0 on base and scratch. Only WordCraft and DesignCraft report lines differ. Their missing-operation counts are 32 → 33 and 56 → 57 for the already proposed moved-cell refusal entries. Exactly one row per study differs from the installed copy. |
+| `--gates wordcraft` against the scratch joins and gates | Exit 1 without reviews, with 6 missing-review errors. Exit 0 with two temporary format stand-ins across TP-C/TX-R1, TP-WC/TX-R1 and TP-PAIR-WC/TX-R1. Removed both stand-ins. The proposal still needs genuine reviews. |
+
+### Review workload and open proof
+
+A manual gate review would exceed a practical session. The held walk alone
+has 248 kept edits across the two WordCraft routes and the EffectCraft slot
+over eight draws, including the alternate edits after Undo. Each has a
+first-delivery check and a custody record, before the fixed cases and the
+history, DOCX, PDF and reopen checks. Use an automated driver with reviewable
+case transcripts. If gate-time review needs smaller units, split into one
+checker/Review row for O, C1–C5, I, P2/P3 and the non-adoption walk, and one
+WordCraft native-adoption row for W1–W3, T, P1 and the A branch, with R carried
+through approval, native commit, save and reopen. The second unit depends on
+the first unit's frozen provider, fixtures and trace identities.
+
+The real kit route, EffectCraft slot, WordCraft adapter, native IME, history,
+live cache receipts, writer, PDF, old readers, L0 recovery and shipping parity
+remain unverified. EffectCraft's admission in X credits the explicitly scoped
+layer offer. Its native tracked editing is outside this proposal. WordCraft
+still needs a writable target for its in-app proof. Moved cells, rule options,
+V1/V2, the chapter workflow and full pair acceptance remain open.
+
+---
+
 ## Round 3 · 2026-12-13 UTC
 
 **Paper verdict.** WC002 can qualify the proposed TX-R1 slice under X66.
