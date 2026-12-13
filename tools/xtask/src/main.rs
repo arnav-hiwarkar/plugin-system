@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use std::{env, fs};
 use xtask::STUDIES;
 
+mod joins;
 mod plan;
 mod products;
 mod video;
@@ -268,6 +269,8 @@ fn run() -> Result<(), String> {
         Some("products") => products::run(root, query)?,
         Some("video") => video::run(root, query)?,
         Some("needs") => video::needs(root, query)?,
+        Some("joins") => joins::run(root, query)?,
+        Some("seams") => joins::verify(root, query.ok_or(USAGE)?)?,
         Some("plan") => inventory(
             &root.join("apps"),
             Some(query.unwrap_or("")),
@@ -278,7 +281,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability]";
+const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [joins-directory] | xtask seams <joins-directory> <workspace-directory>";
 
 fn main() -> ExitCode {
     match run() {

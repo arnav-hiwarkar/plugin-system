@@ -1,0 +1,315 @@
+use super::{check_cell, products};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
+const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
+const STATUSES: &[&str] = &["paper", "partial", "blocked", "host-only", "verified"];
+const COMPUTE: &[&str] = &[
+    "none",
+    "host-kernel",
+    "wasm",
+    "gpu-plan",
+    "native-helper",
+    "job",
+];
+const SIZES: &[&str] = &["S", "M", "L"];
+
+fn host(study: &str) -> &str {
+    match study {
+        "soundcraft-protools" => "soundcraft",
+        "solidcraft-fusion" => "solidcraft",
+        other => other,
+    }
+}
+
+struct Seam {
+    host: String,
+    repo: String,
+    rev: String,
+    path: String,
+    symbol: String,
+}
+
+fn table(path: &Path, header: &str) -> Result<Vec<Vec<String>>, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut lines = text.lines();
+    if lines.next() != Some(header) {
+        return Err(format!("{}:1: expected header {header}", path.display()));
+    }
+    let width = header.split('\t').count();
+    lines
+        .enumerate()
+        .map(|(index, row)| {
+            let context = format!("{}:{}", path.display(), index + 2);
+            let cells: Vec<String> = row.split('\t').map(str::to_owned).collect();
+            if cells.len() != width {
+                return Err(format!(
+                    "{context}: expected {width} columns, got {}",
+                    cells.len()
+                ));
+            }
+            for (column, cell) in header.split('\t').zip(&cells) {
+                check_cell(cell).map_err(|reason| format!("{context}: {column} {reason}"))?;
+            }
+            Ok(cells)
+        })
+        .collect()
+}
+
+fn is_name(token: &str) -> bool {
+    let token = token.strip_prefix("missing:").unwrap_or(token);
+    token.starts_with(|c: char| c.is_ascii_lowercase())
+        && token
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "_.:-@".contains(c))
+}
+
+fn is_rev(rev: &str) -> bool {
+    (12..=40).contains(&rev.len()) && rev.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn load_seams(dir: &Path) -> Result<BTreeMap<String, Seam>, String> {
+    let path = dir.join("seams.tsv");
+    let mut seams = BTreeMap::new();
+    for (index, cells) in table(&path, SEAMS)?.into_iter().enumerate() {
+        let context = format!("{}:{}", path.display(), index + 2);
+        let [seam, host, repo, rev, file, symbol, _, _, size, _] = cells.as_slice() else {
+            return Err(format!("{context}: malformed row"));
+        };
+        if !is_rev(rev) {
+            return Err(format!(
+                "{context}: rev {rev:?} is not a 12–40 digit hex revision"
+            ));
+        }
+        if !SIZES.contains(&size.as_str()) {
+            return Err(format!("{context}: size {size:?}, choose from S, M, L"));
+        }
+        if file.starts_with('/') || file.split('/').any(|part| part == "..") {
+            return Err(format!(
+                "{context}: path {file:?} must stay inside the repository"
+            ));
+        }
+        let record = Seam {
+            host: host.clone(),
+            repo: repo.clone(),
+            rev: rev.clone(),
+            path: file.clone(),
+            symbol: symbol.clone(),
+        };
+        if seams.insert(seam.clone(), record).is_some() {
+            return Err(format!("{context}: repeated seam {seam}"));
+        }
+    }
+    Ok(seams)
+}
+
+fn sample(root: &Path) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
+    let mut studies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for row in products::run(root, Some("--sample"))?.lines().skip(1) {
+        let mut cells = row.split('\t');
+        if let (Some(study), Some(id)) = (cells.next(), cells.next()) {
+            studies
+                .entry(study.to_owned())
+                .or_default()
+                .insert(id.to_owned());
+        }
+    }
+    Ok(studies)
+}
+
+#[derive(Default)]
+struct Tally {
+    statuses: BTreeMap<&'static str, usize>,
+    missing: usize,
+}
+
+fn check_join(
+    path: &Path,
+    study: &str,
+    expected: &BTreeSet<String>,
+    seams: &BTreeMap<String, Seam>,
+    usage: &mut BTreeMap<String, usize>,
+) -> Result<Tally, String> {
+    let mut tally = Tally::default();
+    let mut seen = BTreeSet::new();
+    for (index, cells) in table(path, JOIN)?.into_iter().enumerate() {
+        let context = format!("{}:{}", path.display(), index + 2);
+        let [
+            id,
+            operations,
+            _,
+            _,
+            links,
+            compute,
+            _,
+            _,
+            _,
+            _,
+            status,
+            evidence,
+        ] = cells.as_slice()
+        else {
+            return Err(format!("{context}: malformed row"));
+        };
+        if !expected.contains(id) {
+            return Err(format!("{context}: {id} is not in the {study} sample"));
+        }
+        if !seen.insert(id.clone()) {
+            return Err(format!("{context}: repeated {id}"));
+        }
+        let status = STATUSES.iter().find(|s| **s == status).ok_or_else(|| {
+            format!(
+                "{context}: status {status:?}, choose from {}",
+                STATUSES.join(", ")
+            )
+        })?;
+        if *status == "verified" && !evidence.starts_with("measured:") {
+            return Err(format!(
+                "{context}: verified needs evidence starting with measured:"
+            ));
+        }
+        for token in operations.split(',').map(str::trim) {
+            if !is_name(token) {
+                return Err(format!(
+                    "{context}: operation {token:?} is not a lower-case name"
+                ));
+            }
+            if token.starts_with("missing:") {
+                tally.missing += 1;
+            }
+        }
+        for item in compute.split(',').map(str::trim) {
+            if !COMPUTE.contains(&item) {
+                return Err(format!(
+                    "{context}: compute {item:?}, choose from {}",
+                    COMPUTE.join(", ")
+                ));
+            }
+        }
+        if links != "none" {
+            for seam in links.split(',').map(str::trim) {
+                let record = seams
+                    .get(seam)
+                    .ok_or_else(|| format!("{context}: unknown seam {seam}"))?;
+                if record.host != host(study) {
+                    return Err(format!(
+                        "{context}: seam {seam} belongs to {}, not {}",
+                        record.host,
+                        host(study)
+                    ));
+                }
+                *usage.entry(seam.to_owned()).or_default() += 1;
+            }
+        }
+        *tally.statuses.entry(status).or_default() += 1;
+    }
+    if let Some(id) = expected.difference(&seen).next() {
+        return Err(format!(
+            "{}: missing {id} and {} other sample rows",
+            path.display(),
+            expected.difference(&seen).count() - 1
+        ));
+    }
+    Ok(tally)
+}
+
+pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
+    let dir = joins.map_or_else(
+        || root.join("system/plan/joins"),
+        |d| Path::new(d).to_path_buf(),
+    );
+    let studies = sample(root)?;
+    let seams = load_seams(&dir)?;
+    let mut usage = BTreeMap::new();
+    let mut output = vec![format!(
+        "study\trows\t{}\tmissing_operations",
+        STATUSES.join("\t")
+    )];
+    let mut errors = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        if path.extension().is_some_and(|e| e == "tsv")
+            && stem != "seams"
+            && !studies.contains_key(stem)
+        {
+            errors.push(format!("{}: unknown study", path.display()));
+        }
+    }
+    for (study, expected) in &studies {
+        let path = dir.join(format!("{study}.tsv"));
+        if !path.exists() {
+            output.push(format!("{study}\tpending"));
+            continue;
+        }
+        match check_join(&path, study, expected, &seams, &mut usage) {
+            Ok(tally) => {
+                let counts: Vec<String> = STATUSES
+                    .iter()
+                    .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
+                    .collect();
+                output.push(format!(
+                    "{study}\t{}\t{}\t{}",
+                    expected.len(),
+                    counts.join("\t"),
+                    tally.missing
+                ));
+            }
+            Err(error) => errors.push(error),
+        }
+    }
+    if !errors.is_empty() {
+        errors.sort();
+        return Err(errors.join("\n"));
+    }
+    let mut ranked: Vec<_> = usage.into_iter().collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    output.push("seam\tcases".into());
+    output.extend(
+        ranked
+            .into_iter()
+            .map(|(seam, cases)| format!("{seam}\t{cases}")),
+    );
+    Ok(output.join("\n"))
+}
+
+pub fn verify(dir: &Path, workspace: &str) -> Result<String, String> {
+    let seams = load_seams(dir)?;
+    let mut failures = Vec::new();
+    for (seam, record) in &seams {
+        let repo = Path::new(workspace).join(&record.repo);
+        let found = Command::new("git")
+            .arg("--no-lazy-fetch")
+            .arg("-C")
+            .arg(&repo)
+            .args([
+                "grep",
+                "-q",
+                "-F",
+                "-e",
+                &record.symbol,
+                &record.rev,
+                "--",
+                &record.path,
+            ])
+            .status()
+            .map_err(|e| format!("git: {e}"))?;
+        if !found.success() {
+            failures.push(format!(
+                "{seam}: {} not found in {}:{} at {}",
+                record.symbol, record.repo, record.path, record.rev
+            ));
+        }
+    }
+    if failures.is_empty() {
+        Ok(format!("seams\t{}\tverified", seams.len()))
+    } else {
+        Err(failures.join("\n"))
+    }
+}

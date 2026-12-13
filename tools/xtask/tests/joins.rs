@@ -1,0 +1,208 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs");
+const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
+const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
+
+fn xtask(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_xtask"))
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn sample(study: &str) -> Vec<String> {
+    let out = xtask(&["products", DOCS, study]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .skip(1)
+        .filter(|row| row.split('\t').nth(10) == Some("sample"))
+        .map(|row| row.split('\t').nth(1).unwrap().to_owned())
+        .collect()
+}
+
+struct Fixture(PathBuf);
+
+impl Fixture {
+    fn new(test: &str) -> Self {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("joins-{test}-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::write(
+            dir.join("seams.tsv"),
+            format!(
+                "{SEAMS}\nS-01\teffectcraft\tplugins-effectcraft\tc365cc90aa69\tcrates/a.rs\tfn a\tRenders\tsdk §7\tM\tlow\nF-01\tfilmcraft\tplugins-filmcraft\t05825bc05f5a\tcrates/b.rs\tfn b\tWrites\tsdk §9\tL\thigh\n"
+            ),
+        )
+        .unwrap();
+        Fixture(dir)
+    }
+
+    fn join(&self, study: &str, rows: &[String]) {
+        let mut text = format!("{JOIN}\n");
+        for row in rows {
+            text.push_str(row);
+            text.push('\n');
+        }
+        fs::write(self.0.join(format!("{study}.tsv")), text).unwrap();
+    }
+
+    fn run(&self) -> Output {
+        xtask(&["joins", DOCS, self.0.to_str().unwrap()])
+    }
+
+    fn error(&self) -> String {
+        let out = self.run();
+        assert!(!out.status.success());
+        String::from_utf8(out.stderr).unwrap()
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn row(id: &str, seams: &str, status: &str, evidence: &str) -> String {
+    format!(
+        "{id}\traster.effect,missing:mask.read\tplacement\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match\t{status}\t{evidence}"
+    )
+}
+
+fn complete(seams: &str) -> Vec<String> {
+    sample("effectcraft")
+        .iter()
+        .map(|id| row(id, seams, "paper", "source:c365cc90aa69"))
+        .collect()
+}
+
+#[test]
+fn a_complete_join_reports_statuses_missing_operations_and_seam_use() {
+    let fixture = Fixture::new("complete");
+    let ids = sample("effectcraft");
+    assert_eq!(ids.len(), 100);
+    fixture.join("effectcraft", &complete("S-01"));
+    let out = fixture.run();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        text.lines()
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100")
+    );
+    assert!(text.lines().any(|l| l == "filmcraft\tpending"));
+    assert!(text.lines().any(|l| l == "S-01\t100"));
+}
+
+#[test]
+fn a_missing_or_foreign_case_is_rejected() {
+    let fixture = Fixture::new("coverage");
+    let mut rows = complete("none");
+    rows.pop();
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.error().contains("missing"));
+    rows.push(row("PR001", "none", "paper", "paper"));
+    fixture.join("effectcraft", &rows);
+    assert!(
+        fixture
+            .error()
+            .contains("PR001 is not in the effectcraft sample")
+    );
+}
+
+#[test]
+fn verified_requires_a_measurement() {
+    let fixture = Fixture::new("verified");
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    rows[0] = row(&id, "none", "verified", "source:c365cc90aa69");
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.error().contains("verified needs evidence"));
+    rows[0] = row(&id, "none", "verified", "measured:run-1");
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.run().status.success());
+}
+
+#[test]
+fn seams_must_exist_and_belong_to_the_host() {
+    let fixture = Fixture::new("seams");
+    fixture.join("effectcraft", &complete("S-99"));
+    assert!(fixture.error().contains("unknown seam S-99"));
+    fixture.join("effectcraft", &complete("F-01"));
+    assert!(fixture.error().contains("belongs to filmcraft"));
+}
+
+#[test]
+fn unknown_status_compute_and_study_are_rejected() {
+    let fixture = Fixture::new("vocabulary");
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    rows[0] = row(&id, "none", "done", "paper");
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.error().contains("status \"done\""));
+    rows[0] = row(&id, "none", "paper", "paper").replace("wasm,gpu-plan", "cloud");
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.error().contains("compute \"cloud\""));
+    fixture.join("effectcraft", &complete("none"));
+    fixture.join("photoshop", &[]);
+    assert!(fixture.error().contains("unknown study"));
+}
+
+#[test]
+fn a_seam_needs_a_pinned_revision_and_a_relative_path() {
+    let fixture = Fixture::new("revision");
+    let path = Path::new(&fixture.0).join("seams.tsv");
+    fs::write(&path, format!("{SEAMS}\nS-01\teffectcraft\tplugins-effectcraft\tmain\tcrates/a.rs\tfn a\tRenders\tsdk\tM\tlow\n")).unwrap();
+    fixture.join("effectcraft", &complete("S-01"));
+    assert!(
+        fixture
+            .error()
+            .contains("is not a 12–40 digit hex revision")
+    );
+    fs::write(&path, format!("{SEAMS}\nS-01\teffectcraft\tplugins-effectcraft\tc365cc90aa69\t../x.rs\tfn a\tRenders\tsdk\tM\tlow\n")).unwrap();
+    assert!(fixture.error().contains("must stay inside the repository"));
+}
+
+#[test]
+fn seam_symbols_are_checked_at_their_pinned_revision() {
+    let fixture = Fixture::new("git");
+    let workspace = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
+    let rev = "9142d805d089049b8842f7b1358a1a86bd8a1cc1";
+    let write = |symbol: &str| {
+        fs::write(
+            fixture.0.join("seams.tsv"),
+            format!("{SEAMS}\nS-01\teffectcraft\tplugins-home\t{rev}\ttools/xtask/src/main.rs\t{symbol}\tRuns\tnone\tS\tlow\n"),
+        )
+        .unwrap();
+        xtask(&["seams", fixture.0.to_str().unwrap(), workspace])
+    };
+    let found = write("fn main()");
+    assert!(
+        found.status.success(),
+        "{}",
+        String::from_utf8_lossy(&found.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(found.stdout).unwrap().trim(),
+        "seams\t1\tverified"
+    );
+    let absent = write("fn joins_did_not_exist_at_this_revision");
+    assert!(!absent.status.success());
+    assert!(
+        String::from_utf8(absent.stderr)
+            .unwrap()
+            .contains("not found in plugins-home")
+    );
+}

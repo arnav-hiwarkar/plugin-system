@@ -1,0 +1,50 @@
+# Host joins
+
+One table per source study maps every selected case to what must exist for it to work end
+to end. `seams.tsv` lists each host seam once, pinned to a source revision. The integrator
+writes these tables from worker outputs. Workers never edit them directly.
+
+```sh
+cargo build --offline --manifest-path tools/xtask/Cargo.toml -j 3
+tools/xtask/target/debug/xtask joins docs
+tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
+```
+
+`joins` fails unless each `<study>.tsv` covers exactly the study's 100 selected IDs from
+`products docs --sample`. A study without a file is reported as `pending`. The output gives
+status counts, `missing:` operations and the number of cases that use each seam.
+`seams` checks that every symbol occurs in its file at the pinned revision, without fetching.
+
+## `<study>.tsv`
+
+| Column | Content |
+|---|---|
+| id | Sample ID |
+| operations | Comma list of SDK operations or kinds. Prefix `missing:` when no chapter defines it |
+| scopes | Permission scopes from permissions.md |
+| ui | UI surface from ui.md |
+| seams | Comma list of seam IDs for this host, or `none` |
+| compute | Comma list from `none`, `host-kernel`, `wasm`, `gpu-plan`, `native-helper`, `job` |
+| refusal | The input that must be refused or degrade |
+| saved | What persists in the document |
+| comparison | The native control for equal-quality timing |
+| acceptance | One observable end-to-end check |
+| status | `paper`, `partial`, `blocked`, `host-only` or `verified` |
+| evidence | Tag and reference. `verified` requires `measured:<record>` |
+
+SoundCraft's two studies and SolidCraft's two studies share their host's seams.
+
+## `seams.tsv`
+
+| Column | Content |
+|---|---|
+| seam | Unique ID such as `E-07` |
+| host | Host study key without a source suffix |
+| repo | Folder below the workspace root |
+| rev | 12–40 hex digits |
+| path | Repository-relative file |
+| symbol | Exact text that must occur in the file at that revision |
+| today | What the code does now |
+| contract | The API 4 section it would serve |
+| size | `S`, `M` or `L` |
+| risk | Main way the change could go wrong |
