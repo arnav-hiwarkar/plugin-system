@@ -1,5 +1,14 @@
 # P06 · EC-R1 on AE029
 
+## Round 13 by the lead (19:21 UTC)
+
+[CV18](../CV18-gates-confirm.md) and [CV19](../CV19-gates-confirm.md) rejected round 12, and CV19 judged the X68 stop condition unmet. Round 13 (AE029 cca99cf8328988a5) adds:
+
+- **Tile-corner witness.** The faint impulse moves to one sample before an interior tile corner, so guests wrong across either seam axis fail (CV18 and CV19 each found the guest the one-axis wording missed).
+- **Preview capture.** The f32 capture is at cpu_frame (ui-egui/src/frames.rs:936–942); disk-cache hits survive reopen, so captures persist across processes; binary16 rounding is to nearest with ties to even and subnormals kept, after the pinned finite step (CV19).
+
+The joins report on scratch r30 equals the baseline, and seams verify 780. Reviews: CV20 and CV21.
+
 ## Round 12 by the lead (19:07 UTC)
 
 [CV16](../CV16-gates-confirm.md) and [CV17](../CV17-gates-confirm.md) rejected round 11, and CV17 judged the X68 stop condition unmet. Round 12 (AE029 6340a6d39655447b) adds:

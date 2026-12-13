@@ -1,3 +1,12 @@
+## Round 13 by the lead (19:21 UTC)
+
+[CV18](../CV18-gates-confirm.md) and [CV19](../CV19-gates-confirm.md) rejected round 12, and CV19 judged the X68 stop condition unmet. Round 13 (PR071 f04a2ee7bcf28a9f) adds:
+
+- **Border on a transparent leading column.** The adjustment also runs on P0–P2 at their original strengths with T=(1,0) px, and each top and bottom repeat and reflection substitution must change a compared entry sample by more than 2e-5 there (CV18: mixed padding on a path taken only for transparent leading columns passed).
+- **Two-point preview comparison.** FilmCraft's preview delivers and caches 8-bit sRGB only. The float image captured before conversion is compared within 1e-5, and the presented 8-bit frame, hits included, must equal its conversion byte for byte (CV19).
+
+The joins report on scratch r30 equals the baseline, and seams verify 780. Reviews: CV20 and CV21.
+
 ## Round 12 by the lead (19:07 UTC)
 
 [CV16](../CV16-gates-confirm.md) and [CV17](../CV17-gates-confirm.md) rejected round 11, and CV17 judged the X68 stop condition unmet. Round 12 (PR071 e4cc9784d3425442) adds:
