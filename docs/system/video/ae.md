@@ -66,7 +66,7 @@ and AE093 and identifies the missing packet handoff in AE092.
 
 | ID | Decisive observation |
 |---|---|
-| AE010 | [Supercomp](https://www.maxon.net/en/product-detail/red-giant/vfx/supercomp) adjusts the layers below a node in its own stack. Order the explicitly bound inputs in one graph. Inserting a layer outside it must have no effect. |
+| AE010 | [Supercomp](https://help.maxon.net/rg/en-us/Content/html/03-Supercomp_layers.html) adjusts the layers below a node in its own stack. Order the explicitly bound inputs in one graph. Inserting a layer outside it must have no effect. |
 | AE052 | A [bend and its followers](https://aescripts.com/bendio/) can evaluate the same function of rest position, controls and time. This avoids a pixel readback into the document. |
 | AE055 | [Five poses](https://aescripts.com/joysticks-n-sliders/) on numeric fields need captured values and a bound controller. Restoring arbitrary edits after a topology change exceeds that operation. |
 | AE061 | [Linked fills](https://aescripts.com/ray-dynamic-color/) require reachable controller paths. Nest one shared palette under each owner. An occurrence in another root cannot be used directly. |
@@ -123,7 +123,7 @@ These calculations check our proposed mappings. Vendor output remains unmeasured
 
 ### Programs and peers · AE080, AE082, AE083, AE088–091
 
-For [KBar](https://aescripts.com/kbar/), represent a reviewed action as an ID, version and validated arguments. Recheck it on every press, including after toolbar import. [Automation Blocks](https://aescripts.com/automation-blocks-for-after-effects/) lets users define tools. Its [example library](https://docs.mamoworld.com/automation-blocks/tools-ae/overviewToolsAe/) includes batch replacement. A compiled replacement job can handle that one task. A user-defined program still needs an interpreter excluded by D94. [Overlord](https://battleaxe.co/overlord) requires direct application interaction. [Wander](https://mtmograph.com/products/wander) and [GEOlayers](https://aescripts.com/geolayers/) require external providers for the selected searches. D67 prevents these connections. Refuse before contacting a peer. A saved file path never establishes a trusted peer.
+For [KBar](https://aescripts.com/kbar/), represent a reviewed action as an ID, version and validated arguments. Recheck it on every press, including after toolbar import. [Automation Blocks](https://docs.mamoworld.com/automation-blocks/block-reference/loops/) lets users define tools. Its [example library](https://docs.mamoworld.com/automation-blocks/tools-ae/overviewToolsAe/) includes batch replacement. A compiled replacement job can handle that one task. A user-defined program still needs an interpreter excluded by D94. [Overlord](https://battleaxe.co/overlord) requires direct application interaction. [Wander](https://mtmograph.com/products/wander) and [GEOlayers](https://aescripts.com/geolayers/) require external providers for the selected searches. D67 prevents these connections. Refuse before contacting a peer. A saved file path never establishes a trusted peer.
 
 ### Interchange versus frames · AE092–095
 
