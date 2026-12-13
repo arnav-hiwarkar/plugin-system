@@ -5,8 +5,9 @@
 **Ask what crosses the boundary.** A file reader can parse a selected animation.
 A playback decoder must also get the right packet after every seek. An editor can render
 a local template without acquiring its source pack. A model can run offline while a
-second step sends the transcript away. These distinctions change four of the 63 tasks
-checked here. The tests below are proposed controls, separate from the scratch results
+second step sends the transcript away. Four grades change among the 63 tasks
+checked here. They cover all 57 rows mapped to `codec`, `writer`, `model` or `service`
+plus AE074, AE083, AE087, PR042, PR074 and PR080. The tests below are proposed controls. See the scratch results
 in the review record. API 4 at `fe0fa21` and the delivery gates stay unchanged.
 
 ## Four grade changes
@@ -135,11 +136,12 @@ is a failed dependency even if an all-zero mask would be a legitimate result.
 **Kit and hosts.** [Raster inference](../sdk.md#515-extensions-other-times-other-layers-sound-nesting-models-files)
 returns images. Use a declared [session Job](../sdk.md#local-model-service) for counted detections,
 typed tensors or indexing. The people-data declaration is session-only. A raster
-entry cannot declare it. Withhold any route requiring it without a qualifying session. Under
+entry cannot declare it. Use a reviewed Job result where required. Under
 [D97](../permissions.md#6-files-and-private-data) retain sensitive results only in the scoped
 cache or index. Reject face tracks in placement blobs, settings or Job cursors even with
 `OwnData`. Test Clear followed by a seek. Release requires named review and destination
-authority. A renderer cannot lazily reopen a private index. FilmCraft's `clip@1` provides
+authority. A renderer cannot lazily reopen a private index. For a live, anonymous image mask
+verify that the route needs no people records before offering it. FilmCraft's `clip@1` provides
 bound audio analysis. Neither editor can call inference inside an audio block, even offline.
 
 **EffectCraft adoption.** There is no live extent change. A [sealed raster](../sdk.md#79-pixels-in-session-code)

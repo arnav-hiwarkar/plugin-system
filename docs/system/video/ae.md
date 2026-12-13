@@ -115,7 +115,7 @@ These calculations check our proposed mappings. Vendor output remains unmeasured
 
 ### Model-mediated output · AE013–015, AE044–046
 
-[Depth Scanner](https://aescripts.com/depth-scanner/) estimates a relative plane. [ScaleUp](https://aescripts.com/scaleup/) changes resolution. Verify the exact graph, pack digest, allowed operators and peak tensor storage before dispatch. A fitting pack can still demand an inadmissible tensor. Distinguish a missing model from a valid all-zero output. EffectCraft offers no `extent@1`. An enlarged output needs a staged RGBA32F pre-render and explicit asset adoption. Cancel between final tile and adoption and require no project mutation. For [Blace](https://aescripts.com/blace/), reject a checkpoint containing face-derived state and require new authorization before retaining or releasing such data.
+[Depth Scanner](https://aescripts.com/depth-scanner/) estimates a relative plane. [ScaleUp](https://aescripts.com/scaleup/) changes resolution. Verify the exact graph, pack digest, allowed operators and peak tensor storage before dispatch. A fitting pack can still demand an inadmissible tensor. Distinguish a missing model from a valid all-zero output. EffectCraft offers no `extent@1`. An enlarged output needs [separate publication and adoption](media.md#models-and-local-assets). Cancel after publication and require no project mutation. For [Blace](https://aescripts.com/blace/), reject a checkpoint containing face-derived state and require new authorization before retaining or releasing such data.
 
 ### Editable curves and rig recovery · AE054, AE057, AE058, AE063
 
@@ -127,7 +127,7 @@ For [KBar](https://aescripts.com/kbar/), represent a reviewed action as an ID, v
 
 ### Interchange versus frames · AE092–095
 
-[Bodymovin](https://aescripts.com/bodymovin/) exports a supported subset of animation data. Compare two vector animations with the same sampled pictures but different editable easing. The queue's frame and sound streams cannot distinguish their authored curves. Use a separately granted timed document traversal for the supported subset. Reject an omitted operator with a precise layer reference. For [LottieFiles](https://lottiefiles.com/plugins/after-effects), additionally validate archive identity and dependencies. For [Influx](https://www.autokroma.com/Influx/), exercise demux, seek and delayed-frame drain. For [AfterCodecs](https://www.autokroma.com/AfterCodecs/), decode the accepted container and compare actual picture order and sound duration. Hardware encoder control remains outside the offer.
+[Bodymovin](https://aescripts.com/bodymovin/) exports a supported subset of animation data. Compare two vector animations with the same sampled pictures but different editable easing. The queue's frame and sound streams cannot distinguish their authored curves. Use a separately granted timed document traversal for the supported subset. Reject an omitted operator with a precise layer reference. For [LottieFiles](https://lottiefiles.com/plugins/after-effects), additionally validate archive identity and dependencies. For [Influx](https://www.autokroma.com/Influx/), test the [missing demux handoff](media.md#from-bytes-to-pictures) separately from seek and delayed-frame drain. For [AfterCodecs](https://www.autokroma.com/AfterCodecs/), decode the accepted container and compare actual picture order and sound duration. Hardware encoder control remains outside the offer.
 
 ### Batch identity and last-mile failure · AE096–100
 

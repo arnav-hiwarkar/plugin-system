@@ -20,7 +20,7 @@ candidates for the existing registry and conformance process. Nothing here chang
 | Analyze a shot | `job` on a bound placement, `OwnFrames` for its ordered inputs and `OwnData` to seal results | Recheck the source stamp before adoption. Render from immutable state, never wait on an editor | AE004, AE037, PR041, PR044 |
 | Change a project | Scoped command or job returns one validated private draft | Resolve full write set, get approval where required and commit once. Reject stale or inaccessible dependencies | AE057–060, PR001, PR011, PR015 |
 | Create an editor | Generated controls first, then `ui.param`, `interact@1`, `ui.page` or `ui.panel` | Paint in Craft UI, bind the mount and placement, own the input session and trusted actions | AE026, AE032, PR031, SP015, SP230 |
-| Supply a format | `io.importer`, `io.codec`, `io.exporter` as applicable | Give scoped handles, stream clocks and staged output. Prove final consumption and broker settlement | AE092–097, PR082–088 |
+| Supply a format | `io.importer`, `io.codec`, `io.exporter` as applicable | Separate [packet supply](media.md#from-bytes-to-pictures) from buffer work. Prove final consumption and broker settlement | AE092–097, PR082–088 |
 
 One deterministic `.craftplugin` may contain all of these. A user enabling one effect in EffectCraft
 does not consent to FilmCraft, a command in the same package or a native alternative. Reuse Rust code

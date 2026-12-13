@@ -11,9 +11,9 @@ AE009	image plane controls analyze
 AE010	image peer graph panel
 AE011	image peer time motion scene analyze command file writer
 AE012	image plane color controls analyze
-AE013	image plane model
-AE014	image model
-AE015	image plane model analyze
+AE013	image plane model analyze
+AE014	image model analyze
+AE015	image plane time model analyze
 AE016	synth peer time history scene sim
 AE017	image scene sim audio file
 AE018	synth scene keys path
@@ -42,9 +42,9 @@ AE040	image peer controls path
 AE041	image time motion
 AE042	image time timeline
 AE043	image peer
-AE044	image model analyze structure writer
-AE045	image model analyze structure writer
-AE046	image model analyze structure writer
+AE044	image model analyze structure codec file writer
+AE045	image model analyze structure codec file writer
+AE046	image model analyze structure codec file writer
 AE047	image time keys
 AE048	image
 AE049	image time
@@ -103,7 +103,7 @@ PR001	panel library selection keys command
 PR002	panel analyze structure file
 PR003	time audio panel selection keys structure timeline command
 PR004	audio panel library selection timeline command
-PR005	panel analyze structure file writer
+PR005	panel analyze structure command file writer
 PR006	panel selection keys command
 PR007	image panel structure timeline service
 PR008	panel command service
@@ -179,7 +179,7 @@ PR077	audio model analyze
 PR078	audio model analyze
 PR079	audio model analyze
 PR080	audio
-PR081	audio
+PR081	audio model analyze
 PR082	panel analyze structure timeline batch codec file writer
 PR083	color structure codec file
 PR084	audio structure codec file
