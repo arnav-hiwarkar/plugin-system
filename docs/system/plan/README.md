@@ -184,6 +184,8 @@ Each question carries the lead's recommendation, amended where [FR1](work/FR1-ha
 
 11. X26 (added 16:18 UTC): when a user edits during an EffectCraft Job, the run stops and its folded units stay one undo step. Should a stopped Job instead continue in a new undo group?
     **Recommend:** stop, as decided. Continuing adds a second group per interruption and a resume rule. Revisit only if a tracking workflow shows that stopping loses work the user expects to keep.
+12. VC010 (added 18:18 UTC): VectorCraft's Scale Strokes & Effects scales native Offset Path, but today it skips plug-in effects (plugins-vectorcraft 98524ed58d7e, params.rs:344-347). Should a plug-in's offset scale with it?
+   **Recommend:** yes, scale it the same way as native Offset Path, so a plug-in effect behaves like the built-in one. VC010 round 2 carries this as case 6, and that case earns no gate credit until you decide ([P10 report](work/P10-vectorcraft-gates/report.md)).
 
 ## Code, chains and graphs (P4)
 
