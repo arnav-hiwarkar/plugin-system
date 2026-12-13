@@ -57,7 +57,9 @@ pinned revision without fetching.
 - Per-host removal, data to keep, adapter size and first falsifiable test: [M1](work/M1-adoption.md). Sizes come
   from [joins/seams.tsv](joins/seams.tsv).
 - Order: EffectCraft → FilmCraft writer proof first, text pair (WordCraft → DesignCraft checker) started earlier
-  on private adapters, later hosts grouped by shared capability. At most three agents per batch: two writers in
+  on private adapters, later hosts grouped by shared capability. DeckCraft and PdfCraft keep their checker subsets
+  with the text pair but move later for full workflow delivery: 91 of their 200 rows need local operations or
+  output bindings the chapters lack (X53, [T3b](work/T3b-repair.md)). At most three agents per batch: two writers in
   separate worktrees and one independent reviewer.
 - First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
   half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
@@ -103,7 +105,8 @@ Tags: `paper`, `source`, `probe-old`, `measured`, `public`, `excerpt`, `hypothes
 Independent meaning reviews of the joins found 20–37% of sampled rows wrong before rewrites, and R5 found
 62.5–70% of sampled text rows still wrong after the first rewrite (X45). The validator now reports
 `distinct_shapes` and `repeated_nulls`: a study filled from a template scores few shapes and many repeated null
-outcomes. Treat a join that passes the validator as well-formed, not true, until an independent review of its
+outcomes. All 24 studies now carry a case-specific null outcome on every unblocked row, and `xtask joins` rejects a
+missing null or more than 10 repeated nulls (c93d956). Treat a join that passes the validator as well-formed, not true, until an independent review of its
 rewrite lands. Product name, kind and source fixes are applied through the checked
 [corrections overlay](../products/corrections.tsv).
 
