@@ -1,0 +1,85 @@
+# Build-plan engagement ledger
+
+This ledger records the 12-hour planning engagement that follows the 24 design passes and
+16 video reviews. Read it first on every resumed pass. Never reset the clock, never repeat
+work that is in flight and never edit a worker's output file while that worker is active.
+
+## Clock
+
+| Field | Value |
+|---|---|
+| Start (actual clock) | 2026-12-13T12:46:51Z |
+| Deadline | 2026-12-14T00:46:51Z |
+| Starting commit | plugins-home `9142d80` on `plugin-system` |
+| Lead and integrator | Claude Opus 5.5 High in this T3 thread. Sole owner of canonical tables, decisions and commits |
+
+## Rules for this engagement
+
+- Design and planning only. No production SDK or app rollout, distribution, publishing, PRs,
+  pushes, branch resets, installations or external messages.
+- All tracked work lives in plugins-home on `plugin-system`. Local project notes are the only exception.
+- Workers write only to their assigned path under `docs/system/plan/work/` or to a scratch
+  directory below `~/.cache/craft-plan/`. The integrator promotes results into canonical tables.
+- Clean room. Public manuals, product listings, published research and first-party references only.
+  No competitor SDK internals, plugin downloads, GPL code or third-party execution.
+- Researcher web access is allowed. Guest plugin networking stays disallowed in every design.
+- The machine has 8 cores and 7 GB RAM with swap already full. At most 8 active workers and
+  one cargo build at a time, `-j 3`.
+- Preserve the 24 design reviews, 16 video reviews, 22 app plans, 24 source studies and the
+  2,400-row sample. Corrections go into overlays that keep earlier grades reproducible.
+
+## Evidence tags
+
+Every claim produced here carries one of these tags.
+
+| Tag | Meaning |
+|---|---|
+| `paper` | Derived from documents only |
+| `source` | Read at a pinned source revision with a file and symbol reference |
+| `probe-old` | An earlier probe recorded in this repository |
+| `measured` | Measured during this engagement, with command, machine and output path |
+| `public` | Opened public page with URL and access date |
+| `excerpt` | Search-result excerpt only, page not opened |
+| `hypothesis` | Unverified proposal |
+
+## Phases
+
+| Phase | Window (UTC) | Goal |
+|---|---|---|
+| P1 | 12:47–14:47 | App census, evidence audit of excerpt and weak rows, two deep editor studies, architecture challenge |
+| P2 | 14:47–18:47 | Per-host task joins to SDK operations, scopes, UI, host changes, compute, refusal, saved state, tests |
+| P3 | 17:47–21:47 | One portable SDK, engine and adapter reconciliation. Runtime and UI challenges with measurements |
+| P4 | 20:47–22:47 | Authoring forms: code, operation chains, node graphs, hybrid. Shared IR decision |
+| P5 | 22:47–00:47 | Adversarial reviews, contradiction fixes, local validation, entry point, STATUS, notes |
+
+## Assignments
+
+Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `cancelled`.
+
+| ID | Owner (model) | Scope | Output | Status | Checkpoint |
+|---|---|---|---|---|---|
+| W01 | codex gpt-6.3-astra high | Suite census against the launcher catalog and work/main repos. Hosts, utilities, consumers, source inspirations | `work/W01-census.{tsv,md}` | running | 14:47 |
+| W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows. Host identity, kind, claim scope, status | `work/W02-excerpts.{tsv,md}` | running | 14:47 |
+| W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness over 2,400 rows | `work/W03-{duplicates,links}.tsv`, `W03-audit.md` | running | 14:47 |
+| W04 | claude-opus-5-5 medium | Dated adoption signals and missing products for FigCraft, DeckCraft, LightCraft | `work/W04-adoption.{tsv,md}` | running | 14:47 |
+| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
+| W06 | codex gpt-6.2-sol high | FilmCraft source seams at 05825bc05f5a, writer trace and a 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
+| W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | running | 14:47 |
+
+## Outstanding objections
+
+| # | Raised by | Objection | Owner | State |
+|---|---|---|---|---|
+
+## Next tests
+
+| Test | Why | State |
+|---|---|---|
+
+## Checkpoint log
+
+| Time (UTC) | Entry |
+|---|---|
+| 12:46:51 | Engagement started at plugins-home 9142d80. Ledger created. |
+| 13:05 | Wave 1 launched: W01–W07 (four Codex, two Claude Opus, one Codex luna). Models available as requested: gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, claude-opus-5-5, claude-haiku-5-5. No substitutions. |
+| 13:06 | Scheduled one-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final synthesis 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread; if a checkpoint fails to post, continue from task completions. |
