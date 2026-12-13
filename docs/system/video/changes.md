@@ -106,8 +106,10 @@ is the concrete counterexample. First try binding the user's one chosen side to
 [`Placement::input()`](../sdk.md#514-job-and-placement-data) at Job launch.
 If the host cannot express that selection, test `placement.input_for(side: From | To)`
 for transition Jobs only. Either route must enforce the same side, stage and occurrence
-at launch, delivery, resume and adoption. Reuse ordered frame reads and
-`common::OwnFrames` within the existing placement boundary. Reject reads beyond that binding.
+at launch, delivery, resume and adoption. Try [single timed reads](../sdk.md#78-files-clipboard-media)
+under `common::OwnFrames` at each requested placement time. Use a bulk scan only where
+[source and placement order agree](sapphire-time.md#job-pages-and-private-data).
+Reject reads beyond that binding.
 A referenced source outside it still needs its own explicitly selected `media.read`.
 
 Key results by the chronological side, placement, clip occurrence, approved sample range, stage,
@@ -121,13 +123,20 @@ or rerun it. Do not extrapolate across a missing cut or inherit the opposite sid
 
 **Proof.** Cut at frame 24 over [22,26). A starts at source 4 on timeline 0. B starts at source 8
 on timeline 24. Render A26–29 and B6–9, progress 0, ¼, ½, ¾. At 26 show B10 only.
-Track a circle on A and a triangle on B. Reversal must leave the circle bound to A.
-Slip A while its job finishes. Any old mask returned to the live placement fails the test.
+Check the handles A28–29 and B6–7 separately. A cut that can render them still has to
+bind the chosen range for analysis. [Adobe describes](https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-transitions/clip-handles-settings.html)
+both warned repeats and refusal. For this [FilmCraft test](../apps/filmcraft.md#transition-admission-and-dispatch),
+restrict B's In to 7. Refuse the whole cut before editing because frame 22 needs B6.
+Track a circle on A and a triangle on B. Reversing the reveal must leave the circle bound to A.
+Slip A while its Job finishes. A changed stamp means `Conflict` at adoption. For an
+already saved [source-keyed result](../persistence.md#source-stamps-for-analysis), a slip
+keeps covered source times valid. Newly exposed times without data have no result.
 Then track To after Motion. Hold B10 and key horizontal position to its effect clock.
 FilmCraft `project/src/track.rs:194–218` gives positions 6,7,8,9 with Hold Filters off
 and 10 throughout with it on. Require four presentation-indexed results and reject late
 results after toggling. The [source-keyed example](authoring.md#three-exercises) cannot
-index that motion by B10 alone. Refuse an adjustment requiring an ungranted backdrop.
+index that motion by B10 alone. Withhold this mode until a stage and presentation key
+survives save, resume and lookup. Refuse an adjustment requiring an ungranted backdrop.
 
 ### Read large inputs without loosening limits
 
