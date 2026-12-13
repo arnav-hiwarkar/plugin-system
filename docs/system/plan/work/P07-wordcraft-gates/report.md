@@ -1,3 +1,292 @@
+## Round 9 · 2026-12-13 UTC
+
+**WC002 · `c32e11bc45b9e875` · partial+converted.** Only [WC002](wordcraft.tsv#L2)
+changed in the study copy. Its [three bindings](gates-wordcraft.tsv) await RB103
+and RB104. This round answers [RB79](../RB79-tp-review.md) and
+[RB80](../RB80-tp-review.md). Both were present before writing. It follows
+amended X70 and X71 ([ledger](../../LEDGER.md)). Six clauses are new: E1–E5 and
+Xh. C2 and Xw changed. The other 20 clauses and the null are byte-identical to round 8.
+[DesignCraft companion](../P08-designcraft-gates/report.md)
+
+### Closures
+
+| Finding | Closing enumeration | Wrong implementation (measured in the model) |
+| --- | --- | --- |
+| RB79 §1 · one evidence edge checked | E3: both edges, from White_Space and from paragraph end, to every class representative including `a`, U+0027, U+002D, U+0020 and the paragraph end | A guard that checks the bytes and the right role. It fails first at `b the the` → `bathe the`. |
+| RB79 §2 · same ID, both ranges move | E5's same-ID arm, plus an ID-only arm, beside R's Next | A guard that checks the ID and the live record for that ID. It continues on the same-ID arm. |
+| RB79 §3 · character style under paragraph style | E4: all 21 level pairs in both orders, and a warm ProbeChar edit with Undo, Redo and Undo | A resolver that ranks paragraph styles above character styles for noProof. It fails at pair copy 27. |
+| RB79 §5 · one-sided sweep | C2 runs all three shapes over every scalar. Xw adds `the the`+U+3000+`x` → U+200B → back | A right scan that also ends tokens at U+200B. It fails the new Xw walk and C2's third shape. |
+| RB80 §1 · extender swallowed after White_Space | E1: all 414² class pairs in three positions, plus every White_Space × Grapheme_Extend pair | It fails first at `x`+U+0009+U+0300+`the the`. |
+| RB80 §2 · UTF-16 units as byte offsets | E2: four units on a prefix where all four differ, both entries, every offset field, and every class and class pair as a prefix | A resolver that counts UTF-16 units. It fails at (8,11,15). |
+| RB80 §3 · word interior never changed | Xw changes each byte of the middle word of `the the the` in turn, then returns it | A comparator using length, first and last letters. It fails at byte 5. |
+| RB80 §4 · right flag survives a White_Space neighbour | E3 inserts U+0020 at the end and deletes to a paragraph end | It fails at `the the x` → `the the`. |
+| RB79 native boundary | E5 extends trace-only credit to every R and E5 arm until `obs.handoff@1`. It binds `obs.native_state@1` at both barriers separately. | Paper. |
+
+RB79 asked for a sentence break before C2's typed sweep and RB80 asked to move
+Xw's middle-fix sentence. Both edits are made. RB80's P3 example
+`🙂 the the the` is replaced by E2's 19-byte piece, whose prefix separates all
+four units. E2 also runs every 4-byte class as a prefix.
+
+### Prior closures
+
+All 76 round-8 wrong implementations still fail at their recorded assertions.
+They cover RB11–RB16, RB25–RB26, RB35–RB38, RB58–RB59 and RB66–RB67. RB35–RB36
+concern VC010. C1, C3–C6, P1–P3, R, H and X are byte-identical. The probe
+recomputed C1–C5 and replayed the eight draws with the round-8 counts:
+4,230,144 WordCraft and 25,920 EffectCraft admission comparisons, 124 and 76
+edit, Undo and alternate deliveries, 14 forks each, and 96 and 48 return
+deliveries.
+
+### X70 amended and X67
+
+| Rule | This row |
+| --- | --- |
+| X70 (1) geometry | No geometric output. |
+| X70 (2) values | Text has no value range. E2's units are a closed set of four. |
+| X70 (3) conversions | The only conversion is byte offset to unit. E2 enumerates it per class and class pair. |
+| X70 (4) cache tiers | Unchanged from round 8: the warm sink and guest cache in X and Xw. Xh adds every history command. |
+| X70 (5) provenance | R and E5 native credit wait for `obs.handoff@1` and `obs.native_state@1`. C4 waits for `obs.guest_work@1`. |
+| X70 (6) positive control | The model reference passes every enumeration. The pinned host is unrun. |
+| X70 (7) typed catalogue | The 85 faults are killed by fixed witnesses alone. No draw is conditioned on them. |
+| X67 (1)–(4), (6)–(8), (12) | X is unchanged. Xh adds fixed Redo and multi-step history before the walk. |
+| X67 (5), (9)–(11), (13)–(14) | Xw keeps the 1–4 byte moves and both mask sets. It adds two equal-length exchanges and three interior changes, each with a return. |
+| X67 (15)–(17) | Producers, stored outputs and W2's reader fields are unchanged. |
+| X67 (18) | Exact bytes and tuples; no rounding applies. |
+
+### MX1 coverage
+
+| [Class](../MX1-finding-classes.md#findings-by-class) | Observation or limit |
+| --- | --- |
+| 1 · Known fixtures | Eight post-freeze H/X draws. The fixed families are now complete over their axes. |
+| 2 · Omitted key input | E4 sets every level alone and in pairs. Warm table-style edits remain uncredited. |
+| 3 · Partial refresh | Xw checks both ends of each moved hit. No warm occurrence edits two gaps. |
+| 4 · Restored counter | Xh issues Undo, Redo and multi-step history on each class. |
+| 5 · Poisoned draft | R's draft-only and E5's arms stop before publication. |
+| 6 · Damaged cached return | O and R check all raw fields. |
+| 7 · Blind edit | Each new edit changes one exact observation. |
+| 8 · Rounding grid | Exact bytes only. |
+| 9 · Tolerance | Exact offsets. E2 forbids every other unit. |
+| 10 · Missing boundary | C2 covers every scalar in three shapes, E1 every class pair, E3 every neighbour class. |
+| 11 · Logger for consumption | Native guard credit waits for `obs.handoff@1`. |
+| 12 · Guard skips value | E3 covers both edges and E5 the ID, the range and both. |
+| 13 · Route or reopen source | Desktop, headless and L2 as declared. W2 fresh reopen. |
+| 14 · Unchecked field | E2 fixes every offset field in every unit. |
+| 15 · Undeclared operation | `document.read` for check and resolve, `document.propose` for the deletion. Fixture edits are native. |
+| 16 · Oracle outside row | Every expectation is inline. E1's classes are defined by named Unicode properties. |
+| 17 · Joint replay | The generator and every draw value are below. |
+| 18 · Ambiguous semantics | E3 defines the three roles. E4 states absent and set. |
+| 19 · Indistinguishable algorithms | Each enumeration separates every variant in its family. |
+
+### Axes and their enumerations
+
+**Paper, measured in the model.** Round 8 closed one fault per review finding.
+RB79 and RB80 found nine more, each along an axis an earlier round had touched
+once. This round names five axes and closes each by a fixed enumeration that
+the probe runs in full, or declares the remainder uncredited. The new clauses
+are E1–E5 and Xh. C2 and Xw also changed. The other clauses are byte-identical
+to round 8.
+
+| Axis | Levels | Clause and size | Residual, uncredited |
+| --- | --- | --- | --- |
+| Token boundary, one scalar | all 1,112,064 scalars × three shapes (left, middle, right of the joiner) | C2, 3,336,192 pieces | none for single-scalar identity in these shapes |
+| Token boundary, two scalars | 414 property classes × 414 × three positions, plus every White_Space × every Grapheme_Extend | E1, 514,188 + 55,800 pieces | identity beyond the listed properties, other properties, three or more varied scalars |
+| Offset unit | UTF-8 (required), UTF-16, scalar, extended grapheme cluster × finding, deletion, mark and ReplaceRange × eager and lazy entry | E2, 54 field-unit cells on the 19-byte piece, 171,810 prefixed pieces | widths that depend on three or more preceding scalars |
+| Boundary role | 2 edges × 2 starting roles (White_Space, paragraph end) × every class representative and the paragraph end | E3, 1,620 edits | the six mandatory-break classes on insertion, scalars the editor refuses, role-preserving substitutions |
+| Style cascade | every pair of levels × both value orders, each level alone, absent versus empty | E4 | none inside the listed levels; noProof at the WordCraft default and table style is unverified natively |
+| Item identity | ID only, range only, both | E5, 3 arms × 5 live operands | native credit waits for `obs.handoff@1` |
+| History (X71) | every history navigation command the pin exposes | Xh | none at the pins; see the X71 section |
+| Word comparison | each byte of the middle word of `the the the` | Xw, 3 changes and 3 returns | words longer than three letters are covered only by C1 and H |
+
+### Hard counterexample · a finite generating set for pairs of scalars
+
+**Paper, checked by the probe.** All pairs of scalars would be about
+1.24 × 10¹² pieces per position. E1 instead groups the scalars by the joint
+value of twelve properties: General_Category, White_Space, Alphabetic,
+Grapheme_Extend, Default_Ignorable_Code_Point, Extended_Pictographic,
+Grapheme_Cluster_Break, Word_Break, Line_Break, East_Asian_Width, UTF-8 length
+and UTF-16 length. Each comes from its Unicode 17.0.0 data file with the file's
+`@missing` defaults. There are 414 classes, 13 of them White_Space.
+
+The argument has three steps.
+
+1. **O is a class function.** O reads a scalar only through White_Space,
+   alphanumeric (Alphabetic or General_Category Nd, Nl or No) and UTF-8 length.
+   The probe checked that Rust's `char::is_whitespace` equals White_Space and
+   `char::is_alphanumeric` equals that union on every scalar. In the three
+   positions no token can equal `the` unless both varied scalars are White_Space,
+   so ASCII case folding never compares a varied scalar.
+2. **The checkers in scope are class functions.** A checker that reads each
+   scalar only through the twelve properties computes the same output on two
+   strings whose class sequences match. Byte offsets match too, because UTF-8
+   length is one of the properties.
+3. **So representatives decide.** For any scalars A and B in one position, the
+   checker and O each give on (A,B) what they give on the two representatives.
+   Agreement on all 414² representative pairs in a position decides all
+   1,112,064² pairs there.
+
+The residual is stated in E1 and earns no credit. It contains checkers that
+test code-point identity beyond the twelve properties, read another property,
+or depend on three or more adjacent varied scalars. C2's exhaustive single-scalar
+sweep still decides any identity test on one scalar in its three shapes.
+
+**Measured.** RB80's extender fault reads Grapheme_Extend, one of the twelve.
+It fails E1 first at `x`+U+0009+U+0300+`the the`. RB79's right-side U+200B
+fault fails C2's third shape and the new right-hand Xw walk. U+200B is the only
+scalar with Line_Break ZW, so it is its own class.
+
+### Ablation: each enumeration is needed
+
+**Measured.** Every enumerated variant below fails the round-9 rows. The last
+column counts those that pass when that enumeration is removed and the round-8
+checks remain. The probe asserts each count.
+
+| Enumeration | Variants checked | Pass without it |
+| --- | ---: | ---: |
+| E1 with C2's three shapes: each non-White_Space class added as a left delimiter, a right delimiter, or swallowed after White_Space | 1,203 | 800 pass the round-8 sweep, 400 also pass the three-shape sweep |
+| E1 × E3: role guard that misreads one class (non-White_Space as White_Space, White_Space as paragraph end) | 408 | 404 pass the 16 named role edits |
+| E3 named role guards: right only, left only, flags only, White_Space as end, alphanumeric-only, and each single edit ignored | 22 | 20 pass the round-8 P1/D5 edits |
+| E2: each of 9 offset fields × 3 wrong units on two findings | 54 | 54 pass the ASCII lazy calls |
+| E1 × E2: one class counted with a wrong width | 1,155 | 1,155 pass the ASCII lazy calls |
+| E1 × E2: one class given a wrong width after one preceding class | 171,396 | not counted; each has its own pair piece |
+| E4 WordCraft: every other ranking of the 7 levels for noProof and for language, and noProof ORed over every set of two or more levels | 10,198 | 6,775 pass the round-8 C6 settings |
+| E4 DesignCraft: every other ranking of the 6 levels for conditions and language, and an empty list read as absent at each level above the lowest | 1,443 | 393 pass the round-8 C6 settings |
+| E5: guards on ID with record, range only, and nothing | 3 | 2 pass the Next arm alone |
+| Xw interior: comparators that check length and a proper subset of the three letter positions | 7 | 5 pass the named pieces in `r9.rs` |
+| Xh: a cache key not refreshed by one history command | 6 | 5 pass the round-8 Undo-then-alternate walk |
+
+The nine named faults pass the round-8 rows: with the round-9 checks switched off
+(`P07I_ABLATE=1`) the reference and all nine exit 0 on the round-8 copies
+(`~/.cache/p07i-1213/ablation.log`). With them on, each exits 101.
+
+### X71 · history and interacting axes
+
+**Source.** History commands at the pins:
+
+| Host, pin | Single step | Multi-step in one command | Row requirement |
+| --- | --- | --- | --- |
+| WordCraft `286aa1442625` | `edit.undo`, `edit.redo` (`crates/engine/src/cmd/edit.rs:52,69`) | `edit.undoTo` with `count` (`edit.rs:61`); no multi-step Redo | Xh: Undo, Redo, Undo; two class edits then `edit.undoTo` count 2 and two Redo; warm C6/E4 edits also Redo then `edit.undoTo` count 1 |
+| EffectCraft `c365cc90aa69` | `edit.undo`, `edit.redo` (`crates/engine/src/cmd/edit.rs:965–966`) | `edit.history` with `steps` or `redo` (`crates/engine/src/cmd/app_more.rs:733`); `edit.history.goto` with `steps` or `id` (`edit.rs:1059–1100`) | Xh on L2: both `edit.history` forms, `goto` steps −2 and 2, and `goto` by id to an abandoned branch |
+| DesignCraft `3352c3c78dcb` | `edit.undo`, `edit.redo` (`crates/engine/src/cmd/edit.rs:276,300`) | none; `document.history` is a query (`inspect.rs:39`); `file.revert` returns to the saved file (`file/registry.rs:63`) | Xh: Undo, Redo, Undo; save, edit, `file.revert` |
+
+`edit.purgeUndo`, `edit.history.list` and `edit.undoHistory` change no document
+state and are not issued. No exposed navigation command is left out, so no class
+closure is withdrawn. The model replays each walk with a cache keyed by document
+state and checks that a key not refreshed by any one command is caught.
+
+**Paper.** Pairs of axes:
+
+| Pair | Treatment |
+| --- | --- |
+| Token class × boundary role | Full product: E3 varies the neighbour over every E1 representative at both edges from both roles. |
+| Token class × offset unit | Full product: E2 prefixes every representative and every ordered pair. Checked invariant: offsets are sums of per-scalar widths. |
+| Offset unit × boundary role | Covered by the product above. E3's left insertions move the mapped evidence by every UTF-8 width from 1 to 4 bytes. |
+| Style cascade × any text axis | Factorises. The resolver reads style records and no scalar (`wordcraft@286aa1442625:crates/doc/src/resolve.rs:438–457`, `plugins-designcraft@3352c3c78dcb:crates/doc/src/styles.rs:905–929`). |
+| Item identity × token class or offset unit | Factorises. The guard tests equality of the approved and live values, and E2 fixes both sides to UTF-8 bytes. |
+| History × style cascade | Product on the warm C6 and E4 edits, each with single-step Undo and Redo, and `edit.undoTo` on WordCraft. |
+| History × token class, offset or role; boundary role × item identity; history × item identity; word position × any other axis | Uncredited. |
+| Any fault needing three or more axes | Uncredited. |
+
+### Draw generator and recorded draws
+
+**Replayable from this file.** The H and X values are the eight recorded
+feasibility draws, unchanged since round 5. The H columns are fixed worked
+values. They were chosen by hand within H's stated ranges, not generated. The
+class orders come from this generator:
+
+1. For draw n = 0…7 the seed is 712130 + n.
+2. Create CPython 3 `random.Random(seed)` (MT19937 seeded by `init_by_array`
+   over the 32-bit words of the integer seed).
+3. For each route in the order WordCraft (`W S N Hh K F V G M Y St A`),
+   EffectCraft (`W S F V G M`) and DesignCraft (`W S N Hh K F V G M A`), call
+   `rng.sample(classes, len(classes))` on that list. Keep the first order whose
+   last class is in {W, S, G, M, A}. Count the rejected orders as redraws.
+4. Admit the draw only if the two drawn canaries and the third canary have three
+   different lengths.
+
+CPython 3.14.10 replayed all eight `walks.tsv` rows byte for byte from
+`draws.tsv` and this rule (`~/.cache/p07i-1213/tools/replay.py`).
+
+| id | p | q | triple | swap | alternate | first_accent | second_accent | short | digits | scalar | rtl | separator | canary1 | canary2 | ime | tag | language | tab | styles | overlap | first_walk | paragraph_rotation | refusal_rotation | prefix | tails |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `a` | `4` | `7` | `red` | `ink` | `one` | `Café` | `caFé` | `of` | `3074` | `日` | `שלום` | `2009` | `moss` | `saffron` | `vat` | `7319` | `fr-FR` | `B` | `23041` | `2` | `Hh S V G N K W Y F M` | `0` | `0` | `ash` | `fir yew dog bay` |
+| `b` | `8` | `2` | `the` | `one` | `red` | `café` | `CAFé` | `is` | `218` | `é` | `בית` | `0009` | `fern` | `granite` | `zed` | `8624` | `de-DE` | `A` | `10234` | `1` | `N F M Y Hh V K G S W` | `3` | `5` | `oak elm` | `fir yew dog bay` |
+| `c` | `1` | `11` | `ink` | `red` | `the` | `cAFé` | `cAfé` | `in` | `7098` | `و` | `שלום` | `3000` | `sage` | `copper` | `vim` | `5109` | `fr-FR` | `A` | `31240` | `2` | `G M W S Hh F K N Y V` | `1` | `2` | `elm` | `oak fir bay yew` |
+| `d` | `10` | `1` | `red` | `ink` | `the` | `café` | `caFé` | `to` | `506` | `日` | `בית` | `00A0` | `lotus` | `peregrine` | `zed` | `1468` | `de-DE` | `B` | `40123` | `1` | `Y K S W N V M F Hh G` | `5` | `8` | `ash elm` | `fir yew dog bay` |
+| `e` | `7` | `5` | `the` | `one` | `ink` | `CAFé` | `cAfé` | `of` | `2561` | `و` | `בית` | `0009` | `iris` | `topaz` | `vat` | `28314` | `de-DE` | `A` | `04312` | `1` | `V Hh G F S K Y M N W` | `2` | `1` | `oak` | `elm yew fir dog` |
+| `f` | `2` | `8` | `ink` | `red` | `one` | `Café` | `CAFé` | `to` | `340` | `é` | `שלום` | `2009` | `reed` | `marigold` | `vim` | `6527` | `fr-FR` | `B` | `12403` | `2` | `W N F M V Y G S K Hh` | `7` | `4` | `oak ash` | `elm fir yew dog` |
+| `g` | `11` | `10` | `red` | `ink` | `one` | `cAFé` | `caFé` | `in` | `9145` | `日` | `שלום` | `3000` | `plum` | `juniper` | `vat` | `9437` | `de-DE` | `B` | `34021` | `2` | `S Y V N K Hh M W G F` | `4` | `7` | `elm oak` | `fir dog bay yew` |
+| `h` | `3` | `9` | `the` | `one` | `red` | `café` | `cAfé` | `is` | `627` | `و` | `בית` | `00A0` | `mint` | `chestnut` | `zed` | `3816` | `fr-FR` | `A` | `21430` | `1` | `M G K Hh V W F Y S N` | `6` | `3` | `ash` | `elm oak bay dog` |
+
+| id | seed | canary3 | wc | wc_redraws | ec | ec_redraws | dc | dc_redraws |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 712130 | hazelnut | K V N A Hh Y St F S G W M | 0 | F V W S M G | 0 | M K G S Hh N V F A W | 0 |
+| b | 712131 | sedge | K W St G V Y N M F Hh S A | 0 | G W F V M S | 0 | G V K M N F W Hh A S | 1 |
+| c | 712132 | elderberry | S Y M St V N F Hh A G K W | 0 | G V S F M W | 2 | S G V F W M K Hh N A | 1 |
+| d | 712133 | ryegrass | V Hh G S W St Y K N F A M | 1 | V S F G W M | 0 | S F N M K A Hh W V G | 1 |
+| e | 712134 | larchwood | V K N Y M A W F St S Hh G | 1 | V F W M S G | 0 | W M F V S N Hh A K G | 2 |
+| f | 712135 | briar | Y St V F G M S A Hh K N W | 1 | S W V F M G | 0 | N K V A F G Hh S M W | 3 |
+| g | 712136 | myrtle | S St K V Hh A F W G N Y M | 5 | M S W F V G | 0 | M V F W S Hh A N K G | 2 |
+| h | 712137 | spruce | F W Hh K S G V St M N Y A | 0 | G F M S V W | 0 | Hh K W A V F N S G M | 1 |
+
+### Measured checks and open proof
+
+**Measured, 2026-12-13 UTC.** The probe is `~/.cache/p07i-1213/probe`, a copy of
+`~/.cache/p07h-1213/round8` with a new `src/r9.rs`, the nine new modes in
+`src/round.rs` and round-9 phrases in `src/main.rs`. It reads the Unicode 17.0.0
+files in `probe/ucd/`.
+
+**Public, full files, 2026-12-13 UTC.** Under
+`https://www.unicode.org/Public/17.0.0/ucd/`: `UnicodeData.txt`,
+`PropList.txt`, `DerivedCoreProperties.txt`, `LineBreak.txt` and
+`EastAsianWidth.txt` (copied from RB80's scratch download), and
+`auxiliary/GraphemeBreakProperty.txt`, `auxiliary/WordBreakProperty.txt` and
+`emoji/emoji-data.txt` (fetched for this round). Each header names version
+17.0.0 except `emoji-data.txt`, whose header names version 17.0. The digests
+are below.
+
+**Measured.** Rust 1.99.1 built the probe with
+`TMPDIR=$PWD/tmp CARGO_TARGET_DIR=$PWD/target cargo build --release --offline -j 3`.
+The reference exits 0 on both candidate rows in about 8 s and prints both
+hashes. It fails on the round-8 rows at the first missing round-9 phrase. All
+**85** wrong implementations exit 101 at their expected assertion: **76
+inherited and 9 new** (`~/.cache/p07i-1213/mutations.tsv`).
+
+| File | SHA-256 |
+| --- | --- |
+| `probe/src/r9.rs` | `b2db919535de747c8138a8df6176303df07ebb8804ac1bac64520629c9bfef86` |
+| `probe/src/main.rs` | `f972ca633c95629d397dd8cbab4a460c1fa6f591a9e6e30a2245032ef2297b9b` |
+| `probe/src/round.rs` | `fd2ef6603dddb33f5f5087f0077706608458c1bb4dc850b61866d9185c896993` |
+| `probe/src/r8.rs` | `062e8e729c2987ca8137dcad59d40db5348f4d2eac3e8bfdb12585175d91b1bb` |
+| `probe/src/wc.rs` | `c20055988a8cc1011d3358cfbb1f3574bfe5c4d3da750967f0fa7fad680a3162` |
+| `probe/src/dc.rs` | `d2b9b34d2a685aa5883e21ecb193d764a2d47549ca9b599503144a33179917b9` |
+| `probe/draws.tsv` | `ab6bf0ff98be6fcad174bed273aa2b48e41431a83452e760eed073d89cbf9201` |
+| `probe/walks.tsv` | `08787f896d64f9727622f8c521dd50bc075c31a5ea1cb752a854083712ce893f` |
+| `probe/ucd/UnicodeData.txt` | `2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c` |
+| `probe/ucd/PropList.txt` | `130dcddcaadaf071008bdfce1e7743e04fdfbc910886f017d9f9ac931d8c64dd` |
+| `probe/ucd/DerivedCoreProperties.txt` | `24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08` |
+| `probe/ucd/LineBreak.txt` | `e6a18fa91f8f6a6f8e534b1d3f128c21ada45bfe152eb6b1bcc5e15fd8ac92e6` |
+| `probe/ucd/EastAsianWidth.txt` | `ea7ce50f3444a050333448dffef1cadd9325af55cbb764b4a2280faf52170a33` |
+| `probe/ucd/GraphemeBreakProperty.txt` | `d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89` |
+| `probe/ucd/WordBreakProperty.txt` | `72274cac1e6b919507db35655c3e175aa27274668a1ece95c28d2069f2ad9852` |
+| `probe/ucd/emoji-data.txt` | `2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b` |
+| `revise9.py` | `822e70ad4dc4a55ec9a30fa59875dbad732654fa899e235ac72a95e4db5e8eec` |
+| `mutations9.py` | `94588a0ac0299ba2245cf2ab9bf137174a860809d6372795399f97899b3b8447` |
+| `validate9.py` | `faa23571da31139516fa1a82b25731e6be629ddbb4639b0abe67af805c377487` |
+| `tools/replay.py` | `eb3e6516f218bf19f5318222a931825b3aa9108031e8f5541adee4c63f4db7ec` |
+| `mutations.tsv` | `84ae5e82fd48ddd122b5447178a270db4a4f0fa1ea388857013679107ccad913` |
+
+**Measured.** In `~/.cache/p07i-1213/validation9`, `xtask joins docs <copy>`
+exited 0 with both rows and manifests installed. Only the wordcraft and
+designcraft summary lines changed. Both `--gates` checks exited 1 without RB103
+and RB104, and exited 0 with two stand-ins holding only the two verdict lines.
+The stand-ins were then deleted. `xtask seams` printed 780 verified.
+
+**Unverified.** These are model and paper checks. No app, guest, recorder, host
+Review, cache, IME, history command, writer or reopen ran. The 3,336,192-piece
+and 569,988-piece sweeps through a real Wasm entry, the 1,620 native role edits,
+native authoring of every E4 level, the E5 native guard and the Xh history
+walks remain owed. C4's internal stop still waits for `obs.guest_work@1`.
+
 ## Round 8 · 2026-12-13 UTC
 
 **WC002 · `84680b8c6a12f552` · partial+converted.** Only [WC002](wordcraft.tsv#L2)
