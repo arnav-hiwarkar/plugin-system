@@ -1,5 +1,27 @@
 # P06 · EC-R1 on AE029
 
+## Installed by the lead · round 3 (16:48 UTC, 13 December 2026)
+
+AE029 is installed in [joins/effectcraft.tsv](../../joins/effectcraft.tsv) as `paper+converted`, hash `72759b7f9ab185e9`, named by E4, E6, E7 and E8 under EC-R1 in [gates/effectcraft.tsv](../../gates/effectcraft.tsv). Round 2's proposal files were removed; git history holds them. Round 3 closes the points from [RV7](../RV7-p06-verify.md) and [RV8](../RV8-p06-verify.md):
+
+| Finding | Round 3 text |
+|---|---|
+| RV7: a stale direct-writer plane after the same-stamp rewrite passes | C5 repeats C4's direct guarded EXR writer faults on frame n, cold and warm, after the rewrite: the primed pre-rewrite plane under current receipts, the fresh P′ plane with a duplicate tile, and the fresh plane from an earlier attempt. Each gets a typed coverage refusal before publication, with no new file. |
+| RV7 and RV8: per-gate open items appear only in this report | The comparison cell lists them per gate: E4 signed, white and cost controls; E6 both revocations; E7 nested preflight, viewer and still, direct YUV and decline, skip and broker; E8 stamp, blob and budget, denial and missing-digest recovery. |
+| RV7: a guest rounding strength to hundredths passes (0.375 gives 0.38) | Held strengths are drawn on a 0.001 grid in [0.33,0.40], each at least 0.002 from any multiple of 0.005. Rounding to 0.01 or 0.005 is off by at least 0.002, which moves the halo by at least 2.2e−4 per unit of excess. The tolerance is 1e−5. Distinct draws differ by at least 0.001, which moves the halo by at least 1.1e−4. No draw is a multiple of 0.09, so the isolated level-2 halo s/9 stays off the 0.01 grid. |
+| RV8: a host padding left and top with zeros and right and bottom by edge repeat passes (red 0.74 instead of 0.37 next to an impulse at (127,40)) | Each plate has an impulse on each of the four borders, at least 3 px from a corner, with a clear lit neighbour on that border. There are 6–9 impulses per plate, up from 3–6, to make room. |
+| RV8: a relabelled correct plane from another attempt or a draft cannot be told apart within EC-R1 | The comparison cell states that custody is proven only for planes the kit labels itself, until revocation (E6, E7) and draft-to-final changes with equal pixels are tested. |
+
+The same rounding and border gaps applied to installed FilmCraft PR071. Its strengths and border clause got the same text, and k_i went from 3..6 to 6..9. Its new hash is `11233a981aaa693b` in [gates/filmcraft.tsv](../../gates/filmcraft.tsv).
+
+**Measured on the installed tree:**
+- `xtask joins docs` exits 0. Against the 787-line baseline, effectcraft distinct_shapes went from 93 to 94, and seams E-07, E-38, E-39 and E-42 gained one case each.
+- `--gates effectcraft` and `--gates filmcraft` exit 0.
+- `xtask seams` verifies 780; `xtask products` exits 0.
+- `cargo nextest` in tools/xtask passes 67 of 67.
+- No app, guest or codec ran.
+
+
 ## Round 2 · RB9 and RB10
 
 **Paper · 13 December 2026.** EC-R1 covers red-impulse plates only. A guest handling only red excess can pass. Other HDR colours, independent widths and dirt remain uncredited. The operations are `plan` and `raster::kernels` (SDK `Raster::kernels`, compute.md:865). The validator requires lowercase (tools/xtask/src/joins.rs:54–68,456–468).
