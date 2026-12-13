@@ -1,0 +1,145 @@
+product	ids	studies	note
+Boris FX Sapphire	AE001;PR031	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Boris FX Continuum	AE002;PR032	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Red Giant Universe	AE003;PR034	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Boris FX Mocha Pro	AE004;PR033	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Frischluft Lenscare	AE031;PR057	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+FilmConvert Nitrate	AE034;PR036	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Digital Anarchy Beauty Box Video	AE035;PR042	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Digital Anarchy Flicker Free	AE036;PR043	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+RE:Vision Twixtor	AE038;PR046	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+RE:Vision ReelSmart Motion Blur	AE039;PR047	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+RE:Vision DE:Noise	AE041;PR048	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+RE:Vision FieldsKit	AE042;PR050	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+RE:Vision SmoothKit	AE043;PR052	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+AutoFill 2	AE050;NC092	effectcraft;notecraft	expected multi-host product; preserve one host-specific row per study
+Motion Bro	AE085;PR021	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+AEJuice Pack Manager	AE086;PR074	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Autokroma Influx	AE092;PR084	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Autokroma AfterCodecs	AE095;PR085	effectcraft;filmcraft	expected multi-host product; preserve one host-specific row per study
+Output Factory (Zevrix)	DC021;ST141	designcraft;stencilcraft	expected multi-host product; preserve one host-specific row per study
+think-cell	DK041;GC090	deckcraft;gridcraft	expected multi-host product; preserve one host-specific row per study
+Mekko Graphics	DK044;GC091	deckcraft;gridcraft	expected multi-host product; preserve one host-specific row per study
+LSEG Workspace Add-in	DK051;GC040	deckcraft;gridcraft	expected multi-host product; preserve one host-specific row per study
+Macabacus	DK063;GC076	deckcraft;gridcraft	expected multi-host product; preserve one host-specific row per study
+UpSlide	DK064;GC094	deckcraft;gridcraft	expected multi-host product; preserve one host-specific row per study
+PageProof for Microsoft Office	DK079;WC050	deckcraft;wordcraft	expected multi-host product; preserve one host-specific row per study
+draw.io for Microsoft Office	DK103;WC079	deckcraft;wordcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+ChatGPT for Microsoft Office	GC106;WC101	gridcraft;wordcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+QR4Office	GC111;WC082	gridcraft;wordcraft	expected multi-host product; preserve one host-specific row per study
+Tableau Cloud for Microsoft 365	GC121;WC118	gridcraft;wordcraft	expected multi-host product; preserve one host-specific row per study
+Luminar Neo	LC108;PC007	lightcraft;photocraft	expected multi-host product; preserve one host-specific row per study
+Dehancer Photo	LC109;PC104	lightcraft;photocraft	expected multi-host product; preserve one host-specific row per study
+Topaz Gigapixel	LC112;PC002	lightcraft;photocraft	expected multi-host product; preserve one host-specific row per study
+Scaler 3 (Scaler Music)	LP056;SC095	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Cthulhu	LP057;SC062	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+XO	LP061;SC080	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Serum 2	LP073;SC060	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Arturia Pigments	LP079;SC056	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Blue Cat's PatchWork	LP081;SC087	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Blue Cat's Plug’n Script	LP082;SC088	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+EZdrummer 3	LP084;SC078	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Superior Drummer 3	LP085;SC077	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+AutoTune Pro 11	LP086;SC065	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Melodyne	LP087;SC064	loopcraft;soundcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+FabFilter Pro-Q 4	LP088;PT107;SC038	loopcraft;soundcraft;soundcraft-protools	publisher evidence confirms shared product identity; retain host-specific workflows
+FabFilter Pro-C 3	LP101;PT101;SC040	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Pro-L 2	LP102;PT102;SC039	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Pro-R 2	LP103;PT103;SC041	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Pro-MB	LP104;PT104;SC044	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Saturn 2	LP105;PT105;SC042	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Timeless 3	LP106;PT106;SC043	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Pro-DS	LP107;PT108;SC101	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Pro-G	LP108;PT109;SC102	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Volcano 3	LP109;PT110;SC103	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+FabFilter Twin 3	LP110;SC104	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Soundtoys Decapitator	LP111;PT111;SC067	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys EchoBoy	LP112;PT112;SC066	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys SpaceBlender	LP113;PT113;SC105	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys Little AlterBoy	LP114;PT081;SC106	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys SuperPlate	LP115;PT114;SC107	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys Crystallizer	LP116;PT082;SC108	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys FilterFreak	LP117;PT084;SC109	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys MicroShift	LP118;PT085;SC110	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys Devil-Loc Deluxe	LP119;PT115;SC111	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys Radiator	LP120;SC112	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Soundtoys Tremolator	LP121;SC113	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Soundtoys PrimalTap	LP123;PT083;SC114	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Soundtoys PanMan	LP124;SC115	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Accentize dxRevive Pro	LP126;PT016;SC116	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Accentize Chameleon	LP127;PT017;SC117	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Accentize dxSplit	LP128;PT018;SC118	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Accentize DeRoom Pro	LP129;PT020;SC119	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Accentize SpectralBalance	LP130;PT019;SC120	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+NUGEN Audio MasterCheck	LP131;PT056;SC122	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+NUGEN Audio Paragon	LP132;PT045;SC123	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+NUGEN Audio SigMod	LP133;PT077;SC124	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+NUGEN Audio SEQ-S	LP134;PT058;SC125	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+u-he Diva	LP135;PT116;SC058	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+u-he Repro	LP136;SC059	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+u-he Hive 2	LP137;SC126	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+u-he Bazille	LP138;SC127	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+u-he Presswerk	LP139;SC128	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+u-he Satin	LP140;PT117;SC129	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Nicky Romero Kickstart 2	LP143;SC130	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Wavesfactory Trackspacer	LP144;PT118;SC131	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Spectrasonics Keyscape	LP145;PT119;SC132	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Spectrasonics Trilian	LP146;PT120;SC133	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+XLN Audio Addictive Drums 2	LP147;PT121;SC079	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+XLN Audio RC-20 Retro Color	LP148;PT122;SC081	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+XLN Audio Addictive Trigger	LP150;PT123;SC134	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+XLN Audio Addictive Keys	LP151;SC135	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Eventide Blackhole	LP152;SC070	loopcraft;soundcraft	expected multi-host product; preserve one host-specific row per study
+Eventide H3000 Factory Mk II	LP153;PT086;SC136	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Eventide Quadravox	LP154;PT124;SC137	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Valhalla DSP ValhallaRoom	LP155;PT125;SC138	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Valhalla Supermassive	LP156;PT126;SC069	loopcraft;soundcraft;soundcraft-protools	publisher evidence confirms shared product identity; retain host-specific workflows
+oeksound soothe3	LP157;PT127;SC085	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+iZotope Nectar 5	LP158;PT128;SC047	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+iZotope Neutron 5	LP159;PT129;SC046	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+iZotope Ozone 12	LP160;PT130;SC045	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Tokyo Dawn Labs TDR Nova	LP161;PT131	loopcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Voxengo SPAN	LP162;PT132;SC092	loopcraft;soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Voxengo PHA-979	LP163;PT133	loopcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Voxengo TEOTE	LP164;PT134	loopcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Tokyo Dawn Labs TDR Kotelnikov	LP165;PT135	loopcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Mosaic Generator (Deniz Giritli)	MN143;TG137	materialcraft;texturecraft	expected multi-host product; preserve one host-specific row per study
+MV Lattice Transform Utilities	MN149;TG138	materialcraft;texturecraft	expected multi-host product; preserve one host-specific row per study
+Shape Stroke (Mehdi Shahraki)	MN169;TG158	materialcraft;texturecraft	expected multi-host product; preserve one host-specific row per study
+Ultimate Trim Generator (Scumbrella)	MN187;TG182	materialcraft;texturecraft	expected multi-host product; preserve one host-specific row per study
+Word Count	NC121;PD136	notecraft;pdfcraft	expected multi-host product; preserve one host-specific row per study
+MagicPicker (Anastasiy)	PC063;VC049	photocraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Pantone Connect	PC066;VC122	photocraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Fontself Maker	PC102;VC046	photocraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+GuideGuide	PC103;VC035	photocraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Quite Imposing Plus	PD035;ST118	pdfcraft;stencilcraft	expected multi-host product; preserve one host-specific row per study
+Prinect PDF Toolbox	PD039;ST120	pdfcraft;stencilcraft	expected multi-host product; preserve one host-specific row per study
+PitStop Pro	PD055;ST116	pdfcraft;stencilcraft	expected multi-host product; preserve one host-specific row per study
+Montax Imposer	PD110;ST119	pdfcraft;stencilcraft	expected multi-host product; preserve one host-specific row per study
+NUGEN Audio ISL	PT055;SC121	soundcraft;soundcraft-protools	expected multi-host product; preserve one host-specific row per study
+Cutting Master 5 (Graphtec)	ST001;VC081	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+CutStudio Plug-in (Roland DG)	ST002;VC082	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+FineCut/Coat9 (Mimaki)	ST003;VC083	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+GoSign Plug-in (Summa)	ST004;VC084	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+CoCut (EUROSYSTEMS)	ST007;VC086	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Silhouette Connect	ST009;VC121	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Origami (Boxshot)	ST016;VC077	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+AiVPack (ERPA)	ST017;VC078	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+CADtools (Hot Door)	ST018;VC039	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+VectorFirstAid (Astute Graphics)	ST028;VC013	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+VectorScribe (Astute Graphics)	ST029;VC014	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+ColliderScribe (Astute Graphics)	ST030;VC001	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+SubScribe (Astute Graphics)	ST031;VC011	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+MirrorMe (Astute Graphics)	ST032;VC004	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+InkScribe (Astute Graphics)	ST033;VC003	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+DynamicSketch (Astute Graphics)	ST034;VC002	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Reform (Astute Graphics)	ST035;VC008	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Stipplism (Astute Graphics)	ST036;VC009	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+WidthScribe (Astute Graphics)	ST037;VC015	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Phantasm (Astute Graphics)	ST038;VC005	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Rasterino (Astute Graphics)	ST039;VC007	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+FindReplace (Astute Graphics)	ST040;VC018	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+Sure Cuts A Lot Bridge	ST125;VC085	stencilcraft;vectorcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+Softmatic Barcode Extension	ST138;VC119	stencilcraft;vectorcraft	publisher evidence confirms shared product identity; retain host-specific workflows
+InkQuest (Astute Graphics)	ST161;VC017	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study
+EXDXF-Pro (Baby Universe)	ST162;VC041	stencilcraft;vectorcraft	expected multi-host product; preserve one host-specific row per study

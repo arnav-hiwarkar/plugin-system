@@ -1,0 +1,42 @@
+id	study	field	current	proposed	evidence	confidence	class
+ST138	stencilcraft	identity	Softmatic Barcode Extension for Illustrator	Softmatic Barcode Extension	https://exchange.adobe.com/creativecloud.details.106071.html	high	single-product-alias
+VC119	vectorcraft	identity	Softmatic Barcode Extension	Softmatic Barcode Extension	https://exchange.adobe.com/creativecloud.details.106071.html	high	single-product-alias
+LP086	loopcraft	identity	AutoTune Pro 11 (Antares)	AutoTune Pro 11	https://help.antarestech.com/hc/en-us/articles/41117430548628-AutoTune-Pro-11-Release-Notes	high	single-product-alias
+SC065	soundcraft	identity	Antares AutoTune Pro 11	AutoTune Pro 11	https://help.antarestech.com/hc/en-us/articles/41117430548628-AutoTune-Pro-11-Release-Notes	high	single-product-alias
+GC106	gridcraft	identity	ChatGPT for Excel	ChatGPT for Microsoft Office	https://marketplace.microsoft.com/en-us/product/WA200010215	high	single-product-alias
+WC101	wordcraft	identity	ChatGPT for Word	ChatGPT for Microsoft Office	https://marketplace.microsoft.com/en-us/product/WA200010215	high	single-product-alias
+LP079	loopcraft	identity	Pigments (Arturia)	Arturia Pigments	https://www.arturia.com/products/software-instruments/pigments/overview	high	single-product-alias
+SC056	soundcraft	identity	Arturia Pigments	Arturia Pigments	https://www.arturia.com/products/software-instruments/pigments/overview	high	single-product-alias
+LP081	loopcraft	identity	Blue Cat's PatchWork (Blue Cat Audio)	Blue Cat's PatchWork	https://www.bluecataudio.com/Products/Product_PatchWork/	high	single-product-alias
+SC087	soundcraft	identity	Blue Cat Audio PatchWork	Blue Cat's PatchWork	https://www.bluecataudio.com/Products/Product_PatchWork/	high	single-product-alias
+LP082	loopcraft	identity	Blue Cat's Plug'n Script (Blue Cat Audio)	Blue Cat's Plug’n Script	https://www.bluecataudio.com/Products/Product_PlugNScript/	high	single-product-alias
+SC088	soundcraft	identity	Blue Cat Audio Plug'n Script	Blue Cat's Plug’n Script	https://www.bluecataudio.com/Products/Product_PlugNScript/	high	single-product-alias
+LP087	loopcraft	identity	Melodyne (Celemony)	Melodyne	https://www.celemony.com/en/melodyne/what-is-melodyne	high	single-product-alias
+SC064	soundcraft	identity	Celemony Melodyne	Melodyne	https://www.celemony.com/en/melodyne/what-is-melodyne	high	single-product-alias
+DK103	deckcraft	identity	draw.io for Microsoft Office	draw.io for Microsoft Office	https://www.drawio.com/docs/integrations/microsoft/microsoft-office-diagrams/	high	single-product-alias
+WC079	wordcraft	identity	draw.io Diagrams for Microsoft Word	draw.io for Microsoft Office	https://www.drawio.com/docs/integrations/microsoft/microsoft-office-diagrams/	high	single-product-alias
+LP088	loopcraft	identity	Pro-Q 4 (FabFilter)	FabFilter Pro-Q 4	https://www.fabfilter.com/products/pro-q-4-equalizer-plug-in	high	single-product-alias
+SC038	soundcraft	identity	FabFilter Pro-Q 4	FabFilter Pro-Q 4	https://www.fabfilter.com/products/pro-q-4-equalizer-plug-in	high	single-product-alias
+LP084	loopcraft	identity	EZdrummer 3 (Toontrack)	EZdrummer 3	https://www.toontrack.com/product/ezdrummer-3/	high	single-product-alias
+SC078	soundcraft	identity	Toontrack EZdrummer 3	EZdrummer 3	https://www.toontrack.com/product/ezdrummer-3/	high	single-product-alias
+LP085	loopcraft	identity	Superior Drummer 3 (Toontrack)	Superior Drummer 3	https://www.toontrack.com/product/superior-drummer-3/	high	single-product-alias
+SC077	soundcraft	identity	Toontrack Superior Drummer 3	Superior Drummer 3	https://www.toontrack.com/product/superior-drummer-3/	high	single-product-alias
+LP061	loopcraft	identity	XO (XLN Audio)	XO	https://www.xlnaudio.com/products/xo	high	single-product-alias
+SC080	soundcraft	identity	XLN Audio XO	XO	https://www.xlnaudio.com/products/xo	high	single-product-alias
+LP057	loopcraft	identity	Cthulhu (Xfer Records)	Cthulhu	https://xferrecords.com/products/cthulhu	high	single-product-alias
+SC062	soundcraft	identity	Xfer Cthulhu	Cthulhu	https://xferrecords.com/products/cthulhu	high	single-product-alias
+LP073	loopcraft	identity	Serum 2 (Xfer Records)	Serum 2	https://xferrecords.com/products/serum-2	high	single-product-alias
+SC060	soundcraft	identity	Xfer Serum 2	Serum 2	https://xferrecords.com/products/serum-2	high	single-product-alias
+LP156	loopcraft	identity	Valhalla DSP ValhallaSupermassive	Valhalla Supermassive	https://valhalladsp.com/shop/reverb/valhalla-supermassive/	high	single-product-alias
+SC069	soundcraft	identity	Valhalla Supermassive	Valhalla Supermassive	https://valhalladsp.com/shop/reverb/valhalla-supermassive/	high	single-product-alias
+PT126	soundcraft-protools	identity	Valhalla DSP ValhallaSupermassive	Valhalla Supermassive	https://valhalladsp.com/shop/reverb/valhalla-supermassive/	high	single-product-alias
+ST125	stencilcraft	identity	Sure Cuts A Lot Bridge	Sure Cuts A Lot Bridge	https://www.craftedge.com/download/download_extras.php	high	single-product-alias
+VC085	vectorcraft	identity	Sure Cuts A Lot Bridge	Sure Cuts A Lot Bridge	https://www.craftedge.com/download/download_extras.php	high	single-product-alias
+VC081	vectorcraft	kind	integration	plugin	https://www.graphteccorp.com/cutting/cm5/	high	kind-inconsistency
+VC082	vectorcraft	kind	integration	plugin	https://support.rolanddg.com/hc/en-us/articles/6558084220697-Supported-applications-for-plug-in	high	kind-inconsistency
+VC083	vectorcraft	kind	integration	plugin	https://mimaki.com/product/software/cutting/fine-cut9-ai/top.html	high	kind-inconsistency
+VC084	vectorcraft	kind	integration	plugin	https://www.summa.com/en-int/support/software-firmware?setl=1	high	kind-inconsistency
+VC086	vectorcraft	kind	integration	plugin	https://www.cocut.de/Handbuch/CC21_manual_eng.pdf#page=25	high	kind-inconsistency
+VC121	vectorcraft	kind	integration	plugin	https://www.silhouetteamerica.com/silhouette-connect	high	kind-inconsistency
+VC085	vectorcraft	kind	integration	plugin	https://www.craftedge.com/download/download_extras.php	high	kind-inconsistency
+AC109;AC110	anicraft	identity	two selected products: flash-jsfl-tools (Mark Knol); flash-jsfl-tools (anoldasgupta)	one flash-jsfl-tools package; merge the two selected workflows	https://github.com/anoldasgupta/flash-jsfl-tools	high	same-study-name
