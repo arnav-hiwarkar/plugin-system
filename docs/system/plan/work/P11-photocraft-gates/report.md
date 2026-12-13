@@ -1,5 +1,462 @@
 # P11 · PhotoCraft scratch repair
 
+## Round 6 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035](photocraft.tsv#L34) has hash `6f9fcc39572a0c63` and
+requests RB115 and RB116. RB85 rejected the low-alpha gap in Round 5. RB86 accepted
+its recomputation. Round 6 adds a
+separate conversion fixture so the eight original draws, their order and their input
+bytes remain reproducible. The new tests cover the RB85 low-alpha floor and ceiling,
+guarded return clamps, canonical TIFF bytes and the pinned one-command history jumps.
+This section supersedes the admission, TIFF binding and computed-bit claims below.
+[RB85 review](../RB85-pc-review.md) · [RB86 review](../RB86-pc-review.md)
+
+### X70 admission and the fixed return tests
+
+**Paper and measured.** Admission checks the input and reference separation only.
+A missed fault control stops scoring. It contributes no rejection or redraw of an
+input tuple. The probe removed the binary16-level filter, four quantizer predicates
+and both approach-clamp predicates from admission. It regenerated all eight original
+attempt numbers and all eight input hashes without them. The fixed quantizer control
+has opaque `V=f32(0.3001)` with four `B=f32(0.7501)` taps, `s=f32(0.602)` and full
+S, K, M and opacity at the centre. The case keeps M=128 at (0,0) for export. The
+straight return errors for rounding strength to 0.005 and 0.01, rounding input red
+to binary16 and rounding returned RGB to binary16 were **9.0000e−4, 9.0000e−4,
+8.0614e−5 and 1.9923e−4**. Each exceeds 2e−5 on the fixed control.
+
+**Measured.** Keep all 32 black T cases. Use the same four centres, two crossing
+axes, two donor signs and both entries on three more backgrounds. The centre is the
+background and exactly one crossing donor is `b±d`. The return is `b±d/4` at alpha 1.
+
+| Background b | Donor offset d | Outward return | Guard caught |
+|---|---:|---:|---|
+| 0 | 2⁻¹⁴ | −2⁻¹⁶ | Floor for V ≥ 0 |
+| 1 | 2⁻¹⁴ | 1 + 2⁻¹⁶ | Ceiling at V = 1 |
+| 2⁻¹⁶ | 2⁻¹³ | −2⁻¹⁶ | Floor only for 0 < V ≤ 1 |
+| 1 − 2⁻¹⁶ | 2⁻¹³ | 1 + 2⁻¹⁶ | Ceiling only for 0 ≤ V < 1 |
+
+A clamp on `0≤V≤1` fails at both ends. The minimum straight error is
+1.52587890625e−5. RB85's highlight guard has a fixed witness on every accepted
+input. It no longer depends on random diagonal neighbours. With the old black T
+alone, the upper guard and both strict guards escape T. Removing the white copy
+alone lets the V=1-only guard pass T. Removing each near-endpoint copy alone lets
+its strict guard pass T. The full-plane test compared all **128** cases and encoded
+and decoded each TIFF. Each preserved the reference sample words and refused
+Predictor 2. The original source and draw hashes are unaffected. D and L have
+separate copies. T uses the original S ramp and M=128 at (0,0).
+
+### X71 alpha × value and pinned conversion
+
+**Paper.** V uses two 264×264 px bypass plates, each on a masked raster layer.
+Use linear sRGB D65, RGB F32, a transparent backdrop, Normal, full opacity and fill,
+72 px/in, the Round 5 ICC and TIFF setup, and exactly one visible raster layer.
+Start with straight `(0.5,0.5,0.5,1)` everywhere. On both plates pack a block of 800
+row-major pixels at each written alpha, starting at linear offset 264, zero-based.
+Do not add row padding between blocks. M is 255 except for 128 at (0,0). There is
+no stack or guest on V. Repeat in the transposed orientation with the mask transposed.
+Each wrote 27 distinct positive alpha words, including its background and (0,0).
+Source and mask determine these words as follows.
+
+- Compute the f32 products of `{.375,.5,.75,.875,f32(230/255),1}` with `f32(m/255)`
+  for `m∈{110,128,230,255}`. Add the f32 products of `{.5,.75}` with `f32(m/255)`
+  for `m∈{51,153}`. Sort ascending and remove duplicates.
+- The alpha words, in block order, are listed below. The first is `.5×f32(51/255)`,
+  the D endpoint at 0.1. The first product set includes the endpoints of H's random
+  source alpha envelope and its fixed alphas, mask levels and the T translucency.
+- In the fixed plate use the **same** 800 H conversion samples, defined below, at
+  every alpha. All three channels hold v. The full product has **21,600** pixels
+  per orientation, comprising 27 × 764 listed values and 27 × 36 padding values.
+  Each channel carries every pair. The five original 80×10 blocks within H still
+  have their original words, positions and mask override.
+- The second plate uses the same alpha blocks and three independent sample words
+  per pixel. Start a separate SplitMix64 state at `seed xor 0xd1b54a32d192ed03`.
+  For each alpha, then each sample, then R, G, B in order, use `pick(Nneg+Npos)`.
+  `Nneg=bits(f32(.25))` and `Npos=bits(f32(1.25))+1`. For `i<Nneg`, the sample is
+  `−from_bits(i+1)`. Otherwise use `from_bits(i−Nneg)`. This is uniform over the
+  finite encoded values in the two stated intervals, with +0 included and −0 in
+  the fixed list. Generate before transposing, using the same seed for both axes.
+
+```text
+3dcccccd 3e19999a 3e25a5a6 3e40c0c2 3e5cdcdd 3e808081 3e99999a 3ea5a5a6 3ead2d2d
+3ec00000 3ec0c0c2 3ec14141 3ec735a4 3edcdcdd 3ee0e0e2 3ee66667 3ee6e6e7 3ee7ceb7
+3f000000 3f008081 3f2d2d2d 3f400000 3f4a0a0a 3f5043b7 3f600000 3f66e6e7 3f800000
+```
+
+**Scope.** The fixed conversion product enumerates every positive alpha written by
+V. H still compares each random plane. H's arbitrary per-pixel alpha words outside
+these levels confer no full alpha × value claim. A conversion fault restricted to
+an interior alpha band between the enumerated levels or to a missing value pair is
+uncredited. A cutoff above 0.1 that floors every negative colour below the cutoff
+hits the endpoint. The same holds for a ceiling on above-white colour. Positive
+alpha below 0.1 and RGB at zero alpha carry no straight conversion credit. Outside
+V, the existing mathematical tolerance applies to the computed stages. H credits
+its finite fixtures and held comparisons, with no blanket claim for interior input
+bands or sub-tolerance computed changes.
+
+**Source.** In PhotoCraft `6f2c920b2f23`, the enabled M excludes the unmasked native
+shortcut (`crates/io/src/flat.rs:1484–1502`) and the bare compositor copy
+(`crates/compose/src/composite.rs:563–591`). With one raster layer, the masked row
+path reads straight RGB F32, multiplies alpha by M and uses the Normal kernel
+(`composite.rs:364–383,906–923`, `crates/raster/src/lib.rs:1753–1763`). Mask values
+use division by 255 in `crates/color/src/lib.rs:125–131` through
+`crates/compose/src/extents.rs:336–354`, `crates/doc/src/lib.rs:277–295` and
+`crates/raster/src/lib.rs:1145–1175`. Scalar and
+lane order are explicit in `crates/compose/src/psblend.rs:232–258,270–308`.
+The finite F32 file write copies the four words in `flat.rs:1774–1781,1835–1866`.
+For both imports, ExtraSamples 2 leaves the TIFF pixels straight. The decoder's
+unpremultiply branch requires ExtraSamples 1. The matching RGBA32F layout flows
+through `flat.rs:666–694,775–794,1039–1056,1084–1096,1364–1375,1436–1444` and
+craft-libs `fe49a1892664` `crates/image-codecs/src/codecs/tiff/{decode.rs:617,887,bands.rs:449–452}`.
+
+**Paper and measured.** At each V pixel calculate `a=f32(source alpha×f32(M/255))`,
+`inv=f32(1/a)` and `q=f32(f32(+0+f32(a×v))×inv)`. Round each operation to nearest
+binary32 with ties to even. Normal over the transparent backdrop supplies the added
++0. Apply the bit expectation to the actual CPU preview consumer, the captured writer
+input, the independent TIFF decode and the stored native pixels after reimport.
+Compare `q` with `v` in straight units and `q·a` with `v·a` in associated units as
+well. The pinned operations and input words decide the computed output bits. The
+initial input and writer's exact copies preserve their supplied finite words. The
+computed +0 for a −0 input is legitimate where the pinned sum produces it.
+
+| α and witness | Correct model at the decisive condition | Fault error |
+|---|---|---|
+| f32(0.1), v = −0.25 | `be800000` after the f32 round trip | 0.25 straight, 0.02500000037 associated when floored |
+| f32(0.1), v = 1.25 | Above-white result survives with straight error ≤ 1.1921e−7 | 0.25 straight, 0.02500000037 associated when clipped |
+| f32(.375×f32(128/255)) = `3e40c0c2`, v = 1 + 2⁻¹⁵ | Exact above-white input-derived reference word | 3.0517578125e−5 straight, 5.7444858612e−6 associated when clipped |
+
+Across the fixed and independent random plates the modeled straight error was at
+most **1.1921e−7**. The largest associated error was **1.0753e−7**. Those maxima
+bound the low-alpha round-trip error below 1e−5. At alpha 0.1 the two stronger
+discriminators have a margin in both domains. The small low-alpha endpoint
+discriminators and the third fault above need the separate straight comparison or
+the exact word check. Straight and associated comparisons have different jobs.
+
+The scratch probe rejected floor, clip and the single alpha/value fault at each of
+the writer, reader and straight conversion boundaries on all 16 replays. Those are
+144 modeled rejections. Replacing all sub-third-alpha block colours by 0.5 lets
+both threshold faults pass V on the fixed and random plates. Replacing only the
+`3e40c0c2` and `1+2⁻¹⁵` entry by 0.5 lets the third fault pass the fixed plate.
+None of the held random V plates or old baseline files exposes that third fault. These isolates compare decoded
+words as well as `q` and `q·a`. The installed PhotoCraft importer and compositor
+have not been run.
+
+### Whole-file TIFF binding
+
+**Source and measured.** The canonical encoder is the same tiff 0.11.3 call order in
+[Round 5](#tiff-setup-and-measured-layout). Its producer payload is the captured
+finite straight F32 words, with the V expectation also derived independently from
+the input bits. Read each delivered stream through close. Re-encode with the pinned
+encoder and require the frozen file's complete length, SHA-256 and bytes to agree.
+Then check the independently decoded fields and samples, and require the source-traced
+PhotoCraft reopen. For V derive source TIFFs from the straight fixture words and
+output TIFFs from the pinned f32 compositor formula above. Use the 648-byte linear
+ICC with SHA-256 `34af3367e14e1d8e67d87441a0e38e5197c65cdb5dd32316d91f5cda49c0ac19`.
+The only physical layout is 1,116,054 bytes, with IFD at 1,115,856, Predictor 1 and
+strips at `[688,1001776]`. The two strip sizes are `[1001088,114048]`. Re-encoding
+all replay baselines gave identical entire files. Seed 1213 attempt 2 normal still
+gives `a62f8ed42aeaa0f938d90cb4b6d93769026108c8703dd1e27e5e01f16ce84f0c`.
+
+Moving the IFD by 2 bytes with its header pointer, swapping the BitsPerSample and
+SampleFormat arrays with their offsets, and zeroing the superseded 1/1 rationals preserved
+all decoded fields and 278,784 sample words. All 48 such files failed the byte
+binding. A field-and-sample-only check passed them. RB75's strip offset and XMP
+controls, required RowsPerStrip 237 and 237/27 split still fail or pass as specified.
+
+### X71 history and other pairs
+
+**Source.** At PhotoCraft `6f2c920b2f23`, `crates/engine-core/src/install.rs:89–93`
+registers the History command groups. `cmd/table/core/edit_menu.rs:6–7` registers
+`edit.undo` and `edit.redo` with empty parameters. `cmd/history_cmds.rs:243–305`
+registers the aliases and the destructive and snapshot operations. The panel's
+`history.stepBackward` and `history.stepForward` make one call at
+`cmd/history_menu_cmds.rs:22–33,66–86`. `history.selectState` accepts a state index in
+**one command** in `cmd/history_select_cmds.rs:94–104`. Its implementation moves
+back or forward and installs the reached document, target, revision and damage once
+at `:22–86`. `history.deleteState` can travel backward across multiple rows and
+clears their Redo descendants (`cmd/history_cmds.rs:60–87`). `history.selectSnapshot`
+creates a new history step from a full snapshot under the same document ID
+(`:174–199`). `history.clear` changes the history list without a pixel edit and
+ordinary Undo restores it (`cmd/history_menu_cmds.rs:35–48`,
+`session/history.rs:22–52`). `history.options` and `history.setSource` configure
+history and the History Brush. Snapshot naming and removal edit snapshot metadata.
+`history.newDocument` opens a different target. The linear same-document cache
+claim excludes those settings and different targets.
+
+**Paper.** On each sink from its own primed mixed state, use 17 command deliveries
+for each live class c. Write i for the recorded baseline index, i+1 after editing c
+and i+2 after changing the next class cyclically in `[P,s,o,S,K,M]`. Compare history
+state and the first plane to the reached state after every command, including each
+native cursor jump. A restore must exercise the pinned command path directly.
+
+| Independent path | Deliveries per class and sink |
+|---|---:|
+| Undo/Redo, the history aliases, panel steps, and a one-state `history.selectState` pair | 8 |
+| Multi-state `history.selectState` from i+2 to i and back | 2 |
+| `history.deleteState` at i+1 from i+1 and from i+2, on separate histories | 2 |
+| Full `history.selectSnapshot` after editing c, then Undo and Redo that new row | 3 |
+| `history.clear`, then Undo of Clear | 2 |
+
+D and U apply the single-step, one-row deletion, snapshot and clear tests around
+each of Apply and the M edit. Their multi-step tests span both consecutive edits.
+Check baked pixels and any hidden record in all reached states. Separate starts avoid destructive-path contamination.
+The six live classes cost 102 first comparisons per sink and orientation per draw
+for the history extension. The model checked 1,632 comparisons for those classes
+over eight draws and the two replay axes. The smallest modeled difference for a
+content-changing command was 0.0132357 in associated units. A fault that reuses the starting plane
+only on a two-state forward select involving strength fails all 16 models. Removing
+that history/class pair lets it pass. The model compares reference planes and
+planned transitions. Native history, damage and cache consumption remain open.
+
+| Axes credited together | Coverage argument |
+|---|---|
+| Six cached classes, baseline/walk | All 64 subsets include each of the four pairs for each two classes. All 192 forward subset edges and 12 branch comparisons retain their reference admission. |
+| Isolated offsets and other five mixed values | Every moving edge visits each signed offset from all six covering starts. Each pair of other bits sees 00, 01, 10 and 11 in `00000,11001,10101,10010,01111,01110`. |
+| History operation × mixed class | Each named operation runs for every one of the six classes on both sinks at the prescribed checkpoint. Multi-state jumps take both directions and span c. |
+| T witness dimensions | Every background, centre, crossing axis, sign and entry occurs. Full-plane normal checking keeps the coverage ramp and mask. |
+| V alpha × v and channel | Every alpha block carries the identical fixed list in each channel on both axes. The separate random plate samples the same alpha levels. |
+| TIFF encoding × captured pixel payload | Pinned standalone re-encoding is a function of the exact payload and fixed encoder options. Equality of full byte strings implies equality of every field and sample for that payload. |
+
+The third live setting earns branch coverage only at the stated coordinates. The
+history additions test baseline/walk states. Other third-value and history
+combinations are uncredited. The row leaves unproved pairs and any
+unenumerated interaction requiring three axes uncredited. Geometry uses identity,
+x-flip, y-flip, half-turn and constructed transpose, keeping tile origin fixed and
+transforming the fixture, edit and oracle together. The offline replay measured
+identity and transpose. The reflected first-delivery routes remain paper checks.
+
+### Replay eight held draws
+
+**Measured.** The following recipe makes both the candidates and all admitted
+inputs. It uses no private artifacts. Use one 64-bit state per seed, initialized
+at that seed. The measured seeds are the integers 1213 through 1220 inclusive.
+Every SplitMix64 word is the high 32 bits after these operations, with unsigned
+64-bit wrap and logical shifts.
+
+```text
+state += 0x9e3779b97f4a7c15
+q = state
+q = (q xor (q >> 30)) * 0xbf58476d1ce4e5b9
+q = (q xor (q >> 27)) * 0x94d049bb133111eb
+word = (q xor (q >> 31)) >> 32
+pick(n) = first word >= 2^32 mod n, reduced mod n
+```
+
+1. Consume a word as salt, then one each for the low and high checker levels.
+   For lo=0.1 and then 0.8, compute `f32(lo+(word/2^32)×0.1)` in binary64 before the
+   nearest-even cast. For baseline, walk and branch in that order draw
+   `f32((602+5×pick(60)+pick(2))/1000)` and `f32((60+pick(31))/100)` for s and o.
+   Baseline edges are each 256 px. Walk edges add one pick from `[-3,-2,-1,1,2,3]`
+   to 256 px. Branch edges add one pick from `[-4,4]`. Consume the three independent
+   offsets in S,K,M order for each tuple after s,o. The respective plates are P0,
+   P1 and P2. Shuffle `[P,s,o,S,K,M]` with a descending Fisher–Yates swap from j=5
+   down to 1 against `pick(j+1)`. Consume the entire tuple and shuffle before
+   testing admission. Shape the reference fixture as specified further below.
+2. Require all three pairwise s differences ≥0.025 and all three o differences
+   ≥0.06, computed from their f32 values in binary64. The edge offset sets are
+   disjoint and all plate indices differ. Together these rules give each class a
+   distinct third value for any shuffle. Test the signed crosses in the three
+   mixed tuples, the 64 binary subsets and the six branches. At each retained
+   stage, the negative centre is below −2e−5 and the positive centre above
+   1+2e−5, on every channel after its f32 cast. The four endpoint and approach
+   checks, their storage, and the unchanged conversion pixels must satisfy the
+   reference comparison and footprints. Apply these same conditions on every
+   isolated or shifted state. Respect the D or L factors stated below.
+3. In the mixed profile build each binary subset using the base values for absent
+   classes and walk values for present classes. For each zero bit, compare its
+   entire plane to the plane after setting that bit. For every class c, from the
+   state with only c at baseline, give c its third value. Compare to that parent
+   and to the state with all six at walk. These are 192 + 12 comparisons. Each
+   maximum absolute channel difference exceeds 2e−5. For every edge transition
+   check the same margin at **each** crossed column on rows 3 and 259. Count edge
+   columns from the smaller through the larger minus one, including the larger
+   for a soft edge. Reverse transitions have the same absolute separation.
+4. Isolate each of S,K,M at signed offsets −3, −2, −1, +1, +2, +3 px. Start at
+   edge 256. In mixed, use `00000,11001,10101,10010,01111,01110` on the other
+   five classes in canonical order, with 0=base and 1=walk. In sharp and soft, use
+   the mixed baseline tuple and constant high codes for the other masks. Check
+   whole-plane and crossed-band separation on the move and restore. For baked
+   D repeat the single-edge tests for S and M at all three baseline profiles.
+   With D, keep the layer mask separate from the baked pixels.
+5. At the mixed baseline translate the source by each of ±1 px while holding
+   K,M,S in canvas space. Crop and fill the exposed strip with transparent
+   black. Test each column of both dense rows on the move. At that moved state
+   change S from 256 to 257 for +1 and to 255 for −1. Test the corresponding
+   crossed column (256 or 255) on both dense rows. Restore the original state.
+   In transpose exchange axes and row/column tests. Symmetric copies apply the
+   coordinate transforms specified above. The admission compares only reference
+   separation and fixture validity. T, V, fixed quantizer controls and all faults
+   are scored independently of attempt selection. Continue the stream on any
+   failed reference admission. Fail setup if no attempt is admitted in 100.
+
+**H fixture.** Pixel origin is at top left, x right and y down, 264×264 px.
+Reset 32-bit z to salt for each plate. Advance `z=(1664525z+1013904223) mod 2^32`
+before each scalar `u=floor(z/256)/2^24`. Read four in row-major pixel order.
+Set straight P to `(level[(x+y) mod 2]+u1/16,u2,u3,.375+u4/2)`, each rounded to
+f32. The bits for `u4=(2^22+j)/2^24`, with j=1 and 3, calibrate the alpha cast
+as `3f000000` and `3f000002`. That check consumes no word. Apply these overrides
+in order, with all greys written to all three RGB channels.
+
+- Put `(1,0,0,.5)` at `(0,128),(263,128),(128,0),(128,263)`. Each in-frame axial
+  neighbour is `(0,0,0,.5)`.
+- Set eight opaque centres and their four axial neighbours as follows. At
+  `(32,32)`, centre/donor is `−.25/−.125`. At `(64,64)` it is `1.25/1.125`.
+  At `(96,96)` both are `−.25`. At `(160,160)` both are `1.25`. At `(192,192)`
+  use `−.25` and `−.25+2⁻¹⁵`. At `(224,224)` use `1.25` and `1.25−2⁻¹⁵`.
+  At `(224,32)` use `−.25+2⁻¹⁵` and `−.25`. At `(32,224)` use `1.25−2⁻¹⁵` and `1.25`.
+- Put five successive 80×10 blocks at x=112..191 and y=32..81 inclusive, in
+  top-to-bottom order at alpha `.375,.5,.75,f32(230/255),1`. For each block start
+  the RGB list with `−.25, −2⁻¹⁵, +0, 1, 1+2⁻¹⁵, 1.25, −0, −2⁻¹⁴⁹, +2⁻¹⁴⁹`.
+  For exponent e=−126 through 0 append the positive word before `2^e`, the word
+  for `2^e` and the word after `2^e`. For each appended v≤.25 append −v immediately
+  after v. The 9 starting values and 381 positive and 374 negative additions make
+  764 before padding. Pad to 800 with RGB 0.5.
+- Replace the aligned 2×2 block at `(254,254)` with the four RGBA tuples
+  `(1,2,6,4),(7,6,2,4),(6,4,5,4),(2,1,4,4)`, divided by 8. Place item `(j+i) mod 4`
+  at row-major block index j for plate Pi. These four pixels are the only
+  difference between P0, P1 and P2, and their aligned mean is constant.
+
+Mixed S,K,M store Grey8 codes `210,190,230` below their respective exclusive
+edges, `70,90,110` at and past them. Sharp moving masks use 255 below the edge,
+0 at and past it. Soft is the same with 128 at the edge. Convert each byte with
+`f32(code/255)`. After all mask setup override S=0 and M=255 in `[110,193]×[31,82]`.
+K stays as drawn. Translate only P for placement edits. The protected rectangle
+covers the H conversion pixels after either one-pixel translation. Transpose or
+reflect the finished sources and masks together for the other axis or symmetry.
+Check separation of all eight crosses, border impulses, conversion rectangle,
+dense rows, swept edge bands and the aligned 2×2 block, under both translations.
+
+The independent reference uses four axial neighbours from the original placed
+input with clamped frame coordinates. `J(t)=V+t(B−V)` where B is their straight
+arithmetic mean in binary64. The input alpha is preserved until layer masking.
+D's guest factor is s at active selection and the host stores J(sS). L's guest
+factor is sS, then host opacity yields J(osS), then stack mask yields J(KosS).
+An absent K is 1. Bypass uses V. With stored or stack RGB w, C is `(aM·w,aM)`.
+At a transparent input use associated black. Compare all components to their
+own straight or associated references within 1e−5. Stage-oracle arithmetic is
+binary64 in the numerical model. For the documented H baseline TIFF calibration
+compute C in binary64, divide its RGB by positive alpha, then cast all four
+components to f32. V has its own exact input-derived conversion above. The
+physical TIFF structure, ICC and encoder setup for both are in the Round 5 table.
+
+The tuples below list seed, attempt, salt, both level words, then three groups of
+plate index, strength word, opacity word and S,K,M edge in px, followed by order.
+Words are hexadecimal f32. Replay from these exact words. Neither transpose nor
+history schedules consume draw words. Rebuild input files and masks from the
+recipe and compare independently of admission.
+
+```text
+1213 2 680021562 3e16d814 3f526a5d 0 3f1ba5e3 3f2b851f 256 256 256 1 3f5e353f 3f19999a 258 254 258 2 3f245a1d 3f666666 252 260 260 M K S o s P
+1214 3 1357646868 3e06703e 3f5d1a3a 0 3f283127 3f4f5c29 256 256 256 1 3f3f3b64 3f400000 253 255 253 2 3f516873 3f1c28f6 252 252 252 o S M P s K
+1215 8 4139742371 3de6e84a 3f5593e0 0 3f449ba6 3f2e147b 256 256 256 1 3f1e353f 3f3d70a4 255 259 253 2 3f5f7cee 3f570a3d 260 260 252 P o S M K s
+1216 21 3256915956 3e4b37bb 3f53f15f 0 3f645a1d 3f547ae1 256 256 256 1 3f1ba5e3 3f63d70a 257 254 253 2 3f3cac08 3f28f5c3 260 252 260 S o P s K M
+1217 16 3050871700 3e045f6e 3f589195 0 3f5b645a 3f63d70a 256 256 256 1 3f326e98 3f1eb852 254 257 254 2 3f283127 3f2e147b 260 252 252 s P M K S o
+1218 2 85261019 3e3b1a25 3f4ee3cc 0 3f5020c5 3f6147ae 256 256 256 1 3f25e354 3f2147ae 254 253 258 2 3f5ced91 3f30a3d7 252 260 260 K S M s o P
+1219 7 1037940627 3def65f0 3f540443 0 3f4ed917 3f1c28f6 256 256 256 1 3f3a1cac 3f570a3d 253 255 253 2 3f245a1d 3f3ae148 252 260 260 P M K o s S
+1220 5 3781616786 3e3c6197 3f524b5c 0 3f25e354 3f47ae14 256 256 256 1 3f608312 3f28f5c3 257 258 255 2 3f1df3b6 3f570a3d 252 260 260 K M s S P o
+```
+
+The H SHA-256 input sequence is original then transposed. For each orientation
+concatenate P0,P1,P2 straight little-endian row-major RGBA32F, then the three
+mixed tuples' row-major Grey8 masks with S,K,M in order per tuple. The results
+match RB86's first two values and all six other Round 5 hashes.
+
+```text
+1213 5fac6c7c185560c1d8fc330677773b45a67441a609cad0ca46f19b43d1b26cc7
+1214 60a4f815e870e3726a46706448af459ef76555ea3524d12cfab33051c46ab5d0
+1215 1630ea7322adf71399c2f7aa611b6dcf525a08f532434f707edcbdfc62df20cf
+1216 a5372e63e810b9691eed859659bfacd2c2b864cb3beae807885b11196fde7a02
+1217 98ded54985eb277998bf5cf6d45c58f286504eb69e7072c20bcc8bb826980312
+1218 2aa358af3e5a14306b63686dc168f150213a021df06d5851cd140650292dd98d
+1219 de1806d08e8a24be1665af3741da99b5df14488a55d105809966df2a5c3d05d6
+1220 d14b49e8c6d60304ae0321f6c5e2a07f13a726c9b18103fe2a7cea4c6b067f13
+```
+
+V digests each concatenate fixed input TIFF, fixed output TIFF, random input
+TIFF and random output TIFF, in that order, indexed by seed and orientation.
+Every member has the pinned full-file encoding with the file size above. The
+mask is deterministic and only soft at (0,0). These hashes include layouts and
+all four F32 sample words per pixel.
+
+```text
+1213 normal 887c05375e18727d276bd9e14dced69bb04c0c4f65355a23c6705c6c569be686
+1213 transpose 9cf073765ce2856e9786b2674eb5e3cc1f79af0fe21237abed888a79ec1b0ea1
+1214 normal c2224a3b7775cefda7841d3e1aa59a6d8df3790e3806c755b89967bf6cfe31be
+1214 transpose 469df01013d3e0336383d2215e4f90fc1d5ba1ddf53e973d8907fb30f97421d3
+1215 normal e5d7c5486b45afdc857effe06c66e27d73933b3b272dda4e7f8c1a713b65927b
+1215 transpose 6b03e883246d47362a660e3f67de2685037a7760ecd8d75fa24786b4a89d7e60
+1216 normal 835e366c41210dd6a8e82f0172043d663d44bd9e1325ab1974b2ab9c3c9e3900
+1216 transpose 2adcd73a5b55c10e7fc3bd1d300df12cf6db24da2150abb3f99872d009b7e6bf
+1217 normal 80ac3032072eb9219a728eae4be316b595c310f050afc78f7f7a4c6649e5763b
+1217 transpose bffa96b3b526e74d738882a675a08ec8f061e3f408018a38fe6b244d47aa1abd
+1218 normal 1b153f3acfcc290ceeb3bddfcb752049aaa116296872542a5c91b33acd82bff9
+1218 transpose 0e06e8f40caf5469177f889acfd9c89ef436c0966067a034b91c38385b0e1781
+1219 normal 6826c7c0b03d0c7505a6a1afbc0a8b13ac90d72795b4e9927528caf9f12f0add
+1219 transpose aacd3cd6d7cdf69ec327fb71890201f30b27f093b3d2cc9a3c8e9666f2f673ea
+1220 normal 8f79b76c3bfb5ff37ae27f8c99c05a33e9519a6e8999787ec101956fdf6c1011
+1220 transpose 0c74f71bc434e30630684eb46d03f040496a59d56200ff1cdd557b91eeb316c8
+```
+
+### Replay results and limits
+
+**Measured.** All 16 reference replays passed. The original catalogue rejected
+1,024 of 1,024 faults and passed all 112 additional checks. Round 6 added 144
+conversion rejections and 48 whole-file rejections in those replays. The binary16
+and strength controls, the fixed T ablations and the new history discriminator
+also passed their expected outcomes on all replays. Both standalone Rust tests
+passed, including the 128 full-plane T TIFFs. The reference kept the minimum H
+transition and band margins, the exact calibration bits, the eight footprints and
+the 4,000 original conversion pixels. RB40's historical final errors at the first
+two seeds are 0.0640026218 and 0.0861363252. The largest reference stage error on H
+is 1.751e−7. [Replay log](/home/ash/.cache/p11f-1213/run.log) · [Model checks](/home/ash/.cache/p11f-1213/results) · [Tests](/home/ash/.cache/p11f-1213/test.log)
+
+**Measured.** Re-ran the RB86 independent probe in a scratch copy. Both replay
+hashes, all printed repair and approach values, cap ablations, TIFF offsets and
+byte lengths, isolation and 32 black T comparisons passed. The older rejection
+mechanisms also remain covered. RB29 and RB30 keep D/U/F, stale damage and
+whole-plane first delivery. RB39 and RB40 keep homogeneous endpoints and resolution.
+RB60 and RB61 keep the changed-sample caps and exact RowsPerStrip/ICC. RB75 and
+RB76 keep the cap direction crosses, 237/27 split, four added seams and original
+recorded inputs. [RB86 recomputation log](/home/ash/.cache/p11f-1213/rb86.log)
+
+**Reproduce.** From `~/.cache/p11f-1213`, `bash run` builds offline with three jobs,
+generates the tuples from seeds, compares replay input bytes and runs the held
+reference and control suites. The inherited input-model driver `src/main.rs` has
+SHA-256 `fe4221b04fe2e0742918c50f8adb212cad623b1e394b198e9e5446b33f2493b2`. The Round 6 probe `src/round6.rs` has SHA-256 `5ec2234479488d4ada3b384be353cf10fb730c7007cdbdd8c628453fc110a667`. The
+pinned `Cargo.lock` hash is `036e69ff9f25c6f91874ebee006bb552cd5618625a79785da4c52dae8dea8c85`.
+The recipe and tuples above permit independent reconstruction. No scratch copy is
+needed to derive the fixtures. [Driver](/home/ash/.cache/p11f-1213/src/main.rs) · [Round 6 probe](/home/ash/.cache/p11f-1213/src/round6.rs)
+
+**Source → paper.** The four extra PhotoCraft seams still select Pixels and Mask
+(PC-03), bind edit and native history (PC-04), replace the equal-mean embedded inputs
+(PC-08) and check the proposed Normal opacity mix (PC-19). The host workflow is the
+selected four-neighbour repair. It supplies `Coverage::Selection` to `raster.effect`,
+`plan`, `Raster::kernels` and `g.kernel` under access family **none**. A no-op leaves
+both scratches black. Native history and TIFF file operations belong to the host.
+The finite held full-plane comparison follows X66. Per-sink reuse, first delivery,
+exact input binding, branch and damaged bands follow X67 and the MX3 checklist.
+V and whole-file checks address MX1's wrong arithmetic, ambiguous domains and
+unbound canonical bytes. The source and permission trace above and X69's actual
+operand checks remain required. [Workflow](../../../needs/checks/photocraft-workflows.md#L95) · [MX1](../MX1-finding-classes.md) · [MX3](../MX3-x67-checklist.md) · [RN2](../RN2-runner-contract.md)
+
+**Unverified.** PhotoCraft, the Wasm guest, the candidate's CPU preview and export,
+the native reader, native history, actual cache tiers and final publication have
+yet to pass the runner. The scratch probe exercises the tiff 0.11.3 encoder,
+independent strip decoding and the stated pixel, layout and history models. It
+cannot establish consumed operands or production first delivery. Two independent
+reviews at the new hash are still required. Status remains `paper+converted`.
+
+### Scratch validation
+
+**Measured, 20:58 UTC.** The study has 100 data rows and 12 columns. Only PC035
+(line 34) differs from the installed study. Only acceptance and evidence differ
+from Round 5. `xtask joins docs` passed with the row in scratch joins and gates.
+Relative to the installed report, the only changes are seams PC-03 32→33, PC-04
+43→44, PC-08 3→4 and PC-19 18→19. `xtask seams <scratch>/joins ..` verified **780**
+seams. The row and scratch join hash agree. `--gates photocraft` returned
+**1, 1, 0, 1, 1** with no reviews, one stand-in, two accepting stand-ins, one stale
+hash and after cleanup, respectively. Both stand-ins contained only the verdict
+line and were deleted. [Scratch validation log](/home/ash/.cache/p11f-1213/validation.log)
+
 ## Round 5 · 13 December 2026 UTC
 
 **Paper · P5/PC-R1.** [PC035](photocraft.tsv#L34) now has hash `e1f6a25e81c26388`.
