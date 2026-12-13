@@ -1,0 +1,30 @@
+# RA · GridCraft and MailCraft join adjudication
+
+**MailCraft is not over-blocked. The review confirmed 0 class-e errors in the 10 protocol random rows, below the trigger of 3 for a bounded rewrite.**
+
+13 December 2026, 14:41–14:46 UTC. The installed GridCraft and MailCraft joins match `plugins-home@d7df276b33e5` byte for byte. This is a paper review of the join tests and API 4 contracts, with native seam symbols read from GridCraft `607466faeaf4` and MailCraft `fc280110faa7`. The worksheet gives the 15 verdicts, each local workflow and overlap check, source and permission trace, test and replacement cells. [Worksheet](RA-records-adjudication.tsv)
+
+| Disputed rows | Checked | Wrong | Correct on the disputed point | Class a | Class e |
+|---|---:|---:|---:|---:|---:|
+| GridCraft | 3 | 2 | 1 | 1 | 1 |
+| MailCraft | 12 | 1 | 11 | 1 | 0 |
+| **Total** | **15** | **3** | **12** | **2** | **1** |
+
+Of the 13 class-e allegations, 1 of 2 in GridCraft and 0 of 11 in MailCraft held. I counted a class-e error only when the local operation gives the user an independently useful result, the chapters define a route for it, and the installed study lacks equivalent coverage. A read-only finding can meet that bar, as GC056 does by marking a correction stale against a new extract version. I searched all 100 installed rows per study for the nearest workflows and recorded the closest IDs in the worksheet. Guest service operations remain subject to RULES §16 and the scope rule. X36 is still an owner question. [RULES](../../../../RULES.md#code) · [Join schema](../joins/README.md#L33) · [X36](../LEDGER.md#outstanding-objections)
+
+## Confirmed errors
+
+- **GC056 · Class e.** The offline reviewer can tell that a correction is stale after receiving a new extract, even when the database is unavailable. GC051 tests a three-way cube conflict and GC109 tests schema conformance. Neither tests expiry of the proposed value on a new version of the same keyed extract. Mark the picked-file preview `partial`, with `files` as its only permission family. Use `files::Open`, `file.read`, a brokered `job` and `ui.panel` to preserve the temporary comparison. A `data.connector` would bind the result as a saved query and snapshot. Keep database query and commit as explicit refusals. [GC056](../joins/gridcraft.tsv#L38) · [File operations](../../sdk.md#78-files-clipboard-media) · [Connector contract](../../kinds.md#dataconnector1)
+- **GC024 · Class a.** A sampler that copies or negates its seeded first column passes the existing endpoints, sums, replay and seed change. Keep both endpoints and add 10,000 pairs per setting at ρ = +0.5 and −0.5. Require Pearson correlations within 0.05 of those settings and exact replay at each fixed seed and instant. The two interior cases exercise both sign and magnitude. [GC024](../joins/gridcraft.tsv#L8) · [Table functions](../../kinds.md#tablefunction1)
+- **MA124 · Class a.** Mapping 9 to 9 and 6 to 6 lets a rule-blind echo pass. Use Harbor and Quarry, then change the rule to Orchard while the code stays 6. Keep the repository filing block. The local preview prepares filing, and MA103 exercises user-defined subject rules while MA125 supplies independently usable offline destination ranking. [MA124](../joins/mailcraft.tsv#L89) · [MA103](../joins/mailcraft.tsv#L68) · [MA125](../joins/mailcraft.tsv#L90)
+
+## Direct splits on the MailCraft blocks
+
+- **MA010 stays blocked.** Changing job 42 to candidate 42 changes the remote target type in a form. The useful local information is the admitted subject and descriptor list. MA072 exercises that list, and MA046 already produces local EML and part exports. A selectable job label alone yields no local recruitment record. The quoted two-part check is falsifiable with a third, unadmitted part in the fixture. [MA010](../joins/mailcraft.tsv#L11) · [MA072](../joins/mailcraft.tsv#L62) · [MA046](../joins/mailcraft.tsv#L41)
+- **MA066 stays blocked.** Choosing Suspicious or Spam updates an ephemeral picker, which clears on message switch. A retained reversible label would support offline triage. Native `categorize` at `fc280110faa7:crates/engine/src/cmd/mail.rs:1089` already supplies the category operation, and MA134 tests a real local overlay with undo and sync isolation. MA128 also tests the report-picker pattern. The report itself still needs the unavailable submission route. [MA066](../joins/mailcraft.tsv#L58) · [MA134](../joins/mailcraft.tsv#L99) · [MA128](../joins/mailcraft.tsv#L93)
+
+## Sample and limits
+
+I reran `SHA-256` over the exact `RG:<study>:<id>` strings and sorted ascending. RG2 reproduces the protocol set. The RG1 MailCraft ten have zero overlap with the protocol MailCraft ten. MA010 is an RG1 extra and an RG2 random row. MA066 is an extra in both. Of the 15 assigned cases, MA010 and MA124 are the two in the protocol MailCraft ten, and neither yielded a class-e error. The 0 of 10 count retains RG2's other eight judgments. The installed join and RG2 worksheet give 8 blocked rows among those 10. RG1's separate MailCraft ten also yield zero confirmed class-e errors across the six referred cases, retaining its other four judgments. The 5 protocol extra blocks likewise have zero confirmed class-e errors, retaining RG2's other four judgments. These are sample counts from a study with 53 blocked rows. [RG1 worksheet](RG1-records-review.tsv) · [RG2 worksheet](RG2-records-review.tsv) · [Ledger sampling note](../LEDGER.md#assignments)
+
+The product evidence is inherited and remains paper evidence. I did not reopen the public pages, build the SDK or run an app or a plugin. Native source confirms the cited seam symbols and controls. The API 4 adapters, actual scope enforcement, revised fixture outputs and live-provider behavior remain unverified. The brief points to R5 for the MailCraft class-e rationale. The named R5 file reviews WordCraft, DesignCraft, DeckCraft and PdfCraft. The MailCraft discussion I could locate is in R7. [R5](R5-text-rereview.md) · [R7](R7-records-review.md#class-e-mailcraft-blocks)
