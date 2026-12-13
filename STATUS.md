@@ -150,6 +150,12 @@
   LightCraft and PdfCraft UI files. EffectCraft's pre-install preview lacks equivalent behavior
   under inert inspection. Keep retirement open. No product grade changed.
 
+- Pass 23 applied [D190–196](docs/system/decisions.md). The [independent challenge](docs/system/research/final-challenge.md)
+  covers clipped word fixes, writer inputs, interrupted file sets, panel revisions, Job replay,
+  trial features and qualification per implementation. Seven counterexamples changed the design.
+  The [18 recommendations](docs/system/decisions.md#left-for-the-owner) remain provisional.
+  The 332 product grades are unchanged. All live host proofs remain open.
+
 ## Earlier revision 2 baseline on 2026-12-12
 
 - **What it is.** One design of the whole plugin system for all 22 apps: [spine](docs/system/00-spine.md), twelve

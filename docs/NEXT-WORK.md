@@ -1,18 +1,16 @@
 # Plugin system work queue
 
-**12 December 2026.** Continue the [design programme](system/work-plan.md) with pass 23.
-Independently challenge the [author paths](system/README.md#two-author-journeys-that-test-different-promises),
-UI, rendering, failures, permissions and adapter claims. Try to bypass a
-[delivery gate](system/roadmap.md#first-dependency-graph) with a stale proof or an
-unavailable sink. Follow a changed grant through a draft, output switch and recovery.
-Test the [caller obligations](system/roadmap.md#cases-the-caller-must-exercise) against D183–189.
+**13 December 2026.** Pass 24 closes the [design programme](system/work-plan.md).
+Check the recorded results of passes 01–23 against the [design index](system/README.md),
+[roadmap](system/roadmap.md), [host index](system/apps/README.md) and status.
+Use [the independent challenge](system/research/final-challenge.md) for D190–196
+and the limits of the calculations. Keep the [18 recommendations](system/decisions.md#left-for-the-owner)
+provisional. Report the remaining evidence and finish the local handoff without publishing.
 
-Revisit the [18 proposed defaults](system/decisions.md#left-for-the-owner) with reasons and
-keep them provisional. Check sources, links, counts and the boundary between measured and
-proposed behavior. The [delivery review](system/research/delivery-review.md) distinguishes
-archived execution from the clean baselines. Preserve the open gap between pre-install
-preview and inert inspection. The coverage pair and multiscale Lumen port require different
-artifacts. WordCraft is read-only here.
+The [delivery review](system/research/delivery-review.md) distinguishes archived
+execution from the clean baselines. Keep pre-install preview parity open. The E8
+file used through F5, the build with a bound designer and the multiscale Lumen
+port have separate identities. WordCraft remains read-only here.
 
 Use the [pass 20 audit](system/needs/checks/coverage.md) to test any change to the
 [22 host plans](system/apps/README.md). Of 332 distinct product cases, 72 are buildable on
