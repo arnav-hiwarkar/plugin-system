@@ -29,7 +29,7 @@ every split. A single reviewer's count decides a study only at 0 wrong (accept) 
 | Column | Content |
 |---|---|
 | id | Sample ID |
-| operations | Comma list of SDK operations or kinds. Prefix `missing:` when no chapter defines it |
+| operations | Comma list of SDK operations or kinds. Prefix `missing:` when no chapter defines it. `xtask joins` collects inline backticked names only, so a method that appears only inside a fenced signature (for example `automate`, document-api.md:1926) is listed by its backticked entry point (`tx.audio`) and named in the acceptance text |
 | scopes | `none`, or a comma list of families and declarations from permissions.md §2 (`document.read`, `media.read`, `common::OwnData`, `Derived::People` …), each with optional `(…)` or `[…]` qualifiers. A row needing `network`, `local-service` or `devices` must be `blocked`: plugins get no network |
 | ui | UI surface from ui.md |
 | seams | Comma list of seam IDs for this host, or `none` |

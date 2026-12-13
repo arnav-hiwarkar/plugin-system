@@ -401,4 +401,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:33 | W6 integrated and installed (filmcraft.tsv). Launching RF1 and RF2, two blind reviewers. |
 | 14:33 | Launched RF1 and RF2. Running (lead) 9: W5, AP7, AP8, AP9, AP10, Q29, W7, RF1, RF2. |
 | 14:33 | W5 integrated and installed (gridcraft, mailcraft, soundcraft-protools, seams). MailCraft now 53 blocked of 100: RG reviewers check class e. |
-| 14:34 | Launched RG1 and RG2; AP10 integrated. Running (lead) 10: AP7, AP8, AP9, Q29, W7, RF1, RF2, RG1, RG2. |
+| 14:34 | Launched RG1 and RG2; AP10 integrated. Running (lead) 9: AP7, AP8, AP9, Q29, W7, RF1, RF2, RG1, RG2. |
