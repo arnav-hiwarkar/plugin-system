@@ -2,6 +2,8 @@
 
 12 December 2026 · Proposed for implementation · All suite hosts
 
+**Superseded in part (13 December 2026).** The [spine §12](../system/00-spine.md#12-what-changes-from-the-existing-kit-and-from-adr-0002) replaces this record's starting point: API 4 is built in `plugins-craft-extensions` on the clean baseline `7c9c70be34e1`, not in a new `craft-plugin-kit` repository. Kinds, host calls and pixels also follow the spine where the two differ. The rest of this record stands as history.
+
 **One package can offer several things. The host binds each one separately.** An effect, a designer panel and an analysis command can ship together. A still-image editor can use the effect without pretending to have a composition timeline. A word processor can accept a spelling suggestion without giving the checker write access. A disabled or missing plugin leaves an editable document with an honest account of what is missing.
 
 This proposal specifies a new kit. It governs the design if a research note proposes a conflicting spelling, cap, backend, policy or rollout. [History](../redesign/history.md), [original architecture](https://github.com/storytold/craft-extensions/blob/7c9c70be34e13d9c14508b7bc746feee00eecd9f/docs/ARCHITECTURE.md), [PR trail](../redesign/PR-TRAIL.md) and [independent challenge](../redesign/challenge.md) establish the alternatives. No change to the public contract is approved or shipped by this record.
