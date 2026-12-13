@@ -1489,6 +1489,11 @@ audio thread. A final run cannot mix states. Stop unadmitted output and restart 
 the new state on explicit retry. Preserve [winning units](#output) and existing edits.
 No installation code, file or live generation goes into a document.
 The result grants no host authority or activation. There is no activation service, dongle or network request.
+No expiry disables an installed, approved package. A licence term, a catalogue index, a publisher key or a platform
+signing certificate that runs out never changes an entry's enabled state or grant, and never makes its saved data,
+its preserved slot (Q16) or its winning units unreadable. Licence expiry withdraws only the named features, as above;
+behaviour the package offers without a licence keeps working. An out-of-date catalogue blocks only catalogue refresh
+and catalogue installs (X57).
 
 ## 11. Plugin-to-plugin commands
 

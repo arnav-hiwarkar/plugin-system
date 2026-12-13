@@ -119,9 +119,9 @@ plugins, suites, scripts and integrations. The VS Code study accepts marketplace
 Separate Fusion from SOLIDWORKS. Merge the [additional cases](additions.tsv), remove the
 [documented exclusions](exclusions.tsv), apply [checked corrections](corrections.tsv), then apply
 [named reserves](reserves.tsv). A correction names one field (name, kind or source), the value it replaces
-and its evidence. The tool refuses it when the table no longer holds that value. The 53 corrections of
+and its evidence. The tool refuses it when the table no longer holds that value. The 54 corrections of
 13 December come from the identity, excerpt, office and host-coverage audits ([L1](../plan/work/L1-identity.md),
-[W02](../plan/work/W02-excerpts.md), [E1](../plan/work/E1-office.md), [A1](../plan/work/A1-evidence.tsv)).
+[W02](../plan/work/W02-excerpts.md), [E1](../plan/work/E1-office.md), [A1](../plan/work/A1-evidence.tsv), [A2](../plan/work/A2-evidence.tsv)). AC109 and AC110 are one package with two selected workflows; both rows stay (L1).
 The resulting sample has 913 new rows and 1,487 carried forward. The 112 reserves remain
 searchable. The three [identity questions](questions.tsv) apply to reserves only.
 
