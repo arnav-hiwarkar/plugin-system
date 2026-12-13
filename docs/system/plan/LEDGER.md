@@ -123,13 +123,14 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | E1 | claude-opus-5-5 medium | DeckCraft product evidence for all 100 rows, WordCraft excerpt and spot checks, missing products, capability needs (Q13) | `work/E1-evidence.tsv`, `E1-office.md` | running |
 | O1 | codex gpt-6.2-sol high | Originals beyond parity: shared glow, planar repair, transition and caption editor, offline checker across hosts; ranked cross-host reuse list; X5 verdict | `work/O1-originals.md` | running |
 | B2 | codex gpt-6.2-sol high | Runtime part 2: G1 independent check of X23 (tiled and fused graph vs guarded Wasm), G2 cold compile and cache (D116), G3 audio jitter under epochs (D85), G4 NaN and bit equality (D3, X10), G5 fuel determinism with `memory_init_cow` off | `work/B2-runtime.{md,tsv}` | running (owns the heavy build slot) |
-| N1 | codex gpt-6-luna high | Normalize the W05 EffectCraft join and seams (E-01..E-42) to the canonical schema; both validators must pass; 10-row meaning check (Q10) | `work/N1-joins/`, `N1-normalization.md` | running |
+| N1 | codex gpt-6-luna high | Normalize the W05 EffectCraft join and seams (E-01..E-42) to the canonical schema; both validators must pass; 10-row meaning check (Q10) | `work/N1-joins/`, `N1-normalization.md` | integrated 13:18. Lead reran both validators (100 rows; seams total 105 verified) and installed `joins/effectcraft.tsv`. Losses lexical only: names dropped, `supported-on-paper` to `paper`, `guarded Wasm` to `wasm`. Seeded 10-row check (seed 20261213): 0 meaning changes |
 | N2 | codex gpt-6.2-sol high | Q11 writer path and first-proof fixture as exact headless commands; Q14 Base completion: seed egui c4550042e06a from `work/main/egui`, fetch the locked `cpal` commit into an isolated cache, rerun locked offline metadata; a pixel relation that tells "plugin ran" from "plugin dropped" | `work/N2-writer-path.md` | running |
 | P1 | codex gpt-6.3-astra high | Independent pairing on C1: X33 egui layer order and hit-testing at each pinned egui rev, including second viewports; X32 `Act` token vs undo-redo in four hosts; dev-grant-all recurrence in API 4 docs | `work/P1-authority.md` | running |
 | H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | integrated . W05 25 of 25 sampled refs match (every 8th); C1 20 of 22 match, 1 drift, 1 missing (EC `ui-egui/src/dock.rs:59`). Symbol presence within ±3 lines only |
 | S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | running |
 | Q1A | codex gpt-6.3-astra high | Q16: smallest shared primitive for preserving unknown plugin data through save, autosave, recovery, array edits and undo; bag vs kit envelope vs raw overlay; property-test spec | `work/Q1A-preservation.md` | running |
 | R1 | codex gpt-6-luna high | Q12 for W12: independent 40-row meaning review of the four text joins against products and pinned source; try to break X2 | `work/R1-w12-review.{tsv,md}` | running |
+| R2 | claude-opus-5-5 medium | Q12 for EffectCraft: domain meaning review of 19 join rows; pass-through acceptance tests; recurring missing SDK operations | `work/R2-effectcraft-review.{tsv,md}` | running |
 
 ## Priority queue (lead backlog)
 
@@ -147,7 +148,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q7 | Link liveness of unique source URLs | Stale-link rate | L1 after Q9 |
 | Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | A1 (FG, LC); DeckCraft open |
 | Q9 | Reduce W03 candidates to evidenced deltas | Product identity | L1 running |
-| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft), N1 (EffectCraft) running |
+| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft) running; EffectCraft done by N1 |
 | Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | N2 running |
 | Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | Haiku or Luna when A1/A2 deliver |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | E1 running |
@@ -201,7 +202,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 |---|---:|
 | Decisions resolved this engagement | 1 accepted (X12); 1 supported by measurement (X4); 2 partly resolved (X3, X14); 1 proposed and under challenge (X9) |
 | Objections open | 29 (27 open, 1 contested, 1 under challenge) of 35 |
-| Host studies with a validated join | 4 of 24 (WordCraft, DesignCraft, DeckCraft, PdfCraft; the last two light); EffectCraft and FilmCraft normalizing |
+| Host studies with a validated join | 5 of 24 (EffectCraft, WordCraft, DesignCraft, DeckCraft, PdfCraft; the last two light); FilmCraft normalizing in A1 |
 | Corrected or blocked product claims | 24 (StencilCraft: 23 corrected, 1 replace) |
 | Measured runtime results | 5 (W09 M1–M5) plus 1 symbolic IR probe (C2) |
 
@@ -230,3 +231,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:15 | C1 and C2 integrated; X32–X35; X9 proposed NO. C2 probe copied into `probes/c2-recipe/` with its unwraps and indexing panics replaced by errors (8 tests, clippy and fmt pass). Launched N1 (Luna), N2 (Sol), P1 (Astra), H2 (Haiku), S1 (Sol). Active 14: W11, W12, A1, A2, D1, L1, E1, O1, B2, N1, N2, P1, H2, S1. One slot kept for Q15 on D1 delivery. |
 | 13:16 | H2 integrated: W05 and C1 citations hold (0/25 and 1/22 missing); X35 confirmed. Active 13. Q16 launched as Q1A (Astra). |
 | 13:17 | W12 integrated: first 4 canonical joins validated by the lead (400 rows, 63 seams) and installed. X2 partly resolved. Active 13; R1 launched for Q12 on W12. Active 14. |
+| 13:18 | N1 integrated: EffectCraft join validated by the lead and installed (5 of 24). R2 (Opus Medium) launched for its meaning review. Active 14. |
