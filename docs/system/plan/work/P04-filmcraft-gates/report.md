@@ -1,5 +1,45 @@
 # P04 · FilmCraft gate rows for W8 F0–F5
 
+## Round 3 (P04c, 13 December 2026, 15:49–15:55 UTC)
+
+Writer P04c (Opus Medium). Proposal only, not committed. Only PR071 changed. Every other line of [filmcraft.tsv](filmcraft.tsv) equals the installed join (diff checked). [gates-filmcraft.tsv](gates-filmcraft.tsv): the same 4 gates F2–F5/FC-R1, new hash **`d0c39755cdd79b52`** (was `5967b8fd8b8d7699`). Answers [RB3](../RB3-p04-review.md) and [RB4](../RB4-p04-review.md). PR001 stays `partial`.
+
+**Validation (measured, 15:53 UTC).** On a fresh copy in `~/.cache/p04c-1213/`: `xtask joins docs <copy>/joins` exit 0, and `--gates filmcraft` exit 0 with 4 gate rows. The hash came from `--hash filmcraft PR071`. xtask was not rebuilt. The first attempt failed because the validator splits clauses on every `;` (`tools/xtask/src/joins.rs:360`). The new clauses therefore use `.` inside a clause.
+
+### What changed in PR071
+
+| Point | Change |
+|---|---|
+| 1 One-sided halo (RB4) | Both held cases check the entry plane within 1e-5 at **all nine box samples** and the **16-sample ring** at Chebyshev distance 2. They also check the decoded codes at all 8 neighbours and the ring, on **both routes** (plan and Wasm `Raster::kernels`). |
+| 2 Source swap (RB3, RB4) | Held F2 first runs the frozen plate at the drawn n and s. Then `clip.replaceFromBin` with `keepSourceIn` swaps **only the source** in the same session, instance, placement, tick and strength. The halo must move, (33,24) must return to bypass, and the second run needs a fresh dispatch receipt (not a cache hit) whose input hash is the new plate's. **Source:** at FilmCraft `05825bc05f5a`, replace keeps the track item, its effects and keys and changes only `item` and `source_in` (`engine/src/clip_ops/replace.rs:48–86`, command at `clip_ops.rs:268`). No new host feature is needed. Whether plugin placement data survives replace is **hypothesis** and is W8 package 44's `G stamps-FC`. |
+| 3 Held strengths | 0.33–0.40 on a 0.01 grid. Oracle codes are 155–170 (my sRGB arithmetic, which reproduces N2's 137 and 188; **paper**). The ±8 bands [147,178], [129,145] and [180,196] are disjoint, so the "8 codes away" clause is gone. Distance is Chebyshev. |
+| 4 Masked F3 | Case 5 now runs frames 0–2 and checks 188 ±8 at (29,64), (25,64) and (21,64), and bypass at the copy's partial neighbours (77,64), (73,64) and (69,64). Held F3 draws an integer edge x_m in [36,92] and a row y in [32,80]. It puts impulses at (x_m−2,y) and (x_m+1,y), so every edge is probed on both sides of itself. |
+| 5 F4 | Absolute codes 137/188/137 ±8 per segment on each route. A third run hands the writer frame 3's receipted plane for frame 4. It must refuse before publication: a typed failure naming placement and tick 4, no file at the target, and the prior target's bytes unchanged. |
+| 6 Cells and routes | Operations `raster.effect,anim@1`. Compute `host-kernel,gpu-plan,wasm`. Case 5 needs a route receipt per run. GPU work is credited only where a receipt names it, because masked adjustments decline the GPU plan (`render/src/plan.rs:338–345`, **source**). |
+
+### Wrong implementations (paper; no app, guest or codec run)
+
+| # | Wrong implementation | First case it fails · expected value |
+|---|---|---|
+| 1 | Constant gain | F2 translated: (33,24) at frames 0/1/2 is 137/188/137 ±8 and frame 1 ≥ frame 0 + 32. |
+| 2 | Baked only | F4: live (33,24) low frame ≥100 codes over a fresh bypass decode, and 137 ±8 absolute. |
+| 3 | Pass-through | F2 identity: (25,24) is 188 ±8 and ≥100 over bypass, and plane alpha at (73,24) is 0.625 ±1e-5 (not 0.25). |
+| 4 | Keyed by frame only | F3 case 4: frame 1 at strength 0.25 gives 137 ±8 at (33,24) and (81,24). Case 3 at the same frame gives 188. |
+| 5 | Plane keyed by strength | F2 translated: green marker at (100,14) on frame 0 and (106,14) on frame 2. Held F2: plane (s,0,0,s) ±1e-5 for s in 0.33–0.40. |
+| 6 | Fixed halo position | Held F2 after the swap: (33,24) within 8 codes of bypass, and 155–170 ±8 at all 8 neighbours of (x+8,y), with y ≥ 32. |
+| 7 | Host-only rebuild | F5: kit, package and module digests equal the E8 freeze. F4: cold receipt per live frame bound to the consumed plane hash. |
+| 8 | First-plane replay | F2 translated, one instance: plane (s,0,0,s) at (25,24) with s 0.25 then 0.50 ±1e-5. Held F2 swap: the second run's plane is (0,0,0,0) at (25,24). |
+| 9 | One-sided halo at unseen strengths (RB4) | Held F2: plane (s,0,0,s) ±1e-5 at (x−1,y−1), (x−1,y) and the other left and corner samples, and decoded 155–170 ±8 at (x+7,y). Held F3: the pre-mask plane's nine box samples of both impulses. |
+| 10 | Cache keyed by (placement, tick, strength), exact at every strength (hard counterexample) | Held F2 swap: (33,24) at bypass ±8 (the stale halo gives the code for s), (x+9,y) at the code for s ±8 (stale gives bypass), and a non-hit receipt whose input hash equals the new plate's frame n. |
+
+**Compactness.** Case 5 now carries the moving-copy offsets and the route receipts. Case 6 carries the absolute codes and the stale-plane refusal. The two held cases carry the nine-sample boxes, the source swap and the edge-relative probes. No two cases share a discriminator.
+
+**Not credited and open.** These stay outside the credited cases: the PR071-wide spread and intensity cases; the F2 retime, reverse, speed and Hold Filters checks; F3 timed audio; F4 caption order, missing middle exposure, failed tile, sidecar and revocation; and F0/F1 and the preset half of F5. That makes the same 4 gates as round 2.
+
+**Unverified (hypothesis).** No runner exists that can hand the writer an earlier plane. This uses the same driver substitution seam as N2's raw-plate substitution. The route-receipt fields are as specified in N2 and are not yet implemented. Codes 155–170 are uncalibrated arithmetic. No reviewer has rerun this row.
+
+**Decision-changing observation.** None. Every wrong implementation above is defeated with host features the chapters and the pin already have.
+
 ## Round 2 (P04b, 13 December 2026, 15:37–15:45 UTC)
 
 Writer B (Opus Medium). Proposal only, not committed. Base `a41ce67`, FilmCraft pin `05825bc05f5a`. Answers [RB1](../RB1-p04-review.md) and [RB2](../RB2-p04-review.md), both of which rejected both rows, and applies X65. [filmcraft.tsv](filmcraft.tsv) is now the installed join with **one row changed (PR071)**. [gates-filmcraft.tsv](gates-filmcraft.tsv) has **4 gate rows**, down from 7.
