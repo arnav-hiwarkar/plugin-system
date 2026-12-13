@@ -1,13 +1,15 @@
 use super::{STUDIES, check_cell, products};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
 const SEAMS: &str = "seam\thost\trepo\trev\tpath\tsymbol\ttoday\tcontract\tsize\trisk";
 const STATUSES: &[&str] = &["paper", "partial", "blocked", "host-only", "verified"];
 const CONVERTED: &str = "+converted";
+const GATE: &str = "gate\trow\thash";
+const USAGE: &str = "usage: xtask joins <docs-directory> [--gates <study> | --hash <study> <row>] [joins-directory]";
 const COMPUTE: &[&str] = &[
     "none",
     "host-kernel",
@@ -336,6 +338,7 @@ struct Tally {
     missing: usize,
     shapes: BTreeSet<(String, String)>,
     nulls: BTreeMap<String, usize>,
+    converted: BTreeSet<String>,
 }
 
 impl Tally {
@@ -426,6 +429,9 @@ fn check_join(
             })?;
         if converted && *status == "blocked" {
             return Err(format!("{context}: blocked status cannot be converted"));
+        }
+        if converted {
+            tally.converted.insert(id.clone());
         }
         if *status == "verified" && !evidence.starts_with("measured:") {
             return Err(format!(
@@ -520,10 +526,7 @@ fn check_join(
 }
 
 pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
-    let dir = joins.map_or_else(
-        || root.join("system/plan/joins"),
-        |d| Path::new(d).to_path_buf(),
-    );
+    let dir = joins_dir(root, joins);
     let studies = sample(root)?;
     let seams = load_seams(&dir)?;
     let defined = defined_operations(root)?;
@@ -557,6 +560,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
             &path, study, expected, &seams, &defined, &offers, &mut usage,
         ) {
             Ok(tally) => {
+                errors.extend(unnamed_converted(&dir, study, &tally.converted));
                 let counts: Vec<String> = STATUSES
                     .iter()
                     .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
@@ -585,6 +589,158 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
             .into_iter()
             .map(|(seam, cases)| format!("{seam}\t{cases}")),
     );
+    Ok(output.join("\n"))
+}
+
+fn joins_dir(root: &Path, joins: Option<&str>) -> PathBuf {
+    joins.map_or_else(
+        || root.join("system/plan/joins"),
+        |d| Path::new(d).to_path_buf(),
+    )
+}
+
+pub fn command(root: &Path, operands: &[&str]) -> Result<String, String> {
+    match operands {
+        [] => run(root, None),
+        [dir] if !dir.starts_with("--") => run(root, Some(dir)),
+        ["--gates", study, rest @ ..] if rest.len() <= 1 => {
+            gates(root, study, rest.first().copied())
+        }
+        ["--hash", study, id, rest @ ..] if rest.len() <= 1 => {
+            row_hash(root, study, id, rest.first().copied())
+        }
+        _ => Err(USAGE.to_owned()),
+    }
+}
+
+fn fnv1a(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
+fn is_hash(hash: &str) -> bool {
+    hash.len() == 16
+        && hash
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn study_path(dir: &Path, study: &str) -> Result<PathBuf, String> {
+    let valid = study.starts_with(|c: char| c.is_ascii_lowercase())
+        && study
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !valid {
+        return Err(format!("study {study:?} is not a lower-case study name"));
+    }
+    Ok(dir.join(format!("{study}.tsv")))
+}
+
+fn join_lines(path: &Path) -> Result<BTreeMap<String, String>, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut lines = text.lines();
+    if lines.next() != Some(JOIN) {
+        return Err(format!("{}:1: expected header {JOIN}", path.display()));
+    }
+    let mut rows = BTreeMap::new();
+    for (index, line) in lines.enumerate() {
+        let id = line.split('\t').next().unwrap_or_default();
+        if rows.insert(id.to_owned(), line.to_owned()).is_some() {
+            return Err(format!("{}:{}: repeated {id}", path.display(), index + 2));
+        }
+    }
+    Ok(rows)
+}
+
+fn unnamed_converted(dir: &Path, study: &str, converted: &BTreeSet<String>) -> Vec<String> {
+    if converted.is_empty() {
+        return Vec::new();
+    }
+    let named: Result<BTreeSet<String>, String> = study_path(&dir.join("../gates"), study)
+        .and_then(|manifest| table(&manifest, GATE))
+        .map(|rows| {
+            rows.into_iter()
+                .filter_map(|cells| cells.get(1).cloned())
+                .collect()
+        });
+    match named {
+        Err(error) => vec![format!(
+            "{study}: converted rows need a gate manifest naming them: {error}"
+        )],
+        Ok(named) => converted
+            .iter()
+            .filter(|id| !named.contains(*id))
+            .map(|id| format!("{study}: converted row {id} is not named in its gate manifest"))
+            .collect(),
+    }
+}
+
+fn row_hash(root: &Path, study: &str, id: &str, joins: Option<&str>) -> Result<String, String> {
+    let path = study_path(&joins_dir(root, joins), study)?;
+    join_lines(&path)?
+        .get(id)
+        .map(|line| fnv1a(line))
+        .ok_or_else(|| format!("{}: no row {id}", path.display()))
+}
+
+fn gates(root: &Path, study: &str, joins: Option<&str>) -> Result<String, String> {
+    let report = run(root, joins);
+    let dir = joins_dir(root, joins);
+    let join = study_path(&dir, study)?;
+    let lines = join_lines(&join)?;
+    let manifest = study_path(&dir.join("../gates"), study)?;
+    let rows = table(&manifest, GATE)?;
+    if rows.is_empty() {
+        return Err(format!("{}: no gate rows", manifest.display()));
+    }
+    let mut pairs = BTreeSet::new();
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut errors = Vec::new();
+    for (index, cells) in rows.into_iter().enumerate() {
+        let context = format!("{}:{}", manifest.display(), index + 2);
+        let [gate, id, hash] = cells.as_slice() else {
+            return Err(format!("{context}: malformed row"));
+        };
+        if !pairs.insert((gate.clone(), id.clone())) {
+            errors.push(format!("{context}: repeats gate {gate} row {id}"));
+            continue;
+        }
+        *counts.entry(gate.clone()).or_default() += 1;
+        let Some(line) = lines.get(id) else {
+            errors.push(format!(
+                "{context}: gating row {id} is not in {}",
+                join.display()
+            ));
+            continue;
+        };
+        let status = line.split('\t').nth(10).unwrap_or_default();
+        if !status.ends_with(CONVERTED) {
+            errors.push(format!(
+                "{context}: gating row {id} has status {status}, which does not end in {CONVERTED}"
+            ));
+        }
+        if !is_hash(hash) {
+            errors.push(format!(
+                "{context}: hash {hash:?} is not 16 lower-case hex digits"
+            ));
+        } else if fnv1a(line) != *hash {
+            errors.push(format!(
+                "{context}: stale hash for {id}: the join row changed after review"
+            ));
+        }
+    }
+    let report = match report {
+        Ok(report) if errors.is_empty() => report,
+        Ok(_) => return Err(errors.join("\n")),
+        Err(error) => {
+            errors.insert(0, error);
+            return Err(errors.join("\n"));
+        }
+    };
+    let mut output = vec![report, "gate\trows".to_owned()];
+    output.extend(counts.into_iter().map(|(gate, n)| format!("{gate}\t{n}")));
     Ok(output.join("\n"))
 }
 

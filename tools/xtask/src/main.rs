@@ -264,6 +264,14 @@ fn run() -> Result<(), String> {
         let output = adapter::run(operands)?;
         return writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string());
     }
+    if command == "joins" {
+        let operands = rest
+            .iter()
+            .map(|s| s.to_str().ok_or("arguments must be UTF-8"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let output = joins::command(Path::new(dir), &operands)?;
+        return writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string());
+    }
     if rest.len() > 1 {
         return Err(USAGE.into());
     }
@@ -277,7 +285,6 @@ fn run() -> Result<(), String> {
         Some("products") => products::run(root, query)?,
         Some("video") => video::run(root, query)?,
         Some("needs") => video::needs(root, query)?,
-        Some("joins") => joins::run(root, query)?,
         Some("seams") => joins::verify(root, query.ok_or(USAGE)?)?,
         Some("plan") => inventory(
             &root.join("apps"),
@@ -289,7 +296,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [joins-directory] | xtask seams <joins-directory> <workspace-directory> | xtask adapter-lines <dir>...";
+const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [--gates <study> | --hash <study> <row>] [joins-directory] | xtask seams <joins-directory> <workspace-directory> | xtask adapter-lines <dir>...";
 
 fn main() -> ExitCode {
     match run() {

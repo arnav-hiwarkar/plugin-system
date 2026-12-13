@@ -34,8 +34,9 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new(test: &str) -> Self {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("joins-{test}-{}", std::process::id()));
-        fs::create_dir(&dir).unwrap();
+            .join(format!("joins-{test}-{}", std::process::id()))
+            .join("joins");
+        fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("seams.tsv"),
             format!(
@@ -59,6 +60,23 @@ impl Fixture {
         xtask(&["joins", DOCS, self.0.to_str().unwrap()])
     }
 
+    fn gate_every_converted_row(&self, study: &str, ids: &[&str]) {
+        let gates = self.0.with_file_name("gates");
+        fs::create_dir_all(&gates).unwrap();
+        let mut text = "gate\trow\thash\n".to_owned();
+        for id in ids {
+            let out = xtask(&["joins", DOCS, "--hash", study, id, self.0.to_str().unwrap()]);
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let hash = String::from_utf8(out.stdout).unwrap();
+            text.push_str(&format!("X63\t{id}\t{}\n", hash.trim_end()));
+        }
+        fs::write(gates.join(format!("{study}.tsv")), text).unwrap();
+    }
+
     fn error(&self) -> String {
         let out = self.run();
         assert!(!out.status.success());
@@ -68,7 +86,9 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        if let Some(base) = self.0.parent() {
+            let _ = fs::remove_dir_all(base);
+        }
     }
 }
 
@@ -146,6 +166,8 @@ fn a_converted_row_accepts_distinct_cases_and_equal_output_controls() {
             "partial+converted",
             &format!("{cases}; null: first frame stays black"),
         );
+        let id = complete("none")[0].split('\t').next().unwrap().to_owned();
+        fixture.gate_every_converted_row("effectcraft", &[&id]);
         let out = fixture.run();
         assert!(
             out.status.success(),
