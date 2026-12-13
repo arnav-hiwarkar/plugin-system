@@ -1,8 +1,239 @@
 # P12 · MaterialCraft MN112 converted under X66 and X67
 
-**13 December 2026, 18:17–18:45 UTC.** Writer P12 (Opus Medium). Design only. No MaterialCraft build, guest or export ran.
+## Round 2 · 13 December 2026, 18:43–19:02 UTC
 
-## Answer
+Writer P12b (Opus High). Design only. No MaterialCraft build, guest, GPU, cache, editor or EXR decoder ran. Round 1 follows unchanged below for history. Where the two disagree, round 2 wins.
+
+### Answer
+
+**Yes.** Every wrong implementation and executability defect named by RB31 and RB32 is now closed by a clause in the row.
+
+- **Row:** MN112 is revised to hash **`7c7e194bb258e184`**. Only line 40 of `materialcraft.tsv` changes: the seams, acceptance and evidence columns. Status stays `paper+converted`.
+- **Grammar:** the acceptance has 7 clauses. That is 5 cases, 1 held clause and a final `null:`, with one `=>` in each case and held clause, 16,786 characters long.
+- **Manifest:** MG1/MC-R1 and MG2/MC-R1 now name `RB41-mc-review.md` and `RB42-mc-review.md`.
+- **Route credit:** the route needs a runner mechanism, and the row now requires one. Each credited route runs the whole gate on both sinks. The runner traces N's execution itself at the kit dispatch boundary, so a host-reported route cannot earn GPU credit alone. That trace is not one of the six X68 mechanisms as written. The nearest is mechanism (4), read capture, which captures the input handed to an entry. It needs to capture the executing route at the same handoff. Until the trace exists, every gpu-plan step fails closed, so `gpu-plan` earns no credit (decision for the lead below).
+
+**The decision-changing observation holds (measured).** All eight admitted draws are printed in full below. On every one of them the held run rejects:
+- the host that claims gpu-plan but runs host-kernel (W12),
+- the guest that clamps its inputs (W15),
+- the stale-swap cache (W3 and W23).
+
+The reference passes on every draw.
+
+### What changed, finding by finding
+
+| Finding | Clause that now closes it |
+|---|---|
+| RB31 route: gpu-plan claimed, host-kernel run | Held: "The runner runs the whole procedure once per credited route". Every N dispatch has a route receipt and a runner trace at the kit dispatch boundary, never a setting, a toggle or the graph-wide counts (material_bake.rs:116-119). On gpu-plan, a host-kernel execution or a declined plan fails the step. Each gpu-plan sink also runs a control: a test-only kit switch withholds N's plan alone while the other nodes stay on GPU, and N's receipt and trace must say host-kernel. Measured: W12, W13 and W14 fail on 8 of 8 draws. |
+| RB31 clamping guest | Held: reserved cells 0–3 put the stamps −0.5/1.5 on port A's source (−0.5, 1.5, −0.5, 1.5) and port B's source (−0.5, 1.5, 1.5, −0.5). Port A gets them through a masked Switch S_A (blend.rs:64-107), and genB and genC carry them inside their own functions. The cells are kept off the lit row. Admission is by effect: N_ref and D_ref are below −2e-5 in cell 0 and above 1+2e-5 in cell 1 in every state on the executed path. Clamp guests (both inputs, A only, B only, output) must miss. New case 3 does the same with exact quadrant values on both sinks and also writes them to the raw float file. Measured: W15, W16 and W17 fail on 8 of 8 draws, and the smallest clamp gap is 7.84e-2. |
+| RB31 weight clamp; RB31 six-input product | The weight domain is stated: each weight in [0,1] with a positive total. Wider weights are uncredited. MC-R1 credits the two-input subset, and inputs 3–6 are uncredited. Case 3 adds one zero weight (0 and 1), which must return port B exactly. |
+| RB31 direct-output half staging | Case 2 adds a second direct bake at 0.3 and 0.7: 0.915625 at (0,0), against 0.91552734375 in binary16. Admission requires a binary16 or 8-bit D writer to miss D_ref on bake. Measured: W18 fails case 2, and W19 and W20 fail on 8 of 8 draws. The smallest reduced-writer gap is 2.439e-4. |
+| RB31 reconnect follows source role | Class 5 replaces the genB link at whichever port it currently feeds, through `graph.connect` with `toPort` (connection_commands.rs:22-58). Its return does the reverse. After every edit, Undo and return step, the runner asserts the named edges into N. Classes 5 and 6 commute under this convention. |
+| RB31 swap directions | Class 6's return is a second `graph.wire.swap` (wire_cmds.rs:80-104). The last class is never 6, so the return is never an Undo. |
+| RB31 Undo of bake size | Class 7 has no third value. Bake size is the export request (export_request.rs:52-58) applied to a temporary copy (material_options.rs:91-112), so it is never undone. The order is redrawn until its last class is pA, g, o, wA or q, which have a third value and a document Undo on both sinks. |
+| RB31 capture | Bake captures N from the same cook, before material_options.rs:134-143 clears non-output images, including on a hit. Preview reads the float planes before display conversion (session.rs:572-583). Every export goes to a fresh empty folder (file_cmds.rs:499-515 refuses an existing file). Refusal is checked into both an empty folder and one holding a prior file, with the node-specific error. |
+| RB31 EXR is RGB F32 | Cases 2 and 3 and the held bake require exactly R, G and B as 32-bit float (formats/src/image.rs:100-145, craft-image-codecs exr.rs:437-465 at craft-libs 038a272f9c08). The three channels must be equal at every pixel and at the current extent before they are collapsed. The file SHA-256 is recomputed on every bake. |
+| RB31 X67 (4) replay | No increment is drawn: pA, pA' and pA'' are drawn directly. pA' is at circular distance at least 0.1 from pA, and pA'' at least 0.05 from both. |
+| RB31 and RB32 X67 (9)–(10) | The six phase steps (±1, ±2, ±3 px) run at the current size from the baseline and from the five covering-array states 1111110, 1110001, 1001101, 0101011 and 0010110, in order (g,o,wA,reconnect,exchange,size,q). Each is admitted only if it changes N_ref and D_ref by more than 2e-5 in every column of the lit row y = S/2. The first delivery is compared at each state and after each restore. Faults that depend on three or more classes, or on edit adjacency, are uncredited. A scratch check confirms all four value pairs for all 21 column pairs. |
+| RB31 and RB32 X67 (11), (13) | The credited input range is [−0.5,1.5] on each port. Its endpoints are fixed samples, admitted by effect after storage (row above). |
+| RB31 and RB32 X67 (12) | The last class has a third value. The return pass skips classes already at baseline. Every executed path step, including returns, must change D_ref by more than 2e-5, and N_ref too except for q, with class 7 judged by the resample rule. |
+| RB31 X66 receipts | On every dispatch, the receipt hash, the guest echo and the verifier's ordered capture must agree. A reuse names a cold predecessor that dispatched on the same sink and route with the same module digest and weight bits. Its input hash must equal the current one and its returned-plane hash must equal the served bytes. A missing, substituted or cross-sink predecessor fails. Measured: W21 (cross-sink predecessor) and W22 (cache blind to the weights) fail on 8 of 8 draws. |
+| RB31 seams | Added MC-08, MC-13, MC-17, MC-21 and MC-22. MC-07 is not counted. MC-22's symbol in `joins/seams.tsv` still reads `move_nodes`. The evidence column says it should read `set_param` (node_cmds.rs:28-34,158-209). Fixing the symbol is an installed-joins edit and is left to the lead. |
+| RB31 arithmetic order | Each route may use any floating-point order within 1e-5. Measured on the f32 host model, the largest reference error over 3,184 compared deliveries is 2.08e-6 for N and 1.66e-6 for D. |
+| RB32 transition count | The row now says "8 x 2^7 = 1,024 per sink, 2,048 over both sinks". |
+| RB32 binary16 reproducibility | The binary16 guest is pinned. Both inputs and both weights are rounded to binary16, and the mean of those values is rounded to binary16. The probe's admission uses exactly that guest. |
+
+### Feasibility witness (measured, all eight draws)
+
+These are printed by `p12probe all`. Every value is an f32 in shortest round-trip form, so the print is exact. `candidates` counts both draw-rule and admission rejections. The narrower h and q ranges and the lit-row rule raise it to 4,350–37,307 per admitted draw. The order lists the class applied at each step.
+
+```text
+draw 1 seed 0x1d3c9ad694ca0000 candidates 19644
+  aA 4.558253 bA 5.277321 pA 0.38902676 pA' 0.018744484 pA'' 0.82348347
+  g [0.13076054, 0.42135426, 0.5359257] o [0.2724124, 0.38579044, 0.49850184] wA [0.857856, 0.18734609, 0.25574276] wB 0.321365
+  genB a 4.921747 b 2.411462 p 0.29293618  genC a 2.5032701 b 3.8712144 p 0.87646693
+  h 0.50295794 q [0.6139212, 0.78145224, 0.669337]
+  order ["wA", "resolution", "q", "g", "phiA", "swapAB", "reconnectB", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.097489e-2 at Preview state 10000010 + o min node change 1.787671e-2
+  min resample gap 6.998654e-3 min lit-row column 1.732380e-4 at Bake state 01001011 step -1 px min quantizer gap 4.335523e-4 min clamp gap 1.362616e-1 min reduced-writer gap 2.440949e-4 min third gap 3.219253e-2 min path step 9.979753e-3 min endpoint effect 1.127792e-1
+draw 2 seed 0xabb7307b4f5bfb2f candidates 5214
+  aA 2.0698113 bA 5.8317447 pA 0.96479005 pA' 0.55928767 pA'' 0.20709077
+  g [0.786085, 0.54200554, 0.18908688] o [0.4219106, 0.28551745, 0.6828537] wA [0.38187224, 0.76711214, 0.8692573] wB 0.49653575
+  genB a 4.2965007 b 4.7750807 p 0.14860289  genC a 2.2614455 b 5.5259485 p 0.5741121
+  h 0.46272796 q [0.62688005, 0.78701246, 0.5527388]
+  order ["o", "q", "reconnectB", "swapAB", "phiA", "g", "resolution", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.716615e-2 at Preview state 10001100 + g min node change 2.738346e-2
+  min resample gap 5.308316e-3 min lit-row column 1.566383e-4 at Bake state 00010101 step +3 px min quantizer gap 4.492818e-4 min clamp gap 2.173661e-1 min reduced-writer gap 3.081405e-4 min third gap 4.625608e-2 min path step 1.444437e-2 min endpoint effect 1.129731e-1
+draw 3 seed 0xbe85f82585e8739d candidates 6441
+  aA 5.379702 bA 2.0807643 pA 0.5112862 pA' 0.86984575 pA'' 0.17236032
+  g [0.43435952, 0.27305427, 0.8708849] o [0.20735763, 0.3266068, 0.6961553] wA [0.4044968, 0.5364257, 0.26741028] wB 0.7742835
+  genB a 5.0790877 b 1.6270183 p 0.4140961  genC a 4.043753 b 3.3086042 p 0.2699553
+  h 0.5966269 q [0.5743294, 0.71245104, 0.6262185]
+  order ["phiA", "q", "swapAB", "reconnectB", "wA", "resolution", "g", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 6.591917e-3 at Preview state 00000000 + g min node change 1.147759e-2
+  min resample gap 4.786856e-3 min lit-row column 1.915575e-4 at Bake state 00101110 step -2 px min quantizer gap 1.435231e-4 min clamp gap 1.715743e-1 min reduced-writer gap 2.440924e-4 min third gap 1.130565e-1 min path step 9.534164e-3 min endpoint effect 3.319815e-2
+draw 4 seed 0xe88854b3e91ddc9e candidates 16393
+  aA 6.1725507 bA 1.9826834 pA 0.85989714 pA' 0.25804102 pA'' 0.006363376
+  g [0.73292685, 0.14919527, 0.45584127] o [0.5529884, 0.20060688, 0.68814456] wA [0.6270655, 0.87420815, 0.4239664] wB 0.5239671
+  genB a 6.3347125 b 3.02011 p 0.36270574  genC a 2.443717 b 5.359073 p 0.69707465
+  h 0.5278246 q [0.7419959, 0.5794834, 0.6572065]
+  order ["g", "swapAB", "resolution", "wA", "reconnectB", "o", "q", "phiA"]
+  transitions per sink 1024 (both sinks 2048) min output change 2.542977e-2 at Preview state 11001100 + g min node change 4.388352e-2
+  min resample gap 5.931031e-3 min lit-row column 8.294431e-5 at Bake state 01001011 step +2 px min quantizer gap 4.646798e-4 min clamp gap 2.276074e-1 min reduced-writer gap 2.441380e-4 min third gap 5.085238e-2 min path step 1.153918e-2 min endpoint effect 6.778269e-2
+draw 5 seed 0x5ef840e879853d19 candidates 6043
+  aA 4.060024 bA 2.330984 pA 0.6065473 pA' 0.23851706 pA'' 0.4643242
+  g [0.36906293, 0.6358134, 0.102309324] o [0.31929675, 0.66788614, 0.3711945] wA [0.71337306, 0.8473219, 0.21150865] wB 0.35597605
+  genB a 3.5327687 b 2.294615 p 0.38001958  genC a 2.6393554 b 3.6706855 p 0.0071235034
+  h 0.42642197 q [0.7833582, 0.5823626, 0.66691065]
+  order ["swapAB", "reconnectB", "resolution", "q", "g", "wA", "phiA", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.467374e-2 at Preview state 11001000 + g min node change 2.519691e-2
+  min resample gap 2.377437e-3 min lit-row column 1.898710e-4 at Preview state 01111101 step +2 px min quantizer gap 4.377014e-4 min clamp gap 1.664452e-1 min reduced-writer gap 2.439369e-4 min third gap 5.684614e-3 min path step 5.684614e-3 min endpoint effect 5.163365e-2
+draw 6 seed 0x00dbd840aaa40b2f candidates 13450
+  aA 6.463371 bA 5.7595577 pA 0.9709056 pA' 0.512281 pA'' 0.59134525
+  g [0.22051592, 0.4027659, 0.7322517] o [0.70720345, 0.5314344, 0.30861214] wA [0.87321806, 0.39786285, 0.6144569] wB 0.50280595
+  genB a 4.581922 b 2.7429194 p 0.14404517  genC a 6.1541653 b 6.2614074 p 0.03824087
+  h 0.4106685 q [0.590669, 0.79442936, 0.7370292]
+  order ["phiA", "q", "swapAB", "g", "resolution", "o", "reconnectB", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 2.090430e-2 at Preview state 10000100 + g min node change 3.539090e-2
+  min resample gap 5.388111e-3 min lit-row column 7.398039e-5 at Bake state 00010101 step -2 px min quantizer gap 4.160829e-4 min clamp gap 1.827025e-1 min reduced-writer gap 3.918813e-4 min third gap 1.344632e-1 min path step 1.032085e-2 min endpoint effect 5.410282e-2
+```
+
+**Smallest margins over the eight draws.** The tolerance is 1e-5 and the admission bound is 2e-5.
+
+| Margin | Smallest | Draw |
+|---|---:|---|
+| Output change, 1,024 transitions per sink | 4.348569e-3 | 7 |
+| Node change, classes 1–7 | 6.707544e-3 | 7 |
+| Resolution against nearest and bilinear or box resample | 2.377437e-3 | 5 |
+| Lit-row column, phase steps from baseline and five states | 6.387047e-5 | 7 |
+| Quantizer guests (binary16, 0.01, 0.005, equal weights) | 1.435231e-4 | 3 |
+| Clamp guests | 7.841978e-2 | 7 |
+| Reduced D writer (binary16, 8-bit) | 2.439369e-4 | 5 |
+| Third value against both earlier values | 5.684614e-3 | 5 |
+| Executed path step (walk, Undo, third value, return pass) | 5.308179e-3 | 7 |
+| Endpoint effect after storage | 3.319815e-2 | 3 |
+
+The lit-row margin is the narrowest, 3.2 times the bound. A single row can cross a kink almost symmetrically, so admission rejects most candidates on this rule.
+
+### Measured: probe p12b-1213
+
+**Source.** A copy of the round 1 probe was rewritten at `~/.cache/p12b-1213/probe/src/main.rs`, SHA-256 `c78c8a155df798479410a2b83020c527bffba9f5e69812da4e5576207ae368e1`. The round 1 original is untouched. The probe is dependency-free Rust with its own SHA-256 (`sha256("abc")` checks) and has no comments.
+
+**Build and run.** It was built with `cargo build --release -j 3 --offline` under scratch `CARGO_TARGET_DIR` and `TMPDIR`. `p12probe all` takes 70 s.
+
+**Outputs.**
+- `~/.cache/p12b-1213/run-all.txt` (draws and summary), SHA-256 `c3c855bf…76ad7de`.
+- `~/.cache/p12b-1213/run-detail.txt` (draw 1, up to twelve failing steps per implementation), SHA-256 `02d7a841…8734875`.
+
+**What it models.**
+- **Reference:** the row's f64 reference with the stamps.
+- **Host:** a model in f32, with the Switch blend via `mul_add`.
+- **Kit cache:** content-keyed, scoped to sink and executed route.
+- **Evidence:** receipts, a verifier log of cold predecessors, and an independent route trace.
+- **Procedure:** both routes, both sinks, the covering-array phase steps, the walk, Undo, third value and return pass, and the fixture cases 2 and 3.
+
+`p12probe <name>` exits 0 when that implementation passes the gate and 1 when it fails. `p12probe all` exits 0 only if the reference passes and every wrong implementation fails. It did: exit 0, 23 of 23.
+
+| Implementation | Fixtures | Held, draws failing | First held failure (draw 1) |
+|---|---|---:|---|
+| reference | pass | 0 of 8 | 3,184 compared deliveries |
+| W1 upstream IDs | pass | 8 | phase step +1 px from baseline |
+| W2 bake reuses preview | pass | 8 | bake first delivery after restore |
+| W3 stale swap, unordered upstream IDs | pass | 8 | phase step +1 px |
+| W4 upstream sizes | pass | 8 | phase step +1 px |
+| W5 lagging first delivery | pass | 8 | restore after step |
+| W6 revision counter | pass | 8 | phase step −1 px |
+| W7 binary16 guest | fail (case 2 at 0.3/0.7) | 8 | first delivery |
+| W8, W11 weight grids 0.005, 0.01 | pass | 8 | first delivery |
+| W9 equal weights | fail | 8 | first delivery |
+| W10 first input only | fail | 8 | first delivery |
+| **W12 claims gpu-plan, runs host-kernel** | pass | **8** | gpu-plan first delivery: trace shows host-kernel |
+| W13 silent kernel fallback | pass | 8 | gpu-plan first delivery: trace shows host-kernel |
+| W14 route from graph-wide counts | pass | 8 | gpu-plan route control: receipt gpu-plan, trace host-kernel |
+| **W15 clamps both inputs** | fail (case 3) | **8** | first delivery, 0.5 at reserved cells |
+| W16 clamps port A only | fail (case 3) | 8 | first delivery |
+| W17 clamps node output | fail (case 3) | 8 | first delivery |
+| W18 half staging, direct bake only | fail (case 2 at 0.3/0.7) | 0 | none, since no held bake is direct |
+| W19 bake writer binary16 | fail | 8 | bake first delivery, D off by 2.443e-4 |
+| W20 bake writer 8-bit | fail | 8 | bake first delivery |
+| W21 cross-sink predecessor | pass | 8 | bake walk wA: cold predecessor is on preview |
+| W22 cache blind to weights | pass | 8 | walk wA |
+| **W23 stale swap, unordered port contents** | pass | **8** | walk step: a covering state with the exchange applied left the swapped plane cached. Detail shows `walk swapAB` failing on both sinks. |
+
+W23 is RB31's purest stale-swap shape. Its key covers the module, the weights, the extent and the two port contents as an unordered pair. It fails only where the exchange matters, and it fails on every draw.
+
+### MX1 class checklist (round 2)
+
+| # | MX1 class | Closed by (row clause) or why not |
+|---|---|---|
+| 1 | Known fixtures admit a lookup | Held: draws made after freeze, replayed from recorded values, eight independent draws. The fixtures are not trusted alone. |
+| 2 | Key omits a dependency | Closed list of eight classes, a seeded walk and reuse bound to the full current port bytes. W1, W3, W4, W22 and W23 fail. Exposed parameters and graph inputs are held and uncredited. |
+| 3 | Partial refresh or one direction skipped | Whole-plane comparison after every step. Lit-row phase steps of ±1, ±2 and ±3 px from the baseline and five covering states. Resolution up and down. Reconnect and exchange each run forward and back by command. |
+| 4 | Undo restores a colliding counter | The last class always has a third value and a document Undo on both sinks. W6 fails. |
+| 5 | History boundary or failed draft poisons | Refusal into an empty folder and into an existing file leaves the prior bytes unchanged. Retry after a failed walk step is still open: every walk edit is valid by design. |
+| 6 | Damaged hit hidden by the mix | N is compared separately from D. q ≥ 0.55 keeps N visible in D. Served bytes must hash to the predecessor's returned plane. |
+| 7 | Legal edit with no effect | Every transition and every executed path step must change the output by more than 2e-5 (smallest 4.35e-3). |
+| 8 | Value on the rounding grid | The 0.005 and binary16 rules. The binary16, 0.01, 0.005 and equal-weight guests must miss. W7, W8, W9 and W11 fail. |
+| 9 | Wrong arithmetic within tolerance, zero sign | 1e-5 against the smallest quantizer gap of 1.44e-4. The reference f32 error is 2.1e-6. Any order is allowed per route. Zero sign is unobservable here and uncredited. Case 3's 0 quadrant is compared by value. |
+| 10 | Missing side, seam or limit | N has no spatial reach. Limits tested: zero total weight (case 4), one zero weight (case 3), and the range endpoints −0.5 and 1.5 on both ports (case 3 and the reserved cells). |
+| 11 | Declaration stands in for consumption | The verifier's own ordered capture of the input and returned planes, a guest echo and a runner route trace. Bake N is captured in the same cook. These are row obligations, unbuilt (X68 (4)). |
+| 12 | Guard ignores one identity | The reuse receipt binds sink, route, module, weight bits, both ports in order and returned bytes. W21 and W22 fail. |
+| 13 | Wrong sink or missing positive run | Both sinks on both routes, restored, primed and warm-checked. A cross-sink predecessor fails. W2 and W21 fail. |
+| 14 | Payload agrees, header unchecked | Exactly R, G and B, each 32-bit float, equal and at the current extent, with a SHA-256 for every file. Other header fields, such as compression and channel names beyond R, G and B, are unchecked. |
+| 15 | Gate route absent from the declared surface | **Closed in the row.** Each route runs separately with an independent trace, a fail-closed fallback and a forced-fallback control. W12, W13 and W14 fail. The trace itself is unbuilt (see Answer). |
+| 16 | Oracle outside the reviewed line | Oracle, draw rules, stamps, closed list, walk, admission, route rule and receipts are all inline in the row. |
+| 17 | No replayable joint witness | All eight draws are printed exactly above. pA' is drawn directly. |
+| 18 | Ambiguous expected behaviour or units | One f64 formula with absolute tolerance 1e-5. The binary16 guest is pinned, the EXR channel set is named and the weight domain is stated. |
+| 19 | Fixtures cannot separate algorithms | Cases 2 and 3 separate the equal-weight, first-input, clamp and half-staging guests by at least 1.95e-4. |
+
+### Capability trace (round 2)
+
+- **Source evidence → user workflow.** Paper MN112, the "BW Average Blending" listing. A user averages two material maps by weight inside a graph, previews the result and bakes the height map. Only the two-input subset is credited.
+- **SDK operations.** `material.node` and `g.mix`.
+- **App seams.** plugins-materialcraft 66008fcf601f:
+  - cook: node_execution.rs:511 (MC-03), keyed at :269-299,
+  - export: material_bake.rs:102-119 (MC-13), file_cmds.rs (MC-06) and export_request.rs (MC-21),
+  - output list: graph_output.rs (MC-17),
+  - Undo: document_history.rs (MC-08),
+  - parameter edits: set_param (MC-22).
+- **Permission family.** None.
+- **Falsifiable test and null.** Case 2 gives 0.9296875 at (0,0) of the 128 px EXR. Case 3 gives −0.5 and 1.5 in the stored file. The held walk runs on both sinks and both routes. Null: a pass-through leaves D = (1−q)h + qX.
+
+### Validation (from plugins-home, `tools/xtask/target/debug/xtask`, scratch `~/.cache/p12b-1213/copy/plan/`)
+
+- **Hash.** `joins docs --hash materialcraft MN112` prints `7c7e194bb258e184` on both the work folder and the scratch copy.
+- **Report.** With the row and manifest installed in the copy, `joins docs <copy>/joins` exits 0. The report differs from the baseline only in five MaterialCraft seam counts: MC-08 12→13, MC-13 2→3, MC-17 28→29, MC-21 4→5 and MC-22 3→4.
+- **Gates without reviews.** `joins docs --gates materialcraft <copy>/joins` exits 1. It names RB41 and RB42 as missing on both gate lines.
+- **Gates with stand-ins.** With two stand-ins containing `accept 7c7e194bb258e184`, it exits 0 and lists MG1/MC-R1 and MG2/MC-R1. The stand-ins and their folder were then deleted.
+
+### Not verified
+
+- No MaterialCraft cook, export, decode, GPU dispatch or cache ran. The host facts are source reads at 66008fcf601f.
+- Three host behaviours are read from source but not observed:
+  - that masked Switch blends with weight 0 or 1 return either input exactly,
+  - that the pixel processor keeps −0.5 and 1.5 at F32 (processor.rs:7-28 has no clamp),
+  - that graph.connect with an explicit `toPort` replaces the link into an occupied port.
+- **Route trace, receipts and switch.** The runner route trace, the kit reuse and route receipts, the guest echo and the test-only kit switch for the control do not exist in the clean kit 7c9c70be34e1. They are row obligations. Until they exist the gate cannot pass on gpu-plan, by design.
+- **Probe scope.** The probe models route faults by what each host reports and what the trace sees. It does not model a host that forges the kit trace. The kit owns the trace, so such a host must break the kit first.
+- **Probe output.** The probe prints up to twelve failing steps per implementation for draw 1, not all of them.
+
+### For the lead
+
+1. **Route mechanism.** Gpu-plan credit now depends on a runner trace at the kit dispatch boundary. X68 mechanism (4), read capture, could own it if widened from "what input reached the entry" to "which route executed it". Otherwise it needs its own X68 item. This is a ledger decision.
+2. **Seams.** In `joins/seams.tsv`, MC-22's symbol should read `fn set_param` or similar (node_cmds.rs:28-34,158-209). Add two seams the walk uses: `graph.wire.swap` (wire_cmds.rs:80-104) and `graph.connect` (connection_commands.rs:22-58). These are installed-joins edits. This row names them only in evidence.
+3. **Reviews.** RB41 and RB42 should check four things:
+   - the stamp construction through S_A,
+   - the lit-row admission rate,
+   - whether the forced-fallback control can be built on the kit,
+   - whether W18 needs a held direct bake beyond the case 2 fixture.
+
+---
+
+## Round 1 · 13 December 2026, 18:17–18:45 UTC
+
+Writer P12 (Opus Medium). Design only. No MaterialCraft build, guest or export ran. Superseded where round 2 differs.
+
+### Answer
 
 **Yes.** The X66 and X67 template carries over to a node-graph host. MN112 (BW Average Blending, a weighted average of two image inputs) is converted. Its output feeds a host blend node and an output node, and the row checks both the preview sink and the bake sink.
 
@@ -13,7 +244,7 @@
 
 One finding changes the P4 question. **On this host, the cache that keys on upstream IDs is not the host's own cache. It is the plugin entry's cache, if the kit lets it be one** (source, below). The host's node key chains upstream *result keys*, so it does not have the brief's hard counterexample for native nodes. But that key has no module digest. It is a 64-bit `DefaultHasher`, and a hit on it issues no receipt. The row therefore forbids serving the plugin node from the host key without a kit reuse receipt. It also adds a rebuild case.
 
-## Which row and why
+### Which row and why
 
 MN112 is in the study's 100-ID sample (row 50 of `joins/materialcraft.tsv`). It adds a custom node, a blend, whose output must feed further graph nodes and a preview. Its old acceptance asked for 0.5 from blending 0 and 1 at equal weights, and for refusal of a zero denominator. Two other candidates were considered and rejected:
 - **MN141**, a normal-map directional mask: it needs a tangent basis and mesh input. That adds a scene sink this row does not need.
@@ -21,7 +252,7 @@ MN112 is in the study's 100-ID sample (row 50 of `joins/materialcraft.tsv`). It 
 
 With a two-port average, the reference is one exact formula. Port order (swap) and port source (reconnect) are therefore both observable.
 
-## Host trace at plugins-materialcraft 66008fcf601f (source, read with `git --no-lazy-fetch show`)
+### Host trace at plugins-materialcraft 66008fcf601f (source, read with `git --no-lazy-fetch show`)
 
 | What | Where | Consequence for the row |
 |---|---|---|
@@ -36,12 +267,12 @@ With a two-port average, the reference is one exact formula. Port order (swap) a
 | Commands used by the walk | `graph.node.param` `node_cmds.rs:28-34`, `graph.function.edit` `embedded_edit_commands.rs:12`, `graph.connect` `connection_commands.rs:10`, `graph.wire.swap` `wire_cmds.rs:33`, `graph.size` `graph_cmds.rs:16`, `edit.undo` `document_history_commands.rs:45`, `file.export` `file_cmds.rs:37-41` (exr, depth 32, colorSpaces raw "write values unchanged") | Every walk edit is a host command. No guest operation is involved. |
 | Oracle primitives | `$pos` = ((x+0.5)/w, (y+0.5)/h) at `crates/nodes/src/function/processor.rs:96-98`. sub, mul, add, abs and floor at `function/arithmetic.rs:97-110`. Switch blend `ops.rs:369-381`. Grey uniform `atomic/uniform.rs`. | The reference needs no host resampler. Every plane is evaluated by the host at the current size. |
 
-### Hard counterexample, decided
+#### Hard counterexample, decided
 
 1. **Keying on the node's own parameters and upstream node IDs.** Native nodes don't have it (source, row 2 above). A plugin entry cache built that way would have it, because the kit decides the plugin's reuse. The row closes it in three ways. Walk classes 1–3 are edits one and two nodes upstream that keep every node ID and every size. Every reuse binds the SHA-256 of the full current port bytes. And a host-cache hit with no kit receipt fails. **Measured in the probe:** W1 fails on `walk phiA`, `walk o` and `walk g` on both sinks. It also fails on the phase witnesses.
 2. **Reusing the preview-resolution result for the bake.** The host's key includes `(w, h)`, so the host itself does not do this. An adapter could. The row puts the baseline bake at 128 px and the preview at 64 px. The bake's first delivery after restore is compared at full size, and the resolution class must beat nearest and bilinear resampling of the old reference. **Measured:** W2 fails at `Bake first delivery after restore` (node plane off by 5.566e-2).
 
-## The three graph decisions
+### The three graph decisions
 
 1. **Closed list of cached inputs, and how each is varied.**
    - **Upstream node outputs** vary through three classes, each changing pixels while every ID and size stays the same:
@@ -61,7 +292,7 @@ With a two-port average, the reference is one exact formula. Port order (swap) a
    - **Per sink:** restore, compare the first delivery, run the phase witnesses, restore again, prime, check a warm hit whose receipt names that sink, walk, Undo plus a third value, then the return pass.
    - **Credit:** a hit or dispatch on the other sink earns none. This matters here because the host shares one cache across both sinks (`material_options.rs:116-126`).
 
-## Feasibility witness (measured, probe draw 1)
+### Feasibility witness (measured, probe draw 1)
 
 Every value is an f32, printed in shortest round-trip form, so the print is exact. Admission found no tie. Draw 1 needed 912 candidate draws. That count includes both draw-rule and admission rejections, which the probe does not separate.
 
@@ -104,7 +335,7 @@ Draws 2–8 are in `~/.cache/p12-1213/probe-run.txt`. Their smallest margins acr
 
 All are above 2e-5.
 
-## Measured: probe p12-1213
+### Measured: probe p12-1213
 
 **Location.** `~/.cache/p12-1213/probe/src/main.rs`, SHA-256 `5512936940d33e7b15fccf9c7aca40efd91a06cd98d1b334ee90cf2e8d0426b6`. It is dependency-free Rust (including its own SHA-256; `sha256("abc")` checks to `ba7816bf…15ad`) with no comments.
 
@@ -140,7 +371,7 @@ It does not run MaterialCraft, decode EXR or exercise host scheduling.
 
 The falsifiable test is met. Eleven named wrong implementations exit nonzero, including two P04/P06 stale-cache shapes adapted to this host (W5, W6) and both hard counterexamples. The reference exits zero.
 
-## MX1 class checklist
+### MX1 class checklist
 
 | # | MX1 class | Closed by (row clause) or why not |
 |---|---|---|
@@ -164,13 +395,13 @@ The falsifiable test is met. Eleven named wrong implementations exit nonzero, in
 | 18 | Ambiguous expected behaviour or units | One f64 formula, absolute tolerance 1e-5 on linear grey values, sizes in px. Host Switch blend flushes subnormals and uses `mul_add` (`ops.rs:370-381`). Those differences are below 1e-6 here (measured: the f32 host model passes). |
 | 19 | Fixtures cannot separate algorithms | Case 2 separates the equal-weight guest (0.859375 vs 0.9296875) and the first-input guest (0.71875). Admission requires the named wrong guests to miss at every draw. |
 
-## Capability trace
+### Capability trace
 
 | Source evidence → user workflow | SDK operation | App seam (plugins-materialcraft 66008fcf601f) | Permission | Falsifiable test and null |
 |---|---|---|---|---|
 | paper MN112, plugin listing "BW Average Blending", cited in the study's evidence column. Workflow: average two material maps by weight inside a graph, see it in the 2D preview, then export the map. | `material.node`, `g.mix` | `crates/eval/src/node_execution.rs:511` built-in cook attach point (apps/materialcraft.md §4), keyed at `:269-299`. Export through `crates/engine/src/material_bake.rs:102` `export_to` and `file_cmds.rs` `encode_outputs`. Seams MC-03, MC-05, MC-06, MC-25. | none | Case 2: 0.9296875 at (0,0) of the 128 px EXR. The held walk on both sinks. Null: a pass-through leaves D = (1−q)h + qX. |
 
-## Validation
+### Validation
 
 Run from `plugins-home` with `tools/xtask/target/debug/xtask`. The scratch copy of `plan/joins` and `plan/gates` is in `~/.cache/p12-1213/copy/plan/`.
 
@@ -180,7 +411,7 @@ Run from `plugins-home` with `tools/xtask/target/debug/xtask`. The scratch copy 
 - **Gates with stand-ins.** With two stand-in files in `<copy>/work/` containing `accept 830abc3bcf1cc720`, it exits 0 and lists MG1/MC-R1 and MG2/MC-R1. The stand-ins and the `work/` folder were deleted afterwards.
 - **Hash.** `joins docs --hash materialcraft MN112 <copy>/joins` prints `830abc3bcf1cc720`.
 
-## Not verified
+### Not verified
 
 - No MaterialCraft cook, export or EXR decode ran. Every host behaviour above is read from source at 66008fcf601f.
 - Three host behaviours are assumed from source, not observed:
@@ -191,7 +422,7 @@ Run from `plugins-home` with `tools/xtask/target/debug/xtask`. The scratch copy 
 - The kit reuse receipt, guest echo and route receipt are row obligations. The clean kit at 7c9c70be34e1 has none of them (X68 mechanisms 3 and 4 are unbuilt).
 - The probe does not separate draw-rule rejections from admission rejections. Candidate counts per admitted draw ranged from 44 to 3,073.
 
-## For the lead
+### For the lead
 
 - **Seams.** Seams are unchanged under the P10 rule (product needs only, never drop). The walk relies on MC-07 (`edit_links`), MC-08 (history), MC-13, MC-17 and MC-21 (export) and MC-22 (`set_param`). These are product needs of any placed node, and adding them is the lead's call.
 - **Kit and adapter.** The host's node key omits the module digest, and its 64-bit key gives no receipt. A plugin `material.node` must be reused only through the kit constructor (X68 mechanism 3), or this host stale-hits after a rebuild with an unchanged def string. This is an adapter requirement for P4: on a graph host, the plugin's cache identity must come from the kit, not from the host's structural key.
