@@ -15,6 +15,12 @@ tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
 status counts, `missing:` operations and the number of cases that use each seam.
 `distinct_shapes` counts distinct operations-and-seams pairs. A low value means rows were filled from templates: R4 found 50% of sampled rows wrong in studies with 6–10 shapes, against 79–95 in hand-traced studies. Review a study before trusting it when the count is low.
 
+Meaning reviews follow one protocol (R10: two blind reviewers agreed on 14 of 20 rows, kappa 0.45, and every split was the
+lenient reviewer missing a cheap plugin). For every sampled row the reviewer names the cheapest wrong plugin (constant,
+shortcut or pass-through), not only a do-nothing one, and checks each operation against the extension table in
+[kinds.md §3.2](../../kinds.md#32-additions-and-the-extension-list). Two blind reviewers judge the same 10 rows and settle
+every split. A single reviewer's count decides a study only at 0 wrong (accept) or 4 or more (reject).
+
 `repeated_nulls` counts unblocked rows whose text after `null:` is identical to another row's in the same study. A null outcome must name what a do-nothing or wrong plugin would leave for that case, so it is rarely shared. R5 found 28 of 30 sampled DeckCraft and PdfCraft rows using one generic "source unchanged" outcome, and 62.5–70% of sampled text rows wrong. Hand-traced studies score 0–10; at 13:50 on 13 December the templated studies scored 64–99. After the rewrites every study scored 0, and `joins` now rejects a study with more than 10.
 `seams` checks that every symbol occurs in its file at the pinned revision, without fetching.
 
