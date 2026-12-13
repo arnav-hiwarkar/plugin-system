@@ -74,7 +74,7 @@ impl Drop for Fixture {
 
 fn row(id: &str, seams: &str, status: &str, evidence: &str) -> String {
     format!(
-        "{id}\traster.effect,missing:mask.read\tplacement\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match\t{status}\t{evidence}"
+        "{id}\traster.effect,missing:mask.read\tcommon::OwnData\tinspector\t{seams}\twasm,gpu-plan\tstale frame\tparams\tnative glow\texported pixels match\t{status}\t{evidence}"
     )
 }
 
@@ -205,4 +205,52 @@ fn seam_symbols_are_checked_at_their_pinned_revision() {
             .unwrap()
             .contains("not found in plugins-home")
     );
+}
+
+#[test]
+fn scopes_are_permission_families_and_guest_network_is_blocked() {
+    let fixture = Fixture::new("scopes");
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    let with = |scopes: &str, status: &str| {
+        row(&id, "none", status, "paper").replace("\tcommon::OwnData\t", &format!("\t{scopes}\t"))
+    };
+    for accepted in [
+        "none",
+        "document.read (admitted text, language),document.propose (findings and fixes)",
+        "media.read(Layers)[target], common::OwnData, document.read[mask-pairs]",
+        "common::OwnFrames, files[output-and-reopen]",
+    ] {
+        rows[0] = with(accepted, "paper");
+        fixture.join("effectcraft", &rows);
+        let out = fixture.run();
+        assert!(
+            out.status.success(),
+            "{accepted}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    for (rejected, reason) in [
+        ("None", "is not none or a family"),
+        ("placement", "is not none or a family"),
+        ("filesystem", "is not none or a family"),
+        ("document.read and edit", "is not none or a family"),
+        ("document.read (open", "unclosed qualifier"),
+        ("document.read [a)", "unbalanced"),
+    ] {
+        rows[0] = with(rejected, "paper");
+        fixture.join("effectcraft", &rows);
+        let error = fixture.error();
+        assert!(error.contains(reason), "{rejected}: {error}");
+    }
+    rows[0] = with("document.read, network[api.example]", "partial");
+    fixture.join("effectcraft", &rows);
+    assert!(
+        fixture
+            .error()
+            .contains("scope network is unavailable to plugins")
+    );
+    rows[0] = with("document.read, network[api.example]", "blocked");
+    fixture.join("effectcraft", &rows);
+    assert!(fixture.run().status.success());
 }

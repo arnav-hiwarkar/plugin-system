@@ -16,6 +16,107 @@ const COMPUTE: &[&str] = &[
     "job",
 ];
 const SIZES: &[&str] = &["S", "M", "L"];
+const SCOPES: &[&str] = &[
+    "common::OwnData",
+    "common::OwnFrames",
+    "Derived::People",
+    "document.read",
+    "document.propose",
+    "document.edit",
+    "media.read",
+    "files",
+    "clipboard",
+    "network",
+    "local-service",
+    "devices",
+    "transfer",
+    "background",
+    "ui.replace",
+    "native",
+];
+const GUEST_OFFLINE: &[&str] = &["network", "local-service", "devices"];
+
+fn split_top_level(cell: &str) -> Result<Vec<&str>, String> {
+    let mut items = Vec::new();
+    let mut open = Vec::new();
+    let mut start = 0;
+    for (index, c) in cell.char_indices() {
+        match c {
+            '(' => open.push(')'),
+            '[' => open.push(']'),
+            ')' | ']' => {
+                if open.pop() != Some(c) {
+                    return Err(format!("unbalanced {c:?}"));
+                }
+            }
+            ',' if open.is_empty() => {
+                items.push(cell[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    if !open.is_empty() {
+        return Err("unclosed qualifier".to_owned());
+    }
+    items.push(cell[start..].trim());
+    Ok(items)
+}
+
+fn qualifiers_only(rest: &str) -> bool {
+    let mut rest = rest.strip_prefix(' ').unwrap_or(rest);
+    while !rest.is_empty() {
+        let close = match rest.chars().next() {
+            Some('(') => ')',
+            Some('[') => ']',
+            _ => return false,
+        };
+        let mut depth = 0usize;
+        let mut end = None;
+        for (index, c) in rest.char_indices() {
+            match c {
+                '(' | '[' => depth += 1,
+                ')' | ']' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        end = Some((index, c));
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        match end {
+            Some((index, c)) if c == close => rest = &rest[index + 1..],
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn scope_families(cell: &str) -> Result<Vec<&'static str>, String> {
+    if cell == "none" {
+        return Ok(Vec::new());
+    }
+    split_top_level(cell)?
+        .into_iter()
+        .map(|item| {
+            let family = SCOPES
+                .iter()
+                .find(|family| {
+                    item.strip_prefix(**family)
+                        .is_some_and(|rest| rest.is_empty() || qualifiers_only(rest))
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "scope {item:?} is not none or a family from permissions.md §2 ({}) with optional (…) or […] qualifiers",
+                        SCOPES.join(", ")
+                    )
+                })?;
+            Ok(*family)
+        })
+        .collect()
+}
 
 fn host(study: &str) -> &str {
     match study {
@@ -140,7 +241,7 @@ fn check_join(
         let [
             id,
             operations,
-            _,
+            scopes,
             _,
             links,
             compute,
@@ -180,6 +281,14 @@ fn check_join(
             if token.starts_with("missing:") {
                 tally.missing += 1;
             }
+        }
+        let families = scope_families(scopes).map_err(|reason| format!("{context}: {reason}"))?;
+        if let Some(family) = families.iter().find(|f| GUEST_OFFLINE.contains(f))
+            && *status != "blocked"
+        {
+            return Err(format!(
+                "{context}: scope {family} is unavailable to plugins, so status must be blocked"
+            ));
         }
         for item in compute.split(',').map(str::trim) {
             if !COMPUTE.contains(&item) {

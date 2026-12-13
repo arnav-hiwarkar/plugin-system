@@ -21,7 +21,7 @@ status counts, `missing:` operations and the number of cases that use each seam.
 |---|---|
 | id | Sample ID |
 | operations | Comma list of SDK operations or kinds. Prefix `missing:` when no chapter defines it |
-| scopes | Permission scopes from permissions.md |
+| scopes | `none`, or a comma list of families and declarations from permissions.md §2 (`document.read`, `media.read`, `common::OwnData`, `Derived::People` …), each with optional `(…)` or `[…]` qualifiers. A row needing `network`, `local-service` or `devices` must be `blocked`: plugins get no network |
 | ui | UI surface from ui.md |
 | seams | Comma list of seam IDs for this host, or `none` |
 | compute | Comma list from `none`, `host-kernel`, `wasm`, `gpu-plan`, `native-helper`, `job` |
