@@ -1,5 +1,15 @@
 # Status
 
+## 13 December 2026 · First writer proof passes its document gates
+
+At 21:40 UTC both rows of the EffectCraft to FilmCraft writer proof pass `xtask joins docs --gates`:
+FilmCraft PR071 round 16 (`872123ef68256186`, CV26 and CV27) and EffectCraft AE029 round 17
+(`3422376312644699`, [CV28](docs/system/plan/work/CV28-gates-confirm.md) and
+[CV29](docs/system/plan/work/CV29-gates-confirm.md)). Six studies now pass their gates: EffectCraft,
+FilmCraft, SoundCraft, MaterialCraft, TextureCraft and AniCraft. These are document checks on paper models.
+No app render, export, guest, runner or cache ran, and the in-app proof is still owed. Status of every row
+under review is in the [ledger](docs/system/plan/LEDGER.md).
+
 ## 13 December 2026 · Product selection and cross-app tests
 
 The [product guide](docs/system/products/README.md) joins the existing inventories and
