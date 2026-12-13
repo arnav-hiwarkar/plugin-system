@@ -1,5 +1,75 @@
 # P14 · LightCraft LC082
 
+## Round 3 · 13 December 2026 UTC
+
+**Paper proposal.** LC082 closes the two RB71 escapes in the model and incorporates RB72's independent replay and TA1's precision finding. The proposed [row](lightcraft.tsv#L83) is LG1/LC-R1 at `3ad5f0726d3b4d43`. The two review slots are RB87 and RB88. App paths below refer to `plugins-lightcraft@97d2fe48064c:crates/`. [RB71](../RB71-lc-review.md) · [RB72](../RB72-lc-review.md) · [TA1](../TA1-tie-audit.md)
+
+### Exact colours and small inputs
+
+The supplied-input film-base workflow still uses `interact@1`, `raster.effect`, `plan`, `Raster::kernels` and `g.kernel`. The guest permission family is **none**. The proposed pre-geometry insertion is before `Frame::sample` in `pipeline/src/lib.rs:850–872` and `pipeline/src/geometry.rs:323–355`. A do-nothing guest leaves the negative and film border unchanged. [Workflow](../../../needs/checks/lightcraft-workflows.md#L152) · [LightCraft seam](../../../apps/lightcraft.md#L68) · [Compute operation](../../../compute.md#L865)
+
+Both held scans now contain the exact swatches below at y=[180,204) px. All 18 are required in Thumb, Preview and Full. Compare exact P and exact R at their designated centres, before geometry and the native white-balance floor. Each component outside a swatch remains subject to the existing whole-plane comparison.
+
+| Source x, px | Exact triples | Fault decided |
+|---|---|---|
+| [768,960) | Eight triples using (0.25, −0.25, 0.5) in the channels selected by the three-bit mask and positive zero elsewhere | Black bypass and all masked zero-channel combinations |
+| [960,1128) | Seven nonblack triples of {0,1}³, covering white, the three unit primaries and the three secondary colours | Pass-through or RGB zero substitution at one exact triple |
+| [1128,1200) | A, B and that file's Z | Return P at a base swatch, or return zero at a swatch that differs from the current pick |
+
+**Measured.** Every recorded draw produced 972 exact swatch comparisons. Across eight draws all 7,776 pass-through comparisons separate by at least 0.553702354 in one channel. The model rejects 7,344 zero substitutions for nonmatching bases with a minimum difference of 0.091499999. It accepts the 432 matching-base cases. Binary32 subtraction of a finite value from itself yields positive zero here, and multiplying by the positive strength preserves it. Returning opaque zero only for equality with the actual current pick implements the same function. This is a correct shortcut. Other exact-colour triggers, including other primary intensities, can escape. Their exact-trigger coverage is uncredited. The fixed value net samples 641 points per channel at 1/256 intervals with pitch 3 source pixels. The scalar model checked all 44 strengths, the three source widths and two picks at 507,672 named channel samples. [Reference log](/home/ash/.cache/p14c-1213/model/reference.log) · [Fixed controls](/home/ash/.cache/p14c-1213/model/fixed.log)
+
+Admission now requires a sample per sign, channel, file and source width in each open magnitude band (0.001,0.03) and (0.0625,0.125). The verifier records the counts and coordinates before dispatch. Across eight draws the minima were 328 and 327 for the negative and positive lower band and 742 and 721 for the upper band. The smallest reference delta on the inspected signed samples under zeroing was 0.00073724985. The probe independently removed each required band from one channel at a time on each file and source width of draw 1401. All 72 removals failed admission. RB72's F0 green witness still reproduces at original (519,195) px. This is an input constraint. The catalogue of faulty implementations runs as separate negative controls. [Band removals](/home/ash/.cache/p14c-1213/model/matrix.log) · [RB72 signed input replay](../RB72-lc-review.md#signed-input-replay)
+
+### Saved crop and source selection
+
+Keep B's two saved settings. The new L512 run commits three saved settings in a separate virtual copy. They are full width, half width and full width again. It compacts and reopens the exact catalogue with empty rendered caches, then applies saved index 1 before index 2. The 512 × 512 px request yields 512 × 32 px in both states. The source demand changes from 1024 px at index 1 to 512 px at index 2. The actual source must be Preview 2560 then Thumb 512. The saved cursor changes from Some(1) to None, with effective index 2 and all three recipes still present. The original photo and its placement are checked independently. Memory and disk each require the first matching P, R, signed sample, C and full delivery before their own repeat. The run must observe the real decoded source and downstream consumed plane, and the disk path waits for the observed write before evicting memory for a disk repeat. [Saved setting read](../RB71-lc-review.md#2-saved-crop-and-source-tier)
+
+**Source.** `engine/src/cmd/organize.rs:127–136` seeds the virtual copy's first saved step. `engine/src/lib.rs:1559–1591` commits Develop plus one History entry. `engine/src/library.rs:918–922,1633–1644` clears session Undo/Redo on open and provides synchronous compaction. `engine/src/cmd/develop.rs:1648–1660,1700–1712` loads the indexed snapshot. `engine/src/media/session.rs:47–69,390–396` and `engine/src/media/source.rs:65–99` select the source from the live restored crop. The model rejected the box-only History chooser in all 32 tight combinations across the eight draws, two picks and two modeled path labels. The minimum across those checks of the maximum wrong-tier pixel delta in C was 1.041988134. The wide restored step passes with Thumb. These are state and plane models. [Reference log](/home/ash/.cache/p14c-1213/model/reference.log)
+
+### Pinned rounding and the two conversion plates
+
+| Fixed input | Precision and measured result |
+|---|---|
+| R subtraction and multiply | A and the dyadic q give P by exact binary64 subtraction and exact binary32 storage. Separate binary32 nearest-even subtraction and multiply by exactly 0.75 give `3f400000 3f400000 3f400002 3f400004` for each channel. The probe computed the actual twelve P and R words. |
+| Loader centre | The test loader divides unsigned integer `(2i+1)×3072` by `2n`. Thumb uses 3072/1024 and Preview uses 15360/5120, both exact boundaries selecting index 3. Full uses 21504/6144 at the original centre. The source probe also retains both adjacent lower samples in the row contract. |
+| Crop tick rule | The fixture forms ±(1/16+2^-41) and scales in binary64. The result is ±68719476736.5 ticks, then ±68719476737 ticks after ties away from zero. Native `CropGeometry.rect` stores all coordinates in binary64 and `bounded` preserves an in-bounds rectangle. See `geom/src/lib.rs:121–126` and `geom/src/crop.rs:53–65`. |
+| L512 affine cast | The pinned affine maps the first row centre to exact binary64 16.5±k×2^-20 before the binary32 cast. k=1 gives `41840000` for both signs. k=3 gives `4183fffe` and `41840002`. The row requires the actual binary32 argument at `pipeline/src/geometry.rs:403–411` as well as the sampled plane. |
+| Binary16 comparator | The two exact binary32 input magnitudes are 1+2^-11 and 1+3×2^-11. A single nearest-even pack gives `3c00 3c02` and `bc00 bc02` for the two signs. This is a fault comparator control for LC082's binary32 path. |
+| U8 test words | Bayer threshold **value** 32 is cell (1,0) mod 8, and value 0 is cell (0,0). Both fixed pairs give exact binary32 pre-store sums 127.5 and 128 and bytes 127 and 128. The guard activates first at T word `3f7fe64c`, whose rounded product is the binary32 literal `437ee666`. See `pipeline/src/finish.rs:544–554,1031–1059`. |
+
+**Measured scalar models.** A separate runner-owned operand plate now specifies neighbours around each U8 byte transition, half-code and guard at all 64 actual Bayer positions, plus endpoints and random values. Another plate specifies the 4,097 exact knots of the pinned SDR LUT, their neighbours and random values. Both compare against the plate's independent input words. The scratch model compared 164,224 U8 positions plus the four fixed words, and 16,390 sRGB scalar lookups against the extracted pinned functions. Seven changed U8 variants, including both half-down faults and removal of the guard, changed bytes. Three changed LUT variants, including a fused interpolation, changed the returned word. Fusing the U8 multiply and add while keeping the original guard agreed at each byte boundary and its predecessor. Both mappings are monotone with the same clamp and guard, so that variant is equivalent for delivered U8 bytes in this profile. Native store bypass and capture still need the runner. [Fixed words](/home/ash/.cache/p14c-1213/model/fixed.log) · [Conversion log](/home/ash/.cache/p14c-1213/model/store.log) · [Extracted pin](/home/ash/.cache/p14c-1213/model/src/round3/conversion/pinned.rs)
+
+### Replay and gate checks
+
+**Measured in scratch.** The old probe is copied intact under `inherited/`. The updated model admitted all eight original draw tuples on nine grids. It ran 23,040 binary and third-value comparisons, 16,992 isolated comparisons and 1,080 walk comparisons, with reported lower bound 0.005726367. All 34 inherited fault models fail on each of the eight draws, 272 of 272. Some are fixed file or state controls repeated per seed. The donor replay tuples are in the earlier rounds below. [Reference](/home/ash/.cache/p14c-1213/model/reference.log) · [Fault matrix](/home/ash/.cache/p14c-1213/model/matrix.log) · [Source hashes](/home/ash/.cache/p14c-1213/model/probe.sha256)
+
+```sh
+cd ~/.cache/p14c-1213/model
+export TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target"
+cargo build --release -j 3 --offline
+target/release/lc082 fixed
+target/release/lc082 store
+target/release/lc082 fixture
+target/release/lc082 reference
+target/release/lc082 round3-matrix
+```
+
+Draw 1401 hashes replace the earlier fixture hashes. The scratch manifest lists all 17 generated artifacts. [SHA-256 manifest](/home/ash/.cache/p14c-1213/model/fixture.sha256)
+
+| Artifact | SHA-256 |
+|---|---|
+| `F0.tif` | `8f2331c7188cf2023a5a86dcda54495839ac750e64443e6328f4737e9f771200` |
+| `F1.tif` | `2bbeda4ede38f3de27ff62d9436666197c127fe265620275912b1e2fcbe02bb1` |
+| `fine.tif` | `8510aff472df57413cfe621b81ab4604e39cc27117f31e0dcaa7018d1f12bdb3` |
+| `pick0.tif` | `a833cbe21977181104a3d3124958a98ac4fd982c14bdc021b36f11d7246465d3` |
+| `pick1.tif` | `dcca0ca9f5a0b0932798b22aebcfde0d9ea1217977255805493d40dded690b7e` |
+| `P0-3072.rgba` | `e5ff4e9822f356a2c472b457b5bab97adcbc639210661971575373863e378eab` |
+| `R0-3072.rgba` | `6e2be6cc1733d550e010783099c455d6a951e149804621d748b9dceb0533d13e` |
+
+The staged join report differs from the installed one only by one added use for each of LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24. Only LC082's line changed in the 100-row study. Seams verified **780**. The gate command rejected both missing review files, then accepted with two temporary stand-ins that were removed. These are validator controls. [Join diff](/home/ash/.cache/p14c-1213/validation/joins.diff) · [Seams](/home/ash/.cache/p14c-1213/validation/seams.log) · [Missing reviews](/home/ash/.cache/p14c-1213/validation/gates.no-reviews) · [Stand-in check](/home/ash/.cache/p14c-1213/validation/gates.with-stands)
+
+**Proof owed.** The proposal retains the previous signed range, per-tier picks, edits, guarded first delivery, lossy JPEG control, exact PNG fields and Add checks. X70 geometry credit is limited to the stated translations, orientations and crop rectangles. Mirrors, transposition and tile axes outside that profile remain uncredited. No live Wasm, adapter, History, cache, renderer, codec, Add, paint or guard execution was verified. Runtime credit requires the named RN2 predicates, sealed stage and cache operands, a runner-owned destination and observation interval, and rejecting any alternate delivery path. [X70](../README.md#L68) · [RN2](../RN2-runner-contract.md#L25) · [RN2r](../RN2r-review.md#L54)
+
 ## Round 2 · 13 December 2026 UTC
 
 **Paper proposal.** The [LC082 row](lightcraft.tsv#L83) binds `7d2306302b60d371` under [LG1/LC-R1](gates-lightcraft.tsv#L2). Round 2 addresses RB50's rejection and RB51's unit finding and pick check. RB51 accepted the round-1 hash. This round has its own two review slots, RB71 and RB72. The dependency-free probe admitted eight draws at nine output grids and rejected 34 deliberate faults. The kit adapter and the live recorder still owe every execution claim. [RB50](../RB50-lc-review.md) · [RB51](../RB51-lc-review.md)

@@ -1,5 +1,243 @@
 # P11 · PhotoCraft scratch repair
 
+## Round 5 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035](photocraft.tsv#L34) now has hash `e1f6a25e81c26388`.
+[RB75](../RB75-pc-review.md) rejected Round 4. [RB76](../RB76-pc-review.md) accepted
+the same hash, `7543151c1033c821`, after checking two draws and the strip arithmetic.
+The actual encoder settles the offset question. All three RB75 faults now have
+discriminators on every draw. The grid stays 264×264 px. The [manifest](gates-photocraft.tsv#L2)
+requests RB85 and RB86. Status stays `paper+converted`. This round supersedes conflicting
+claims below, including Round 4’s account of when the encoder writes tag data.
+
+### TIFF setup and measured layout
+
+**Source.** PhotoCraft `6f2c920b2f23`, paths under `crates/`. Both File › New and New
+from Clipboard add XMP (`engine-core/src/cmd/table/store/file_menu.rs:69` and
+`edit_cmds.rs:895`). Instead, open a flat RGBA32F TIFF containing the fixture pixels,
+72 px/in and the linear profile, with no XMP or other optional metadata.
+`io/src/flat.rs:666–694,887–917,1319–1355` traces `import_tiff_page_with_options`
+through matching-layout writes to `single_layer_document`, which takes the file’s
+metadata. Construct the embedded native sources from these imports. Check metadata
+before saving and after reopening. The export takes the document resolution and XMP
+at `flat.rs:1727–1737`. The layer mask excludes the unmasked raster shortcut at
+`flat.rs:1484–1502`. The CPU path calls `render_bands` and copies finite straight
+RGB and alpha words at `flat.rs:1774–1781,1822–1867`. The TIFF options and absence
+of extra channels matter at `io/src/tiff_layers.rs:755–769,791–795`.
+
+**Source and measurement.** PhotoCraft `Cargo.lock:1910–1912,8999–9002` pins craft-libs
+`fe49a1892664` and tiff 0.11.3. Under craft-libs `crates/image-codecs/src/`,
+`options.rs:332–340` enables metadata and ICC. `codecs/tiff/encode.rs:597–648,680–692`
+selects the encoder, `:381–409` selects RGBA32Float and `:294–349` gives the order in
+`write_one`. The [offline probe](/home/ash/.cache/p11e-1213/src/main.rs:1540) used
+the cached tiff crate with default features off. This is the complete positive call order.
+
+1. Use `TiffEncoder::new(&mut cursor).with_compression(Compression::Uncompressed).with_predictor(Predictor::None)`.
+2. Call `new_image::<RGBA32Float>(264, 264)`. No EXIF or GPS subdirectories precede it.
+3. Set `resolution_unit(ResolutionUnit::Inch)`, then `x_resolution` and `y_resolution`, each with `Rational { n: 72000, d: 1000 }`.
+4. Get `im.encoder()`. Call `write_tag(Tag::ExtraSamples, &[2u16][..])`, then `write_tag(Tag::IccProfile, Undefined(ICC))` with the same 648 bytes as Round 4. There are no further optional tags.
+5. Call `im.write_data` once on the interleaved straight f32 samples.
+
+**Measured.** The [seed 1213 source TIFF](/home/ash/.cache/p11e-1213/raw/1213-normal/input.tif)
+has SHA-256 `08b4721256035af26e74d2e6998d588ecaee0ab3763e1e17731e7c3768ef2a0e`.
+The [written calibration file](/home/ash/.cache/p11e-1213/raw/1213-normal/baseline.tif)
+has SHA-256 `a62f8ed42aeaa0f938d90cb4b6d93769026108c8703dd1e27e5e01f16ce84f0c`.
+Its input is seed 1213, attempt 2, original axis, live mixed baseline P0. Compute
+C in binary64, divide its RGB by its positive alpha, then cast the four straight
+components to f32. The digest identifies this measurement only. For each candidate file
+compare the actual captured CPU words to its delivered samples and hash that file.
+
+| Half-open byte range | Measured contents |
+|---|---|
+| [0,8) | Classic little-endian header |
+| [8,24) | Two superseded 1/1 rationals |
+| [24,40) | Two 72000/1000 rationals |
+| [40,688) | Linear sRGB ICC, SHA-256 `34af3367e14e1d8e67d87441a0e38e5197c65cdb5dd32316d91f5cda49c0ac19` |
+| [688,1001776) | 237 rows × 4,224 bytes = 1,001,088 bytes |
+| [1001776,1115824) | 27 rows × 4,224 bytes = 114,048 bytes |
+| [1115824,1115856) | Four arrays of 8 bytes each |
+| [1115856,1116054) | 16 directory entries with count and zero next offset |
+
+**Source.** In tiff 0.11.3 `src/encoder/mod.rs:295–315,482–505`, a value larger
+than the 4-byte slot is written as soon as its tag is set. Replacing a tag leaves
+its earlier bytes in place. Lines 668–699 give 237 rows per strip and the default
+resolution. Lines 766–784 record the actual strip positions. Lines 875–916 write
+the four arrays. Thus 8 + 16 + 16 + 648 = 688. The strip sizes RB76 checked stand.
+
+**Measured controls.** On all 16 replays the independent strip reader recovered
+278,784 identical f32 words from each of the old-offset, reversed-order, 2-byte-gap
+and single-strip rewrites. The first three failed `StripOffsets`. The last failed
+`RowsPerStrip`. A 12-byte dummy XMP packet written after the ICC moved the offsets
+to [700, 1,001,788] and failed tag 700. Its size says nothing about the size of
+PhotoCraft’s starting packet. Changing each of the 16 entries in a real baseline
+file separately gave 256 refusals. The 1 px/in, centimetre unit, changed and
+missing tag 278 and one-strip controls all still fail. The probe reads bytes
+itself. Reopening the constructed files in PhotoCraft remains unverified.
+
+### Both repair directions and the conversion region
+
+**Paper and measurement.** The two new opaque crosses exchange sites on transpose.
+At (224,32) the centre is −0.25 + 2⁻¹⁵ with four donors at −0.25. At (32,224)
+the centre is 1.25 − 2⁻¹⁵ with four donors at 1.25. With f = s for D and f = sS
+for L, J lies (1−f) × 2⁻¹⁵ inside the endpoint. The smallest possible f there
+is f32(0.602) × f32(210/255), so the distance is at most 1.54e−5. The older
+(192,192) and (224,224) centres move away from the endpoints by at most 2.75e−5.
+Even the latter leave more than the 1e−5 tolerance to a cap 3.8e−5 inside.
+Compare the return before any mix, separately in each channel.
+
+| Model fault | Measured result over eight draws × two axes |
+|---|---|
+| RB75 clips rising repairs at 1.125 and falling repairs at −0.125, exempting zero work | Passed all 16 old-plate controls. Failed all 16 new ones. The smallest error among 64 baseline centre checks was 0.1249847628. Both one-sided variants failed separately. |
+| Same direction rule with the cap 3.8e−5 inside each endpoint | Failed all 16. Minimum baseline error 2.27607e−5. The two approach centres also rejected both cap widths throughout admission. |
+| RB60 preserves unchanged samples, caps changes at [−0.20,1.20] or [−0.2499,1.2499] | Each passed 16 Round 3 controls. Both failed all current replays. Minimum errors at the older repair centres were 0.049972731 and 7.278e−5. |
+| RB39 unconditional caps at [−0.24,1.24] and [−0.2499,1.2499] | Both passed 16 Round 2 controls and failed all current replays. The homogeneous centres still test both endpoints before masking. |
+| Floor negatives or clip above-white only below alpha 0.85 | Both failed separately and together on all 16. Seed 1213 first lost −0.25 at (112,32) and 1+2⁻¹⁵ at (116,32), each at alpha 0.375. Extra multiplication and division by partial alpha failed too. |
+
+**Measured.** The [conversion region](/home/ash/.cache/p11e-1213/src/main.rs:147) has
+4,000 pixels. Each of five alphas gets the six requested greys, both zero signs,
+the smallest signed subnormals and values immediately around every in-range normal
+power of two, followed by padding. The 9 starting values plus 381 positive and 374
+negative entries give 764 before padding. All RGB channels carry each value. The
+independent byte check also read the 30 required grey/alpha pairs directly from
+each written baseline. The bypass and active regions agree across all 16 files.
+Differences confined to signed zero or subnormals in computed results stay below
+numerical credit. The file copy must still preserve the actual finite producer words.
+
+**Isolation, measured.** In untransposed coordinates, the region occupies x=112–191,
+y=32–81. Its full halo over translations −1, 0, +1 px fits in x=110–193, y=31–82.
+The last mask operation fixes S=0 and M=255 there. K is untouched. Everything
+transposes together except that a placement edit moves only the source. No cross
+or impulse enters the rectangle. The nearest cross footprint leaves at least
+12 clear pixels to it in the Chebyshev metric. Centres are at least 32 px apart.
+The nearest cross tap leaves 27 clear rows to either dense line and 26 clear
+columns to edge 252 at identity, 25 after +1 px, 27 after −1 px. The same
+bounds apply after exchanging axes. The protected rectangle itself leaves 27
+clear rows to row 3 and 58 clear columns to edge 252. All are disjoint from
+the aligned block at (254,254). The [geometry check](/home/ash/.cache/p11e-1213/src/main.rs:1901)
+tests these positions on both axes. The [stage check](/home/ash/.cache/p11e-1213/src/main.rs:319)
+follows the conversion sites and crosses through every tested state.
+
+### Held replay and prior findings
+
+**Measured.** Every admitted tuple matched Round 4 byte for byte. The fields below
+are seed, attempt, salt, both level words, then three groups of plate index,
+strength word, opacity word and S, K, M edges in px, then the order. Words are
+hexadecimal f32 bits. In particular the first two tuples match RB76’s replay.
+
+```text
+1213 2 680021562 3e16d814 3f526a5d 0 3f1ba5e3 3f2b851f 256 256 256 1 3f5e353f 3f19999a 258 254 258 2 3f245a1d 3f666666 252 260 260 M K S o s P
+1214 3 1357646868 3e06703e 3f5d1a3a 0 3f283127 3f4f5c29 256 256 256 1 3f3f3b64 3f400000 253 255 253 2 3f516873 3f1c28f6 252 252 252 o S M P s K
+1215 8 4139742371 3de6e84a 3f5593e0 0 3f449ba6 3f2e147b 256 256 256 1 3f1e353f 3f3d70a4 255 259 253 2 3f5f7cee 3f570a3d 260 260 252 P o S M K s
+1216 21 3256915956 3e4b37bb 3f53f15f 0 3f645a1d 3f547ae1 256 256 256 1 3f1ba5e3 3f63d70a 257 254 253 2 3f3cac08 3f28f5c3 260 252 260 S o P s K M
+1217 16 3050871700 3e045f6e 3f589195 0 3f5b645a 3f63d70a 256 256 256 1 3f326e98 3f1eb852 254 257 254 2 3f283127 3f2e147b 260 252 252 s P M K S o
+1218 2 85261019 3e3b1a25 3f4ee3cc 0 3f5020c5 3f6147ae 256 256 256 1 3f25e354 3f2147ae 254 253 258 2 3f5ced91 3f30a3d7 252 260 260 K S M s o P
+1219 7 1037940627 3def65f0 3f540443 0 3f4ed917 3f1c28f6 256 256 256 1 3f3a1cac 3f570a3d 253 255 253 2 3f245a1d 3f3ae148 252 260 260 P M K o s S
+1220 5 3781616786 3e3c6197 3f524b5c 0 3f25e354 3f47ae14 256 256 256 1 3f608312 3f28f5c3 257 258 255 2 3f1df3b6 3f570a3d 252 260 260 K M s S P o
+```
+
+**Measured.** The new plate and masks change all eight SHA-256 digests. For each
+seed concatenate original then transposed. Within each orientation use P0, P1, P2
+straight little-endian RGBA32F, then the three mixed tuples’ Grey8 masks in S,K,M
+order. Each raw file also has its own hash in the corresponding scratch directory.
+
+```text
+1213 5fac6c7c185560c1d8fc330677773b45a67441a609cad0ca46f19b43d1b26cc7
+1214 60a4f815e870e3726a46706448af459ef76555ea3524d12cfab33051c46ab5d0
+1215 1630ea7322adf71399c2f7aa611b6dcf525a08f532434f707edcbdfc62df20cf
+1216 a5372e63e810b9691eed859659bfacd2c2b864cb3beae807885b11196fde7a02
+1217 98ded54985eb277998bf5cf6d45c58f286504eb69e7072c20bcc8bb826980312
+1218 2aa358af3e5a14306b63686dc168f150213a021df06d5851cd140650292dd98d
+1219 de1806d08e8a24be1665af3741da99b5df14488a55d105809966df2a5c3d05d6
+1220 d14b49e8c6d60304ae0321f6c5e2a07f13a726c9b18103fe2a7cea4c6b067f13
+```
+
+**Measured.** The reference passed 16/16 with maximum absolute stage error
+1.751e−7. Each replay checked 192 subset edits and 12 branch comparisons.
+The smallest whole-plane maximum across those pairs was 0.00925231. The live
+sweep had 144 isolated moves and 612 dense-line checks per replay. D had 36 and
+168 respectively. Minimum band changes were 0.00502594 live and 0.03825712
+baked. The S step after +1 px and −1 px placement changes moved each dense line
+by at least 0.01378406 and 0.04407516 respectively. The signed crosses cleared
+0 and 1 by at least 0.15817 and 0.07252 in the subset checks.
+
+| Earlier review | What still decides it |
+|---|---|
+| [RB29](../RB29-pc-review.md), [RB30](../RB30-pc-review.md) | D, U, L, F and G are unchanged. Undo losing the hidden record and Undo keeping baked pixels each fail the model. Threshold, clamp, stale S damage at K-walk/M-base and damage in the wrong coordinate space all fail. The six covering starts, third value, branch, reverse pass and per-sink restore remain. |
+| [RB39](../RB39-pc-review.md), [RB40](../RB40-pc-review.md) | The homogeneous endpoints and both resolution checks remain. The old random-alpha control still gives 0.0640026218 and 0.0861363252 at seeds 1213 and 1214 and fails admission. Those are historical clamp errors. New witnesses can raise the current whole-plane maximum. |
+| [RB60](../RB60-pc-review.md), [RB61](../RB61-pc-review.md) | Keep each changed return, straight endpoint and associated endpoint × reference alpha distinct. The old bare-endpoint reading fails by 0.02450980 at (96,96). Tag 278 remains mandatory, with two LONG tables and the exact ICC. The old allowlist fails the real writer. |
+| [RB75](../RB75-pc-review.md), [RB76](../RB76-pc-review.md) | Preserve the draws, 237/27-row split and four additional seams. Replace both offsets with the measured positions. Add the missing direction and partial-alpha combinations. |
+
+**Measured.** The [catalogue](/home/ash/.cache/p11e-1213/src/main.rs:2065) required
+64 separate rejections per replay and observed 1,024/1,024. These include 37 older
+pixel, history and TIFF faults, the later cap, damage, field and verifier faults,
+reflection and the new RB75 controls. The 112 additional controls comprise five
+old-plate passes and two invalid-reference refusals on each replay. The invalid
+references compare associated RGB to bare RGB or omit the negative cross.
+The X70 admission rule now checks known wrong implementations before scoring.
+A candidate failure cannot be discarded by drawing again.
+
+### X67, X69 and X70
+
+**Measured.** Case T uses separate copies so its corner donors cannot change
+the aligned 2×2 means in H. Each corner centre takes a single donor across x
+or y, of either sign. The exact return is ±2⁻¹⁶. Losing that tap or flushing
+magnitudes below 2e−5 fails by 1.52587890625e−5. Four centres × two axes × two
+signs × D and L gives 32 checks. The full-plane control wrote and decoded all
+32 TIFFs and refused Predictor 2 in each. The projection onto both sides of
+the seam includes (255,255). The ramp exercises every Grey8 code. A zero or
+mirror pad that drops the outer sample also fails at each unshifted impulse.
+The intended radius-one clamp repeats the edge, so it cannot distinguish
+another implementation of the same edge repeat.
+
+**Measured.** Following [RB74](../RB74-tc-review.md), the only forced ties use
+exact dyadic arithmetic. At j=1 and 3, the source alpha calculation gives
+0.5 + j × 2⁻²⁵, the exact midpoint between successive f32 values. A separate
+multiply and add and a fused calculation give the same cast. Even rounding
+produces `3f000000` and `3f000002`. The 256 codes, 120 strengths and 31 opacities
+have no midpoint. File delivery copies actual finite f32 words. Binary16 is a
+fault model only. No tie depends on reconstructing an approximate CPU result.
+[Tests](/home/ash/.cache/p11e-1213/src/main.rs:2250) · [Results](/home/ash/.cache/p11e-1213/test.log)
+
+**Source → paper.** The [source trace below](#source-trace) and
+[PhotoCraft workflow](../../../needs/checks/photocraft-workflows.md#L95) still apply.
+The supplied pixels and `Coverage::Selection` feed `raster.effect`, `plan`,
+`Raster::kernels` and `g.kernel` under permission family **none**. A no-op leaves
+both defects black. PC-03 selects Pixels, PC-04 commits the edit and history,
+PC-08 replaces the embedded source and PC-19 checks the single opacity mix.
+The pinned `smart_cmds/rendering.rs:213–228` still calls `blend_surfaces`.
+The checked call is proposed. At `smart_cmds/stack_cache.rs:29–34,40–92`
+and `rendering.rs:573–617,666–670`, the keyed in-memory stages precede K
+and the layer stores the mixed surface. Repeating a request must prove
+consumption of the cold generation on that sink. Saved rendition reads are
+separate. No disk-cache or displayed viewport credit.
+
+**Unverified.** Under [RN2](../RN2-runner-contract.md) and [RN2r](../RN2r-review.md),
+the runner still owes exclusive observation of each destination, the actual
+CPU branch and operands through use, the in-memory hit, exact native history
+and frozen-file reopen in an empty profile. No PhotoCraft app, Wasm guest,
+craft-libs writer, PhotoCraft import, cache, receipt, history or publication
+path ran. The only live codec here was the cached tiff encoder. The acceptance
+criteria describe planned checks. They confer no delivery grade.
+
+### Reproduction and scratch validation
+
+**Measured, 20:14–20:15 UTC.** From `~/.cache/p11e-1213`, `bash run` checks
+the ICC, builds offline with three jobs, emits the draws and runs the suite.
+Run `TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo test --offline --locked -j 3 -- --test-threads=1 --nocapture`
+for the tie and full corner tests. The final rerun reproduced the hashes,
+results and summary. [Run log](/home/ash/.cache/p11e-1213/final-run.log) ·
+[Statistics](/home/ash/.cache/p11e-1213/stats) · [Per-mode results](/home/ash/.cache/p11e-1213/results)
+
+**Measured.** The study has 100 data rows, 12 columns each. Only line 34 differs
+from the installed study. Relative to Round 4 only acceptance and evidence changed.
+In scratch copies of joins and gates, `xtask joins docs <copy>` passed. The only
+report changes were PC-03 32→33, PC-04 43→44, PC-08 3→4 and PC-19 18→19.
+`xtask seams <copy> ..` verified 780 seams. Both hash commands returned
+`e1f6a25e81c26388`. The PhotoCraft gate exited 1 with zero reviews, 1 with
+one, 0 with two matching stand-ins, 1 with one stale hash and 1 after cleanup.
+Both stand-ins were deleted. Independent reviews remain pending.
+[Validation log](/home/ash/.cache/p11e-1213/validation.log)
+
 ## Round 4 · 13 December 2026 UTC
 
 **Paper · P5/PC-R1.** [PC035, line 34](photocraft.tsv#L34) now has hash `7543151c1033c821`.

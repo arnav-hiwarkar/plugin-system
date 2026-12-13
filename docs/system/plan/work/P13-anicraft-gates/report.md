@@ -1,6 +1,122 @@
 # P13 · AniCraft AC116 converted under X66 and X67
 
-**Round 3 (P13c) below supersedes the row, the hash and the review names in rounds 1 and 2.**
+**Round 4 (P13d) below supersedes the row, the hash and the review names in rounds 1 to 3.**
+
+## Round 4 (P13d)
+
+**Writer P13d (Opus High), 13 December 2026, 19:59–20:17 UTC (`date -u`).** Proposal only, not committed. Only AC116 changed. Every other line of [anicraft.tsv](anicraft.tsv) equals the installed join (101 lines, 12 columns each). New hash **`6c934b1a9966d89c`**. [gates-anicraft.tsv](gates-anicraft.tsv) keeps AG1/AC-T1 and AG2/AC-T1 and names RB81-ac-review.md and RB82-ac-review.md. Sources are plugins-anicraft `3466648aa806` (E, D and R are `crates/engine/src`, `crates/doc/src` and `crates/render/src`) and craft-libs `75cec4842c5d` (AniCraft `Cargo.lock:1765–1767`).
+
+**Answer.** Yes for all four RB64 families, each with row text that a correct host passes. The half-tick case is reachable through ordinary sinks, so it needs no runner observable and is credited. Two of RB64's side notes stay partly open. The X67 (17) producer-plane comparison needs `obs.delivered_plane@1`. The X67 (14) pixel near-tolerance witness needs a rasterizer run. Both are declared uncredited in the row. Every RB65 and RB47 figure still reproduces. The eight admitted draws are byte-identical to round 3.
+
+### Mapping: each RB64 family to its deciding clause
+
+| RB64 family | Deciding clause (round 4) | Probe, first failure (measured) | Ablation (measured) |
+|---|---|---|---|
+| 1a. APNG writer changes `acTL.num_plays` | Export case: the runner reads `num_plays` from the closed file (`obs.file_fields@1`). It must equal the loop input: 0 for the default export with no `loop` argument (E/anim.rs:328–339 `plays`), and 1 and 3 for two further exports with `loop` false and `loop` 3. The pinned writer stores `plays` in acTL (craft-libs apng.rs:45, 82). | `ApngPlaysOnce`: case 9, num_plays 1 ≠ 0. It fails all 8 draws. | Without this clause, only `ApngPlaysOnce` passes. |
+| 1b. Separate wrong default IDAT | Export case: the runner decodes the default image independently. The pinned writer emits frame 0's fcTL and then the IDAT as full canvas (apng.rs:45–94), so the default image must match frame 0's oracle picture within 2 codes. The runner then imports the same `.png` with `file.import` in a fresh process. `is_image` accepts png (E/cmds_file.rs:399–402), and `import_image` adopts `Bitmap::from_image` (E/cmds_file.rs:711–716), which keeps the PNG bytes and decodes the static image (D/bitmap.rs:72–85, 117–127). The runner reads the adopted RGBA8 bitmap (`obs.native_state@1`), which must equal the decoded default image exactly. | `ApngWrongPoster` (poster painted before the effect): case 9, the decoded default IDAT differs. It fails all 8 draws. | The decode clause and the reimport clause each catch it alone. Without both, only `ApngWrongPoster` passes. |
+| 1c. Blend or dispose change that keeps the pictures | Declared in the row: blend and dispose bytes are bound only through the composited pictures. A change that leaves every picture, delay, num_plays and the default image unchanged is uncredited. A correct host passes. | — | — |
+| 2. Ordinary seeds rederived from current stack order after reopen | D(e, p) now takes the **persistent placement ID** p, not the ordinal: allocated once, unique in the document, kept by a move, restored by history ([persistence.md §2](../../persistence.md#identity-and-ownership)). This is owner question 14's recommendation. New reorder case: place two ordinary Boiler placements on E (the second with variation 7), save and reopen, reorder them through `missing:placement.reorder`, then save and reopen again. Each closed file must carry D(e, p_i) on p_i (`obs.file_fields@1`). Each adopted seed and its receipts must match its own ID (`obs.native_state@1`), and every frame must match the stacked oracle. | `ReorderRederives`: case 6b after the reorder, placement 0 carries `0x144b15a70c4c7200`. The swapped seeds change B by 32.2028 units. It fails the fixed case, which every gate run executes. | Without the reorder step, only `ReorderRederives` passes. |
+| 3. Half-tick rounding | New tie pair at **40.96 fps** (fps_ratio 1024/25, 17,226,562.5 ticks per frame) with **R = 8,192**, as a fixed case and as a fixed witness on every sink. Frame 5 is exactly 86,132,812.5 ticks; half to even gives 86,132,812 and step 0. Frame 15 is exactly 258,398,437.5 ticks; half to even gives 258,398,438 and step 3. Both frames sit exactly on a step boundary (1.0 and 3.0 steps). | `HalfUpTick` (step 1 at frame 5), `ExactTimeStep` (no tick rounding, step 1 at frame 5) and `HalfDownTick` (step 2 at frame 15) fail on geometry by 9.0956, 9.0956 and 13.3421 units. They fail all 8 draws, not only on receipts. | Without the tie pair, all three pass. |
+| 4. Conditioned two-band geometric error | New case 1b: grid plate G, 450 anchors at the centres (−36 + 8i, 4 + 8j) of every 8-unit cell of the credited input region, compared cold on every sink at every frame. Any half-open 8-unit interval holds exactly one point of an 8-pitch lattice, so every axis-aligned 8 by 8-unit window inside the region holds exactly one anchor. The row declares any fault conditioned on a region with no anchor of C or G (smaller windows included) uncredited, and likewise one conditioned on G's position together with another input. | `CellConditioned` (+1 unit in x for inputs in [−32,−24) × [0,8)): case 1b, 1.0000 units off. It fails all 8 draws. | Without the grid plate, only `CellConditioned` passes, confirming RB64's claim. |
+
+### Hard counterexample: the half-tick host
+
+**It is reachable through credited sinks, so it is credited, not declared.** A brute-force search over every stored rate that `fps_ratio` yields in [1,240] (2,281,710 distinct ratios with q ≤ 1001, checked against the pinned `fps_ratio` round trip) covered frames 1 to 36 and found:
+
+- 1,632 rates with a half-tick tie, over 20,744 tie frames;
+- 289 ties where some integer R in [3,000, 15,000] puts a step boundary between the two candidate ticks. All of them use R = 8,192, because 8,192 × 86,132,812.5 = 705,600,000,000 exactly;
+- **no tie at all for the APNG millisecond schedule** at rates with p > 65,535, so that rule's tie cannot occur in the credited range and is declared uncredited.
+
+RB64's 204.8 fps frame 1 (3,445,312.5 ticks) is a real tie, but it is visible only in the receipt tick, because step 0 is the same on both sides. The 40.96 fps pair is visible in geometry and pixels, so a host that writes correct receipts but steps from the wrong tick still fails. The pair is fixed, so admission (1) does not apply to it; the row says so. Search: `~/.cache/p13d-1213/tie/src/main.rs`, SHA-256 `6b28a6e8…`, output `tie.txt` `be1c508c…` (**measured**).
+
+### Rounding rules the row states (X67 (18))
+
+| Rule | Tie witness |
+|---|---|
+| tick(k) half to even | Tie pair, both directions (frames 5 and 15) |
+| APNG millisecond start, ⌊(2000kq + p)/(2p)⌋ | None exists at credited rates for frames 1 to 36. Uncredited. |
+| SVG `num`, f32 at 4 decimals (R/svg.rs:233–239) | A tie moves 1e-4 units, inside 1e-3. Uncredited. |
+| `Pixmap::to_rgba8` `(v × 255 + 0.5) as u8` (R/lib.rs:62–70) | A tie moves half a code, inside 2 codes. Uncredited. |
+
+### X67 (14), (15), (17) and the producer plane after round 4
+
+- **(17) and RB64's producer note.** The row names the producer, the premultiplied f32 `Pixmap` (R/lib.rs:41), and the pinned conversion `Pixmap::to_rgba8` (R/lib.rs:62–70: alpha clamped to [0,1], colour ÷ alpha above 1e-6 then clamped, else 0, then `(v × 255 + 0.5) as u8`). Under `obs.delivered_plane@1` every PNG and APNG frame is compared at two points. The captured plane is compared with the CPU-oracle plane within 2/255. The delivered bytes are compared exactly with `to_rgba8` of that same capture, hits and reopen included. **Until that observable exists, a producer error hidden by a matching converter error is declared uncredited.** It cannot be stated as a sink-only clause, because the delivered bytes are identical by construction.
+- **(14) pixel near-tolerance witness.** Still open. A geometric offset near 1e-3 units moves edge coverage by about 0.4 codes, well inside 2 codes, so no geometric witness serves the pixel tolerance. A fixed 2-code pixel witness needs a rasterizer run to place it. Residual: the row's in-tolerance exclusion covers it.
+- **(15) tile seam and stored format.** Unchanged. Uncredited until `obs.delivered_plane@1` exists. The stage fits one 512-pixel tile at scale 1 (src/stage.rs:37–39).
+- **(16) reimport.** The APNG is now reimported, as above. PNG sequence frames are decoded from their IDAT, the image the static reader adopts. **SVG reimport is declared uncredited**, because the importer's placement and paint mapping (E/cmds_file.rs `import_to_stage`) are not traced here.
+
+### Closures kept (RB65, RB47)
+
+Case 1 is unchanged. It gives tick 264,600,000, step 3, amplitude 8, anchor 0 at (−10.161047, 6.782328) and anchor 18's y offset at −0.001565. Also unchanged:
+
+- the 29.97 fps ticks 47,087,087 and 117,717,718;
+- the four cold contours at x = −40 and 200 and y = 0 and 120;
+- the 239.001 fps APNG schedule: ratio 191918/803, first delay 4/1000 s, end 92/1000 s;
+- steps 9–13 = 3, 4, 4, 5, 5, with jump target 12;
+- the covering states;
+- D(1..4, 0), including D(3, 0) = `0x3aac1d5c9619888b`. The formula's bytes are unchanged; only the meaning of the last field changes from ordinal to persistent ID.
+
+`p13dprobe fixed` prints all of these. `p13dprobe witness` reproduces round 3's eight draws byte for byte (SHA-256 `0ac310cf…6ca6f2`, the same as rounds 2 and 3), so RB65's draws 6479 and 19638 and RB47's draw-6479 check still apply.
+
+### MX3 checklist, item by item
+
+1. **Trace.** Every new clause cites file:line at the pin: `plays` E/anim.rs:328–339, writer apng.rs:45–94, `is_image` and `import_image` E/cmds_file.rs:399–402 and 711–716, `Bitmap::from_image` and `decode_png` D/bitmap.rs:72–85 and 117–127, `to_rgba8` R/lib.rs:62–70, and placement IDs persistence.md §2. `missing:placement.reorder` is the adapter seam the reorder needs. Met for the new routes. The SVG importer is not traced (declared).
+2. **Scope.** The closed class list is unchanged. New exclusions: regions without an anchor, G's position combined with another input, ties whose effect stays within tolerance, SVG reimport, blend and dispose bytes beyond the pictures, and producer errors hidden by the converter before `obs.delivered_plane@1`. Met.
+3. **Admission.** Unchanged. The tie pair and G are fixed, outside admission. None of the eight draws changed. Met.
+4. **Draws and replay.** Eight draws, replayed from recorded values, witness unchanged. Met.
+5. **Per-sink walk.** Unchanged. The tie pair is added to each sink's fixed witnesses, compared and undone. Met.
+6. **Reuse binding.** Unchanged. Met.
+7. **History and return.** Unchanged. The reorder case adds save, reopen, reorder, save and reopen. Met.
+8. **Geometric and boundary witnesses.** G adds an anchor to every 8-unit cell of the credited region. Tile witnesses stay uncredited (one tile at scale 1). Partly met, as round 3.
+9. **Value witnesses.** A tie sample for every stated rounding rule, or a stated reason it cannot exist or is in tolerance. Endpoints unchanged. The pixel near-tolerance witness is still missing. Partly met.
+10. **Two-point delivery.** The producer and pinned conversion are named. Decided by `obs.delivered_plane@1` and uncredited until then. Paper.
+11. **Written files.** APNG num_plays, delays and default image are bound, with reimport through the static reader. The native file now includes the persistent placement ID. SVG reimport is declared. Met for APNG, PNG and native files.
+
+### Probe (measured)
+
+- **Source:** `~/.cache/p13d-1213/probe/src/main.rs`, SHA-256 `6939e0c93bd62bcc…`. It is round 3's probe copied, with no comments and no dependencies. Round 3's copy at `~/.cache/p13c-1213/` is untouched. Built with `cargo build --release --offline -j 3` (9 s).
+- **New model parts:**
+  - acTL num_plays against the loop input;
+  - the default image and its static import;
+  - a half-up, half-down and exact-time tick host with the 40.96 fps / R 8,192 tie pair;
+  - two stacked ordinary placements with persistent IDs, a reorder and reopens;
+  - the 450-anchor grid plate;
+  - a clause switch `P13D_ABLATE` for ablations.
+- **`p13dprobe all`** exits 0 in 89 s. Reference passes. All 47 wrong implementations fail: round 3's 40, plus `ApngPlaysOnce`, `ApngWrongPoster`, `HalfUpTick`, `HalfDownTick`, `ExactTimeStep`, `ReorderRederives` and `CellConditioned`. Output `all.txt`, SHA-256 `8a4b3b4def2c3d06…`. Every draw-dependent fault fails 8 of 8 draws. The seed faults `OrdinaryNotSaved`, `WallClockSeed` and `ReorderRederives` fail the fixed ordinary cases, which run once per gate run, as in round 3.
+- **Ablations:**
+
+  | Ablated clause | Passing implementations besides Reference |
+  |---|---|
+  | `apng-plays` | `ApngPlaysOnce` |
+  | `apng-default` | none |
+  | `apng-import` | none |
+  | `apng-default,apng-import` | `ApngWrongPoster` |
+  | `tie` | `HalfUpTick`, `HalfDownTick`, `ExactTimeStep` |
+  | `reorder` | `ReorderRederives` |
+  | `grid` | `CellConditioned` |
+
+  Files `ablate-*.txt` in `~/.cache/p13d-1213/`.
+
+### Validation (measured, 20:12–20:14 UTC)
+
+The joins and gates were copied to `~/.cache/p13d-1213/plan/`, with this row and manifest installed. The prebuilt `tools/xtask/target/debug/xtask` was used and not rebuilt.
+
+- **`joins docs <copy>/joins` exits 0.** The report differs from the unmodified copy only in the anicraft line (missing_operations 51 → 55), AC-03 (74 → 75) and AC-25 (11 → 12). That is round 3's diff plus one missing operation, `missing:placement.reorder`. A first attempt exited 1, because three semicolons inside the held clause split it. They were replaced with full stops.
+- **Hash:** `--hash anicraft AC116` gives `6c934b1a9966d89c`, on the copy and on this folder.
+- **`--gates anicraft`:**
+  - It exits 1 with no reviews ("No such file").
+  - It exits 0 with stand-ins RB81 and RB82 holding `accept 6c934b1a9966d89c`.
+  - It exits 1 when RB82 names a hash one digit off ("does not accept").
+  - The stand-ins were deleted.
+- **`seams <copy>/joins ..`** prints `seams 780 verified`.
+
+### Not verified (hypothesis)
+
+- No app, guest, runner, rasterizer, codec or exporter ran. The probe models geometry, receipts, the APNG fields, placement seeds and the grid plate only.
+- That the static import of the exported APNG adopts exactly the IDAT image is read from source, as RB64 also read it. It was not run.
+- `missing:placement.reorder`, persistent placement IDs in AniCraft and their file field are proposed adapter seams. The illustrative e = 3 and IDs 0 and 1 are assumptions. The real values are read from the file.
+- Whether a self-crossing 450-anchor fill renders identically under the oracle and the stage rasterizer was not run. The pixel comparison is against an oracle render of the same display list, so it needs no particular picture.
+- The X67 (14) pixel near-tolerance witness and the (17) producer-plane binding remain open (above).
 
 ## Round 3 (P13c)
 
