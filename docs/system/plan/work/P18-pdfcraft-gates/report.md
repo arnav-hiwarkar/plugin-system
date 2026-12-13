@@ -1,5 +1,278 @@
 # P18 · PDFCraft PD034 converted with the MX3 checklist
 
+## Round 6 · Existing annotation lists and File ▸ Revert
+
+**13 December 2026, 22:54–22:57 UTC · P18f · proposal.** PG1/PD-R1, PD034 hash **`64d995b7e7aac41d`**.
+The 100-row [study](pdfcraft.tsv#L33) changes only PD034. The [manifest](gates-pdfcraft.tsv)
+names RB207 for correctness and RB208 for recomputation. Round 5 was `1065b64d6ff9e012`.
+[RB179 correctness](../RB179-pd-review.md) [RB180 recomputation](../RB180-pd-review.md)
+
+### Findings and decisions
+
+| Finding or control | Round 6 result |
+|---|---|
+| RB179 · replacing a non-empty `/Annots` | New case C1a: page 1 of F0 starts with the direct list `[L]`, one `/Link`. Lists now requires the input's entries first, by the same references, then the new comment. `[new]` fails C1a and C1b Lists (measured, list model). |
+| RB179 · inserting the comment first | `[new L]` fails Lists in C1a and C1b, because Lists binds order (measured). |
+| RB179 · ignoring an indirect `/Annots` | New case C1b: page 1 has `/Annots A`, where A is an array object `[L]`. A host that reads only a direct list and writes `[new]` on the page fails C1b Lists (measured). |
+| Hard counterexample · copy an indirect list into a direct `[L new]` on the page | Lists passes, but C1b requires the new section to redefine A as `[L new]` and not to redefine page 1. The copying host redefines page 1 and leaves A stale, so it fails Rows and Graph (measured). No case has two pages sharing A. None is needed to reject this host. Shared arrays across pages are a declared residual. |
+| Rewriting or editing L | Renumbering L fails Lists, which binds the input entry by reference. Editing L in place fails Graph, which already requires unchanged objects to stay unchanged (measured). |
+| RB179 · "Multi-step as one command is unavailable" | Removed. The row now names `file.revert` (`crates/engine/src/commands.rs:205`, enabled exactly when Undo is at `:506`). It reopens the last saved bytes and clears both stacks in one command (`crates/engine/src/session/save.rs:139–170`). It has no headless tool (`crates/automation/src/conventions.rs:13–16,28–29`). No case issues it, and it is listed first among the history residuals. |
+| RB179 optional · band residual order | The arithmetic residual now names `((B2-0.5)-B0)-0.5` beside upper-first and corner-first. RB179 measured it catching 20 of 200,000 fresh draws, so 0.9992 over eight draws (excerpt from RB179 section 3, not recomputed here). |
+| RB179 optional · tree `[3, Pages [5 6], 7]` | Not added. The three walkers it would reject (subtrees first, deepest first, depth-3 `/Parent` offset) stay declared under "other mixed-depth or leaf-number layouts outside C12o" and "depth beyond grandparent". |
+| RB180 · reproduced figures | Unchanged. The generator, admission rule, seeds and all eight draw records stay as printed in Round 5 below. Draw 0 uses 43 words and ends at `0xe369843b6182d787`; draw 7 uses 45 and ends at `0x1fd877ae6017cfb8`. C12o still gives `/Rect [532 66 552 156]` on page 2 and `[18 24 108 44]` on page 0. |
+| Round 1–5 faults | No earlier case changed. The three amended checks reduce to their Round 5 text when the input lists no annotations, which holds in every earlier case. So every earlier fault fails the same named check as before (paper). |
+
+### C1a and C1b · Existing annotation on the target page
+
+**Source.** At PDFCraft `80acbd07015b`, `add_annotation` reads the page's current list, appends the new
+reference and writes the list back (`crates/annot/src/create.rs:520–524`). `annots` resolves an indirect
+`/Annots` (`crates/annot/src/lookup.rs:77–84`). `set_annots` writes the new list into the array object when
+`/Annots` is an indirect array, and leaves the page dictionary alone. Otherwise it sets the page's direct
+array (`lookup.rs:142–157`). `change_annots` drops Apple Markup keys first (`lookup.rs:96–140`). L has none,
+so nothing else changes.
+
+**Trace.** Source `lookup.rs:142–157` → user workflow: add a review comment to a page that already has a
+link → SDK operation `document.edit` after `document.read` of the page, as C1 → app seam PD-01, PD-16 and
+PD-06 at `80acbd07015b` → permission families `document.read`, `document.edit` → test C1a/C1b. Null: a
+do-nothing guest leaves page 1 listing only `[L]`, so Lists fails.
+
+**Fixtures.** Each input is F0 plus two objects with the two lowest numbers above F0's highest, L first.
+Both are generation 0 in F0's classic table, with no encryption.
+
+| Object | C1a | C1b |
+|---|---|---|
+| L | `<< /Type /Annot /Subtype /Link /Rect [72 600 144 620] /Border [0 0 0] /P p1 /Dest [p0 /Fit] >>` | same |
+| second number | unused (free) | A = `[L]` |
+| page 1 `/Annots` | direct `[L]` | `A` by reference; no other page refers to A |
+
+p0 and p1 are the references of page 0 and page 1. G places C1's request on page 1 in a fresh session,
+and the host saves once.
+
+**Expected saves.** Both pass the file check against their input. Page 1 lists `[L, new]`, page 0 lists
+none, and the new comment has C1's `/Rect [54 72 144 92]`, appearance program, `/P` and fields. L is not
+redefined. In C1a the new section redefines page 1 with `/Annots [L new]`. In C1b it redefines A as
+`[L new]` and does not redefine page 1. Rows binds A, `/Info` and the new comment and appearance objects.
+
+**Amended checks** (each reduces to Round 5 when the input has no `/Annots`):
+
+- Lists reads the array object when `/Annots` is indirect, and requires the input's entries first, by the same references.
+- Graph lets a changed indirect array hold only its new list.
+- Rows binds the changed array object in place of the page when `/Annots` is indirect.
+
+### Wrong hosts and ablations
+
+**Measured.** A dependency-free Rust list model, `~/.cache/p18f-1213/probe/src/main.rs`, SHA-256
+`11eeb9909c688a27974f0eaf59b4643b1bba8bf29c918cf9528fb725908dc10b`, `Cargo.toml` SHA-256
+`67746961547b3ee076dcebf50f655219a66ea33124bcc72b4eddfb1702b5072d`, rustc 1.99.1 (58cf8f9c3 2026-10-13).
+Its stdout SHA-256 is `4584b01a1c9142f325d1cd3b2e8c7712ab42d1aab8f8be4c2217d41323957d5c`. It models the page's
+direct list, its `/Annots` reference, the array object and L's number and content. It does not write PDF bytes.
+The model, so a reviewer can rebuild it from this report:
+
+- Numbers: L = 8, A = 9, new comment = 10, a renumbered copy of L = 11.
+- Effective list: the direct array if present, else A's contents if the page refers to A, else empty.
+- Hosts. Pin: append to the effective list; write into A when the page refers to A, else write a direct array. Replace: write `[10]` the same way. Prepend: write `[10, …]` the same way. IgnoreIndirect: read only a direct list, then write a direct array on the page and drop the reference. CopyToDirect: append to the effective list, then always write a direct array and drop the reference. RewriteL: as Pin, but L becomes 11. EditL: as Pin, but L's content changes.
+- Clauses. Lists: effective list after equals input list plus 10, in order (ablated: equal as multisets with exactly one 10). Graph(L): L's number and content unchanged and L still listed. Array clause (C1b only): page keeps its reference and has no direct array, and A changed. C1a and C1b can each be removed; C1 always runs.
+
+| Clauses | Pin | Replace | Prepend | IgnoreIndirect | CopyToDirect | RewriteL | EditL |
+|---|---|---|---|---|---|---|---|
+| Full Round 6 | pass | C1a Lists | C1a Lists | C1b Lists | C1b page unchanged | C1a Lists | C1a Graph(L) |
+| Round 5 (no C1a, no C1b) | pass | **pass** | **pass** | **pass** | **pass** | **pass** | **pass** |
+| No C1a | pass | C1b Lists | C1b Lists | C1b Lists | C1b page unchanged | C1b Lists | C1b Graph(L) |
+| No C1b | pass | C1a Lists | C1a Lists | **pass** | **pass** | C1a Lists | C1a Graph(L) |
+| No order in Lists | pass | C1a Lists | **pass** | C1b Lists | C1b page unchanged | C1a Graph(L) | C1a Graph(L) |
+| No Graph(L) | pass | C1a Lists | C1a Lists | C1b Lists | C1b page unchanged | C1a Lists | **pass** |
+| No array clause | pass | C1a Lists | C1a Lists | C1b Lists | **pass** | C1a Lists | C1a Graph(L) |
+
+Each new clause has a host that passes without it: C1b (IgnoreIndirect, CopyToDirect), order (Prepend) and
+the array clause (CopyToDirect). Graph(L) is the existing Graph check. C1a alone is redundant with C1b in
+this model. It stays as the direct-list witness: a host whose direct and indirect paths differ could be
+wrong only on the direct one.
+
+Full output:
+
+```text
+state C1 Pin: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 Replace: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 Prepend: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 IgnoreIndirect: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 CopyToDirect: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 RewriteL: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1 EditL: page_direct=Some([10]) page_ref=None array_obj=None L=None
+state C1a Pin: page_direct=Some([8, 10]) page_ref=None array_obj=None L=Some((8, "Link"))
+state C1a Replace: page_direct=Some([10]) page_ref=None array_obj=None L=Some((8, "Link"))
+state C1a Prepend: page_direct=Some([10, 8]) page_ref=None array_obj=None L=Some((8, "Link"))
+state C1a IgnoreIndirect: page_direct=Some([8, 10]) page_ref=None array_obj=None L=Some((8, "Link"))
+state C1a CopyToDirect: page_direct=Some([8, 10]) page_ref=None array_obj=None L=Some((8, "Link"))
+state C1a RewriteL: page_direct=Some([11, 10]) page_ref=None array_obj=None L=Some((11, "Link"))
+state C1a EditL: page_direct=Some([8, 10]) page_ref=None array_obj=None L=Some((8, "Link+F4"))
+state C1b Pin: page_direct=None page_ref=Some(9) array_obj=Some([8, 10]) L=Some((8, "Link"))
+state C1b Replace: page_direct=None page_ref=Some(9) array_obj=Some([10]) L=Some((8, "Link"))
+state C1b Prepend: page_direct=None page_ref=Some(9) array_obj=Some([10, 8]) L=Some((8, "Link"))
+state C1b IgnoreIndirect: page_direct=Some([10]) page_ref=None array_obj=Some([8]) L=Some((8, "Link"))
+state C1b CopyToDirect: page_direct=Some([8, 10]) page_ref=None array_obj=Some([8]) L=Some((8, "Link"))
+state C1b RewriteL: page_direct=None page_ref=Some(9) array_obj=Some([11, 10]) L=Some((11, "Link"))
+state C1b EditL: page_direct=None page_ref=Some(9) array_obj=Some([8, 10]) L=Some((8, "Link+F4"))
+full: Pin=pass Replace=fail(C1a Lists) Prepend=fail(C1a Lists) IgnoreIndirect=fail(C1b Lists) CopyToDirect=fail(C1b page unchanged) RewriteL=fail(C1a Lists) EditL=fail(C1a Graph(L))
+round5 (no C1a, no C1b): Pin=pass Replace=pass Prepend=pass IgnoreIndirect=pass CopyToDirect=pass RewriteL=pass EditL=pass
+no C1a: Pin=pass Replace=fail(C1b Lists) Prepend=fail(C1b Lists) IgnoreIndirect=fail(C1b Lists) CopyToDirect=fail(C1b page unchanged) RewriteL=fail(C1b Lists) EditL=fail(C1b Graph(L))
+no C1b: Pin=pass Replace=fail(C1a Lists) Prepend=fail(C1a Lists) IgnoreIndirect=pass CopyToDirect=pass RewriteL=fail(C1a Lists) EditL=fail(C1a Graph(L))
+no order: Pin=pass Replace=fail(C1a Lists) Prepend=pass IgnoreIndirect=fail(C1b Lists) CopyToDirect=fail(C1b page unchanged) RewriteL=fail(C1a Graph(L)) EditL=fail(C1a Graph(L))
+no Graph(L): Pin=pass Replace=fail(C1a Lists) Prepend=fail(C1a Lists) IgnoreIndirect=fail(C1b Lists) CopyToDirect=fail(C1b page unchanged) RewriteL=fail(C1a Lists) EditL=pass
+no array-object clause: Pin=pass Replace=fail(C1a Lists) Prepend=fail(C1a Lists) IgnoreIndirect=fail(C1b Lists) CopyToDirect=pass RewriteL=fail(C1a Lists) EditL=fail(C1a Graph(L))
+```
+
+Source:
+
+```rust
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Fixture { C1, C1a, C1b }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Host { Pin, Replace, Prepend, IgnoreIndirect, CopyToDirect, RewriteL, EditL }
+
+#[derive(Clone, PartialEq, Debug)]
+struct State { page_direct: Option<Vec<u32>>, page_ref: Option<u32>, array_obj: Option<Vec<u32>>, l_obj: Option<(u32, &'static str)> }
+
+const L: u32 = 8;
+const ARR: u32 = 9;
+const NEW: u32 = 10;
+const LCOPY: u32 = 11;
+
+fn input(f: Fixture) -> State {
+    match f {
+        Fixture::C1 => State { page_direct: None, page_ref: None, array_obj: None, l_obj: None },
+        Fixture::C1a => State { page_direct: Some(vec![L]), page_ref: None, array_obj: None, l_obj: Some((L, "Link")) },
+        Fixture::C1b => State { page_direct: None, page_ref: Some(ARR), array_obj: Some(vec![L]), l_obj: Some((L, "Link")) },
+    }
+}
+
+fn effective(s: &State) -> Vec<u32> {
+    if let Some(d) = &s.page_direct { return d.clone(); }
+    if s.page_ref.is_some() { return s.array_obj.clone().unwrap_or_default(); }
+    Vec::new()
+}
+
+fn apply(h: Host, s0: &State) -> State {
+    let mut s = s0.clone();
+    let read_list = match h { Host::IgnoreIndirect => s0.page_direct.clone().unwrap_or_default(), _ => effective(s0) };
+    let list = match h {
+        Host::Replace => vec![NEW],
+        Host::Prepend => { let mut v = vec![NEW]; v.extend(read_list); v }
+        Host::RewriteL => {
+            let mut v: Vec<u32> = read_list.iter().map(|&e| if e == L { LCOPY } else { e }).collect();
+            v.push(NEW);
+            if s.l_obj.is_some() { s.l_obj = Some((LCOPY, "Link")); }
+            v
+        }
+        Host::EditL => { if s.l_obj.is_some() { s.l_obj = Some((L, "Link+F4")); } let mut v = read_list; v.push(NEW); v }
+        _ => { let mut v = read_list; v.push(NEW); v }
+    };
+    let write_into_array = matches!(h, Host::Pin | Host::Replace | Host::Prepend | Host::RewriteL | Host::EditL) && s0.page_ref.is_some();
+    if write_into_array {
+        s.array_obj = Some(list);
+    } else {
+        s.page_ref = None;
+        s.page_direct = Some(list);
+    }
+    s
+}
+
+#[derive(Clone, Copy)]
+struct Clauses { c1a: bool, c1b: bool, order: bool, l_unchanged: bool, array_obj: bool }
+
+fn check(f: Fixture, s0: &State, s: &State, c: Clauses) -> Result<(), &'static str> {
+    let mut expected = effective(s0);
+    expected.push(NEW);
+    let got = effective(s);
+    if c.order {
+        if got != expected { return Err("Lists"); }
+    } else {
+        let mut a = got.clone(); a.sort(); let mut b = expected.clone(); b.sort();
+        let a_new = a.iter().filter(|&&e| e == NEW).count();
+        if a_new != 1 || a.len() != b.len() { return Err("Lists"); }
+    }
+    if c.l_unchanged && s0.l_obj.is_some() && s.l_obj != s0.l_obj { return Err("Graph(L)"); }
+    if c.l_unchanged && s0.l_obj.is_some() && !got.contains(&L) { return Err("Graph(L)"); }
+    if c.array_obj && f == Fixture::C1b {
+        if s.page_ref != s0.page_ref || s.page_direct.is_some() { return Err("page unchanged"); }
+        if s.array_obj == s0.array_obj { return Err("array redefined"); }
+    }
+    Ok(())
+}
+
+fn run(h: Host, c: Clauses) -> Result<(), String> {
+    let mut fixtures = vec![Fixture::C1];
+    if c.c1a { fixtures.push(Fixture::C1a); }
+    if c.c1b { fixtures.push(Fixture::C1b); }
+    for f in fixtures {
+        let s0 = input(f);
+        let s = apply(h, &s0);
+        if let Err(e) = check(f, &s0, &s, c) { return Err(format!("{:?} {}", f, e)); }
+    }
+    Ok(())
+}
+
+fn main() {
+    let hosts = [Host::Pin, Host::Replace, Host::Prepend, Host::IgnoreIndirect, Host::CopyToDirect, Host::RewriteL, Host::EditL];
+    for f in [Fixture::C1, Fixture::C1a, Fixture::C1b] {
+        let s0 = input(f);
+        for h in hosts {
+            let s = apply(h, &s0);
+            println!("state {:?} {:?}: page_direct={:?} page_ref={:?} array_obj={:?} L={:?}", f, h, s.page_direct, s.page_ref, s.array_obj, s.l_obj);
+        }
+    }
+    let full = Clauses { c1a: true, c1b: true, order: true, l_unchanged: true, array_obj: true };
+    let ablations: [(&str, Clauses); 7] = [
+        ("full", full),
+        ("round5 (no C1a, no C1b)", Clauses { c1a: false, c1b: false, ..full }),
+        ("no C1a", Clauses { c1a: false, ..full }),
+        ("no C1b", Clauses { c1b: false, ..full }),
+        ("no order", Clauses { order: false, ..full }),
+        ("no Graph(L)", Clauses { l_unchanged: false, ..full }),
+        ("no array-object clause", Clauses { array_obj: false, ..full }),
+    ];
+    for (name, c) in ablations {
+        let row: Vec<String> = hosts.iter().map(|&h| match run(h, c) { Ok(()) => format!("{:?}=pass", h), Err(e) => format!("{:?}=fail({})", h, e) }).collect();
+        println!("{}: {}", name, row.join(" "));
+    }
+}
+```
+
+Reproduction:
+
+```sh
+cd ~/.cache/p18f-1213/probe
+export TMPDIR=$HOME/.cache/p18f-1213/tmp CARGO_TARGET_DIR=$HOME/.cache/p18f-1213/target
+cargo run --offline -j 3 --quiet
+```
+
+### Validation
+
+On a scratch copy under `~/.cache/p18f-1213/validation` (installed `docs/system/plan/joins` and `gates`, with
+this study and manifest installed), from plugins-home:
+
+- `xtask joins docs --hash pdfcraft PD034 <copy>/joins` printed `64d995b7e7aac41d`.
+- `xtask joins docs <copy>/joins` differs from the installed report in two seam counts: PD-16 13 → 14 and
+  PD-26 5 → 4. This diff is identical to Round 5's validation diff.
+- `xtask seams <copy>/joins ..` printed `seams 780 verified`.
+- `xtask joins docs --gates pdfcraft <copy>/joins` failed naming the missing `RB207-pd-review.md` and
+  `RB208-pd-review.md`. With two stand-in accepts it printed `PG1/PD-R1 1`. With the stand-ins deleted it
+  failed again with the same output.
+
+Scripts: `~/.cache/p18f-1213/make-row6.py` (SHA-256 `53a9b7c3569698a39a2357a0e208c1bcf7326be8f1afba7af21354934246c829`)
+and `validate.py` (`2ca6d2d9ee97774ea8ffc9d67406da45e57ac7caf921b8aabeadc11ac4fdb6d9`). Study SHA-256
+`7a6a5c20677bbca7711b07b34b99931cbd4bff20505f60636d9425219f5b9263`.
+
+### Limits
+
+- No PDFCraft app, runner, guest or pinned annotation build ran. C1a and C1b rest on source reading of
+  `create.rs:520–524` and `lookup.rs:77–157` and on the list model. No C1a or C1b PDF was built, so they have
+  no byte receipts yet.
+- I did not check that the runner can drive `file.revert`. It is declared, not tested.
+- The `((B2-0.5)-B0)-0.5` figure is RB179's. I did not recompute it.
+- Round 5's figures were not recomputed. No generator, admission or draw text changed, which I checked by
+  diffing the row: only the clauses listed above changed.
+
 ## Round 5 · Page order and reference-only admission
 
 **13 December 2026 UTC · P18e · proposal.** PG1/PD-R1, PD034 hash **`1065b64d6ff9e012`**.

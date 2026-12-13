@@ -1,5 +1,83 @@
 # P15 · TextureCraft seam-stroke gate
 
+## Round 8 · 13 December 2026 UTC, 22:51–22:57
+
+**Paper and measured.** TG174 stays `paper+converted` under TC-S1. The new row hash is `86720260e7117aff` (was `23a23eb2c530396f`). RB187 rejected round 7: a PNG16 quantizer that adds 256 codes only when the scaled binary32 operand is `0x447d9fff`, one step below the row's linear PNG tie, passes every issued case with probability 1. Round 8 issues both binary32 neighbours of every quantizer tie the row credits, on every lane that credits one, and declares every other single-operand quantizer fault uncredited. Admission, the draw generator, the eight records, the round 7 plate and every figure RB188 reproduced are unchanged. The manifest requests RB209 (correctness) and RB210 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB187](../RB187-tc-review.md) · [RB188](../RB188-tc-review.md) · [X70](../../README.md#L78)
+
+### Row changes
+
+Only TG174 changes, and only in `acceptance` and `evidence`. All other rows are byte-identical (checked by diff). Each new sentence sits inside an existing `case:` clause, so the case count, admission sentences and the `held:` clause are untouched.
+
+| Where | Round 7 | Round 8 |
+|---|---|---|
+| Native quantizer control, after "Compare G and B by the ordinary E rule." | One export, red `0x3a9d0bb6` (tie, 1015) | Two more staged exports, templates `$mesh_$textureSet_quantizerBelow` and `…Above`. Red `0x3a9d0bb5` must give 1014 on the whole red lane; red `0x3a9d0bb7` must give 1015. Bound by `obs.delivered_plane@1` and `obs.file_fields@1`; another consumed operand makes the export invalid, not passed. |
+| Seam plate, after "Height word 32768 at h=0 is the half-up tie 32767.5." | Tie marks only, at (-1,26) and (0,27) | Coverage neighbours: flow `0x3e7ffaff` at (-1,24) and (0,25) gives 16382; flow `0x3e7ffb01` at (0,24) and (-1,25) gives 16383; RGB zero, h=0, Height 32768. Height neighbours: flow 1, RGB zero, h=-2^-23 mm (`0xb4000000`) at (-1,36) and (0,37) gives Height word 32767; h=+2^-22 mm (`0x34800000`) at (0,36) and (-1,37) gives 32768. Words required at the covered texels and their reciprocal padding; consumed `to_u16` operands bound via `obs.route_trace@1` and `obs.delivered_plane@1`. |
+| After "…earn no separate tie credit." | (none) | The per-lane tie list (below) and the uncredited declaration. |
+| Null list | ends "…also fail the plate." | Adds RB187's below-tie quantizer (1270 instead of 1014) and the five other neighbour faults. |
+| Evidence | "…RB187/RB188 reviews are owed." | Names round 8 and RB209/RB210. |
+
+The neighbour marks use rows 24, 25, 36 and 37, which no round 1–7 mark, control or sweep uses (sweep is y=40..55; controls rows 8–15; marks rows 12–35 on the listed coordinates). Each neighbour appears once on each tile, crossed, so near-chart edge repeat of a mark never equals its far-chart value.
+
+### Credited ties, per lane · paper (X70(3))
+
+Pinned source at `plugins-texturecraft@9db7c11ba5a5/crates/`: paint encodes with `to_u16(v) = (clamp(v,0,1)·65535 + 0.5) as u16` and `to_u16_signed(v) = to_u16(v·0.5 + 0.5)` (`texel/src/tile.rs:227–243`, called from `paint/src/commit.rs:18–20`). The PNG writer uses `quantize_u16(v) = (v·65535 + 0.5) as u16` (`formats/src/export/mod.rs:1824–1826`) after `linear_to_srgb` (`texel/src/lib.rs:20–24`).
+
+| Stage and lane | Tie (scaled binary32) | Issued below | Issued above | Status |
+|---|---|---|---|---|
+| PNG red, linear sRGB branch | `0x447da000` = 1014.5 (red `0x3a9d0bb6`) | red `0x3a9d0bb5` → `0x447d9fff`, word 1014 | red `0x3a9d0bb7` → `0x447da002`, word 1015 | new, both |
+| Paint coverage | `0x467ffa00` = 16382.5 (flow `0x3e7ffb00`) | flow `0x3e7ffaff` → `0x467ff9ff`, 16382 | flow `0x3e7ffb01` → `0x467ffa01`, 16383 | new, both |
+| Paint Height (signed) | `0x46ffff00` = 32767.5 (h=0) | h=-2^-23 mm, operand `0x3effffff` → `0x46fffeff`, 32767 | h=+2^-22 mm, operand `0x3f000001` → `0x46ffff02`, 32768 | new, both |
+| PNG G, B, Height; paint RGB | none credited | — | — | single-operand faults uncredited |
+| Viewport Height f16 (±4093/4096) | reachable only from stored words 24 and 65511 | — | — | the display conversion plate feeds all 65,536 stored words; no stored word reaches a binary32 neighbour |
+
+**Reachability.** The probe scans 129 binary32 operands around each tie. Red: scaled `0x447da001` needs operand `0x3c7da0ff`, and no red constant gives it (`…bb6` → `…a000`, `…bb7` → `…a002`), so `0x3a9d0bb7` is the nearest issuable input above. Paint Height: no binary32 operand gives scaled `0x46ffff01`, because operand steps above 0.5 are 2^-24, about two scaled steps; h=+2^-23 mm rounds back to operand 0.5, so +2^-22 mm is the smallest h that moves it. Coverage: both one-step neighbours are reachable and issued. The row declares a single-operand quantizer fault at any other scaled value uncredited, naming red `0x447da001` and paint Height `0x46ffff01`.
+
+### Decision-changing observation · measured
+
+Each mutant adds 256 codes when the scaled binary32 operand of its stage has exactly the trigger bits, and is pinned elsewhere. "Without the new cases" is the round 7 model: the E plate (all 65,536 stored words through the RGB transfer and the Height path), the three issued ties, and the fixed paint flows (1, 0, 2/65535, 128/65535, 0.375, 0.45, 0.5, 0.66), heights (±2, ±1.5, 0.5, ±1, ±0.75, 1.25, 17/65535, 96/65535, ±1.998535, -3/65535 mm) and RGB values the row names.
+
+| Mutant (stage, trigger) | Fails in round 8 | Failing samples without the new cases |
+|---|---|---|
+| RB187: red below, PNG `0x447d9fff` | red neighbour export (1270 instead of 1014) | **0** |
+| Red above, PNG `0x447da002` | red neighbour export | 0 |
+| Coverage below, paint `0x467ff9ff` | coverage neighbour marks | 0 |
+| Coverage above, paint `0x467ffa01` | coverage neighbour marks | 0 |
+| Height below, paint `0x46fffeff` | Height neighbour marks | 0 |
+| Height above, paint `0x46ffff02` | Height neighbour marks | 0 |
+
+So each new clause has a host that fails with it and passes with it ablated. Every round 4–7 fault still fails: the new sentences add cases and remove none, and the round 7 plate, nulls and records are unchanged.
+
+### Hard counterexample · measured
+
+*A quantizer wrong only one binary32 step above a tie on the Height lane, not on red.* The row now lists every credited tie per lane. On paint Height the issued above-neighbour, h=+2^-22 mm, reaches scaled `0x46ffff02`, and the mutant at that value fails (32768 + 256). The literal one-step value `0x46ffff01` is reached by no binary32 operand, so no host input can expose a fault there; the row declares it uncredited. On the PNG Height lane no tie is credited: its operands come from stored words, and the round 7 plate already compares every stored Height word on both branches.
+
+### Falsifiable test
+
+Install the row and run the two red neighbour exports and the eight neighbour marks. Null outcome: a route that writes no neighbour files, or leaves the marks unpainted, fails the required words (1014, 16382, 32767 against an empty plate's 0). Positive: the pinned quantizers give the table's words. Ablation: removing any one new clause lets its row in the mutant table pass every remaining case.
+
+### Unchanged figures
+
+RB188's figures stand: plate 768 × 768 px with 65,536 covered and 524,288 padded texels; RB146's split-byte packer fails 1,170 samples per RGB lane (130 words); the padded-only variant fails 1,040 per lane; first mismatch word 1,443 (10,240 instead of 10,496). The eight records are byte-identical (SHA-256 `fdab3d222d1bf8f8d846658c51ff995b28f33d698d2f020ae298cdd89ff8a1a2`). Round 8 consumes no RNG word and changes no admission sentence. Round 7's probe was not rerun; nothing it reads changed.
+
+### Probe and validator · measured
+
+Dependency-free Rust probe at `/home/ash/.cache/p15h-1213/probe/`, one file, no comments. Rust 1.99.1, x86_64 Linux, built offline with `-j 3`, TMPDIR and target under `/home/ash/.cache/p15h-1213/`. Format and Clippy with warnings denied pass. Debug and release output are byte-identical.
+
+- `probe/src/main.rs`: `71f05351ca40e5ee94b3264cb045232cdca618d4653959a737b8212f46921a6d`
+- `probe/Cargo.toml`: `9b7f1be6c5cb46cf605f4e1bd117708af70094173b40507d85d994067832ac3c`
+- Output `results.txt`: `4b833c8b59f83ee35c8d91a106ecefd43861eef560314fd28af87ff63d710af5`
+- Row edit `edit/row8.py`: `3a7abd3c72e8e8c12bee0ae91e4543a7f701afe5a1e35dd08a16d372720b15fc`; validator `validate8.sh`: `98df12189b2f297ad47349e2b24dd45ae056f1fd6980170882c4ccf44f8921d3`
+
+```sh
+cd /home/ash/.cache/p15h-1213
+TMPDIR=$PWD/tmp CARGO_TARGET_DIR=$PWD/target cargo +stable run --release --offline -j 3 --manifest-path probe/Cargo.toml
+cd /home/ash/Projects/artCraft/work/plugin-system/plugins-home && bash /home/ash/.cache/p15h-1213/validate8.sh
+```
+
+Validator, on a scratch copy of `docs/system/plan/joins` and `gates`: the installed report matches the live one; `joins docs` with the round 8 row gives an identical report (empty diff); `xtask seams` prints `seams 780 verified`; `joins docs --gates texturecraft` fails with both reviews missing, fails with only RB209's stand-in, and passes (`TC-S1 1`) with both. The stand-ins were deleted. The installed joins and gates were not edited.
+
+**Limits.** The fault model checks the row's fixed operands and the full stored-word domains; it does not replay every dab operand of the eight records, so "passes without the new cases" is bounded to those, as in RB187. The paint operand mapping h mm → v = h/2 is the row's own (it gives words 24, 65511 and 32767 as required); the marks require the observed consumed operand, so a different live mapping makes them invalid, not passed. Marks at the same y on both tiles (rows 24, 25, 36, 37) are a new layout; their effect on near-chart admission is argued, not run. No app, runner, PNG codec or guest was run; live proof is owed.
+
 ## Round 7 · 13 December 2026 UTC, 22:29–22:37
 
 **Paper and measured.** TG174 stays `paper+converted` under TC-S1 at hash `23a23eb2c530396f`. RB146 rejected round 6 because a PNG16 packer that loses the carry from the low byte passes every fixed control and all eight records. Round 7 adds one fixed case, the exhaustive E conversion plate. It sends every stored RGB word and every stored Height word, 0 through 65535, through the real E transfer and PNG16 writer, on the covered branch and on the padded branch of `map_renderer.rs:143`, and compares every PNG word bit-exactly against the pinned conversion of the plate's input word. RB146's packer fails the plate on 130 words per RGB lane. Admission, the draw generator, the eight records and every figure RB147 reproduced are unchanged. The manifest requests RB187 (correctness) and RB188 (recomputation). [Row](texturecraft.tsv#L95) · [Manifest](gates-texturecraft.tsv) · [RB146](../RB146-tc-review.md) · [RB147](../RB147-tc-review.md) · [X70](../../README.md#L78)
