@@ -1,3 +1,467 @@
+## Round 10 · 2026-12-13 UTC
+
+**DC063 · `7ff977280db3d6e2` · partial+converted.** Only [DC063](designcraft.tsv#L45) changed
+in this 100-row copy. The [two bindings](gates-designcraft.tsv) request independent
+correctness reviews from RB129 and RB130. This is a proposed gate. No live run
+or acceptance is claimed. [Companion report](../P07-wordcraft-gates/report.md)
+
+[RB103](../RB103-tp-review.md) and [RB104](../RB104-tp-review.md) rejected both
+previous lines. The new lines keep the eight worked draws, the old 1,620
+source scripts and all 85 prior fault checks. They change which cuts can be
+dispatched, where widths are observed and which edits can enter native history.
+The two reports give the joint experiment so either can be replayed alone.
+
+### Source and intended use
+
+[The checker example](../../../sdk-examples.md#L432) reads selected body text
+through `text.selection@1`, `TextChecker::check` and optional
+`TextChecker::resolve` under `document.read`. The user reviews one
+`text::ReplaceRange` under `document.propose`. The adapter owns the native
+edit. An idle guest leaves no hit, deletion, history or saved revision.
+WordCraft’s PDF and DesignCraft’s thread stay unchanged.
+
+**Source.** All paths below start at `crates/` in the named pinned repo.
+The proposed live observer must capture the fields used at each consumer.
+An editor command that takes offsets does not prove those offsets make legal
+SDK selections.
+
+| Pin | Actual boundary | Implication for the test |
+| --- | --- | --- |
+| wordcraft `286aa1442625` | `doc/src/cluster.rs:43–61` joins_cluster and is_cluster_boundary, `doc/src/resolve.rs:438–457` resolve_char_in, `layout/src/para/proof.rs:14–23` ProofRun::of and proof_runs | Intersect grapheme stops with the native map. Resolve table and ancestor fields before projecting any text. Capture the tag before dictionary selection. |
+| Same | `engine/src/cmd/para/styles.rs:436–455` modify_style, `engine/src/cmd/tools/actions.rs:43–72` language, `engine/src/session/run.rs:77` dispatch | Edit the actual named style. The default switch writes language. Setting noProof on runs cannot prove document or table noProof. |
+| plugins-designcraft `3352c3c78dcb` | `engine/src/cmd/text.rs:88–98` text.select and `engine/src/cmd/text/caret.rs:304–315` next_char, `doc/src/styles.rs:905–929` resolve_para and resolve_char, `doc/src/lib.rs:260–272` conditions_hide | A scalar selection can split a cluster. Paragraph conditions affect the whole paragraph. Pin a present empty direct list outside the second word in the cold matrix. |
+| Same | `doc/src/attrs/char_attrs.rs:171–175` language and conditions, `engine/src/cmd/style/paragraph.rs:1011–1033` edit_char, `engine/src/lib.rs:813` dispatch | Store an explicit empty list on the ancestor. A missing list inherits. Check the actual projection at first use. |
+| Same | `compose/src/cache.rs:554–603` signature, `compose/src/lib.rs:2409–2415,2471–2477` grid and exclusions, `engine/src/cmd/object.rs:100,731`, `engine/src/cmd/prefs.rs:66–80` | Test the consumed composition after frame, neighbour and document grid edits. Independent cold controls must first confirm the discrete predictions. |
+
+### X71 · Axes at the point of measurement
+
+[Adopted rule](../../LEDGER.md) quoted in full.
+
+> For each credited cached or history class, issue every applicable history operation the pinned host exposes as one command: single-step Undo, single-step Redo, and a multi-step Undo or Redo only where the host provides that operation in one command. Compare the first delivery after each command. Name unavailable operations uncredited and withdraw the closure claim for any affected class. For every pair of enumerated axes, either test the full product or a strength-2 covering array containing every level-pair, or give a row-specific, checkable invariant proving the pair factorises. Unproved pairs and faults requiring three or more axes are uncredited.
+
+**Paper and measured model.** A level pair is credited only at the stated
+observation. Equality at an earlier resolver does not transfer to a later
+projection or guard. The hashed lines withhold every other pair. In particular
+they withhold general offset by changed role, arbitrary item by role, history
+by E1–E3 and general three-way effects.
+
+| Axis | Other input varied at that observation | Evidence and limit |
+| --- | --- | --- |
+| C2 and E1 token boundary | Each scalar in three shapes. Each ordered pair of 414 representatives in three shapes. Also each of 25 spaces before each of 2,232 extenders. | 3,336,192 + 514,188 + 55,800 pieces. In the left shapes the scalar touching the repeated text on its left decides the outer break. The mirror uses the other member of the pair. One whitespace next to the repeated text suffices. For example `xa the the` has a hit at byte 3. The twelve-property argument excludes Indic_Conjunct_Break, including the U+0818 versus U+094D split, and identity outside the key. |
+| E2 unit and one preceding class | Measure immediately after each legal varied alphanumeric class, before the next space or at end. Measure starts after each White_Space scalar. Cross both entries and all nine byte positions with these endings. | Keep all 171,810 single and ordered pair prefixes. Add 6,552 pieces. No claim about a lookahead, two prior classes, occurrence-specific rules, illegal cuts or general offset by changed role. |
+| E3 old space and new role | Both edges, each of seven non-break whitespace classes to each of 401 others or the edge, and the edge to all 408 non-break representatives. | 2 × (7 × 402 + 408) = 6,444 scripts. Only admitted edits can earn native credit. No role-preserving or mandatory-break credit. |
+| E4 precedence and encoding | Each level alone and every pair in both value orders on ASCII, accented BMP and astral words. Also both directions of the warm ancestor change at each named interval. | 294 WordCraft and 216 DesignCraft cold model copies. The same-document cases cross a changed ancestor with actual byte cuts. No general factorisation across arbitrary text. |
+| E5 live identity and encoding | Five texts × three switches × five live operands plus one joint switch with changed left role. | 75 switched, 25 genuine and 5 joint operand comparisons. No broader item by role claim. |
+| Xh history and changed input | Every listed class × each applicable operation below. Observe both scopes after each multi-step command. | Xh requires immediate retirement before any refresh, including automatic refresh. Counts above two and other combinations earn no credit. |
+| Xw cache inputs | Fixed last-word change, 9 × 9 pairs of omitted byte lengths and per-host fixed controls. Keep the two five-mask sets over the other X classes. | Each non-M pair sees all four bit pairs, across 55 WordCraft, 10 L2 and 36 DesignCraft pairs. The fixed additions confer no general walk or layout range credit. |
+
+#### E2 · A byte lost at the very end
+
+**Measured.** Rust 1.99.1 agreed with both frozen predicates on 1,112,064
+scalars using the eight Unicode 17.0.0 files retained from round 9. E1 groups
+by General_Category, White_Space, Alphabetic, Grapheme_Extend,
+Default_Ignorable_Code_Point, Extended_Pictographic, Grapheme_Cluster_Break,
+Word_Break, Line_Break, East_Asian_Width and UTF-8 and UTF-16 lengths.
+Use file defaults and the lowest scalar per class. Of 129 alphanumeric
+representatives, three have no extended grapheme boundary after `aR` before a
+space. Of the 126 remaining, 123 are multibyte and 40 astral.
+
+Build pairs and triples of `aR` with single ASCII spaces. Use the empty prefix
+and `x` followed by each of the 25 White_Space scalars. That gives
+126 × 2 × 26 pieces. The first triple at prefix length p and word length w is
+(p,p+w,p+2w+1) in UTF-8 bytes. Shift by w+1 for the second. Check a,b,c,
+deletion b,c, mark a,c and replacement b,c on each entry. With the three
+older controls there are 177,012 modeled positions. UTF-16, scalar count
+and extended cluster count each disagree with bytes at 168,950 of them.
+
+**Paper.** For one field let f(X) be the error on the first scalar X and
+d(X,Y) the error on Y after X. Subtract the zero errors on prefixes Y and XY
+with the same remaining suffix. This gives d(X,Y) = f(Y) − f(X). The sum
+through an endpoint can still equal f of its last scalar. Measuring those last
+classes is essential. RB104’s carry uses minus one on astral endings and zero
+elsewhere. It survives all 171,810 old prefixes. On `a𐐀 a𐐀`, the expected
+(0,5,11) becomes (0,4,10). Both wrong cuts split scalars. The reference uses
+[5,11). Across the new cases the carry differs at each of the seven affected
+field positions 3,120 times per entry. The proof concerns observable sums.
+No observation can identify a cancelling internal charge on its own.
+
+#### E3 · The old approval and the next check
+
+**Measured model.** Use U+0009, 0020, 00A0, 1680, 2007, 202F and 3000.
+U+00A0 → U+00DF changes the neighbour role on both sides even though neither
+the byte length nor the ASCII whitespace result changes. Require
+`StaleRevision` under S before a rescan. The legal refresh has both flags true
+only for the 14 deletions to the edge. Otherwise it clears the changed flag.
+An illegal mapped cut instead gives `StaleAnchor` under S, without dispatching
+a split range. Authorise the whole paragraph separately and compare O.
+See [§6](../../../document-api.md#L701) and [§7.5](../../../document-api.md#L1614).
+
+| Boundary model | Left and right cuts in old 1,620 | Left and right cuts in 6,444 | Legal seven-byte refreshes | StaleAnchor and whole refresh |
+| --- | --- | --- | ---: | ---: |
+| Extended clusters | 14 and 92 | 56 and 368 | 6,020 | 424 |
+| Extended plus the pinned WordCraft joins | 14 and 94 | 56 and 376 | 6,012 | 432 |
+
+The probe applied both policies to the source strings. Each accepted setup
+matched its prescribed branch. In both models U+0300 appended at byte 7
+or replacing the space before x joins the last e. A leading U+0600 joins
+the following t at byte 2. All three take `StaleAnchor` and give [] on the
+fresh whole paragraph. **Live native admissions are unknown.** Neither column
+models editor normalization, refused input or a DesignCraft story marker.
+The runner must freeze controls before testing, report refused or transformed
+setups separately, check the actual native map and fail a missing required
+control. A successful numeric selection proves no cut.
+
+#### E4 and E5 · The counterexamples
+
+**Measured model.** Seven WordCraft levels give 49 copies per field per text.
+The five noProof levels remaining after excluding table and document
+noProof give 25 copies per text. Of 147 exclusion cases, 75 are required
+natively and 72 remain model-only. All 147 language cases remain required.
+DesignCraft has six levels and 36 cases per field per text. Its condition
+cases distinguish a present empty list from absence.
+
+For each of `the the`, `été été` and `a𐐀z a𐐀z`, prime, hit, edit, Undo, Redo
+and Undo in the same open document. Keep the text, IDs, visibility and
+overrides fixed. On WordCraft change only `ProbeParaBase.chr.noProof` via
+`styles.modify`. On DesignCraft change only `ProbeBase.chars.conditions`
+between [Probe] and [] via `style.character.edit`. Run both directions.
+Use the whole WordCraft occurrence or the DesignCraft second word and both
+interior prefixes of word two on independent copies. Each host has
+3 × 3 × 2 × 6 = 108 modeled deliveries.
+
+**The difficult case is E4’s first delivery after the ancestor edit.**
+With `été été` and the inherited interval [6,8), exclusion leaves
+`été ` and `té` with flags (true,false) and (false,true). Releasing it must
+restore all 11 bytes and (0,5,11). The reverse must split the projection
+immediately. Test [6,9) too. WordCraft masks outside the interval before
+priming with direct false. DesignCraft assigns the child only inside it.
+Checking the consumed fragments catches even a stale map that happens to give
+the right empty list. There is no extrapolation to other three-way faults.
+
+E5 uses `the the the`, the 19-byte decomposed-accent and emoji control,
+`été été été`, `a𐐀 a𐐀 a𐐀` and `the the x red red`. Require the genuine first
+item to pass. Change ID only, ranges only and both. On the 19-byte piece,
+(8,11,15) → (12,15,19) under the same ID must fail even though the text has
+only 16 UTF-16 units. On the last piece switch from (0,3,7) to (10,13,17)
+and turn byte 9 into a hyphen at the pause. Both evidence and deletion byte
+strings survive. The guard must refuse the joint switch before publication.
+A new whole check gives only (0,3,7).
+
+#### History matrix and first delivery
+
+**Source and paper.** Xh runs on copies separate from X. For each host below,
+use `edit.undo`, `edit.redo`, `edit.undo` for each eligible edit. The same
+operation requirements apply to each warm native C6 and E4 transition and
+the native Xw transitions named on the hashed line. Observe a distinct
+committed entry for each edit. A coalesced step fails the setup.
+
+| Host | X classes with native history | Scope reversal only | Other applicable commands and source |
+| --- | --- | --- | --- |
+| WordCraft | W S N Hh G M Y St A | F V and the frozen K protection setup | `engine/src/cmd/edit.rs:20–37,52–76` undo_to and specs. `edit.undoTo` counts 1 and 2, no multi-step Redo. `engine/src/cmd/caret.rs:61` select.range is pure. |
+| EffectCraft L2 `c365cc90aa69` | W S M on real layers | F V and the scoped G role | `engine/src/cmd/layer.rs:225–231` layer.setText, `engine/src/cmd/edit.rs:965–966,1059–1101` specs and history_goto, `engine/src/cmd/app_more.rs:87–107,733` history, `engine/src/history.rs:275–311` goto_history. Use both counted forms, both step directions and both target forms. |
+| DesignCraft | W S Hh G M A | N K F V | `engine/src/cmd/edit.rs:276–319` specs, `engine/src/cmd/text.rs:88` text.select is noundo. No multi-step Undo or Redo. `engine/src/cmd/file/save.rs:150–189` can_revert and file_revert require a dirty saved document and replace its state. |
+
+**Source and fixture choices.** WordCraft registers `review.language` in
+`engine/src/cmd/tools/specs.rs:348` and `format.hidden` and `format.charStyle`
+in `engine/src/cmd/format.rs:131,191`. To realize X’s link-only Y change,
+preassign the Hyperlink character style to [4,7) with no link before warming.
+Use `insert.link` with url `#probe` and no replacement text. It assigns both
+the link and that same style (`engine/src/cmd/insert/links.rs:42–56,77–85`).
+Use the edit’s own Undo for the inverse on its isolated history.
+`insert.removeLink` would clear the style too (`engine/src/cmd/insert.rs:62–67`).
+DesignCraft registers `story.replaceRange` and `type.char` in
+`engine/src/cmd/text.rs:163–188,216` and `condition.options` in
+`engine/src/cmd/conditions.rs:41–53`. L2’s `layer.setText` reaches
+Session::edit at `engine/src/cmd/layer/contents.rs:259–263,289–299`.
+Use unlocked layers and check the actual entries.
+
+On WordCraft and L2 take two disjoint scopes in one history. Record B before
+the first change, P after it and Q after the second. Repeat with the order
+reversed. WordCraft pairs the edit with an independent W or, for tracked A,
+another tracked A. Count 2 must reach B, then two Redo commands must reach P
+and Q. An observer watching only the second scope cannot distinguish B from P.
+On L2 use two layers. From Q, `edit.history` steps 2 and redo 2, then
+`edit.history.goto` steps −2 and 2, then targets B and Q by id and again by
+index must visit B and Q four times. Resolve current indices from fresh
+`edit.history.list` results. Undo to P, make Q′ with the other value, then
+visit Q by id, Q′ by index and Q by index. Observe both scopes each time.
+A list query alone earns no navigation credit.
+
+On DesignCraft save the baseline, observe the path and closed bytes, edit and
+require dirty state before `file.revert`. Read the replacement before reselecting
+or acquiring new authority. Compare against saved input, with fresh identities.
+No warm reopen claim. Reversing a grant or scope uses its own path, including
+on an empty stack. No adapter-only class earns history credit.
+
+**Measured model.** The X-class matrix covered 78 class and operation cells.
+WordCraft has 9 × 4, counting undoTo with counts 1 and 2 separately.
+L2 has 3 × 8, counting each direction of goto by steps and grouping by
+target form for id and index. DesignCraft has 6 × 3 including revert.
+Across the eight recipes there were 112, 48 and 104 native-class scenarios,
+224, 96 and 0 ordered two-target scenarios, 24, 32 and 32 scope inverses
+and 1,792, 1,632 and 624 edit or restore observations in that host order. The history probe consumes X’s actual modeled
+class states, including both values of every three-valued class and both
+DesignCraft A plates. It compares the two-scope state with an independent
+expected sequence. It tests retirement before the first fresh delivery, when
+a retained old ID with new ranges or new ID with old ranges can still be
+observed. Where the edited target is empty it models another live item in
+that document. It does not execute editor commands, prove a history entry
+was created or simulate all fixture-specific native histories. The old
+28-operation abstract control still runs as a regression check alone.
+
+### X67, X69 and amended X70
+
+**Paper.** [MX1](../MX1-finding-classes.md) and
+[MX3](../MX3-x67-checklist.md) distinguish changed inputs from observed
+outputs. X re-primes each sink independently and binds actual predecessor,
+full current input and consumed result with recomputed digests. An
+always-fresh stage has no hit credit. The new Xw witnesses leave the
+original seeded class sets intact.
+
+* X67 (1)–(4), (6)–(8) and (12) use the admission and replay below. After
+  each restore compare the first actual delivery. Keep every edit, branch
+  immediately on the required classes and reverse the kept values.
+* (5), (9) and (10) retain isolated ±1–4 byte moves, both edges and the
+  two five-mask sets. The new final-word change `the the toe` leaves only
+  (0,3,7). In the 81 two-gap states the two native starts are 3+m and
+  12+m+n bytes. The guest sees neither omitted span. Check each changed
+  endpoint and the others that must stay fixed.
+* (11), (13)–(15), (17) and (18) have no pixel plane or continuous value
+  range here. Byte and tuple distance is exact. L keeps the two ties
+  1/128 and 3/128 pt, which round to 7,812 and 23,438 millionths of a point.
+  WordCraft changes the table definition’s language while the assigned ID
+  stays fixed. DesignCraft’s separate 51 pt frame leaves 33 pt after the
+  width or wrap change. Seven 6 pt cells no longer fit. With the page grid
+  the first available baseline moves from 46 to 48 pt, or 10 to 12 pt
+  locally. The grid uses a 14 pt step and page starts of 4 and 6 pt. These are
+  discrete model checks. H’s wider style-definition and geometry work stays open. Actual composition is unverified.
+* (16) retains W2 and D2’s closed-file reader field checks. X69 requires
+  a reviewed recorder, destination custody and the actual path through
+  consumption. Attribute a refusal only with the live approval and dependency
+  at `obs.handoff@1` and independent `obs.native_state@1` comparisons before
+  publication and at queue drain. R and E5 remain trace-only pending these
+  observations. The exact C4 internal stop still requires `obs.guest_work@1`.
+
+**Measured model.** The reference passed. All 85 prior modes exited 101 at
+the same assertions. The complete ordered log retained SHA-256
+`84ae5e82fd48ddd122b5447178a270db4a4f0fa1ea388857013679107ccad913`.
+The previous round’s 1,203 delimiter variants, 408 role variants, 1,155
+single-width and 171,396 pair-width variants and 10,198 and 1,443 cascade
+variants remain regression controls. The earlier width and history counts do
+not by themselves establish the new closures.
+
+For each new mode the table reports the number of mismatched observations
+with the fixed family included. Rerun with just the named comparison family
+omitted. The mode must then pass. This is a local ablation in the model.
+For example the erroneous resolver still sees the old single and pair
+prefixes and the ASCII guard still sees the old edge scripts. Some modes
+are restricted to one consumer, such as a cold projection or the first
+warm edit. Differences count observations, including multiple operands per
+case. They are not independent random trials.
+
+| Fault | Omitted family | Mismatches | Exit with family | Exit without |
+| --- | --- | ---: | ---: | ---: |
+| `ascii-space` | `old-space` | 7,485 | 101 | 0 |
+| `astral-carry` | `word-final` | 6,240 | 101 | 0 |
+| `dc-char-id` | `warm-base` | 36 | 101 | 0 |
+| `dc-utf8-project` | `cold-encoding` | 20 | 101 | 0 |
+| `dc-warm-interior` | `inside-word` | 8 | 101 | 0 |
+| `geometry` | `frame-width` | 2 | 101 | 0 |
+| `goto-back` | `goto-back` | 96 | 101 | 0 |
+| `goto-forward` | `goto-forward` | 96 | 101 | 0 |
+| `grid` | `grid-start` | 2 | 101 | 0 |
+| `id` | `id` | 288 | 101 | 0 |
+| `index` | `index` | 384 | 101 | 0 |
+| `keep-id` | `retirement` | 2,832 | 101 | 0 |
+| `keep-ranges` | `retirement` | 2,832 | 101 | 0 |
+| `memo-prefix` | `last-word` | 1 | 101 | 0 |
+| `one-gap` | `two-gaps` | 72 | 101 | 0 |
+| `rebind-on-role` | `joint` | 5 | 101 | 0 |
+| `redo2` | `redo2` | 96 | 101 | 0 |
+| `skip-unit-error` | `switch-encoding` | 15 | 101 | 0 |
+| `slice-at-scalar` | `caret` | 856 | 101 | 0 |
+| `stale-revert` | `saved` | 104 | 101 | 0 |
+| `start-carry` | `start-after-space` | 19,152 | 101 | 0 |
+| `steps` | `steps` | 96 | 101 | 0 |
+| `table-id` | `table` | 2 | 101 | 0 |
+| `undo-adapter` | `scope-reversal` | 88 | 101 | 0 |
+| `undoTo` | `undoTo` | 224 | 101 | 0 |
+| `wc-para-id` | `warm-base` | 36 | 101 | 0 |
+| `wc-utf8-project` | `cold-encoding` | 30 | 101 | 0 |
+| `wc-warm-interior` | `inside-word` | 8 | 101 | 0 |
+| `wrap` | `neighbour` | 2 | 101 | 0 |
+
+Each deterministic modeled fault has a fixed witness independent of H’s
+random order. Conditional on executing the stated checks its probability of
+passing is 0, below 0.05. No distribution is assumed over real implementations
+or over unobserved native inputs. The catalogue is never an admission filter.
+
+### Draw generator and every admitted value
+
+**Replay.** Use the following two tables in order. The H inputs and third
+canaries are fixed worked choices from the previous round. They are literal
+generator inputs. Only the class permutations use the seed. Delivery still
+requires eight new independently admitted draws after the R freeze and
+recorded input hashes.
+
+1. For n from 0 through 7 take table row a through h. Interpret p and q
+   as counts of ASCII x bytes from 1 to 12. Require p+5 unequal to q+4.
+   Append `🙂 the the` and `e` + U+0301 + ` the the` respectively. On the
+   shifted triple use q copies of x and one space. W uses triple, swap and
+   alternate. Require three distinct folded words from the four in the
+   table and the listed baseline/swap pairs (the,one), (red,ink), (ink,red).
+   Keep case, accents, digits and leading zeros exactly. Use Unicode hex for
+   separator. In the accent fixture prepend `red red ` and separate the
+   two varied words by one space. Use the singleton then doubled scalar,
+   short and digit repeats and RTL after `x `. Use U+0020 for word joins except for the explicit separator cases.
+2. Check all three canaries are lowercase ASCII, 4–12 bytes long with distinct
+   lengths. Use them in order for M. Keep the three-letter IME word distinct.
+   G switches en-US to the listed language, with the other of fr-FR and
+   de-DE as alternate. S switches tab to space with U+00A0 as alternate.
+   Use the tag as digits. In WordCraft’s `word/unknownPart.xml` substitute
+   them for TAG in `<r:probe xmlns:r="urn:wc002" id="TAG"/>` with the
+   `urn:example:future-relationship` relationship and
+   `application/x-unknown+xml` content type. Use `DC063:` plus the same
+   digits as UTF-8 without a newline in the DesignCraft description and
+   opaque slot. Style digits 0–4 mean plain, bold, italic,
+   underline and strike on word, space, word, space, word in source order.
+   Use the specified tab of identical-content instances A and B, Reviewer A
+   and the numbered first overlap, then the other on its own copy. Use
+   `<id>/H/<fixture>` and `<id>/X/<class>` as logical occurrence keys.
+3. Rotate left by paragraph_rotation on eight groups in this order — RTL,
+   digits, both shifts, hidden twins, short repeat, singleton and double,
+   accent and Greek, three separator contexts. Rotate left by refusal_rotation
+   on nine groups — same-counter evidence, A/B and foreign, eager tab,
+   grant, selection, disjoint edit, protection, lazy selection and grant,
+   IME commit then cancel. Keep native fixed controls in clause order.
+   The inherited first_walk column is historical and unused.
+4. For DesignCraft join the prefix words, `the the the` and the first three
+   tails with single spaces. Append the fourth only on the second plate.
+   With s equal to prefix bytes plus one, F1 is 6(s+4)+3 pt wide.
+   F2 and F3 are 51 pt wide. Select [0,s+19). The two source starts on F2
+   after adoption are s+8 and s+4. Check both plates at every A branch.
+5. Seed CPython 3.14 `random.Random(712130+n)` once per draw. It uses MT19937
+   with integer seed words in little-endian order. In sequence take full
+   `sample(pool,len(pool))` permutations of WordCraft
+   `W S N Hh K F V G M Y St A`, L2 `W S F V G M`, DesignCraft
+   `W S N Hh K F V G M A`. For each pool reject and retry until the final
+   class is W, S, G, M or A. Record rejected counts. To reproduce sample,
+   with k items left draw the high bit_length(k) bits of the next 32-bit
+   output until the index is below k. Emit that item, replace it with the
+   last remaining item and decrease k. Start each retry with a fresh pool
+   and the continued generator.
+6. After all three orders, if L2 ended in G retain that scope walk.
+   Continue the same generator, sampling the L2 pool until W, S or M is
+   last for its native fork. The four additional permutations below include
+   their own rejection counts. Restore and prime separately. Always fork
+   WordCraft A, L2 W and DesignCraft W S G M A, and fork the last class
+   once if needed. G on L2 uses a scope inverse only. Return in reverse
+   order, skipping a baseline value. The layout-only order is A.
+7. Admit only after checking each H constraint and every ordered single-class
+   transition over the Cartesian product of all other reachable fixture
+   states. Include both alternatives and all restores. Compare actual
+   semantic payloads, O, native mappings and credited layout, excluding
+   counters, IDs, hashes and command echoes. Distance is 0 for equality
+   and 1 otherwise after L quantization. Require a difference greater than
+   twice zero tolerance at every step. Replay all admitted values.
+
+| id | p | q | triple | swap | alternate | first_accent | second_accent | short | digits | scalar | rtl | separator | canary1 | canary2 | ime | tag | language | tab | styles | overlap | first_walk | paragraph_rotation | refusal_rotation | prefix | tails |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `a` | `4` | `7` | `red` | `ink` | `one` | `Café` | `caFé` | `of` | `3074` | `日` | `שלום` | `2009` | `moss` | `saffron` | `vat` | `7319` | `fr-FR` | `B` | `23041` | `2` | `Hh S V G N K W Y F M` | `0` | `0` | `ash` | `fir yew dog bay` |
+| `b` | `8` | `2` | `the` | `one` | `red` | `café` | `CAFé` | `is` | `218` | `é` | `בית` | `0009` | `fern` | `granite` | `zed` | `8624` | `de-DE` | `A` | `10234` | `1` | `N F M Y Hh V K G S W` | `3` | `5` | `oak elm` | `fir yew dog bay` |
+| `c` | `1` | `11` | `ink` | `red` | `the` | `cAFé` | `cAfé` | `in` | `7098` | `و` | `שלום` | `3000` | `sage` | `copper` | `vim` | `5109` | `fr-FR` | `A` | `31240` | `2` | `G M W S Hh F K N Y V` | `1` | `2` | `elm` | `oak fir bay yew` |
+| `d` | `10` | `1` | `red` | `ink` | `the` | `café` | `caFé` | `to` | `506` | `日` | `בית` | `00A0` | `lotus` | `peregrine` | `zed` | `1468` | `de-DE` | `B` | `40123` | `1` | `Y K S W N V M F Hh G` | `5` | `8` | `ash elm` | `fir yew dog bay` |
+| `e` | `7` | `5` | `the` | `one` | `ink` | `CAFé` | `cAfé` | `of` | `2561` | `و` | `בית` | `0009` | `iris` | `topaz` | `vat` | `28314` | `de-DE` | `A` | `04312` | `1` | `V Hh G F S K Y M N W` | `2` | `1` | `oak` | `elm yew fir dog` |
+| `f` | `2` | `8` | `ink` | `red` | `one` | `Café` | `CAFé` | `to` | `340` | `é` | `שלום` | `2009` | `reed` | `marigold` | `vim` | `6527` | `fr-FR` | `B` | `12403` | `2` | `W N F M V Y G S K Hh` | `7` | `4` | `oak ash` | `elm fir yew dog` |
+| `g` | `11` | `10` | `red` | `ink` | `one` | `cAFé` | `caFé` | `in` | `9145` | `日` | `שלום` | `3000` | `plum` | `juniper` | `vat` | `9437` | `de-DE` | `B` | `34021` | `2` | `S Y V N K Hh M W G F` | `4` | `7` | `elm oak` | `fir dog bay yew` |
+| `h` | `3` | `9` | `the` | `one` | `red` | `café` | `cAfé` | `is` | `627` | `و` | `בית` | `00A0` | `mint` | `chestnut` | `zed` | `3816` | `fr-FR` | `A` | `21430` | `1` | `M G K Hh V W F Y S N` | `6` | `3` | `ash` | `elm oak bay dog` |
+
+| id | seed | canary3 | wc | wc_redraws | ec | ec_redraws | dc | dc_redraws |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 712130 | hazelnut | K V N A Hh Y St F S G W M | 0 | F V W S M G | 0 | M K G S Hh N V F A W | 0 |
+| b | 712131 | sedge | K W St G V Y N M F Hh S A | 0 | G W F V M S | 0 | G V K M N F W Hh A S | 1 |
+| c | 712132 | elderberry | S Y M St V N F Hh A G K W | 0 | G V S F M W | 2 | S G V F W M K Hh N A | 1 |
+| d | 712133 | ryegrass | V Hh G S W St Y K N F A M | 1 | V S F G W M | 0 | S F N M K A Hh W V G | 1 |
+| e | 712134 | larchwood | V K N Y M A W F St S Hh G | 1 | V F W M S G | 0 | W M F V S N Hh A K G | 2 |
+| f | 712135 | briar | Y St V F G M S A Hh K N W | 1 | S W V F M G | 0 | N K V A F G Hh S M W | 3 |
+| g | 712136 | myrtle | S St K V Hh A F W G N Y M | 5 | M S W F V G | 0 | M V F W S Hh A N K G | 2 |
+| h | 712137 | spruce | F W Hh K S G V St M N Y A | 0 | G F M S V W | 0 | Hh K W A V F N S G M | 1 |
+
+| Draw | Additional L2 order with native final fork | Redraws |
+| --- | --- | ---: |
+| a | M G S F V W | 0 |
+| e | G F V M W S | 1 |
+| f | G W V F M S | 6 |
+| g | V F W S G M | 3 |
+
+**Measured.** Replaying from the printed tables recovered every H input,
+24 original orders and redraw counts, and four additional L2 orders.
+All eight worked input sets passed the model admission checks.
+
+| Route | Admission comparisons | First edit and fork deliveries | Forks | Reverse deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| WordCraft | 4,230,144 | 124 | 14 | 96 |
+| L2 original | 25,920 | 76 | 14 | 48 |
+| L2 additional | 12,960 | 38 | 7 | 24 |
+| DesignCraft | 1,866,240 | 320 | 80 | 160 |
+| DesignCraft layout | 96 | 48 | 16 | 16 |
+
+### Reproduction and limits
+
+**Measured on 2026-12-13 UTC.** The scratch root is
+`~/.cache/p07j-1213/`. The Rust probe is `probe10/`. It uses the cached
+Unicode 17 files listed with their original public URLs and digests in round 9.
+No new external source was retrieved. The build uses the cached
+`unicode-segmentation` 1.13.3 for extended graphemes. The WordCraft cluster functions were
+copied from the pin above. Build in that directory with
+`TMPDIR=$PWD/tmp CARGO_TARGET_DIR=$PWD/target cargo build --bin p07f --release --offline -j 3`.
+From the scratch root run `python check10.py reference prior new` against the
+two copies under `final/`. The runner checks required row phrases and hashes.
+Its oracles and fault models are separate Rust code. It does not interpret the
+entire English row. Run `python verify_tables.py final` for an independent
+reconstruction of each report’s tables using integer draws and a shrinking
+pool. This also compares the reconstructed inputs to the probe’s TSV files.
+
+| File | SHA-256 |
+| --- | --- |
+| `probe10/target/release/p07f` | `15b925163e66ddb2653aa0933735f87c8f0ceb5e462c3b0d5ab8a8f718124253` |
+| `probe10/src/r10.rs` | `e8d3d2c4747f88bdceae604dcc090456df287ce7f56b4b8e379afcfea0729aa7` |
+| `probe10/src/wc_cluster.rs` | `869dcd5df6e632dc257d4136e5869e54ef7ecf833ae9510b70adf25f84babadf` |
+| `probe10/src/main.rs` | `778baccc06dbf37869757d738e0a526e6d53496cc6c15d22a0a94bc459e1e60b` |
+| `probe10/src/r9.rs` | `500509ecea574f59e9b9805707f3f23ace0c95e92faa0b4fdcc7506ca36dd1c7` |
+| `probe10/src/round.rs` | `fd2ef6603dddb33f5f5087f0077706608458c1bb4dc850b61866d9185c896993` |
+| `probe10/src/r8.rs` | `062e8e729c2987ca8137dcad59d40db5348f4d2eac3e8bfdb12585175d91b1bb` |
+| `probe10/src/wc.rs` | `c20055988a8cc1011d3358cfbb1f3574bfe5c4d3da750967f0fa7fad680a3162` |
+| `probe10/src/dc.rs` | `d2b9b34d2a685aa5883e21ecb193d764a2d47549ca9b599503144a33179917b9` |
+| `probe10/Cargo.lock` | `e2769c1661e7e9112cea5d5ca22b07b02588e4836dc8d40963640a261f18eb75` |
+| `probe10/draws.tsv` | `ab6bf0ff98be6fcad174bed273aa2b48e41431a83452e760eed073d89cbf9201` |
+| `probe10/walks.tsv` | `08787f896d64f9727622f8c521dd50bc075c31a5ea1cb752a854083712ce893f` |
+| `probe10/supplement.tsv` | `6167f3249815c168dae3ee0eb2d081ab11ad9d1b2b932c54b8d68858fb2ca1db` |
+| `ref10.log` | `87eef634254543c3e97716cf415d217eb4148bc63ec6eca239fdccab2ed8fb9d` |
+| `check10.py` | `360a23ca1fa30dec8e9d3fc15eee5ab9ce3e986e259366faed7510379095931a` |
+| `replay.py` | `6d54917257548eb3dc43d410337d8e43c68b7faae4bf19f36f2af0f6699a4410` |
+| `validate10.py` | `c8a1f45d231c0c24a7af5900224ef49102af78db355f0adb49b7fdf45c3942cf` |
+| `verified10.tsv` | `84ae5e82fd48ddd122b5447178a270db4a4f0fa1ea388857013679107ccad913` |
+| `new10.tsv` | `208b8162396b2510ab1e393c8994117f9d6f385cdc010af45702bd72a02af53b` |
+| `verify_tables.py` | `1537578ca587ff4c0953a15d3c4c83c5f4e47c237f63ebba2c0aa8148f9247a0` |
+
+**Measured validation.** From plugins-home I ran the existing debug xtask on
+`~/.cache/p07j-1213/validation10/joins` with both proposals and manifests
+installed in the scratch directories. `joins docs` exited 0. Relative to the
+installed report, only the WordCraft and DesignCraft missing operation counts
+changed, from 32 to 33 and 56 to 57 respectively. Each proposal already
+carries a missing moved-cell projection in its operations column. Relative
+to round 9 the operation columns and nulls are unchanged. `seams <copy>/joins ..`
+verified all 780 seams. Both per-study `--gates` checks exited 1 with the
+reviews absent and 0 with two scratch files containing only the two exact
+acceptance verdict lines each. Both temporary files were removed. These
+results test the validator. RB129 and RB130 remain outstanding.
+
+**Unverified.** No app, Wasm guest, native input method, editor admission,
+style authoring, history creation, actual hit, live Review guard, layout,
+writer, reader or reopen ran here. The pins, exact-stop instrumentation and
+live R observations remain prerequisites for delivery credit.
+
 ## Round 9 · 2026-12-13 UTC
 
 **DC063 · `0c42d4dfe41a2098` · partial+converted.** Only [DC063](designcraft.tsv#L45)
