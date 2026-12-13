@@ -232,7 +232,7 @@ across reviewers. Reviews now name the cheapest wrong plugin and use two blind r
 Converted gating rows (X66–X69) are a second, stricter evidence tier. At commit 2d5ac0d (13 December, committed 19:30 UTC)
 the 18 pixel confirmation files (`CV*-gates-confirm.md`) and 53 row review files (`RB*-review.md`) in
 [work/](work/) held 87 verdict lines in 59 files: 13 accept and 74 reject. Reviews still running will add more. One row gates: SoundCraft SC038,
-accepted by RB48 and RB49 after six rounds. FilmCraft PR071 and EffectCraft AE029 are at round 13. Every pixel
+accepted by RB48 and RB49 after six rounds. FilmCraft PR071 and EffectCraft AE029 are at round 14 (rejected; round 15 under X70 in progress). Every pixel
 review pair since round 9 found one to five new one-sentence faults, so row prose is not converging. X68 therefore
 moves the remaining checks to a gate runner, and X69 names its observables. RN1r then found that 7 of those 8
 observables rest on in-host hooks that do not exist at any pin, and the RN2 recheck, corrected by RN2r, found only 11 of
