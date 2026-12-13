@@ -32,14 +32,16 @@ pinned revision without fetching.
 | X23 | A host graph must fuse kernels or allow a custom kernel. Tiling alone leaves it at 1.71× native fused. Halos are derived, never authored | measured | [W09](work/W09-runtime.md), [B2](work/B2-runtime.md) |
 | X33 | Consent renders on a host-owned decision surface with exclusive input. No guest layer may overlap it | source | [P1](work/P1-authority.md), [W11](work/W11-runtimes.md) |
 | X40 | A join may only name operations the SDK chapters define; anything else is `missing:` | enforced by `xtask joins` | [R1](work/R1-w12-review.md) |
-| X43 | Proposed Rule K: plugin panels receive no key, text or IME events and own no shortcut; `text_field` waits until an IME-under-undo test passes in every app | source | [C3](work/C3-ui-seams.md) |
+| X43 | Proposed Rule K, narrowed by S3: plugin panels get no direct key, text or IME input and own no shortcut; typed text reaches plugins only through bound property rows, one-shot command text questions (both already in ui.md and sdk.md) and a host-owned Finder query. Every affected control is listed, including collection rename and token search | source | [C3](work/C3-ui-seams.md), [S3](work/S3-proposal-challenge.md) |
 | X42 | Proposed: one registry generates SDK bounds and the wire dispatcher, so `apply_preset` without access and reading a save destination fail to compile | type-check probe | [K1](work/K1-permissions.md) |
 | D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
 | X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
-| X46 | Proposed: a file install lands off in every app, and no CLI command, test harness or dev request can make an entry active without the consent route. Add it to the Kit gate | source | [G3](work/G3-author-loop.md) |
-| X47 | Proposed: saved references written by macros and expressions carry stable object and parameter identity with retirement and checked remapping, beyond Q16's outer frame; refusal tests for a renamed target and a removed parameter. X9 holds: only node editor, native-graph template and builder canvas share one stored form | source, scratch probe | [G1](work/G1-authoring-ways.md) |
-| X48 | Proposed: a native shot-fragment contract (owner and time mapping) in craft-libs as first-kit work, so an EffectCraft shot returned from FilmCraft stays editable without its plugin. The writer proof stays independent of it | source, two scratch probes | [CP3](work/CP3-shared-features.md) |
-| X49 | Proposed: plugin-to-plugin commands get a typed bounded reply, generated with the caller declaration and effect checks | source | [CP3](work/CP3-shared-features.md) |
+| X46 | Narrowed by S3: fresh installs already land off (permissions.md:14–35). Add an early Kit check that a file install is inactive and that only the activation boundary changes it; real approval is tested at Trust and E2 | source | [G3](work/G3-author-loop.md), [S3](work/S3-proposal-challenge.md) |
+| X47 | Redundant (S3): document-api.md:81–106 and persistence.md:546–589 already require stable identity for saved references; carried as acceptance tests (renamed target, removed parameter) for macros and expressions. X9 holds pending S4 (X55) | source, scratch probe | [G1](work/G1-authoring-ways.md), [S3](work/S3-proposal-challenge.md) |
+| X48 | Rejected for the first kit (S3): the FilmCraft adapter can rebuild both clocks from native fields (four scratch tests). An editable EffectCraft shot returned from FilmCraft is qualified later with the existing fragment contract | source, scratch tests | [CP3](work/CP3-shared-features.md), [S3](work/S3-proposal-challenge.md) |
+| X49 | Redundant (S3): permissions.md:1493–1518 already requires a typed bounded reply; the SDK binding completes it when plugin-to-plugin commands are offered | source | [CP3](work/CP3-shared-features.md), [S3](work/S3-proposal-challenge.md) |
+| X54 | Join acceptance cells are drafts; joins are a coverage map (operations, scopes, seams, offers, statuses are machine-checked). Reviews found 58/100, 6/30, 8/44 and 13/40 sampled cells wrong after rewrites; only VectorCraft passed. Reviewers' corrected cells are applied; a host's gating tests are converted under review when its work package starts; focused review goes to FilmCraft first | review samples | [R6](work/R6-rewrite-review.md), [R7](work/R7-records-review.md), [R8a](work/R8a-review.md), [R8b](work/R8b-review.md) |
+| X55 | Contested: Q17P reopens X9 for Mosaic (TextureCraft's linked fill loses output identity and cache reuse MaterialCraft keeps); G1 keeps X9. S4 adjudicates | source | [Q17P](work/Q17P-mosaic-paper.md), [G1](work/G1-authoring-ways.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
@@ -80,12 +82,9 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
 3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
 4. BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
-5. X43, before the first kit: adopt Rule K (plugin panels get no key, text or IME events; text fields wait for an
-   IME-under-undo test)? CP1 found that a searchable inspector and localised text entry need typed text, so typed
-   text would reach plugins only through a host filter field, bound property rows or a command text question.
-6. X46: make "a file install lands off in every app, and nothing activates an entry without consent" part of the
-   Kit gate?
-7. X48: add a native shot-fragment contract to craft-libs as first-kit work, beside the writer proof?
+5. X43, before the first kit: adopt Rule K as narrowed by S3 (no direct key, text or IME input for plugin panels;
+   typed text only through bound property rows, command text questions and a host-owned Finder query)? This also
+   decides the first-view input policy.
 
 ## Second track: authoring ways, more apps, more things
 

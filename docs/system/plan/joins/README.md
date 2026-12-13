@@ -31,7 +31,7 @@ status counts, `missing:` operations and the number of cases that use each seam.
 | refusal | The input that must be refused or degrade |
 | saved | What persists in the document |
 | comparison | The native control for equal-quality timing |
-| acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). `xtask joins` rejects an unblocked row without `null:` |
+| acceptance | One observable end-to-end check, then `null:` and what a do-nothing or pass-through implementation would produce, which must differ (R2: half the unblocked EffectCraft tests it sampled passed a do-nothing plugin). The passing check may use only operations the chapters define; each `missing:` feature is tested as a refusal, never as part of the passing check (R5 class b; R7 found it behind 5 of 6 wrong GridCraft and MailCraft rows). `xtask joins` rejects an unblocked row without `null:` |
 | status | `paper`, `partial`, `blocked`, `host-only` or `verified` |
 | evidence | Tag and reference. `verified` requires `measured:<record>` |
 
