@@ -1,5 +1,9 @@
 # P06 · EC-R1 on AE029
 
+## Round 4 by the lead (17:25 UTC)
+
+[CV1](../CV1-gates-confirm.md) accepted `6b36db4aa635abf7` as a feasible draw. [CV2](../CV2-gates-confirm.md) rejected it. A stacked host passed because B's cache ignored A: after an upstream-only change, B reused its old plane. Round 4 adds this to C2: change only B to 0.50, then change only A to 0.25. After the A change, B must dispatch afresh on A's newly returned plane. A reads (0.25,0.25) at (25,24), and B reads (55/72,61/96). It adds this to H: at the zero rotation, change only A to a′=s_((n+2) mod 3) with B fixed. B must dispatch afresh, and the probe must read a′/9+b(1+2a′/9)/9. It adds a null outcome: a later placement reuses its plane after an upstream-only change. The new hash is `b27ea5eeedc46c1a`. The manifest now names CV3 and CV4, so `--gates effectcraft` fails until both of them accept this hash.
+
 ## Installed by the lead · round 3 (16:48 UTC, 13 December 2026)
 
 AE029 is installed in [joins/effectcraft.tsv](../../joins/effectcraft.tsv) as `paper+converted`, hash `6b36db4aa635abf7` after the RV9 amendment below, named by E4, E6, E7 and E8 under EC-R1 in [gates/effectcraft.tsv](../../gates/effectcraft.tsv). Round 2's proposal files were removed; git history holds them. Round 3 closes the points from [RV7](../RV7-p06-verify.md) and [RV8](../RV8-p06-verify.md):
