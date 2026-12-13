@@ -65,6 +65,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
 | W06 | codex gpt-6.2-sol high | FilmCraft source seams at 05825bc05f5a, writer trace and a 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
 | W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | running | 14:47 |
+| W08 | claude-opus-5-5 medium | Allocator: unknowns that change decisions, P2 host grouping, P3 measurements | `work/W08-allocation.md` | running | 14:30 |
 
 ## Outstanding objections
 
@@ -83,3 +84,5 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | 12:46:51 | Engagement started at plugins-home 9142d80. Ledger created. |
 | 13:05 | Wave 1 launched: W01–W07 (four Codex, two Claude Opus, one Codex luna). Models available as requested: gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, claude-opus-5-5, claude-haiku-5-5. No substitutions. |
 | 13:06 | Scheduled one-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final synthesis 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread; if a checkpoint fails to post, continue from task completions. |
+| 13:20 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
+| 13:22 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
