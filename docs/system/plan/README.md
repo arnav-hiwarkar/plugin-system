@@ -15,12 +15,12 @@ the ledger row each line cites.
   ([index](#when-each-question-is-needed)). Each carries a recommendation or says why it has none.
 - **Approve first:** item 2, how API 4 relates to the goals milestone. ADR 0003 (item 1) and question 2 both depend
   on it. The recommendation: API 4 through gate F5 replaces goals steps 1, 3, 4 and 5 for this unit.
-- **Why EffectCraft → FilmCraft first:** goals and RULES 1 put EffectCraft first. FilmCraft then runs the same
-  frozen guest through a second, independent native picture writer. So the first public claim does not rest on one
-  app's writer ([M1](work/M1-adoption.md), lines 5 and 79).
+- **Why EffectCraft → FilmCraft first:** goals and RULES 1 put EffectCraft first. In the planned proof FilmCraft
+  will run the same frozen guest through a second, independent native picture writer. So the first public claim
+  does not rest on one app's writer ([M1](work/M1-adoption.md), lines 5 and 79).
 - **Gate rows:** at 23:09 UTC all eight installed converted rows pass the document validator: SC038, MN112,
   TG174, PR071, AC116, AE029, PC035 and SO121. Each has two accepts of its current hash, at least one for correctness.
-  Both sides of the EffectCraft → FilmCraft proof are among them, but neither row states which strengths it
+  Both sides of the planned EffectCraft → FilmCraft proof have paper rows among them, but neither row states which strengths it
   credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md)).
   Round 18 credits [0,1] and split: CV30 accepted, CV31 rejected (a cache keyed on strength rounded to 0.001
   passes). Round 19 (PX19, dispatched 22:51 UTC) adds within-cell warm strength edits; CV32 and CV33 rejected it (a key rounding strength to 0.0001; a history
@@ -441,7 +441,7 @@ reading (a).
   ends) that a runner comparison under `obs.native_state@1` would close. No SolidCraft session, SMLib build,
   mesher, guest or runner ran.
 
-So both sides of the EffectCraft → FilmCraft writer proof have gating rows, with the strength caveat above. That
+So both sides of the planned EffectCraft → FilmCraft writer proof have gating paper rows, with the strength caveat above. That
 is the first proof's document gate only; the in-app proof is still owed.
 
 Every pixel round of the two rows before round 16 was rejected, and AE029 round 16 too:
@@ -820,7 +820,9 @@ These ledger objections are not open questions: each is carried as a test at a n
   replay. Successful F5 would qualify one video L1 slice; neither writer receipt exists yet.
 - **Text pair.** Through F5 the checker gets typing tests only. Keep the official Text gate after F5. The text pair
   (WordCraft, then DesignCraft after local drafts and DesignCraft L1) follows on a writable WordCraft fork. Its
-  converted rows (WC002, DC063) are paper drafts under review, not started work. Any earlier private X2 trial needs
+  converted rows (WC002, DC063) are paper drafts, not started work; round 13 split ([RB204](work/RB204-tp-review.md)
+  accept, [RB203](work/RB203-tp-review.md) reject: a fold of only lowercase fullwidth letters passes, and folds to
+  non-ASCII scalars such as halfwidth katakana are undeclared). Any earlier private X2 trial needs
   separate approval plus the writable WordCraft target, private drafts and DesignCraft L1. Use admitted paragraph
   slices for the pure checker and final writer output for PDF tag-tree cases.
 - **Later hosts** go in four groups after the text pair (M1 §Sequence; lanes in
@@ -1010,8 +1012,9 @@ runner is a design, not evidence.
 Eight rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071, AC116, PC035 and SolidCraft
 SO121, the first installed row for an app added under owner steering 3. Paper drafts cover WC002 and DC063 (the
 text pair), VC010, LC082 and FG062, and the first rows of six more apps: PDFCraft PD034, MailCraft MA119, GridCraft
-GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. Every first round on a new app whose correctness review had returned by the 22:27 swap drew a new fault class
-from it; RB162 (NoteCraft) and RB164 (CadCraft) returned after the swap and did the same.
+GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. At P5 the latest round of each is split (one accept,
+one reject) except MA119 round 6, still under review (RB211). Every first round on a new app whose correctness
+review had returned by the 22:27 swap drew a new fault class from it; RB162 (NoteCraft) and RB164 (CadCraft) returned after the swap and did the same.
 
 **Method checks on the method.** Two admission audits by different models (AX1, AX2) found ten admission clauses
 conditioned on faults, which amended X70(7) bars, and draw-domain bands that exclude fault-exposing
