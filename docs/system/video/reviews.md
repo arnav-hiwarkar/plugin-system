@@ -15,6 +15,8 @@ checked 298 page titles, extracted input groups and assigned a proposed algorith
 per page. A separate checker implements structural verification and lookup. Use the
 [video command](README.md#search-and-verify) after editing a ledger. A structural pass cannot
 establish functional coverage. Reconcile changed totals in the reader's guide and the study itself.
+When a change affects scope or host requirements, revise the [workflow map](requirements.tsv)
+and run [`xtask needs`](capabilities.md#lookup) across all three inventories.
 
 The opening assessment used `61a3d64` for the two product inventories, `24d8228` for Sapphire
 and `b0c28b0` for the validator. An independent checker challenged both favorable and unfavorable

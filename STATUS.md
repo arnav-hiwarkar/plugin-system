@@ -6,6 +6,8 @@ The [video plan](docs/system/video/README.md) adds two 100-product inventories a
 a separate [298-entry Sapphire census](docs/system/video/sapphire.md). The first
 [engineering recommendations](docs/system/video/changes.md) address independent source
 bindings, tracking on a selected side of a cut, large frames, capture controls and editable graphs.
+The [capability map](docs/system/video/capabilities.md) links 498 cases to 33 shared requirements
+with separate SDK, EffectCraft and FilmCraft responsibilities and checks for failure.
 The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
 and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
 

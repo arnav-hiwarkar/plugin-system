@@ -144,3 +144,89 @@ fn invalid_unmatched_rows_prevent_partial_output() {
     let error = video(&fixture.0, None);
     assert!(String::from_utf8_lossy(&error.stderr).contains("expected 298 rows, got 297"));
 }
+
+fn needs(dir: &Path, query: Option<&str>) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_xtask"))
+        .arg("needs")
+        .arg(dir)
+        .args(query)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn every_workflow_joins_and_reverse_search_keeps_host_boundaries() {
+    let dir = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/system/video"
+    ));
+    let summary = needs(dir, None);
+    assert!(
+        summary.status.success(),
+        "{}",
+        String::from_utf8_lossy(&summary.stderr)
+    );
+    let result = needs(dir, Some("sp022"));
+    let row = String::from_utf8(result.stdout).unwrap();
+    assert!(result.status.success() && row.contains("SP022\tDropShadow\t"));
+    assert!(row.contains("| `peer` |") && row.contains("| `image` |"));
+    let reverse = needs(dir, Some("PEER"));
+    let related = String::from_utf8(reverse.stdout).unwrap();
+    assert!(reverse.status.success() && related.contains("SP022\tDropShadow\t"));
+    assert!(related.contains("AE006\t") && related.contains("PR063\t"));
+    assert!(related.contains("| `peer` |") && !related.contains("| `image` |"));
+    let absent = needs(dir, Some("pee"));
+    assert!(!absent.status.success() && absent.stdout.is_empty());
+}
+
+#[test]
+fn incomplete_capability_maps_fail_before_any_result() {
+    let fixture = Fixture::new("needs");
+    let definitions = "| `peer` | Bound source | Layer | Clip | Revoke |\n| `image` | Image | Layer | Clip | Missing |\n";
+    let mut rows = String::from("id\tneeds\n");
+    for (prefix, size) in [("AE", 100), ("PR", 100), ("SP", 298)] {
+        for i in 1..=size {
+            rows.push_str(&format!("{prefix}{i:03}\timage peer\n"));
+        }
+    }
+    let checks = fixture.0.join("capabilities.md");
+    let index = fixture.0.join("requirements.tsv");
+    fs::write(&checks, definitions).unwrap();
+    fs::write(&index, &rows).unwrap();
+    assert!(needs(&fixture.0, Some("AE001")).status.success());
+    for (from, to) in [
+        ("PR099\timage peer\n", ""),
+        ("PR098", "PR099"),
+        ("SP001\timage peer", "SP001\timage"),
+        ("SP298\timage peer", "SP298\timage image"),
+        ("SP298\timage peer", "SP298\tunknown"),
+        ("SP298\timage peer", "SP298\t"),
+        ("SP298\timage peer", "SP298\timage peer\nSP299\tpeer"),
+    ] {
+        fs::write(&index, rows.replace(from, to)).unwrap();
+        let failed = needs(&fixture.0, Some("AE001"));
+        assert!(!failed.status.success() && failed.stdout.is_empty(), "{to}");
+    }
+    fs::write(&index, &rows).unwrap();
+    for invalid in [
+        definitions.repeat(2),
+        definitions.replace("peer`", "peer"),
+        definitions.replace("| Clip |", "| |"),
+        definitions.replace("| Clip |", "|"),
+    ] {
+        fs::write(&checks, invalid).unwrap();
+        let failed = needs(&fixture.0, Some("peer"));
+        assert!(!failed.status.success() && failed.stdout.is_empty());
+    }
+    fs::write(&checks, definitions).unwrap();
+    let sapphire = fixture.0.join("sapphire.tsv");
+    let effects = fs::read_to_string(&sapphire).unwrap();
+    for route in [
+        "wipe", "cuttime", "history", "plane", "track", "designer", "builder",
+    ] {
+        fs::write(&sapphire, effects.replacen("graph", route, 1)).unwrap();
+        let failed = needs(&fixture.0, Some("AE001"));
+        assert!(!failed.status.success() && failed.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&failed.stderr).contains(&format!("for {route}")));
+    }
+}

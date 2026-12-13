@@ -12,6 +12,8 @@ For the first two hosts, use the [video implementation plan and inventory](video
 It maps 100 After Effects and 100 Premiere Pro workflows to author operations, host changes
 and tests. The [Premiere ledger](video/pr-evidence.md) flags a disputed listing and a bundled
 plugin. The [Sapphire study](video/sapphire.md) covers 298 manual entries separately.
+The [capability map](video/capabilities.md) shows what the SDK and each editor must supply
+for any of those workflows, including requirements that remain unsupported.
 These follow-up assessments do not change the suite-wide denominators or qualify an adapter.
 
 1. **Establish the baseline.** At [Base](roadmap.md#first-dependency-graph) identify the

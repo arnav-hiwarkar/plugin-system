@@ -265,6 +265,7 @@ fn run() -> Result<(), String> {
     let output = match command.to_str() {
         Some("inventory") => inventory(root, query, None)?,
         Some("video") => video::run(root, query)?,
+        Some("needs") => video::needs(root, query)?,
         Some("plan") => inventory(
             &root.join("apps"),
             Some(query.unwrap_or("")),
@@ -275,7 +276,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text]";
+const USAGE: &str = "usage: xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability]";
 
 fn main() -> ExitCode {
     match run() {

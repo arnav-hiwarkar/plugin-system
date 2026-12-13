@@ -128,17 +128,145 @@ fn table(
     Ok(())
 }
 
+fn tables(
+    dir: &Path,
+    mut visit: impl FnMut(&str, &str) -> Result<(), String>,
+) -> Result<(), String> {
+    for (file, prefix) in [("ae.tsv", "AE"), ("pr.tsv", "PR"), ("sapphire.tsv", "SP")] {
+        let path = dir.join(file);
+        let text = load(dir, file)?;
+        visit(prefix, &text).map_err(|e| format!("{}:{e}", path.display()))?;
+    }
+    Ok(())
+}
+
 pub fn run(dir: &Path, query: Option<&str>) -> Result<String, String> {
     let query = query.map(str::to_lowercase);
     let mut output = Vec::new();
     if query.is_none() {
         output.push("study\tfield\tvalue\tcount".to_owned());
     }
-    for (file, prefix) in [("ae.tsv", "AE"), ("pr.tsv", "PR"), ("sapphire.tsv", "SP")] {
-        let path = dir.join(file);
-        let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        table(prefix, &text, query.as_deref(), &mut output)
-            .map_err(|e| format!("{}:{e}", path.display()))?;
+    tables(dir, |prefix, text| {
+        table(prefix, text, query.as_deref(), &mut output)
+    })?;
+    Ok(output.join("\n"))
+}
+
+fn load(dir: &Path, file: &str) -> Result<String, String> {
+    let path = dir.join(file);
+    fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub fn needs(dir: &Path, query: Option<&str>) -> Result<String, String> {
+    let guide = load(dir, "capabilities.md")?;
+    let mut definitions = BTreeMap::new();
+    for row in guide.lines().filter(|s| s.starts_with("| `")) {
+        let fields: Vec<_> = row.trim_matches('|').split('|').map(str::trim).collect();
+        let [label, sdk, ec, fc, denial] = fields.as_slice() else {
+            return Err(format!("capabilities.md: incomplete contract {row}"));
+        };
+        let Some(tag) = label.strip_prefix('`').and_then(|s| s.strip_suffix('`')) else {
+            return Err(format!("capabilities.md: invalid label {label}"));
+        };
+        if tag.is_empty()
+            || !tag.bytes().all(|b| b.is_ascii_lowercase())
+            || [sdk, ec, fc, denial].iter().any(|x| x.is_empty())
+            || definitions.insert(tag, row).is_some()
+        {
+            return Err(format!(
+                "capabilities.md: invalid or duplicate contract {label}"
+            ));
+        }
+    }
+    let map = load(dir, "requirements.tsv")?;
+    let mut rows = map.lines();
+    if rows.next() != Some("id\tneeds") {
+        return Err("requirements.tsv: expected id and needs".into());
+    }
+    let mut counts = BTreeMap::new();
+    let mut output = Vec::new();
+    let mut selected = BTreeSet::new();
+    tables(dir, |prefix, text| {
+        table(prefix, text, None, &mut Vec::new())?;
+        for row in text.lines().skip(1) {
+            let cells: Vec<_> = row.split('\t').collect();
+            let &[id, name, _, _, _, route, _, filmcraft, ..] = cells.as_slice() else {
+                return Err("incomplete workflow".into());
+            };
+            let Some((key, tags)) = rows.next().and_then(|line| line.split_once('\t')) else {
+                return Err(format!("requirements.tsv: missing needs for {id}"));
+            };
+            if id != key {
+                return Err(format!("requirements.tsv: expected {id}, got {key}"));
+            }
+            let mut unique = BTreeSet::new();
+            for tag in tags.split(' ') {
+                if !definitions.contains_key(tag) || !unique.insert(tag) {
+                    return Err(format!(
+                        "requirements.tsv: {id}: unknown or repeated need {tag:?}"
+                    ));
+                }
+                *counts.entry((prefix.to_owned(), tag)).or_insert(0) += 1;
+            }
+            if prefix == "SP" {
+                let required: &[&str] = match route {
+                    "cutsort" | "mix" | "wipe" => &["cut"],
+                    "cuttime" => &["cut", "time"],
+                    "history" => &["history", "time"],
+                    "plane" => &["plane"],
+                    "track" => &["analyze"],
+                    "designer" => &["panel"],
+                    "builder" => &["graph", "panel"],
+                    _ => &[],
+                };
+                for need in required {
+                    if !unique.contains(need) {
+                        return Err(format!("requirements.tsv: {id} needs {need} for {route}"));
+                    }
+                }
+                if filmcraft == "binding" && !unique.contains("peer") {
+                    return Err(format!(
+                        "requirements.tsv: {id} needs peer for FilmCraft binding"
+                    ));
+                }
+            }
+            if let Some(q) = query {
+                if id.eq_ignore_ascii_case(q) {
+                    selected.extend(unique);
+                } else if let Some(tag) = unique.into_iter().find(|t| t.eq_ignore_ascii_case(q)) {
+                    selected.insert(tag);
+                } else {
+                    continue;
+                }
+                output.push(format!("{id}\t{name}\t{tags}"));
+            }
+        }
+        Ok(())
+    })?;
+    if let Some(extra) = rows.next() {
+        return Err(format!("requirements.tsv: unexpected extra row {extra}"));
+    }
+    if query.is_none() {
+        output.push("study\tneed\tworkflows".to_owned());
+        output.extend(
+            counts
+                .into_iter()
+                .map(|((study, need), n)| format!("{study}\t{need}\t{n}")),
+        );
+    } else if selected.is_empty() {
+        return Err("no matching workflow or capability".into());
+    } else {
+        output.insert(0, "id\tname\tneeds".to_owned());
+        output.push(String::from(
+            "\n| Need | SDK | EffectCraft | FilmCraft | Authority and failure test |",
+        ));
+        output.push(String::from("|---|---|---|---|---|"));
+        output.extend(
+            definitions
+                .into_iter()
+                .filter(|(tag, _)| selected.contains(tag))
+                .map(|(_, row)| row.to_owned()),
+        );
     }
     Ok(output.join("\n"))
 }

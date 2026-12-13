@@ -22,6 +22,9 @@ distinguishing test and public evidence. A **full** grade applies only to the sc
 A **blocked** grade means an essential operation is outside the design. These are engineering
 judgments. Read the workflow and test together. Cross-host rows can describe different scopes.
 
+- **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
+  operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
+  to start from a product ID or find every workflow that needs a specific capability.
 - **[Implementation plan](changes.md)** covers author ergonomics, shared contracts, host modules,
   security, performance arithmetic and the order of proofs. Start with the last section for delivery.
 - **[Sapphire census](sapphire.tsv)** covers 298 distinct entries in the
