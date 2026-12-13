@@ -1,3 +1,5 @@
+**Installed by the lead (16:16 UTC, 13 December 2026).** PR071 now lives only in [joins/filmcraft.tsv](../../joins/filmcraft.tsv) as `paper+converted`, and its manifest in [gates/filmcraft.tsv](../../gates/filmcraft.tsv) (F2–F5 under FC-R1, hash `ee7ed0a781016d88`). The proposal copies here were removed. After round 4 the lead applied the review fixes directly: round 5 (Coverage v1 alpha clamp, forced border and saturating draws, same-tick stale refusal) after [RB7](../RB7-p04-review.md) and [RB8](../RB8-p04-review.md); round 6 (byte-exact SHA-256 input and plane hashes recomputed by the verifier, in-place source rewrite before warm replay, nonzero Motion, distinct plates, cpu route receipt) after [RC5](../RC5-p04-confirm.md) and [RC6](../RC6-p04-confirm.md); and a final isolated level-2 impulse after [RV6](../RV6-p04-verify.md) found that rounding to 0.01 still passed. That last change was checked by the lead's arithmetic only (h=s/9 lies at least 1.1e−3 from every hundredth at the allowed strengths). No app, guest, codec or runner has executed this row.
+
 # P04 · FilmCraft gate rows for W8 F0–F5
 
 ## Round 4 (P04d, 13 December 2026, 15:57–16:02 UTC)
