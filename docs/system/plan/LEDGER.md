@@ -195,7 +195,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RF1 | codex gpt-6.2-sol high | Blind review of the W6 FilmCraft join: W6's 10 weakest plus 10 hashed random rows, cheapest-wrong-plugin protocol | `work/RF1-filmcraft-review.{md,tsv}` | running (14:33) |
 | RF2 | claude-opus-5-5 medium | The same 20 rows, blind to RF1 | `work/RF2-filmcraft-review.{md,tsv}` | delivered 14:38: weak 10: 3 correct, 3 doubtful, 4 wrong; random 10: 5, 3, 2 wrong (PR047, PR081); all six wrong rows class a (inputs never varied, so a constant or simple filter passes); corrected cells in the TSV; verdict waits for RF1 and the split settlement |
 | RG1 | codex gpt-6-luna high | Blind review of the W5 GridCraft and MailCraft joins: 10 hashed rows each plus 5 blocked MailCraft rows for class e | `work/RG1-records-review.{md,tsv}` | running (14:34) |
-| RG2 | claude-opus-5-5 medium | The same 25 rows, blind to RG1 | `work/RG2-records-review.{md,tsv}` | running (14:34) |
+| RG2 | claude-opus-5-5 medium | The same 25 rows, blind to RG1 | `work/RG2-records-review.{md,tsv}` | delivered 14:38: GridCraft random 10: 2 wrong (GC035, GC024), 3 doubtful; MailCraft random 10: 1 wrong (MA124); 0 of 5 extra blocked MailCraft rows wrongly blocked (all need network); all wrong rows class a; class b did not recur; waits for RG1 |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -207,27 +207,27 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 |---|---|---|---|
 | Q1 | Remaining 16 hosts' joins batched by contract | Every host covered; seam counts decide X7 | done: all 24 studies have validated joins (T3b repair of DeckCraft and PdfCraft running) |
 | Q2 | Cold compile and cache (D116), live audio jitter with epochs (D85), NaN and bit equality (D3, X10) | Three runtime decisions | done by B2 |
-| Q3 | Minimal core vs layered SDK, typed and compiled | First kit scope and gate order | D1 running; independent Sol challenge after |
-| Q4 | Craft UI integration with a refusal test per promise | UI layer placement, consent surface | C1 running; needs W11 U8 |
-| Q5 | Authoring forms and IR decision (X9) | P4 decision | C2 running |
+| Q3 | Minimal core vs layered SDK, typed and compiled | First kit scope and gate order | done: D1 (13:26) and S2 challenge (13:32) |
+| Q4 | Craft UI integration with a refusal test per promise | UI layer placement, consent surface | done: C1 (13:15); CP1, Q27 and Q28 carried UI features into the chapters |
+| Q5 | Authoring forms and IR decision (X9) | P4 decision | done: C2 (13:15), G1, Q17P and S4 (X9 held, X55) |
 | Q6 | 142 excerpt rows outside StencilCraft | Evidence quality | done for A1's hosts (108 revisited); A2's in W02 and A2 |
 | Q7 | Link liveness of unique source URLs | Stale-link rate | done (L1, `work/L1-links.tsv`) |
 | Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | A1 (FG, LC); DeckCraft open |
 | Q9 | Reduce W03 candidates to evidenced deltas | Product identity | done (L1, 41 deltas in `work/L1-deltas.tsv`) |
-| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | A1 (FilmCraft) running; EffectCraft done by N1 |
+| Q10 | Normalize W06 and W05 joins into the canonical schema | Validated joins for the video hosts | done: A1, then W6 rewrote FilmCraft (034c168) |
 | Q11 | Writer data path probe: first-proof fixture from W06 (two strengths, decoded MOV) as a headless plan with exact commands | E0 and F-gates become executable | done by N2 |
-| Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | A2 side done by R3, R4 and R6; A1 side R8a and R8b running |
+| Q12 | Independent review of A1 and A2 joins by a different model (sample 10% of rows against source) | No self-certification of coverage | done: R3, R4, R6, R8a, R8b; K2 applied the corrected cells |
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | done by E1 |
 | Q18 | Apply E1, L1 (41 deltas) (and later A1, A2) product corrections to the product study files; rerun `xtask products` | Product identity | partly done (lead, 13:56 and 14:08): `corrections.tsv` overlay with a stale-value check; 51 name and kind corrections from L1, W02 and E1 applied; A1 and A2 corrections, L1's AC109/AC110 merge and the two unowned excerpt rows remain ; plus 2 A1 name corrections (53 in total); the rest of A1's 36 corrections are scope notes for joins, not table fields |
-| Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | CP2 running |
-| Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | AP3 running (file-based notes); other second sources after AP2 |
-| Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | RV1 running |
-| Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | RV2 running |
+| Q19 | Track 2 queue: CP2 content packs without code (brushes, LUTs, presets, templates, fonts, palettes, models) | Things beyond effects | done: CP2 (14:07) |
+| Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | done for 17 hosts: AP3, AP4, AP5, AP6, AP8, AP10 integrated; AP7 and AP9 running (14:38) |
+| Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | done: RV1 (37f7cd1) |
+| Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | done: RV2 (29a5f48) |
 | Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | done (H4: both hold) |
-| Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | R6 running for the 10 delivered studies; T3b, W3 and A1 follow |
-| Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Q1A part in RV1; AM2 spot check in H4 |
+| Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | done: R6, R7, R8a, R8b, R9; second rewrites W5 and W6 under two blind reviewers each (RF1, RF2, RG1, RG2); R10 calibrated the reviewers |
+| Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | done: 14 of 16 in RV1, AM2 spot check in H4 |
 | Q26 | Haiku spot check of 10 G3 kit citations at 7c9c70be34e1 and 68bd8c3e27f5 | Citation accuracy | done (H4: 9 of 10, one corrected) |
-| Q27 | Apply CP1 §7 chapter proposals (ui.md §14.2 Finder over a host filter, `ui.filter`, `cx.report` limits, built-in theme on trusted surfaces, kinds.md:1671 theme hosts) | Chapter accuracy | Q27 running (14:21); done by Q27 (14:26); open follow-ups in Q28 |
+| Q27 | Apply CP1 §7 chapter proposals (ui.md §14.2 Finder over a host filter, `ui.filter`, `cx.report` limits, built-in theme on trusted surfaces, kinds.md:1671 theme hosts) | Chapter accuracy | done by Q27; follow-ups done by Q28 |
 | Q28 | Q27 follow-ups: define `ui.filter` and `ListSource::doc(..).filter(..)` in sdk.md; add ui.md §15 rows `consent_sheet_ignores_package_theme` and `plugin_report_cannot_render_as_decision`; recount `asset.theme` at L0 in the FigCraft, GridCraft, SoundCraft and Craft Anything plans against the narrowed kinds.md hosts | Chapter accuracy | done (14:30); adapter.md pin note and AniCraft `asset.font` host done by the lead (14:26) |
 | Q29 | K2's 7 judgment rows: NC119, WC101 (unnamed APIs), DC006 (`text::ReadLinks` fails the lower-case operation rule), DK044 (`element.chart`), DK074 (`slide.reuse`), PD035 and PD113 (imposition is a PdfCraft writer binding owed) | Join accuracy | done (14:38) |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
@@ -404,3 +404,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:34 | Launched RG1 and RG2; AP10 integrated. Running (lead) 9: AP7, AP8, AP9, Q29, W7, RF1, RF2, RG1, RG2. |
 | 14:38 | RF2 delivered: FilmCraft random 2 of 10 wrong, at the non-convergence threshold; settled with RF1. |
 | 14:38 | Q29 installed; AP8 integrated. Running (lead) 6: AP7, AP9, W7, RF1, RG1, RG2. |
+| 14:38 | Queue statuses brought up to date. RG2 delivered: GridCraft at the non-convergence threshold, MailCraft converged and not over-blocked; settled with RG1. |
