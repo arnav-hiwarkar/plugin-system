@@ -35,6 +35,49 @@ const SCOPES: &[&str] = &[
     "native",
 ];
 const GUEST_OFFLINE: &[&str] = &["network", "local-service", "devices"];
+const CHAPTERS: &[&str] = &[
+    "sdk",
+    "kinds",
+    "ui",
+    "compute",
+    "document-api",
+    "permissions",
+    "persistence",
+    "engine",
+];
+
+fn normalize_term(term: &str) -> String {
+    let mut text = term.to_lowercase();
+    while let Some(open) = text.rfind('(') {
+        let Some(length) = text[open..].find(')') else {
+            text.truncate(open);
+            break;
+        };
+        text.replace_range(open..=open + length, "");
+    }
+    let end = text
+        .find(|c: char| !(c.is_ascii_alphanumeric() || "_.:-@".contains(c)))
+        .unwrap_or(text.len());
+    text.truncate(end);
+    text.trim_end_matches(['.', ':']).to_owned()
+}
+
+fn defined_operations(root: &Path) -> Result<BTreeSet<String>, String> {
+    let mut terms = BTreeSet::new();
+    for chapter in CHAPTERS {
+        let path = root.join(format!("system/{chapter}.md"));
+        let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for (index, span) in text.split('`').enumerate() {
+            if index % 2 == 1 {
+                let term = normalize_term(span);
+                if !term.is_empty() {
+                    terms.insert(term);
+                }
+            }
+        }
+    }
+    Ok(terms)
+}
 
 fn split_top_level(cell: &str) -> Result<Vec<&str>, String> {
     let mut items = Vec::new();
@@ -233,6 +276,7 @@ fn check_join(
     study: &str,
     expected: &BTreeSet<String>,
     seams: &BTreeMap<String, Seam>,
+    defined: &BTreeSet<String>,
     usage: &mut BTreeMap<String, usize>,
 ) -> Result<Tally, String> {
     let mut tally = Tally::default();
@@ -279,8 +323,14 @@ fn check_join(
                     "{context}: operation {token:?} is not a lower-case name"
                 ));
             }
-            if token.starts_with("missing:") {
-                tally.missing += 1;
+            match token.strip_prefix("missing:") {
+                Some(_) => tally.missing += 1,
+                None if !defined.contains(token) => {
+                    return Err(format!(
+                        "{context}: operation {token} is not defined in the SDK chapters; prefix it with missing:"
+                    ));
+                }
+                None => {}
             }
         }
         let families = scope_families(scopes).map_err(|reason| format!("{context}: {reason}"))?;
@@ -336,6 +386,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     );
     let studies = sample(root)?;
     let seams = load_seams(&dir)?;
+    let defined = defined_operations(root)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
         "study\trows\t{}\tmissing_operations\tacceptance_without_null",
@@ -361,7 +412,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
             output.push(format!("{study}\tpending"));
             continue;
         }
-        match check_join(&path, study, expected, &seams, &mut usage) {
+        match check_join(&path, study, expected, &seams, &defined, &mut usage) {
             Ok(tally) => {
                 let counts: Vec<String> = STATUSES
                     .iter()

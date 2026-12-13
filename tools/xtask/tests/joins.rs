@@ -280,3 +280,31 @@ fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
         "{text}"
     );
 }
+
+#[test]
+fn an_operation_no_chapter_defines_must_be_marked_missing() {
+    let fixture = Fixture::new("operations");
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    rows[0] = row(&id, "none", "paper", "paper").replace(
+        "raster.effect,missing:mask.read",
+        "raster.effect,text.layout",
+    );
+    fixture.join("effectcraft", &rows);
+    assert!(
+        fixture
+            .error()
+            .contains("operation text.layout is not defined in the SDK chapters")
+    );
+    rows[0] = row(&id, "none", "paper", "paper").replace(
+        "raster.effect,missing:mask.read",
+        "raster.effect,missing:text.layout,layers@1,ui.page",
+    );
+    fixture.join("effectcraft", &rows);
+    let out = fixture.run();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}

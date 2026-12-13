@@ -1,0 +1,58 @@
+report	ref	verdict	supports	note
+seam-sample	crates/engine/src/settings/schema.rs:CATEGORIES@05825bc05f5a#228	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/project/src/track.rs:effect_time_at@05825bc05f5a#202	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/project/src/track.rs:has_standard_effects@05825bc05f5a#234	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/edit/src/lib.rs:split_track_at@05825bc05f5a#95	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/multicam.rs:synchronize@05825bc05f5a#363	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/lib.rs:motion_matrix@05825bc05f5a#472	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/plan.rs:push_item@05825bc05f5a#526	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/lib.rs:seq_canvas@05825bc05f5a#232	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/colorman.rs:decode@05825bc05f5a#70	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/graphic_clip.rs:render_graphic@05825bc05f5a#727	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/transcript.rs:sequence_words@05825bc05f5a#74	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/render/src/audio.rs:nested_mix@05825bc05f5a#305	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/ui-egui/src/frames.rs:nearest_plan@05825bc05f5a#914	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/media_pool.rs:media_key@05825bc05f5a#270	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/export_tools.rs:queue_add@05825bc05f5a#1008	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/export/src/job.rs:Exporter@05825bc05f5a#163	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/export/src/output.rs:Out@05825bc05f5a#21	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/export/src/still_encode.rs:encode_still_with@05825bc05f5a#22	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/format/src/project_folder/checkpoint.rs:write@05825bc05f5a#80	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/ui-egui/src/panels/monitor.rs:show@05825bc05f5a#537	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/media_watch.rs:poll_media_scan@05825bc05f5a#202	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/export/src/registry.rs:VideoEncoder@05825bc05f5a#35	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/proxies.rs:reserve_unique_path@05825bc05f5a#282	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/engine/src/interchange.rs:export@05825bc05f5a#179	match	n/a	symbol on the exact cited line (checked by line)
+seam-sample	crates/export/src/registry.rs:register_frame_renderer@05825bc05f5a#166	match	n/a	symbol on the exact cited line (checked by line)
+trace-sample	crates/engine/src/export_tools.rs:export_media@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 661 
+trace-sample	crates/engine/src/export_tools.rs:quick@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 1207 
+trace-sample	crates/engine/src/export_tools.rs:queue_add@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 1008 
+trace-sample	crates/engine/src/export_tools.rs:pump_queue@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 798 
+trace-sample	crates/engine/src/export_tools.rs:queue_retry@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 1143 
+trace-sample	crates/engine/src/export_tools.rs:spawn_export@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 545 
+trace-sample	apps/filmcraft-cli/src/main.rs:cli_export@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 517 
+trace-sample	crates/export/src/run.rs:export_range@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 11 
+trace-sample	crates/export/src/run.rs:frame_span@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 38 
+trace-sample	crates/export/src/pipeline.rs:frame@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 288 
+trace-sample	crates/export/src/job.rs:sample_at_frame@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 435 
+trace-sample	crates/engine/src/media_pool.rs:PoolProvider::source@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 1029 
+trace-sample	crates/engine/src/media_pool.rs:open_copy@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 871 
+trace-sample	crates/engine/src/media_pool.rs:full_res_source@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 712 
+trace-sample	crates/project/src/track.rs:source_time_at@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 194 
+trace-sample	crates/project/src/track.rs:effect_time_at@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 202 
+trace-sample	crates/render/src/lib.rs:video_source_time@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 708 
+trace-sample	crates/render/src/lib.rs:media_frame@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 696 
+trace-sample	crates/render/src/lib.rs:media_image@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 726 
+trace-sample	crates/render/src/lib.rs:base_layer@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 743 
+trace-sample	crates/render/src/lib.rs:item_layer_ex@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 580 
+trace-sample	crates/render/src/lib.rs:adjustment_layer@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 346 
+trace-sample	crates/render/src/lib.rs:seq_canvas@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 232 
+trace-sample	crates/render/src/mask.rs:apply_effect@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 189 
+trace-sample	crates/render/src/effects.rs:apply@05825bc05f5a	match	n/a	definition of name in cited file at pin; lines definition-like line(s) 118 
+X15	crates/render/src/lib.rs:seq_canvas (captions l.331); crates/render/src/plan.rs:plan_frame (captions l.294); crates/export/src/pipeline.rs:Pipeline::frame (rgba8_direct return l.297-304 skips finish)	match	supports	seq_canvas and plan_frame both draw caption overlays when opts.captions is set; the direct RGBA8 branch of frame returns without calling finish
+X16	crates/project/src/track.rs:has_standard_effects (l.234-236); crates/render/src/plan.rs:gpu_chain (l.260-273); crates/render/src/lib.rs:item_layer_ex (def() filter l.655)	match	supports	all three filter on e.def().is_some_and(...), so a placement with no definition is excluded from routing and execution; F-31 preservation is a proposal outside these lines
+X17	crates/render/src/lib.rs:seq_canvas transition block (l.268-269 unwrap_or_else Image::new); crates/render/src/lib.rs:media_image (fallback arm keeps first picture); crates/media/src/sequence.rs:video_frame (l.242-253 earlier then later); crates/edit/src/transitions.rs:set_span (l.120-150)	match	supports	blank sides, first-picture fallback and neighbour substitution are all present; set_span checks locks and geometry only. The empty/missing/pending/denied contract is a design statement these lines cannot test: unclear for that half
+X18	crates/render/src/vfx.rs:ItemEnv::track (l.153, takes index: usize); crates/render/src/vfx.rs:ItemEnv::frame (l.122-145, skips is_temporal)	match	supports	track takes a track position and frame excludes temporal effects. The layers@1 offer sits in apps/filmcraft.md, which these lines do not cover
+X19	crates/engine/src/export_tools.rs:spawn_export (write_sidecar l.565 before job creation); crates/export/src/output.rs:Out::create_path (truncate(true) l.50); apps/filmcraft-web/src/host.rs:Saves::flush (current mem_bytes l.41, declined log l.63); crates/engine/src/lib.rs:edit_group (checkpoint l.1284)	match	supports	sidecar is written before the job and encoder start; create_path truncates the primary path; flush reads whatever bytes a queued path holds at flush time, so duplicate queue entries submit the same last bytes
+X20	crates/edit/src/lib.rs:extract (locked-track skip l.420); crates/engine/src/lib.rs:edit (l.1238-1250, apply then undo push, no authorization step)	match	supports	extract skips locked tracks; edit applies the closure and records undo with no ex-ante check beyond self-nesting and orphan transitions
+X21	crates/export/src/job.rs:open_mux (MP4 path, one audio track l.28-33); crates/export/src/mxf_out.rs:MxfMux::write_audio (atom split l.199-205); crates/export/src/raster.rs:exr (l.51, rgba: &[u8]); crates/engine/src/project_manager.rs:execute (trimmed copy transcodes l.354)	match	supports	one MP4/MOV audio track, MXF atom channel split, RGBA8-only EXR input and a transcode for trimmed copies all present
