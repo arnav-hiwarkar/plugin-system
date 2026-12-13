@@ -66,13 +66,10 @@ An opened source documents what someone offers or describes. The proposed implem
 resource estimates are ours. No compatible plugin binary, copied underlying algorithm, vendor
 asset pack, exact visual result or performance level is implied.
 
-An independent selection check found [Natively Ornate's studio list](https://www.nativelyornate.studio/blog/natively-ornate-after-effects-plugins)
-includes Bodymovin, Deep Glow, EaseCopy, FX Console, Flow, Neat Video, Newton, Optical Flares,
-Saber and True Comp Duplicator. The [Maxon comparison](https://www.maxon.net/en/article/best-after-effects-plugins)
-also covers competing trackers, particle engines and animation tools. A
-[motion designer discussion](https://www.reddit.com/r/MotionDesign/comments/1vg2p3y/whats_your_must_use_plugins_for_ae/)
-illustrates why shortcut search and deep composition duplication belong beside visual effects.
-For Premiere, [Adobe's directory](https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html),
+The [AE evidence ledger](ae-evidence.md) pairs every ID with its selection signal and a
+documented operation. Studio choices, retailer positions, discussion frequency and directory
+entries carry different weight. The [additional cases](ae-evidence.md#additional-cases)
+stay outside the 100. For Premiere, [Adobe's directory](https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html),
 [a publisher's shortlist](https://adobepremiereblog.com/guides/best-premiere-plugins) and a
 [vendor selection](https://www.silentcut.ai/blog/premiere-pro-plugins) overlap on recognizable
 effects and expose differences in coverage of workflow tools. Commercial selection, affiliate

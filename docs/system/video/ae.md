@@ -4,30 +4,40 @@
 
 ## What counts as a major product
 
-I used appearance in public recommendations, inclusion in Adobe's directory and distinct professional workflows as proxies. No comparable, independently measured install or revenue figures surfaced. IDs group related jobs. They carry no rank. I selected the recognizable products in the earlier EffectCraft studies, checked public sources again, and broadened the set with named tools for work such as sound placement, chart numbers, subtitles, map animation and codec import. That favors English-language motion design and the aescripts marketplace. Specialist inclusions have weaker evidence of prominence.
+The [ID ledger](ae-evidence.md) separates selection evidence from documented behavior for all
+100 rows. **29** have a named studio signal in the three checked sources. **13** have limited
+support, including specialist tests for splitting masks, queue naming and preflight. Keep those
+tests, but give repeated selections such as Deep Glow, Optical Flares, Flow and KBar more weight
+when choosing examples for authors. There is no comparable cross-vendor install ranking.
+The [16 additions](ae-evidence.md#additional-cases) cover omissions without changing the
+original IDs, denominators or Sapphire count.
 
-The unit is a named add-on with its own user workflow. Sapphire counts once, including its builder. Continuum and Universe each count once. No enclosing Maxon, Trapcode, Magic Bullet or VFX bundle is counted alongside its individually listed effects. A named effect can require a subscription. Mocha Pro and Silhouette have their own AE products even though capabilities overlap other suites. Motion and Motion Studio count once. Templater includes its automation variants. The library rows concern actual panels for search, import and placement. No packs, built-ins, stand-alone renderers, command-line tools or catalogues count as add-ons. The public-facing form determines the type, so a script with a user interface may appear as a panel. These distinctions matter when comparing this set with the old inventory of 100 tasks, which split Sapphire into modules and included bundled and adjacent products.
+Count a named add-on with a distinct workflow once. Keep one Sapphire suite including its builder,
+one Continuum and one Universe. Count individually assessed Red Giant tools without adding their
+enclosing bundles. A [host listing](https://helpx.adobe.com/after-effects/desktop/work-with-other-applications/work-with-third-party-plug-ins/plug-ins.html)
+records a listing. Maxon’s [comparison](https://www.maxon.net/en/article/best-after-effects-plugins)
+includes its own products and explicitly identifies the AEJuice panel. Neither source is an
+independent recommendation for every component. The test may combine behaviors, as with a
+tracked particle contour in AE002 or a moving camera in AE023. Use the ledger’s last column to distinguish
+documented behavior from our proposed stress tests. `opened` records a partial page read.
 
-### Evidence for selection
+### Name and edition checks
 
-These are conservative matches by product family, including earlier editions. Each number is the numeric part of an AE ID. A suite mention alone does not support each component. Across the six lists **28** products have multiple matches, **41** have one and **31** have only their individual product or marketplace evidence in this comparison. The lists may influence each other. Adobe accepts listings and Maxon sells several recommended products. Repetition measures visibility.
-
-| Public source | Matched AE IDs |
-|---|---|
-| [Maxon category comparison](https://www.maxon.net/en/article/best-after-effects-plugins) | 1, 2, 3, 4, 6, 7, 9, 10, 16, 17, 19, 20, 21, 25, 26, 27, 29, 30, 32, 33, 53, 54, 76, 77, 84, 85, 87 |
-| [EditingCorp selection of 50](https://www.editingcorp.com/50-best-after-effects-plugins-scripts/) | 1, 3, 11, 12, 13, 14, 15, 19, 23, 25, 26, 35, 36, 37, 44, 45, 51, 52, 57, 60, 63, 65, 66, 75, 76, 79, 88, 89, 90, 91, 92, 96, 98 |
-| [School of Motion recommendations](https://schoolofmotion.com/blog/best-after-effects-plugins-and-effect-packs-you-need-in-2026) | 19, 20, 21, 25, 26, 28, 53, 54, 76, 78, 84, 85, 88 |
-| [Adobe third-party directory](https://helpx.adobe.com/after-effects/desktop/work-with-other-applications/work-with-third-party-plug-ins/plug-ins.html) | 1, 2, 3, 4, 6, 8, 10, 16, 17, 18, 19, 20, 26, 30, 32, 33, 37, 38, 39, 40, 41, 42, 43, 47, 48, 97 |
-| [Bloop Animation course handout](https://www.bloopanimation.com/wp-content/uploads/2020/11/Recommended-Scripts.pdf#page=1) | 53, 58, 62, 63 |
-| [Olaf Motion shortlist](https://olafmotion.com/best-after-effects-plugins/) | 1, 2, 29, 57, 78, 79 |
-
-The weaker group is AE005, 022, 024, 031, 034, 046, 049, 050, 055, 056, 059, 061, 064, 067–074, 080–083, 086, 093–095 and 099–100. It includes specialist integration and administration tools for which sales comparisons would be especially unreliable.
-
-Every row links to a product page, public manual or marketplace listing opened in this pass. `opened` means a relevant page was read in part. Coverage varies. For example, the [Element 3D page](https://www.videocopilot.net/products/element2/) is largely visual. The Maxon comparison also identifies the imported-model use case. The [Rubberhose guide](https://battleaxe.co/rubberhose/docs/power) specifically describes path baking. [Subtitle Pro](https://aescripts.com/subtitle-pro/) distinguishes local editing and online retrieval. Marketing claims, implied implementation details and third-party popularity numbers are unverified. Workflow combinations and numerical test fixtures are design questions. They need no assumption about proprietary algorithms.
+- [Motion Studio](https://motion-studio.mtmograph.com/general/upgrading-from-motion-4) succeeds
+  Motion 4 and bundles a desktop app and extensions. AE076 covers its AE panel. Motion Tools Pro
+  (AE077) is separate. The [Boombox versions](https://mtmograph.com/pages/downloads) also
+  coexist. An earlier Boombox pick gives weak support for Boombox Studio (AE090).
+- [Overlord 2](https://battleaxe.co/overlord/docs) uses a desktop app and host panels.
+  AE088 assesses the live handoff. [Bodymovin and LottieFiles](https://ics.media/en/entry/230928/)
+  are separately usable. AE094 tests a Lottie import and dotLottie export. Multi-animation archive
+  import remains unverified.
+- [REZup](https://revisionfx.com/news/2022/10/04/rezup-a-new-way-to-increase-image-quality-2/)
+  includes Enhance and Resize. AE044 counts the pair once. AE082 uses
+  [Automation Toolkit Free](https://aescripts.com/automation-toolkit/) and excludes Pro capacity.
 
 ## Reading the assessment
 
-The [SDK](../sdk.md), [document API](../document-api.md), [permissions](../permissions.md), [compute](../compute.md) and [limits](../limits.md) chapters control the route. [EffectCraft §§2–5](../apps/effectcraft.md#2-kinds-hosted-and-slots) control the offer. D180 withholds inputs with no author call. A processor cannot use an editor snapshot as a fresh scene sample. The checks in `needs/checks/effectcraft-workflows.md`, `motion-contract.md` and the earlier AE studies informed the fixtures. This assessment has its own scope. For example, AE011 adds mesh export to the previously buildable local insertion task, and AE005 assesses the plugin workflow only.
+The [SDK](../sdk.md), [document API](../document-api.md), [permissions](../permissions.md), [compute](../compute.md) and [limits](../limits.md) chapters control the route. [EffectCraft §§2–5](../apps/effectcraft.md#2-kinds-hosted-and-slots) control the offer. D180 withholds inputs with no author call. A processor cannot use an editor snapshot as a fresh scene sample. The [EffectCraft tests](../needs/checks/effectcraft-workflows.md) and [motion review](../needs/checks/motion-contract.md) informed the fixtures. This assessment has its own scope. For example, AE011 adds mesh export to the previously buildable local insertion task, and AE005 assesses the plugin workflow only.
 
 | IDs | Scope | Full | Partial | Blocked |
 |---|---|---:|---:|---:|
