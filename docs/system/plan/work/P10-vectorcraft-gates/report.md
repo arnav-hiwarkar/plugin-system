@@ -1,3 +1,191 @@
+## Round 8 · P10i, 13 December 2026 UTC
+
+**Paper gate, measured models.** [VC010](vectorcraft.tsv#L11) changes from `9f2c1bdbb785a370` to `8fa5e4b8dfb67f56`. The [manifest](gates-vectorcraft.tsv#L2) assigns correctness to RB166 and recomputation to RB167. The eight new draws pass the reference admission checks. The four [RB119](../RB119-vc-review.md) failures now have fixed controls on every draw. A draw can land exactly on a rounding grid. Fixed offsets supply the rounding tests. No live delivery is claimed.
+
+### Substituting a different contour
+
+**Source and hypothesis.** All source locations below are under `plugins-vectorcraft@98524ed58d7e/crates/`. A user deletes a subpath, undoes the edit, deletes another and exports the live offset. [`vector.effect@1`](../../../kinds.md#L517) needs permission `none`. Use one Path with five ordered subpaths (`doc/src/node/kind.rs:59–68`), so the same object retains the effect. The pin keys the result on installation, parameters, paints, bounds, rule and the path, including each anchor and handle. A hit compares keys as well as hashes (`plugins/src/effect.rs:126–163,199–249`). RB119's weaker cache holds exact straight and open paths but replaces closed cubics with counts. The S4 and S5 deletions both leave four subpaths and 14 anchors.
+
+**Measured.** Start with one warm placement. Delete S4, Undo, Redo, Undo, then do the same for S5. Continue with S2,S3,S2,S4,S2,S5,S3,S4,S3,S5,S4. The 13 targets cross all 12 ordered pairs of different alternatives. In particular the S4 entry is still present when S5 first replaces it. The original star, parameters, placement and sink stay fixed. Repeat on the case 7 upper y control. At z=(40,308) pt both reduced inputs even have the same bounds, (26.71302193,25) to (180,308) pt. This also catches a cache that keeps exact bounds. At the original z=(40,150) pt their upper y bounds differ, 160 and 170 pt.
+
+| Delivered source | Small disk only, S4 removed | Large disk only, S5 removed |
+|---|---:|---:|
+| D−3.7 at (165,150) pt | +1.3 pt, empty | −3.7 pt, filled |
+| D−3.7 at (150,150) pt | −3.7 pt, filled | −3.7 pt, filled |
+
+The ring point decides the substitution. The centre alone misses it. The exact source model has zero mismatches. The count cache misdelivers six times per sequence, at the delete and Redo of each of three S5 visits. The version retaining bounds misses six times only on the high y sequence. These counts model reuse without replacement on a false hit. First failure suffices. There are 104 deletion and traversal deliveries per sink per draw (2 × 13 × 4), plus two history clears, apart from primes, readbacks and repeats.
+
+**Ablation.** Remove both sequences. Each remaining fixed deletion file sees only one reduced set. Each double uses a fresh file. The walk substitutes two different reduced sets at fixed other inputs only when deletion comes last. None of the new eight walks ends with an S4/S5 exchange. All eight then pass the per-document count cache, as did the previous eight. With either sequence the RB119 cache fails regardless of order. With both it also fails with the bounds check. The test rejects a wrong delivery or wrong producer. Merely using a different internal index while validating the full request is harmless.
+
+**Paper custody.** Start the source process empty. Prove a live dispatch, population and warm reuse per sink. Retain the predecessor through the alternative. The pin's process cache holds 512 entries, resets past 1,048,576 weight units and skips an entry over 262,144 (`plugins/src/effect.rs:46–51,218–227,260,275–285,553–563`). The fixture needs just five distinct keys. Use a reference return small enough to keep them. A reset across the S4/S5 test cannot earn a pass. New processes read the artifacts without disturbing that cache. The other credited reuse is the case 3–4 materialised rendition, including missing provider, stale edit, and provider-present V6 reopen. V15 is still owed. Timing, eviction policy, unlisted tiers and grouped history carry no closure claim.
+
+### X71
+
+**Source.** E denotes `engine/src/cmd/edit.rs`, H denotes `ui-egui/src/panels/history.rs`. Direct-select all target anchors together and issue one `edit.clear` with keepJoined=false. E:233–240,1351–1364,1438–1442 reaches `engine/src/cmd/path.rs:2144–2154,2212–2230,2283–2298`. The edit acts on original indices. A surviving multi-subpath path keeps its node. This is a source prediction.
+
+| Command or action | First delivery and limit |
+|---|---|
+| `edit.undo`, `edit.redo` (E:131–132,826–855,875–904) | Both single commands cross the five classes and every fixed anchor, storage and deletion cell. Compare each first delivery. The UI backward and forward actions call these commands (H:257–264,271–283). |
+| Select a History row (H:238–249) | Jump back five and forward five in the walk. Each UI action loops over single commands. Compare the destination. No separate engine jump or double-deletion jump is claimed. |
+| `edit.newDocumentFromState` (E:142–150,941–986) | From walk state five copy the pre-walk row. Verify its first A against A2's effect input. Bind the new tab identity, untitled name, created time, reset modified date and empty history separately. Close it and check the source at state five. |
+| `edit.clearHistory` (E:133–141,926–934) | After return, verify both empty stacks, revision +1 and the first unchanged A and A2. Also clear after each substitution sequence. The effect addition and last undone deletion force both stacks nonempty first. Verify the cleared count and first unchanged baseline. A matching picture cannot prove history was cleared. |
+| `edit.undoGroup.begin`, `edit.undoGroup.end` (E:151–168) | Excluded, including end with cancel, which can undo edits. `file.revert` reloads a file and clears history (`engine/src/cmd/fileio/save.rs:1532–1538`). It is outside the traversal schedule. |
+
+**Measured deletion matrix.** The 12 individual slot files cross four targets with first, third and last. Each runs delete, Undo, Redo, Undo. All 29 single-history mutants fail. In F0 order also run all six unordered pairs from S2 through S5 with the same four commands, 24 deliveries. On either baseline the four membership bits in row order are S2 present, S3 present, S4 present, and S4 present XOR S5 present. They uniquely identify the 16 possible subsets. The geometric probe checked both baselines and all single and double deletions, 22 states. Its smallest absolute margin was 0.1 pt. The pair model catches all 24 one-contribution errors (6 pairs × 2 choices × Undo or Redo). A Redo forgetting a separated final run fails precisely S2+S5 and S3+S5. Keeping S5 in either leaves the centre empty. It must fill. Omitting those pairs lets that fault through.
+
+**Order.** The three wrong restorers from round 7 still lose against the native order on at least one pair. The snapshot model passes all six. Reordering contours preserves winding sums and distance. A correct guest can return contours in spatial order. The runner must compare the issued source with live native fields, ordered guest input, producer, saved native file and reopened source. SVG carries the baked result. It must preserve that result's projected contour order. Round 7's inference from SVG back to source is withdrawn.
+
+**Pairs and residuals.** The 480 signed anchor steps retain the full 6 × 5 × 2 × 2 × 4 product of prestate, tip, axis, sign and magnitude. The six bit rows cover all four values of every pair of the four other cached classes. The 450 radial steps cross all six prestates, first/third/last S1 placement, five start slots and five vertices. Rotation puts each tip at every stored index. Both incident edges are tested each time. The substitution cycle crosses previous and next single deletions in both directions on both specified baselines. Doubles test every pair in F0 order. Every fixed block repeats per sink. Each conversion axis is formatted independently at `svg/src/export/output.rs:410–415,476–485` and widened independently at `svg/src/import/convert.rs:130–143`. This licenses the single-component checks only. [X71](../X71r-review.md#L35) leaves other pairs, arbitrary slot permutations, nonradial steps crossed with storage, unscheduled coordinate/offset combinations, neighbour-dependent conversions outside recorded pairs, edit adjacency and faults requiring three or more axes uncredited.
+
+### SVG controls
+
+**Source.** `svg/src/export.rs:42–53,105–117` bakes then translates by (+64,+64) pt. `effects/src/bake.rs:69–86,105–111,835–839` turns one returned contour into a Path. The simple fill in `svg/src/export/nodes.rs:197–202,224–250,972–989` uses `basic_shape` from `svg/src/export/output.rs:461–497`. One closed straight contour of 14, 128 or 14,880 anchors gives `polygon` with `points`, an implicit close and no `d`. Several contours take the path route. Compare the raw multiplicity first, then normalize pairs to move, lines and close for reimport (`svg/src/import/importer.rs:743–766`). Expected numbers come from the issued bypass bits, or from the validated return of a real offset.
+
+**Measured scalar and tag model.** The old raw expectation started `M12.062 24.312 L12.188 24.438`. The new geometry attribute starts `points="12.062,24.312 12.188,24.438`. Case 8 gives all 14 pairs. The pinned number formatter (`svg/src/lib.rs:681–745`) matched all 28 components. The model rejects a path substitute, a reordered list and a missing pair. The element choice is from source. No actual XML writer or importer ran.
+
+| Conversion | Round 8 control and result |
+|---|---|
+| Original plate | Unchanged 4,960 x and 3,008 y ties, with two neighbours each. 23,904 list entries, 14,880 vertices cycling 9,024 y entries. All exact after T. Half-up below 10 fails on 16 axis values including 8.3125 → 8.313 instead of 8.312. A wide tie window fails on 7,968 neighbours. |
+| Transpose | Swap x,y of every vertex in a second polygon. Both axes now reach every odd sixteenth in (8,628) and both specified neighbours. Both 14,880-pair raw lists match. Y-only half-up at 512 and above fails at 464 ties including 512.0625 → 512.063 instead of 512.062. Removing the transpose leaves zero failures for that mutant. |
+| Random polygon | Keep all 2,048 old values, including the 428 y above 384 and 198 at least 512 counted by RB119. No high y is a tie. All match exact rounding. Use the entire unclipped geometry even outside the artboard. |
+| Reader | Keep the four files including the 18-triangle file and its 34 distinct axis, binade, integral-digit-count and direction cells. The fifth file extends y through binade 9. At x=12 its two first y values 600.500030517578125 and 600.500091552734375 cast to 600.5 and 600.5001220703125 pt. Both directions now occur in 36 cells overall. |
+
+**Replay.** A binary halfway value of a three-place decimal is an odd sixteenth since the odd numerator over 2,000 must cancel 125. For each odd j from 129 to 10,047 inclusive put t=j/16, then t−δ and t+δ in X. Stop Y at j=6,143. Use δ=max(ulp(t),ulp(abs(t−64))) where ulp uses the positive next f64 spacing. Pair X[n] and Y[n mod 9024], then swap for the second plate. Subtract 64 for document inputs. At a tie round 125j/2 to an even integer then divide by 1,000. On either side use the corresponding lower or upper integer. The random stream below is unchanged. Other conversion values receive only their scheduled comparisons.
+
+### Fixed rounding checks and X70 admission
+
+**Measured.** The old residue test retained 6,600 of 30,001 ticks. Rejecting exact binary16 then removed 24 more. Both tests are gone. All 49 binary16-exact ticks on this grid are eligible before ordinary separation and geometry checks. A field retry depends only on separation from earlier fields. Full-attempt admission uses geometry and reference transitions. No candidate, rounding property, catalogue result or treatment of a faulty state enters admission. This follows [amended X70](../X70r-convergence.md#L208) and the distinction in [AX2](../AX2-admission-confirm.md). Within the credited F0 samples from 3 to 9 pt the largest gap is 1.5 pt (net radius 0.75 pt). The endpoints expose monotone clamps. No continuity or accuracy between samples is claimed. The held offsets test actual requests, history and reuse only at their issued values.
+
+Use the isolated S3 interval at z=(40,150) pt. Check ±x and ±y on the raw return, native read, projected SVG and import. The raw endpoint tolerance is 0.001 pt. It is decisive before the SVG allowance. The six added case 7 reference returns passed all three modeled sinks.
+
+| d in pt | Required east x in pt | Fault and wrong radius in pt |
+|---:|---:|---|
+| 4.375 | 44.375 | Exact multiple of 0.005. A hundredth tie goes to 4.37 or 4.38. |
+| 4.49 | 44.49 | Exact decimal grid. Binary16 gives 4.48828125. |
+| 4.4921875 | 44.4921875 | Exact binary16. Both decimal grids give 4.49. |
+| 4.5 | 44.5 | Exact on all three grids. A strict upward step at a half point gives 4.505. |
+| 4.5078125 | 44.5078125 | Exact binary16. Both decimal grids give 4.51. |
+| 4.51 | 44.51 | Exact decimal grid. Binary16 gives 4.51171875. |
+| 4.818359375 (retained case 8) | 44.818359375 | Halfway between 4.81640625 and 4.8203125. Either misses by 0.001953125. |
+
+**Hard counterexample.** In new attempt 1 replace just the four ticks by 32500,35000,37500,40000. This is a constructed legal input, separate from the seed stream. It passed every admission check with the same S2 witness. All four offsets survive conversion to 0.01, 0.005 and binary16 unchanged. A radius-only guest snapping to 0.005 passes that entire held tuple. It misses the two binary16-exact flanks by 0.0021875 pt on every fixed run. The real seventh draw also uses 3.7550 pt at d″. This exact 0.005 multiple was impossible under round 7.
+
+**Ablations.** An unconditional rounding fault has redundant controls, including the old 4.8177 pt input. Dropping a single plate cannot make all of those disappear. The scratch probe therefore also removes one witness at a time for narrower faults. On each half of [4.49,4.51] pt split at 4.5, test snapping only there to each decimal grid, or to binary16. Both decimal faults fail only on that half's binary16-exact flank. The binary16 fault fails only on that half's decimal flank (0.00171875 pt). With its own witness removed each of the six faults survives all eight recorded tuples and the remaining fixed offsets. For a hundredth-tie-only guest, removing 4.375 leaves seven tuples with no trigger. For a strict next-0.005 step at half-integers in [3,6], removing 4.5 leaves eight. For rounding only exact binary16 midpoints in [4,8), removing 4.818359375 leaves eight. These are diagnostic mutations after admission. None changes the draw.
+
+### Generator and admission in execution order
+
+**Reproduction.** The paper seed is the previous constant `0x12130b10`, with no derivation or search. Start from the literal once. The runner must choose and record a fresh nonzero u64 after freeze. In each call replace x by x XOR (x << 13), then x XOR (x >> 7), then x XOR (x << 17), truncating to 64 bits after each operation. Return the resulting unsigned x. Write I(a,b) for a + next() mod (b−a+1). Every I consumes one output, with inclusive bounds and no bias correction. One continuous stream serves all attempts starting at 1. A rejection consumes the entire attempt. The paper replay stops after eight accepts. Replay recorded values first. Regeneration independently checks those values.
+
+1. Draw d,d′,d″,d‴ in that order with I(30000,60000), units 0.0001 pt. Repeat only the current field until its absolute difference from every earlier tick is ≥500. Let m be the largest tick.
+2. For point pairs take x then y in 0.01 pt. Draw S1 centre I(4000,8000) twice, radius I(3000,4000) and rotation I(−900,−181) in tenths of a degree. Draw P0 with I(11000,13000), I(3000,4500). Draw P1−P0 with I(5000,6500), I(5500,7000). Draw P2−P0 with I(−500,500), I(5200,6400). Draw z with I(3000,5000), I(14000,16000). Draw the shared circle centre with I(14000,16000) twice.
+3. Draw r4=I(1500,2500), ccw4=I(0,1) with 1 meaning counter-clockwise on screen, then r5=I(200+floor((m+99)/100),r4−200). The old lower bound floor(m/100)+201 now differs by one tick when m is divisible by 100. S5 runs opposite S4. Both start east before rotation, with cardinal anchors and tangent handles of length 0.5522847498 times radius.
+4. Draw starts I(0,4), I(0,3), I(0,3) for S1,S4,S5. Rotate each cycle left by its start. S1's cycle is 0,2,4,1,3. Shuffle subpath numbers [0,1,2,3,4] by swapping i and I(0,i) for i=4,3,2,1. Zero denotes S1.
+5. Draw the geometric vertex k=I(0,4). Draw v as two I(−200,200) until its squared integer length lies in [2500,40000]. Repeat for v′ with the additional requirement that the squared difference is ≥2500. Draw the deletion I(0,3) for S2 through S5 and repeat the second I(0,3) until different.
+6. Draw s with I(850,1150) until outside [951,1049]. Repeat for s′ also requiring an absolute difference of ≥20. Both are thousandths.
+7. Use round-to-nearest-even binary64 throughout, no fused operations or reassociation. Divide point integers and radii by 100.0 before arithmetic. S1 vertex j uses angle (rotation/10.0 + 72.0·j) times the nearest binary64 π/180, then centre plus radius times cosine and sine. Form P1 and P2 by adding their respective deltas to P0, then P3=(P0+P1)−P2. Take component minima and maxima over five S1 vertices, P0+(0,−15), P0, P3, z twice and the eight circle anchors. Do not include control handles. For x then y multiply bounds by 100.0 and draw I(ceil(low),floor(high)). This is the origin in hundredths.
+8. Shuffle [0,1,2,3,4] as in step 4. Restart from that array if the last class is 1. Codes are offset to d″, toggle fill, move k by v, delete, scale about the origin. Scale with o+(p−o)·s in document points. Apply the corresponding d‴, v′, alternative deletion or s′ to the prefix of length four after Undo. Restore exact saved pre-edit coordinates on the fresh reverse edits.
+9. At each of the four offsets check the star centre distance ≥d+1, S2 interior clearance ≥d+1 from the closed outline, beak outside under both rules with nonzero-tangent feet and anchors farther than d+0.01, radius bounds and all distinct pairs except S4/S5 at distance ≥2d+2. Require z outside both fills. Distances here are pt. For the S2 witness maximize distance to the lead, cubic and closing chord over nonzero interior half-point grid sites in its bounding box. Visit increasing y then x, retain the first strict maximum. Refine in a ±0.50 pt square there on the 0.01 pt grid in the same order, updating only on improvement. Use the recorded maximizer below. At t=1/2 use the zero tangent as the cusp, with beak at tip−0.9d·B″/|B″|.
+10. Build F under the current rule including implicit closure. Include the point S3 and all centrelines G. Use D=0 inside F and distance to F∪G elsewhere. Compare the sign of D−d on the quarter-point lattice common to the two bounds grown by d+1 pt. Check d to d′ and its reverse, all kept prefixes, every distinct changed state against baseline, every legal Undo fork and both comparisons of the third value, and reverse returns. An eligible flip clears 0.002 pt on both sides. For each required part a centre nearest that part on either side clears 0.004 pt. Check nine x samples spaced 0.0005 pt and centred there. Use all present subpaths for offset and scale, both incident segments for an anchor, and the changed subpath for deletion. A missing witness rejects the attempt. Fill needs the ordinary flip. Only after admission run the frozen reference and fault comparisons.
+
+**Measured implementation detail.** The scratch model flattens cubic B into n equal intervals, n=ceil(sqrt(max(|B″(0)|,|B″(1)|)/(8·tolerance))), at least one. It uses 1e−6 pt for lattice input, f32 residuals and an extra 0.000002 pt numerical guard on both flip thresholds. Take the largest smaller absolute margin, breaking ties in grid order. Per-part distance fields are shared for identical point bits within an attempt. Sum signed windings, take minimum distance and use the current rule. Far outside, only the lower bound D−d≥1.2 is needed. For the S2 search the probe uses a 1e−7 pt winding approximation and minimizes each cubic distance on a 1/1024 parameter mesh with 120 golden-section steps around local minima. Pair-gap screening samples both directions at ≤0.5 pt intervals on 0.001 pt polylines. For perpendicular feet it brackets sign changes of (q−B)·B′ on 40,000 intervals and bisects 60 times, ignoring derivatives of length ≤1e−6 at the cusp. These are numerical checks, not certified root isolation. The origin is separately regenerated from anchors. The geometry builder used its flattened extents. The separate anchor calculation above reproduced every admitted origin. Only the anchor calculation defines the draw.
+
+**Independent random conversion stream.** Start the same next() at literal `0x0b107a1e` once. Rejected geometry consumes no outputs from this stream. For each admitted draw output 128 pairs x then y. Each SVG component is 8+(next() mod (620·2²⁰))/2²⁰. Subtract 64 for the actual vertex. For exact decimal checking divide (8·2²⁰+k)·1,000 by 2²⁰, comparing the remainder with 2¹⁹ and choosing the even quotient at equality. The random file records draw, zero-based scalar index, the numerator **including** 8·2²⁰ and the written string. Its hash and every first pair are unchanged from round 7.
+
+### Eight admitted draws
+
+**Measured.** Attempt 4 is the only discard. Its minimum sampled gap 10.551095 pt is below 13.5230 pt at d‴=5.7615. The eight records regenerate all 46 integer fields before the computed witness, including the attempt number. The replay also recomputed all eight S2 witnesses. The origin bounds here are hundredths of a point.
+
+| Attempt | x inclusive | y inclusive | Origin in pt | Number outside 0.001 pt if rounded to 0.01 / 0.005 / binary16 |
+|---|---|---|---|---|
+| 1 | 3501…18366 | 1040…16442 | (67.80,127.39) | 3 / 3 / 0 |
+| 2 | 2756…18273 | 2517…17107 | (93.83,59.33) | 3 / 3 / 0 |
+| 3 | 2048…19457 | 2749…17081 | (98.79,43.45) | 2 / 2 / 1 |
+| 4 | 3513…16357 | 2166…17307 | (112.60,146.97) | discarded |
+| 5 | 1049…18449 | 1550…16807 | (108.93,134.50) | 3 / 2 / 0 |
+| 6 | 2340…16932 | 1636…17143 | (23.46,25.51) | 3 / 3 / 1 |
+| 7 | 1345…17739 | 2503…16230 | (169.23,75.35) | 3 / 2 / 1 |
+| 8 | 3068…18808 | 2254…16700 | (118.68,61.55) | 3 / 2 / 1 |
+| 9 | 1726…18303 | 2433…17339 | (140.20,58.20) | 4 / 1 / 1 |
+
+The last column counts all four fields offline. The live walk issues d‴ only when offset is last. It gives no kill-rate estimate.
+
+Each line has 48 integers. Read attempt, d, d′, d″, d‴, radius of S1, rotation, r4, r5, ccw4, s, s′, starts of S1,S4,S5, k, deletion and alternative, five subpath numbers, five walk codes, then ten x,y pairs for S1 centre, P0, P1−P0, P2−P0, z, circle centre, v, v′, origin and S2 witness. For the recorded-file hash use tabs between numbers and LF after each line.
+
+```text
+1 38689 48679 37412 31006 3620 -431 1659 1162 1 913 1067 4 3 2 0 1 0 4 2 3 0 1 2 0 4 1 3 7093 4318 12349 3280 5764 5698 -253 6215 3588 15239 15992 14783 51 -78 173 24 6780 12739 15193 3949
+2 35715 57305 48521 32170 3236 -281 2273 848 1 1134 1082 3 3 2 4 1 3 1 0 3 2 4 4 2 1 0 3 5961 7040 12643 4017 5896 6512 270 5679 3496 15108 16000 14834 70 49 64 -71 9383 5933 15677 5395
+3 51291 55778 41069 54104 3494 -264 2266 1163 1 895 1064 0 3 3 1 2 3 1 3 4 0 2 3 4 1 0 2 5493 6980 12934 4249 6096 6955 -427 5947 4590 14356 14908 14815 116 -104 -102 -53 9879 4345 16207 5789
+5 30128 30859 32997 39882 3400 -570 1583 727 0 1099 922 3 2 0 1 1 0 3 0 4 1 2 0 2 4 1 3 4223 5368 12437 3050 5684 5702 -328 5335 3856 14517 15583 15224 110 -138 22 -151 10893 13450 15390 4090
+6 51021 44064 41584 31797 3683 -732 2221 1603 0 1079 1116 3 3 0 4 3 1 1 2 0 3 4 4 0 2 1 3 5364 7995 11319 3136 5222 6986 -68 6101 4214 15105 14711 14922 -151 -108 -136 71 2346 2551 14085 4545
+7 46938 56756 59803 32138 3703 -327 2158 1907 1 1081 1120 4 3 0 3 3 1 0 2 3 1 4 2 3 1 0 4 5041 7428 12371 4003 5619 5609 412 6383 4494 15524 15582 14072 -104 93 -44 -113 16923 7535 14957 4480
+8 56786 34162 37550 38105 3102 -328 1861 1435 0 919 881 0 2 2 1 1 0 2 3 1 4 0 0 2 4 1 3 6165 5369 12870 3754 6352 5921 413 6137 4467 15379 15086 14839 -51 143 153 -83 11868 6155 15933 4595
+9 33330 45458 53555 39654 3521 -484 2495 1669 1 1111 851 0 0 1 2 3 1 0 4 3 2 1 4 3 2 1 0 5164 6793 11103 3933 6119 5949 39 6298 3192 15672 15808 14845 49 -57 177 -54 14020 5820 14097 4719
+```
+
+**Changes from [RB120](../RB120-vc-review.md).** The generator consumes fewer RNG outputs because it no longer retries on decimal residues. The offsets, geometry, walk and witness can all change. The following are the complete old records in matching ordinal order for a field-by-field old → new comparison. These are frozen regression inputs only. Neither old acceptance filter participates in this round.
+
+```text
+2 48177 38722 37679 53578 3061 -827 1964 1054 1 1113 858 0 0 3 4 2 3 2 4 3 1 0 1 0 3 4 2 6647 5936 12512 4143 5534 6300 232 6334 3603 14575 14621 14027 157 109 -82 -13 5137 13911 15222 5029
+3 40471 41129 59224 49775 3488 -601 2361 1674 1 1096 929 3 0 0 3 0 3 2 4 0 3 1 1 0 3 2 4 7589 7465 12014 3131 5179 6869 -199 6242 3143 15652 14613 15741 -157 55 -76 -117 4565 1902 14747 4391
+4 35571 59875 58420 45777 3419 -206 1672 1147 1 898 1131 3 0 2 1 2 0 2 1 3 0 4 0 3 1 4 2 7202 7190 11337 3591 5066 5699 -100 6312 4437 15926 14000 14345 -189 22 2 -119 6389 11697 13790 4122
+5 54272 45173 51021 36170 3446 -590 1674 1104 0 1117 897 4 3 3 1 1 2 0 4 1 3 2 0 3 4 1 2 6946 6877 12642 3203 6082 5876 -132 5904 3227 14648 14516 14307 140 10 -9 79 17518 3802 15700 4123
+6 33572 38279 57528 44673 3252 -475 2083 1811 1 1150 1083 4 3 0 1 3 2 4 3 0 2 1 0 3 4 1 2 4335 5756 11178 4141 5628 6133 -165 6146 3049 14086 14383 14061 129 -85 -6 -125 13784 5573 14022 5055
+7 57480 40824 36471 45370 3763 -453 2039 1360 1 1103 927 0 0 2 3 1 2 4 2 0 3 1 0 3 2 1 4 6968 4333 11394 3325 6156 6312 21 5655 3103 14621 15453 14717 61 128 -88 81 13110 12130 14574 4613
+8 55928 43270 32978 57073 3836 -430 2339 1465 1 1101 911 3 0 2 0 0 1 1 0 4 2 3 3 1 0 2 4 4619 4743 12192 4009 5960 6677 -266 5343 4960 15541 15013 14315 -5 76 -120 -117 11524 15064 15416 5656
+9 47030 53573 32973 46223 3919 -621 2242 891 0 899 1054 2 3 3 1 1 2 2 1 3 4 0 1 2 3 0 4 7747 6357 11660 3982 5364 5627 -223 5718 3621 14473 14413 15725 -147 -27 -118 89 9625 8877 14369 4777
+```
+
+The previous attempt 1 origin was (52.51,8.99) pt, rejected then. The previous attempt 2 gave (51.37,139.11) pt. Previous attempt 4 was the third accepted record. P1.x=164.03000000000000114, P2.x=112.37000000000000455 and P3.x=165.02999999999997272 pt still give floor(100·hi.x)=16502. The span 12597 and next value 4380873735032228057 give remainder 2483 and origin 3906+2483=6389, hence (63.89,116.97) pt. The round 6 rational shortcut gave 16503 and 4191 or 41.91 pt. Keep the binary64 rule. All eight old records also passed the new admission replay including d′. A separate scalar replay reproduced both sets of nine bounds and all 16 records up to the computed witness. The original nine-box table and full attempt 4 arithmetic remain below in round 7.
+
+**Counts.** For each new record the model visits 325 nonempty ordered prefixes including the extra fill-last stress paths. The legal last-value forks use the 96 allowed orders only. There are 47 distinct modeled states including d′. Per draw there are 93 kept or initial transitions, 46 baseline comparisons, 6 distinct forks × 3 comparisons and 7 drawn Undo, alternative and reverse checks. Count each symmetric flip once, including the initial offset reversal. This gives 164 comparisons per draw, 1,312 overall, and 2,120 labelled bands. At least 286 grid sites flipped per comparison. The weakest selected part centre had 0.008003 pt clearance. It was the sole eligible centre for S1 segment 3 at (79.50,93.00) pt on attempt 3's alternate anchor. D−d changed from −0.008003 to +0.142610 pt. The nine points retain at least the centre margin minus 0.002 pt because D is 1-Lipschitz. The replay trace matched byte for byte.
+
+### Earlier controls and positive run
+
+**Measured.** The fixed anchor schedule still has 480 transitions, 960 bands, 222 shared centres and minimum nine-sample clearance 0.002215006 pt. Its bytes match round 6. All 18 variants of the 0.25 pt rounded key fail. On V6 reopen the moved geometry empties (56.50,24.00) and fills (64.25,24.00) pt. The stale rendition reverses both. The storage block retains all 60 witnesses, 450 transitions, 900 edge checks and minimum clearance 0.002674037 pt. All 30 index/slot, 50 index/vertex and 36 prestate/slot edge faults fail. Removing the last slot lets the final-anchor fault through. Removing the last single-deletion slot lets the shared-prefix Undo through. Each of the five stale Undo classes, both stale Redo variants and the first-step-only jump fails on all eight new orders. [RB77](../RB77-vc-review.md) · [RB99](../RB99-vc-review.md) · [RB100](../RB100-vc-review.md)
+
+**Contour check.** I ran the earlier history controls once per new draw. The initial polygon builder used a marching grid of pitch 0.2 pt with origin 0.1 pt. On attempt 7, after moving vertex 3, deleting S5, changing fill and offset, then applying the alternative scale 1.120, its reference filled (41.75,97.00) pt. The oracle correctly rejected it. The point is outside, with the foot on S1's 1→3 chord at parameter 0.32706828. Direct segment distance is 5.983106979 pt against d″=5.9803 pt. The next chord 0→2 is 5.987959342 pt away. The polygon had passed all 49,060 piece endpoints, yet failed one of 532,621 grid sites.
+
+I changed the **scratch return construction** to the existing finer range-plate mesh, pitch 0.125 pt with origin zero, on every history input. Keep the independent D field, the 0.25 pt comparison lattice, the 0.001 pt tolerance, the samples and all eight records unchanged. On attempt 7 the rebuilt return passed all 52,952 piece endpoints and the same 532,621 grid sites. The new reference passes all eight alternative-state comparisons. The copy alias, stale Undo branch, stale return, per-subpath union and needle each fail all eight, 40 of 40 negative jobs. The centre alone distinguishes the union in all eight, with minimum correct D−d of 4.2572 pt. These jobs model the history comparisons on the indicated states, not all of VectorCraft. The contour builder's success at those states does not prove a uniform approximation bound.
+
+**Regression accounting.** I also replayed the earlier fixed suite and archived first-draw controls. The 54 negative jobs comprise 31 geometry/field controls, 5 history, 11 semantics, 5 delivery, one calibration-band fault and one quantized-alternatives check. All exited 1. The six positive jobs (reference, history, semantics, delivery, ring margin and reader ties) exited 0. Archive admission ran separately. The fixed F0 controls are identical for all new draws, so they were computed once. Five history faults depend on the drawn shape. They were exercised again on every new shape as above. The old quantized-alternatives check is an archived diagnostic. Rounding credit comes from the fixed cases. The reference probe uses a bounding-box tree to evaluate the same winding and nearest-segment tests. The geometry tolerances and receipt checks are unchanged.
+
+**Trace and limits.** The star edit reaches `engine/src/cmd/addons/pathtools.rs:558–586`. The null guest leaves the original path (`effects/src/geometry.rs:571–576` also does this on failure). It misses z+(d−0.1,0) and leaves a boundary at D=0. The native profile uses `format/src/lib.rs:397–451`. Case 3 fixes title, time, options and envelope. The saved file and decoder must agree with the edit and the bound return. The proposed runner hashes the full actual guest inputs and outputs, every reuse and every artifact. [RN2](../RN2-runner-contract.md) requires `obs.first_delivery@1`, `obs.route_trace@1`, `obs.handoff@1`, `obs.native_state@1` and `obs.file_fields@1` on the reviewed normal path. A host label or a matching picture alone proves neither a cache hit nor history, adoption or freshness. These are X69 obligations. [MX1](../MX1-finding-classes.md) and [MX3](../MX3-x67-checklist.md) distinguish them from the geometry, conversion and draw checks.
+
+There was no app build, live guest, real cache, validator for private receipts, UI action, native file, actual SVG export, usvg parse or runner. File comparisons above are numerical and simplified field models. Reader ties use decimal to f64 to f32. No live input digests are available. No delivery grade changes.
+
+### Reproduction and structural validation
+
+**Scratch.** All paths below are relative to `~/.cache/p10i-1213/`. The Rust probes use toolchain 1.100.0, offline builds with three jobs, no external dependencies and local tmp and target directories. In each directory concatenate `src/*.rs` in bytewise filename order for the source SHA-256. Run the binaries from the scratch target directory with the indicated working directories. The scratch files are aids. The specification, integers and control results above stand on their own.
+
+| Directory and invocation from that directory | Source SHA-256 |
+|---|---|
+| `admission` · release `p10i-admission admission trace.tsv recorded-values.tsv` then `p10i-admission replay replay.tsv recorded-values.tsv`. Also replay `hard.tsv` and `../archive.tsv`. | `6ca932aa42c19ca04204eea8241c5ab6d06b5f870ab3341f13bfdde62db0ebfd` |
+| `probe` · debug `p10i-probe` with the new records, 48 checks | `28286369d630e6c1144533ab9ed12716b141ace4c3c2779c7e0a77b3da6b0d6f` |
+| `proof` · release `p10i-proof proof` for the F0 deletion geometry, held inputs and six extra rounding cases | `8a0cc7569c99da40b6685fc312d6c5176c8e3d455d0627188e00ac37ae56349a` |
+| `fixed` · debug `p10f-probe` with updated orders for the 480 steps, V6, earlier ties and history | `7bb65f00bf1446980e3a01fd351e15cbc53e337bac1c55f07a71a9515958bf18` |
+| `fast` · release `p10i-regression` with the archived controls in `run-probe.py` | `343b6858d610236800b14c928db13adc7540162af00a5c9829669abc050ae32a` |
+| `aligned` · release `p10i-aligned` through `jobs.py` with the new records. Set LEGACY_GRID=1 on the attempt 7 history reference to reproduce the coarse-mesh failure. | `c76548042c317eac21b417178f5ce33681caae03ea325f599357c08ac301c1db` |
+
+| Artifact | SHA-256 |
+|---|---|
+| `admission/recorded-values.tsv` | `6b59a1adb81d96897ab43e0cc2f24d533ca6e1bf3f79fc30e66c836adfd5b71d` |
+| `admission/trace.tsv` | `b0c76bada819c62e165248eb51f4419792c53e526f53a78864567b80a00e7dcb` |
+| `admission/hard-trace.tsv` | `0896b0c9cb4c0f6a471769eea7a51e803949ef48bfd54e1471f33cc66868504d` |
+| `archive.tsv` | `6d8d20f4a1be53a73a48aea95740b61d28d4ccf56f1dd5b8b45845c79e2e22da` |
+| `admission/archive-trace.tsv` | `ed9d6b60839679b01a3cb6721f4fc678b707350199eb12902933a93eb0820e95` |
+| `probe/random-plate.tsv` | `0e6947dcb5d9ca40a3edf529fc3fc5bae2aaaef87290c66a7eaecc5f841da797` |
+| `probe/probe.log` | `3b83536c93ac93e85429bc728f780eb6013da734ca2eede68d9703e59e7efd3f` |
+| `proof/proof.log` | `08281b1d4d3823fb080e2eb59243e4373c2bc42979d39a9a2839461940690ee0` |
+| `fixed/schedule.tsv` | `f0ec5a62eb5d4ef00c0121410c86891ef18fd97530ebabe82fbac867cea700a2` |
+| `fixed/current.log` | `d825317d3126e55da29cdc853d7257b2a348d3b851e1ee4d86a128bfbd4e19a0` |
+| `fast/fast.log` | `1560153ca7d25a9f0ea5039cf79b9c987a83fb018eaf6c58b052d1012cd04fbc` |
+| `aligned/original7.log` | `729731a718c4e8d60a24f8649c1125d0258c3184b3d1a71fced74ae2fd394667` |
+| `aligned/results.txt` | `c54864b604759f9d5dc8f16c615bccb765aaf1eef72e6a1760ef22673a4e43f8` |
+| `independent.py` | `8b70f83f7fde4d3e2b0578da9c11cfc38802e9a4864673708a26955d09ae41e0` |
+| `independent.log` | `9688847959ec6dd23665d32b68d18cf5143e16a0fd68bc89e4612f548125c37f` |
+
+**Measured document checks.** Installed only the proposed row and manifest into scratch copies of joins and gates. From plugins-home, `tools/xtask/target/debug/xtask joins docs` matched the installed report byte for byte (787 lines). Only line 11 of the 101-line study differs from the installed study. It still has twelve columns, eight cases, one held clause and one null. `xtask seams <copy>/joins ..` verified 780. The VectorCraft gate rejected zero reviews and each single review. It accepted two temporary files containing only `Verdict VC010: accept 8fa5e4b8dfb67f56`. I removed both. This checks manifest mechanics only. Independent verdicts remain required.
+
 ## Round 7 · P10h, 13 December 2026 UTC
 
 The proposed [VC010 row](vectorcraft.tsv#L11) hashes to `9f2c1bdbb785a370`. The [VG3/VC-R1 manifest](gates-vectorcraft.tsv#L2) names `RB119-vc-review.md` as the correctness review and `RB120-vc-review.md` as the recomputation review. Round 7 closes RB99's three passing faults and RB100's replay finding. It keeps every value RB99 and RB100 reproduced: the 480 fixed transitions and their 960 bands, clearance 0.002215006 pt, the 222 shared centres, the V6 points, the 14-vertex writer tie plate, the three reader files, draws 2 to 9 and the history pass. None of those clauses changed. [RB99](../RB99-vc-review.md) · [RB100](../RB100-vc-review.md)

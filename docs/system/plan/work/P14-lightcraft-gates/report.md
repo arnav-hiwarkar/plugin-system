@@ -1,5 +1,188 @@
 # P14 · LightCraft LC082
 
+## Round 8 · 13 December 2026 UTC
+
+**Paper result.** Both [RB148](../RB148-lc-review.md) hosts fail all eight draws. Removing the sessions that warm both crop positions before exposure lets the first host pass all eight. Removing Tight History lets the second pass all eight. The three fault comparisons have moved out of admission. [LC082](lightcraft.tsv#L83) is the only changed study row. Its hash moves from `ebd51142848ff21c` to `0032015abdd54bde`. The [manifest](gates-lightcraft.tsv#L2) names RB172 for correctness and RB173 for recomputation. Both reviews and the live proof remain open. This section supersedes earlier schedules and admission rules.
+
+### X71 · Issued edits and cache state
+
+**Source.** A photographer [picks the film base](../../../needs/checks/lightcraft-workflows.md#L152), crops and adjusts a negative, then revisits the recipe. [`interact@1`](../../../ui.md#L389) sets the pick. [`raster.effect`, `plan`, `Raster::kernels` and `g.kernel`](../../../compute.md#L859) invert the supplied input before geometry. Guest permission is `none`. A do-nothing entry leaves the negative and film border unchanged. At `plugins-lightcraft@97d2fe48064c`, paths relative to `crates/`, `Session::develop_op` sets the recipe and appends a saved step (`engine/src/lib.rs:1560–1592`). `reload_ops` updates the master and copies sharing a file (`engine/src/cmd/convert.rs:602–649`). `thumb_job`, `build_job`, `view_key` and `loupe_job` select source and cache operands (`engine/src/media/session.rs:16–26,47–74,350–396`). The preview cache has a deferred disk writer, eviction and a memory budget (`preview/src/lib.rs:206–248,279–299`).
+
+**Geometry.** Follow the [full-plane replay](#full-plane-reference-replay) below, including its masks, source selector and binary32 arithmetic. Use the draw's d in output rows. Wide uses [0,1] × [1/4,3/4] or adds 8d/w to both y edges. Tight uses [1/4,3/4] × [3/8,5/8] or adds 4d/512 to both y edges. Form each offset in binary64, multiply by 2^40, round to the nearest integer with ties away from zero, then scale by 2^-40. For tight this is exactly d/128. The 512 × 512 px request sees a 1536 × 96 px crop even after a half turn. The required edge is 512 × 3072 / 1536 = 1024 px. This takes Preview 2560 (`engine/src/media/source.rs:65–99`). Mitchell yields 1024 × 128 px. The 512 × 32 px result samples at (256.5+x, 48.5+y) with d added to y for shifted tight. Seed 1401 starts at (256.5,48.5) and (256.5,49.5). For the pinned sampler see `pipeline/src/geometry.rs:323–355,403–411`, `raster/src/resample.rs:34–42,62–82,123–166` and `raster/src/lib.rs:254–276`. C is linear RGB after the native zero floor and exposure gain, before tone (`pipeline/src/lib.rs:739–746,850–872`, `pipeline/src/local.rs:27–45`, `pipeline/src/finish.rs:827–829`).
+
+**Orders.** Use independent memory and disk paths at G128, G256, G384, G512, L512, L2048, L2560 and L3072, plus PNG. Tight uses only L512 memory and disk. For every starting rectangle, path and starting item, open two cold sessions with separate roots. Both items have F0, baseline strength, 0 EV, Normal and the starting rectangle. The master picks left, the copy right. Prime and confirm the initial hit. Each letter below is a single action. Each doubled letter goes out and back.
+
+| Session and phase | Actual order | State immediately before issue | First deliveries per draw |
+|---|---|---|---:|
+| First | `EE OO SS VV KK FF YY` | No alternate before the six non-Y pairs. Y fills it, then returns with both present. | 1,064 |
+| Second, prepare other item | `V YY V` | The other item receives its first two positions. Return to the starting item. | 304 |
+| Second, starting position | `YY EE OO SS VV KK FF` | Y fills the missing position on the starting item. Both F0 baseline positions for both items are now resident before every non-Y pair. | 1,064 |
+| Second, move both items | `Y V Y V` | Both positions are warm. Each Y moves just the active item. Each V uses the destination item's actual crop. | 304 |
+| Second, opposite position | `EE OO SS VV KK FF` | Both positions are warm and the previous position holds **both endpoints** of each edit, including F1. | 912 |
+
+E commits −1 EV, O a half turn, S the edited strength, K the other pick on the same item and Y the other position of this extent. Their reverse legs commit the original value. V changes selection. F rewrites the shared file to F1 then F0, each time reloading the master and checking both records, active first. Keep the source, entry and selected rendered tier intact. On disk wait for the confirmed write and evict only rendered memory before each request. Size the tier for all distinct results in the root. The runner must observe absence or continued residence at issue through actual keys, producer fills, reads and evictions. An unproved state earns no credit. PNG follows both orders with a kit hit and fresh publication. Its counts show order only. PNG has no rendered-position cache claim.
+
+**Issued product per draw.** Each cell gives first deliveries with the alternate F0 baseline absent / present for the active item at issue. This table counts the two 1,064-delivery phases. A row names the starting position of a pair. On Y the outward leg has no destination entry and the return leg has both. Starting at the other position swaps which direction runs cold. The final 912-delivery phase adds one more present count of 68 or 8 for each non-Y column at the opposite position.
+
+| Position | Paths | E | O | S | Y | V | K | F |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wide centred | 17 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 |
+| Wide shifted | 17 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 | 68 / 68 |
+| Tight centred | 2 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 |
+| Tight shifted | 2 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 |
+
+Each main phase preserves [RB149's arithmetic](../RB149-lc-review.md). Paths × two starting items × two legs gives 68 wide and 8 tight per class and position. Across all four starts that is 912 class edits and 152 K controls. The old 76 sessions become 152. The old 1,064 directed first deliveries per draw become **3,648**, or **8,512 → 29,184** across eight draws, including preparation and the final six pairs. There are also 456 secondary F record checks per draw. Counts omit initial renders and repeats. All directed model comparisons pass with the current producer and fail when given the outgoing C. Equal grids share arithmetic, weighted by paths.
+
+**Decision at the sink.** Before every action verify the outgoing hit. Compare the first delivery before allowing any repeat to count. On reuse trace it back to the actual producer and compare that producer's full C, signed samples, R and input to the current reference. Check the conversion and delivered bytes separately. [RN2](../RN2-runner-contract.md#L33) `obs.first_delivery@1` decides order, `obs.handoff@1` and `obs.route_trace@1` bind the producer, `obs.delivered_plane@1` checks the planes and `obs.native_state@1` checks the recipes and both bindings. Capture keeps destination and compositor custody. A correct recipe, cache label or later repair cannot pass for a stale first result.
+
+**Measured counterexamples.**
+
+- RB148's shifted E host returns the centred baseline producer when both positions are present. The prior order gave **0** triggers. Moving Y before E gives **64** across the eight draws, exactly the review's witness. The last six pairs add **64** in the mirrored starts. The smallest whole-plane maximum C gap is **0.756835282**. Removing the second sessions leaves zero triggers, including outside this product. No other trial commits E while shifted tight.
+- The two tight rectangles overlap by **32−|d| = 29, 30 or 31 of 32 rows**. This is 87, 90 or 93 of the original 96 rows. All exceed half. Even a shortcut that requires the *requested* file, item, pick, S, E and O already cached at the other position fails. Among the tight non-Y pairs the second session has 56 such first deliveries per draw at its start and 96 after moving both items. The first count includes E, O, S, K and F returns plus both V directions. The last phase covers both directions of all six. All **1,216** substitutions fail over eight draws. The smallest maximum C gap is **0.378417641**. An ordinary Y swap also fails, including where only the outgoing entry exists.
+- [RB142](../RB142-lc-review.md) still fails **64/64** centred E legs per full phase and another 64 shifted if extended to that position. Three passes now give 192 per position. The minimum whole-plane maximum E gap remains **0.421754867**. Stale O only on the right-pick copy fails **64 → 192** legs across both tight positions. The smallest row and column maxima are **0.616553307** and **0.338633478**. A disk key that omits position and serves the colliding entry fails **64 → 256** tight Y legs including setup. Every row separates by at least **0.494993448**. A collision refused before use with a correct delivery and subsequent genuine disk hit is safe. Actual JPEG ingestion is unverified.
+
+### X71 · Tight History
+
+**Source.** The pin exposes one-step `edit.undo` and `edit.redo` (`engine/src/cmd/edit.rs:7–11`). `history.clear`, `history.restore {index}`, `history.previous` and `history.next` are in `engine/src/cmd/develop.rs:1641–1683,1702–1712`. Restore can jump in one command. There is no multi-step Undo or Redo command. `photo.virtualCopy` starts a one-step list (`engine/src/cmd/organize.rs:127–138`). Read raw recipes and cursor separately. `history.list` gives labels and an effective index, which maps a raw None to the last step on these nonempty lists (`engine/src/cmd/query.rs:371–379`, `catalog/src/model.rs:508–512`).
+
+Use a fresh copy of a master with cursor None at each starting recipe. Keep F0 and both placements. Repeat independently per pick and L512 path. Hold centred tight through E, O and S. Also exercise Y from centred to shifted tight. Run each class alone starting at its baseline, then in a separate session starting at its edited value. Make the opposite value a single native commit on the copy. Step 0 is the start and step 1 the committed recipe. From the confirmed hit on step 1 run this list.
+
+| Command | Live step | List | Raw cursor |
+|---|---:|---|---|
+| `edit.undo` | 0 | 0 | None |
+| `edit.redo` | 1 | 0,1 | None |
+| `history.previous` | 0 | 0,1 | Some(0) |
+| `history.next` | 1 | 0,1 | None |
+| `history.restore {index:0}` | 0 | 0,1 | Some(0) |
+| `history.restore {index:1}` | 1 | 0,1 | None |
+
+For distance coverage make a separate five-step list holding centred tight, one per pick and path. Start at baseline. Commit edited S, −1 EV, half turn, baseline S, retaining the other changes. Do four single Undo calls, four Redo, four previous and four next, then restore indices **0,1,0,2,0,3,0,4,1,2,1,3,1,4,2,3,2,4,3,4**. Each command starts from a confirmed hit and checks the first C and producer. Undo removes one appended step, Redo reinstates one, both with raw cursor None. The rest preserve all five steps with raw cursor Some(index) except None at index 4. Each direction gets 4, 3, 2, 1 restores at distances 1, 2, 3, 4.
+
+**Measured.** For seed 1401, left pick, S=0.747, red C at (4,16) changes **0.746999741 → 0.373499870 → 0.746999741** on E and Undo. At the same start O changes green C at (453,18) from 0 to 0.892645836. The first five commands of forward E alone reproduce RB148's **160** separating deliveries over eight draws. Forward O and S give 160 each too. Including reverse starts and the return restore, the three isolated held classes contribute 144 commands per draw. Y contributes 48. The held distance block adds 144. Total **0 → 336** new navigation checks and 48 setup commits per draw. Of these 336, **288** change the recipe under held centred tight. Skipping invalidation there fails **2,304/2,304** over eight draws, including **320** if limited to Undo. The minimum maximum gaps in the isolated held classes, Y and held distance block are **0.056889594, 0.756835282 and 0.028444827** in linear C units.
+
+Without Tight History the bad host passes all eight draws. The original 9,792 wide block commands include 5,440 direct restores. The 192 saved-crop actions cross extents. The 848 Clears and their Undo and Redo give 2,544 actions with unchanged live recipe. Case B stays wide. Crop by edit class returns by fresh commits, never by navigation. These counts and the [Clear levels](#clear-levels-for-replay) are unchanged. Tight History adds 144 direct restores per draw (64 isolated and 80 in the distance block). The two wide circuits and the held circuit together issue 5,440 + 640 direct restores over eight draws. The isolated tight trials add another 512.
+
+**Limits under [X71](../X71r-review.md#L35).** No single-command multi-step Undo or Redo credit. The held circuit covers distances 1–4 under centred tight. Y changes position and has its own two-step trials. No claim for History held at shifted tight, Clear there, History for F, V or K, arbitrary cache subsets, eviction histories, trimming, reuse across a changed list or untested three-axis faults. Guest reset only constrains the guest. The host checks rely on the issued calls above.
+
+### Round 8 draw replay
+
+Initialize one unsigned 64-bit state with each seed 1401 through 1408. One draw adds `0x9e3779b97f4a7c15` with wraparound and returns `mix(state)`. In `mix`, apply XOR with a right shift of 30, multiply by `0xbf58476d1ce4e5b9`, apply XOR with a right shift of 27, multiply by `0x94d049bb133111eb`, then apply XOR with a right shift of 31. Both multiplications wrap in u64. `index(n)` uses one draw modulo n.
+
+1. Use two draws for the F0 and F1 salts in that order.
+2. In order for i=0,1,2, take j=`index(7)` then k=`index(2)` and set the strength numerator to `[732,812,902][i] + 5j + k`. Convert each numerator divided by 1000 to binary32 once.
+3. Take the signed output-row move from `[−3,−2,−1,1,2,3][index(6)]`.
+4. Start with `[0,1,2,3,4,5]` = S,E,F,Y,O,V. For j=5 down to 1 take `index(j+1)` and swap that slot with j. If the last entry exceeds 1, reset only the order to identity and continue with the next generator word until the last entry is 0 or 1. Delete F and V from this order to obtain the four History commits for both picks.
+5. Derive each file's `Z[c] = 0.75 + ((salt >> (12c)) & 4095)/2^17`. For the two odd blocks at x0=480 and 504 set `j = mix(salt XOR (3x0+c)) >> 45`. The numerators are `(j>>16)×131072 + 32768 + 2(j & 32767) + 1`, divided by `2^23`, with sign minus at 480 and plus at 504.
+
+**Admission order under amended [X70(2) and (7)](../../README.md#L78).** Letters a and b use [AX1's classification](../AX1-admission-audit.md) and [AX2's check](../AX2-admission-confirm.md). Run after freezing the fixture and builds. Use only the following predicates.
+
+1. **a, legal inputs and support.** Require distinct salts and different F0 and F1 P at n=512, 2560 and 3072. Require the fixed samples, all 18 exact swatches, both signs in the small pairs and at least one sample of each sign in each open magnitude band (0.001,0.03) and (0.0625,0.125) in every channel, file and width. The discrete strength sets have 14 choices apiece. All choices remain eligible. There is no continuous strength claim. The normal random body has no exclusions around grid points, half words or ties. The four extra small blocks are deterministic fixture values for each salt. No distance test filters the salt, body, strength or blocks. The permutation condition ensures the last edit can fork to a third value.
+2. **b, stored reference.** For both picks, each file, width, drawn strength and channel require R at the low and high endpoints above 1.00002 and below −0.00002 respectively. Require the pair about the matching base to have opposite signs and magnitudes strictly between 0.00001 and 0.00002. Apply these checks to Z on its rewrite too. At F0 baseline for both picks require a signed sampled value below −0.00002 and one above 1.00002 in each channel at every sink width.
+3. **b, changed references.** At each sink compare all 192 binary single-edit edges and 128 comparisons to third values. Check isolated edits, walk, Undo, fork against predecessor and abandoned result, then returns. Require a maximum absolute C difference above 0.00002 per changed pair, in every row for Y and in every row and column for O. For each isolated Y probe use offsets ±1, ±2 and ±3 divided by each of 384, n/8 and w/8, then apply the binary64 tick rule. Run Y and O out and back. The six settings for the other five fields are 00000, 11001, 10101, 10010, 01111 and 01110 in the fixed class order S,E,F,Y,O,V, omitting Y or O respectively. A third E means +1 EV and gain 2.
+4. **a/b, rewrites and crop tiers.** For each item use Z at both original addresses (a,6) and (a+3,9), then each alone. Use a=768 on the master and a=2304 on the copy. Require changed C at (0,0) above the same margin on changed bases, unchanged C on unchanged bases. For the fine swap exchange (1536,194) and (1537,194). Require the reduced P planes and aligned 2 × 2 means unchanged, and both full-size R and C samples separated. Compare the legally selected wide and tight C planes in every row for Crop tier and Saved crop tier. Then check all directed changes in both orders above, including the four single changes in each preparation phase.
+5. **b, History.** Check the Tight History transitions and the [original wide circuits](#crossed-history-block) at each pick. Check the [Clear levels](#clear-levels-for-replay), their setup commits, each single-field substitution by another scheduled level and the other item's actual recipe. Apply the whole-plane margin to changed pairs and the row and column rules on single Y and O edits. An identity-only change keeps C equal. Check identity independently at handoff.
+
+On any reference miss restart at step 1 of generation with the next two salts from the current state. All eight first attempts passed. There were 28 permutation restarts and zero whole-draw restarts. Freeze admitted bytes before running any implementation or fault. A failed candidate or surviving control fails the gate. Neither can change the input.
+
+**Arithmetic detail for replay.** Use the [plate and sampling specification](#full-plane-reference-replay) with shifted tight as above. For the measured C values use binary32 b=c=1/3. With t the absolute kernel argument, evaluate the following terms in written order, left to right within each product, without fusion. Normalize taps by their increasing-index binary32 sum. For bilinear interpolation use `a+(b−a)×fraction` in each dimension. This fixes the operation order for reproducing the last bits of the reported model.
+
+| t | Mitchell weight |
+|---|---|
+| [0,1) | `((12−9b−6c)×t×t×t + (−18+12b+6c)×t×t + (6−2b))/6` |
+| [1,2) | `((−b−6c)×t×t×t + (6b+30c)×t×t + (−12b−48c)×t + (8b+24c))/6` |
+| ≥2 | 0 |
+
+**Admitted draws.** The salts and binary32 words below are hexadecimal. The strength numerators, signed d, walk permutation, permutation restarts, Z, odd numerators and right-pick results match Round 7 exactly. The block orders below are for the original wide circuits. Tight History uses the fixed sequences above.
+
+| Seed | salt0 | salt1 | s | dy | Order | Restarts | Z0 words | Z1 words |
+|---|---|---|---|---|---|---|---|---|
+| 1401 | `604d77009c9b2fcc` | `45a8d26c21154ea6` | 747, 843, 917 | 1 | Y V O F S E | 2 | `3f47e600 3f44d900 3f404e00` | `3f475300 3f40aa00 3f461080` |
+| 1402 | `d516109fbc34ae7f` | `fae4b84c10ea35c8` | 732, 822, 907 | 3 | E V Y O F S | 5 | `3f473f80 3f41a500 3f47de00` | `3f42e400 3f475180 3f460800` |
+| 1403 | `fd5e9a83078b9037` | `f910efc03c8b67c4` | 762, 832, 908 | 3 | Y E V O F S | 2 | `3f401b80 3f445c80 3f418380` | `3f43e200 3f445b00 3f401e00` |
+| 1404 | `493f4e87b3a8ab2f` | `95376ce629ff6218` | 757, 842, 932 | −2 | S V F O Y E | 0 | `3f459780 3f454500 3f43d980` | `3f410c00 3f47fb00 3f431480` |
+| 1405 | `6802d24ee833c803` | `315bf34362d85ca3` | 747, 838, 908 | −3 | S V Y O F E | 5 | `3f440180 3f419e00 3f477400` | `3f465180 3f46c280 3f41b100` |
+| 1406 | `2fe1ecace818924a` | `dda6f3bb6482f88d` | 743, 842, 903 | 3 | Y E F V O S | 8 | `3f412500 3f40c480 3f467400` | `3f444680 3f441780 3f45b200` |
+| 1407 | `d270744ddd556814` | `eef53aa177d5994e` | 732, 837, 908 | 3 | O V E F Y S | 0 | `3f440a00 3f42ab00 3f46ee80` | `3f44a700 3f46ac80 3f40bb80` |
+| 1408 | `1c92c79db3374848` | `b8f9c6d5ed0cf33e` | 762, 812, 912 | −2 | F O V Y S E | 6 | `3f442400 3f41ba00 3f46d980` | `3f419f00 3f406780 3f42f680` |
+
+The four RGB triples give the odd numerators for F0 at 480 and 504 px, then F1 at 480 and 504 px.
+
+| Seed | Numerators |
+|---|---|
+| 1401 | 596203,855171,606841 · 455545,83609,863779 · 63895,172733,848135 · 469031,971417,963891 |
+| 1402 | 81253,229191,331969 · 178239,708749,880667 · 844171,218645,690053 · 1003059,358405,1010775 |
+| 1403 | 197113,998393,301929 · 93977,189623,192511 · 867655,621451,741767 · 202745,611435,609293 |
+| 1404 | 441593,491041,834059 · 1006783,841481,339807 · 714007,740397,995365 · 870411,724635,825091 |
+| 1405 | 732951,836627,876197 · 176499,176963,855881 · 352133,163917,298475 · 46513,747377,835909 |
+| 1406 | 470029,170945,833395 · 1013871,164629,695947 · 430413,838351,722029 · 342661,478465,296857 |
+| 1407 | 42375,211059,853631 · 76505,53389,431323 · 598339,82427,206475 · 444371,561201,429075 |
+| 1408 | 881935,964547,601681 · 597961,848365,340709 · 176629,988607,569347 · 737195,334997,175669 |
+
+Block values per draw. Block order is the History block's commit order. R is f32(f32(B−A) × f32(s/1000)) at the exact A swatch with the right pick. The left-pick fault gives (0,0,0).
+
+| Seed | Block order | Baseline S | R at baseline S (words) | Edited S | R at edited S (words) |
+|---|---|---|---|---|---|
+| 1401 | Y O S E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.843 | `be21db23 bd57ced9 3d57ced9` |
+| 1402 | E Y O S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.822 | `be1dd2f2 bd526e98 3d526e98` |
+| 1403 | Y E O S | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.832 | `be1fbe77 bd54fdf4 3d54fdf4` |
+| 1404 | S O Y E | 0.757 | `be115811 bd41cac1 3d41cac1` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1405 | S Y O E | 0.747 | `be0f6c8b bd3f3b64 3d3f3b64` | 0.838 | `be20e560 bd56872b 3d56872b` |
+| 1406 | Y E O S | 0.743 | `be0ea7ef bd3e353f 3d3e353f` | 0.842 | `be21a9fc bd578d50 3d578d50` |
+| 1407 | O E Y S | 0.732 | `be0c8b44 bd3b645a 3d3b645a` | 0.837 | `be20b43a bd5645a2 3d5645a2` |
+| 1408 | O Y S E | 0.762 | `be124dd3 bd43126f 3d43126f` | 0.812 | `be1be76c bd4fdf3b 3d4fdf3b` |
+
+The conversion plate has its own stream, independent of the eight draws. Start the same generator at `0x4c43303832555038`. Map an f32 word to an ordered u32 by complementing negative words and toggling the sign bit otherwise. For the inclusive interval from −0.75 to 1.75 let a be the lower code and h the number of codes. Discard generator words at or above `u64::MAX − (u64::MAX mod h)`. Invert the ordering at a plus the word modulo h. In row-major Bayer order take 1,024 words per cell and then 4,096 for the LUT. This reproduces the scalar checks in [Round 3](#pinned-rounding-and-the-two-conversion-plates).
+
+**Held input bytes.** For each file use little-endian classic TIFF. The first directory is at 8 bytes with twelve entries in increasing tag order and next IFD 0. LONG tags 256, 257, 273, 278, 279 have values 3072, 384, 170, 384, 14155776. SHORT tags 259, 262, 274, 277, 284 have values 1, 2, 1, 3, 1. SHORT triples 258 and 339 point to offsets 158 and 164 containing (32,32,32) and (3,3,3). Zero unused bytes. Append a single interleaved RGB binary32 strip in increasing y, x, channel order. Each file is 14,155,946 bytes. These measured SHA-256 digests bind the full files. Seed 1401 agrees with the Round 3 plate, which already contains the extra colours.
+
+| Seed | F0 | F1 |
+|---|---|---|
+| 1401 | `8f2331c7188cf2023a5a86dcda54495839ac750e64443e6328f4737e9f771200` | `2bbeda4ede38f3de27ff62d9436666197c127fe265620275912b1e2fcbe02bb1` |
+| 1402 | `df0e3d0af74aae45bf756172fc499358fcb4149445cdc04afe86ae54955d4d39` | `f0fe49763a8d9da534eebe7eb9ca6598bb5bb445f362c231a0b6b557d07c0440` |
+| 1403 | `bccee1204ccceb0ffcc62c1f6c49ab27aa0bd9b380c936d20d72ee7edc930777` | `41aa17e1ade91a6c65ade800abf1c99a060f3e338a65f8aafe66c35e672b9561` |
+| 1404 | `beaaaead4ef1e1f41f7a4182d7796f8c273c9c86f4be0b2543030159f11c9f79` | `bc605a97477251a98e3bba97edab60086a294a5883dd201b77650335a1da7e1c` |
+| 1405 | `d61038ff07323901ea78689e68e06f9cbfb85ccdb2147d513aafd96597111227` | `0008393dc418de9a6a47c33d1e8c6d480076e2e04b171be9d36621ec71b58f25` |
+| 1406 | `ebf448b4f3dc9a6d5b235afed1ed95b9beeed0ad5a00f8e70080fb7690b4c86e` | `26e3c6ede65c0c6caf3b97dc271bc21fb622b9609647cafaba9caf656aba2591` |
+| 1407 | `b0ab6745a1bf990b6ee43dba9b8d30a5aa9a69dfec29f029a98da9e35641537f` | `b7e5cc8407dd577c5b7ead81809e28be990814503040d1d31fb3cb4356257fa4` |
+| 1408 | `46af1607e889b2ce79f8cd29d6b686d54fdaf85d5bc1f9ada11ee33b4d27759d` | `e452cacaf21166d80b9e9e8916f83e83a4954abbf1c2572ebf4fce85fa8199f4` |
+
+### Reference-only admission and separate controls
+
+**Measured.** All three former class-c checks run as negative controls *after* admission. The table gives minimum absolute differences in linear R or C. Negative controls must fail the regular comparator. Their measured margins are diagnostics.
+
+| Round 7 admission term | Round 8 control with every draw | Result |
+|---|---|---|
+| Search the middle row for binary16 sensitivity | On the separate fixed net add one RGB sample `0xbf3f49e8` at source (400,n/16) using the same integer selector. Compare exact P and R. Narrow P, the difference, or R separately to nearest-even binary16 then widen to f32. The scalar tie tests remain. | The original 1,940 samples plus two picks and one new address give **1,942 → 1,943** distinct addresses per width. The same 264 requests retain 4,488 exact swatch comparisons. All 264 pick/channel/strength cells at each of three widths separate all three mutations. Minima **0.000110626, 0.000110626, 0.000022292**. |
+| Change a small input before testing its R gap | Keep all four compulsory blocks. At source y=n/16, x=floor((444+24i)n/3072), i=0..3, check P and R. Separately clear either fixed sign to zero or snap either odd value to its nearest 1/64. | **432** scalar comparisons per draw, **3,456** total. Smallest gaps **0.045749962** for clearing and **0.002875507** for snapping. |
+| Compare the wrong Thumb under the tight crop | Substitute Thumb 512 for Preview 2560 in the centred tight result, including saved restore. Require correct source, producer and C. Inspect red x=6..9 at y=16 on the fixed 0 to 0.25 mask edge. | Across both picks and all 14 baseline strengths the smallest maximum gap is **0.024896145**. The wrong source also fails Capture independently. |
+
+The [RB148 scan](../RB148-lc-review.md) found zero decisions changed in the eight replays and 4,096 additional first attempts. That scan's extra-seed binary16 and grid minima were 0.000100017 and 0.002859592. Those are inherited measurements, separate from the fixed control results above. No claim about unseen seeds follows from the scan.
+
+### Regression and validation
+
+**Measured against Round 7.** The model replays the prior order separately. Its draw and plane output matches the preceding log byte for byte after removing the added Round 8 lines. The maximum C differences by position and class and the old orientation, exposure and Thumb witnesses in [Round 7](#source-and-counterexamples) are unchanged. For example the wrong Thumb on tight O still fails 128/128 of those historical deliveries, smallest maximum gap 1.041988015. All figures reproduced by [RB148](../RB148-lc-review.md) and [RB149](../RB149-lc-review.md) retain their original values on their original subsets. The changed totals above come from added trials and the one extra net address.
+
+The wide right-pick two-step stale restore still fails 408 calls, each O-specific variant 238. The seeded state tests retain list lengths 1–200. The earlier models reproduced their reference, fixed, sweep, Clear, History and conversion logs. Both overlapping fault matrices rejected all cases, **136/136** and **272/272**. All 17 individual negative modes exited 1. All 72 missing-band inputs were rejected. The store probe retains seven U8 and three LUT separating mutations. The previous [limits on Clear](#clear-admission-and-preserved-checks) still apply, including 2,000 surviving three-factor writes among 7,936 tested.
+
+**Reproduction.** The scratch Rust models ran offline with Rust 1.99.1. The plane model checks the printed draw tables against the generator, tests each model schedule and reports per-seed counts. The ablation probe counts trigger states separately from the pixel comparisons. It treats a change between two wide steps as outside both tight triggers. Equal geometry across paths shares reference pixels. Counts are weighted by the applicable paths. The older wide-edge feasibility probe uses algebraically simplified Mitchell weights and reverses the filtered plane for the half turn. The full-plane model turns before filtering and uses the arithmetic above for the reported gaps. No host was run.
+
+| Scratch evidence | SHA-256 |
+|---|---|
+| [Draw and state model](/home/ash/.cache/p14h-1213/pixels/src/main.rs) | `b1022d38173d9c08bc012a0269af1f8bcfb52b2d0bf5b1355fa9e5ce1a256e6a` |
+| [Plane, cache and History model](/home/ash/.cache/p14h-1213/pixels/src/pixels.rs) | `65aba01602744e0e57e1898073c03dfd3df033b8cfa8f1f68e89ea00f209ca81` |
+| [Eight draws and controls](/home/ash/.cache/p14h-1213/pixels/round8.log) | `d68158eb26875cc065837f58ff9510b462dd6403b0b35a7ea5dbb087b7449fab` |
+| [Ablation probe](/home/ash/.cache/p14h-1213/ablate.rs) | `ac226eb8b50bb06aeb67ebeb90f87c650c872dbc99bd4cae9c8b88f2fa2437b6` |
+| [Ablation results](/home/ash/.cache/p14h-1213/ablate.log) | `aa635f500947910b456244e4548bde2aaf1ea4e46ffdbb478010d293afe7c352` |
+| [Fixture byte probe](/home/ash/.cache/p14h-1213/digest.rs) | `5042850ce7598fe456afaa239115967b7a8646920811e2309b53744f11db65e7` |
+| [Probe sources and result hashes](/home/ash/.cache/p14h-1213/probe.sha256) | `412b0a2d55d12a426ce5abc7277be271c7684ba30e978c8292b1de480f86acfe` |
+
+```sh
+cd ~/.cache/p14h-1213/pixels
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo run --offline -j 3 --release -- /home/ash/Projects/artCraft/work/plugin-system/plugins-home/docs/system/plan/work/P14-lightcraft-gates/report.md --pixels
+```
+
+**Scratch validation.** The [join difference](/home/ash/.cache/p14h-1213/validation/joins.diff) is one added use each of LC-10, LC-14, LC-15, LC-20, LC-23 and LC-24. [Seams](/home/ash/.cache/p14h-1213/validation/seams.log) verified **780**. In copied joins and gates, `xtask joins docs --gates lightcraft` rejected both [missing reviews](/home/ash/.cache/p14h-1213/validation/gates.no-reviews), [passed](/home/ash/.cache/p14h-1213/validation/gates.with-stands) with two stand-ins containing only `Verdict LC082: accept 0032015abdd54bde` and [rejected again](/home/ash/.cache/p14h-1213/validation/gates.after) after their deletion. No installed join or gate changed. These checks cover the documents and model. Actual guest execution, host cache residency and hits, recorder integrity, first delivery, presentation, codecs, file publication and reimport remain unverified.
+
 ## Round 7 · 13 December 2026 UTC
 
 **Paper gate, measured model.** [LC082](lightcraft.tsv#L83) now issues every cached edit class at both tight L512 positions and both full-width positions. [RB142’s stale-exposure host](../RB142-lc-review.md) fails **8/8 draws** and passes **8/8** when the tight edit sessions are removed. The candidate is `ebd51142848ff21c`. Only LC082 changes in the 100-row study. The [manifest](gates-lightcraft.tsv#L2) names RB148 for correctness and RB149 for recomputation. Live proof remains open.
