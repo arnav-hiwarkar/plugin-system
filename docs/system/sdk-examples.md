@@ -1,8 +1,8 @@
 # The author SDK in twelve examples
 
-**Revision 2 · 12 December 2026.** These API 4 designs apply D45, D51, D54–55, D57–61, D78, D81–82,
-D86, D99, D102, D106, D109–110 and D117–123. The [SDK](sdk.md) defines the author calls. [Tooling](tooling.md)
-defines package fields and [UI](ui.md) defines the widget and drawing vocabulary. All checks below are
+**Revision 2 · 13 December 2026.** These API 4 designs apply D45, D51, D54–55, D57–61, D78, D81–82,
+D86, D99, D102, D106, D109–110, D117–123, D154, D181 and D194. The [SDK](sdk.md) defines the author calls.
+[Tooling](tooling.md) defines package fields and [UI](ui.md) defines widgets and drawing. All checks below are
 expected results for future fixtures. No plugin here has been compiled or run.
 
 Each letter stands alone. For each Rust package use the prelude and export shown in (a), with the pinned
@@ -417,15 +417,17 @@ fn plugin() -> Plugin {
 }
 ```
 
-The host supplies `Timed { offset, event }`. The tracks already include `Event::Param` and
-`Event::ParamRamp`. Filling the prepared slices applies each change once, even halfway through a block.
+The host supplies `Timed` records with an `offset` and an `event`. The parameter tracks already include
+the `Param` and `ParamRamp` variants of `Event`. Filling the prepared slices applies each change once,
+even halfway through a block. Keep the original ramp phase across spans.
 The gain slice starts as makeup dB and ends as a linear multiplier. One detector links all main channels.
 Use the DSP conversions on targets where `cx.flushes_denormals()` is false too.
 
 Test a silent key against a loud main input, disconnect it and repeat. Split a ramp across callbacks,
 insert an empty block and compare with one uninterrupted render. Reset must clear gain reduction.
-Keep valid late output for an open destination and show the overload against `audio.deadline` (the path's device period).
-Substitute dry sound when output is absent. Only a trap or CPU-time stop bypasses the placement.
+Keep valid late output for an open destination. Compare against `audio.deadline` (the path's device period).
+Two calls that each take 70% of one cycle must show a 140% peak on `audio.meter` without bypass.
+A missed helper slot gets aligned dry sound for that slot. Only a trap or CPU-time stop bypasses the placement.
 
 ### (f) Doubled words, a `text.checker` with a fix
 
@@ -481,7 +483,8 @@ fn plugin() -> Plugin {
 
 The split supplies whitespace inside the slice. At an exposed edge require an admitted
 paragraph boundary. Selecting just “the the” in “the theater” or “breathe the” must give no fix.
-Do not expand the read. For a complete “the the”, anchor both words as evidence. Delete only the separating space and the repeat.
+Do not expand the read. For a complete “the the”, anchor both words as evidence. Delete only the separating
+space and the repeat.
 The narrow rule folds ASCII case, keeps UTF-8 byte offsets and skips punctuation, tabs and multiple
 spaces. Test “été été” and “the — the”. Refuse a result beyond `fix.findings` (128 per page).
 The host checks boundaries, revision, protected runs and evidence again on acceptance. Changing the first
@@ -489,10 +492,11 @@ word invalidates the fix even if the deletion range still matches. Recheck after
 overlapping findings in “the the the”. Only the host can apply a fix.
 
 A different checker correcting “teh cat” must preserve the bold noun and italic
-article. With `Propose<text::RewriteRange>` and `para.text() == "teh cat"`, use the
-original byte boundaries. The provider returns the fix on a finding for `target`.
+article. With `Propose<text::RewriteRange>` and “teh cat” from `para.text()`, use the original byte
+boundaries. The provider returns the fix on a finding anchored to the whole phrase.
 
 ```rust
+let evidence = para.anchor(0..7)?;
 let target = para.anchor(0..7)?;
 let article = para.anchor(0..3)?;
 let rest = para.anchor(3..7)?;
@@ -502,6 +506,7 @@ let fix = cx.fix(t!("article.fix"), |tx| {
         text::RewritePiece::Keep(rest),
     ])
 })?;
+findings.push(TextFinding::new(evidence, "article", t!("article.message")).fix(fix));
 ```
 
 Only the article changes under tracking. If “te” and “h” have different native
@@ -512,7 +517,7 @@ See [D145](document-api.md#preserving-mixed-formatting).
 ### (g) Distribute, a command with typed questions
 
 Measure the selection or arrange it. Ask for the axis in the generated form. Use a core choice for the
-mode and a geometric prompt with an Even keyword for a fixed gap. Require `prompts@1` for that route.
+mode. For the gap, accept a distance or the Even keyword to distribute free space. Require `prompts@1` for that route.
 
 ```rust
 #[derive(Params, Default)]
@@ -627,6 +632,7 @@ fn plugin() -> Plugin {
 ```
 
 Measure reports summed widths or heights from plain values without opening a transaction.
+Past `query.collect_all` (4,096 rows), fail the measurement without reporting a partial total.
 Arrange reads leased targets after the questions. Use a common space and stable selection order for ties.
 Translation is a relative operation. Bounds are read-only. Use `tx.set_many` for a list of property values,
 as in (j). This example admits at most `draft.steps` (1,000) objects before staging translations.
@@ -771,27 +777,38 @@ fn plugin() -> Plugin {
 }
 ```
 
-Press Analyse on a placement. The install sheet explains analysis of the bound input and writes to
-this package's placement. No general media read or edit grant follows. Check the original source stamp
-and target at checkpoint and final commit. A pause propagates through `?`. Resume requires a user
-action and a new instance. Reacquire the placement each unit and reread the boundary frame for the first
-pair. Never persist a frame or a leased handle. Cancel before completion leaves the previous track intact.
+Press Analyse on a placement. The install line explains analysis of the bound input and writes to
+this package's placement. Neither operation needs a consent sheet or general media read or edit access.
+Check the original source stamp and target at checkpoint and final commit. Propagate `Paused` and
+`Cancelled` with `?`. Resume requires a user action and a new instance. Reacquire the placement each unit.
+Reread the boundary frame for the first pair. Never persist a frame or a leased handle. Cancel before the
+final commit leaves the previous track intact.
 
 Repeat the [film review](needs/checks/film.md) cases. Make frame 17 pending, then missing. Neither run
 may append a repeated offset or report success. Resume a paused run after 16 good frames and compare
 with uninterrupted analysis. On square pixels, a 2 px shift at 960 px across a 3,840 px layer means 8
 layer pixels, so the half-scale correction is −4 px. Split or slip the clip and verify lookup by original
-source tick. Missing coverage passes through. Stale data also passes through with a host badge.
+source tick. Missing placement data passes through. Stale data also passes through with a host badge.
 Keep the validity in the rendition fingerprint. A supposedly fresh track without the requested sample
 or with a changed region fails visibly. Relink during analysis must reject publication. Undo a completed
 solve in one step.
 
+For an admitted synthetic capture, select the second unit with `--from-unit`. In the uninterrupted
+run, replay the first unit too. If the last frame request in that unit differs, report the divergence
+before the second unit. For a recorded pause after frame 16, start the new segment at the saved cursor instead.
+A malformed cursor must stop the run before any frame read or edit.
+
 #### Using a motion model in a Job
 
-For a two-frame test of `Track`, replace `cx.services().flow(last, &frame)?.mean(region)?`
-with `displacement(cx, last, &frame)?`. Set `Track::Ext` to `(Req<Inference>,)`. Preserve the
-source and transaction rules. Use only full-frame synthetic pairs in their native 520 × 960 grid.
-`FrameSize::Longest(960)` alone cannot guarantee this. Reject smaller regions and wrong shapes.
+For a two-frame test, declare `Req<Inference>` in the `type Ext` tuple of the tracking Job.
+Replace the call to the flow service in the measurement branch with the call below. Keep the source
+and transaction checks. Admit only full-frame synthetic pairs in their native 520 × 960 grid.
+`FrameSize::Longest(n)` caps the longer edge at n pixels. It cannot guarantee this shape. Require the
+fixture runner to reject smaller regions and wrong shapes.
+
+```rust
+let delta = displacement(cx, last, &frame)?;
+```
 
 ```toml
 [[asset]]
@@ -1212,6 +1229,8 @@ fn plugin() -> Plugin {
 ```
 
 Keep the row and tile keys stable across turns. Use the named buttons for keyboard access.
+Open the page without a placement, then on a command draft. For both `Bound::None` and
+`Bound::Draft`, show the missing-target label and stage no change.
 Lay out each thumbnail within `ui.preview.thumb` (256 lp on the longest side).
 The scale is a render factor. The host owns sizing, scrolling and cancellation. No pixels reach the page.
 The four buttons are local parameter presets. A saved multi-field preset goes through
@@ -1362,12 +1381,12 @@ impl Bells {
     fn render(&mut self, block: &mut Block<'_, Self>, start: u32, end: u32) {
         let Some(v) = &mut self.voice else { return; };
         let count = v.remaining.min(u64::from(end - start)) as u32;
-        let StreamFrames { samples, pending, .. } = block.read(v.stream, count);
+        let StreamFrames { samples, advanced, pending } = block.read(v.stream, count);
         if pending && v.fade.is_none() {
             v.fade = Some(FADE);
         }
         let mut finished = None;
-        for (index, pair) in samples.chunks_exact(2).enumerate() {
+        for (index, pair) in samples.chunks_exact(2).take(advanced as usize).enumerate() {
             let at = start + index as u32;
             let mut gain = v.gain;
             if let Some(left) = &mut v.fade {
@@ -1488,22 +1507,24 @@ fn plugin() -> Plugin {
 }
 ```
 
-**Arm and play.** This fixture admits blocks up to 256 frames. Two full blocks and the fade require
-576 frames at rate 1. At `stream.preload` (8,192 frames by default), pin
+**Arm and play.** At unit rate each advanced output frame consumes one stereo pair. A deferred read
+advances zero frames and leaves the voice intact. This fixture admits blocks up to 256 frames.
+Two full blocks and the fade require 576 frames at rate 1. At `stream.preload` (8,192 frames by default), pin
 2 × 8,192 × 2 × 4 = 131,072 bytes in the host pool before arm. Separately charge the instance for two
 512-frame onset copies (8,192 bytes), one 256-frame stereo staging interval (2,048 bytes) and the stereo
 mix (2,048 bytes). These are payload costs only. Check residency, read-ahead and fade reserves too.
 Failure to admit the selected resources prevents arm. No page mapping, allocation or waiting in `process`.
 
 - Strike at offset 17 in a 256-frame block. The first 17 frames stay silent. The next block starts at
-  source frame 239. At unit gain Glass begins that block at 16,623 / 32,768 on both channels. Use the reserved onset copy immediately. A split render must reproduce the same samples.
+  source frame 239. At unit gain Glass begins that block at 16,623 / 32,768 on both channels.
+  Use the reserved onset copy immediately. A split render must reproduce the same samples.
   The host copies at most `stream.fill` (1 MiB per block per placement) into staging.
 - Retrigger the same key under a new ID. The old release cannot stop the new note. Reserve a stop for the
   current voice plus a start and its future stop. With a carried voice, 31 pairs plus one stop cost
   63 of `stream.requests` (64 per graph block). From idle, 32 pairs fit exactly. Check remaining
-  credits across splits. An excess strike reports capacity and ends
-  with its own `NoteEnd` live, leaving the existing voice alone. Offline this report aborts the bounce. On output overflow the driver must report
-  and reset affected notes before reuse.
+  credits across splits. An excess strike reports capacity and ends with its own `NoteEnd` live,
+  leaving the existing voice alone. Offline this report aborts the bounce. On output overflow the
+  driver must report and reset affected notes before reuse.
   Reset retires host streams as well as clearing the local voice. Never send a block-end offset.
 - Delay the loader. On `pending`, fade the protected tail once across calls, even if the split is 20 + 44
   frames. Stop at zero and show the disk miss. A normal end stops on the last source frame. An offline

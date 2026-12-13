@@ -2,9 +2,9 @@
 
 12 December 2026 · Design, not yet built · Chapter of `docs/system/`, under [the spine](00-spine.md)
 
-**Revision 2, reviewed 12 December 2026.** Use [SDK §§5.10–13](sdk.md) for author signatures,
+**Revision 2, reviewed 13 December 2026.** Use [SDK §§5.10–13](sdk.md) for author signatures,
 [limits](limits.md) for ceilings and [decisions](decisions.md) for conflicts. This pass applies
-D102, D104, D109–110 and D115–119. [Pin evidence](research/ui-audit.md#settled-input-and-saved-places)
+D102, D104, D109–110, D115–121 and D181. [Pin evidence](research/ui-audit.md#settled-input-and-saved-places)
 separates existing Craft UI behavior from the bridge still needed.
 
 Everything a plugin can put on screen in a Craft app, and how the host runs it. It uses the spine's words and builds on
@@ -128,9 +128,9 @@ before taking more replies. Defer an atomic change whole. If even a fresh frame 
 it, use bounded pages or refuse the update visibly. Measure actual overruns, skipped frames,
 queue age and stale discards. Never renew an activation or queue deadline on deferral.
 
-**Text.** Every visible string is a `Text`: `t!("msg.id", name = value)` from `locales/<tag>.toml`, or
-`Text::data(s)` (user data, never translated, always bidi-isolated; `&str` converts to it). Only the host
-persists presentation preferences, up to `ui.memo` (16 KiB) per mount. Allow typed layout choices such as
+**Text.** Use `t!("msg.id", name = value)` for messages from `locales/<language>.toml` and `Text::data(s)`
+for untranslated, bidi-isolated user data. A bare `&str` is invalid UI text ([SDK §8.3](sdk.md#83-localisation)).
+Only the host persists presentation preferences, up to `ui.memo` (16 KiB) per mount. Allow typed layout choices such as
 column widths. Exclude guest bytes, content, row keys, selection, drafts, handles and grants.
 
 ### 1.1 Cost per interaction
@@ -154,7 +154,7 @@ Plugin calls per mount. Estimates assume 1.5 ms per small turn (est.).
 | `Preview`: pan, zoom, compare split, playhead move | 0 | Charge render compute to the source |
 | Preset grid: 24 thumbnails with overrides | 1 to set the overrides | 24 thumbnail renders, visible first (section 3.9) |
 | Tool drag (`Samples::Latest`) | Begin + 1 in flight while moving + Commit | Handles and rubber band echo locally |
-| Brush stroke (`Samples::All`) | Ordered sample chunks, 1 in flight; rest ticks at the declared rate | Host-drawn stroke echo |
+| Brush stroke (`Samples::All`) | Ordered sample chunks, 1 in flight; rest ticks at the offered rate up to `tool.ticks` (60 Hz) | Host-drawn stroke echo |
 | Tool hover (`Tool::hover`) | 1 in flight, latest only | Host hit test with parts (section 5.4) |
 | Frame-tap scope at 30 Hz | Up to `ui.tap.rate` (30 Hz) while playing; 0 paused or hidden | Drop-oldest; playback never waits |
 
@@ -184,7 +184,8 @@ Neither a saved layout nor a retained drawing can restore code, authority or a l
 ### 1.3 Data and edits from a view
 
 A view’s `cx.doc()` is limited to the entry’s `type Access`. For a displayed action, `cx.doc().edit(label, |tx| …)` uses the transaction base and target carried by the host-owned settled action context. Recheck and consume that action once with the validated edit under the commit gate. A stale action returns `Conflict` and does not retarget. A successful edit creates one undo step. Bulk reads page: `query.project::<T>()` returns a `Page<T>` of plain values, one host call per page of up to
-`query.page.rows` (4,096 rows or 1 MiB); `query.page()` returns leased handles. Bulk edits take lists
+`query.page.rows` (4,096 rows or 1 MiB). `query.page()` returns up to `query.page.handles` (512 leased handles).
+Pin retained IDs with `page.pin(id)` before advancing or dropping the page. Bulk edits take lists
 (`tx.set_many`, `tx.items_patch`, `tx.move_rows`); one list is one step of `draft.steps` (1,000) and a View draft
 holds `draft.bytes` (8 MiB) of inline values, with raster and blob content by reference (D57, D77).
 
@@ -645,7 +646,7 @@ shows a body within `ui.popover.size` (480 × 640 lp) that closes on Escape, out
 
 ### 3.9 Preview
 
-`FilePreview` implements the `io.preview` provider for file thumbnails (D104, SDK §5.11).
+An `io.preview` provider implements the `FilePreview` trait for file thumbnails (D104, SDK §5.11).
 `ui.preview(&preview)` shows the host's own render of a source inside a view
 (D78). Use the same planning contract as export with Preview intent and Draft or Final
 quality. Display adds no permission (D79). The requesting view receives no rendered
@@ -821,8 +822,9 @@ mapped to colour).
 - `cx.tap(Tap::viewer().size(256).format(TapFormat::Rgba8).max_hz(30))` subscribes to the app's viewer output,
   reduced on the GPU and delivered drop-oldest as a turn input buffer, at most `ui.tap.rate` (30 Hz). Taps are the
   `taps@1` extension of `ui.panel`, `ui.page`, `ui.status` and `ui.lane` ([kinds.md](kinds.md) section 3.2): the
-  entry lists it in `type Ext`, the slot must offer it, and it needs `media.read` because these pixels reach the
-  plugin. Use committed media only. Exclude pending edits, overlays, chrome, other audiences and private sources.
+  entry declares `Taps` and the slot must offer it. Declare `media::Frames` for the viewer or `media::Samples`
+  for the audio bus in `type Access`. Both deliver private inputs under `media.read`.
+  Use committed media only. Exclude pending edits, overlays, chrome, other audiences and private sources.
   A tap never delays playback. Hidden mounts get nothing. `Tap::audio_bus()` delivers sample blocks the same
   way. To show pixels without reading them, use `Preview` (section 3.9).
 - `Feed::playhead()`, `Feed::meter(bus)` give host-drawn data with zero calls.
@@ -913,7 +915,7 @@ rejects a reply that carries one. Item badges are `ui.decorations`, not an overl
 ### 5.4 Tools (`tool.pointer@1`)
 
 Every viewport tool is one kind, `tool.pointer@1`: drawing tools, pens and brushes, selection tools, gizmos and
-timeline tools differ only in what they declare, not in contract. 3D picks and handles are the `view3d@1` extension.
+timeline tools share the contract. Use `view3d@1` for viewport mapping and `pick3d@1` for a brush surface query.
 A command that asks for a point, distance or angle (`prompts@1`) asks the host for a pick: the host's own prompt line,
 pick cursor and snapping answer it, and it does not drive a plugin tool ([kinds.md](kinds.md) section 2.9,
 [adapter.md](adapter.md); X-014). Such a question may carry keyword options (`.keywords(&[..])`, at most
@@ -930,7 +932,8 @@ The tool's `Params` are its options: the host shows them in the app's tool optio
 (`Samples::Latest` for drag tools, `Samples::All` for brushes and pens), snapping policy, accepted target kinds and a
 suggested shortcut (the host resolves conflicts and never assigns one silently). `Gesture` carries `phase()` (`Begin`,
 `Update`, `Commit`, `Cancel`), `start()` and `latest()` in the tool's space, samples with pen fields, modifiers, the
-host's snapped positions, the hit handle for `free` handles, the `Viewport` and the captured target.
+captured target and handle hit. Read snapped positions with `g.start()` and `g.latest()`. Get the `Viewport`
+with `cx.viewport()` and map spaces with `viewport.map(from, to)`.
 
 What D81 adds to the pointer contract:
 
@@ -940,7 +943,7 @@ What D81 adds to the pointer contract:
 | Parts of a path | `g.hit()` returns `Option<Hit>` with `Hit { node, contour, index, part }`. Use `Part::{Body, Anchor, HandleIn, HandleOut, Segment(t)}`. For a segment, t ranges from 0 to 1. Reading the path needs its own operation |
 | Stroke targets | Declare `.strokes(&[StrokeTarget::Layer, StrokeTarget::Mask])` or include `Channel` and `Selection` as supported. Show the intersection with the offer. Capture `g.target()` at Begin and route `tx.stroke(&samples)` there |
 | Rest ticks | `g.event() == PointerEvent::Tick` is an Update inside the existing gesture, only while pressed and still. Use the offered cadence up to `tool.ticks` (60 Hz). No new pointer sample or transaction |
-| 3D surface | `cx.require::<Pick3d>().surface(at)` under `pick3d@1` returns `None` off surface or a `SurfaceHit` with node, position, normal, UV and tile. This is separate from the 3D viewport mapping |
+| 3D surface | `cx.require::<Pick3d>().surface(at)` under `pick3d@1` returns `None` off surface or a `SurfaceHit` with `node`, `part`, `topology`, `position`, `normal`, `uv` and `tile`. This is separate from the 3D viewport mapping |
 | App state | `cx.app_state(AppState::Foreground)`, `Background` and `Brush` require `common::AppState`; `Topic::AppState(..)` watches them; `cx.set_app_state(state, value)` under `common::SetAppState` sets the app's current colour or brush. It is a host action with no undo and no permission, accepted only in a turn caused by the user's input in that tool or view |
 | Shows | A tool that lists `show@1` may be admitted in a show (section 6.3) |
 
@@ -972,12 +975,14 @@ page draft. Do not infer a second edit from a changed value on the next frame.
   candidates
   from the app (guides, grid, bounds, anchors, keyframes, beats, cell edges), visible marks and the tool, resolves
   with a screen tolerance (6 lp), stable tie order and hysteresis, draws the winning guide with an accessible
-  readout, and passes raw and snapped positions. The app's snap-override modifier disables it for the gesture.
+  readout, and supplies the snapped start and latest positions, including release.
+  The app's snap-override modifier disables it for the gesture.
 - **Cursors** are roles: default, crosshair, pen, brush (host-drawn tip from a declared radius parameter), move,
   grab, grabbing, rotate, resize in 8 directions, text, pick, zoom, forbidden. No bitmaps. Restored on leave,
   cancel, blur and revoke.
 - **HUD.** `marks.hud(anchor, |ui| …)`: a small view within `ui.hud.size` (320 × 160 lp), display widgets and bound
-  readouts only, beside a point.
+  readouts only, beside a point. There is no interactive page at the pointer. For an interactive colour picker,
+  use a docked panel with the app-state operations in §5.4 ([PhotoCraft](apps/photocraft.md), G-PHO-14).
 - **Options bar.** The tool's `Params`, in the app's tool options slot (EffectCraft `header.rs:228`, PhotoCraft
   `tools/slice_ui.rs:352`, VectorCraft `toolbar.rs:322`, TextureCraft `toolbar.rs:44`).
 
@@ -1181,7 +1186,7 @@ toolbar or overlay item can cover them.
 - **Workspaces.** A `ui.page@1` in the `workspace` slot fills a host window and follows the dialog rules above (user
   activation, attribution, Escape delivers `Cancel`). The host owns the window chrome, the transport and the Done and
   Cancel buttons; Cancel drops the page's pending state, and closing mid-gesture cancels the gesture with zero history.
-  Its previews are the host widgets of section 3.5, never a plugin-drawn copy of the render.
+  Use the host preview widget in [§3.9](#39-preview).
 - **Forms.** Use command `Params` for a generated form with at most `ui.form.fields` (256) fields,
   or a registered page for a custom form. No saved closure or guest call waits on a page.
 - **File pickers.** `cx.files().pick_open(filter)` and `cx.files().pick_save(filter, name)` open the host's native
@@ -1212,7 +1217,11 @@ A `ui.page` can share one pending state with the canvas and commit once (D78). F
 | `Bind::Placement(id)` | The host, when the user opens the editor of a placement: the entry's menu item (a new placement), a double-click on the placement in a layer or effect stack, Edit in its inspector header. Or `cx.open_page(page, Bind::Placement(id))` from a command or view of the same installation | The bound parameter projection. Require `common::OwnData` for guest edits and access to placement data or blobs | OK commits one transaction, one undo step named after the entry |
 | `Bind::Draft(id)` | A command uses `cx.require::<LivePreview>().begin(cx, label)?`, restates its draft and returns `cx.open_page(page, Bind::Draft(draft.id()))` as its last act (D102) | The command's pending transaction | OK commits it as the command's one transaction |
 
-A raster effect, generator, transition, element or instrument may name its editor with `editor(page_id)` (SDK §3.1).
+For either binding, a command returns the result of `cx.open_page(page, bind)` as its last act.
+A further host call fails with `Busy`. Only the host holds the pending edit until OK or Cancel.
+
+A raster effect, generator, transition, element, instrument or clip-bound audio effect may name its editor
+with `editor(page_id)` (SDK §3.1).
 For example (k), `.effect("diffusion", Diffusion).editor("diffusion-designer")` refers to
 `.page("diffusion-designer", Designer::default).slot(PageSlot::Dialog)`. The page binds independently.
 If it is unavailable, retain the generated inspector.
@@ -1244,7 +1253,8 @@ Rules:
    Cancel leaves no placement behind.
 6. **One page per target.** Opening the editor again focuses the open page.
 7. **Access.** A binding grants nothing. Require `common::OwnData` for the page's own placement edits.
-   A command draft requires the command's `preview@1`. At handoff check the independently enabled page,
+   A draft requires `Req<LivePreview>` on the command for `preview@1`.
+   At handoff check the independently enabled page,
    declared effects and actual inputs against both entries. Keep the narrower authority for each operation.
    A page cannot read a command's selections or borrowed handles just because it can restate the draft.
    If it cannot legally reproduce the edit, fail the handoff without a commit. The host owns pending data
@@ -1559,15 +1569,19 @@ size-specific raise only where permitted. Never offer a memory raise to resolve 
 
 ### 9.7 Audio meter and bypass
 
-The Plugins window and mixer insert slot show `audio.meter` as the peak and 99th percentile of
-summed placement time per device cycle divided by that cycle's period (D120). Mark overload above 100%, even with several short calls. Show unavailable or incomplete windows explicitly.
+For each placement, sum elapsed calls per device cycle and divide by that cycle's period (D120).
+Show the peak and 99th percentile of that ratio on `audio.meter` in the Plugins window and mixer insert slot.
+Mark overload above 100% even for several short calls. Identify incomplete or empty windows.
 
-When a completed block misses `audio.deadline`, retain its valid output for the open slot. Show the overload and the peak and p99
-costs. A missed helper slot gets aligned dry signal or silence for that slot only. Show a separate disk
-meter for stream misses (D110), distinct from helper misses and CPU overload. A live pending stream may
-fade. Offline playback for export waits and never fades. A trap bypasses the placement. `audio.stop`
-counts as a trap after the longer of two device periods and 20 ms of the call's own thread time.
-Show Turn back on and Details once. At `audio.traps` (3 in one session) turn the package off.
+`audio.deadline` is the advisory device period for the path. Keep valid late output for an open slot.
+Lateness alone never triggers a bypass notice. A missed helper slot gets the aligned substitute for
+that slot only. Show stream misses on a separate disk meter, apart from helper misses and CPU overload.
+Count one disk miss per live shortage while the voice fades over its protected tail. An offline export
+waits between blocks or fails without a fade.
+
+At or above `audio.stop` (the longer of two device periods and 20 ms of the call's own thread CPU time),
+count one trap. Under `audio.traps` the first trap bypasses the placement. Show Turn back on and Details
+once. The third trap in one session turns the package off.
 Post bounded notices without blocking the audio thread. See [engine §11.6](engine.md#116-live-audio-timing).
 
 ## 10. Consent sheets and trusted UI

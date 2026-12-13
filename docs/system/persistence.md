@@ -2,8 +2,9 @@
 
 12 December 2026 · Design specification. Nothing in this chapter has been built yet.
 
-Revision 2 · 12 December 2026 · Applies D24–D26, D32, D51, D54, D56–D61, D64–D65, D67, D71, D73–D77, D82,
-D83, D86–D88, D96–D97 and the persistence fixes in D99. Alignment pass, same day: D103, D106, D109 and D110,
+Revision 2 · 13 December 2026 · Includes [Q16](plan/README.md#decision-log) on native slot identity.
+Applies D24–D26, D32, D51, D54, D56–D61, D64–D65, D67, D71, D73–D77, D82,
+D83, D86–D88, D96–D97 and the persistence fixes in D99. The 12 December pass applied D103, D106, D109 and D110,
 author-facing names as [sdk.md](sdk.md) spells them, the fallback rows [kinds.md](kinds.md) asked for, and limits by
 the names and values of [limits.md](limits.md) section 14.
 
@@ -60,7 +61,7 @@ Bake and Freeze are explicit edits. Each has an undo record and a defined scope.
 
 ### Identity and ownership
 
-The native node, ordered slot, or dedicated attachment collection owns each placement once.
+Each placement lives once as a bounded, versioned `StoredPlacement` value in its native node, ordered slot or dedicated native attachment. The native owner controls identity allocation, copy, move, undo and write policy. An ordinal records current order only.
 The app may use a persistent native identity, such as EffectCraft's property group UID, as
 the placement ID if it is unique in the document and survives every supported save route.
 Allocate durable placement IDs for stacks whose items currently use an ordinal.
@@ -104,9 +105,7 @@ A completed native layer, caption or other baked edit remains usable independent
 
 ### Rust shape
 
-The shared format crate holds the framed record. The kit projects a known record into
-checked wire types. Native owners hold the record and the slot data the kind does not own,
-such as an effect mask, clip envelope, or surrounding field style.
+The shared format crate owns the bounded codec and fallible ownership check. The native owner holds the four-field frame and native slot data such as an effect mask, clip envelope or field style. The kit interprets known payloads. Preserve the original payload bytes when the value is untouched, including when the kit can interpret it.
 
 ```rust
 pub struct StoredPlacement {
@@ -456,7 +455,8 @@ The record version fixes this outer grammar. Kind versions fix vocabulary such a
 node contracts, asset roles, extent coordinates and buffer layouts. Asset, node and author keys
 serialize in their native format's canonical key form with `placement.native_key` (128 bytes each). A parser
 must validate the required type tag and checked ID forms before attempting to bind them.
-An unknown placement's frozen frame header still gives its position and local identity.
+The native slot supplies the current position. The frame supplies the persistent placement ID even
+when its payload is unknown.
 When the kit cannot read its payload header, use a generic icon and the slot's local
 caption, keep the entire payload, and apply Block if any output depends on it.
 
@@ -488,8 +488,8 @@ the signed bytes intact. A plain PDF export uses the output rules in §6.
 [limits.md](limits.md) sections 9 and 14 define every limit on a saved record. This chapter defines none. A reader
 and a writer check a placement against them in this order:
 
-- The decoded frame payload fits `placement.frame` (64 MiB per placement record, blobs not counted), encoded
-  subfields included, and nests no deeper than `wire.depth` (32 levels).
+- Check `placement.frame` (64 MiB decoded per placement record) including encoded subfields and excluding blobs.
+  Enforce `wire.depth` (32 levels) before descending.
 - A document, or one catalogue item across its saved versions, holds at most `placement.records` (16,384 records).
 - Opaque state fits `placement.state` (1 MiB). The typed value fits `placement.value` (16 MiB).
 - Active and retired parameter IDs together fit `placement.params` (512 IDs). A parameter has one track of at
@@ -503,9 +503,9 @@ and a writer check a placement against them in this order:
   (1 GiB per package per document) as counted above.
 - Inline values in a draft fit `draft.bytes` (8 MiB for a Command, View or Tool draft, 64 MiB for one Job unit).
   A raster or a blob adds only its reference to the draft. The host admits its content separately.
-- Widget author records fit `placement.author.records` (4,096 authors per placement) of `placement.author.bytes`
-  (64 KiB) each. Charge framing, encoded values, write keys, tombstones and fallback against the same
-  `placement.frame` before accepting a combined state. Reject excess without dropping an earlier writer.
+- Count every author key, including retained deletions, against `placement.author.records` (4,096 keys per
+  widget). Apply `placement.author.bytes` (64 KiB decoded) to each value. Charge the encoded map, framing,
+  write keys, tombstones and fallback to the same `placement.frame`. Reject excess without dropping a writer.
 
 Stream count and length checks before reserving capacity. Count records and pages when decoding a document or
 catalogue item, traversing a nested project and restoring a revision. Validate type, version, asset digest and byte
@@ -623,9 +623,11 @@ a version number, a parameter layout hash, or possession of a newer package.
    explicit loss review permits a specific conversion. An absent Merge lane stays absent.
 4. A data-only row runs no code. For private conversions use the target's
    [generated migration phases](engine.md#pure-migration) and [SDK contract](sdk.md#45-state-versions-and-migration).
-   Run at most one call for opaque state and one for typed data. Stage both privately. Enforce
-   the combined reservation and per-call limits before exposure. Check actual output against
-   the target including `placement.state`, `placement.value`, frame size, asset and draft limits.
+   Run at most one call per changed channel per placement. Stage opaque state and typed data privately.
+   Check the combined reservation before exposure. Each conversion, including setup and cleanup, must fit
+   `migration.memory` (64 MiB), `migration.fuel` (10 million units) and `migration.elapsed` (1 s).
+   Check actual output against the target including `placement.state`, `placement.value`, frame size,
+   asset and draft limits.
    Keep unchanged typed bytes by reference. No migration writes a blob or creates a new reference.
 5. Show the complete difference, including unavailable comparisons, retired keys and affected
    links. Confirm the exact candidate. Revalidate all placements, write identities, assets,
@@ -773,7 +775,8 @@ draft coverage and cannot satisfy a full-resolution request.
   is stopped is a different case, defined in [engine.md](engine.md#116-live-audio-timing) (D109): the host
   substitutes the dry signal for an effect and silence for an instrument, and the placement is bypassed under
   `audio.traps` (1 trap). That bypass is local runtime state. It is not the authored bypass of §5 and is never
-  saved. A call that only finishes late keeps its output and changes no status.
+  saved. Keep a valid late result for its open slot. A missed helper slot uses the aligned substitute once.
+  Neither lateness nor a missed slot changes the authored bypass.
 - Material graph nodes retain stable port IDs, wire order and schemas as host data.
   A missing node can use saved channel-typed maps for exact coverage. Uncovered
   ports propagate a missing dependency. A neutral editor swatch for one port cannot
@@ -1190,10 +1193,11 @@ keyed by set ID). For a direct binding the three selection fields are null. Use 
 without samples. Resolve the entry from the placement pin. Bound the name by `placement.display.name`
 and the manifest by `placement.value`. Validate set counts before allocating. Visit every array element
 as an external dependency during validation, copy, relink, undo, render fingerprinting and recovery.
-One manifest lets 1,024 regions fit without exceeding `placement.refs` (512). A missing manifest blocks
-dependent playback. Preserve the original on save. Keep the applied values, state and stages on the
-placement. Store no sample pages, filesystem routes, authority or signal state. Loss of the bank alone
-cannot invalidate an applied sound. Missing content needs fresh authorized resolution before playback.
+One manifest covers `stream.slots` (1,024 regions per placement) within `placement.refs` (512 references).
+A missing manifest blocks dependent playback. Preserve the original on save. Keep the applied values,
+state and stages on the placement. Store no sample pages, filesystem routes, authority or signal state.
+Loss of the bank alone cannot invalidate an applied sound. Resolve missing content with fresh authority
+before playback.
 
 ## 10. Plugin-owned data on nodes and documents
 
@@ -1209,7 +1213,7 @@ unless the user explicitly authorizes a declared conversion with the source byte
 
 Apply `wire.key` (128 UTF-8 bytes per key), `bag.value` (64 KiB per value),
 `bag.keys` (128 keys per namespace and owner) and `bag.package` (8 MiB per package in a document).
-Apply `bag.artifact.bytes` (32 MiB of decoded bag data) and `bag.artifact.keys` (65,536 entries) to the artifact.
+Apply `bag.artifact.bytes` (32 MiB of decoded bag data) and `bag.artifact.keys` (65,536 entries) per document.
 Charge counts and bytes during decode, copy, history import and draft commit. Include keys in byte accounting.
 Quota failure rejects the edit. Carry the ordering, isolation and round-trip fixtures forward.
 
@@ -1446,9 +1450,7 @@ history at peak. Stream bounded members off the UI lane. Refuse before switching
 required allocation, base guard or first incompatible-save backup cannot be secured.
 
 For each destination record a unique operation ID, expected previous head and member
-identities, candidate revision and closure digests. Write and verify immutable members,
-reread the staged candidate through the actual reader, compare owners, IDs, bytes and
-dependencies, then guard the switch against the expected base and live authorization.
+identities, candidate revision and closure digests. Write and verify immutable members. Independently reopen the staged candidate with the actual native reader. Compare its full owner-and-slot walk, persistent IDs, exact frame bytes and dependency members with the accepted native revision. Reject missing, extra, duplicate or moved records or dependency edges. Guard the switch against the expected base and live authorization.
 Keep the decision recoverable across interruption. Use an atomic head with its operation
 ID or an equivalent exclusive, journalled protocol. A matching path or digest alone cannot
 prove which writer published. Keep new recovery stores outside old cleanup namespaces.
@@ -1618,10 +1620,7 @@ route and offer the native package destination. Keep the old file until the new 
 
 ### Shared work in craft-libs
 
-1. Add the bounded opaque frame codec to `craft-format` with JSON, binary and XML carrier
-   support. Expose sequential read, validated construction and byte-for-byte forwarding.
-   Extend the existing `Family` version and `newer` handling. Share a reusable frame
-   field/variant for typed native format crates so ignoring it takes an explicit decision.
+1. Add `StoredPlacement` and a bounded JSON, binary and XML codec in `craft-format`. Use one shared frame budget per native decode or construction pass and preserve untouched payload bytes exactly. Provide `ForeignRecords` as a fallible inventory derived from the native owner walk. Check unique owners, positions and occurrence IDs, exact bytes and complete dependency membership. Keep origin and slot order in the native model.
 2. Reuse `document-bundle` and per-format containers for asset membership, verified
    lengths, unique names, aggregate limits and lazy read. Pin referenced fallback media
    through compaction, copy, checkpoint and recovery. Keep typed values, blob manifests and pages under the same
@@ -1694,9 +1693,7 @@ into `craft-plugin-test` and adapter conformance. The matrix defines the failure
 - Copy, paste or import twice → fresh owned IDs, unchanged pin and bag bytes, correct typed references.
   A split keeps the continuing owner's identity and allocates fresh IDs for new occurrences.
 - Copy with unresolved external reference → unbound input with the correct contract and no inherited authority.
-- Unknown bounded record beside a known edit → original unknown payload bytes survive in the same native owner.
-- Invalid length, duplicate identity or unsupported outer format → refusal before repaired or truncated content can
-  overwrite the source.
+- Generate reorder, duplicate, insert, delete, undo, redo, autosave and recovery sequences with built-ins beside opaque placements. Check persistent identity, exact payload bytes and native order after independent reread. Change one fixture to have a dropped field, duplicate identity, ambiguous owner, bad frame length or unsupported outer format and require refusal before the writer replaces the source.
 - Missing required live output versus unrelated unused plugin → first blocks before publication, second produces the
   requested output.
 - Approved rendition versus stale, incomplete or draft rendition → first delivers with its warning and receipt, second
