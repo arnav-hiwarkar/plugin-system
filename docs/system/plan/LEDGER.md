@@ -1,8 +1,8 @@
 # Build-plan engagement ledger
 
-This ledger records the 12-hour planning engagement that follows the 24 design passes and
-16 video reviews. Read it first on every resumed pass. Never reset the clock, never repeat
-work that is in flight and never edit a worker's output file while that worker is active.
+This ledger is the live index for the 12-hour planning engagement that follows the 24 design
+passes and 16 video reviews. Read it first on every resumed pass. Never reset the clock, never
+repeat work that is in flight and never edit a worker's output file while that worker is active.
 
 ## Clock
 
@@ -12,6 +12,27 @@ work that is in flight and never edit a worker's output file while that worker i
 | Deadline | 2026-12-14T00:46:51Z |
 | Starting commit | plugins-home `9142d80` on `plugin-system` |
 | Lead and integrator | Claude Opus 5.5 High in this T3 thread. Sole owner of canonical tables, decisions and commits |
+
+## Owner steering (received 13:01, binding for every checkpoint)
+
+- Run a small, high-output research centre that grows the evidence base, not a swarm. Keep the
+  original deadline, full suite scope and all substantive goals. X8 and X11 do not remove scope.
+- Core: 3–4 GPT-6.3 Astra High workers with broad, coherent ownership, plus at most two focused
+  supporting workers when independently justified. One build at a time. No Opus High swarm.
+  Future major packages go to Astra High. The Opus lead stays sole canonical integrator.
+- Each Astra package gets full context, several related hosts or one deep vertical capability,
+  high autonomy, a question that can change the architecture, and responsibility to investigate,
+  challenge its own reading, produce a typed design or concrete correction and verify it end to end.
+  It may pursue adjacent high-value gaps inside its scope. Batch by shared contract, not one worker per app.
+- Contested claims get an independent check. No self-certification.
+- One feedback loop: reuse evidence by canonical product identity and pinned host revision.
+  Prioritize by decisions unblocked, workflows served, severity of wrong output or authority
+  exposure, uncertainty and cost. Trace each bottleneck as source evidence → user workflow →
+  reusable SDK operation → exact app seam → permission or refusal → measurable test → decision.
+- Measure progress by decisions resolved, unique workflows explained, missing app capabilities,
+  blocked or corrected claims and tests with discriminating failure controls. No vanity counts.
+- Every host gets meaningful coverage, including read-only ones. Leave a recipe and reusable
+  validation commands for adding another app or 100 products after the window.
 
 ## Rules for this engagement
 
@@ -23,14 +44,12 @@ work that is in flight and never edit a worker's output file while that worker i
 - Clean room. Public manuals, product listings, published research and first-party references only.
   No competitor SDK internals, plugin downloads, GPL code or third-party execution.
 - Researcher web access is allowed. Guest plugin networking stays disallowed in every design.
-- The machine has 8 cores and 7 GB RAM with swap already full. At most 8 active workers and
-  one cargo build at a time, `-j 3`.
+- The machine has 8 cores and 7 GB RAM with swap already full. At most six active workers
+  (four core, two supporting) and one cargo build at a time, `-j 3` or less.
 - Preserve the 24 design reviews, 16 video reviews, 22 app plans, 24 source studies and the
   2,400-row sample. Corrections go into overlays that keep earlier grades reproducible.
 
 ## Evidence tags
-
-Every claim produced here carries one of these tags.
 
 | Tag | Meaning |
 |---|---|
@@ -41,6 +60,15 @@ Every claim produced here carries one of these tags.
 | `public` | Opened public page with URL and access date |
 | `excerpt` | Search-result excerpt only, page not opened |
 | `hypothesis` | Unverified proposal |
+
+## Ownership across the window
+
+| Package | Contract it owns | Current holder | Next holder |
+|---|---|---|---|
+| A. Host capabilities and coverage | Per-host joins, seams at pinned revisions, product identity, every host covered | W05 EffectCraft, W06 FilmCraft; W12 text hosts (supporting) | One Astra High batching the remaining 16 hosts by shared contract once W05 finishes |
+| B. Runtime, data path and measurement | Engine, copies, instances, determinism, audio, writer path, Base | W09 measurements; W10 Base (supporting) | W09's successor takes Q2 and the writer data path |
+| C. SDK, author tooling and UI | Minimal core vs layers, package and negotiation, Craft UI, authoring forms (P4) | Lead backlog | One Astra High after W11 (UI input origin feeds it) |
+| D. Adversarial integration and permissions | Independent checks of X1–X4, runtime purge, authority and refusal tests | W11 runtimes and input origin | One Astra High in P5, independent of A–C authors |
 
 ## Phases
 
@@ -56,54 +84,89 @@ Every claim produced here carries one of these tags.
 
 Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `cancelled`.
 
-| ID | Owner (model) | Scope | Output | Status | Checkpoint |
-|---|---|---|---|---|---|
-| W01 | codex gpt-6.3-astra high | Suite census against the launcher catalog and work/main repos. Hosts, utilities, consumers, source inspirations | `work/W01-census.{tsv,md}` | delivered 13:14: 22 catalog entries, 66 census rows (35 authoring, 17 utility, 12 library, 2 consumer). Keep 22 hosts; ArtCraft a deferred candidate | 13:14 |
-| W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows. Host identity, kind, claim scope, status | `work/W02-excerpts.{tsv,md}` | running | 14:47 |
-| W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness over 2,400 rows | `work/W03-{duplicates,links}.tsv`, `W03-audit.md` | running | 14:47 |
-| W04 | claude-opus-5-5 medium | Dated adoption signals and missing products for FigCraft, DeckCraft, LightCraft | `work/W04-adoption.{tsv,md}` | running | 14:47 |
-| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
-| W06 | codex gpt-6.2-sol high | FilmCraft source seams at 05825bc05f5a, writer trace and a 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
-| W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | delivered 12:56, citations spot-checked (engine.md:691-751, adapter.md:1838-1844, kinds.md:900-916, roadmap.md:84-87, 176-179 match). Web rows are excerpt only | 12:56 |
-| W08 | claude-opus-5-5 medium | Allocator: unknowns that change decisions, P2 host grouping, P3 measurements | `work/W08-allocation.md` | delivered 13:08. Verified: EC and FC manifests have no kit dependency; EC, VectorCraft, FigCraft root manifests pin wasmi 2 | 13:08 |
-| W09 | codex gpt-6.3-astra high | P3 runtime measurements M1–M5: fuel vs epoch, fresh instance per tile, tile copy share, wasmi vs Wasmtime, host graph overhead. Owns the heavy build slot | `work/W09-runtime.{md,tsv}` | running | 15:30 |
-| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing (cargo metadata only), lock inventory, native controls, U7 unknown-field readers, executable Base checklist | `work/W10-base.md`, `W10-locks.tsv` | running | 15:30 |
-| W11 | codex gpt-6.3-astra high | In-tree plugin runtimes in every host, U2 reach of the EffectCraft wasmi loader, purge cost, U8 input origin in Craft UI | `work/W11-runtimes.{tsv,md}` | running | 15:30 |
-| W12 | codex gpt-6.2-sol high | P2 brief B5: WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, pure-call test of X2 | `work/W12-*.tsv`, `W12-text.md` | running | 16:00 |
-| W13 | planned after W09 frees the build slot | M3 cold compile and cache, M4 live audio jitter with epochs, M5 NaN and bit equality across Wasmtime and wasmi (W08 §4) | `work/W13-runtime2.{md,tsv}` | planned | — |
+| ID | Owner (model) | Scope | Output | Status |
+|---|---|---|---|---|
+| W01 | codex gpt-6.3-astra high | Suite census against the launcher catalog and work/main repos | `work/W01-census.{tsv,md}` | integrated. 22 catalog entries, 66 census rows (35 authoring, 17 utility, 12 library, 2 consumer). Decision X12 |
+| W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows | `work/W02-excerpts.{tsv,md}` | cancelled 13:01 by steering. Partial kept: all 60 StencilCraft rows opened, 36 confirm, 23 correct, 1 replace (ST159). 142 rows return to Q6 |
+| W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness | `work/W03-duplicates.tsv` | cancelled 13:01. Partial kept: 6,291 candidate pairs (3 same-study names, 15 kind conflicts, 30 bundle members, 219 cross-study names, 6,024 shared-source pairs). Link liveness not run: Q7 |
+| W04 | claude-opus-5-5 medium | Adoption signals for FigCraft, DeckCraft, LightCraft | none written | cancelled 13:01 before output. Q8 |
+| W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running (core A) |
+| W06 | codex gpt-6.2-sol high | FilmCraft seams at 05825bc05f5a, writer trace, 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | integrated 13:06. 43 paper, 43 partial, 13 blocked, 1 host-only; 46 seams, 179 anchors. Writer trace to decoded ProRes MOV. Free-text compute column needs normalization to the join schema (Q10). Discrepancies X15–X21 |
+| W07 | claude-opus-5-5 high | Independent architecture challenge | `work/W07-challenge.md` | integrated. Citations spot-checked. Objections X1–X7 |
+| W08 | claude-opus-5-5 medium | Allocator: decision-changing unknowns, host grouping, measurements | `work/W08-allocation.md` | integrated. EC and FC manifests verified to have no kit dependency; EC, VectorCraft and FigCraft pin wasmi 2 |
+| W09 | codex gpt-6.3-astra high | Runtime M1–M5: fuel vs epoch, fresh instance per tile, copy share, wasmi vs Wasmtime, graph overhead | `work/W09-runtime.{md,tsv}` | running (core B, owns the build slot) |
+| W10 | codex gpt-6.2-sol high | Base gate: U1 kit link without pushing, lock inventory, native controls, U7 readers | `work/W10-base.md`, `W10-locks.tsv` | running (supporting B) |
+| W11 | codex gpt-6.3-astra high | In-tree runtimes in every host, U2 loader reach, purge cost, U8 input origin | `work/W11-runtimes.{tsv,md}` | running (core D) |
+| W12 | codex gpt-6.2-sol high | WordCraft and DesignCraft full joins, DeckCraft and PdfCraft light, checker trace, X2 pure-call test | `work/W12-*.tsv`, `W12-text.md` | running (supporting A) |
+| W14 | claude-opus-5-5 medium | PhotoCraft, LightCraft full, StencilCraft light | none | cancelled 13:01 within minutes of launch. Scope moves to Q1 |
+
+## Priority queue (lead backlog)
+
+Score: decisions unblocked, workflows served, severity of wrong output or authority exposure,
+uncertainty, then cost. Higher rows go first when a slot frees.
+
+| # | Work | Decision or gap it serves | Goes to |
+|---|---|---|---|
+| Q1 | Remaining 16 hosts' joins batched by contract: raster (PC, LC, ST), vector and canvas (VC, AC, FG), surface graphs (MC, TC), audio (SC ×2, LP), records and geometry (GC, MA, NC, CC, SO ×2, CA). Full source joins where a mirror exists; real seams at the pinned read-only checkout elsewhere | Every host covered; seam counts decide the adapter-size target (X7) | Package A Astra |
+| Q2 | Cold compile and cache (D116), live audio jitter with epochs (D85), NaN and bit equality (D3, X10) | Three runtime decisions | Package B Astra |
+| Q3 | Minimal core vs layered SDK, typed stubs compiled on stable Rust for glow and the checker; independent check of X1, X2 | First kit scope and gate order | Package C Astra, checked by D |
+| Q4 | Craft UI integration: generated controls, docking, retained drawing, handles, keyboard and IME, consent surface (uses W11 U8) | UI promises with a refusal test each | Package C |
+| Q5 | Authoring forms and IR decision (X9) with MC106 and one EffectCraft case | P4 decision | Package C |
+| Q6 | 142 excerpt rows outside StencilCraft (AniCraft 39, VectorCraft 30, TextureCraft 24, others) | Evidence quality of selected cases | Package A host batches, by shared product identity |
+| Q7 | Link liveness of unique source URLs | Stale-link rate | Lead, mechanical, when the build slot is idle |
+| Q8 | Adoption evidence FigCraft, DeckCraft, LightCraft | Ranking where evidence supports it | Package A vector/canvas and raster batches |
+| Q9 | Review W03 candidates: 3 same-study duplicates, 15 kind conflicts, 30 bundle members | Product identity | Lead |
+| Q10 | Normalize W06 and W05 joins into the canonical schema (compute vocabulary, operation names, one primary anchor per seam) and pass `xtask joins` and `xtask seams` | Validated joins for the two video hosts | Package A |
 
 ## Outstanding objections
 
 | # | Raised by | Objection | Owner | State |
 |---|---|---|---|---|
-| X1 | W07 | First SDK is specified at final-system size (65 kinds, 46 extensions, 212 limits). Ship a minimal core: `raster.effect`, `text.checker`, `asset.preset`; later layers named | Lead, P3 SDK reconciliation; owner for ordering vs "no deferrals" | open |
-| X2 | W07 | `text.checker` can be a pure call returning fixes as data, so the text pair could start after E3 instead of F5 (`roadmap.md:86`, `:178`) | P3 reviewer must challenge | open |
-| X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | P3 runtime: count fresh instances per 4K frame | open |
-| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`) | P3 measurement fuel vs epoch, pinned Wasmtime 51 | open |
-| X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording in spine and entry point | open |
-| X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | P3 compute | open |
-| X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | P3 adapter; W05/W06 seam sizes | open |
-| X8 | W08 | Product cataloguing is over-invested; no gate before Suite consumes product rows. Do not start follow-ups to W02–W04 | Lead | accepted: no follow-up cataloguing workers |
-| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR. Examples MC106 and one EffectCraft case | Lead, P4 | open |
-| X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | W13 M5 | open |
-| X11 | W08 | Light passes for the ten hosts without a writable mirror; full source joins only for PC, LC, VC, AC, FG, MC, TC, SC, WC, DC | Lead | accepted |
-| X12 | W01 | Keep the 22 hosts. Add ArtCraft (desktop and browser scene editor) only as a deferred research candidate with four workflows; reject TokenCraft, AutoCraft, CraftHub, launcher, wiki as hosts | Lead | accepted for the plan; no new host study this engagement |
-| X13 | W01 | NoteCraft sample is 86 scripts from one macro ecosystem (Onetastic); StencilCraft mixes cutting and prepress; Craft Anything has only VS Code references and no graded study | Lead, P5 open questions | open |
+| X1 | W07 | First SDK is specified at final-system size (65 kinds, 46 extensions, 212 limits). Ship a minimal core: `raster.effect`, `text.checker`, `asset.preset`; later layers named | Package C; owner for ordering vs "no deferrals" | open |
+| X2 | W07 | `text.checker` can be a pure call returning fixes as data, so the text pair could start after E3 instead of F5 (`roadmap.md:86`, `:178`) | W12 source test, then package D | open |
+| X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | W09 M2 | open |
+| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`) | W09 M1, M4 | open |
+| X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording | open |
+| X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | Package B | open |
+| X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | Package A seam sizes | open |
+| X8 | W08 | Product cataloguing is over-invested before Suite | Lead | narrowed by steering: no standalone cataloguing workers; evidence work rides with host batches |
+| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR | Package C | open |
+| X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | Package B (Q2) | open |
+| X11 | W08 | Full source joins only where a writable mirror exists | Lead | narrowed by steering: read-only hosts still get source seams at their pinned checkout |
+| X12 | W01 | Keep the 22 hosts. ArtCraft is a deferred research candidate; TokenCraft, AutoCraft, CraftHub, launcher and wiki are not hosts | Lead | accepted |
+| X13 | W01 | NoteCraft sample is 86 scripts from one macro ecosystem; StencilCraft mixes cutting and prepress; Craft Anything has only VS Code references | Package A, P5 open questions | open |
+| X14 | W08 | Seven hosts already ship plugin runtimes in tree; the clean video trees have no kit link; both video hosts have headless CLIs | W10, W11 | open |
+| X15 | W06 | Captions can enter before the proposed export stage: `seq_canvas` and `plan_frame` already add captions and `Pipeline::frame` may bypass `finish` (FilmCraft 05825bc05f5a). Split picture and caption stages before an export processor | Package A, P5 FilmCraft plan | open, source |
+| X16 | W06 | A placement whose definition is missing disappears from routing and execution (`has_standard_effects`, `gpu_chain`, `item_layer_ex` filter by `EffectInstance::def()`). Missing-plugin recovery needs F-31 preservation and old-reader refusal | Package A | open, source |
+| X17 | W06 | Failed transition sides become blank, interpolation keeps the first picture, `video_frame` substitutes neighbours. Contract distinguishes empty, missing, pending and denied; source does not | Package A, package D refusal tests | open, source |
+| X18 | W06 | `layers@1` offered but `ItemEnv::track` takes a track position and excludes temporal predecessors (PR049, PR057, PR063) | Package A | open, source |
+| X19 | W06 | Caption sidecar is written before the encoder starts and `Out::create_path` truncates the primary; web `Saves::flush` can submit last bytes twice. No reversible publishing transaction | Package B writer path | open, source |
+| X20 | W06 | Native `extract` skips locked tracks; ripple has undo but no ex-ante authorization (PR017, PR003) | Package A | open, source |
+| X21 | W06 | MP4/MOV builds one program audio track; numbered EXR writer takes RGBA8. Format names do not establish stems or float output | Package B | open, source |
 
-## Next tests
+## Progress measures
 
-| Test | Why | State |
-|---|---|---|
+| Measure | Now |
+|---|---:|
+| Decisions resolved this engagement | 1 (X12) |
+| Objections open | 11 |
+| Host studies with a validated join | 0 of 24 |
+| Corrected or blocked product claims | 24 (StencilCraft: 23 corrected, 1 replace) |
+| Measured runtime results | 0 |
 
 ## Checkpoint log
+
+Times before 13:01 were reconstructed after an error in hand-entered times and are approximate.
 
 | Time (UTC) | Entry |
 |---|---|
 | 12:46:51 | Engagement started at plugins-home 9142d80. Ledger created. |
-| 13:05 | Wave 1 launched: W01–W07 (four Codex, two Claude Opus, one Codex luna). Models available as requested: gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, claude-opus-5-5, claude-haiku-5-5. No substitutions. |
-| 13:06 | Scheduled one-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final synthesis 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread; if a checkpoint fails to post, continue from task completions. |
-| 12:52 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
-| 12:54 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
-| 13:01 | W07 delivered and spot-checked; objections X1–X7 recorded. W09 runtime measurements launched in its slot. |
-| 13:10 | W08 delivered and checked. Worker cap raised from 8 to 10 because 4.6 GB stays available and load is under 1; still one heavy build at a time (W09). Launched W10 Base, W11 runtimes, W12 text hosts. W13 queued behind W09. |
-| 13:15 | W01 delivered; decision X12 recorded. |
+| ≈12:49 | Wave 1 launched: W01–W07. Requested models all available: gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, claude-opus-5-5, claude-haiku-5-5. No substitutions. |
+| ≈12:50 | One-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread. |
+| ≈12:52 | Lead added `xtask joins` and `xtask seams` (bc9a9c5) with 8 tests. All 22 xtask tests pass. |
+| ≈12:54 | W08 allocator launched. |
+| ≈12:56 | W07 delivered and spot-checked; X1–X7. W09 launched. |
+| ≈12:58 | W08 delivered and checked. W10, W11, W12 launched (10 active). |
+| ≈13:00 | W01 delivered; X12. W14 launched. |
+| 13:01 | Owner steering received. Cancelled W02, W03, W04, W14 and kept their partial evidence. Active: W05, W06, W09, W11 (core), W10, W12 (supporting). |
+| 13:04 | W06 integrated: writer trace, 46 seams, X15–X21. Joins need normalization (Q10). |
