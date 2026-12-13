@@ -331,3 +331,73 @@ fn plain_joins_rejects_converted_rows_without_a_manifest() {
         "{error}"
     );
 }
+
+#[test]
+fn gates_reads_the_manifest_beside_the_named_joins_path_not_its_symlink_target() {
+    let fixture = Fixture::new("symlink");
+    let rows = correct(&fixture);
+    fixture.manifest(&[
+        ("X54", &rows[0].0, &rows[0].1),
+        ("X54", &rows[1].0, &rows[1].1),
+    ]);
+    let apparent = fixture.base.join("apparent");
+    fs::create_dir_all(apparent.join("gates")).unwrap();
+    std::os::unix::fs::symlink(fixture.base.join("joins"), apparent.join("joins")).unwrap();
+    fs::write(
+        apparent.join("gates/effectcraft.tsv"),
+        format!(
+            "{GATE}\nX54\t{}\t0000000000000000\nX54\t{}\t{}\n",
+            rows[0].0, rows[1].0, rows[1].1
+        ),
+    )
+    .unwrap();
+    let out = xtask(&[
+        "joins",
+        DOCS,
+        "--gates",
+        "effectcraft",
+        apparent.join("joins").to_str().unwrap(),
+    ]);
+    assert!(!out.status.success());
+    let error = String::from_utf8(out.stderr).unwrap();
+    assert!(error.contains("stale hash"), "{error}");
+}
+
+#[test]
+fn hash_rejects_a_row_with_an_extra_column() {
+    let mut fixture = Fixture::new("extra-column");
+    fixture.rows[2].push('\t');
+    fixture.write_join();
+    let out = xtask(&[
+        "joins",
+        DOCS,
+        "--hash",
+        "effectcraft",
+        &fixture.id(2),
+        &fixture.joins(),
+    ]);
+    assert!(!out.status.success());
+    let error = String::from_utf8(out.stderr).unwrap();
+    assert!(error.contains("expected 12 columns"), "{error}");
+}
+
+#[test]
+fn a_joins_folder_whose_name_starts_with_dashes_still_runs() {
+    let fixture = Fixture::new("dash-name");
+    let rows = correct(&fixture);
+    fixture.manifest(&[
+        ("X54", &rows[0].0, &rows[0].1),
+        ("X54", &rows[1].0, &rows[1].1),
+    ]);
+    std::os::unix::fs::symlink(fixture.base.join("joins"), fixture.base.join("--fixture")).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xtask"))
+        .current_dir(&fixture.base)
+        .args(["joins", DOCS, "--fixture"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}

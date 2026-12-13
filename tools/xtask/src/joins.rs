@@ -1,7 +1,7 @@
 use super::{STUDIES, check_cell, products};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
 const JOIN: &str = "id\toperations\tscopes\tui\tseams\tcompute\trefusal\tsaved\tcomparison\tacceptance\tstatus\tevidence";
@@ -602,7 +602,7 @@ fn joins_dir(root: &Path, joins: Option<&str>) -> PathBuf {
 pub fn command(root: &Path, operands: &[&str]) -> Result<String, String> {
     match operands {
         [] => run(root, None),
-        [dir] if !dir.starts_with("--") => run(root, Some(dir)),
+        [dir] if *dir != "--gates" && *dir != "--hash" => run(root, Some(dir)),
         ["--gates", study, rest @ ..] if rest.len() <= 1 => {
             gates(root, study, rest.first().copied())
         }
@@ -627,6 +627,20 @@ fn is_hash(hash: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+fn gates_dir(joins: &Path) -> Result<PathBuf, String> {
+    let absolute = std::path::absolute(joins).map_err(|e| format!("{}: {e}", joins.display()))?;
+    match absolute.components().next_back() {
+        Some(Component::Normal(_)) => absolute
+            .parent()
+            .map(|parent| parent.join("gates"))
+            .ok_or_else(|| format!("{}: joins folder has no parent", joins.display())),
+        _ => Err(format!(
+            "{}: name the joins folder itself, not . or ..",
+            joins.display()
+        )),
+    }
+}
+
 fn study_path(dir: &Path, study: &str) -> Result<PathBuf, String> {
     let valid = study.starts_with(|c: char| c.is_ascii_lowercase())
         && study
@@ -638,14 +652,25 @@ fn study_path(dir: &Path, study: &str) -> Result<PathBuf, String> {
     Ok(dir.join(format!("{study}.tsv")))
 }
 
-fn join_lines(path: &Path) -> Result<BTreeMap<String, String>, String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+fn read_join(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn join_lines(path: &Path, text: &str) -> Result<BTreeMap<String, String>, String> {
+    let columns = JOIN.split('\t').count();
     let mut lines = text.lines();
     if lines.next() != Some(JOIN) {
         return Err(format!("{}:1: expected header {JOIN}", path.display()));
     }
     let mut rows = BTreeMap::new();
     for (index, line) in lines.enumerate() {
+        if line.split('\t').count() != columns {
+            return Err(format!(
+                "{}:{}: expected {columns} columns",
+                path.display(),
+                index + 2
+            ));
+        }
         let id = line.split('\t').next().unwrap_or_default();
         if rows.insert(id.to_owned(), line.to_owned()).is_some() {
             return Err(format!("{}:{}: repeated {id}", path.display(), index + 2));
@@ -658,7 +683,8 @@ fn unnamed_converted(dir: &Path, study: &str, converted: &BTreeSet<String>) -> V
     if converted.is_empty() {
         return Vec::new();
     }
-    let named: Result<BTreeSet<String>, String> = study_path(&dir.join("../gates"), study)
+    let named: Result<BTreeSet<String>, String> = gates_dir(dir)
+        .and_then(|gates| study_path(&gates, study))
         .and_then(|manifest| table(&manifest, GATE))
         .map(|rows| {
             rows.into_iter()
@@ -679,18 +705,22 @@ fn unnamed_converted(dir: &Path, study: &str, converted: &BTreeSet<String>) -> V
 
 fn row_hash(root: &Path, study: &str, id: &str, joins: Option<&str>) -> Result<String, String> {
     let path = study_path(&joins_dir(root, joins), study)?;
-    join_lines(&path)?
+    join_lines(&path, &read_join(&path)?)?
         .get(id)
         .map(|line| fnv1a(line))
         .ok_or_else(|| format!("{}: no row {id}", path.display()))
 }
 
 fn gates(root: &Path, study: &str, joins: Option<&str>) -> Result<String, String> {
-    let report = run(root, joins);
     let dir = joins_dir(root, joins);
     let join = study_path(&dir, study)?;
-    let lines = join_lines(&join)?;
-    let manifest = study_path(&dir.join("../gates"), study)?;
+    let text = read_join(&join)?;
+    let report = run(root, joins);
+    if read_join(&join)? != text {
+        return Err(format!("{}: changed during the check", join.display()));
+    }
+    let lines = join_lines(&join, &text)?;
+    let manifest = study_path(&gates_dir(&dir)?, study)?;
     let rows = table(&manifest, GATE)?;
     if rows.is_empty() {
         return Err(format!("{}: no gate rows", manifest.display()));
