@@ -29,7 +29,9 @@ selection. For API 4 delay even pending work until validation succeeds and store
 before/after selection with history. E/cmd/batch.rs:66–118 executes successive
 native commands and can retain a prefix. Do not expose that dispatcher. A list
 costs one step but every encoded value counts toward [draft limits](../document-api.md#lists-history-and-jobs).
-A checkpoint publishes a unit. A later cancelled unit cannot make earlier writes private again.
+A Job checkpoint publishes a unit and ends handle leases. On cancellation discard
+the open unit. Offer to keep the last checkpoint or undo the group. Neither choice
+can retract a delivered file.
 
 ## Controllers and expressions
 
@@ -100,7 +102,8 @@ cannot be applied to each coordinate of an unsplit spatial path.
 Use `ease_many(&[(KeyId, Side, Ease)]) → Result<()>` for facing manual scalar
 cubic sides. For mode, component or value changes call
 `tx.keys_set(property, &records, KeyMode::Upsert) → Result<Vec<Made<KeyId>>>`
-preserving IDs, opposite sides, interpolation flags, spatial tangents, roving, labels and mute. Check outside tangents and automatic neighbors.
+preserving IDs and all untouched fields including opposite sides, interpolation
+flags, spatial tangents, roving, labels and mute. Check automatic neighbors.
 K/lib.rs:748–768 preserves **old** sides on an equal-time write. In a 0→8
 one-second test with ¼ influences, changing normalized y₁ from 0 to 1 with y₂=1
 requires midpoint 7. Native `set_key` kept 4.
@@ -113,10 +116,10 @@ requires midpoint 7. Native `set_key` kept 4.
 | AE062 | Full | Capture [operator inputs](../document-api.md#contents-controllers-and-pins) before moving groups. Half of a shared trim on lengths 2 and 6 reveals 2 and 2. Splitting into independent trims reveals 1 and 3. Refuse that split. R/shapes.rs:272,383–390. |
 | AE063 | Partial → Full | [True Comp Duplicator](https://aescripts.com/true-comp-duplicator/) reuses a shared child. Deep-copy A→C and B→C,C with one [IdMap](../document-api.md#fragments-and-copies). Require one C′, three paths and distinct overrides. E/cmd/project_items.rs:228–279 remaps within each item. Name-only expression repair remains outside this typed test. |
 | AE064 | Partial | Two overlapping opaque children at group opacity ½ produce alpha ½. Moving the opacity onto each yields ¾. Refuse even when timing maps cleanly. See E/cmd/layer/timing.rs:338–425,573–600. |
-| AE065 | Partial | [Auto Crop](https://batchframe.com/support/manuals/auto-crop) excludes Expand during Crop Duration. Test an in-bounds middle frame first. `RenderSpec` has no time field. Require an isolated, time-addressed target. Off-canvas recovery is a stronger Craft test. |
+| AE065 | Partial | [Auto Crop](https://batchframe.com/support/manuals/auto-crop) excludes Expand during Crop Duration. Test an in-bounds middle frame first. `RenderSpec` has no time field. A timed media input may omit layer masks and effects. Require a timed isolated layer result. Off-canvas recovery is a stronger Craft test. |
 | AE066 | Full | One entry stores tags and old solo bits in [node bags](../persistence.md#10-plugin-owned-data-on-nodes-and-documents) under `common::ReadData` and `common::SetData`. Reject `tx.select` if replacing the set would clear a withheld layer. Detect a user's later solo edit before restoring. |
 | AE067 | Partial | After `layer.precompose` returns the outer layer, child and moved-id map, a snapshot read still sees the original. Do not compute a new crop from the old combined mask. |
-| AE068 | Partial → Full | [Workflower linked mode](https://workflower.constantin-maier.com/layer-functions/adjustment-layers) copies effects on refresh. Stage `tx.set_data` for membership, eligible effect copies and scalar bindings to one controller in the same panel entry. Diff by ID on refresh. R/layers.rs:616–621 adjusts the backdrop instead. A nonmember between members must stay untouched. |
+| AE068 | Partial → Full | [Workflower linked mode](https://workflower.constantin-maier.com/layer-functions/adjustment-layers) copies effects on refresh. Use `tx.set_data` for membership. Stage effect copies and scalar bindings to one controller in the same panel edit. Diff by ID on refresh. R/layers.rs:616–621 adjusts the backdrop instead. A nonmember between members must stay untouched. |
 | AE069 | Partial | [Moving and static pins](https://docs.mamoworld.com/ebook/content47.html) require live bounds at the current or marker time. A 100→200 px width plus 30 px padding gives 130→230. A later translation moves only the moving pin. Font substitution invalidates both. Session `bounds` has no matching expression binding. expr/src/host.rs:524–547 ignores extents. |
 | AE070 | Partial → Full | [TypeMonkey, pp. 1–3](https://aescripts.com/pub/media/author/author_media/ebberts-zucker/TypeMonkey%20User%20Manual.pdf) moves the camera and type without slowing the word entrance. Bind the actual marker fields as below. The static camera test in review 01 still fails. |
 | AE071 | Partial → Full | [Font Manager](https://animography.net/products/font-manager) imports kerning. Read picked metrics under `files::Open`. Save symbol links as `SavedNode` and resolve again before layout. Place `LayerContent::Nested` per occurrence. Verify AV and AA against the primary proof, then stagger two uses of A without changing their shared source. |
@@ -126,11 +129,13 @@ requires midpoint 7. Native `set_key` kept 4.
 | AE075 | Partial | Keep original rational cue times beside display keys. Round-trip [1,41) ms after a group move without shifting its endpoints to frame boundaries. Deny a remote subtitle request before creating any row. |
 
 **Why AE070 changes.** A marker's `time: Time` is a field in the [motion schema](../document-api.md#motion-schema).
-Bind three composition markers as authored inputs with offset zero. Add a linear
+Create cues with `tx.motion()?.marker(owner, init) → Result<Made<MarkerId>>`.
+Bind three marker time fields as authored inputs with offset zero. Add a linear
 clock ramp and three fixed aim points. Seven arguments fit the [function signature](../sdk.md#58-exprfunction-and-tablefunction).
 Convert the ramp to the same clock as the cues. A pure piecewise interpolation
 can now follow a moved cue without sampling any property at a guest-chosen time.
-Use a fixed two-tick entry ramp ending at each cue for the word. Reject non-increasing
+Start with the first word visible. For later words use a two-tick entrance
+ending at each cue, independent of camera speed. Reject non-increasing
 times and missing links. The test fixes membership and requires typed marker inputs,
 an expression-eligible aim and stable marker IDs. P/settings.rs:275 and
 E/cmd/markers.rs:53–65,143–151 currently rely on position or nearby time and snapping.
@@ -146,28 +151,29 @@ Keep search, placement, capture and export separable so refusing one leaves earl
 
 1. Search `doc.catalogue(&[CatalogueKind::Effect])` by title. Disambiguate by
    category and stable type ID. Recheck the chosen type and `child_slot` on each layer. Stage
-   creation by stable type and neighbor, then Apply once. E/cmd/effect.rs:273–311
+   one `tx.create(ty, place) → Result<Made<NodeId>>` per layer, then Apply once. E/cmd/effect.rs:273–311
    and effects/src/lib.rs:915–927 accept names. Never retry a vanished ID by name.
 2. On a separate action bind the committed composition, revision and tick.
    Under `media::Pixels` request [evaluated pixels](../document-api.md#evaluated-pixels-and-statistics)
    at scale 1 with no crop, isolation or trim. Only `Ready(RasterSource)` can
    produce a capture. Leave the index unchanged for `Empty`, `Missing`,
    `Pending` or a denied dependency. Check actual grid, time, association and
-   color. Read tiles locally from `source.grid()`’s origin, at most 64 MiB per
+   color. Read tiles relative to the origin in `source.grid()`, at most 64 MiB per
    `source.read(region)`. The [viewer tap](../ui.md#46-images-textures-and-frame-taps) drops frames.
    E/cmd/viewer_cmds.rs:157–170,310–323 stores a single snapshot with viewer
    choices and converts to straight display bytes. Neither is the full gallery.
 3. Under durable authority keep an immutable encoded image plus its identity and
    interpretation in the [project index](../sdk.md#85-settings-and-the-store).
-   Use `cx.store(Scope::Project)?.index().write(key)`. Derive thumbnails in evictable cache. Use the captured bytes for later sampling
-   and PNG export. At 1920×1080, tight RGBA32F needs 33,177,600 bytes. Eight
+   Use `cx.store(Scope::Project)?.index().write(key)`. Keep thumbnails in
+   evictable cache. Sample and export PNG from the captured bytes. At 1920×1080, tight RGBA32F needs 33,177,600 bytes. Eight
    raw captures fit a vacant 256 MiB index before overhead. Nine exceed it. Charge
    actual bytes in pages up to 1 MiB. On quota failure do not advertise a partial image.
 4. Check the [partition before lookup](../permissions.md#package-resources-settings-and-store).
    Export one selected capture with a fresh `files::Save` gesture, straight alpha
-   and a verified profile. Cancel the picker with no write. Revocation retires
-   derived access. A sealed stage is provisional until its [outcome](../sdk.md#file-outcomes).
-   Undoing the placement cannot recall a file.
+   and a verified profile. `pick_save(filter, name)` returning `None` ends the
+   action. With a picked `FileRef`, call `create(&file)`, write and `publish()`.
+   Revocation retires derived access. Await the [outcome](../sdk.md#file-outcomes)
+   before reporting delivery. Undoing the placement cannot recall a file.
 
 | ID | Verdict | Second check and refusal |
 |---|---|---|
@@ -239,9 +245,11 @@ request before rendering. Never select a different output profile by title.
    winning requires reconciliation and fresh review. Do not silently increment.
 4. [Enqueue](../sdk.md#710-the-render-queue) returns `Result<Made<QueueId>>` under
    `motion::Enqueue`, document edit and `files::Location` with saved write authority.
-   A changed preset revision gives `Conflict`. One committed request creates one
+   A bad preset class or range gives `InvalidArgument`. A changed preset revision
+   gives `Conflict`. One committed request creates one
    waiting row with one output. Patch inactive versions only. Start exact row
-   versions with confirmation or reviewed batch coverage. E/cmd/render_queue.rs:591–638
+   versions with confirmation or reviewed batch coverage. Otherwise expect
+   `NeedsUser`. E/cmd/render_queue.rs:591–638
    deduplicates composition IDs in a native list. E/render_queue.rs:705–780
    snapshots at **start**. The adapter must preserve the version at enqueue
    commit and route only the confirmed rows.

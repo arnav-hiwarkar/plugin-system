@@ -44,6 +44,12 @@ workflows. Five revised assessments bring the shared count to 241. Check every
 required source bracket, including offset palette frames. Editable scale and
 offset links and selected-side tracking Jobs remain proposals.
 
+[Review 07](docs/system/video/reviews.md#07--effectcraft-automation) rechecks
+[50 authoring workflows](docs/system/video/ae-automation.md). Seven revisions
+give 38 full, 57 partial and 5 blocked AE tasks on paper. Keep paired layer
+insertion separate from transition rendering. Freeze queued variants at commit.
+Native curve and clock checks cover bounded examples only.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

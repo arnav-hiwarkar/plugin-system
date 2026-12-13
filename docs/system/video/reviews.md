@@ -213,3 +213,46 @@ stable label identity. The [AE inventory](ae.md) now has **38 full, 57 partial a
 The chapter links 37 public sources. Web checks returned page content for 35.
 [Bendio](https://bendio.docs.animatable.co/attach-points/) and
 [Auto Crop](https://batchframe.com/support/manuals/auto-crop) used indexed excerpts.
+
+Ten scratch Rust tests checked the analysis in `807497a`. A standalone build
+linked EffectCraft `c365cc90aa69` time and keyframe crates directly.
+
+- [Flow](ae-automation.md#flow-across-different-segments) matched de Casteljau
+  within 10⁻⁸ for 11,520 native scalar samples. Vary both influences over
+  ⅛, ½, ⅞, 1 and the control heights over {−½, 0, ¼, 1½} and {−½, ¾, 1, 1½}.
+  Use +8/1 s, −12/2 s and +2/4 s at interior sixteenths of the curve parameter,
+  rounding time to the nearest tick. Reusing the first speeds changed 7,104
+  samples. A separate extraction of keyframe/src/lib.rs:182–231,726–728
+  matched 198,400 samples within 10⁻⁹ for positive quarter-step influences
+  through 1, heights −½…1½ by halves, changes ±4 and ±12, durations ½, 1, 2
+  and 4 s and interior thirty-seconds. Absolute speeds failed 118,272.
+- The [cue ramp](ae-automation.md#timing-and-layout) matched retimed keys on
+  all 315 samples with endpoints 0 and 20, middle ticks 3…17 and integer sample
+  ticks 0…20. Static keys missed 266. For captions starting at 0…999 ms with
+  lengths 1…60 ms at 24, 25, 24000/1001 and 30000/1001 fps, ceiling both
+  frame indices matched all 240,000 native half-open intervals. Flooring
+  changed 164,936. There were 76,414 intervals without a frame sample.
+
+Two more tests used extracted timing methods and a compositing model. With
+project/src/layer.rs:593–595,710–725 and engine/src/cmd/prop.rs:1217–1219,
+test 50, 100, 150, 200 and 300% stretch in both directions, even local keys −12…12,
+start shifts −6…6 and world shifts −12…12. Of 42,250 moves, 26,806 were exact.
+Truncating twice falsely accepted 892 others. Shifting each nonempty subset
+of keys 0…7 by −7…7 ticks gave 2,370 collisions in 3,825 cases. Ascending
+one-at-a-time moves falsely refused 353 safe shifts. Squaring after compositing
+changed 84 of 125 results with white level, opacity and backdrop in quarters.
+
+Separate models checked [Duik](ae-automation.md#duik-and-the-meaning-of-selection)
+on integer targets in [−11,11]² and both signs, with 632 valid and 426 refused.
+All 64 combinations of four fills, two identical swatches, either edited swatch
+and either missing palette hop preserved the other root. For the
+[batch](ae-automation.md#a-batch-with-two-rows-and-two-targets), vary each of
+four outputs over four values in orders 0123, 2031 and 3210. Using just row
+or just target failed 720 of 768 cases each. Pair keys preserved all outputs.
+The [gallery](ae-automation.md#fx-console-and-capture-authority) check modeled
+capacity and access only.
+
+Rejoined all 50 proofs to their original tasks. Checked local links, tables,
+group counts and the 498 requirement mappings. `xtask video`, `xtask needs`
+and all five video integration tests passed. No editor, vendor product, live
+expression binding or delivery ran. API 4 and gates are unchanged.
