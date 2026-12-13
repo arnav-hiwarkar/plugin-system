@@ -70,10 +70,9 @@ fn studies_keep_their_own_sources_and_evidence() {
     assert!(!absent.status.success() && absent.stdout.is_empty());
 }
 
-#[test]
-fn rejected_supplement_prevents_even_unrelated_output() {
+fn copy_docs(name: &str) -> std::path::PathBuf {
     let root =
-        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("products-{}", std::process::id()));
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     for folder in ["redesign/apps", "system/video", "system/products"] {
         let dst = root.join(folder);
         fs::create_dir_all(&dst).unwrap();
@@ -84,6 +83,66 @@ fn rejected_supplement_prevents_even_unrelated_output() {
             }
         }
     }
+    root
+}
+
+#[test]
+fn a_correction_applies_only_when_its_current_value_still_matches() {
+    let root = copy_docs("corrections");
+    let file = root.join("system/products/corrections.tsv");
+    let original = fs::read_to_string(&file).unwrap();
+    let with = |row: &str| {
+        fs::write(&file, format!("{original}{row}\n")).unwrap();
+        products(&root, Some("pr103"))
+    };
+    let renamed = with("PR103\tname\tSubMachine\tSubMachine Pro\thttps://submachine.gitbook.io/");
+    assert!(
+        renamed.status.success(),
+        "{}",
+        String::from_utf8_lossy(&renamed.stderr)
+    );
+    assert!(
+        String::from_utf8(renamed.stdout)
+            .unwrap()
+            .contains("\tSubMachine Pro\t")
+    );
+    for (row, reason) in [
+        (
+            "PR103\tname\tSubmachine\tSubMachine Pro\thttps://submachine.gitbook.io/",
+            "stale correction",
+        ),
+        (
+            "PR103\tname\tSubMachine\tSubMachine\thttps://submachine.gitbook.io/",
+            "invalid or unchanged",
+        ),
+        (
+            "PR103\tkind\tplugin\tbuiltin\thttps://submachine.gitbook.io/",
+            "invalid or unchanged",
+        ),
+        (
+            "PR103\tfamily\tx\ty\thttps://submachine.gitbook.io/",
+            "choose from name, kind, source",
+        ),
+        (
+            "AB000\tname\tx\ty\thttps://submachine.gitbook.io/",
+            "unknown correction AB000",
+        ),
+        (
+            "PR103\tname\tSubMachine\tA\thttps://submachine.gitbook.io/\nPR103\tname\tA\tB\thttps://submachine.gitbook.io/",
+            "repeated correction",
+        ),
+    ] {
+        let out = with(row);
+        assert!(!out.status.success() && out.stdout.is_empty(), "{row}");
+        let error = String::from_utf8(out.stderr).unwrap();
+        assert!(error.contains(reason), "{row}: {error}");
+    }
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn rejected_supplement_prevents_even_unrelated_output() {
+    let root = copy_docs("products");
     let dir = root.join("system/products");
     let additions = dir.join("additions.tsv");
     let exclusions = dir.join("exclusions.tsv");

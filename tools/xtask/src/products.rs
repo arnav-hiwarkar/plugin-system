@@ -5,6 +5,8 @@ use std::path::Path;
 
 const ADDITIONS: &str = "id\tname\tkind\tfamily\tworkflow\tneeds\taccess\tsource\tevidence";
 const EXCLUSIONS: &str = "id\treason\tsource";
+const CORRECTIONS: &str = "id\tfield\tcurrent\tproposed\tsource";
+const CORRECTABLE: &[(&str, usize)] = &[("name", 1), ("kind", 2), ("source", 7)];
 const FUSION: (&str, &str) = ("solidcraft-fusion", "FU");
 const PRODUCTS: &[&str] = &["plugin", "suite", "script", "integration"];
 
@@ -129,6 +131,44 @@ fn baseline(root: &Path) -> Result<Vec<Product>, String> {
     Ok(products)
 }
 
+fn correct(dir: &Path, items: &mut [Product]) -> Result<(), String> {
+    let mut corrected = BTreeSet::new();
+    for [id, field, current, proposed, _] in records::<5>(dir, "corrections.tsv", CORRECTIONS)? {
+        let column = CORRECTABLE
+            .iter()
+            .find(|(name, _)| *name == field)
+            .map(|(_, column)| *column)
+            .ok_or_else(|| {
+                format!("correction {id}: field {field}, choose from name, kind, source")
+            })?;
+        if !corrected.insert((id.clone(), column)) {
+            return Err(format!("repeated correction {id} {field}"));
+        }
+        let item = items
+            .iter_mut()
+            .find(|item| item.fields[0] == id)
+            .ok_or_else(|| format!("unknown correction {id}"))?;
+        if item.fields[column] != current {
+            return Err(format!(
+                "stale correction {id} {field}: the table has {:?}",
+                item.fields[column]
+            ));
+        }
+        let valid = match field.as_str() {
+            "kind" => PRODUCTS.contains(&proposed.as_str()) || proposed == "panel",
+            "source" => valid_source(&proposed),
+            _ => !proposed.is_empty(),
+        };
+        if !valid || proposed == current {
+            return Err(format!(
+                "correction {id} {field}: invalid or unchanged {proposed:?}"
+            ));
+        }
+        item.fields[column] = proposed;
+    }
+    Ok(())
+}
+
 fn load(root: &Path) -> Result<Vec<Product>, String> {
     let dir = root.join("system/products");
     let mut items = baseline(root)?;
@@ -178,6 +218,7 @@ fn load(root: &Path) -> Result<Vec<Product>, String> {
     if let Some(id) = exclusions.first() {
         return Err(format!("unknown exclusion {id}"));
     }
+    correct(&dir, &mut items)?;
     let mut names = BTreeMap::new();
     for Product { study, fields } in &items {
         let [id, name, ..] = fields;

@@ -9,8 +9,8 @@ alone would miss. A user can trim the clip during analysis, disable an entry whi
 panel has a cached thumbnail, or reopen an accepted edit without the analyzer installed.
 
 This 13 December 2026 sample selects **100 cases in each of 24 source studies for 22 Craft apps**.
-Two studies feed SoundCraft and two feed SolidCraft. The 2,400 rows span 1,424 entries classified
-as plugins, 338 scripts, 245 integrations, 122 suites, 48 panels, 123 programmable graph products
+Two studies feed SoundCraft and two feed SolidCraft. The 2,400 rows span 1,426 entries classified
+as plugins, 337 scripts, 238 integrations, 126 suites, 50 panels, 123 programmable graph products
 and 100 VS Code references. A product can appear in several studies. The rows describe user
 workflows and proposed operations. They do not establish installed compatibility or a global
 download ranking. No editor has passed an API 4 delivery gate.
@@ -117,7 +117,11 @@ Start with the [earlier app workflows](../../redesign/README.md) and replace the
 with the [AE](../video/ae.tsv) and [Premiere](../video/pr.tsv) product studies. Retain eligible
 plugins, suites, scripts and integrations. The VS Code study accepts marketplace references.
 Separate Fusion from SOLIDWORKS. Merge the [additional cases](additions.tsv), remove the
-[documented exclusions](exclusions.tsv), then apply [named reserves](reserves.tsv).
+[documented exclusions](exclusions.tsv), apply [checked corrections](corrections.tsv), then apply
+[named reserves](reserves.tsv). A correction names one field (name, kind or source), the value it replaces
+and its evidence. The tool refuses it when the table no longer holds that value. The 51 corrections of
+13 December come from the identity, excerpt and office audits ([L1](../plan/work/L1-identity.md),
+[W02](../plan/work/W02-excerpts.md), [E1](../plan/work/E1-office.md)).
 The resulting sample has 913 new rows and 1,487 carried forward. The 112 reserves remain
 searchable. The three [identity questions](questions.tsv) apply to reserves only.
 

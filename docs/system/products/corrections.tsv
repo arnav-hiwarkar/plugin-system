@@ -1,0 +1,52 @@
+id	field	current	proposed	source
+VC081	kind	integration	plugin	https://www.graphteccorp.com/cutting/cm5/
+VC082	kind	integration	plugin	https://support.rolanddg.com/hc/en-us/articles/6558084220697-Supported-applications-for-plug-in
+VC083	kind	integration	plugin	https://mimaki.com/product/software/cutting/fine-cut9-ai/top.html
+VC084	kind	integration	plugin	https://www.summa.com/en-int/support/software-firmware?setl=1
+VC086	kind	integration	plugin	https://www.cocut.de/Handbuch/CC21_manual_eng.pdf#page=25
+VC121	kind	integration	plugin	https://www.silhouetteamerica.com/silhouette-connect
+VC085	kind	integration	plugin	https://www.craftedge.com/download/download_extras.php
+ST138	name	Softmatic Barcode Extension for Illustrator	Softmatic Barcode Extension	https://exchange.adobe.com/creativecloud.details.106071.html
+LP086	name	AutoTune Pro 11 (Antares)	AutoTune Pro 11	https://help.antarestech.com/hc/en-us/articles/41117430548628-AutoTune-Pro-11-Release-Notes
+SC065	name	Antares AutoTune Pro 11	AutoTune Pro 11	https://help.antarestech.com/hc/en-us/articles/41117430548628-AutoTune-Pro-11-Release-Notes
+GC106	name	ChatGPT for Excel	ChatGPT for Microsoft Office	https://marketplace.microsoft.com/en-us/product/WA200010215
+WC101	name	ChatGPT for Word	ChatGPT for Microsoft Office	https://marketplace.microsoft.com/en-us/product/WA200010215
+LP079	name	Pigments (Arturia)	Arturia Pigments	https://www.arturia.com/products/software-instruments/pigments/overview
+LP081	name	Blue Cat's PatchWork (Blue Cat Audio)	Blue Cat's PatchWork	https://www.bluecataudio.com/Products/Product_PatchWork/
+SC087	name	Blue Cat Audio PatchWork	Blue Cat's PatchWork	https://www.bluecataudio.com/Products/Product_PatchWork/
+LP082	name	Blue Cat's Plug'n Script (Blue Cat Audio)	Blue Cat's Plug’n Script	https://www.bluecataudio.com/Products/Product_PlugNScript/
+SC088	name	Blue Cat Audio Plug'n Script	Blue Cat's Plug’n Script	https://www.bluecataudio.com/Products/Product_PlugNScript/
+LP087	name	Melodyne (Celemony)	Melodyne	https://www.celemony.com/en/melodyne/what-is-melodyne
+SC064	name	Celemony Melodyne	Melodyne	https://www.celemony.com/en/melodyne/what-is-melodyne
+WC079	name	draw.io Diagrams for Microsoft Word	draw.io for Microsoft Office	https://www.drawio.com/docs/integrations/microsoft/microsoft-office-diagrams/
+LP088	name	Pro-Q 4 (FabFilter)	FabFilter Pro-Q 4	https://www.fabfilter.com/products/pro-q-4-equalizer-plug-in
+LP084	name	EZdrummer 3 (Toontrack)	EZdrummer 3	https://www.toontrack.com/product/ezdrummer-3/
+SC078	name	Toontrack EZdrummer 3	EZdrummer 3	https://www.toontrack.com/product/ezdrummer-3/
+LP085	name	Superior Drummer 3 (Toontrack)	Superior Drummer 3	https://www.toontrack.com/product/superior-drummer-3/
+SC077	name	Toontrack Superior Drummer 3	Superior Drummer 3	https://www.toontrack.com/product/superior-drummer-3/
+LP061	name	XO (XLN Audio)	XO	https://www.xlnaudio.com/products/xo
+SC080	name	XLN Audio XO	XO	https://www.xlnaudio.com/products/xo
+LP057	name	Cthulhu (Xfer Records)	Cthulhu	https://xferrecords.com/products/cthulhu
+SC062	name	Xfer Cthulhu	Cthulhu	https://xferrecords.com/products/cthulhu
+LP073	name	Serum 2 (Xfer Records)	Serum 2	https://xferrecords.com/products/serum-2
+SC060	name	Xfer Serum 2	Serum 2	https://xferrecords.com/products/serum-2
+LP156	name	Valhalla DSP ValhallaSupermassive	Valhalla Supermassive	https://valhalladsp.com/shop/reverb/valhalla-supermassive/
+PT126	name	Valhalla DSP ValhallaSupermassive	Valhalla Supermassive	https://valhalladsp.com/shop/reverb/valhalla-supermassive/
+DK043	name	Office Timeline	Lucen Timeline	https://www.lucensoftware.com/products/timeline
+DK049	name	Tableau for Microsoft 365	Tableau Cloud	https://marketplace.microsoft.com/en-us/product/office/wa200007445?tab=overview
+DK055	name	Flourish for PowerPoint	Flourish Studio	https://marketplace.microsoft.com/en-us/product/office/wa200010207?tab=overview
+DK061	name	DataPoint	INSYNCR	https://insyncr.com/datapoint
+DK067	name	Deckary	OCOR	https://marketplace.microsoft.com/en-us/product/office/wa200009743?tab=overview
+DK074	name	Clarizen Slide Publisher	AdaptiveWork Slide Publisher	https://marketplace.microsoft.com/en-us/product/office/wa200006198?tab=overview
+ST114	kind	integration	suite	https://wiki.knoxmakers.org/Using_Inkscape_with_the_Laser_Cutter
+ST117	name	pdfToolbox (callas)	callas pdfToolbox Desktop	https://callassoftware.com/products/pdftoolbox/
+ST122	kind	plugin	suite	https://v3.ultraseps.com/
+ST129	kind	plugin	panel	https://createcutline.com/
+ST132	kind	plugin	script	https://www.therhinestoneworld.com/designing-with-sean-design-wizard-5-pro-overview-part-1-june-9th-2020
+ST133	kind	script	suite	https://github.com/sergii-nosachenko/CorelDraw-Plotter-Tools
+ST135	kind	script	suite	https://cadintools.com/
+ST138	kind	plugin	panel	https://softmatic.com/manual/aiext/
+ST140	name	iC3D (Creative Edge)	iC3D Adobe Illustrator link	https://www.ic3dsoftware.com/wp-content/themes/TreefrogTheme/library/docs/iC3D-Feature-Comparison-Sheet.pdf
+ST140	kind	plugin	integration	https://www.ic3dsoftware.com/wp-content/themes/TreefrogTheme/library/docs/iC3D-Feature-Comparison-Sheet.pdf
+ST142	name	XMPie uDirect	XMPie uDirect Classic	https://www.xmpie.com/products/print-design-and-vdp/udirect-classic/
+ST153	name	Paper Model (Blender)	Export Paper Model	https://extensions.blender.org/add-ons/export-paper-model/
