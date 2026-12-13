@@ -1,5 +1,5 @@
-gate	row	hash
-E4/EC-R1	AE029	6b36db4aa635abf7
-E6/EC-R1	AE029	6b36db4aa635abf7
-E7/EC-R1	AE029	6b36db4aa635abf7
-E8/EC-R1	AE029	6b36db4aa635abf7
+gate	row	hash	reviews
+E4/EC-R1	AE029	6b36db4aa635abf7	CV1-gates-confirm.md,CV2-gates-confirm.md
+E6/EC-R1	AE029	6b36db4aa635abf7	CV1-gates-confirm.md,CV2-gates-confirm.md
+E7/EC-R1	AE029	6b36db4aa635abf7	CV1-gates-confirm.md,CV2-gates-confirm.md
+E8/EC-R1	AE029	6b36db4aa635abf7	CV1-gates-confirm.md,CV2-gates-confirm.md
