@@ -1,5 +1,14 @@
 # P09 · SoundCraft gate row SC038 under X66
 
+## Round 5 by the lead (18:49 UTC)
+
+[RB43](../RB43-sc-review.md) accepted round 4. It confirms that the pinned writer always emits JUNK, bext, fmt, fact and data (SoundCraft io.rs:385–394 fills `bwf` on every bounce; craft-libs write/wav.rs:208–244). The prefix is 726 bytes, so the file length is 726 + 8N. [RB44](../RB44-sc-review.md) rejected round 4: a correct chunk list with a wrong time reference in the single `bext` passes, and import places the clip by that reference (io.rs:350–352, import.rs:190–191). Round 5 changes:
+
+- **Header check:** the `bext` time reference (body bytes 338–345, little-endian unsigned) equals 3,600 × the session rate plus the bounce range start in samples. Every session in the row starts its timecode at 01:00:00:00.
+- **Failure list:** adds a wrong `bext` time reference.
+
+Hash a0f2cb4d9b7b2ca5. The manifest names RB45 and RB46.
+
 ## Round 4 by the lead (18:45 UTC)
 
 [RB28](../RB28-sc-review.md) accepted round 3. [RB27](../RB27-sc-review.md) (written by RB27b) rejected it on one gap: the header check counted chunks but did not close the list. A host that appends a second `bext` after `data` passes. The pinned reader keeps the last `bext` (craft-libs@33da5638d006 crates/audio/src/read/wav.rs:355–357), and import copies its time reference into the clip (soundcraft@6d26c3317e52 crates/engine/src/io/import.rs:190–191). A `LIST` copy of the samples, a RIFF size 8 bytes short, and stray bytes after the end also pass. Round 4 changes one clause and one list:
