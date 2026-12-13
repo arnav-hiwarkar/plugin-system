@@ -43,7 +43,8 @@ the ledger row each line cites.
 | Seam | A named place in an app's code, at a pinned commit, where the adapter connects |
 | Converted row | A join row whose test is rewritten as cases with exact inputs and outputs and a held draw. Its status ends `+converted` |
 | Gate manifest | `gates/<study>.tsv`: the converted rows a gate needs, each with its line hash and at least two review files, each named with its role |
-| Gate label | A manifest line's first field, such as `F5/FC-R1`: the delivery gate before the slash, the manifest group after it (FC-R1, EC-R1, SC-R1, MC-R1, AC-T1, TC-S1). The validator prints the labels it checked |
+| Gate label | A manifest line's first field, such as `F5/FC-R1`: the delivery gate before the slash, the manifest group after it (FC-R1, EC-R1, SC-R1, MC-R1, AC-T1, PC-R1, SO-R1). TextureCraft's label is a bare
+group, `TC-S1`. The validator prints the labels it checked |
 | Review role | `correctness` (oracle, feasibility, applicable X70 and X71 closures, declared residuals) or `recomputation` (figures checked and replay limits). The lead records the role after reading the review ([AR2](work/AR2-gate-method.md)) |
 | Oracle | The independent reference that computes the correct output for a case |
 | Held case, post-freeze draw | An input drawn after the row is frozen, to challenge a plugin tuned to the known fixtures. A finite family can still be recognized ([MX1](work/MX1-finding-classes.md); X65) |
@@ -376,10 +377,11 @@ strength above 0.5 or in (0.398, 0.5) is ever run. Lead ruling: credit [0,1], de
 strength samples at 0 and 1 and a strength net. PX18b wrote that round 18 for both rows.
 Round 18 split ([CV30](work/CV30-gates-confirm.md) accept; [CV31](work/CV31-gates-confirm.md) reject: the 1001-point
 net runs once per route and every walk strength sits on the 0.001 grid, so a cache keyed on strength rounded to
-0.001 passes with probability 1). The installed rows still state no strength domain, and neither reading is
-settled by the rows. Under the narrow reading their schedules cover the 28 legal ticks from 0.332 to 0.398
-(residues 2 and 3 mod 5 on the 0.001 grid) plus 0.25 and 0.50; under the full [0,1] reading a guest capping
-strength at 0.5 passes (AX4). Round 19 (PX19, dispatched 22:51 UTC) adds a within-cell strength edit on a warm cache on every
+0.001 passes with probability 1). The installed rows still state no strength domain, and AX4 found three readings the text does
+not exclude. (a) Lattice: credit only the 28 legal ticks from 0.332 to 0.398 (residues 2 and 3 mod 5 on the 0.001
+grid) plus 0.25 and 0.50; the rows hold under it. (b) Interval [0.33,0.40] plus 0.25 and 0.50: AX3's near-grid
+snapping guest passes. (c) The reference's [0,1]: a guest capping strength at 0.5 also passes. Read the installed
+passes under (a) only. Round 19 (PX19, dispatched 22:51 UTC) adds a within-cell strength edit on a warm cache on every
 sink and tier. [CV32](work/CV32-gates-confirm.md) rejected it: the fixed edit catches CV31's 0.001 and binary16
 keys, but a key rounding strength to 0.0001 passes eight draws about 58.8% of the time. CV33 is pending.
 
@@ -389,8 +391,9 @@ keys, but a key rounding strength to 0.0001 passes eight draws about 58.8% of th
   reimport). Six rounds. No SoundCraft bounce, guest or reader ran.
 - **MaterialCraft MN112.** Round 5 (`c8b61a3775d459bf`, installed 23:06 UTC):
   [RB185](work/RB185-mc-review.md) (correctness) and [RB186b](work/RB186b-mc-review.md) (recomputation). Five
-  rounds; the first row accepted under amended X70's enumeration. Round 5 removes the s132 draw band that AX4 found
-  confines no credited fault. RB186 rejected round 5 on a case-6 figure computed as two f32 operations; AD1 showed
+  rounds; the first row accepted under amended X70's enumeration. Round 5 removes the s132 draw band. AX4 refuted the one
+  escape claimed for it (a pinned Switch snapping opacity, outside the credited arithmetic); AX2 reported no known
+  escape within its text-audit limits. RB186 rejected round 5 on a case-6 figure computed as two f32 operations; AD1 showed
   the pinned value.rs:105 rounds once, so RB186b replaced it. No MaterialCraft cook, guest, GPU, EXR file or runner
   ran.
 - **TextureCraft TG174.** Round 4 (`68afe32bc9dc5a7c`, installed 20:57 UTC, 07978d0):
@@ -739,7 +742,7 @@ roadmap delivery gates, BM1 cutover criteria and the plan's converted-row review
 
 | Capability | Why | Owner |
 |---|---|---|
-| All implementation (W8 batch 1) | The owner has not approved ADR 0003, reconciled API 4 with goals steps 0–9, or granted push and CI scope ([Before batch 1](#before-batch-1-owner)) | Owner |
+| Kit and app implementation (W8 batch 1 onward) | Home-only tools have landed in plugins-home: package 02's `--gates` validator (5c92776) and package 22's `xtask adapter-budget` (ledger P22, code row). No kit, app or launcher package has started: the owner has not approved ADR 0003, reconciled API 4 with goals steps 0–9, or granted push and CI scope ([Before batch 1](#before-batch-1-owner)) | Owner |
 | EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass the document validator (`--gates`, not a delivery gate), but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). Round 18 ([0,1] stated, bands deleted, fixed strength samples) split: CV30 accept, CV31 reject. Round 19 (PX19) adds a warm within-cell strength edit; CV32 rejects it (a cache key rounding strength to 0.0001 passes eight draws about 58.8% of the time) and CV33 is pending. No round 20 runs under P5 | Lead |
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
 | Hard real-time live audio | Guarded Wasm with epochs reached a 2.870 ms maximum against a 100 µs block limit on this desktop (X41) | Measure on a real-time host |
@@ -834,6 +837,8 @@ These ledger objections are not open questions: each is carried as a test at a n
   cap (X7).
 - Decision record for the owner to approve before batch 1: [ADR 0003](../../decisions/0003-api4-first-kit.md)
   (where, what, order, invariants, exclusions, owner gates).
+- Packages 02 and 22 (home tools: the `--gates` validator and `xtask adapter-budget`) have landed in plugins-home;
+  the other 43 wait on the owner.
 - Implementation order, 45 packages with writer, reviewer, files and exit test, critical path 30, parallel pairs:
   [W8](work/W8-implementation-order.md). [RW8](work/RW8-review.md) reviewed it: no cycle, no shared kit manifest in
   any batch; amended for six findings. Before batch 1 the owner grants standing push authorization for the project
@@ -955,7 +960,8 @@ that relies on a missing feature). Reviews now name the cheapest wrong plugin an
 (13 December, committed 19:30 UTC) the 18 pixel confirmation files (`CV*-gates-confirm.md`) and 53 row review files
 (`RB*-review.md`) in [work/](work/) held 87 verdict lines in 59 files: 13 accept and 74 reject. Reviews still
 running will add more. Later, at 20:12 UTC, [CT1](work/CT1-convergence-tracker.md) counted 120 verdict lines in
-86 files, with 19 accepts and a single matching accepting pair (SC038) at its snapshot. CT1 numbers the pixel
+86 files, with 19 accepts and a single matching accepting pair (SC038) at its snapshot; the first committed
+snapshot that reproduces those counts is 07c98d0 (20:14 UTC, AR5). CT1 numbers the pixel
 rounds by distinct hash, so its round 12 is this page's round 14.
 
 At 22:25 UTC (commit 21622b3) the committed review files (162 `RB*-review.md` and 28 `CV*-gates-confirm.md`)
