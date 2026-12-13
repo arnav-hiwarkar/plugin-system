@@ -129,6 +129,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | integrated . W05 25 of 25 sampled refs match (every 8th); C1 20 of 22 match, 1 drift, 1 missing (EC `ui-egui/src/dock.rs:59`). Symbol presence within ±3 lines only |
 | S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | running |
 | Q1A | codex gpt-6.3-astra high | Q16: smallest shared primitive for preserving unknown plugin data through save, autosave, recovery, array edits and undo; bag vs kit envelope vs raw overlay; property-test spec | `work/Q1A-preservation.md` | running |
+| R1 | codex gpt-6-luna high | Q12 for W12: independent 40-row meaning review of the four text joins against products and pinned source; try to break X2 | `work/R1-w12-review.{tsv,md}` | running |
 
 ## Priority queue (lead backlog)
 
@@ -228,4 +229,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:13 | W05, W09, W10 integrated. X3 partly resolved (pooling needed), X4 supported, X14 partly resolved, X23–X31 added. Lead found the FilmCraft egui pin in `work/main/egui`; `cpal` has no local copy (Q14). Policy: fetching an app's own locked dependency into an isolated cache under ~/.cache is allowed for metadata only; no build scripts, no third-party execution. |
 | 13:15 | C1 and C2 integrated; X32–X35; X9 proposed NO. C2 probe copied into `probes/c2-recipe/` with its unwraps and indexing panics replaced by errors (8 tests, clippy and fmt pass). Launched N1 (Luna), N2 (Sol), P1 (Astra), H2 (Haiku), S1 (Sol). Active 14: W11, W12, A1, A2, D1, L1, E1, O1, B2, N1, N2, P1, H2, S1. One slot kept for Q15 on D1 delivery. |
 | 13:16 | H2 integrated: W05 and C1 citations hold (0/25 and 1/22 missing); X35 confirmed. Active 13. Q16 launched as Q1A (Astra). |
-| 13:17 | W12 integrated: first 4 canonical joins validated by the lead (400 rows, 63 seams) and installed. X2 partly resolved. Active 13. |
+| 13:17 | W12 integrated: first 4 canonical joins validated by the lead (400 rows, 63 seams) and installed. X2 partly resolved. Active 13; R1 launched for Q12 on W12. Active 14. |
