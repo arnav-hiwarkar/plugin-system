@@ -22,14 +22,17 @@ cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 
 `joins` checks every study table against the 100-case sample, the seam inventory, defined SDK operations,
 permission families and null outcomes ([joins/README.md](joins/README.md)). `seams` checks each cited symbol at its
 pinned revision without fetching. `--gates <study>` checks that every converted row is named in
-[gates/](gates/) with the FNV-1a hash of its current line and at least two review files in `work/` that each contain
-`accept <hash>`, so an edited row fails until two reviews accept the new hash. These commands check names, offers,
-clause structure, membership, hashes and review verdicts. They cannot certify an oracle, prove that a gate list is
-complete (deleting a manifest line still passes, [RW1](work/RW1-readme-review.md)) or show a post-freeze draw; the
-runner proves those with cold receipts at the gate. Compare each manifest's gate list with the proof plan by hand. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
+[gates/](gates/) with the FNV-1a hash of its current line and at least two distinct review files in `work/`, each
+with exactly one line `Verdict <row>: accept <hash>`, so an edited row fails until two reviews accept the new hash
+(before ae8af40 a substring match let `I do not accept <hash>` pass, [FR1](work/FR1-readme-review.md)). These
+commands check names, offers, clause structure, membership, hashes and verdict lines. They do not read the reviews'
+reasoning: before accepting a manifest, read each review. They cannot certify an oracle, prove that a gate list is
+complete (deleting a manifest line still passes, [RW1](work/RW1-readme-review.md)) or show a post-freeze draw. A
+cold runner receipt can show when an input was drawn and which attempt consumed it; it cannot show that the oracle is
+right or the gate list complete. Compare each manifest's gate list with the proof plan by hand. `products` checks the 24 samples and the [corrections overlay](../products/corrections.tsv). Run nextest
 after any data edit: `tests/products.rs` pins counts from the live docs.
 
-`--gates soundcraft` passes. SoundCraft SC038 round 6 (ad79817586c4d2b6, installed 19:04 UTC) is the first converted row with two accepting reviews on one hash: [RB48](work/RB48-sc-review.md) recomputed the header check against the pinned writer and [RB49](work/RB49-sc-review.md) walked every field the reader consumes on reimport. It took six rounds and 14 reviews. The pass certifies the row's text against the pinned sources and scratch models only; no SoundCraft bounce, guest or reader ran. The `--gates effectcraft` and `--gates filmcraft` commands fail at present, and that is by design. [CV2](work/CV2-gates-confirm.md) rejected round 3 of both rows. CV4 rejected round 4, CV5 and CV6 rejected round 5, CV8 rejected round 6, CV7 and CV10 rejected round 7, CV9 and CV11 rejected round 8, and CV12 and CV13 rejected round 9, CV13 finding only one-sentence faults. CV14 and CV15 rejected round 10. CV15 found three faults outside the declared uncredited classes, each with a one-sentence fix, and nothing else; CV14 gave two tested fixes. CV16 and CV17 rejected round 11: vertical reflection at the frame border passes both rows, the faint witness never crosses a tile seam, and two faults (which compositor delivered the FilmCraft preview, and EffectCraft's binary16 preview frames) can be named in text but proven only by a runner that observes them ([RN1](work/RN1-runner-observables.md) specifies those observations). CV18 and CV19 rejected round 12, each with one-sentence fixes, and CV19 judged the stop condition unmet: FilmCraft's preview delivers 8-bit sRGB, not a linear plane, and a tile witness on one axis misses a guest wrong on the other. CV20 and CV21 rejected round 13 and judged the stop condition unmet, with four one-sentence fixes between them, two found by both. Round 14 is installed. CV22 and CV23 rejected it: CV22 with a right-edge padding fault under an 8 px crop and a one-ULP capture that flips binary16 tie bits, CV23 with mirror-image padding faults, a disk-cache tier the host may never write, and binary16 packers wrong outside [0.5,1). CV23 judged that one sentence per fault will not reach the stop condition, so X70 replaces patching with symmetry-complete witnesses and a catalogue admission filter; PX15 writes round 15 that way. The ledger tracks them.
+`--gates soundcraft` passes. SoundCraft SC038 round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) is the only installed row with two accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) recomputed the header check against the pinned writer and [RB49](work/RB49-sc-review.md) walked every field the reader consumes on reimport. It took six rounds of paired reviews. This is a document check, not a delivery gate: no SoundCraft bounce, guest or reader ran, and the offline bounce and reimport proof remains open. The `--gates effectcraft` and `--gates filmcraft` commands fail at present, and that is by design. [CV2](work/CV2-gates-confirm.md) rejected round 3 of both rows. CV4 rejected round 4, CV5 and CV6 rejected round 5, CV8 rejected round 6, CV7 and CV10 rejected round 7, CV9 and CV11 rejected round 8, and CV12 and CV13 rejected round 9, CV13 finding only one-sentence faults. CV14 and CV15 rejected round 10. CV15 found three faults outside the declared uncredited classes, each with a one-sentence fix, and nothing else; CV14 gave two tested fixes. CV16 and CV17 rejected round 11: vertical reflection at the frame border passes both rows, the faint witness never crosses a tile seam, and two faults (which compositor delivered the FilmCraft preview, and EffectCraft's binary16 preview frames) can be named in text but proven only by a runner that observes them ([RN1](work/RN1-runner-observables.md) specifies those observations). CV18 and CV19 rejected round 12, each with one-sentence fixes, and CV19 judged the stop condition unmet: FilmCraft's preview delivers 8-bit sRGB, not a linear plane, and a tile witness on one axis misses a guest wrong on the other. CV20 and CV21 rejected round 13 and judged the stop condition unmet, with four one-sentence fixes between them, two found by both. Round 14 is installed. CV22 and CV23 rejected it: CV22 with a right-edge padding fault under an 8 px crop and a one-ULP capture that flips binary16 tie bits, CV23 with mirror-image padding faults, a disk-cache tier the host may never write, and binary16 packers wrong outside [0.5,1). CV23 judged that one sentence per fault will not reach the stop condition, so X70 (proposed, amended after [X70r](work/X70r-convergence.md)) closes each fault axis by enumeration or declares it uncredited; the catalogue of wrong implementations must be killed by fixed witnesses and is not an admission filter. PX15 writes round 15 that way, steered with the amendment. The ledger tracks them.
 
 ## Decision log
 
@@ -94,7 +97,11 @@ the fix and success after it ([N2](work/N2-writer-path.md)). **X41:** live audio
 - Per-host removal, data to keep, adapter size and first falsifiable test: [M1](work/M1-adoption.md). Sizes come
   from [joins/seams.tsv](joins/seams.tsv).
 - Order: the EffectCraft → FilmCraft writer proof comes first. Start with native controls in both hosts. Replace
-  EffectCraft's loader and Library under the retirement gates, preserving ordered placements and unknown data.
+  EffectCraft's loader and Library under the retirement gates, preserving ordered placements and unknown data. Keep
+  EffectCraft retirement blocked until an independently authorized pre-install preview proves fresh output from two
+  exact digests with the same label, with no package installation or registration
+  ([delivery review](../research/delivery-review.md#which-old-behavior-needs-a-new-test)); until then, installed
+  writer receipts qualify only the scope they exercise.
   Freeze one kit and guest at E8; FilmCraft binds that same guest independently to clips and adjustments. At F5 repeat
   E8 and F0–F4 on clean installed builds, decode both the baked and live segments at two strengths, and reject bypass
   of either segment, stale output and a wrong plane, with cold dispatch and authorized warm replay. That proves one
@@ -129,9 +136,10 @@ ADR 0003 and W8 make these preconditions; none is granted here ([RW1](work/RW1-r
 1. Approve ADR 0003: exact interfaces, file owners, tests, worktrees and destinations, format breaks, the File cap in
    bytes, consent wording and exceptions.
 2. Reconcile API 4 with [goals](../../goals.md) steps 0–9, which bar new capability before 13 in-app proofs and a second
-   adapter before step 5. Keep catalogue serial 4 due 21 December 2026 and three consecutive green Tier 2 runs at
-   exact revisions unless expressly changed. Authorize changes to steps 2–5, early capability work and a second
-   adapter, or wait.
+   adapter before step 5. Keep three consecutive green Tier 2 runs at exact revisions unless expressly changed. The
+   [3 December 2026 owner decision](../../../STATUS.md) holds catalogue re-signing and publication (goals steps 0 and
+   6); record separately if the owner reopens either step or changes its date. Authorize changes to steps 2–5, early
+   capability work and a second adapter, or wait.
 3. Decide questions 2, 5 and 10 below now; record X42 at interface review.
 4. Question 9: scoped push authority for the kit and both app forks and a named targeted CI gate. Ask separately
    about craft-libs push scope: package 10 already writes craft-libs. Confirm its writable fork and base before
