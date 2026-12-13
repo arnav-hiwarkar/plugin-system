@@ -1,6 +1,232 @@
 # P13 · AniCraft AC116 converted under X66 and X67
 
-**Round 4 (P13d) below supersedes the row, the hash and the review names in rounds 1 to 3.**
+Round 5 is current. The earlier rounds record the proposals and review hashes at their respective dates.
+
+## Round 5 (P13e)
+
+**13 December 2026, UTC.** This proposal changes only AC116 in the full [study TSV](anicraft.tsv). Both [gate entries](gates-anicraft.tsv) name RB109 and RB110 for hash `95dca5d03e4b446a`. [RB81](../RB81-ac-review.md) found a wrong tick, reachable APNG ties and an unavailable placement move. [RB82](../RB82-ac-review.md) independently reproduced the earlier figures. The model passes the inherited eight draws and rejects the new clock, APNG, identity and stale-history controls. The live gates still need the proposed adapter, runner and two reviews.
+
+**Source.** AniCraft `3466648aa806`. E, D and R mean `crates/engine/src`, `crates/doc/src` and `crates/render/src`. The APNG writer is craft-libs `75cec4842c5d`, `crates/image-codecs/src/apng.rs:45–94` (AniCraft `Cargo.lock:1765–1767`). The workflow is a keyed Boiler contour scrubbed and exported through `vector.effect` and `anim@1`. Use E's post-tween contour before flattening at D/eval.rs:1096–1142. Guest permission is `none`. Stage settings, History, duplication and files are native host operations. A no-op leaves the input contour P in each compared result.
+
+### Generate the clock and APNG plates
+
+**Source and measured.** E/params.rs:14–23 parses the supplied rate as f32. E/cmds_file.rs:158–163,1164–1168 stores it for 1 to 240 fps inclusive. Feed the exact stored bits to the pin's `fps_ratio` (E/anim.rs:77–88). Its normal path tries denominators 1 through 1,001 in that order, rounds `f64(fps) × q` to the nearest integer with halves away from zero and accepts the first `p ≥ 1` with `abs(f64(p)/f64(q) − f64(fps)) ≤ f64(fps) × 10⁻⁶`. If no denominator passes, it rounds `1,000 × f64(fps)` and reduces that fraction over 1,000.
+
+The normal result is reduced. If p and q shared g > 1, the smaller denominator q/g would produce p/g. Division gives the same rounded binary64 fraction and the tolerance times q/g is below 0.241, so that smaller candidate would round to p/g and pass first. The fallback reduces explicitly. In both paths `q ≤ 1001` and `q ≤ p ≤ 240q`. These bounds also follow from rounding a stored fps within [1,240] to the nearest numerator at that denominator.
+
+For any candidate ratio p/q, let c be its binary64 center. Search **all** f32 encodings between the f32 conversions of `c ± c × 0.000002`, with one additional encoding at each end. When q divides 1,000, widen each side to at least 0.000501 fps to include the possible thousandth fallback. Intersect with 1 to 240 fps. The tolerance and binary64 rounding fit strictly inside this envelope. The thousandth fallback accepts only within 0.0005 fps of its reduced center. Keep the lowest encoding for which the actual pin returns (p,q). Earlier denominators are thus tested even if the nearest f32 to p/q selects a different fraction. Aliases with the same returned ratio are treated as one input to the clock arithmetic. Gate trials write the witness bits through `doc.set_stage` and check the stored bits before use.
+
+- **Tick plate.** Set N = `705600000 × k × q` in unsigned integer arithmetic. Divide N by p into whole ticks a and remainder r. Add 1 if 2r exceeds p, or if 2r equals p and a is odd. A tie needs `2r = p`, and the power of two in reduced p must be one greater than in N. Because 705,600,000 has nine factors of two, enumerate p in multiples of 1,024 through 240 × 1,001, q from `ceil(p/240)` through 1,001 with `gcd(p,q)=1`, then k = 1 through 36. There are **4,133** reachable ratios and **40,262** tied pairs. **39,716** are renderable at k = 1 through 35. k = 36 is a movie end or an out-of-range playhead, never a geometry invocation for this fixture.
+- **APNG plate.** The millisecond branch applies for p > 65,535 (E/anim.rs:99–131). A half-millisecond tie needs p to divide 2,000k because p and q are reduced. Through end k = 36 this can only occur at `p = 2000k`, with k = 33, 34, 35 or 36. The same stored-bit search finds **13** reachable cases. All thirteen are export-end checks through `obs.file_fields@1`. Their exact sum of closed-file delays must equal the reference end even when equal consecutive pictures merge. The arithmetic probe checks both every frame isolated and one merged hold with the pin's delay routine (E/anim.rs:106–131,385–424). APNG `p ≤ 65535` still uses exact rational delays.
+
+| Stored f32 bits | p/q | End k | Half up (ms) | Half even (ms) | Half down (ms) |
+|---|---:|---:|---:|---:|---:|
+| `0x434c558c` | 66000/323 | 33 | 162 | 162 | 161 |
+| `0x430f2ab9` | 66000/461 | 33 | 231 | 230 | 230 |
+| `0x4301aa88` | 66000/509 | 33 | 255 | 254 | 254 |
+| `0x43552a96` | 68000/319 | 34 | 160 | 160 | 159 |
+| `0x43464023` | 68000/343 | 34 | 172 | 172 | 171 |
+| `0x43394932` | 68000/367 | 34 | 184 | 184 | 183 |
+| `0x431f401c` | 68000/427 | 34 | 214 | 214 | 213 |
+| `0x43197fc0` | 68000/443 | 34 | 222 | 222 | 221 |
+| `0x433baad9` | 70000/373 | 35 | 187 | 186 | 186 |
+| `0x4312c019` | 70000/477 | 35 | 239 | 238 | 238 |
+| `0x42f8aae8` | 70000/563 | 35 | 282 | 282 | 281 |
+| `0x42b2ccb7` | 70000/783 | 35 | 392 | 392 | 391 |
+| `0x432e557f` | 72000/413 | 36 | 207 | 206 | 206 |
+
+The explicit witness at 143.16689 fps is `0x430f2ab9`. The nearest f32 to 66000/461 instead selects 47961/335. The exact end is 230.5 ms. `start_ms(32)` is 224 ms and the end is 231 ms, placing a distinct final frame at 7/1,000 s. Both wrong global rules end at 230 ms. The fixed suite needs 13 short exports totaling 445 source frames, scored once outside the eight draws.
+
+### Small clock trial and its fault class
+
+Use one scalar comparison for the **largest k in each reachable (p, q, parity of a) bucket** for k = 1 through 35. Build the buckets from the enumerated ties, sorted by ascending p and q and parity 0 then 1. There are **7,615** scalar calls to the actual production clock, shared by the post-tween vector slot. There is no render loop over this plate. It is about one fifth of the renderable tied product.
+
+On a tie with lower integer a even, half up differs by one tick. When a is odd, half down differs by one tick. A constant direction chosen per ratio must fail in one of that ratio's parity buckets if it is wrong anywhere. The same conclusion holds if a ratio first uses exact half-even through some index, then uses a fixed fallback direction. If a wrong answer exists in a bucket after the cutoff, its largest index also comes after the cutoff. This covers arbitrary subsets of ratios that use a wrong fixed direction. It covers one correct prefix with a fixed fallback per ratio, even when both the cutoff and fallback vary by ratio. If both fallback directions are allowed independently per ratio, dropping a parity bucket can leave a host that differs only at that ratio in that parity. A handful of scalar comparisons cannot close that broader fault class.
+
+The cached binary64 period is a separate candidate with a different proof. Calculate `f64(705600000 × q)/f64(p)` once and round its binary64 product with k half to even. In this measured set it fails 26 of 39,716 renderable ties, including 26 generated representatives. One explicit disagreement is sufficient for this fixed formula. This proof does not extend to other floating-point formulas or a host that switches formulas at selected interior indices.
+
+| First delivery control | Required consumed tick | Fault |
+|---|---:|---|
+| `0x430178a5`, 11264/87, k = 11 | 59,948,438 | Cached binary64 period gives 59,948,437. Both printed receipt and real consumption have to match. |
+| `0x43124925`, 1024/7, k = 35 | 168,820,312 | Half up gives 168,820,313 at the last renderable index. |
+| `0x42c04934`, 64512/671, k = 35 | 256,867,188 | Half down gives 256,867,187 at the last renderable index. |
+
+These three controls visit each of scrub, SVG, PNG and APNG with their own attempts. They kill the specific RB81 constructions at first use. Frame 11 kills the cached period and the even lower integer at frame 35 kills both half-even only at 40.96 and half-even through frame 33 when they fall back to half up. The odd lower integer at frame 35 kills a half-down fallback after any shorter correct prefix. The scalar plate is what supports the wider arbitrary-ratio claim. Run them on the 22-frame fixture and the two 36-frame fixtures (K₁ = 20, K₂ = 32 for the longer cases). Use `obs.handoff@1` to observe the actual post-tween input bytes, frame and tick consumed by the invocation and the output the sink takes. On a return, join its actual lookup, fill, eligible producer and use to the same requested state. Use `obs.first_delivery@1` to reject a wrong first result followed by a correct retry. The guest's or host's printed tick alone could agree while the real operand differs. Have the clock construct one integer tick value for each stored rate and frame and pass that value into the post-tween invocation. Route-specific code requests the frame and cannot substitute a second clock value. The runner has to confirm that custody at use. [RN2 #25](../RN2-runner-contract.md#L121).
+
+Keep the fixed 40.96 fps witness at bits `0x4223d70a`. Its stored f32 is 40.95999908447265625 fps. The pin maps it to 1024/25, giving exactly 17,226,562.5 ticks/frame, whereas direct division by the stored binary32 value gives 17,226,562.885043684 ticks/frame. At R = 8,192 milli-steps/s, frames 5 and 15 therefore consume 86,132,812 and 258,398,438 ticks and give steps 0 and 3. The neighbors at 4, 6, 14 and 16 retain ticks 68,906,250, 103,359,375, 241,171,875 and 275,625,000, with steps 0, 1, 2 and 3. Half up or exact-time stepping changes frame 5 by 9.095582 units on the x axis. Half down changes frame 15 by 13.342139 units on that axis. These distinguish a guest that computes the step from the wrong tick even with a correct host receipt.
+
+### Identity and first use
+
+- **Delete and restore.** Use a one-key scene with one owner E and its sole ordinary placement. Hold amplitude at 8 units. Save the original (element ID, placement ID, seed) from the live state. Change variation 0 to 7 as one undo entry, then `edit.delete` at frame 0 as another. E/cmds_draw.rs:944–959 removes the selected element from the key. The first result after deletion or Redo has no owner or placement and no dispatch. Undo restores variation 7 and the original tuple at first use. The History panel's two-step Back restores variation 0 with the same tuple and Forward removes the owner again. Repeat through single Undo in a fresh fixture and save the restored state. Freeze and read the closed destination and check the original tuple in its first actual consumption in a fresh process. A wrong allocator gives placement 1 and a different seed in the illustrative restoration of placement 0.
+- **Duplicate.** On a separate one-key fixture containing the same placement, select E and use `edit.duplicate {dx:12,dy:6}` (E/cmds_draw.rs:961–979). The command clones the element and calls `alloc_id`. Its proposed attachment must allocate a new placement ID and leave the original owner, ID, seed, settings and contour unchanged. Compare the two real IDs and actual handoffs at first use and again after save and fresh reopen. The duplicate seed policy and clipboard paths are outside this test. [Placement identity](../../persistence.md#identity-and-ownership).
+- **Reorder remains blocked.** E/cmds_filter.rs:89–125,149–164 operates on filter lists belonging to other owners. E/cmds_draw.rs:982–990 arranges whole elements. Require the future `missing:placement.reorder` to move the two effects on E, reverse the actual ordered (ID, variation) list in the file and on adoption, and bind P into the first placement and its output into the second. Final geometry can miss a swap because the offsets are additive. RB82's paper values remain `D(3,0)=0x3aac1d5c9619888b` and `D(3,1)=0x144b15a70c4c7200` (32.2028 units of maximum error for the modeled seed swap). Ordinary derivation remains subject to [owner question 14](../README.md#L203).
+
+### X71
+
+**History operations.** Undo and Redo are native `edit.undo` and `edit.redo` (E/cmds_file.rs:123–124). A normal History panel click, including on a future entry, directly calls `Session::travel_to` (AniCraft `src/panels.rs:763–795,832–837`, E/lib.rs:1181–1196). That operation calls Undo or Redo until reaching the target and returns the actual step count and position. The runner must see two steps in one action, in each direction. Repeated standalone Undo or Redo would miss the panel path. The pinned snapshot stores frame and document, and its restoration clears the session display-list cache (E/lib.rs:1123–1137,1153–1178).
+
+For each class on each credited route, set the following discriminating playhead frame and create two **separate** history entries in the fixed draw-6479 fixture. Apply its walk value and then its third value, using absolute targets (for relative edits use the increment from the current target). Keep the class's frame when creating snapshots. Compare baseline, walk and third states before history. From the third state issue Undo to walk, Redo to third, one panel click back to baseline and one forward to third. Arm first-delivery and handoff observations before each of the four actions. Inspect scrub's logical display list at its restored playhead before moving, and independently run the three writer routes after each action. Compare the first real return and the full oracle frames against the current state, including the previously seen states and the possible intervening state in a two-step move. A stale first result fails even if the second result is correct.
+
+| Edited class | First scrub frame |
+|---|---:|
+| a₀ | 0 |
+| a₁ | 3 |
+| K₁ move | 10 |
+| Ease | 4 |
+| Boil rate | 4 |
+| Variation | 0 |
+| K₀ translation | 0 |
+| Stage fps | 17 |
+| K₀ path | 0 |
+
+This is 9 × 4 × 4 = **144 first deliveries** across the four route models. The minimum full-contour separation across the modeled history triples is 0.635950 units. At each named first frame every pair also differs by at least 0.5 units. In a real run, separately observe the logical scrub tier hit by repeating one request without advancing its state, then observe the post-history lookup. E/lib.rs:1224–1237 caches a single display list. The stage `FrameCache` (E/render_service.rs:518–615), worker scene reuse (E/render_service.rs:879–900) and texture reuse (AniCraft `src/stage.rs:1416–1432`) need their own force-and-observe controls. Their warm paths stay uncredited. In the pin's PNG/SVG sequence and APNG paths the writer evaluates directly (E/cmds_file.rs:374–389,736–742,971–1030, E/anim.rs:375–384). Check first writer delivery. Do not require a native export cache hit. Playback still needs `obs.presented_frame@1`. `timeline.goto` has `mutates: false` (E/cmds_timeline.rs:35,835–838), so a playhead-only edit has no independent Undo or Redo entry and earns no history closure. The nine-class test holds it as a native snapshot field. Delete-restore issues all four operations separately in the identity fixture. Duplicate is a first-use and reopen test, with copy history uncredited.
+
+**Interacting axes.**
+
+| Pair of axes | Product or scope |
+|---|---|
+| Document class × native history operation | All 36 pairs on each of the four credited routes. Alternate distances greater than two and different history contexts for the same class are uncredited. |
+| Document class × document class at baseline or walk value | Actually execute the six unmasked states `000000000,111111000,111000111,100110110,010101101,001011011` on each credited route. Each column is a distinct three-of-five word. Two columns share a 1 (at least 6 − 5), and because they differ and have equal weight each has its own 1 where the other has 0. The baseline supplies (0,0). This covers all four value pairs for every one of the 36 class pairs. No claim for another class assignment realizing the same pair, a pair of third values, or edit order. |
+| Rate × tick frame index | Generate the whole reachable tied rational product first. The largest-index representative per ratio and parity decides the fixed-direction and fixed-prefix fault class by the proof above. The cached period has its measured fixed discriminator. Only the named downstream rate × frame trials are claimed at first delivery. Other rounding functions and an alias-conditioned defect are uncredited. |
+| APNG rate × relative end index | All reachable millisecond end ties through 36, scored on closed-file totals. A shifted start, untested untied pair, or internal tie whose preceding and following pictures merge has no closure from this plate. |
+| Other case-varying pairs | Credit only specifically exercised combinations, including the 40.96 fps × R 8,192 geometry witness. No general cross-product claim for geometry, history, boil rate, variation, stage rate, render route or cache state. G covers position alone in its stated transform. |
+
+The X70 controls run after freeze and outside draw admission. A typed clock plus actual custody would let a scalar arithmetic result support that same function on the claimed routes. A dispatch path that uses another computation has to be detected at the named handoffs. Producer-plane mismatch hidden by conversion, near-tolerance pixels, tiles, SVG reimport and the unobserved playback route keep the exclusions from Round 4.
+
+### Replay the eight admitted draws
+
+**Measured.** This is the complete deterministic reproduction used for the inherited witness, separate from fresh live seed draws. All integers below are unsigned unless marked otherwise. Floating draw arithmetic is binary64, with no fused multiply-add. Decode the fps list to nearest binary32. Candidate seed c starts at 1,213 and increases by 1 after **every** candidate, whether admitted or rejected. The printed count resets to zero after each admission. Eight live draws should use independent fresh attempt seeds with the same draw/admit rules, with fixed controls kept out of the admission predicate. The known eight values below are fixed regression controls and can also be replayed directly without resampling.
+
+1. Start the 64-bit counter at `c × 0x2545f4914f6cdd1d` modulo 2⁶⁴. For each word increment the counter by 1 modulo 2⁶⁴. Set z to that counter plus `0x9e3779b97f4a7c15`. Replace z by `(z xor (z >> 30)) × 0xbf58476d1ce4e5b9`, then by `(z xor (z >> 27)) × 0x94d049bb133111eb`, with wrapping arithmetic each time. The word is `z xor (z >> 31)`. Each bounded choice of size n consumes a word and takes its remainder mod n. A real range [lo,hi] consumes a word and gives `lo + (hi-lo) × ((word >> 11) / 2⁵³)`. A rounded micro-unit value is `round(x × 10⁶)/10⁶` with ties away from zero. Amplitude is one range draw on [2,12] rounded this way. Signed size consumes a sign word (low bit zero means negative), then a [1,4] real draw, then rounds the signed result to micro-units. Rate is `3000 + below(12001)`. Variation is `below(1001)`.
+2. Read draws in this order: K₁ = `8 + below(13)`, K₂ = `K₁ + 6 + below(7)`, amplitudes a₀/a₁/a₂, baseline fps, rate and variation. The ordered baseline fps pool is `[13,17,19,22,23,26,29,31,34,37,38,41,43,44,46,47,52,53,58,59,29.97,23.976,59.94]`. The edit pool is that sequence followed by `[24,25,30,60]`. Baseline ease is Linear and baseline translation and path move are zero. Baseline playhead is K₁ − 3.
+3. Draw walk a₀, walk a₁, third a₀, third a₁. Next draw walk then third for each class in this order: K₁ delta from `[-2,-1,1,2,3]`, ease from `[Linear,QuadIn,QuadOut,CubicIn,CubicOut,QuadInOut]`, rate, variation, K₀ translation (x then y per pair), fps, K₀ path delta. For the K₁ delta, ease, rate, variation and fps, redraw within that class until the value differs from the baseline and, for the third value, from the walk value. Amplitude and signed-size draws have no within-class reroll in the replay generator. The tests below catch any indistinguishable value in its tested transition.
+4. Shuffle class indices `[0,1,2,3,4,5,6,7,8]` with Fisher–Yates, swapping i with `below(i+1)` from i = 8 down through 1. The class index order is a₀, a₁, K₁ move, ease, rate, variation, K₀ translation, fps, K₀ path. Length is K₂ + 4, barrier m is `1 + below(length - 2)`, and the next full word is the placement seed.
+5. Rebuild B with the geometry, timing and ease in [AC116](anicraft.tsv#L65). For the stream, hash the little-endian u64 seed, little-endian u32 length of ASCII `boiler.v1.<v in decimal>`, then the ASCII bytes, and take the first four SHA-256 bytes as little-endian u32. In wrapping u32 arithmetic `mix32` applies XOR-right 16, multiply `0x7feb352d`, XOR-right 15, multiply `0x846ca68b`, XOR-right 16. For each axis use `2 × ((mix32(mix32(stream xor j) xor y) >> 8)/2²⁴) − 1`, with y = 2n for x and 2n+1 for y. This is the offset multiplier at anchor j. The replay oracle uses binary64 at the contour and easing stages. QuadIn and CubicIn are t² and t³, Out is `1 − In(1 − t)`, and QuadInOut is `In(2t)/2` below ½ and `1 − In(2−2t)/2` otherwise. Difference is the maximum absolute x or y difference across corresponding anchors, then frames as applicable. “Visible” in admission means > 0.002 units and ≥ 0.5 units. It is the model's geometry test, with no claim about actual raster coverage.
+
+Apply the replay admission steps below in order. Reject the whole candidate on the first failed condition. Fixed clock, APNG, identity and history controls score separately.
+
+1. Require a fractional baseline tick period. For baseline, walk and third fps crossed with baseline, walk and third rate, require the fractional part of rounded-tick step time at each frame 1 to length − 1 to be at least 10⁻⁶ from an integer. Check that the seed high word is nonzero and its f64 round trip loses precision.
+2. Require one baseline amplitude in [8,12] to be at least 0.0025 units from the half grid and 0.003 from the 0.01 grid, and both neighboring key differences to be at least 3 units. For the positive normal half grid use spacing `2^(floor(log₂(a))−10)` and round to that spacing. Check a boil step change after K₂ and a frame where k times a once-rounded period differs from the exact tick.
+3. Require baseline separation > 0.002 units from each of these sensitivity controls, in order: a whole-frame hold of `max(1,round(fps/(R/1000)))`, 24 fps step calculation, amplitude rounded to binary16 spacing, amplitude rounded to 0.01, local-space offsets transformed by C's scale and rotation, and stream seed `low32(seed) xor v`. For these controls use the binary32 stage transform, tween weight, tween fraction and ease with binary64 amplitude interpolation and hash offsets, then compare against B. Use the same modeled input precision for the jump alternative in the next step. The dropped-1,000 divisor is also a fixed fault control.
+4. Require visibility against each of the 64 single-bit seed flips, low word only, high word shifted down and f64 round trip, then on each adjacent scrub path pair `[k*,k*+1,k*,k*+2,k*,K₁−1,K₁,K₁−1,K₁+1,K₁−1,0,K₂,length−1]`, where k* = K₁ − 3. Require the first frame j at or after k* + 2 with a different boil step from k* + 1. Compare its oracle to the frame-j amplitude/contour with the time from k* + 1. Then require visibility from frame m − 1 to m.
+5. Check each legacy fixed step for visibility, both x-side extrema and geometric bands as applicable. The order is K₁ deltas `[+1,−1,+2,−2,+3,−3]`, then for each same delta one x translation, one y translation and one right-side path move. Then check the four input-bound moves in the row, the fps list `[1,24,25,30,60,240,29.97,23.976,59.94,239.001]` excluding the baseline fps, rate 3,000 then 15,000, and a₁ = 2 then 12. For each of the five covering states in table order, check the 24 geometric steps in the same order, holding the stepped class at baseline before each step.
+6. Visit the 512 binary masks from 0 to 511, bit 0 for a₀. For each mask check both x-side extrema in every frame and visibility of its edge to each mask that adds one walk class, in ascending class index. The extrema check is an anchor below −0.001 units and one above 160.001 units. Check bands for every edge that moves K₁, translation or path. Bands are `floor(x/8)` and `floor(y/8)` of each old or new input anchor whose path moved by > 10⁻¹² units on either axis. Each such band must contain a corresponding comparison with > 0.002 units of oracle change on some frame, allowing either the old or new position.
+7. Undo the last walk class in the full drawn order and put in its third value. Require visibility against the Undo and full-walk states and check bands of the Undo-to-third change. Then restore the pre-walk values in reverse drawn order. Require visibility and bands at each restoration and an exact return to baseline. The printed minimum includes visibility tests, with units measured on the model contour.
+
+The transcript lists all eight admitted attempts, all walk and third values, and all printed derived ticks, boil steps and stream seeds. `frames 0..N` is the half-open range [0,N). A second, standalone transcription of the generator regenerated every printed input value from the eight candidate seeds. The full Rust replay, including admission and derived values, is byte-identical to the inherited witness, SHA-256 `0ac310cf06df895da8eb9c94eefe5cf7bb1f582cb1c540c1c455ce868c6ca6f2`.
+
+```text
+draw seed 6479 (admitted after 5267 tries), smallest admitted change 0.538533 units
+  placement seed 0x6137c3e96be89f75, K0 0, K1 8, K2 14, frames 0..18, barrier frame 4
+  amplitudes a0 8.175198 a1 3.821271 a2 10.356191, ease K0->K1 Linear, rate 6700 /1000 per s, variation 402
+  fps 22 -> ratio 22/1, ticks per frame 705600000/22
+  ticks 0,32072727,64145455,96218182,128290909,160363636,192436364,224509091,256581818,288654545,320727273,352800000,384872727,416945455,449018182,481090909,513163636,545236364
+  boil steps 0,0,0,0,1,1,1,2,2,2,3,3,3,3,4,4,4,5
+  stream seed 0xbe1233f0
+  walk order ["translate-k0", "ease", "path-k0", "variation", "rate", "a1", "k1-move", "a0", "fps"]
+  walk values [A0(9.629594), A1(5.434591), Move(1), Ease(QuadIn), Rate(4130), Var(718), Translate(2.784704, 3.633932), Fps(37.0), Path(2.700971)]
+  third values [A0(4.32065), A1(10.764536), Move(3), Ease(CubicIn), Rate(12106), Var(415), Translate(-1.265071, 1.112421), Fps(38.0), Path(-3.406166)]
+draw seed 19638 (admitted after 13159 tries), smallest admitted change 0.677854 units
+  placement seed 0xd99c5cd105ef63a6, K0 0, K1 12, K2 19, frames 0..23, barrier frame 18
+  amplitudes a0 9.496565 a1 3.671455 a2 11.35823, ease K0->K1 Linear, rate 12055 /1000 per s, variation 45
+  fps 23 -> ratio 23/1, ticks per frame 705600000/23
+  ticks 0,30678261,61356522,92034783,122713043,153391304,184069565,214747826,245426087,276104348,306782609,337460870,368139130,398817391,429495652,460173913,490852174,521530435,552208696,582886957,613565217,644243478,674921739
+  boil steps 0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11
+  stream seed 0x1fb03458
+  walk order ["ease", "path-k0", "a0", "rate", "translate-k0", "fps", "a1", "variation", "k1-move"]
+  walk values [A0(11.69436), A1(5.741889), Move(3), Ease(CubicOut), Rate(7395), Var(316), Translate(-3.246916, -1.87884), Fps(13.0), Path(3.852854)]
+  third values [A0(6.766309), A1(6.359671), Move(-2), Ease(QuadIn), Rate(7924), Var(198), Translate(-3.540318, -2.193202), Fps(59.0), Path(-1.67852)]
+draw seed 21534 (admitted after 1896 tries), smallest admitted change 0.542257 units
+  placement seed 0xed5491eb493466e1, K0 0, K1 10, K2 22, frames 0..26, barrier frame 4
+  amplitudes a0 11.844103 a1 3.092767 a2 8.346963, ease K0->K1 Linear, rate 14575 /1000 per s, variation 587
+  fps 23 -> ratio 23/1, ticks per frame 705600000/23
+  ticks 0,30678261,61356522,92034783,122713043,153391304,184069565,214747826,245426087,276104348,306782609,337460870,368139130,398817391,429495652,460173913,490852174,521530435,552208696,582886957,613565217,644243478,674921739,705600000,736278261,766956522
+  boil steps 0,0,1,1,2,3,3,4,5,5,6,6,7,8,8,9,10,10,11,12,12,13,13,14,15,15
+  stream seed 0x2d57257d
+  walk order ["translate-k0", "a1", "fps", "rate", "variation", "ease", "k1-move", "a0", "path-k0"]
+  walk values [A0(10.897959), A1(5.262513), Move(-1), Ease(QuadIn), Rate(3099), Var(448), Translate(-2.905524, -1.113462), Fps(31.0), Path(-1.489542)]
+  third values [A0(6.344138), A1(11.676586), Move(3), Ease(QuadInOut), Rate(14952), Var(630), Translate(-2.040038, -1.39574), Fps(46.0), Path(-2.082584)]
+draw seed 22086 (admitted after 552 tries), smallest admitted change 0.542513 units
+  placement seed 0xe93d91a0f21d5d13, K0 0, K1 9, K2 17, frames 0..21, barrier frame 17
+  amplitudes a0 4.510962 a1 9.393755 a2 2.001594, ease K0->K1 Linear, rate 8007 /1000 per s, variation 585
+  fps 26 -> ratio 26/1, ticks per frame 705600000/26
+  ticks 0,27138462,54276923,81415385,108553846,135692308,162830769,189969231,217107692,244246154,271384615,298523077,325661538,352800000,379938462,407076923,434215385,461353846,488492308,515630769,542769231
+  boil steps 0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,4,5,5,5,6
+  stream seed 0x658b905c
+  walk order ["variation", "translate-k0", "rate", "a1", "ease", "path-k0", "a0", "fps", "k1-move"]
+  walk values [A0(5.235073), A1(10.063087), Move(-1), Ease(CubicIn), Rate(5312), Var(677), Translate(1.336357, -1.08755), Fps(52.0), Path(-1.363553)]
+  third values [A0(6.297098), A1(4.943945), Move(1), Ease(QuadInOut), Rate(14779), Var(460), Translate(1.573814, 3.036302), Fps(13.0), Path(3.88776)]
+draw seed 25997 (admitted after 3911 tries), smallest admitted change 0.564506 units
+  placement seed 0x0e79b180ded06372, K0 0, K1 8, K2 20, frames 0..24, barrier frame 18
+  amplitudes a0 10.963828 a1 2.564942 a2 11.813781, ease K0->K1 Linear, rate 3793 /1000 per s, variation 85
+  fps 29 -> ratio 29/1, ticks per frame 705600000/29
+  ticks 0,24331034,48662069,72993103,97324138,121655172,145986207,170317241,194648276,218979310,243310345,267641379,291972414,316303448,340634483,364965517,389296552,413627586,437958621,462289655,486620690,510951724,535282759,559613793
+  boil steps 0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3
+  stream seed 0x37a554b3
+  walk order ["a0", "path-k0", "translate-k0", "k1-move", "fps", "rate", "ease", "variation", "a1"]
+  walk values [A0(8.950888), A1(3.819075), Move(-1), Ease(QuadOut), Rate(8434), Var(885), Translate(-2.837367, -2.538112), Fps(31.0), Path(-1.138712)]
+  third values [A0(2.612964), A1(9.034914), Move(2), Ease(CubicOut), Rate(12201), Var(817), Translate(2.393083, -1.800346), Fps(60.0), Path(2.643567)]
+draw seed 26979 (admitted after 982 tries), smallest admitted change 0.517954 units
+  placement seed 0x95063bb7d4a23fd0, K0 0, K1 16, K2 23, frames 0..27, barrier frame 20
+  amplitudes a0 11.213551 a1 2.839688 a2 10.132579, ease K0->K1 Linear, rate 13701 /1000 per s, variation 665
+  fps 34 -> ratio 34/1, ticks per frame 705600000/34
+  ticks 0,20752941,41505882,62258824,83011765,103764706,124517647,145270588,166023529,186776471,207529412,228282353,249035294,269788235,290541176,311294118,332047059,352800000,373552941,394305882,415058824,435811765,456564706,477317647,498070588,518823529,539576471
+  boil steps 0,0,0,1,1,2,2,2,3,3,4,4,4,5,5,6,6,6,7,7,8,8,8,9,9,10,10
+  stream seed 0x040e32f0
+  walk order ["k1-move", "variation", "ease", "rate", "translate-k0", "a0", "a1", "fps", "path-k0"]
+  walk values [A0(7.148367), A1(3.860866), Move(-2), Ease(CubicIn), Rate(6484), Var(405), Translate(1.530975, -3.318927), Fps(22.0), Path(-1.28973)]
+  third values [A0(5.650295), A1(9.173596), Move(2), Ease(QuadOut), Rate(10001), Var(713), Translate(-2.774856, -2.582391), Fps(38.0), Path(1.892513)]
+draw seed 30272 (admitted after 3293 tries), smallest admitted change 0.637620 units
+  placement seed 0xfbced603945422fe, K0 0, K1 13, K2 22, frames 0..26, barrier frame 7
+  amplitudes a0 8.596316 a1 2.639356 a2 11.831794, ease K0->K1 Linear, rate 12603 /1000 per s, variation 875
+  fps 17 -> ratio 17/1, ticks per frame 705600000/17
+  ticks 0,41505882,83011765,124517647,166023529,207529412,249035294,290541176,332047059,373552941,415058824,456564706,498070588,539576471,581082353,622588235,664094118,705600000,747105882,788611765,830117647,871623529,913129412,954635294,996141176,1037647059
+  boil steps 0,0,1,2,2,3,4,5,5,6,7,8,8,9,10,11,11,12,13,14,14,15,16,17,17,18
+  stream seed 0xbf8fbfab
+  walk order ["fps", "rate", "ease", "path-k0", "translate-k0", "a1", "k1-move", "variation", "a0"]
+  walk values [A0(10.482859), A1(3.478471), Move(-2), Ease(QuadIn), Rate(11834), Var(412), Translate(3.073966, -3.739129), Fps(34.0), Path(-3.210604)]
+  third values [A0(4.680689), A1(2.386512), Move(3), Ease(QuadOut), Rate(13864), Var(45), Translate(1.934596, 1.990479), Fps(13.0), Path(1.695813)]
+draw seed 30476 (admitted after 204 tries), smallest admitted change 0.801351 units
+  placement seed 0x8433e66389cf6f13, K0 0, K1 20, K2 26, frames 0..30, barrier frame 4
+  amplitudes a0 4.3681 a1 8.825302 a2 3.152899, ease K0->K1 Linear, rate 13805 /1000 per s, variation 300
+  fps 22 -> ratio 22/1, ticks per frame 705600000/22
+  ticks 0,32072727,64145455,96218182,128290909,160363636,192436364,224509091,256581818,288654545,320727273,352800000,384872727,416945455,449018182,481090909,513163636,545236364,577309091,609381818,641454545,673527273,705600000,737672727,769745455,801818182,833890909,865963636,898036364,930109091
+  boil steps 0,0,1,1,2,3,3,4,5,5,6,6,7,8,8,9,10,10,11,11,12,13,13,14,15,15,16,16,17,18
+  stream seed 0x2b2b19aa
+  walk order ["a1", "variation", "fps", "rate", "ease", "translate-k0", "a0", "k1-move", "path-k0"]
+  walk values [A0(3.246462), A1(11.139889), Move(2), Ease(CubicIn), Rate(3003), Var(167), Translate(3.755402, 1.703695), Fps(46.0), Path(2.512512)]
+  third values [A0(8.2025), A1(6.709376), Move(3), Ease(QuadOut), Rate(14310), Var(65), Translate(-3.206586, -1.633379), Fps(47.0), Path(-1.330361)]
+```
+
+### Controls, ablations and verification
+
+**Measured in the dependency-free models.** The Round 4 reference again passes the fixed suite and all eight draws. Its 47 wrong implementations fail as before, including the model-only reorder. `fixed`, `witness` and `all` match the Round 4 outputs byte for byte. The reorder result is retained as a control for the proposed seam. It earns no runtime credit.
+
+| New clause | Fault stopped | Ablation |
+|---|---|---|
+| Generated clock plate | Cached period fails 26 representatives. Half up fails 3,815, half down 3,800, half-even only at 40.96 with half-up fallback fails 3,814, and half-even through frame 33 with half-up fallback fails 1,269. | Removing the generated cases and the new fixed delivery rates leaves the 31 old rates. Cached period, only-40.96 half even and through-33 half even pass the old rate × index domain even from 0 through 35. The old geometry tie still kills the two global wrong directions. |
+| Consumed-clock handoff | A correct receipt accompanied by the off-by-one consumed tick at bits `0x430178a5` fails the first delivery. | A comparator using the receipt alone accepts the same modeled delivery. |
+| Reachable APNG ends | Half even fails five of 13 closed-delay models. Half down fails all 13. Pinned half up passes all 13 with the short and merged hold layouts. | The old rate set has no millisecond tie through end 36. Both alternatives pass the old round controls with the new plate removed. |
+| Owner deletion and history | A host that allocates a replacement ID and seed on restore changes the illustrative tuple from (3,0,`0x3aac1d5c9619888b`) to (3,1,`0x144b15a70c4c7200`). | Ordinary placement and duplicate fixtures alone never delete the owner and restore it. The restore-only fault has no deciding check with that sequence removed. |
+| Duplicate identity and original custody | One model reuses ID 0 on the duplicate. Another renumbers the original. Both fail. | Without duplication neither fault is invoked by the identity fixtures. |
+| History operation product and first delivery | The stale-Undo, stale-Redo, stale-two-step-Undo and stale-two-step-Redo controls each return the pre-action contour once. Each fails its own operation in all nine class rows on the four modeled routes. The next return matches in each control. | Omit any operation column and the corresponding control passes the other three. Checking the next result instead of the first accepts each stale-first control. |
+
+**RB82/RB65/RB47 replay.** The inherited model retains the 24 fps tick 264,600,000 with step 3 and amplitude 8 at frame 9, the 23 fps tick 276,104,348 with step 4, and the 29.97 fps ticks 47,087,087 and 117,717,718. The contour anchor 0 remains (−10.161047, 6.782328) at the case 1 playhead. Anchor 18's y offset is −0.001565 units. The 239.001 fps APNG still uses 191918/803, starts with 4 ms and ends at 92 ms for the 22-frame case. G keeps all 450 anchors from (−36,4) through (196,116), one center in each half-open 8 × 8-unit window inside the stated region. Its local coordinates are those centers minus (80,60). The prior loop-count and default-image checks remain. RB82's draws 6479 and 19638 keep stream seeds `0xbe1233f0` and `0x1fb03458` and all printed values above.
+
+The scratch probe is in `~/.cache/p13e-1213/probe/`. From its parent I used `TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo build --manifest-path probe/Cargo.toml --release --offline -j 3`, then `target/release/p13dprobe round5`, `fixed`, `witness` and `all`. SHA-256 values:
+
+| File | SHA-256 |
+|---|---|
+| `probe/src/main.rs` | `6abf076f64c8bf060f5ccc60c413612d0ab40b6ab9bf1048c68238114d676a86` |
+| `probe/src/pinned.rs` | `21b205db06fcbc3ce2271bb75039e2e914b9f073abb1659ac51ae9688d2f4cec` |
+| `probe/src/round5.rs` | `3055d60899d4d9ae066c1cc0f2c1dfb351c30bf7e1b716d21c04d848b8405670` |
+| `round5.txt` | `b2e2d15d381501b69aa0fc3e864afe74abd864fb90e20744991b8bb426ad3c07` |
+| `all.txt` | `8a4b3b4def2c3d061d5bb52324587fea0c675354cde0b89657b5ee4ae778a93d` |
+
+**Validator.** I copied installed joins and gates under `~/.cache/p13e-1213/plan/` and ran the prebuilt `tools/xtask/target/debug/xtask` from plugins-home. The full study has 101 lines including the header, with 12 columns. Every study line other than AC116 matches the installed join. `joins docs <copy>/joins` exits 0. Its report differs from installed only on AniCraft's missing operations (51 → 55), AC-03 (74 → 75) and AC-25 (11 → 12), the same aggregate delta as Round 4. `seams <copy>/joins ..` prints **780 verified**. `joins docs --gates anicraft <copy>/joins` fails with both reviews absent, passes with just the two one-line matching verdicts and fails when either verdict uses a stale hash (tested with RB110). The temporary stand-ins were removed.
+
+**Proof owed.** The adapter, runner, native history commands, actual first deliveries, renderer, real APNG encoding and static import did not run. The delay and identity controls check modeled fields only. The production tick and the live ownership seams still need instrumented trials. The reorder, ordinary seed policy, playback, producer-plane, tile and near-tolerance pixel exclusions above remain in the proposal.
+
 
 ## Round 4 (P13d)
 
