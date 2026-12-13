@@ -9,10 +9,11 @@ document check on paper models. No app, guest, runner or cache ran, and no host 
 
 The method was audited by a second model. AX1 and AX2 found admission clauses and draw-domain bands that select
 draws to expose faults, which amended X70(7) bars. AX4 refuted one escape claim (MN112) and found the other two
-turn on an unstated strength domain: neither AE029 nor PR071 says which strengths it credits, and under [0,1] a
-guest capping strength at 0.5 passes. Round 18 of both rows (PX18b) states [0,1], deletes the bands and adds fixed
-strength samples; MN112 round 5 (P12e) removes its band. Until those rounds gain two accepts, read the first
-proof's gate passes as covering only the strengths the rows actually run.
+turn on an unstated strength domain: under [0,1] a guest capping strength at 0.5 passes. Round 18 of AE029 and
+PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) is under review
+by CV32 and CV33. Until it gains two accepts, read the first proof's gate passes as covering only the strengths
+the rows actually run. MN112 round 5 removes its band and was installed at 23:06 UTC after RB185 and RB186b
+accepted it (RB186 was replaced after AD1 showed its figure used a reading the pinned source does not).
 
 More apps (owner steering 3): first converted rows now exist for DeckCraft DK001, NoteCraft NC095 and CadCraft
 CC125, beside PDFCraft, MailCraft, GridCraft and SolidCraft. Each first round drew a new fault class. Live state

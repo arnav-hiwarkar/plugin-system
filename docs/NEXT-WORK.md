@@ -7,8 +7,9 @@ No delivery gate has passed. The sequence below applies when implementation is a
 **Document gates, 13 December, P5.** Seven converted rows, including both sides of the first writer proof
 (EffectCraft AE029, FilmCraft PR071), pass the document validator with two accepting reviews of their current
 hash ([plan entry point](system/plan/README.md#gate-rows-today)). That is a paper milestone only: the in-app
-proof below is still owed, and AE029 and PR071 must first state their credited strength domain (round 18,
-[AX4](system/plan/work/AX4-escape-confirm.md)).
+proof below is still owed. AE029 and PR071 must first state their credited strength domain
+([AX4](system/plan/work/AX4-escape-confirm.md)): round 18 split (CV30 accept, CV31 reject) and round 19 (PX19) is
+under review.
 
 The [16 video reviews](system/video/reviews.md#results) are complete. Use the
 [first vertical slice](system/video/README.md#first-vertical-slice) and

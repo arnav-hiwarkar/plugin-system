@@ -373,10 +373,11 @@ tier (ledger, 22:53 UTC).
   accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation, against the pinned writer
   on synthetic files) and [RB49](work/RB49-sc-review.md) (correctness, every field the reader consumes on
   reimport). Six rounds. No SoundCraft bounce, guest or reader ran.
-- **MaterialCraft MN112.** Round 4 (`ce17b55c2be46448`, installed 20:41 UTC, 57f849c):
-  [RB91](work/RB91-mc-review.md) (correctness) and [RB92](work/RB92-mc-review.md) (recomputation). Four rounds;
-  the first row accepted under amended X70's enumeration. It carries an s132 draw band (AX2), which AX4 found
-  confines no credited fault; remove it in the next round. No MaterialCraft cook, guest, GPU, EXR file or runner
+- **MaterialCraft MN112.** Round 5 (`c8b61a3775d459bf`, installed 23:06 UTC):
+  [RB185](work/RB185-mc-review.md) (correctness) and [RB186b](work/RB186b-mc-review.md) (recomputation). Five
+  rounds; the first row accepted under amended X70's enumeration. Round 5 removes the s132 draw band that AX4 found
+  confines no credited fault. RB186 rejected round 5 on a case-6 figure computed as two f32 operations; AD1 showed
+  the pinned value.rs:105 rounds once, so RB186b replaced it. No MaterialCraft cook, guest, GPU, EXR file or runner
   ran.
 - **TextureCraft TG174.** Round 4 (`68afe32bc9dc5a7c`, installed 20:57 UTC, 07978d0):
   [RB105](work/RB105-tc-review.md) (correctness) and [RB106](work/RB106-tc-review.md) (recomputation). Its
