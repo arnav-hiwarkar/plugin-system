@@ -38,7 +38,14 @@ fn studies_keep_their_own_sources_and_evidence() {
         assert_eq!(values.sum::<usize>(), total);
     }
     let reference = published(Some("craft-anything"));
-    assert_eq!(reference.lines().count(), 101);
+    assert_eq!(reference.lines().count(), 112);
+    let selected = |selection: &str| {
+        reference
+            .lines()
+            .filter(|row| row.contains(&format!("\t{selection}\t")))
+            .count()
+    };
+    assert_eq!((selected("sample"), selected("reserve")), (100, 11));
     assert!(
         reference
             .lines()
