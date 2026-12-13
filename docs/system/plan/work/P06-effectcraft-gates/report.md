@@ -1,5 +1,15 @@
 # P06 · EC-R1 on AE029
 
+## Round 10 by the lead (18:39 UTC)
+
+[CV12](../CV12-gates-confirm.md) and [CV13](../CV13-gates-confirm.md) rejected round 9. Round 10 changes:
+
+- **EXR floor:** EXR exports compare against the reference with colour floored at 0, as the pinned writer does (crates/export/src/lib.rs:435-440). In-memory planes and preview keep the signed check.
+- **Endpoints:** plate 0's negative samples are exactly −0.5.
+- **Effect-based admission:** a draw is admitted only if the returned red at the negative-red sample stays below −2e-5 on every plate in every walk state, so a guest that floors output red at 0 fails.
+
+Reviews: CV14 (admitted and weakest legal draws) and CV15 (correctness and the X68 stop condition). Validation on install: joins report unchanged, seams 780, products exit 0.
+
 ## Round 9 by the lead (18:29 UTC)
 
 [CV9](../CV9-gates-confirm.md) and [CV11](../CV11-gates-confirm.md) rejected round 8, and [MX2](../MX2-mx1-challenge.md) found an undefined Undo fallback. Round 9 changes:

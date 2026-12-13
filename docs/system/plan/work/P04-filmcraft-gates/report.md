@@ -1,3 +1,13 @@
+## Round 10 by the lead (18:39 UTC)
+
+[CV12](../CV12-gates-confirm.md) and [CV13](../CV13-gates-confirm.md) rejected round 9. Round 10 changes:
+
+- **Endpoints:** plate 0 has red exactly 16 and negative samples exactly −0.5. The above-10 impulse is drawn in [11,16]. Green range [−0.5,0.95].
+- **Alpha:** a black sample with alpha in [0.10,0.90] sits beside an impulse.
+- **Effect-based admission:** a draw is admitted only if the returned red at the negative-red sample stays below −2e-5 on every plate in every walk state, so a guest that floors output red at 0 fails.
+
+Reviews: CV14 (admitted and weakest legal draws) and CV15 (correctness and the X68 stop condition). Validation on install: joins report unchanged, seams 780, products exit 0.
+
 ## Round 9 by the lead (18:29 UTC)
 
 [CV9](../CV9-gates-confirm.md) and [CV11](../CV11-gates-confirm.md) rejected round 8, and [MX2](../MX2-mx1-challenge.md) found an undefined Undo fallback. Round 9 changes:
