@@ -76,7 +76,7 @@ pinned revision without fetching.
   claim fell from 89 attachable to 41 buildable with a null outcome, FilmCraft's from 85 to 42 and AniCraft's from 90
   to 35. Cite join counts, not adapter levels, for coverage; these counts come from acceptance cells X54 calls drafts, so they are upper bounds until each host's tests are converted under review. EffectCraft no longer offers `scene@1` or `geometry@1`
   (X39); FilmCraft's adapter estimate is about 2,515 lines, 15 over the cap (X7).
-- Implementation order, 45 packages with writer, reviewer, files and exit test, critical path 30, parallel pairs: [W8](work/W8-implementation-order.md) (second-model review [RW8](work/RW8-review.md) pending).
+- Implementation order, 45 packages with writer, reviewer, files and exit test, critical path 30, parallel pairs: [W8](work/W8-implementation-order.md) (reviewed by [RW8](work/RW8-review.md): no cycle, no shared kit manifest in any batch; amended for six findings. Before batch 1 the owner grants standing push authorization for the project forks and a targeted CI gate; before batch 5, names the writable craft-libs fork).
 - First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
   half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
 - Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md).
