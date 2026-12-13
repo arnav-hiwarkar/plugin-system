@@ -36,6 +36,7 @@ pinned revision without fetching.
 | X42 | Proposed: one registry generates SDK bounds and the wire dispatcher, so `apply_preset` without access and reading a save destination fail to compile | type-check probe | [K1](work/K1-permissions.md) |
 | D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
 | X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
+| X46 | Proposed: a file install lands off in every app, and no CLI command, test harness or dev request can make an entry active without the consent route. Add it to the Kit gate | source | [G3](work/G3-author-loop.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
