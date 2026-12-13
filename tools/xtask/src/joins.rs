@@ -36,6 +36,31 @@ const SCOPES: &[&str] = &[
 ];
 const GUEST_OFFLINE: &[&str] = &["network", "local-service", "devices"];
 const MAX_REPEATED_NULLS: usize = 10;
+const HOST_CODES: &[(&str, &str)] = &[
+    ("anicraft", "AC"),
+    ("cadcraft", "CC"),
+    ("craft-anything", "CA"),
+    ("deckcraft", "DK"),
+    ("designcraft", "DC"),
+    ("effectcraft", "EC"),
+    ("figcraft", "FG"),
+    ("filmcraft", "FC"),
+    ("gridcraft", "GC"),
+    ("lightcraft", "LC"),
+    ("loopcraft", "LP"),
+    ("mailcraft", "MA"),
+    ("materialcraft", "MC"),
+    ("notecraft", "NC"),
+    ("pdfcraft", "PD"),
+    ("photocraft", "PC"),
+    ("solidcraft", "SO"),
+    ("soundcraft", "SC"),
+    ("stencilcraft", "ST"),
+    ("texturecraft", "TC"),
+    ("vectorcraft", "VC"),
+    ("wordcraft", "WC"),
+];
+const EXTENSION_TABLE: &str = "| Extension | Applies to | Adds | Hosts |";
 const CHAPTERS: &[&str] = &[
     "sdk",
     "kinds",
@@ -82,6 +107,59 @@ fn defined_operations(root: &Path) -> Result<BTreeSet<String>, String> {
         }
     }
     Ok(terms)
+}
+
+fn extension_key(token: &str) -> String {
+    match token.split_once('@') {
+        Some((base, version)) => {
+            let major = version.split('.').next().unwrap_or(version);
+            format!("{base}@{major}")
+        }
+        None => token.to_owned(),
+    }
+}
+
+fn extension_offers(root: &Path) -> Result<BTreeMap<String, BTreeSet<&'static str>>, String> {
+    let path = root.join("system/kinds.md");
+    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut offers = BTreeMap::new();
+    let rows = text
+        .lines()
+        .skip_while(|line| !line.starts_with(EXTENSION_TABLE))
+        .skip(2)
+        .take_while(|line| line.starts_with("| `"));
+    for row in rows {
+        let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+        let [_, name, _, adds, hosts, ..] = cells.as_slice() else {
+            return Err(format!(
+                "{}: malformed extension row {row:?}",
+                path.display()
+            ));
+        };
+        let codes = if adds.starts_with("Withheld") || adds.starts_with("Reserved") {
+            BTreeSet::new()
+        } else if hosts.contains("All 22") {
+            HOST_CODES.iter().map(|(_, code)| *code).collect()
+        } else {
+            hosts
+                .split(|c: char| !c.is_ascii_uppercase())
+                .filter_map(|word| HOST_CODES.iter().find(|(_, code)| *code == word))
+                .map(|(_, code)| *code)
+                .collect()
+        };
+        offers.insert(extension_key(name.trim_matches('`')), codes);
+    }
+    if offers.is_empty() {
+        return Err(format!("{}: extension table not found", path.display()));
+    }
+    Ok(offers)
+}
+
+fn host_code(study: &str) -> &'static str {
+    HOST_CODES
+        .iter()
+        .find(|(name, _)| *name == host(study))
+        .map_or("", |(_, code)| *code)
 }
 
 fn split_top_level(cell: &str) -> Result<Vec<&str>, String> {
@@ -289,6 +367,7 @@ fn check_join(
     expected: &BTreeSet<String>,
     seams: &BTreeMap<String, Seam>,
     defined: &BTreeSet<String>,
+    offers: &BTreeMap<String, BTreeSet<&str>>,
     usage: &mut BTreeMap<String, usize>,
 ) -> Result<Tally, String> {
     let mut tally = Tally::default();
@@ -342,7 +421,16 @@ fn check_join(
                         "{context}: operation {token} is not defined in the SDK chapters; prefix it with missing:"
                     ));
                 }
-                None => {}
+                None => {
+                    if let Some(hosts) = offers.get(&extension_key(token))
+                        && !hosts.contains(host_code(study))
+                    {
+                        return Err(format!(
+                            "{context}: extension {token} is not offered on {} (kinds.md §3.2); prefix it with missing:",
+                            host_code(study)
+                        ));
+                    }
+                }
             }
         }
         let families = scope_families(scopes).map_err(|reason| format!("{context}: {reason}"))?;
@@ -410,6 +498,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     let studies = sample(root)?;
     let seams = load_seams(&dir)?;
     let defined = defined_operations(root)?;
+    let offers = extension_offers(root)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
         "study\trows\t{}\tmissing_operations\tdistinct_shapes\trepeated_nulls",
@@ -435,7 +524,9 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
             output.push(format!("{study}\tpending"));
             continue;
         }
-        match check_join(&path, study, expected, &seams, &defined, &mut usage) {
+        match check_join(
+            &path, study, expected, &seams, &defined, &offers, &mut usage,
+        ) {
             Ok(tally) => {
                 let counts: Vec<String> = STATUSES
                     .iter()

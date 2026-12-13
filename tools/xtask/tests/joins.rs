@@ -332,3 +332,42 @@ fn an_operation_no_chapter_defines_must_be_marked_missing() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
+
+#[test]
+fn an_extension_must_be_offered_on_the_study_host() {
+    let fixture = Fixture::new("offers");
+    let mut rows = complete("none");
+    let id = rows[0].split('\t').next().unwrap().to_owned();
+    let with = |operations: &str| {
+        row(&id, "none", "paper", "paper").replace("raster.effect,missing:mask.read", operations)
+    };
+    for (operations, reason) in [
+        (
+            "raster.effect,raw@1",
+            "extension raw@1 is not offered on EC",
+        ),
+        (
+            "raster.effect,scene@1",
+            "extension scene@1 is not offered on EC",
+        ),
+    ] {
+        rows[0] = with(operations);
+        fixture.join("effectcraft", &rows);
+        let error = fixture.error();
+        assert!(error.contains(reason), "{operations}: {error}");
+    }
+    for operations in [
+        "raster.effect,draw@1",
+        "raster.effect,missing:raw@1",
+        "raster.effect,missing:scene@1",
+    ] {
+        rows[0] = with(operations);
+        fixture.join("effectcraft", &rows);
+        let out = fixture.run();
+        assert!(
+            out.status.success(),
+            "{operations}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
