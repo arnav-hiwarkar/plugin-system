@@ -1,5 +1,9 @@
 # P06 · EC-R1 on AE029
 
+## Round 5 by the lead (17:35 UTC)
+
+[CV4](../CV4-gates-confirm.md) rejected round 4. This was the third round in a row where a cache omitting one untested input passed. Round 5 replaces the enumerated edits with the proposed X67 edit walk. After a primed, receipted warm hit, each sink independently applies seven kept edits, one at a time and in seeded order, with a whole-plane comparison after each. A refusal fails a step, and every reuse binds the SHA-256 of the full current input. The walk runs on the zero-rotation two-placement stack. Its edits are A to a″, B to b″, opacity w″, edge x<m+e, feather 2 px, translation (−1,dy), and a reserved-grey move through layer.replaceSource. The new hash is `b8ef3828534c7cb1`. The manifest names CV5 and CV6.
+
 ## Round 4 by the lead (17:25 UTC)
 
 [CV1](../CV1-gates-confirm.md) accepted `6b36db4aa635abf7` as a feasible draw. [CV2](../CV2-gates-confirm.md) rejected it. A stacked host passed because B's cache ignored A: after an upstream-only change, B reused its old plane. Round 4 adds this to C2: change only B to 0.50, then change only A to 0.25. After the A change, B must dispatch afresh on A's newly returned plane. A reads (0.25,0.25) at (25,24), and B reads (55/72,61/96). It adds this to H: at the zero rotation, change only A to a′=s_((n+2) mod 3) with B fixed. B must dispatch afresh, and the probe must read a′/9+b(1+2a′/9)/9. It adds a null outcome: a later placement reuses its plane after an upstream-only change. The new hash is `b27ea5eeedc46c1a`. The manifest now names CV3 and CV4, so `--gates effectcraft` fails until both of them accept this hash.
