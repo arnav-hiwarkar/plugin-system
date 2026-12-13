@@ -127,7 +127,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | N2 | codex gpt-6.2-sol high | Q11 writer path and first-proof fixture as exact headless commands; Q14 Base completion: seed egui c4550042e06a from `work/main/egui`, fetch the locked `cpal` commit into an isolated cache, rerun locked offline metadata; a pixel relation that tells "plugin ran" from "plugin dropped" | `work/N2-writer-path.md` | running |
 | P1 | codex gpt-6.3-astra high | Independent pairing on C1: X33 egui layer order and hit-testing at each pinned egui rev, including second viewports; X32 `Act` token vs undo-redo in four hosts; dev-grant-all recurrence in API 4 docs | `work/P1-authority.md` | running |
 | H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | integrated . W05 25 of 25 sampled refs match (every 8th); C1 20 of 22 match, 1 drift, 1 missing (EC `ui-egui/src/dock.rs:59`). Symbol presence within ±3 lines only |
-| S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | running |
+| S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | integrated 13:21. Agree with changes. C2's 8 tests pass; 4 witness tests found 3 validation gaps (fractional history lag accepted, probe over feedback accepted, chain forward label accepted) and canonical text moving unchanged lines after one edge edit. The probe carries no MC106 evidence (no ports, revisions or caches) |
 | Q1A | codex gpt-6.3-astra high | Q16: smallest shared primitive for preserving unknown plugin data through save, autosave, recovery, array edits and undo; bag vs kit envelope vs raw overlay; property-test spec | `work/Q1A-preservation.md` | running |
 | R1 | codex gpt-6-luna high | Q12 for W12: independent 40-row meaning review of the four text joins against products and pinned source; try to break X2 | `work/R1-w12-review.{tsv,md}` | running |
 | R2 | claude-opus-5-5 medium | Q12 for EffectCraft: domain meaning review of 19 join rows; pass-through acceptance tests; recurring missing SDK operations | `work/R2-effectcraft-review.{tsv,md}` | running |
@@ -155,6 +155,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | N2 running |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | Sol, on D1 delivery |
 | Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | Q1A running |
+| Q17 | Mosaic decision test (S1 §Decision test): one source-editable graph, two instances, a diamond, six outputs; native route vs bounded Recipe in MaterialCraft and TextureCraft; count maintained code | Recipe yes or no | Spec exists; execution after the first proof |
 
 ## Outstanding objections
 
@@ -168,7 +169,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | Package B | open |
 | X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | Package A seam sizes | open |
 | X8 | W08 | Product cataloguing is over-invested before Suite | Lead | narrowed by steering: no standalone cataloguing workers; evidence work rides with host batches |
-| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR | Package C | proposed NO by C2 (Recipe above Plan); S1 (Sol) challenging |
+| X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR | Package C | resolved 13:21 (C2 and S1 agree): the per-request `Plan` is the compute wire, not the author IR. Open part is Q17: host-native editable graphs and code-free graph assets first; a shared `Recipe` only if the Mosaic test (MN144, TG137) shows a gap or duplicated code. Code-first is fine as order for the first proof; cutover of a host whose parity needs editable code-free graphs waits for them ("no deferrals") |
 | X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | Package B (Q2) | open |
 | X11 | W08 | Full source joins only where a writable mirror exists | Lead | narrowed by steering: read-only hosts still get source seams at their pinned checkout |
 | X12 | W01 | Keep the 22 hosts. ArtCraft is a deferred research candidate; TokenCraft, AutoCraft, CraftHub, launcher and wiki are not hosts | Lead | accepted |
@@ -200,7 +201,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 
 | Measure | Now |
 |---|---:|
-| Decisions resolved this engagement | 1 accepted (X12); 1 supported by measurement (X4); 2 partly resolved (X3, X14); 1 proposed and under challenge (X9) |
+| Decisions resolved this engagement | 1 accepted (X12); 1 supported by measurement (X4); 2 partly resolved (X3, X14); X9 resolved (C2 and S1) |
 | Objections open | 29 (27 open, 1 contested, 1 under challenge) of 35 |
 | Host studies with a validated join | 5 of 24 (EffectCraft, WordCraft, DesignCraft, DeckCraft, PdfCraft; the last two light); FilmCraft normalizing in A1 |
 | Corrected or blocked product claims | 24 (StencilCraft: 23 corrected, 1 replace) |
@@ -232,3 +233,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:16 | H2 integrated: W05 and C1 citations hold (0/25 and 1/22 missing); X35 confirmed. Active 13. Q16 launched as Q1A (Astra). |
 | 13:17 | W12 integrated: first 4 canonical joins validated by the lead (400 rows, 63 seams) and installed. X2 partly resolved. Active 13; R1 launched for Q12 on W12. Active 14. |
 | 13:18 | N1 integrated: EffectCraft join validated by the lead and installed (5 of 24). R2 (Opus Medium) launched for its meaning review. Active 14. |
+| 13:21 | S1 integrated. X9 resolved: Plan is not the author IR; Recipe question moved to Q17. Probe gaps recorded; probe unchanged. Active 13. |
