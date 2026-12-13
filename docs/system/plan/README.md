@@ -74,11 +74,27 @@ for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtim
 2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
 . BM1: adopt 1.10× of the host's native control as the end-to-end performance ceiling for cutover?
 5. X43: adopt Rule K (plugin panels get no key, text or IME events; text fields wait for an IME-under-undo test)?
+## Second track: authoring ways, more apps, more things
+
+Added by owner steering at 13:52 UTC. Each package traces source evidence to workflow, SDK operation, app seam,
+permission and a test with a null outcome.
+
+| Area | Package | Output |
+|---|---|---|
+| How people make plugins | G1 shared representation across six authoring ways; G2 public evidence of methods; G3 author loop | `work/G1-*`, `work/G2-*`, `work/G3-*` |
+| More apps | AP1 ArtCraft study (research and seams, adapter deferred); AP2 host verdicts and second sources; AP3 file-based notes study (queued) | `work/AP1-artcraft/`, `work/AP2-*` |
+| More things | CP1 UI and app features; CP3 plugin services, hand-offs, importers, collaboration, diagnostics; CP2 content packs (queued) | `work/CP1-*`, `work/CP3-*` |
+| Hand-over | Revision 2 alignment and app plans; recounts of self-graded results (Q21–Q23) | [LEDGER](LEDGER.md#priority-queue-lead-backlog) |
+
 ## Evidence quality
 
 Tags: `paper`, `source`, `probe-old`, `measured`, `public`, `excerpt`, `hypothesis` ([LEDGER](LEDGER.md#evidence-tags)).
-Independent meaning reviews of the joins found 20–37% of sampled rows wrong before rewrites. Treat a join that
-passes the validator as well-formed, not true, until its review and rewrite land.
+Independent meaning reviews of the joins found 20–37% of sampled rows wrong before rewrites, and R5 found
+62.5–70% of sampled text rows still wrong after the first rewrite (X45). The validator now reports
+`distinct_shapes` and `repeated_nulls`: a study filled from a template scores few shapes and many repeated null
+outcomes. Treat a join that passes the validator as well-formed, not true, until an independent review of its
+rewrite lands. Product name, kind and source fixes are applied through the checked
+[corrections overlay](../products/corrections.tsv).
 
 ## Add another host or another 100 products
 
