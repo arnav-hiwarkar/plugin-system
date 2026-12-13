@@ -196,6 +196,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RF2 | claude-opus-5-5 medium | The same 20 rows, blind to RF1 | `work/RF2-filmcraft-review.{md,tsv}` | delivered 14:38: weak 10: 3 correct, 3 doubtful, 4 wrong; random 10: 5, 3, 2 wrong (PR047, PR081); all six wrong rows class a (inputs never varied, so a constant or simple filter passes); corrected cells in the TSV; verdict waits for RF1 and the split settlement |
 | RG1 | codex gpt-6-luna high | Blind review of the W5 GridCraft and MailCraft joins: 10 hashed rows each plus 5 blocked MailCraft rows for class e | `work/RG1-records-review.{md,tsv}` | running (14:34) |
 | RG2 | claude-opus-5-5 medium | The same 25 rows, blind to RG1 | `work/RG2-records-review.{md,tsv}` | delivered 14:38: GridCraft random 10: 2 wrong (GC035, GC024), 3 doubtful; MailCraft random 10: 1 wrong (MA124); 0 of 5 extra blocked MailCraft rows wrongly blocked (all need network); all wrong rows class a; class b did not recur; waits for RG1 |
+| M2 | codex gpt-6.3-astra high | Measured: G6 PNG 4K decode in Wasm vs native (X61 decoder class) and G7 host-call crossing cost, typed vs JSON vs a batch of 15 (D184); B2 protocol; the run's only heavy build | `work/M2-runtime.{md,tsv}` | running (14:39) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -405,3 +406,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:38 | RF2 delivered: FilmCraft random 2 of 10 wrong, at the non-convergence threshold; settled with RF1. |
 | 14:38 | Q29 installed; AP8 integrated. Running (lead) 6: AP7, AP9, W7, RF1, RG1, RG2. |
 | 14:38 | Queue statuses brought up to date. RG2 delivered: GridCraft at the non-convergence threshold, MailCraft converged and not over-blocked; settled with RG1. |
+| 14:39 | Launched M2 (measurements for X61 and D184). Running (lead) 6: AP7, AP9, W7, RF1, RG1, M2. |
