@@ -112,7 +112,10 @@ live behind half-alpha blue B over transparency. Expect (½,0,½,1) there versus
 (0,0,½,½) on the isolated FilmCraft track. Check both saved projects and output frames.
 
 **Track and review.** Use the [Job from (h)](../sdk-examples.md#h-stabilise-with-a-checkpointed-job-and-source-keyed-data)
-on a forward 17-frame shot with a one-to-one source map.
+on a forward 17-frame shot with a one-to-one source map. Use document media approved
+for [persistent analysis](../permissions.md#job-units-pause-and-resume). Repeat with
+only a one-time pick. Refuse a known retention conflict at launch or deny the
+checkpoint before any unit edit. Releasing the input cannot make the cursor safe.
 Set the rectangle with four fields or its generated handle.
 Press Analyse on the committed placement. The button names the Job directly.
 Use the host Jobs list for progress, Pause and Cancel. A direct action supplies no
@@ -122,7 +125,9 @@ Pause after 16 samples. Resume from an eligible cursor in a fresh instance, read
 16 again as the left neighbor and compute only the missing pair. Reject a changed region
 or boundary tick. A pending or missing frame 17 leaves the previous solve intact.
 Commit the complete track once. On frame two, a two-pixel analysis shift at 960 across a 3840 px layer means
-eight layer pixels. At half scale and full strength expect −4. After slip, use the mapped
+eight layer pixels. At half scale and full strength expect −4. The example's scalar
+`cx.scale()` needs equal scales too. On the proxy above, drift (101,99) needs
+(−50,−49) at full strength. Scale each axis independently or decline. After slip, use the mapped
 source tick. Missing data passes through, while a Fresh value lacking that tick fails.
 This example leaves open rolling-shutter correction and crop validity for PR044.
 
@@ -213,9 +218,13 @@ discard its late image. Cancel must restore keys, graph and output connection to
   Keep the two role-to-`ChildId` bindings in typed recipe data through reorder and remap.
   Resolve the selected active ID back to its role. Use `overrides.set(RecipeParams::OUTPUT, role)`
   on the Placement preview only. Never cast a child ID to a parameter or use row order.
-  Default to Final, hide the field and disable links and expressions. Check the saved
-  value and writer still include the flare. Retire this parameter in a new schema
-  if a direct Child offer qualifies. It cannot cover arbitrary graphs.
+  Make **Render output** a visible, static choice, default Final, without links or
+  expressions. A [hidden field](../sdk.md#4-parameters) still persists. Inspect SecondGlow,
+  save, reopen and require Final with the flare at the writer. Then deliberately load a
+  [preset](../persistence.md#9-presets) naming SecondGlow. Both Merge and Replace can
+  write the choice. Show that output in the host review and inspector, reject a missing
+  role and verify Undo restores Final. If intermediate output must never be selectable
+  for export, require the direct Child offer. A parameter cannot enforce that restriction.
 
 **Replacement is a separate choice.** Keep both workflows usable beside native Info.
 For a [name-only replacement](../ui.md#145-a-replacement-for-the-built-in-info-panel),

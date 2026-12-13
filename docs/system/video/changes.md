@@ -44,8 +44,10 @@ Use a developer acceptance test with three independent changes to a generated ex
    parameter rows and the renderer still work. Denying the editor must remove the page and
    cancel private drafts without removing the user's saved effect.
 
-Use a compile-time refusal for reading an undeclared source and a diagnostic from the offer comparison
-for a declared operation absent on one target. At execution distinguish *unbound optional*, *pending*,
+Omit a required access marker and expect a Rust type error. Check declared port names at
+[build](../tooling.md#registering-entries-and-the-descriptor-export) with C4031. Compare required input
+points with the host offer at binding. On a nondefault branch return a graph with a computed
+undeclared port name and reject it at runtime. Keep that distinct from *unbound optional*, *pending*,
 *stale*, *unavailable*, *denied*, *invalid*, *over budget* and *device lost*.
 A missing input that was once supplied must stay identifiable through saves. A particular diagnostic
 must include the entry, placement, port, stage, output route and corrective action where visible.
@@ -87,17 +89,23 @@ A granted clip does not grant the rest of its track. Never turn a track into a f
 **Test.** Choose the second of two identical clip names under a nested sequence. Bind one map
 as scalar and another as coverage. Reorder tracks, trim the second, reverse the first and switch the
 proxy. Check which dependencies changed. Try the same operation as a non-authorized child.
-The control is a same-size wrong plate with a different center texel. A clean refusal beats a plausible
-unchanged output. Keep FilmCraft's offer narrow until this passes.
+For [SP109](https://borisfx.com/documentation/sapphire/ae/mathops/) subtract an explicitly
+authorized hidden track B from opaque A at 0.2. Change only B from 0.6 to 0.1. Require
+−0.4 then +0.1 before clipping, including on a warm lookup. FilmCraft
+`render/src/vfx.rs:153–158` wraps a selected track in `Some` even when
+`render/src/lib.rs:235–245` returns early with a canvas. Cancellation, depth overflow
+or revoked access must fail separately from a valid black plate.
 
 ### Analyze one side of a cut
 
 A Processor already receives two inputs under [D131](../decisions.md).
 An editor page receives a display-only preview. Neither gives an analysis job the right to
 read both streams. [MochaWhip](https://borisfx.com/documentation/sapphire/ae/mochawhip/)
-is the concrete counterexample. Use a proposed bound operation
-`placement.input_for(side: From | To)` when the job is declared for a transition, the user chose
-a side and the requested range belongs to that occurrence. Reuse ordered frame reads and
+is the concrete counterexample. First try binding the user's one chosen side to
+[`Placement::input()`](../sdk.md#514-job-and-placement-data) at Job launch.
+If the host cannot express that selection, test `placement.input_for(side: From | To)`
+for transition Jobs only. Either route must enforce the same side, stage and occurrence
+at launch, delivery, resume and adoption. Reuse ordered frame reads and
 `common::OwnFrames` within the existing placement boundary. Reject reads beyond that binding.
 A referenced source outside it still needs its own explicitly selected `media.read`.
 
@@ -114,6 +122,11 @@ or rerun it. Do not extrapolate across a missing cut or inherit the opposite sid
 on timeline 24. Render A26–29 and B6–9, progress 0, ¼, ½, ¾. At 26 show B10 only.
 Track a circle on A and a triangle on B. Reversal must leave the circle bound to A.
 Slip A while its job finishes. Any old mask returned to the live placement fails the test.
+Then track To after Motion. Hold B10 and key horizontal position to its effect clock.
+FilmCraft `project/src/track.rs:194–218` gives positions 6,7,8,9 with Hold Filters off
+and 10 throughout with it on. Require four presentation-indexed results and reject late
+results after toggling. The [source-keyed example](authoring.md#three-exercises) cannot
+index that motion by B10 alone. Refuse an adjustment requiring an ungranted backdrop.
 
 ### Read large inputs without loosening limits
 
@@ -201,7 +214,9 @@ and the two host plans are the file-level work lists.
 
 At `c365cc90aa69` the stack in `render/src/pipeline.rs:906–919` only includes definitions
 returned by lookup. The existing plugin path in `effects/src/plugin.rs:725–728` can return the
-input after a failure. A render that completes with the wrong picture is the first fault to expose.
+input after a failure. Lines 730–732 let a later success clear the error for that ID.
+Fail the first of two placements of one effect and succeed on the second. Require a
+failure for the first occurrence at the writer even if the shared diagnostic is clear.
 
 1. **Discovery and persistence.** Use one offer resolver in `host/src/lib.rs`, desktop and
    `apps/effectcraft-cli/src/main.rs`. Keep unknown records and stable field/choice IDs through

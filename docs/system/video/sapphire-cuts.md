@@ -126,10 +126,8 @@ Premiere 2025 may show both clips for From or omit the second in a UI, and a
 trim can require retracking. The guide also reports black renders on the wrong
 track. Test a legitimately black plate with correct provenance separately.
 
-Use [the proposed selector](changes.md#analyze-one-side-of-a-cut). The
-[Job surface](../sdk.md#514-job-and-placement-data) has a singular input.
-Under `common::OwnFrames` the host checks the bound input at delivery. The proposed
-selector would narrow that binding without creating another consent family.
+Test the [single bound input](changes.md#analyze-one-side-of-a-cut) before adding a
+selector. Under `common::OwnFrames` the host checks that binding at delivery.
 Bind To on a moving triangle and put a circle on From.
 Change only the circle. The isolated analysis input must remain identical,
 even if the changed pair invalidates the Job. Reverse the reveal and switch
