@@ -32,6 +32,7 @@ pinned revision without fetching.
 | X23 | A host graph must fuse kernels or allow a custom kernel. Tiling alone leaves it at 1.71× native fused. Halos are derived, never authored | measured | [W09](work/W09-runtime.md), [B2](work/B2-runtime.md) |
 | X33 | Consent renders on a host-owned decision surface with exclusive input. No guest layer may overlap it | source | [P1](work/P1-authority.md), [W11](work/W11-runtimes.md) |
 | X40 | A join may only name operations the SDK chapters define; anything else is `missing:` | enforced by `xtask joins` | [R1](work/R1-w12-review.md) |
+| X43 | Proposed Rule K: plugin panels receive no key, text or IME events and own no shortcut; `text_field` waits until an IME-under-undo test passes in every app | source | [C3](work/C3-ui-seams.md) |
 | X42 | Proposed: one registry generates SDK bounds and the wire dispatcher, so `apply_preset` without access and reading a save destination fail to compile | type-check probe | [K1](work/K1-permissions.md) |
 | D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
 | X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
