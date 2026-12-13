@@ -397,6 +397,28 @@ links and 58 tables across the video chapters and current status entry.
 No actual codec, model, editor, vendor product or service ran. API 4,
 permissions and delivery gates are unchanged.
 
+### 11 · Performance and placement
+
+Recovered during review 15. The [cost study](performance.md) landed in `bc23737`.
+Rechecked its five cases against the seven linked sources. The Neat Video v6
+guide used the indexed page 21 excerpt. The other six returned page content.
+Rechecked the two histogram downloads, optional clipping readback, upload preparation
+and process-wide counters at the [cited pins](performance.md#trace-past-the-host-entry-point).
+
+Recompiled and ran eight scratch Rust tests. Across widths 7664…7696, heights
+4304…4336, three or five poses and all three [blur grids](performance.md#one-extra-column),
+930 of 6,534 cases fit the visit limit. Omitting validation falsely admitted 1,531 more.
+FilmCraft's reduced half-scale loop lost the corner impulse on 867 of 1,156 grids
+with axes 2…35. The pinned half converter rounded 512 of 1,024 subnormal midpoints
+differently from ties-to-even.
+
+For all 3¹¹ sequences over 0, 1/512 and 65504 the eight-plus-two sum matched a
+fresh ordered ten-sample sum. Sliding subtraction changed 11,939 means and exceeded
+0.001 normalized error in 260. In the [45-tap test](performance.md#five-pictures-through-a-cpu-filter),
+place +65504 and −65504 at distinct taps and 1/512 elsewhere. Reordering failed
+1,894 of 1,980 cases. A 49-picture scalar model matched 30,000 resumes across
+25 cut positions per side including no cut, and 48 seams. No runtime timings.
+
 ### 12 · SDK and panel usability
 
 Three parallel reviews and an integration check traced [five Rust entries](authoring.md#what-the-author-ships)
@@ -429,6 +451,32 @@ Rejoined 498 primary proofs and requirement rows, 298 secondary proof pairs and 
 manual links and headings. Checked 17 groups, 549 local links and 65 tables.
 `xtask video`, `xtask needs` and all five video tests passed. No generated descriptor,
 real SDK, editor, platform accessibility bridge or vendor plugin ran. Gates are unchanged.
+
+### 13 · Containment and project safety
+
+Completed during review 15. [Restart controls](changes.md#what-survives-a-restart)
+in `f020da1` connect inert inspection, per-placement recovery, [authority isolation](../engine.md#62-authority-contexts)
+and [broker custody](../permissions.md#output). Rechecked the [batch workflow](https://support.dataclay.com/templater/content/how_to/output/rendering_versioned_video_in_a_batch_process.htm)
+and [one stream per SRT](https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-caption-tracks.html).
+The pairing and interruption tests are Craft proposals.
+
+Scratch Rust controls gave these results.
+
+- With one version and digests absent, A or B on each side, the archived kit's
+  `differs` on reduced types missed all five unknown pairs. FilmCraft `05825bc05f5a`
+  inserts checkpoint items by ID before typed decode in
+  `crates/format/src/project_folder/checkpoint.rs:127–141`. For three distinct
+  payloads with IDs 0…3 a map model lost a payload in 40 of 64 lists. Reject
+  duplicates [before insertion](../research/persistence-review.md#other-ways-an-older-build-can-lose-data).
+- Vary digest, entry, document instance, placement, audience and grant generation
+  over two values each. Digest alone admitted 1,984 mismatched context pairs.
+  For four available-input bits and four retention bits, checking only the last
+  source falsely admitted 111 of 256 [checkpoint](../permissions.md#job-units-pause-and-resume) cases.
+- For three independent items, each with handoff, movie move and sidecar move,
+  revoke in each of the ten gaps including the ends. With no I/O failures, stopping
+  moves immediately lost admitted work in six cases and split three pairs. Finishing
+  the admitted item matched the expected complete prefix every time. This model
+  covered ordering only. Crash recovery and storage guarantees still need host proof.
 
 ### 14 · Two-host crosswalk
 
@@ -475,3 +523,47 @@ Recounted 17 product groups, checked 514 local links and 63 tables across video 
 current status section, and rejoined all 498 proofs and mappings. `xtask video`,
 `xtask needs` and all five video integration tests passed. No editor, renderer or vendor
 product ran. The API 4 proposal, policy and gates are unchanged.
+
+### 15 · Independent delivery challenge
+
+Three independent Codex reviews challenged `2ce8e854cd786141750bf29d730f1efccaca876b`
+(tree `6b0c3b9409d3fa1f11d090cae100d3d05a8a2115`). The integration review
+rechecked the [pins](../../redesign/BASELINES.md), recovered 11 and completed 13.
+Those results are recorded above. No grade, API, policy or delivery gate changed.
+
+- [PR085](media.md#what-the-writer-receives) now assigns enqueue to the command
+  and staging to the exporter. [Autokroma](https://www.autokroma.com/AfterCodecs/Premiere_Pro)
+  distinguishes ranges and separate tracks. For AE095 only one of ten five-picture
+  schedules totaling 8,008 PCM frames matched every floor boundary. Of 24 interior
+  cue permutations, 23 kept both endpoints but broke picture identity. Separate
+  codec drain from the native immediate ProRes control (`1ca3906`).
+- [PR031](authoring.md#which-surface-the-artist-opens) keeps [node inspection](https://borisfx.com/documentation/sapphire/ae/general-info/)
+  separate from a saved render choice. Starting at Final, four of eight combinations
+  of Merge or Replace and omitted, Final, FirstGlow or SecondGlow selected a child.
+  Hiding that parameter would conceal an output change. Test both preset modes.
+- [SP293](changes.md#analyze-one-side-of-a-cut) needs a selected side **and** stage.
+  Replayed FilmCraft's three clock methods with substitute tick and item types.
+  At frames 22…25 in both directions with each Hold Filters setting, all 16 reads
+  stayed at B10. With filters moving, four key times shared that source tick.
+  [SP109](https://borisfx.com/documentation/sapphire/ae/mathops/) tests a hidden
+  peer independently of a disabled endpoint (`e071710`).
+- For [writer coverage](../adapter.md#what-reached-the-writer), enumerate four
+  submissions from two frames × two tiles × two attempts. Counting submissions
+  accepts all 4,096. Only 24 cover the current attempt exactly. Another 360 cover
+  the regions once using at least one old result. The remaining 3,712 repeat a region.
+
+Retried the 15 unresolved product URLs from review 14. None opened directly.
+`cde73cc` replaced four with verified maker pages for [AE010](https://help.maxon.net/rg/en-us/Content/html/03-Supercomp_layers.html),
+[AE036 and PR043](https://digitalanarchy.com/tutorials/flicker-free/),
+[AE069](https://docs.mamoworld.com/ebook/content47.html) and
+[AE083](https://docs.mamoworld.com/automation-blocks/block-reference/loops/).
+The other eleven retain earlier evidence. No full external recrawl.
+
+Rejoined 498 distinct primary proofs and requirement rows, 298 second proof pairs,
+cached manual headings, canonical links, ordered inputs and Mocha markers. Recounted
+17 groups and all 11 example bundles. Checked 586 local links and 66 tables across
+video and the current status entry. `xtask video`, `xtask needs` and all five video
+integration tests passed. Six damaged copies of current rows each stopped an unrelated
+AE001 query before output. Tested a swapped manual, duplicate ID, formula prefix,
+repeated command and missing analysis or peer. The Rust models and reduced source
+checks above ran in isolation. No editor, real codec, broker or vendor product ran.

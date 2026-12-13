@@ -11,6 +11,13 @@ with separate SDK, EffectCraft and FilmCraft responsibilities and checks for fai
 The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
 and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
 
+[Review 15](docs/system/video/reviews.md#15--independent-delivery-challenge) recovered the
+[performance checks](docs/system/video/reviews.md#11--performance-and-placement) and completed
+the [restart review](docs/system/video/reviews.md#13--containment-and-project-safety).
+Test saved output choices separately from previews, track a held picture through moving
+effects and verify interior audio cues. The queue command holds enqueue authority.
+The exporter writes to the host stage. All delivery proofs remain open.
+
 [Review 14](docs/system/video/reviews.md#14--two-host-crosswalk) joins
 [20 product families](docs/system/video/crosswalk.md) across both samples. Eight pairs differ
 in grade. On paper, [AE](docs/system/video/ae.md) has 41 full, 54 partial and 5 blocked
