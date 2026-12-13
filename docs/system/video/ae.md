@@ -73,6 +73,24 @@ For AE034 keep stock and grain together. [Halation needs a separate entitlement]
 AE038 includes the learned mode explicitly. The motion estimate is the uncertainty there.
 The native sound clock remains unchanged in the picture-only test.
 
+### Three numerical checks
+
+These calculations check our proposed mappings. Vendor output remains unmeasured.
+
+- **AE052.** For a strip of length 10, clamp the rest coordinate `x` to `s` in [0, 10].
+  With curvature `k` and angle `a = ks`, use centerline
+  `(sin(a), 2 sin²(a/2)) / k`, or `(s, 0)` at zero. Rotate the offset `(x − s, y)` by
+  `a` and add it to the centerline. At `k = 0, ±10⁻¹⁰, ±π/20` the marks (−3, 4) and
+  (13, 4) each stayed five units from their respective ends. Use the same map for attached
+  nulls. Check the inverse sampling domain separately and reject a fold where `1 − ky ≤ 0`.
+- **AE055.** Split each joystick axis into positive and negative magnitudes. Divide the four
+  weights by the larger of one and their sum. Give the remainder to the center. All 81 inputs
+  on a quarter-step grid over [−1, 1]² had nonnegative weights summing to one within 10⁻¹⁴.
+  Half-right blends center and right equally. The upper right corner splits right and up.
+- **AE070.** Move a camera linearly through positions 0, 10 and 20 at ticks 0, 10 and 20.
+  Slide the middle cue to tick 15. At tick 10 the old keys still return 10 while the retimed
+  path requires 20/3. Comparing only the first and last frames misses the failure.
+
 ## Difficult paths worth exercising
 
 ### Stacking and preview · AE001, AE010, AE032

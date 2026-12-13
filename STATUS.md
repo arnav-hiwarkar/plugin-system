@@ -9,6 +9,10 @@ bindings, tracking on a selected side of a cut, large frames, capture controls a
 The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
 and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
 
+[Review 01](docs/system/video/reviews.md#01--after-effects-selection-and-depth) separates
+[100 AE selections from 16 additional cases](docs/system/video/ae-evidence.md).
+Seven scope corrections yield 35 full, 60 partial and 5 blocked workflows on paper.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

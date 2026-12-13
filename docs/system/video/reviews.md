@@ -48,5 +48,18 @@ No editor or vendor product ran.
 
 ## Results
 
-Record each completed pass with links, changed findings, validation scope and residual risks.
-Keep conclusions in the referenced design and inventory. Preserve changes to denominators explicitly.
+### 01 · After Effects selection and depth
+
+Three parallel reviews and a separate ranking check covered [AE001–100](ae-evidence.md#product-ledger).
+The ledger distinguishes 29 studio matches from other evidence and flags 13 limited selections.
+Keep [AX01–16](ae-evidence.md#additional-cases) separate. Furikake and AutoSway each appear in
+three retailer lists and Nanogram’s S tier. Neither sales share nor install rank follows.
+
+[Seven scope corrections](ae.md#where-scope-changes-the-grade) take the [assessment](ae.tsv)
+from 30/65/5 to **35 full, 60 partial, 5 blocked**. The [numerical checks](ae.md#three-numerical-checks)
+cover rigid bend ends, pose weights and stale camera keys. No host or product ran.
+
+`xtask video` validated 498 rows and all three video integration tests passed. Rejoined every
+AE ID and name, recounted the evidence classes and grade groups, checked distinct test text,
+local links and table widths, and matched 37 sale positions and 19 discussion counts to the
+published lists. Some sources were available only in indexed excerpts. All execution proofs remain open.
