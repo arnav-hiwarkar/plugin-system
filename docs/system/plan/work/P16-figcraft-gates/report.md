@@ -1,5 +1,231 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 4 (P16d, 13 December 2026, 20:33–20:51 UTC)
+
+FG062 now crosses the axes that interact instead of adding single witnesses. The proposed row hash is **`4bd2d49b244b4af9`**. FG1/FG-C1 and FG2/FG-C1 each require RB111 and RB112 on this hash. Only FG062's acceptance field and its evidence note changed. The fixture, oracle B, draw generator, admission rule and the eight admitted draws are unchanged. All 59 figures that RB94 reproduced therefore still hold. The round 3 fixture printout from the copied probe matches round 3 byte for byte. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB93](../RB93-fg-review.md), [RB94](../RB94-fg-review.md).
+
+### RB93 and RB94 findings
+
+| Finding | Round 4 closure | Measured discriminator (case 1 unless named) |
+|---|---|---|
+| RB93 decisive 1: anchor 0 saturates at min(r × u₀, 0.1) below r = 0.2 | Seed classes per anchor crossed with the randomness net and guest widths (X71 crossed guest inputs) | Seed 15 (u₀ 0.964057319), I1 r 0.15: x −310.860111 expected, −304.308000 seen. Fails on 8 of 8 draws. |
+| RB93 decisive 2: main S snapped from (8, 12) to 8 | Length net at 2 units in a strength-2 covering array (X71 length net) | S 10: I1 x −403.847318 expected, −404.629726 seen. Fails on 8 of 8. |
+| RB93: reverse replay of commuting pending writes | Repeated-key lists [seed Q, seed Q+1] and [seed Q, randomness, seed Q+1] | Peer 8 relayed first, Q holds 9 then 10: Q shows 10 (x −457.761033). Reverse replay shows 9 (−333.592615). Fails on 8 of 8. |
+| RB93: confirmed data installed when one poll holds an echo and a relay | Every contiguous poll grouping, observed per poll | R seed 8 and Q seed 9 in one poll, Q r 1.6 pending: x −336.524123 expected, −333.592615 seen. Fails on 8 of 8. |
+| RB93: clear copies the main value into a live cache | Parent change, compare and Undo in the continuing session at every override checkpoint, on its own branch | After clear, main r 1.925: x −421.150374 expected, −323.783734 seen. Fails on 8 of 8. |
+| RB93: negative ties rounded toward zero | Already failed in round 3. The row now names it. | −62.0625 written as −62.062 instead of −62.063. |
+| RB94 note 3: bit order of state `1100110` | Named in the row: main seed, main randomness, main S width, main gap, I1 randomness, I1 S size, P width, 1 for the walk value | RB94's inferred order is correct. |
+
+RB94's note 4 also holds: gap is a drawn class, and case 1's gap 8 is only the fixture value.
+
+### X71 section
+
+**(a) History.** The pin exposes two history commands, `edit.undo` and `edit.redo`. Each takes scope `page` (default) or `file` and no step count (`crates/engine/src/cmd/edit.rs:126–151`, `session/undo.rs:153–200`, measured by grep at `plugins-figcraft@3edf3755897f`). `collab/src/client.rs:369–376` also has out-of-turn `undo_at` and `redo_at` for page-scoped steps on other pages. No command undoes several steps at once, so multi-step history is a sequence of single commands. The row now credits Undo and Redo in both scopes:
+
+- Every fixed witness runs edit, Undo, Redo and Undo, with the first delivery compared after each.
+- After the walk, the last step's author issues Undo, Undo, Redo, Redo and Undo, comparing after each. This ends at the state round 3 reached with one Undo, so the third value and admission rule are unchanged.
+- The override suite issues Redo and Undo after every Undo.
+
+Two history faults pass round 3 and fail round 4. One host restores the document on Redo but serves the cached picture of the Undo state. It fails on all 38 fixed witnesses of every draw (smallest change 0.596641 units, draw 1613). The other host's Redo reapplies the older of two undone steps. It fails by at least 29.860341 units (draw 1616). Out-of-turn page Undo needs steps on two pages and stays uncredited. History while a batch is pending also stays uncredited, because the client holds an Undo whose own edit is unconfirmed (`collab/src/client.rs:305–310`).
+
+**(b) Axis pairs.** The 10 axes give 45 pairs. E means the product or a proven strength-2 covering array is enumerated, F means factorised by the checker, and U means declared uncredited in the row.
+
+| Pair | | One-line argument |
+|---|---|---|
+| randomness × seed class | E | Guest design: all 41 × 144 = 5,904 pairs per draw. |
+| randomness × anchor | E | A class is (anchor, bin), so the same 5,904 pairs cover every anchor. |
+| randomness × width | E / U | Guest width: all 70 × 41 = 2,870 pairs. Host lengths with randomness beyond the design's realising lengths: U. |
+| randomness × presence | E | X70 net on both targets: I1 has the override, I2 inherits. Override masks carry fixed values. |
+| randomness × queue | U | Queue runs use r 1.6 and the drawn walk value only. |
+| randomness × poll grouping | U | Same values as the queue. |
+| randomness × history | E / U | E at endpoints 0 and 2, walk, third and override values. U for other values. |
+| randomness × sink | E | X70 net on all six sinks. |
+| randomness × SVG sign/parity | F | Tie operands are layout translations (padding + S + gap). Randomness moves only local coordinates, and admission (6) keeps those off ties. |
+| seed class × anchor | E | All 144 classes. |
+| seed class × width | E | Guest design: all 70 × 144 = 10,080 pairs. |
+| seed class × presence | E | Each design row compares M (main), I1 (override present) and I2 (absent). |
+| seed class × queue | U | Fixed seeds 7, 8, 9, 10 and drawn seeds only. |
+| seed class × poll grouping | U | Same seeds. |
+| seed class × history | U | Endpoint, walk and third seeds only. |
+| seed class × sink | E | Each seed of L runs from case 1 at I1 r 0.15 on all six sinks. The guest side is also F: every sink gets the same request bytes, bound by SHA-256. |
+| seed class × SVG sign/parity | F | As for randomness: tie operands do not depend on the seed. |
+| anchor × width | E | The (width, class) pairs include every anchor. |
+| anchor × presence | E | Design rows compare all three placements. |
+| anchor × queue | F | Queue writes are document fields. Every comparison checks all 27 points of each placement. |
+| anchor × poll grouping | F | Same reason. |
+| anchor × history | F | Same reason. |
+| anchor × sink | F | Every sink comparison covers all 27 points. |
+| anchor × SVG sign/parity | F | Translations are shared by all anchors. Local operands stay off ties by admission (6). |
+| width × presence | E | The length array has I1 S absent as a 58th level, crossed with every other length. |
+| width × queue | U | I1 S 64 and drawn width only. |
+| width × poll grouping | U | Same values. |
+| width × history | E / U | E at the width endpoints and ±1, ±2, ±3 steps. U elsewhere. |
+| width × sink | E | Each of the 237 length levels runs once on all six sinks. |
+| width × SVG sign/parity | E / U | E at case 9 gap 10.0625 and the case 10 frames. Other tie magnitudes are U (already declared). |
+| presence × queue | E / U | Queued writes set I1 S from absent and replace I1 r. Clear inside a queue is U. |
+| presence × poll grouping | E / U | As for the queue. |
+| presence × history | E | All four masks × set, replace and clear × Undo and Redo. |
+| presence × sink | E | The override suite runs on every sink. |
+| presence × SVG sign/parity | F | The writer sees only the resolved transform. Which value resolves is checked by the presence suite. |
+| queue × poll grouping | E | Every grouping × depth 1–3 × position × role × five key lists. |
+| queue × history | U | History while a batch is pending. |
+| queue × sink | E | Canvas and player at every poll. SVG, PNG and native snapshots while work is pending. |
+| queue × SVG sign/parity | F | The writer formats the installed view. How the view was installed does not reach it. |
+| poll grouping × history | U | Declared. |
+| poll grouping × sink | E | First pictures at every poll boundary, and FG2 snapshots while work is pending. |
+| poll grouping × SVG sign/parity | F | As for the queue. |
+| history × sink | E | Fixed witnesses run Undo and Redo on every sink. |
+| history × SVG sign/parity | F | Formatting does not depend on how the state was reached. Redo on the SVG sink is E (history × sink). |
+| sink × SVG sign/parity | E | Only the SVG writer formats decimals. All four sign/parity cells and both neighbours run there. |
+
+Triples beyond the guest design stay uncredited, and so do guest faults that read seed bits other than through u₀ to u₈.
+
+### Seed classes (RB93's hard counterexample)
+
+The guest sees the request. B reads the seed only through u_j for anchor j. A **seed class** is (j, k), with j in 0..8 and k in 0..15, holding every seed with u_j in [k/16, (k+1)/16), that is, top four bits of mix(s xor mix(j+1)) equal to k.
+
+- **Finite.** There are 9 × 16 = 144 classes.
+- **Reachable.** SplitMix64's finaliser is a bijection on 64-bit words. Its inverse is unmix(y) = unshift30(unshift27(unshift31(y) × 0x319642B2D24D8EC3) × 0x96DE1B173F119089) − 0x9E3779B97F4A7C15. The two odd constants are the inverses modulo 2⁶⁴ of 0x94D049BB133111EB and 0xBF58476D1CE4E5B9. unshiftk inverts z xor (z >> k). The probe checked mix(unmix(z)) = z and unmix(mix(z)) = z on 100,000 chained words. So s = unmix((k << 60) | t) xor mix(j+1) puts u_j in class k for any 60-bit t. With t = 0 this gives u_j = 15/16 exactly for k = 15 at every anchor.
+- **How the runner draws one.** Start the stream at attempt seed xor 0x6A09E667F3BCC909. For j = 0..8, then k = 0..15: if no seed in L yet has u_j in class k, apply mix to the stream to get word v, and append unmix((k << 60) | (v >> 4)) xor mix(j+1). The list is drawn after freeze, never filtered, and recorded. The eight draws gave 42, 37, 41, 37, 40, 37, 37 and 37 seeds.
+
+**Guest design.** Guest widths are 56 + 8i for i = 0..69 (56 to 608 units, the range of I1 and I2 over the credited lengths). Randomness levels are n/20. Row (i, m), for m < max(41, |L|), has I1 r (m mod 41)/20 and seed L[(m + i) mod |L|]. Width w is reached from case 1 with P = min(640, max(240, w + 72)), gap 8 and I1 S size P − 32 − w, moving any excess over 120 or shortfall under 8 into the gap.
+
+Exhaustive enumeration shows that every (width, randomness), (width, class) and (randomness, class) pair occurs. The general argument: for fixed i, m runs over at least max(41, |L|) values, so all randomness levels and all of L appear. For fixed n, i runs over 70 ≥ |L| values, so (m + i) mod |L| covers L. The cost is 2,940 rows for draw 1613 and 2,870 for each other draw, 23,030 canvas plates in all.
+
+**Length array.** Row (i, k), for i < 101 and k < 58, has P = 240 + 4i, main S 8 + 2(k mod 57), I1 S level (i + k) mod 58 (level 57 absent) and gap 2((i + 2k) mod 21). Exhaustive enumeration found all 19,457 level pairs over the four lengths in 5,858 rows. Every G is at least 56 units wide. The 237 single-level plates on six sinks make 1,422 sink checks.
+
+### Probe results
+
+The model reuses the round 2 and round 3 sources unchanged (SHA-256 `11e43a65…78213` and `68e7533b…f2b6d`). It adds `round4.rs`. "Round 3" below means a superset of every state the round 3 row visits on that draw: the X70 net and supplements, case variants, all 128 lattice states with third values and reseeds, fixed witnesses, covering steps, queue documents and override documents (95,222 states plus rows in all). Passing that superset implies passing round 3.
+
+| Wrong implementation | Round 3 | Round 4 | Ablation that lets it pass on 8 of 8 draws |
+|---|---:|---:|---|
+| Anchor 0 saturation (RB93 decisive 1) | 8/8 pass | 8/8 fail | Seed classes replaced by seed 7 |
+| Main S snap (8, 12) → 8 (RB93 decisive 2) | 8/8 pass | 8/8 fail | Length array removed |
+| **New cross-axis fault:** anchor 4 displacement dropped when 0 < r < 0.2 and w > 540 | 8/8 pass | 8/8 fail | Guest width fixed at 408 (case 1) |
+| Reverse replay of pending writes | 8/8 pass | 8/8 fail | Repeated-key lists removed |
+| Confirmed data installed on a mixed poll | 8/8 pass | 8/8 fail | Poll groupings removed |
+| Clear copies main into a live cache | 8/8 pass | 8/8 fail | Continuing-session parent change removed |
+| Redo serves the cached Undo-state picture | passes (no Redo) | 8/8 fail | Redo removed |
+| Redo reapplies the older undone step | passes (no Redo) | 8/8 fail | Multi-step sequence removed |
+| Negative ties rounded toward zero | fails | fails | Case 10 tie cells removed |
+
+The new cross-axis fault needs both axes. At seed 7, r 0.1 and width 552 (P 624), anchor 4 x should be −540.830663 units and becomes −551.235718. No modeled round 3 state combines 0 < r < 0.2 with a guest width above 540. Its small-randomness plates use widths 248 and 408, and its widest P witnesses keep r at least 0.2.
+
+Each ablation lets only its own fault through. The other faults still fail on every draw. The reference passed every modeled state, all 23,030 design rows and all 5,858 length rows on all eight draws. It also passed 19,584 queue views with all groupings and repeated keys (2,432 single-message views, as in round 3), and 160 live-clear checks. In every draw, 8 to 17 class seeds at I1 r 0.15 expose the saturation on I1, which appears on all six sinks.
+
+The inherited catalogues ran unchanged from the copy. Round 2 rejected all 22 historical wrong implementations, and round 3 rejected 154 of 154 on 1,232 of 1,232 runs. Both outputs match P16c's files line for line, apart from timing.
+
+### Draw generator and admitted draws (replayable from this file)
+
+**Generator.** Attempt seeds are 1613 + index for index 0..7. For each, `Rng` state x starts at the attempt seed. `next()` sets x = x + 1 and returns mix(x × 0xD1B54A32D192ED03), with wrapping arithmetic. `micro(lo, hi)` returns lo + (next() mod (round((hi − lo) × 10⁶) + 1)) / 10⁶. `below(n)` returns next() mod n. One try draws, in this order:
+
+1. Baseline: seed = next(), main r micro(0.2, 0.95), main S micro(24, 80), gap micro(4, 30), I1 r micro(1.2, 1.9), no I1 S override, P micro(300, 560).
+2. Walk then third seed, two next() calls.
+3. Walk then third for main r (0.2, 1.9), main S (16, 100), gap (0, 40), I1 r (0.2, 1.9), I1 S override (16, 100) and P (240, 640), each pair drawn walk first.
+4. Order: start from 0..6 in class-list order. For i = 6 down to 1, swap position i with below(i + 1).
+5. Origins: for each class in list order, remote if below(2) = 1.
+
+A rejected try draws again from the same stream. The tries counter is the attempt's count of tries.
+
+**Admission, in order** ("visible" means a change above 2e-3 units and at least 0.5 units over M, I1 and I2 on the canvas, and over I1 and I2 on the player):
+
+1. Between 2 and 5 remote origins.
+2. Baseline, walk and third pairwise distinct per class: seeds unequal, lengths at least 1 unit apart, randomness at least 0.05 apart.
+3. Both I1 S override values at least 1 unit from each main S value.
+4. Baseline and walk/third randomness at least 1e-5 from binary16 and 0.001 from the 0.01 grid.
+5. Rounding the baseline randomness to binary16 or the 0.01 grid changes B by more than 2e-3, both together and for each class alone on the player.
+6. An I1 radius factor below −0.05 at baseline.
+7. Among baseline I1 and I2 SVG operands, some thousandths fraction lies in [0.6, 0.9], some local and translation pair rounds differently split than summed, and no operand lies within 1e-6 units of a tie.
+8. Some local coordinate lies 0.0025 to 0.005 from the 0.01 grid.
+9. All values are finite.
+10. In all 128 states, every G is at least 24 units wide, the reseed is visible and every one-class transition is visible.
+11. Every fixed witness from the baseline is visible.
+12. Every covering-array step stays in range, keeps G at least 24 wide and is visible.
+13. The three seed pairs are visible on the canvas.
+14. The Undo and third steps are visible.
+15. Every return step is visible.
+
+**Admitted draws.** The walk order lists class(origin), L = local, R = remote. Values are exact at 10⁻⁶. All eight draws are unchanged from round 3.
+
+| Draw (tries) | Class | Base | Walk | Third |
+|---|---|---|---|---|
+| 1613 (16) | main seed | 0x35b6de1131894bfa | 0x74e993a298166d86 | 0x8030affe54aef744 |
+| | main r · main S · gap | 0.575513 · 44.732006 · 12.693365 | 1.074468 · 92.725103 · 4.775810 | 1.407208 · 32.147292 · 18.853882 |
+| | I1 r · I1 S · P | 1.881654 · none · 523.185190 | 1.108745 · 67.525905 · 365.780842 | 1.588593 · 57.283532 · 428.601214 |
+| | order | I1 r(L), seed(L), I1 S(R), main r(R), gap(R), P(L), main S(R) | | |
+| 1614 (14) | main seed | 0x93e1b3be40a693de | 0x3e69f5002718fa2b | 0x02e8c20a90d9a8d0 |
+| | main r · main S · gap | 0.793331 · 74.053146 · 5.752111 | 1.768309 · 50.395639 · 17.564576 | 1.131605 · 35.037804 · 36.137055 |
+| | I1 r · I1 S · P | 1.431497 · none · 455.311536 | 0.964451 · 63.477321 · 339.728896 | 0.811980 · 93.673682 · 594.880519 |
+| | order | main r(L), I1 r(R), main S(R), I1 S(L), seed(R), gap(L), P(R) | | |
+| 1615 (67) | main seed | 0x94c43c724aea9867 | 0xfb723689a7818626 | 0x7a17ea01884a69c0 |
+| | main r · main S · gap | 0.923064 · 43.139003 · 19.735233 | 0.492145 · 27.885205 · 5.783282 | 0.583945 · 38.975114 · 35.869333 |
+| | I1 r · I1 S · P | 1.448728 · none · 555.568678 | 0.433121 · 76.522747 · 634.910948 | 1.138908 · 82.430660 · 459.895983 |
+| | order | I1 r(L), seed(L), main S(R), gap(L), P(L), I1 S(R), main r(R) | | |
+| 1616 (12) | main seed | 0x130a73316af64716 | 0xe707f6be1181571b | 0xa3535dd15b1ff4f4 |
+| | main r · main S · gap | 0.822440 · 48.696418 · 28.696273 | 1.097470 · 36.587144 · 31.044602 | 1.217879 · 69.434400 · 38.379994 |
+| | I1 r · I1 S · P | 1.772892 · none · 519.873587 | 0.623502 · 52.987754 · 485.972938 | 1.057447 · 46.195970 · 351.879792 |
+| | order | main r(L), main S(L), seed(L), I1 S(R), gap(L), I1 r(L), P(R) | | |
+| 1617 (17) | main seed | 0x9f39a0e87ed7a20c | 0xc45878cc63772c6c | 0x5d0b9e91d837b651 |
+| | main r · main S · gap | 0.284647 · 67.395191 · 13.576937 | 1.884917 · 22.902326 · 19.390126 | 1.308250 · 30.092647 · 3.348257 |
+| | I1 r · I1 S · P | 1.897038 · none · 544.313196 | 0.885800 · 49.148389 · 610.249945 | 0.233558 · 79.296526 · 335.951091 |
+| | order | main S(L), main r(L), seed(R), P(R), gap(L), I1 S(L), I1 r(L) | | |
+| 1618 (4) | main seed | 0x63249c454f78d6a5 | 0x0583b651712423a0 | 0x98556377b609fa3e |
+| | main r · main S · gap | 0.586148 · 76.726891 · 29.904161 | 1.673679 · 21.028228 · 19.860587 | 0.828402 · 51.927038 · 38.633683 |
+| | I1 r · I1 S · P | 1.561879 · none · 330.312216 | 1.453553 · 82.748948 · 465.845996 | 0.963966 · 22.479682 · 438.241191 |
+| | order | main S(R), seed(R), P(R), main r(R), I1 r(L), I1 S(L), gap(R) | | |
+| 1619 (9) | main seed | 0x333739fd3043ef66 | 0x70a5432a3424b71e | 0x0389b2739a624c79 |
+| | main r · main S · gap | 0.581519 · 74.811263 · 9.252683 | 1.014771 · 69.011617 · 5.447266 | 0.411822 · 22.454673 · 3.226345 |
+| | I1 r · I1 S · P | 1.632896 · none · 488.974844 | 0.774119 · 83.850833 · 626.090075 | 1.126039 · 87.091509 · 431.525965 |
+| | order | main S(R), seed(L), I1 S(L), gap(R), P(R), main r(R), I1 r(R) | | |
+| 1620 (8) | main seed | 0xec9ede113cc48663 | 0xa832a16352b5ddd1 | 0xadc0058326040435 |
+| | main r · main S · gap | 0.727798 · 78.368663 · 4.127048 | 1.117002 · 52.083343 · 9.953930 | 1.316097 · 41.485379 · 20.656766 |
+| | I1 r · I1 S · P | 1.632880 · none · 502.316296 | 0.903778 · 96.321889 · 575.286641 | 1.518115 · 90.873482 · 442.524388 |
+| | order | P(L), main S(L), I1 S(L), I1 r(L), seed(R), gap(R), main r(R) | | |
+
+
+The X70 supplemental randomness values for these draws are in the Round 3 table below. Their generator is specified in the row.
+
+**Class seed lists** (hex, in list order, from `p16d r4-seeds`):
+
+```
+1613 (42): 288a9a2713ae06af 8b5c18bf3c2eb4cf 7f522f7694c4f6f0 afd09b0caf578dd4 4ecbadd80d18a41c d2b20ef239f75a56 115d617c88a46e55 91defe7856c1727c 4165543533335193 106053cfbc5b4b10 cb09ba84e28b5fe5 8185ac7b63c49c94 e7da84d5a68fb209 7b109128690c2f72 6a8dfb30f79d7bdf 800c184d0477393a 6929ed51d8be3b7c aaec99885771f150 79410d60c4d54a2c 8c563153ec6a9e8b 222128dff849b779 46f5cb365b2dc2aa 2ec4cc792323c43a b7f93832bbd46cf7 d24e700d595aaacc e2a8ae6c550ffc5a 455c39c1deb83216 a857e7ccd730709c b5b446ab26c244f0 4d0277f5b8985426 225d095fdd80d2b4 2f9614ed02b985c9 f328bde7c93623ff a85738cf281cdffc 288b92cfb291ffe7 7d0c759647049262 1d3582d08bdb3db0 750ef996cf8f6382 923b537d620693ba e08da77e40167a86 c7591eff875a4914 eca7864a54e5282d
+1614 (37): 1db9e1b209676454 8172da3d6a5123bc f179901a014ce26e d446fc572af915d6 d5fda29ea0a802f5 fb05751cbdeb982e fcb3d187bf5e9182 08921ba5cbc4ce3c 9264e26d5f2fecca 33dff8b5e909a7a7 2f6b2d6ecc13f8d7 e1d0f60155c4501c 3721c7c3d79bab7f b9b2e10dbc5b84c8 07bb9ba0e806066a dad8b8be693d729e 995fec654e7bb29c b18cb42dfbf56f74 664ad4d2791a4dbf 98675b600b8fc9af a69928e2633f599d edb4af4d5cf13c5f f1149a31db97fce8 a397e40acfb57199 258a94b5bb3fc795 51110f3961c41658 6f3035d43b77a311 f692e77ab1ed6520 a400d570b514b129 d6cdb49e6d480081 a7a98c66a5bc014a b952c767e283914b 58a104778711aed0 83a6b8c67d3a2c18 c70354d1019e6dad a098026954d3f2bc 48de42a54ae26ef2
+1615 (41): ecb20e06aa803777 4b8f0beffc4ec2db 1339208ad1b92571 23579f9d4410be2f 64e99982d3749637 1c2720b4cac7d84d 76cc57956781f912 5b6e6d65b0086e4d 998110723a667bb6 8e97b23103898eaa 065ff45528d865c4 5e1faefc132a7aa6 ef1f578f4a003ad4 5f4f761d6915eac5 8ed4781fec57ab52 04e55eb0145a36f1 5823b48051e65dd9 839e92851007af55 33a5985bb7790bb9 faab0e7ac0b33d8a 4035d5ba5424e909 e15bd2037d4fa8b5 bf1ea481c931ba7d 63e002ad4a9b17d2 79656eb531a0454e b7791894c382ad5e fd21f4e8b74c35f0 9cc59952d76e2276 7958597d70163a47 7ba5ec79755714e4 b0fb5a704e49e10e 4d5bd6bb0f4d659b 62d319e13bc7d36a 7c5f54a2f9389622 3e7273a6c6f0709a 82fff4d06376cdec 37164c5e5906385b 4adf334210dc37b5 fc510b8d728f8276 891d1335e798ffa8 f8f76776abd4c73a
+1616 (37): 39852c465364b449 27839cb442128ba6 397173b41f28761a a6d6d79a73b4cdb5 fc97b341da620c79 cc2f35ea64cd2d25 61f868862128b3fe 5e9552021a98ddeb 3543002603fd357c 166058b37d23b737 781931bd76e02c60 da661b1ba400eb89 f0bd358ea910445b e957a4e7f25425a0 a86b61b5d445d76d c659280c1efde0cd 42161c2b1dcf782c 85c16575af67d207 3ab5f79813c08cd8 622d6da259766996 9cc01acc492a1182 8102697a7bd009cd 160ce67443840e17 6b2527681c8b2485 103146ab5fbf98b5 62cf8be4c175210b b9863c81f2a89ef7 8810fee3f40b7eed 47d6cc9006714dc2 6f7544b8866cf7b8 59089fe5fd3bab30 b85e37da788819f0 26f8d4b59857b824 b6a695857ec9bf87 adfff1b2014593a8 448b71415e8c4b72 e1de450ffc79ade6
+1617 (40): a007042166a211f9 c90fdc1a53c1eb45 4ee3ebac4632a700 9c17a1d4c33ca060 4b0ef2d826a77666 d4c207edebf2a293 be68a4f02e440249 1a345fd2cbeb690f 5a1294bdeb6d565a 1a226e36d4a6f86e 4bcd4e0e5bab8fa7 8fca023db27895b7 d09bed14e5f49b7b 7c5b585a51895749 5c85b58659316765 a3ca5d71e90ae14a 73151c016a8d29f3 968a00330bfc2603 d4919e304a867783 2f817a0ba158119b c7507ca5e8420f67 4a8827a55367f9ae bdea202024e7cea6 7eae3a5a26caa84e 280540f519db9869 fb1abb00d87bbe74 b28ef7a23f9439c3 a4867d8478e0362e 73a0178a8a3ef048 8800db7374ca4fe2 6a3282bed744c045 c182230907df2d9c baed0200603a7876 de07005afb199c07 ac8b04b690f517b7 d6f54811b11a3a76 ac5949c77ab43065 f95ac4455cba3be2 0e340ea3c00367a0 b1b28ff63dc99e76
+1618 (37): 6955abff1252b87e e5a97594e4682b1f 8df3fdf169e79e43 771e04e4308923d4 390de0e0457616ed 846772e47938677c 3c4b759ac2762db5 671478496a4dc189 b7a20139356a4f70 b4faa1ac7b80c58f ac04f7dd6390a10f 5332af599b11b453 4979a1cfb2d16337 fedb2a294fbcfbb7 c1d2d89b0a52bc27 6cbf593e7d35df70 2cfee1ba2881ff77 86a3d501bf513c2f 9b8292796aaa2390 f74a099473a4eb58 37488b5f3a5e144b 5b5cb62556082584 522d3ae3a8301048 3c2a9a6d6dd423d4 6b82da2b7ec14946 643dc127687ae8a9 7ccca10aa0d54180 65c1015355828135 c93b6973f0b4741c 248af31474e1acff a2be1f91a055308d ac44f69bc347af5b b5f4ca89fb87838e 8b059708a84f2faf f565552a208d063a 09b7f7279ebbccab 55eb1c2513dd57ef
+1619 (37): 5859de82f31e7e2f 93cfd3e42625e2d8 001d574100c9a0b0 003814a9256bc729 afc4d4ceff982dc1 51c70ac1790ef811 6e93a433c00053e0 7ff6f8311a57c05f 215d3cce05846092 a8635602a0171a04 9e943425d540e2be e00e4e8780e788fc ce2485218c59cb3e 263c5b5d101241a3 4b3ab1e0f0a5f17a dc28588cf76ccd9e 19b71e3f6a6ec147 c42de1fe93497857 7277ef9765c407fa 38d855749213a62c 3228fab285d85650 0a380fb4529eb69b b2c6873dfbe3c7d6 99ae2eda7436535e 6eeb4421f8969066 074080f3d6ef4e86 d5e105708313a7b6 e2e0e7ee6417ae15 77b59c1503f642cc b31cdd2f477c61c6 11f99ef624bd4edb 0ca788f401fae2db e3ea4ea8af21c8be a2b64fe523e28812 6c9bfae5ac529476 03011a4849b230df 88fff5dbdde906d8
+1620 (37): 6e40d622ad2398fa 6161ce0a335dad65 702a75d7f9e2cad2 9b5c65b1c731baa0 085bf4c291119a37 c3625ed23ef8c9ba 4f1e4afcdae9ba72 470f2083dfa98f18 6c366d66bf8245f9 91b5f933384efab4 c3540e8620e056f0 c2d7b8141e9f83be eb7eb4b7b0fae5d6 a7860faf4084d72f d568cd05803eb109 c8bad7abc0a672c7 f8ee785c1d190b2e 42c41de763d83711 e7ce8bc0e52671bb 960fd0f1b30b86d1 5e459cec5684b405 76ec144e6c96f964 899f0797ff8f60c0 440ba06c8d4362c4 203575f7b4c95325 ec566a5b27980cd2 4b1639a6cd1e6096 80722b5b0b464c9c 4573a46c7ca49155 cc34e5e4992fd545 62e97f28cedc6b59 d44b5b2cff80166f 8e696d40845ce772 bb5d91ac272c13cd 448e9d139ff38762 c81db689592fb171 6a78732aafefaa99
+
+```
+
+### Join and gate validation
+
+- The study table has 100 rows plus a header. FG062 is the only row that differs from the installed table and from the committed round 3 copy. It has 12 columns.
+- On a copy of `docs/system/plan/joins` and `gates` with the row and manifest installed, `xtask joins docs` passed. Its report differs from the installed report only in FigCraft seam totals: FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22, as in round 3. The figcraft study line is unchanged.
+- `xtask seams <copy>/joins ..` reported 780 verified.
+- `--gates figcraft` rejected the copy with no reviews present. It accepted one row per gate with two stand-ins that each held only `Verdict FG062: accept 4bd2d49b244b4af9`. It rejected a stand-in with the wrong hash. The stand-ins were deleted.
+- `xtask joins docs --hash figcraft FG062` gives `4bd2d49b244b4af9` both on this folder and on the installed copy.
+- The copied joins came from the working tree, which also held other writers' uncommitted EffectCraft and FilmCraft edits. They do not touch FigCraft.
+
+**Reproduce** from `/home/ash/.cache/p16d-1213`:
+
+```sh
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O probe/src/main.rs -o target/p16d
+target/p16d r4-fixtures; target/p16d r4-all; target/p16d r4-seeds
+target/p16d all; target/p16d fixtures
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O round2/probe/src/main.rs -o target/p16probe-r2; target/p16probe-r2 all
+```
+
+Probe SHA-256: `probe/src/round4.rs` `de642cc10eb71d26c80092690acb34da3d3fe2cfd10b4fb8144e4976a076d9d0`, `probe/src/main.rs` `5e2b2d5e6c308a17a6c78134291ab158f4e9aaf28fa18a0bbbacbbf5eaae21cd`. The round 4 run takes about 5 s, and round 3's about 8 s. [Round 4 results](/home/ash/.cache/p16d-1213/artifacts/round4-all.txt), [class seeds](/home/ash/.cache/p16d-1213/artifacts/class-seeds.txt), [hashes](/home/ash/.cache/p16d-1213/artifacts/sha256.txt).
+
+### Verification limits
+
+Everything here is a paper model. No FigCraft session, guest, live poll, history command, codec, renderer, archive or reader ran. The pin facts on history commands come from source reading only. The poll-grouping control assumes the runner can queue a group before one `live_poll`. A time-budget split is observed and reported, not prevented. Wall-clock splits stay uncredited under X70 (4). The design and length arrays add about 23,030 canvas plates and 5,858 length rows over the eight draws, plus 1,422 sink checks. X71r has not yet judged whether that cost is acceptable. Owner question 13 is still open for the randomness clear. The row stays `paper+converted`, and the two independent reviews are still owed.
+
+---
+
 ## Round 3 (P16c, 13 December 2026 UTC)
 
 FG062 now specifies checks for all four RB68 findings. The proposed row hash is **`b320f57723d16b25`**. FG1/FG-C1 and FG2/FG-C1 each require RB93 and RB94 on this hash. RB69 accepted the round 2 row and independently reproduced the nine admissions for draws 1613–1615. Its original cases, admits, walk draws and rejection checks still apply. The new fixtures branch from case 1 and restore it before the round 2 cases. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv), [RB68](../RB68-fg-review.md), [RB69](../RB69-fg-review.md).
