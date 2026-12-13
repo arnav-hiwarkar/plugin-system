@@ -171,6 +171,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | R8a | claude-opus-5-5 medium | Independent review of A1: FilmCraft (12 rows), PhotoCraft, LightCraft, StencilCraft, VectorCraft (8 each); FilmCraft rows the writer proof relies on | `work/R8a-review.{md,tsv}` | running (14:08) |
 | R8b | codex gpt-6-luna high | Independent review of A1: AniCraft, FigCraft, MaterialCraft, TextureCraft (10 each) | `work/R8b-review.{md,tsv}` | running (14:08) |
 | AP4 | codex gpt-6.2-sol high | Second sources for the first-proof hosts: node-compositor ecosystem for EffectCraft, OpenFX ecosystem for FilmCraft, 20–40 cases each; new capability families the first kit must not freeze around | `work/AP4-second-sources/` | running (14:08) |
+| S3 | codex gpt-6.2-sol high | Second-model challenge of X46, X47, X48, X49 and CP1's Rule K text routes: holds, redundant, contradicts or overstated | `work/S3-proposal-challenge.md` | running (14:09) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -339,3 +340,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:07 | Launched R7 (review of W3). Count 14 with the coordinator's two; one slot kept for A1's review. |
 | 14:07 | A1, AP1, AP2 and CP2 integrated. All 24 studies now have validated joins (738 seams). X51, X52 added. Active (lead) 8. |
 | 14:08 | Launched R8a, R8b (A1 review) and AP4 (EffectCraft and FilmCraft second sources). Count 13 with the coordinator's two. |
+| 14:09 | Launched S3 (pairing for the new proposals). Count 14 with the coordinator's two. |
