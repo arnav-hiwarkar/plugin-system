@@ -121,6 +121,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | L1 | codex gpt-6-luna high | Reduce W03 candidates to evidenced deltas (Q9); portability candidates; link liveness (Q7) | `work/L1-*.tsv`, `L1-identity.md` | running |
 | H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | integrated. 10 pages opened: 5 confirmed, 3 partly, 2 contradicted (JSPI support, wasmi release note). X22, X4 amended |
 | E1 | claude-opus-5-5 medium | DeckCraft product evidence for all 100 rows, WordCraft excerpt and spot checks, missing products, capability needs (Q13) | `work/E1-evidence.tsv`, `E1-office.md` | running |
+| O1 | codex gpt-6.2-sol high | Originals beyond parity: shared glow, planar repair, transition and caption editor, offline checker across hosts; ranked cross-host reuse list; X5 verdict | `work/O1-originals.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -200,3 +201,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | ≈13:05 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
 | 13:07 | E1 launched (Opus Medium) for Q13. Active 13. |
 | 13:08 | H1 integrated. X22 added; X4 amended with the fuel and copy-on-write caveat. |
+| 13:09 | O1 launched (Sol) for originals beyond parity, a requested P2 item no one held. Active 13. |
