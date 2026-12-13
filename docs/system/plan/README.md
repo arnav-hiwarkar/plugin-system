@@ -45,6 +45,7 @@ pinned revision without fetching.
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
 | Hard real-time live audio | Guarded Wasm with epochs missed a 100 µs block bound by up to 2.87 ms on this desktop (X41) | Measure on a real-time host |
 | 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 11 EffectCraft rows and Element-class products need it (X39) | Package C |
+| EffectCraft capability backlog | F1 counts 74 missing operations in 50 of 100 rows: live camera or light (12), sampled masks and glyphs (11), bounded user programs (7), generated media as assets (3), larger output extent (3), click order (2), timed peers (2). [F1](work/F1-acceptance.md#recurring-missing-operations) | Package C |
 | Hosts without a local checkout | LoopCraft joins are paper only | Clone, then seams |
 
 ## Per-host changes, order and parallel work
