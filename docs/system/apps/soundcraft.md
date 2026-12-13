@@ -157,6 +157,21 @@ channel and route an unmapped pedal once through `Midi`. Consume `NoteEnd` at th
 boundaries and seeks. Supply the new transport position and preserve automation phase where continuous.
 Test overflow with a held pedal and a full event area. Clear only the affected source's ownership.
 
+Pass the recording state as well (X64). The native path gives every insert and hosted CLAP and AU plugin a
+per-block `recording` flag (`crates/dsp/src/lib.rs:176`, `crates/mix/src/strip.rs:507`), so the kit offers it as
+the read-only extension `missing:transport-recording@1`: a `recording` field in `transport()` and a
+`TransportChange::Recording(bool)` event, permission `none`, per block. It is an offered extension because older
+readers reject an unknown event code. Until it exists, an entry that needs recording state is refused admission.
+Test: two playing fixtures at 48 kHz with equal input, one entering recording at a block start; a record-aware
+monitor mute zeroes the monitor bus from that block only. A plugin gating on `playing` mutes both.
+
+A guest never starts, stops or moves the project transport, and nothing moves it during recording. Test: playback
+crosses a marker at 2 s whose entry asks to jump to 8 s; the result is a refusal and zero transport requests.
+Three host-owned routes may follow, each as its own proposal: a marker-crossing `hook.event@1` site with a typed
+locate, start or stop reply on the D19 pattern, dropped on seek, stop, record or rebind; a host audition of a
+reviewed cue list; and a `hook.check@1` moment before Stop during recording
+([AP13](../plan/work/AP13-reaper/summary.md), [PX64](../plan/work/PX64-transport-pair.md)).
+
 ### 3.6 Parameters for audio
 
 Resolve stable parameter IDs to indices at preparation. Remove string sorting from `mix/src/strip.rs`.
