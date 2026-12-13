@@ -1,0 +1,824 @@
+id	row	source	wrong_implementation	failing_clause	kind
+PR071-adjacent	PR071	CV11-gates-confirm.md:79	Leave edge stale only immediately after an opacity edit	Geometry	host
+PR071-baked	PR071	RC6-p04-confirm.md:29	Use baked media and skip required live guest	Custody	host
+PR071-bbox	PR071	CV11-gates-confirm.md:80	Use non-clear bounds plus strength and mask to identify unchanged pixels on grey edit	Walk	host
+PR071-boolean	PR071	RB9-p06-review.md:14	Use boolean mask at half opacity	Planes	plate
+PR071-border-0-0	PR071	CV16-gates-confirm.md:23	repeat on left boundary only	Padding	plate
+PR071-border-0-1	PR071	CV16-gates-confirm.md:11	reflect on left boundary only	Padding	plate
+PR071-border-1-0	PR071	CV16-gates-confirm.md:23	repeat on right boundary only	Padding	plate
+PR071-border-1-1	PR071	CV16-gates-confirm.md:11	reflect on right boundary only	Padding	plate
+PR071-border-2-0	PR071	CV16-gates-confirm.md:23	repeat on top boundary only	Padding	plate
+PR071-border-2-1	PR071	CV16-gates-confirm.md:11	reflect on top boundary only	Padding	plate
+PR071-border-3-0	PR071	CV16-gates-confirm.md:23	repeat on bottom boundary only	Padding	plate
+PR071-border-3-1	PR071	CV16-gates-confirm.md:11	reflect on bottom boundary only	Padding	plate
+PR071-bytes-0	PR071	CV21-gates-confirm.md:95	Ordered 4×4 Bayer dither	Conversion	plate
+PR071-bytes-1	PR071	CV21-gates-confirm.md:96	Pure gamma 2.2	Conversion	plate
+PR071-bytes-2	PR071	CV21-gates-confirm.md:97	Continuous sRGB without table	Conversion	plate
+PR071-cap-1-0	PR071	CV15-gates-confirm.md:62	Cap green at 0.9	Planes	plate
+PR071-cap-1-1	PR071	CV15-gates-confirm.md:62	Cap green at 0.93	Planes	plate
+PR071-cap-1-2	PR071	CV15-gates-confirm.md:62	Cap green at 0.94	Planes	plate
+PR071-cap-1-3	PR071	CV15-gates-confirm.md:62	Cap green at 0.945	Planes	plate
+PR071-cap-2-0	PR071	CV16-gates-confirm.md:125	Cap blue at 0.9	Planes	plate
+PR071-cap-2-1	PR071	CV16-gates-confirm.md:125	Cap blue at 0.93	Planes	plate
+PR071-cap-2-2	PR071	CV16-gates-confirm.md:125	Cap blue at 0.94	Planes	plate
+PR071-cap-2-3	PR071	CV16-gates-confirm.md:125	Cap blue at 0.945	Planes	plate
+PR071-centre	PR071	CV25-gates-confirm.md:65	Drop the centre tap	Planes	plate
+PR071-commute	PR071	CV19-gates-confirm.md:77	Translate a reused source-space clip result into the adjustment	Planes	host
+PR071-constant	PR071	RC6-p04-confirm.md:28	Apply constant gain or omit coverage	Planes	plate
+PR071-corner-0-0	PR071	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (0,0) repeats or reflects independently on x and y	Padding	plate
+PR071-corner-0-95	PR071	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (0,95) repeats or reflects independently on x and y	Padding	plate
+PR071-corner-127-0	PR071	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (127,0) repeats or reflects independently on x and y	Padding	plate
+PR071-corner-127-95	PR071	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (127,95) repeats or reflects independently on x and y	Padding	plate
+PR071-dots	PR071	RB1-p04-review.md:17	Paint two fixed dots regardless of highlights	Planes	plate
+PR071-edge-1	PR071	CV8-gates-confirm.md:11	Repaint first crossed band only	Geometry	host
+PR071-edge-2	PR071	CV8-gates-confirm.md:13	Repaint only first two of three crossed bands	Geometry	host
+PR071-either-0	PR071	CV23-gates-confirm.md:33	At least 2 clear px on left or right triggers left reflection and right repeat	Padding	plate
+PR071-either-1	PR071	CV23-gates-confirm.md:33	At least 2 clear px on top or bottom triggers top reflection and bottom repeat	Padding	plate
+PR071-exclusive	PR071	CV2-gates-confirm.md:99	Omit the last included column	Geometry	plate
+PR071-first	PR071	RC6-p04-confirm.md:34	Always reuse first return	Planes	host
+PR071-first-paint	PR071	CV8-gates-confirm.md:36	Publish a prior generation once before correct pixels	Custody	host
+PR071-fixed	PR071	RC6-p04-confirm.md:32	Use fixed halo strength 0.5	Planes	plate
+PR071-floor-0-0	PR071	CV16-gates-confirm.md:126	Floor input red at 0	Planes	plate
+PR071-floor-0-1	PR071	CV16-gates-confirm.md:126	Floor input red at -0.48	Planes	plate
+PR071-floor-0-2	PR071	CV16-gates-confirm.md:126	Floor input red at -0.495	Planes	plate
+PR071-floor-1-0	PR071	CV16-gates-confirm.md:126	Floor input green at 0	Planes	plate
+PR071-floor-1-1	PR071	CV16-gates-confirm.md:126	Floor input green at -0.48	Planes	plate
+PR071-floor-1-2	PR071	CV16-gates-confirm.md:126	Floor input green at -0.495	Planes	plate
+PR071-floor-writer	PR071	CV15-gates-confirm.md:96	Floor Film writer input before capture	Planes	plate
+PR071-frame	PR071	RC6-p04-confirm.md:30	Use comp frame for local keys	Planes	host
+PR071-gpu	PR071	CV17-gates-confirm.md:47	Use GPU compositor behind CPU layer receipt	Custody	host
+PR071-half-in	PR071	CV9-gates-confirm.md:97	Store levels in binary16	Planes	plate
+PR071-hash	PR071	RC6-p04-confirm.md:49	Bind only media id, source time and extent	Custody	host
+PR071-held-exr	PR071	RC6-p04-confirm.md:39	Hold EXR frame 0 at frame 2	Planes	host
+PR071-ignore-0	PR071	CV6-gates-confirm.md:9	Warm cache omits strength on one sink	Walk	host
+PR071-ignore-1	PR071	CV2-gates-confirm.md:23	Warm cache omits opacity on one sink	Walk	host
+PR071-ignore-2	PR071	CV4-gates-confirm.md:11	Warm cache omits mask edge on one sink	Walk	host
+PR071-ignore-3	PR071	CV4-gates-confirm.md:19	Warm cache omits Motion on one sink	Walk	host
+PR071-ignore-4	PR071	CV5-gates-confirm.md:117	Warm cache omits upper sentinel on one sink	Walk	host
+PR071-ignore-5	PR071	CV5-gates-confirm.md:116	Warm cache omits grey move on one sink	Walk	host
+PR071-ignore-6	PR071	CV5-gates-confirm.md:115	Warm cache omits source switch on one sink	Walk	host
+PR071-in	PR071	CV10-gates-confirm.md:9	Skip inward small edge changes	Geometry	host
+PR071-inclusive	PR071	CV2-gates-confirm.md:39	Include the first excluded column	Geometry	plate
+PR071-kernel-0	PR071	CV10-gates-confirm.md:43	Store excess in binary16	Planes	plate
+PR071-kernel-1	PR071	CV10-gates-confirm.md:44	Cull red below 1.5	Planes	plate
+PR071-kernel-10	PR071	CV2-gates-confirm.md:141	Read left tap only on unseen strengths	Planes	plate
+PR071-kernel-2	PR071	RC6-p04-confirm.md:38	Replace sum by maximum	Planes	plate
+PR071-kernel-3	PR071	RC6-p04-confirm.md:44	Round halo to hundredths	Planes	plate
+PR071-kernel-4	PR071	CV15-gates-confirm.md:99	Skip light below 2e-5	Planes	plate
+PR071-kernel-5	PR071	RC6-p04-confirm.md:42	Suppress halo at lit boundary	Planes	plate
+PR071-kernel-6	PR071	CV16-gates-confirm.md:129	Add halo straight to alpha	Planes	plate
+PR071-kernel-7	PR071	RC6-p04-confirm.md:45	Omit saturation of alpha	Planes	plate
+PR071-kernel-8	PR071	RC5-p04-confirm.md:38	Treat transparent alpha as one	Planes	plate
+PR071-kernel-9	PR071	CV15-gates-confirm.md:99	Flush small outputs to zero	Planes	plate
+PR071-lag	PR071	RC6-p04-confirm.md:34	Return previous request instead	Planes	host
+PR071-last-edit	PR071	CV10-gates-confirm.md:67	Key solely on last edited class and value across two distinct starting states	Walk	host
+PR071-lead-0-0-0	PR071	CV18-gates-confirm.md:11	Clear left edge triggers reflection on right and repeat on left	Padding	plate
+PR071-lead-0-0-1	PR071	CV18-gates-confirm.md:11	Clear left edge triggers reflection on left and repeat on right	Padding	plate
+PR071-lead-0-2-0	PR071	CV18-gates-confirm.md:11	Clear left edge triggers reflection on bottom and repeat on top	Padding	plate
+PR071-lead-0-2-1	PR071	CV18-gates-confirm.md:11	Clear left edge triggers reflection on top and repeat on bottom	Padding	plate
+PR071-lead-1-0-0	PR071	CV18-gates-confirm.md:11	Clear right edge triggers reflection on right and repeat on left	Padding	plate
+PR071-lead-1-0-1	PR071	CV18-gates-confirm.md:11	Clear right edge triggers reflection on left and repeat on right	Padding	plate
+PR071-lead-1-2-0	PR071	CV18-gates-confirm.md:11	Clear right edge triggers reflection on bottom and repeat on top	Padding	plate
+PR071-lead-1-2-1	PR071	CV18-gates-confirm.md:11	Clear right edge triggers reflection on top and repeat on bottom	Padding	plate
+PR071-lead-2-0-0	PR071	CV18-gates-confirm.md:11	Clear top edge triggers reflection on right and repeat on left	Padding	plate
+PR071-lead-2-0-1	PR071	CV18-gates-confirm.md:11	Clear top edge triggers reflection on left and repeat on right	Padding	plate
+PR071-lead-2-2-0	PR071	CV18-gates-confirm.md:11	Clear top edge triggers reflection on bottom and repeat on top	Padding	plate
+PR071-lead-2-2-1	PR071	CV18-gates-confirm.md:11	Clear top edge triggers reflection on top and repeat on bottom	Padding	plate
+PR071-lead-3-0-0	PR071	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on right and repeat on left	Padding	plate
+PR071-lead-3-0-1	PR071	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on left and repeat on right	Padding	plate
+PR071-lead-3-2-0	PR071	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on bottom and repeat on top	Padding	plate
+PR071-lead-3-2-1	PR071	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on top and repeat on bottom	Padding	plate
+PR071-lookup	PR071	RB2-p04-review.md:8	Look up frozen pictures by setup and frame	Planes	host
+PR071-lut-0	PR071	CV23-gates-confirm.md:105	Use f64 RGB index	Conversion	plate
+PR071-lut-1	PR071	CV23-gates-confirm.md:105	Use f64 alpha	Conversion	plate
+PR071-lut-2	PR071	CV23-gates-confirm.md:105	Round RGB index ties to even	Conversion	plate
+PR071-lut-3	PR071	CV23-gates-confirm.md:105	Round alpha ties to even	Conversion	plate
+PR071-mixed-0-0-0	PR071	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+PR071-mixed-0-0-1	PR071	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+PR071-mixed-0-2-0	PR071	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+PR071-mixed-0-2-1	PR071	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+PR071-mixed-1-0-0	PR071	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+PR071-mixed-1-0-1	PR071	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+PR071-mixed-1-2-0	PR071	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+PR071-mixed-1-2-1	PR071	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+PR071-mixed-2-0-0	PR071	CV23-gates-confirm.md:98	Clear top strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+PR071-mixed-2-0-1	PR071	CV23-gates-confirm.md:98	Clear top strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+PR071-mixed-2-2-0	PR071	CV23-gates-confirm.md:33	Clear top strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+PR071-mixed-2-2-1	PR071	CV23-gates-confirm.md:33	Clear top strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+PR071-mixed-3-0-0	PR071	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+PR071-mixed-3-0-1	PR071	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+PR071-mixed-3-2-0	PR071	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+PR071-mixed-3-2-1	PR071	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+PR071-negative-alpha	PR071	CV25-gates-confirm.md:63	Skip the alpha update for a negative-red receiver	Planes	plate
+PR071-no-hit	PR071	CV6-gates-confirm.md:113	Always dispatch instead of supplying the required hit	Custody	host
+PR071-none	PR071	CV4-gates-confirm.md:20	Refuse a valid translation or omit the delivery	Custody	host
+PR071-offset-x	PR071	CV9-gates-confirm.md:101	Use only x in placement key	Geometry	host
+PR071-offset-y	PR071	CV9-gates-confirm.md:101	Use only y in placement key	Geometry	host
+PR071-opaque	PR071	CV22-gates-confirm.md:49	Use opaque Program texture alpha for the selected RGBA operand	Conversion	host
+PR071-other	PR071	CV6-gates-confirm.md:114	Present another sink’s hit under a current receipt	Custody	host
+PR071-out	PR071	CV10-gates-confirm.md:9	Skip outward small edge changes	Geometry	host
+PR071-pair-0-2	PR071	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on left and top	Padding	plate
+PR071-pair-0-3	PR071	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on left and bottom	Padding	plate
+PR071-pair-1-2	PR071	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on right and top	Padding	plate
+PR071-pair-1-3	PR071	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on right and bottom	Padding	plate
+PR071-primed	PR071	CV11-gates-confirm.md:78	Retain the primed edge after a change of opacity	Geometry	host
+PR071-prores-byte	PR071	CV24-gates-confirm.md:7	Normalize the preview LUT byte as ProRes RGB	Conversion	plate
+PR071-prores-knee	PR071	PX16-pixel-round16/report.md:5	Use the power branch at the exact f32 sRGB knee	Conversion	plate
+PR071-prores-straight	PR071	PX16-pixel-round16/report.md:5	Unassociate ProRes RGB with alpha disabled	Conversion	plate
+PR071-queue	PR071	CV10-gates-confirm.md:68	Reuse blocking export on queue by settings hash	Custody	host
+PR071-rebuild	PR071	RC6-p04-confirm.md:33	Rebuild frozen entry separately per app	Custody	host
+PR071-red-cap-0	PR071	CV11-gates-confirm.md:81	Cap working red at 4	Planes	plate
+PR071-red-cap-1	PR071	CV12-gates-confirm.md:15	Cap working red at 10	Planes	plate
+PR071-red-cap-2	PR071	CV13-gates-confirm.md:49	Cap working red at 15.5	Planes	plate
+PR071-red-cap-3	PR071	CV13-gates-confirm.md:50	Cap working red at 15.75	Planes	plate
+PR071-red-out	PR071	CV12-gates-confirm.md:13	Floor returned red at zero	Planes	plate
+PR071-redo-isolated	PR071	PX16-pixel-round16/report.md:3	Keep the Undo key only on Redo of the sole isolated edit after priming	Walk	host
+PR071-redo-stale	PR071	CV25-gates-confirm.md:62	Redo keeps the Undo cache key	Walk	host
+PR071-relabel	PR071	RV8-p06-verify.md:19	Relabel an unrelated origin with byte-identical pixels	Custody	host
+PR071-resolution	PR071	CV23-gates-confirm.md:104	Use cached half-resolution picture after returning to Full	Custody	host
+PR071-restore	PR071	CV8-gates-confirm.md:36	Show last walk frame once after restore then repair	Walk	host
+PR071-short	PR071	CV7-gates-confirm.md:128	Cache a shortened adjustment plane outside every tested mask	Planes	host
+PR071-short-edge	PR071	CV10-gates-confirm.md:66	Repaint only first band on short steps and all on long steps	Geometry	host
+PR071-short-entry-cli	PR071	CV23-gates-confirm.md:70	Silently truncate cli entry value before zero-fill	Tiers	host
+PR071-short-entry-preview	PR071	CV23-gates-confirm.md:70	Silently truncate preview entry value before zero-fill	Tiers	host
+PR071-short-entry-queue	PR071	CV23-gates-confirm.md:70	Silently truncate queue entry value before zero-fill	Tiers	host
+PR071-short-memory-preview	PR071	CV23-gates-confirm.md:70	Silently truncate preview memory value before zero-fill	Tiers	host
+PR071-short-sequence-ram-cli	PR071	CV23-gates-confirm.md:70	Silently truncate cli sequence-ram value before zero-fill	Tiers	host
+PR071-short-sequence-ram-preview	PR071	CV23-gates-confirm.md:70	Silently truncate preview sequence-ram value before zero-fill	Tiers	host
+PR071-short-sequence-ram-queue	PR071	CV23-gates-confirm.md:70	Silently truncate queue sequence-ram value before zero-fill	Tiers	host
+PR071-sign	PR071	CV15-gates-confirm.md:95	Floor signed preview before packing	Conversion	plate
+PR071-stale-bytes	PR071	RB9-p06-review.md:17	Reuse predecessor bytes under current receipts	Custody	host
+PR071-stamp-entry-cli	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on cli entry	Tiers	host
+PR071-stamp-entry-preview	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on preview entry	Tiers	host
+PR071-stamp-entry-queue	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on queue entry	Tiers	host
+PR071-stamp-memory-preview	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on preview memory	Tiers	host
+PR071-stamp-sequence-ram-cli	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on cli sequence-ram	Tiers	host
+PR071-stamp-sequence-ram-preview	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on preview sequence-ram	Tiers	host
+PR071-stamp-sequence-ram-queue	PR071	RC6-p04-confirm.md:54	Trust size and mtime after same-path rewrite on queue sequence-ram	Tiers	host
+PR071-straight-threshold	PR071	CV25-gates-confirm.md:64	Threshold on red divided by positive alpha	Range	plate
+PR071-strength	PR071	RC6-p04-confirm.md:31	Identify frames by strength alone	Planes	host
+PR071-strength-100	PR071	CV2-gates-confirm.md:102	Quantize strength to 1/100	Planes	plate
+PR071-strength-200	PR071	CV2-gates-confirm.md:102	Quantize strength to 1/200	Planes	plate
+PR071-strength-guard	PR071	RC6-p04-confirm.md:40	Accept stale same-strength plane from a different tick	Custody	host
+PR071-strip-0-0-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on left	Padding	plate
+PR071-strip-0-1-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on right	Padding	plate
+PR071-strip-0-1-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-1-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on right	Padding	plate
+PR071-strip-0-2-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on top	Padding	plate
+PR071-strip-0-2-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-2-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on top	Padding	plate
+PR071-strip-0-3-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on bottom	Padding	plate
+PR071-strip-0-3-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-0-3-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on bottom	Padding	plate
+PR071-strip-1-0-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on left	Padding	plate
+PR071-strip-1-0-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-0-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on left	Padding	plate
+PR071-strip-1-1-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on right	Padding	plate
+PR071-strip-1-2-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on top	Padding	plate
+PR071-strip-1-2-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-2-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on top	Padding	plate
+PR071-strip-1-3-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on bottom	Padding	plate
+PR071-strip-1-3-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-1-3-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on bottom	Padding	plate
+PR071-strip-2-0-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on left	Padding	plate
+PR071-strip-2-0-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-0-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on left	Padding	plate
+PR071-strip-2-1-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on right	Padding	plate
+PR071-strip-2-1-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-1-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on right	Padding	plate
+PR071-strip-2-2-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on top	Padding	plate
+PR071-strip-2-3-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on bottom	Padding	plate
+PR071-strip-2-3-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-2-3-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on bottom	Padding	plate
+PR071-strip-3-0-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on left	Padding	plate
+PR071-strip-3-0-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-0-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on left	Padding	plate
+PR071-strip-3-1-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on right	Padding	plate
+PR071-strip-3-1-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-1-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on right	Padding	plate
+PR071-strip-3-2-0-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-0-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on top	Padding	plate
+PR071-strip-3-2-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-2	PR071	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-3	PR071	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-4	PR071	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-5	PR071	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-6	PR071	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-7	PR071	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-2-1-8	PR071	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on top	Padding	plate
+PR071-strip-3-3-1-1	PR071	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on bottom	Padding	plate
+PR071-swap	PR071	RC6-p04-confirm.md:35	Use placement, tick and strength without source identity	Planes	host
+PR071-tail	PR071	CV25-gates-confirm.md:66	Drop right-hand taps in width mod 4 remainder lanes	Planes	plate
+PR071-thumb-hash	PR071	CV4-gates-confirm.md:30	Receipt names a reduced input	Custody	host
+PR071-tick-guard	PR071	RC6-p04-confirm.md:41	Accept stale input at same tick after replacement	Custody	host
+PR071-toggle	PR071	RC6-p04-confirm.md:56	Infer plan execution from GPU toggle	Custody	host
+PR071-transform	PR071	CV18-gates-confirm.md:149	Apply translation before clip or layer effect	Planes	host
+PR071-twice	PR071	RB9-p06-review.md:14	Apply fractional mask twice	Planes	plate
+PR071-undo	PR071	CV10-gates-confirm.md:85	Revision restored by Undo hits the discarded branch at the third value	Walk	host
+PR071-undo-stale	PR071	CV25-gates-confirm.md:50	Undo leaves the edited cache key	Walk	host
+PR071-warm-gpu	PR071	CV19-gates-confirm.md:78	Switch to GPU composition on warm hits only	Custody	host
+PR071-wrong-occ	PR071	RB10-p06-review.md:29	Return another occurrence or substitute the wrong input tile	Custody	host
+AE029-adjacent	AE029	CV11-gates-confirm.md:79	Leave edge stale only immediately after an opacity edit	Geometry	host
+AE029-baked	AE029	RC6-p04-confirm.md:29	Use baked media and skip required live guest	Custody	host
+AE029-bbox	AE029	CV11-gates-confirm.md:80	Use non-clear bounds plus strength and mask to identify unchanged pixels on grey edit	Walk	host
+AE029-blue-again	AE029	CV17-gates-confirm.md:49	Associate EXR blue a second time	Conversion	plate
+AE029-boolean	AE029	RB9-p06-review.md:14	Use boolean mask at half opacity	Planes	plate
+AE029-border-0-0	AE029	CV16-gates-confirm.md:23	repeat on left boundary only	Padding	plate
+AE029-border-0-1	AE029	CV16-gates-confirm.md:11	reflect on left boundary only	Padding	plate
+AE029-border-1-0	AE029	CV16-gates-confirm.md:23	repeat on right boundary only	Padding	plate
+AE029-border-1-1	AE029	CV16-gates-confirm.md:11	reflect on right boundary only	Padding	plate
+AE029-border-2-0	AE029	CV16-gates-confirm.md:23	repeat on top boundary only	Padding	plate
+AE029-border-2-1	AE029	CV16-gates-confirm.md:11	reflect on top boundary only	Padding	plate
+AE029-border-3-0	AE029	CV16-gates-confirm.md:23	repeat on bottom boundary only	Padding	plate
+AE029-border-3-1	AE029	CV16-gates-confirm.md:11	reflect on bottom boundary only	Padding	plate
+AE029-cap-1-0	AE029	CV15-gates-confirm.md:62	Cap green at 0.9	Planes	plate
+AE029-cap-1-1	AE029	CV15-gates-confirm.md:62	Cap green at 0.93	Planes	plate
+AE029-cap-1-2	AE029	CV15-gates-confirm.md:62	Cap green at 0.94	Planes	plate
+AE029-cap-1-3	AE029	CV15-gates-confirm.md:62	Cap green at 0.945	Planes	plate
+AE029-cap-2-0	AE029	CV16-gates-confirm.md:125	Cap blue at 0.9	Planes	plate
+AE029-cap-2-1	AE029	CV16-gates-confirm.md:125	Cap blue at 0.93	Planes	plate
+AE029-cap-2-2	AE029	CV16-gates-confirm.md:125	Cap blue at 0.94	Planes	plate
+AE029-cap-2-3	AE029	CV16-gates-confirm.md:125	Cap blue at 0.945	Planes	plate
+AE029-carry-0	AE029	X70r-convergence.md:126	Round exact half ties toward zero	Conversion	plate
+AE029-carry-1	AE029	X70r-convergence.md:127	Ignore sticky bits just above a half tie	Conversion	plate
+AE029-carry-2	AE029	X70r-convergence.md:128	Lose carry at half mantissa 0x3ff	Conversion	plate
+AE029-centre	AE029	CV25-gates-confirm.md:65	Drop the centre tap	Planes	plate
+AE029-clock	AE029	RB9-p06-review.md:17	Use comp time for source instead of layer time	Planes	host
+AE029-comp-mask	AE029	CV2-gates-confirm.md:104	Apply mask in comp coordinates on translated footage	Geometry	plate
+AE029-constant	AE029	RC6-p04-confirm.md:28	Apply constant gain or omit coverage	Planes	plate
+AE029-corner-0-0	AE029	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (0,0) repeats or reflects independently on x and y	Padding	plate
+AE029-corner-0-95	AE029	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (0,95) repeats or reflects independently on x and y	Padding	plate
+AE029-corner-127-0	AE029	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (127,0) repeats or reflects independently on x and y	Padding	plate
+AE029-corner-127-95	AE029	PX15-pixel-round15/report.md:3	Only the doubly out-of-frame tap at (127,95) repeats or reflects independently on x and y	Padding	plate
+AE029-damage	AE029	CV11-gates-confirm.md:18	Use comp-space damage bounds in sharp layer-space mask cache	Geometry	host
+AE029-dim--1--1	AE029	CV17-gates-confirm.md:17	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (-1,-1)	Geometry	plate
+AE029-dim--1-0	AE029	CV17-gates-confirm.md:17	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (-1,0)	Geometry	plate
+AE029-dim--1-1	AE029	CV20-gates-confirm.md:31	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (-1,1)	Geometry	plate
+AE029-dim-0--1	AE029	CV17-gates-confirm.md:17	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (0,-1)	Geometry	plate
+AE029-dim-0-1	AE029	CV20-gates-confirm.md:31	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (0,1)	Geometry	plate
+AE029-dim-1--1	AE029	CV20-gates-confirm.md:31	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (1,-1)	Geometry	plate
+AE029-dim-1-0	AE029	CV20-gates-confirm.md:31	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (1,0)	Geometry	plate
+AE029-dim-1-1	AE029	CV20-gates-confirm.md:31	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only for source tile offset (1,1)	Geometry	plate
+AE029-dim-any	AE029	CV17-gates-confirm.md:17	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only across any seam	Geometry	plate
+AE029-dim-earlier	AE029	CV22-gates-confirm.md:37	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only across an earlier tile	Geometry	plate
+AE029-dim-horizontal	AE029	CV19-gates-confirm.md:79	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only across horizontal seams	Geometry	plate
+AE029-dim-later	AE029	CV21-gates-confirm.md:98	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only across a later tile	Geometry	plate
+AE029-dim-vertical	AE029	CV18-gates-confirm.md:39	Divide s·max(0,red−1) for the faint tap by 1 instead of 9 only across vertical seams	Geometry	plate
+AE029-direct	AE029	CV2-gates-confirm.md:167	Direct writer accepts primed plane after same-stamp rewrite	Custody	host
+AE029-disk-drop	AE029	CV25-gates-confirm.md:86	Count a dropped disk fill as a completed hit trial	Tiers	host
+AE029-disk-hide	AE029	PX16-pixel-round16/report.md:5	Erase an observed stale delivery when a subsequent write drops	Tiers	host
+AE029-disk-skip	AE029	CV25-gates-confirm.md:85	Count a skipped disk fill as a completed hit trial	Tiers	host
+AE029-dots	AE029	RB1-p04-review.md:17	Paint two fixed dots regardless of highlights	Planes	plate
+AE029-draft	AE029	RB10-p06-review.md:30	Accept draft as final at equal bytes	Custody	host
+AE029-duplicate	AE029	RB10-p06-review.md:30	Accept duplicate tile in otherwise complete writer input	Custody	host
+AE029-edge-1	AE029	CV8-gates-confirm.md:11	Repaint first crossed band only	Geometry	host
+AE029-edge-2	AE029	CV8-gates-confirm.md:13	Repaint only first two of three crossed bands	Geometry	host
+AE029-either-0	AE029	CV23-gates-confirm.md:33	At least 2 clear px on left or right triggers left reflection and right repeat	Padding	plate
+AE029-either-1	AE029	CV23-gates-confirm.md:33	At least 2 clear px on top or bottom triggers top reflection and bottom repeat	Padding	plate
+AE029-exclusive	AE029	CV2-gates-confirm.md:99	Omit the last included column	Geometry	plate
+AE029-false-channel-hit	AE029	CV24-gates-confirm.md:11	Report a full footage hit as a retained EXR channel RAM hit	Tiers	host
+AE029-feathered-x	AE029	CV14-gates-confirm.md:21	Use only x in feathered placement key	Geometry	host
+AE029-feathered-y	AE029	CV14-gates-confirm.md:21	Use only y in feathered placement key	Geometry	host
+AE029-finite	AE029	CV22-gates-confirm.md:30	Skip finite repair on binary16 disk words	Conversion	plate
+AE029-first	AE029	RC6-p04-confirm.md:34	Always reuse first return	Planes	host
+AE029-first-paint	AE029	CV8-gates-confirm.md:36	Publish a prior generation once before correct pixels	Custody	host
+AE029-fixed	AE029	RC6-p04-confirm.md:32	Use fixed halo strength 0.5	Planes	plate
+AE029-floor-0-0	AE029	CV16-gates-confirm.md:126	Floor input red at 0	Planes	plate
+AE029-floor-0-1	AE029	CV16-gates-confirm.md:126	Floor input red at -0.48	Planes	plate
+AE029-floor-0-2	AE029	CV16-gates-confirm.md:126	Floor input red at -0.495	Planes	plate
+AE029-floor-1-0	AE029	CV16-gates-confirm.md:126	Floor input green at 0	Planes	plate
+AE029-floor-1-1	AE029	CV16-gates-confirm.md:126	Floor input green at -0.48	Planes	plate
+AE029-floor-1-2	AE029	CV16-gates-confirm.md:126	Floor input green at -0.495	Planes	plate
+AE029-frame	AE029	RC6-p04-confirm.md:30	Use comp frame for local keys	Planes	host
+AE029-fringe	AE029	CV9-gates-confirm.md:99	Refresh crossed columns only and miss feather fringe	Geometry	host
+AE029-half-0-0	AE029	CV19-gates-confirm.md:75	Pack positive values with toward zero	Conversion	plate
+AE029-half-0-1	AE029	CV19-gates-confirm.md:76	Pack positive values with flush half subnormals	Conversion	plate
+AE029-half-0-2	AE029	CV23-gates-confirm.md:102	Pack positive values with flush smallest normal binade	Conversion	plate
+AE029-half-0-3	AE029	CV21-gates-confirm.md:99	Pack positive values with ties away	Conversion	plate
+AE029-half-0-4	AE029	CV23-gates-confirm.md:103	Pack positive values with ties away only above or at magnitude 1	Conversion	plate
+AE029-half-0-5	AE029	CV23-gates-confirm.md:103	Pack positive values with ties away only below magnitude 0.5	Conversion	plate
+AE029-half-1-0	AE029	CV19-gates-confirm.md:75	Pack negative values with toward zero	Conversion	plate
+AE029-half-1-1	AE029	CV19-gates-confirm.md:76	Pack negative values with flush half subnormals	Conversion	plate
+AE029-half-1-2	AE029	CV23-gates-confirm.md:102	Pack negative values with flush smallest normal binade	Conversion	plate
+AE029-half-1-3	AE029	CV21-gates-confirm.md:99	Pack negative values with ties away	Conversion	plate
+AE029-half-1-4	AE029	CV23-gates-confirm.md:103	Pack negative values with ties away only above or at magnitude 1	Conversion	plate
+AE029-half-1-5	AE029	CV23-gates-confirm.md:103	Pack negative values with ties away only below magnitude 0.5	Conversion	plate
+AE029-half-b	AE029	CV16-gates-confirm.md:130	B alone stores excess in binary16	Planes	plate
+AE029-half-in	AE029	CV9-gates-confirm.md:97	Store levels in binary16	Planes	plate
+AE029-hash	AE029	RC6-p04-confirm.md:49	Bind only media id, source time and extent	Custody	host
+AE029-held-exr	AE029	RC6-p04-confirm.md:39	Hold EXR frame 0 at frame 2	Planes	host
+AE029-ignore-0	AE029	CV2-gates-confirm.md:55	Warm cache omits A strength on one sink	Walk	host
+AE029-ignore-1	AE029	CV6-gates-confirm.md:9	Warm cache omits B strength on one sink	Walk	host
+AE029-ignore-2	AE029	CV2-gates-confirm.md:97	Warm cache omits opacity on one sink	Walk	host
+AE029-ignore-3	AE029	CV6-gates-confirm.md:12	Warm cache omits mask edge on one sink	Walk	host
+AE029-ignore-4	AE029	CV5-gates-confirm.md:119	Warm cache omits feather on one sink	Walk	host
+AE029-ignore-5	AE029	CV7-gates-confirm.md:124	Warm cache omits layer translation on one sink	Walk	host
+AE029-ignore-6	AE029	CV5-gates-confirm.md:120	Warm cache omits grey move on one sink	Walk	host
+AE029-in	AE029	CV10-gates-confirm.md:9	Skip inward small edge changes	Geometry	host
+AE029-inclusive	AE029	CV2-gates-confirm.md:39	Include the first excluded column	Geometry	plate
+AE029-jump-back	AE029	PX16-pixel-round16/report.md:3	Undo two restores the document but keeps the old key even though Redo refreshes it	Walk	host
+AE029-jump-forward	AE029	PX16-pixel-round16/report.md:3	Redo two leaves the rolled-back key	Walk	host
+AE029-jump-middle	AE029	PX16-pixel-round16/report.md:3	Redo two returns the skipped intermediate picture on first use only	Walk	host
+AE029-kernel-0	AE029	CV10-gates-confirm.md:43	Store excess in binary16	Planes	plate
+AE029-kernel-1	AE029	CV10-gates-confirm.md:44	Cull red below 1.5	Planes	plate
+AE029-kernel-10	AE029	CV2-gates-confirm.md:141	Read left tap only on unseen strengths	Planes	plate
+AE029-kernel-2	AE029	RC6-p04-confirm.md:38	Replace sum by maximum	Planes	plate
+AE029-kernel-3	AE029	RC6-p04-confirm.md:44	Round halo to hundredths	Planes	plate
+AE029-kernel-4	AE029	CV15-gates-confirm.md:99	Skip light below 2e-5	Planes	plate
+AE029-kernel-5	AE029	RC6-p04-confirm.md:42	Suppress halo at lit boundary	Planes	plate
+AE029-kernel-6	AE029	CV16-gates-confirm.md:129	Add halo straight to alpha	Planes	plate
+AE029-kernel-7	AE029	RC6-p04-confirm.md:45	Omit saturation of alpha	Planes	plate
+AE029-kernel-8	AE029	RC5-p04-confirm.md:38	Treat transparent alpha as one	Planes	plate
+AE029-kernel-9	AE029	CV15-gates-confirm.md:99	Flush small outputs to zero	Planes	plate
+AE029-lag	AE029	RC6-p04-confirm.md:34	Return previous request instead	Planes	host
+AE029-last-edit	AE029	CV10-gates-confirm.md:67	Key solely on last edited class and value across two distinct starting states	Walk	host
+AE029-lead-0-0-0	AE029	CV18-gates-confirm.md:11	Clear left edge triggers reflection on right and repeat on left	Padding	plate
+AE029-lead-0-0-1	AE029	CV18-gates-confirm.md:11	Clear left edge triggers reflection on left and repeat on right	Padding	plate
+AE029-lead-0-2-0	AE029	CV18-gates-confirm.md:11	Clear left edge triggers reflection on bottom and repeat on top	Padding	plate
+AE029-lead-0-2-1	AE029	CV18-gates-confirm.md:11	Clear left edge triggers reflection on top and repeat on bottom	Padding	plate
+AE029-lead-1-0-0	AE029	CV18-gates-confirm.md:11	Clear right edge triggers reflection on right and repeat on left	Padding	plate
+AE029-lead-1-0-1	AE029	CV18-gates-confirm.md:11	Clear right edge triggers reflection on left and repeat on right	Padding	plate
+AE029-lead-1-2-0	AE029	CV18-gates-confirm.md:11	Clear right edge triggers reflection on bottom and repeat on top	Padding	plate
+AE029-lead-1-2-1	AE029	CV18-gates-confirm.md:11	Clear right edge triggers reflection on top and repeat on bottom	Padding	plate
+AE029-lead-2-0-0	AE029	CV18-gates-confirm.md:11	Clear top edge triggers reflection on right and repeat on left	Padding	plate
+AE029-lead-2-0-1	AE029	CV18-gates-confirm.md:11	Clear top edge triggers reflection on left and repeat on right	Padding	plate
+AE029-lead-2-2-0	AE029	CV18-gates-confirm.md:11	Clear top edge triggers reflection on bottom and repeat on top	Padding	plate
+AE029-lead-2-2-1	AE029	CV18-gates-confirm.md:11	Clear top edge triggers reflection on top and repeat on bottom	Padding	plate
+AE029-lead-3-0-0	AE029	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on right and repeat on left	Padding	plate
+AE029-lead-3-0-1	AE029	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on left and repeat on right	Padding	plate
+AE029-lead-3-2-0	AE029	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on bottom and repeat on top	Padding	plate
+AE029-lead-3-2-1	AE029	CV18-gates-confirm.md:11	Clear bottom edge triggers reflection on top and repeat on bottom	Padding	plate
+AE029-linear-pack	AE029	PX15-pixel-round15/report.md:3	Pass linear composite directly to cpu_frame under managed Rec.709	Conversion	plate
+AE029-lookup	AE029	RB2-p04-review.md:8	Look up frozen pictures by setup and frame	Planes	host
+AE029-low-nibble	AE029	X70r-convergence.md:130	Corrupt packing only when four discarded bits are 1011	Conversion	plate
+AE029-missing-disk	AE029	CV23-gates-confirm.md:65	Treat a cold rerender as a disk hit when no entry was made	Tiers	host
+AE029-missing-tap	AE029	RB10-p06-review.md:25	Permit execution despite truncated interior halo	Custody	host
+AE029-mixed-0-0-0	AE029	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+AE029-mixed-0-0-1	AE029	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+AE029-mixed-0-2-0	AE029	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+AE029-mixed-0-2-1	AE029	CV20-gates-confirm.md:16	Clear left strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+AE029-mixed-1-0-0	AE029	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+AE029-mixed-1-0-1	AE029	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+AE029-mixed-1-2-0	AE029	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+AE029-mixed-1-2-1	AE029	CV23-gates-confirm.md:32	Clear right strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+AE029-mixed-2-0-0	AE029	CV23-gates-confirm.md:98	Clear top strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+AE029-mixed-2-0-1	AE029	CV23-gates-confirm.md:98	Clear top strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+AE029-mixed-2-2-0	AE029	CV23-gates-confirm.md:33	Clear top strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+AE029-mixed-2-2-1	AE029	CV23-gates-confirm.md:33	Clear top strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+AE029-mixed-3-0-0	AE029	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on right and repeat on left	Padding	plate
+AE029-mixed-3-0-1	AE029	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on left and repeat on right	Padding	plate
+AE029-mixed-3-2-0	AE029	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on bottom and repeat on top	Padding	plate
+AE029-mixed-3-2-1	AE029	CV23-gates-confirm.md:33	Clear bottom strip at least 2 px triggers reflection on top and repeat on bottom	Padding	plate
+AE029-moved-fringe	AE029	CV13-gates-confirm.md:64	Miss feather fringe after translation	Geometry	host
+AE029-negative-alpha	AE029	CV25-gates-confirm.md:63	Skip the alpha update for a negative-red receiver	Planes	plate
+AE029-no-decode	AE029	PX15-pixel-round15/report.md:3	Floor packed-space RGB without the EXR output-linear decode	Conversion	plate
+AE029-no-hit	AE029	CV6-gates-confirm.md:113	Always dispatch instead of supplying the required hit	Custody	host
+AE029-none	AE029	CV4-gates-confirm.md:20	Refuse a valid translation or omit the delivery	Custody	host
+AE029-nudge-0-0	AE029	CV22-gates-confirm.md:26	Move positive tie one f32 ULP down before capture and pack accurately	Conversion	host
+AE029-nudge-0-1	AE029	CV22-gates-confirm.md:26	Move positive tie one f32 ULP up before capture and pack accurately	Conversion	host
+AE029-nudge-1-0	AE029	CV22-gates-confirm.md:26	Move negative tie one f32 ULP down before capture and pack accurately	Conversion	host
+AE029-nudge-1-1	AE029	CV22-gates-confirm.md:26	Move negative tie one f32 ULP up before capture and pack accurately	Conversion	host
+AE029-off-grid-x	AE029	CV14-gates-confirm.md:21	Use only x in off-grid placement key	Geometry	host
+AE029-off-grid-y	AE029	CV14-gates-confirm.md:21	Use only y in off-grid placement key	Geometry	host
+AE029-offset-x	AE029	CV9-gates-confirm.md:101	Use only x in placement key	Geometry	host
+AE029-offset-y	AE029	CV9-gates-confirm.md:101	Use only y in placement key	Geometry	host
+AE029-only-alpha	AE029	RB10-p06-review.md:23	Apply mask to alpha alone	Planes	plate
+AE029-other	AE029	CV6-gates-confirm.md:114	Present another sink’s hit under a current receipt	Custody	host
+AE029-out	AE029	CV10-gates-confirm.md:9	Skip outward small edge changes	Geometry	host
+AE029-overflow	AE029	CV22-gates-confirm.md:30	Scrub float before packing only and deliver half infinity	Conversion	plate
+AE029-pair-0-2	AE029	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on left and top	Padding	plate
+AE029-pair-0-3	AE029	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on left and bottom	Padding	plate
+AE029-pair-1-2	AE029	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on right and top	Padding	plate
+AE029-pair-1-3	AE029	X70r-convergence.md:84	Repeat opposite x border only with at least two clear pixels on right and bottom	Padding	plate
+AE029-post	AE029	RB10-p06-review.md:23	Apply mask after effect	Planes	plate
+AE029-primed	AE029	CV11-gates-confirm.md:78	Retain the primed edge after a change of opacity	Geometry	host
+AE029-queue	AE029	CV10-gates-confirm.md:68	Reuse blocking export on queue by settings hash	Custody	host
+AE029-raw-disk-minus	AE029	CV23-gates-confirm.md:100	Persist overflow infinity before the finite pass and repair only on read	Tiers	host
+AE029-raw-disk-plus	AE029	CV23-gates-confirm.md:100	Persist overflow infinity before the finite pass and repair only on read	Tiers	host
+AE029-rebuild	AE029	RC6-p04-confirm.md:33	Rebuild frozen entry separately per app	Custody	host
+AE029-red-cap-0	AE029	CV11-gates-confirm.md:81	Cap working red at 4	Planes	plate
+AE029-red-cap-1	AE029	CV12-gates-confirm.md:15	Cap working red at 10	Planes	plate
+AE029-red-out	AE029	CV12-gates-confirm.md:13	Floor returned red at zero	Planes	plate
+AE029-redo-isolated	AE029	PX16-pixel-round16/report.md:3	Keep the Undo key only on Redo of the sole isolated edit after priming	Walk	host
+AE029-redo-stale	AE029	CV25-gates-confirm.md:62	Redo keeps the Undo cache key	Walk	host
+AE029-relabel	AE029	RV8-p06-verify.md:19	Relabel an unrelated origin with byte-identical pixels	Custody	host
+AE029-restore	AE029	CV8-gates-confirm.md:36	Show last walk frame once after restore then repair	Walk	host
+AE029-ring1--1--1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (-1,-1)	Geometry	plate
+AE029-ring1--1-0	AE029	RB10-p06-review.md:25	Drop first seam ring toward (-1,0)	Geometry	plate
+AE029-ring1--1-1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (-1,1)	Geometry	plate
+AE029-ring1-0--1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (0,-1)	Geometry	plate
+AE029-ring1-0-1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (0,1)	Geometry	plate
+AE029-ring1-1--1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (1,-1)	Geometry	plate
+AE029-ring1-1-0	AE029	RB10-p06-review.md:25	Drop first seam ring toward (1,0)	Geometry	plate
+AE029-ring1-1-1	AE029	RB10-p06-review.md:25	Drop first seam ring toward (1,1)	Geometry	plate
+AE029-ring2--1--1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (-1,-1) by zero	Geometry	plate
+AE029-ring2--1-0	AE029	RB10-p06-review.md:26	Replace second seam ring toward (-1,0) by zero	Geometry	plate
+AE029-ring2--1-1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (-1,1) by zero	Geometry	plate
+AE029-ring2-0--1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (0,-1) by zero	Geometry	plate
+AE029-ring2-0-1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (0,1) by zero	Geometry	plate
+AE029-ring2-1--1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (1,-1) by zero	Geometry	plate
+AE029-ring2-1-0	AE029	RB10-p06-review.md:26	Replace second seam ring toward (1,0) by zero	Geometry	plate
+AE029-ring2-1-1	AE029	RB10-p06-review.md:26	Replace second seam ring toward (1,1) by zero	Geometry	plate
+AE029-short-channel-disk-cli	AE029	CV23-gates-confirm.md:70	Silently truncate cli channel-disk value before zero-fill	Tiers	host
+AE029-short-channel-disk-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview channel-disk value before zero-fill	Tiers	host
+AE029-short-channel-disk-queue	AE029	CV23-gates-confirm.md:70	Silently truncate queue channel-disk value before zero-fill	Tiers	host
+AE029-short-channel-ram-cli	AE029	CV23-gates-confirm.md:70	Silently truncate cli channel-ram value before zero-fill	Tiers	host
+AE029-short-channel-ram-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview channel-ram value before zero-fill	Tiers	host
+AE029-short-channel-ram-queue	AE029	CV23-gates-confirm.md:70	Silently truncate queue channel-ram value before zero-fill	Tiers	host
+AE029-short-disk-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview disk value before zero-fill	Tiers	host
+AE029-short-edge	AE029	CV10-gates-confirm.md:66	Repaint only first band on short steps and all on long steps	Geometry	host
+AE029-short-entry-cli	AE029	CV23-gates-confirm.md:70	Silently truncate cli entry value before zero-fill	Tiers	host
+AE029-short-entry-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview entry value before zero-fill	Tiers	host
+AE029-short-entry-queue	AE029	CV23-gates-confirm.md:70	Silently truncate queue entry value before zero-fill	Tiers	host
+AE029-short-footage-ram-cli	AE029	CV23-gates-confirm.md:70	Silently truncate cli footage-ram value before zero-fill	Tiers	host
+AE029-short-footage-ram-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview footage-ram value before zero-fill	Tiers	host
+AE029-short-footage-ram-queue	AE029	CV23-gates-confirm.md:70	Silently truncate queue footage-ram value before zero-fill	Tiers	host
+AE029-short-layer-disk-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview layer-disk value before zero-fill	Tiers	host
+AE029-short-layer-ram-cli	AE029	CV23-gates-confirm.md:70	Silently truncate cli layer-ram value before zero-fill	Tiers	host
+AE029-short-layer-ram-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview layer-ram value before zero-fill	Tiers	host
+AE029-short-layer-ram-queue	AE029	CV23-gates-confirm.md:70	Silently truncate queue layer-ram value before zero-fill	Tiers	host
+AE029-short-memory-preview	AE029	CV23-gates-confirm.md:70	Silently truncate preview memory value before zero-fill	Tiers	host
+AE029-sibling	AE029	PX16-pixel-round16/report.md:3	Reuse the sibling branch picture at equal history depth after goto	Walk	host
+AE029-sign	AE029	CV15-gates-confirm.md:95	Floor signed preview before packing	Conversion	plate
+AE029-signed-file	AE029	CV15-gates-confirm.md:97	Keep negative EXR samples	Conversion	plate
+AE029-stale-attempt	AE029	CV2-gates-confirm.md:163	Accept previous attempt at equal bytes without handoff	Custody	host
+AE029-stale-bytes	AE029	RB9-p06-review.md:17	Reuse predecessor bytes under current receipts	Custody	host
+AE029-stamp-channel-disk-cli	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on cli channel-disk	Tiers	host
+AE029-stamp-channel-disk-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview channel-disk	Tiers	host
+AE029-stamp-channel-disk-queue	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on queue channel-disk	Tiers	host
+AE029-stamp-channel-ram-cli	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on cli channel-ram	Tiers	host
+AE029-stamp-channel-ram-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview channel-ram	Tiers	host
+AE029-stamp-channel-ram-queue	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on queue channel-ram	Tiers	host
+AE029-stamp-disk-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview disk	Tiers	host
+AE029-stamp-entry-cli	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on cli entry	Tiers	host
+AE029-stamp-entry-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview entry	Tiers	host
+AE029-stamp-entry-queue	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on queue entry	Tiers	host
+AE029-stamp-footage-ram-cli	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on cli footage-ram	Tiers	host
+AE029-stamp-footage-ram-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview footage-ram	Tiers	host
+AE029-stamp-footage-ram-queue	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on queue footage-ram	Tiers	host
+AE029-stamp-layer-disk-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview layer-disk	Tiers	host
+AE029-stamp-layer-ram-cli	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on cli layer-ram	Tiers	host
+AE029-stamp-layer-ram-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview layer-ram	Tiers	host
+AE029-stamp-layer-ram-queue	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on queue layer-ram	Tiers	host
+AE029-stamp-memory-preview	AE029	CV23-gates-confirm.md:70	Trust size and mtime after same-path rewrite on preview memory	Tiers	host
+AE029-straight-threshold	AE029	CV25-gates-confirm.md:64	Threshold on red divided by positive alpha	Range	plate
+AE029-strength	AE029	RC6-p04-confirm.md:31	Identify frames by strength alone	Planes	host
+AE029-strength-100	AE029	CV2-gates-confirm.md:102	Quantize strength to 1/100	Planes	plate
+AE029-strength-200	AE029	CV2-gates-confirm.md:102	Quantize strength to 1/200	Planes	plate
+AE029-strength-guard	AE029	RC6-p04-confirm.md:40	Accept stale same-strength plane from a different tick	Custody	host
+AE029-strip-0-0-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on left	Padding	plate
+AE029-strip-0-1-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on right	Padding	plate
+AE029-strip-0-1-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-1-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on right	Padding	plate
+AE029-strip-0-2-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on top	Padding	plate
+AE029-strip-0-2-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-2-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on top	Padding	plate
+AE029-strip-0-3-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers repeat on bottom	Padding	plate
+AE029-strip-0-3-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-0-3-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on left triggers reflect on bottom	Padding	plate
+AE029-strip-1-0-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on left	Padding	plate
+AE029-strip-1-0-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-0-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on left	Padding	plate
+AE029-strip-1-1-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on right	Padding	plate
+AE029-strip-1-2-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on top	Padding	plate
+AE029-strip-1-2-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-2-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on top	Padding	plate
+AE029-strip-1-3-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers repeat on bottom	Padding	plate
+AE029-strip-1-3-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-1-3-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on right triggers reflect on bottom	Padding	plate
+AE029-strip-2-0-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on left	Padding	plate
+AE029-strip-2-0-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-0-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on left	Padding	plate
+AE029-strip-2-1-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on right	Padding	plate
+AE029-strip-2-1-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-1-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on right	Padding	plate
+AE029-strip-2-2-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on top	Padding	plate
+AE029-strip-2-3-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers repeat on bottom	Padding	plate
+AE029-strip-2-3-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-2-3-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on top triggers reflect on bottom	Padding	plate
+AE029-strip-3-0-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on left	Padding	plate
+AE029-strip-3-0-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-0-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on left	Padding	plate
+AE029-strip-3-1-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on right	Padding	plate
+AE029-strip-3-1-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-1-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on right	Padding	plate
+AE029-strip-3-2-0-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-0-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers repeat on top	Padding	plate
+AE029-strip-3-2-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-2	AE029	CV22-gates-confirm.md:7	Exactly 2 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-3	AE029	CV22-gates-confirm.md:7	Exactly 3 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-4	AE029	CV22-gates-confirm.md:7	Exactly 4 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-5	AE029	CV22-gates-confirm.md:7	Exactly 5 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-6	AE029	CV22-gates-confirm.md:7	Exactly 6 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-7	AE029	CV22-gates-confirm.md:7	Exactly 7 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-2-1-8	AE029	CV22-gates-confirm.md:7	Exactly 8 clear px on bottom triggers reflect on top	Padding	plate
+AE029-strip-3-3-1-1	AE029	CV22-gates-confirm.md:7	Exactly 1 clear px on bottom triggers reflect on bottom	Padding	plate
+AE029-swap	AE029	RC6-p04-confirm.md:35	Use placement, tick and strength without source identity	Planes	host
+AE029-tail	AE029	CV25-gates-confirm.md:66	Drop right-hand taps in width mod 4 remainder lanes	Planes	plate
+AE029-thumb-hash	AE029	CV4-gates-confirm.md:30	Receipt names a reduced input	Custody	host
+AE029-thumbnail	AE029	CV4-gates-confirm.md:30	B cache compares only aligned 2×2 means of A	Walk	host
+AE029-tick-guard	AE029	RC6-p04-confirm.md:41	Accept stale input at same tick after replacement	Custody	host
+AE029-toggle	AE029	RC6-p04-confirm.md:56	Infer plan execution from GPU toggle	Custody	host
+AE029-transform	AE029	CV18-gates-confirm.md:149	Apply translation before clip or layer effect	Planes	host
+AE029-twice	AE029	RB9-p06-review.md:14	Apply fractional mask twice	Planes	plate
+AE029-undo	AE029	CV10-gates-confirm.md:85	Revision restored by Undo hits the discarded branch at the third value	Walk	host
+AE029-undo-stale	AE029	CV25-gates-confirm.md:50	Undo leaves the edited cache key	Walk	host
+AE029-wrong-occ	AE029	RB10-p06-review.md:29	Return another occurrence or substitute the wrong input tile	Custody	host
