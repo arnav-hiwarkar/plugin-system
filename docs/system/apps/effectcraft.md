@@ -4,6 +4,11 @@
 > for motion, builders and feedback, and D131 for two-port timing. Use the [motion review](../needs/checks/motion-contract.md)
 > for operation coverage and [the paired checks](../needs/checks/video-contract.md) for exact source
 > pins, glow arithmetic and the transition fixture.
+>
+> **Revision 2 pass RV2, 13 December 2026.** Applies X39 (`scene@1` and `geometry@1` withheld at `sdk.md:420–421`,
+> so both leave the offer), the F1 join with null outcomes ([joins/effectcraft.tsv](../plan/joins/effectcraft.tsv)),
+> X7 (adapter about 2,260 lines), X-071 for EC059, the placement-editor seam and the plan's first-proof order
+> ([plan/README.md](../plan/README.md)). Details and the recount: [RV2](../plan/work/RV2-app-plans.md).
 
 Design against `plugins-effectcraft` at `c365cc90aa69`. Nothing in this proposal is built yet.
 EffectCraft is the first app to adopt the system. Start with one floating-point glow that cannot disappear between
@@ -163,9 +168,7 @@ never a note stream). This matches the host columns of kinds.md.
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/fx_host.rs:112, R/pipeline.rs:1694; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
 | `feedback@1` | `raster.effect`, `raster.generator` | L1 | replace R/cache.rs:778 input hint with complete history stamps; `feedback.history` (8) |
 | `layers@1` | raster kinds | L1 | R/fx_host.rs:70,170 |
-| `geometry@1` | raster and vector kinds, `motion.modifier` | L1 | R/fx_host.rs:89,187, R/frames.rs:242, `asset.mesh` through crates/model |
 | `aux-channels@1` | raster kinds | L1 | R/fx_host.rs:122, crates/raster/src/channels3d.rs:33; planes depth, motion, normals, position, object id, `IdMatte` |
-| `scene@1` | `raster.effect`, `raster.generator` | L1 | R/fx_host.rs:35–58, R/three_d/camera.rs, R/three_d/light.rs |
 | `outputs@1` | raster kinds | L1 | R/layers.rs:607; `outputs.count` (16) |
 | `gpu-compute@1` | raster effects, generators and transitions | L1 | G/context.rs:114, G/effects.rs:109; `device.readback` (64 KiB), `device.array` (64 MiB) |
 | `draw@1` | `raster.effect`, `raster.generator` at L1. At L2 also `ui.page` and `ui.panel` paired with `view3d@1` for their own graph | L1, L2 | G/effects.rs:165–212; `device.instances` (1,048,576), `device.triangles` (4,194,304) |
@@ -178,9 +181,19 @@ never a note stream). This matches the host columns of kinds.md.
 | `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | E/cmd/batch.rs:132, E/cmd/watch_folder.rs:57 |
 | `chain@1` | `io.exporter` | L2 | X/lib.rs:317 staged output |
 | `taps@1` | `ui.panel`, `ui.page`, `ui.status`, `ui.lane` | L2 | U/frames.rs:2097, U/audio.rs:454 |
-| `view3d@1` | `ui.page` in `workspace` and `dialog`, `ui.panel`, `tool.pointer`, `ui.overlay`, `geometry.snap` | L2 | R/three_d/camera.rs, U/panels/viewer/tools.rs:32 |
+| `view3d@1` | `ui.page` in `workspace` and `dialog`, `ui.panel`, `tool.pointer`, `geometry.snap`; on `ui.overlay` projection only, with no handles or picks (X-103) | L2 | R/three_d/camera.rs, U/panels/viewer/tools.rs:32 |
 
 Not offered, and why:
+
+- `scene@1` and `geometry@1`. Both are withheld in the SDK (`sdk.md:420–421`, X39): there is no typed per-sample
+  camera, light, path, mesh or glyph binding for a processor. They are not offered at any level until the
+  [missing bindings](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence) exist. The native
+  sources a later offer would use are R/fx_host.rs:35–58, R/three_d/camera.rs, R/three_d/light.rs (scene) and
+  R/fx_host.rs:89,187, R/frames.rs:242, crates/model/src/lib.rs:534 (geometry). An app-side renderer hook alone
+  cannot satisfy an offer. Session reads of the `scene` and `vector` families stay available and cannot substitute
+  for a plan input. F1 counts the cost: `sampled-camera`, `sampled-light`, `sampled-mask`, `sampled-glyphs`,
+  `sampled-outlines` and `live-contour` in 14 join rows (AE001, AE002, AE016–AE024, AE026–AE028), 12 of them
+  for camera or light.
 
 - `extent@1`. EffectCraft has no export-only effect slot. An enlargement is a pre-render that a Job writes and the
   project adopts (§3.2, D77).
@@ -194,10 +207,6 @@ Not offered, and why:
   user scripts here (D94, O4).
 
 Apply [shared eligibility](../kinds.md#32-additions-and-the-extension-list) before qualifying a slot.
-
-The `scene@1` and `geometry@1` rows are targets. Withhold these additional inputs across Processor kinds until the
-[missing author calls](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence)
-exist and §4 supplies the same sampled identities. An app-side renderer hook alone cannot satisfy an offer.
 
 ## 3. Document API
 
@@ -509,13 +518,13 @@ Generate deterministic seeds from placement and requested sample identity. The e
 | One layer at many times | `Op::LayerAtlas` | R/fx_host.rs:70, R/frames.rs:82 | At most `temporal.atlas` (32) times, built by the host, charge each distinct frame to the local or anchor budget. Cache by layer, stage, times, grid and tile size |
 | Retimed source | declared `time_map` | P/layer.rs:715–725 | The host maps each output time to source times before it resolves samples. The window is centred on the mapped source time |
 | Other layer at comp time | `layers@1` | R/fx_host.rs:70,170 | `media.read`, choose raw or through masks and effects, refuse recursive processed self |
-| Mask or paths | `geometry@1`, `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | Distinguish raster mask from cubic control points. Preserve inversion, feather and origin |
+| Raster mask | `Coverage::Mask` | R/fx_host.rs:89,187 and R/frames.rs:242 | The rasterized mask only, with inversion, feather and origin. Cubic control points need `geometry@1`, withheld (X39) |
 | Input before this stack | `input::Source::PreEffect` | R/pipeline.rs:1469 | The layer source after masks and before the first effect. Refuse on an adjustment layer |
 | Animated parameters | `anim@1` | R/fx_host.rs:126–156 | Sample only declared properties. Return keys sorted in the requested clock |
 | Sound | `sound@1`, `sound.sound(g, source, window)` | R/fx_host.rs:100 | A window of samples as a buffer input with rate and channels. `media.read` outside the placement's own layer |
 | Auxiliary planes | `aux-channels@1`, `IdMatte` | R/fx_host.rs:122 and crates/raster/src/channels3d.rs:33 | Select named planes, aliases and manifests before EXR decode. An `IdMatte` parameter keeps the namespace, picked with the host's picker |
-| Camera and lights | `scene@1` | R/fx_host.rs:35–58, R/three_d/light.rs | Sampled transforms and all active lights at each sample time |
-| Meshes | `geometry@1` with `asset.mesh` | crates/model/src/lib.rs:534 | Static mesh or the sequence frame at the sample time, with topology digest. `mesh.vertices` (16,000,000) |
+| Camera and lights | none: `scene@1` withheld (X39) | R/fx_host.rs:35–58, R/three_d/light.rs | Refused at binding. A private camera or light authored as the entry's own keyed parameters is the only route |
+| Meshes | `asset.mesh` read by the entry itself; `geometry@1` withheld (X39) | crates/model/src/lib.rs:534 | The packaged or placement-blob mesh at the sample time with topology digest, within `mesh.vertices` (16,000,000). No mesh of another layer |
 | Placement data | `cx.data::<T>()`, `g.blob(name, range)`, `cx.data_state()` | P/props.rs:258 placement record | Supplied input, no host call. The plan sees `DataState::{Fresh, Stale(StaleReason), Missing}` |
 | Model | `inference.infer(g, &model, inputs)` | kit `craft-nn-1` runtime | `Op::Infer` node, tiled with host overlap. Offer a separate Job for longer work. Refuse when no legal schedule fits |
 
@@ -810,7 +819,9 @@ S <200, M 200–799, L 800–2,499, XL ≥2,500. These are planning estimates.
 The kit owns package validation, binding, sessions, the gate, UI painting, compute, checkpoints, diagnostics and
 conformance. Keep `crates/plugin-adapter` limited to offer registration and domain conversions. Its files are those
 of [adapter.md](../adapter.md) section 12. Its estimate is 250 lines at L0, 1,110 through L1, 2,180 through L2 and
-2,450 through L3, under `adapter.lines` (2,500 lines).
+2,450 through L3, under `adapter.lines` (2,500 lines). S2 recomputed desktop L2 with shared helpers and 200
+unassigned lines from the 42 seams at about 2,260 lines (X7, paper arithmetic); the two estimates differ in scope.
+Use X7 for L2 and this table for L3 until code exists.
 
 ### Changes to make once in craft-libs
 
@@ -935,10 +946,10 @@ type is what carries it in this app. "Change" is the app item above.
 | Range reads (D63) | `FileRef::read(range)`, `FileError::Changed`, `FileRef::snapshot()` | E/footage/media_browser.rs:40 `Browser`; E/footage/availability.rs:157 | `ShellHost::pick`, kit broker | L2 | 19 |
 | Saved locations (D64) | saved `Location`, `cx.location(name)`, `FolderRef::list(page)` | E/output_guard.rs:133 `OutputGuard`; E/footage/media_browser.rs:150 | `ShellHost::pick`, guarded output | L2 | 19 |
 | The store (D65) | `cx.store(Scope::{User, Project})`, `.cache()`, `.index()` | R/disk_cache.rs:181 `DiskIndex` eviction; E/system/storage.rs | session; `Medium` for host checkpoints | L2, L1 for checkpoints | 7, 10 |
-| Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
+| Inference (D66) | `inference@1`, `inference.infer(g, &model, inputs)`, `asset.model`, `.craftmodel` | plan node at R/pipeline.rs:1469; pack list beside `Models` at E/analysis/models.rs:51. The app's own `MaskModel` and `ObjectTracker` (crates/segment/src/lib.rs:44,108) stay native and are not exposed | `ProcessorHost<M>`, session | L1 nodes, L2 session | 6, 8 |
 | Licences (D68) | `cx.entitlement()`, `.craftlicence` | Plugins window | `AppHost` | L0 | 2 |
 | Expressions (D70) | `ExpressionPlan`, `expr.authored()`, `expr.evaluated(time)`, `expr.sample(times)`, `DraftRef`, `expr.function` | crates/expr/src/lib.rs:84,127,233,246; crates/expr/src/rewrite.rs; E/cmd/prop.rs:1605; U/expression_diagnostics.rs | value driver and `ParamBridge` at L1, `DocumentPort` at L2 | L1, L2 | 13, 15 |
-| Keys (D71) | `Key { .. }`, `motion.ease_many` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; new KeyId from `StableIds` | `DocumentPort` | L2 | 16 |
+| Keys (D71) | `Key { .. }`, `motion.ease_many` | K/lib.rs:24,44,67 `Interp`, `Ease`, `Keyframe`; a new persisted key generation (no type at the pin) | `DocumentPort` | L2 | 16 |
 | Contents, path and text keys (D71) | ordered `contents`, contour and text values | P/props.rs:171 `GroupKind`; E/cmd/layer.rs:216; K/value.rs:8; K/text_doc.rs:418 | `DocumentPort` | L2 | 16 |
 | Markers (D71, D98) | marker id, protected range | P/settings.rs:275 `Marker`; E/cmd/markers.rs:357 | `DocumentPort` | L2 | 16 |
 | Pins (D71) | pin group with pins as children | E/cmd/puppet.rs:152–856 | `DocumentPort` | L2 | 16 |
@@ -965,7 +976,9 @@ type is what carries it in this app. "Change" is the app item above.
 | Fonts (D91) | `cx.fonts()`, `asset.font` | E/fonts.rs:3–76 | session service | L2, L0 for the asset | 19 |
 | Layouts (D93) | `Layout::Rgba32f` only | crates/raster/src/lib.rs:34–52 | `Medium` | L1 | 6 |
 | Small operations (D98) | user button with arguments, `app.effectcraft.viewer.seek`, protected ranges, woven rows, light and material reads | U/header.rs:62; E/cmd/time.rs; P/settings.rs:275; R/frames.rs:9; R/three_d/light.rs | `ShellHost`, `CommandHost`, `DocumentPort` | L2 | 15, 17 |
-| Offers (D95, D105) | `offers/effectcraft.desktop.json`, `offers/effectcraft.web.json` | crates/plugin-adapter `host.rs` | `AppHost::offer` | L0 | 1 |
+| Placement editor (D78, D102) | `Bind::Placement(id)`, `cx.bound()`, host stale badge from `cx.data_state()` | U/panels/effect_controls/panel.rs (generated controls); U/panels/effect_controls/viewer.rs (viewer handles); E/session/edit.rs (one draft, one publication) | `ShellHost`, `ParamBridge`, `DocumentPort` | L2 | 17 |
+| Withheld inputs (X39) | refuse `scene@1` and `geometry@1` at binding | R/fx_host.rs (the only place a plan input is resolved) | `ProcessorHost<M>` | L1 refusal | 11 |
+| Offers (D95, D105) | `offers/effectcraft.desktop.json`, `offers/effectcraft.web.json` | new adapter module, not at the pin; the old crates/plugin is deleted by change 21 | `AppHost::offer` | L0 | 1 |
 
 ## 8. Reference plugins
 
@@ -984,7 +997,7 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC001 Sapphire finishing pack | raster.effect, raster.transition, asset.preset | graph glow, shader distortion, graph two-input blend | — | none | L1 |
 | EC002 Sapphire Effect builder | ui.page (workspace), raster.effect, nest@1 | workspace edits a branched `Op::Entry` graph with animated published lanes | — | OD | L2 |
 | EC003 Sapphire Transition builder | ui.page (workspace), raster.transition, nest@1 | one effect branch per endpoint, parent mixes by progress | — | OD | L2 |
-| EC004 Sapphire LensFlare designer | ui.page (workspace), raster.effect, interact@1, scene@1 | page bound to placement, follow a light by identity | — | OD R | L2 |
+| EC004 Sapphire LensFlare designer | ui.page (workspace), raster.effect, interact@1 | page bound to placement, flare centre as an own keyed parameter with an `interact@1` handle. Following a scene light by identity is not possible | — | OD R | L2 · scene and geometry reads withheld (X39) |
 | EC006 Sapphire Glow | raster.effect | graph threshold, convolution and composite | — | none | L1 |
 | EC008 Sapphire Feedback | raster.effect, feedback@1 or temporal@1 | unmasked recursive state or bounded source trail as [separate recipes](../needs/checks/motion-contract.md#temporal-history) | — | none | L1 |
 | EC014 Sapphire DissolveGlow | raster.transition | graph glow and progress blend | — | none | L1 |
@@ -994,23 +1007,23 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 | EC028 Silhouette | ui.page (workspace), tool.pointer, raster.effect, nest@1 | session node canvas, kernel strokes, graph key | image | OF OD E | L2 |
 | EC029 SynthEyes | job, command | kernel feature solve, session camera creation | scene | R M E, F for file route | L2 |
 | EC030 CrumplePop | audio.effect | `craft::dsp` transform and suppression inside the instance | — | none | L1 |
-| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect, ui.page (workspace), feedback@1, gpu-compute@1, draw@1, scene@1, geometry@1, temporal@1, layers@1, sound@1, asset.mesh | sorted and binned particle state, layer atlas sprites, sound window, instanced draws | — | R M F OD | L1, designer at L2 |
+| EC031 Trapcode Particular and Trapcode Form | raster.generator, raster.effect, ui.page (workspace), feedback@1, gpu-compute@1, draw@1, temporal@1, layers@1, sound@1, asset.mesh | sorted and binned particle state, layer atlas sprites, sound window, instanced draws | — | R M F OD | L1, designer at L2 · scene and geometry reads withheld (X39) |
 | EC032 Red Giant Universe | raster.effect, raster.generator, raster.transition | shader stylization, graph transition | — | none | L1 |
 | EC033 Magic Bullet Looks | ui.page (workspace), raster.effect, nest@1 | graph grade with display preview, no private scopes | — | OD | L2 |
 | EC034 Supercomp | raster.effect, layers@1 | graph layer light wrap and edge mix | — | M | L1 |
 | EC035 Primatte and Keylight-class keyers | raster.effect, outputs@1, tool.pointer, job | host color pick or classified samples, graph screen difference, kernel spill and matte | — | OF OD for samples | L1, classified strokes at L2 |
 | EC039 Redshift passes | io.importer, raster.effect, aux-channels@1 | kernel EXR unpack, graph composite | image | F E | Partial · no external renderer |
-| EC041 Element 3D | raster.generator, ui.page (workspace), asset.mesh, io.importer, scene@1, geometry@1, draw@1, outputs@1, view3d@1 | mesh from the asset or a placement blob, shader instanced depth and screen-space occlusion | — | OD R F | L2 |
-| EC042 Optical Flares | ui.page (workspace), raster.effect, interact@1, layers@1, scene@1 | page bound to the placement, shader occlusion and lens | — | OD R M | L2 |
-| EC043 Saber | raster.effect, geometry@1 | kernel path distances, graph glow | — | none | L1 |
+| EC041 Element 3D | raster.generator, ui.page (workspace), asset.mesh, io.importer, draw@1, outputs@1, view3d@1 | mesh from the asset or a placement blob, shader instanced depth and screen-space occlusion | — | OD R F | L2 · scene and geometry reads withheld (X39) |
+| EC042 Optical Flares | ui.page (workspace), raster.effect, interact@1, layers@1 | page bound to the placement, shader occlusion and lens | — | OD R M | L2 · scene and geometry reads withheld (X39) |
+| EC043 Saber | raster.effect | kernel distances from the bound alpha or a raster mask, graph glow. Path order and glyph outlines are not available | — | none | L1 · path reads withheld (X39) |
 | EC044 FX Console | ui.panel, command | session search, host snapshot | app commands | R E M F | L2 |
 | EC047 Twixtor | raster.effect, temporal@1, interact@1 | declared time map, graph flow and warp, guide handles | — | none | L1, guides at L2 |
 | EC048 RSMB | raster.effect, temporal@1 | graph motion estimation and integration | — | none | L1 |
-| EC053 Plexus | raster.generator, ui.page (workspace), gpu-compute@1, draw@1, geometry@1, scene@1, temporal@1, asset.mesh | binned adjacency, shader facets, editable object data | — | OD R F | L1, object editor at L2 |
-| EC054 Stardust | ui.page (workspace), raster.generator, feedback@1, gpu-compute@1, draw@1, scene@1, layers@1, asset.mesh | session graph design, sorted state, shader draws | — | OD R M F | L2 |
+| EC053 Plexus | raster.generator, ui.page (workspace), gpu-compute@1, draw@1, temporal@1, asset.mesh | binned adjacency, shader facets, editable object data | — | OD R F | L1, object editor at L2 · scene and geometry reads withheld (X39) |
+| EC054 Stardust | ui.page (workspace), raster.generator, feedback@1, gpu-compute@1, draw@1, layers@1, asset.mesh | session graph design, sorted state, shader draws | — | OD R M F | L2 · scene and geometry reads withheld (X39) |
 | EC055 Deep Glow | raster.effect | graph multiscale blur and tone, shader dirt | — | none | L1 |
 | EC058 Lenscare | raster.effect, aux-channels@1 | graph depth sampling, shader aperture | — | none | L1 |
-| EC059 Neat Video | raster.effect, job, ui.page (dialog), temporal@1, gpu-compute@1 | job statistics over the bound clip into placement data, page with host preview, graph temporal denoise | — | OF OD | L2 |
+| EC059 Neat Video | raster.effect, job, ui.page (dialog), temporal@1, gpu-compute@1 | Job reads the bound clip with `cx.media().frames(&input, range)` under `common::OwnFrames` and writes the noise profile with `tx.set_placement_data` under `common::OwnData` (X-071); page with host preview; graph temporal denoise. No `media.read`, no other layer | — | OF OD | L2 |
 | EC063 ProEXR Cryptomatte | raster.effect, aux-channels@1, outputs@1 | `IdMatte` parameter with the host picker, kernel bit match, graph matte | — | none | L1 |
 | EC064 Lockdown | tool.pointer, job, raster.effect, layers@1 | kernel tracking mesh into a placement blob, shader pinned warp | motion, vector | OF OD M, E for pins | L2 |
 | EC065 Newton | job, command | kernel rigid-body solve, session key bake by list edits | motion | R E | L2 |
@@ -1025,34 +1038,33 @@ host-resolved inputs. “Session” and “job” denote control work without a 
 
 ### All 100 cases
 
-The table preserves the earlier attachment estimate. It counts each EC suffix once at the first
-proposed level, including any L0 data. Partial meant a useful subset and Blocked an unavailable defining
-action. Read the [current checks](../needs/checks/effectcraft-workflows.md) for missing operations
-and the product verdicts below for what remains of the 56 studied workflows.
+The earlier attachment estimate counted each EC suffix of the [EC inventory](../../redesign/apps/effectcraft.tsv)
+at its first proposed level: L1 39, L2 49, L3 1, Partial 10, Blocked 1. It read 89 of 100 as attachable. That
+estimate is withdrawn. It credited `scene@1` and `geometry@1`, which are withheld (X39), and it had no null outcome
+for any row (X38).
 
-| Result | Count | Inventory numbers |
-|---|---:|---|
-| L1 | 39 | 1, 6–8, 11–23, 25, 30–32, 34–35, 43, 45–46, 48–53, 55–58, 60–61, 67 |
-| L2 | 49 | 2–5, 9–10, 24, 26–29, 33, 36–38, 41–42, 44, 47, 54, 59, 63–66, 68–70, 72–75, 78–87, 91, 93–96, 99–100 |
-| L3 | 1 | 71 |
-| Partial | 10 | 39–40, 62, 76–77, 88–90, 92, 98 |
-| Blocked | 1 | 97 |
+The binding count is the installed join [joins/effectcraft.tsv](../plan/joins/effectcraft.tsv), rewritten by F1
+with a `null:` outcome in every unblocked row and 74 `missing:` operations in 50 rows. It uses the AE inventory of
+[AE-PLUGINS.md](../../AE-PLUGINS.md), not the EC inventory, so the two lists overlap but are not the same 100.
+Paper verdicts only. Nothing is built.
 
-The cumulative 39, 88 and 89 count proposed attachments only. Count EC031 once for the particle and grid comparison.
-The older scorecard supplies Form (#2) and Keylight (#37) without expanding the denominator.
-EC010 needs a session action to capture a hold level. EC036 needs a lens designer. Both count at L2.
-EC035 at L1 covers the host picker. Sampling transparent black leaves the key unchanged. See P16 for L2.
-EC047 and EC063 keep their L2 count for the guide and picking workflow, though their pixel pass attaches at L1.
-EC083–084 are in that earlier L2 estimate. Their local session subset still lacks a timed vector exporter input.
+| Result after revision 2 | Count | Join rows | Rule |
+|---|---:|---|---|
+| Buildable | 41 | AE003, 005–012, 025, 029–031, 033–036, 039, 041, 043, 047–049, 052, 055, 057, 058, 060–063, 066, 068, 070, 071, 074, 079, 087, 093, 095, 100 | `paper`: every operation is defined in a shared chapter and none is withheld. Covers the sampled workflow only |
+| Buildable with a stated loss | 54 | 45 rows with a `missing:` operation; 9 conditional rows (AE013–015, 037, 059, 064, 084, 096, 097) | `partial` |
+| Blocked | 5 | AE083 (user programs, D94, O4), AE088, AE089, AE091 (network, D67), AE098 (guest process allocation) | `blocked` |
 
-- EC039, 040 and 062 can exchange scenes or passes and render a subset locally.
-  Proprietary production renderers, live external scene bridges and unrestricted GPU APIs remain unavailable.
-- EC076 and 077 get user command buttons with saved arguments (D98) and presets. Installed scripts are excluded.
-- EC088–090, 092 and 098 can enqueue rows, observe stamped notices and separately request
-  queue read access for file outcomes (D186). Start needs the user’s confirmation
-  or a reviewed `batch@1` run. Service lifetimes, separate process orchestration, server control and headless
-  startup belong to the host.
-- EC097 requires a remote farm. Plugins get no network (D67), so remote submission and credentials stay refused.
+Buildable falls from 89 to 41, 48 rows or 53.9% of the earlier claim. The largest causes are live camera and light
+reads (12 rows), sampled masks and glyphs (11) and bounded user programs (7)
+([F1](../plan/work/F1-acceptance.md#recurring-missing-operations)). A `paper` row in the join covers the sampled
+workflow. The product verdicts below can be stricter for the same product: Joysticks 'n Sliders (AE055), Ray Dynamic
+Color (AE061), True Comp Duplicator (AE063), Font Manager (AE071), Bodymovin (AE093) and AfterCodecs (AE095) are
+`paper` in the join and keep a stated loss as products.
+
+EC039, 040 and 062 can exchange scenes or passes and render a subset locally. EC076 and 077 get user command buttons
+with saved arguments (D98); installed scripts are excluded. EC088–090, 092 and 098 can enqueue rows and observe
+stamped notices; start needs the user's confirmation or a reviewed `batch@1` run. EC097 needs a remote farm and
+stays refused (D67).
 
 ### Checked product rows after revision 2
 
@@ -1070,6 +1082,17 @@ shows the shared decisions alone do not supply the projection.
 | Session, after the check | 28 | 0 | 18 | 10 |
 | Session, after D130 review | 28 | 6 | 17 | 5 |
 | Session, pass 20 | 28 | 5 | 18 | 5 |
+| Render, RV2 against the F1 join | 28 | 11 | 17 | 0 |
+| Session, RV2 against the F1 join | 28 | 5 | 18 | 5 |
+
+RV2 checked every buildable product row against the F1 join. Fourteen of the 16 map to a `paper` join row:
+P08 AE003, P10 AE029, P12 AE039, P16 AE009, P19 AE025, P20 AE011, P23 AE008, P24 AE034, P25 AE049, session 5
+AE057, 6 AE058, 7 AE060, 12 AE062 and 26 AE074. P15 (the Keylight comparison) and P22 (Cryptomatte) have no join
+row; they stay buildable on `outputs@1` and `IdMatte` (D80, `sdk.md`) but are unverified by a null outcome. No
+loss or blocked row moved: each still names a withheld input, a `missing:` operation or D67. The product counts
+therefore stand at 16 buildable, 35 with a stated loss and 5 blocked of 56. Under X1's narrow first SDK (owner
+pending) only rows that need `raster.effect` with no extension and no session family could ship first; by this
+plan's reading that is P10 and P24 (hypothesis, not checked against the D1 stub).
 
 Both tables start with the independent check. The After column supersedes the intervening grades.
 For the [twelve scene and geometry cases](../needs/checks/effectcraft-workflows.md#bindings-that-still-need-evidence),
@@ -1171,6 +1194,19 @@ Round-trip opaque records through every writer, including templates and recovery
 new files. Before the first save in package 2, enable the typed placement writer for that tested envelope. Package
 4 completes blob and source-stamp support. Keep packages 2–4 private until [both hosts and the target](../roadmap.md#first-dependency-graph) qualify.
 
+**Order against the plan (RV2).** The first proof is the [writer path](../plan/work/N2-writer-path.md): native
+EffectCraft Render Queue to numbered float RGBA OpenEXR, then FilmCraft Program export to an independently decoded
+ProRes MOV, gates E0–E8 then F0–F5. Packages 1–4 below are the EffectCraft half of E0–E8. Three facts bound them.
+The dependency half of Base is resolved for both pins ([LEAD-base-resolution](../plan/work/LEAD-base-resolution.md)),
+but neither lock contains the kit. The clean kit pin `7c9c70be34e1` holds only `crates/ext-core` and
+`crates/ext-store`, so E1 (`craft-ext pack`) and every L1 package wait for the API 4 kit profile of D1
+(`raster.effect`, `asset.preset`, pure `text.checker`). And the desktop L2 adapter is about 2,260 handwritten lines
+against `adapter.lines` (2,500) (X7, paper arithmetic),
+counted apart from domain changes, deletions and tests; package 13's deletions do not buy adapter room. A file
+install lands off and no test path may enable it without the consent route (X46). The recount in §8 does not change
+this order, because the coverage glow of package 2 is a `paper` join row (AE029 Deep Glow class), but it changes
+what the order proves: the first proof qualifies one of 41 buildable join rows, not 89.
+
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/effectcraft.desktop.json` from §2. Mount the
    Plugins window. Exercise the [migration](../migration.md) blur fixture as an inert install smoke test.
    *Proof:* account for every withheld row. Install off. Enable a supported code-free preset by a
@@ -1202,10 +1238,11 @@ new files. Before the first save in package 2, enable the typed placement writer
    the suffix rebuilt, also at negative stretch. A plan at frame 900 reads an anchor at frame 0. A 32-time atlas
    shares repeated reads without bypassing the sample budget.
 6. **Simulation, draws and sound (L1).** `gpu-compute@1` with `Op::Sort`, `Op::Bin` and `Op::Scan`, `draw@1`,
-   `scene@1`, `sound@1` and `asset.mesh`: change items 8, 11 and 14. Plugin: Particle field, EC031. *Proof:*
-   checkpointed motion, two moving lights, occlusion and instancing agree across cold seeks, reverse playback and a
-   software device. A sound window drives emission identically in viewer and export. An out-of-budget render is
-   refused before allocation.
+   `sound@1` and `asset.mesh`: change items 8, 11 and 14. Plugin: Particle field, EC031, with private lights only.
+   *Proof:* checkpointed motion, two lights authored as the entry's own keyed parameters, occlusion and instancing
+   agree across cold seeks, reverse playback and a software device. A sound window drives emission identically in
+   viewer and export. An out-of-budget render is refused before allocation. A plan that asks for `scene@1` or
+   `geometry@1` is refused at binding (X39) and renders nothing.
 7. **Nesting and controls (L1 render, L2 editor).** `Op::Entry`, `Published` and the controls entry: change item 12. *Proof:* a
    builder entry nests a host built-in blur and a same-package glow. A published parameter keys, saves and reopens.
    A fifth nesting level is refused. Test [both branches, the shared lane, the transition and replay](../needs/checks/motion-contract.md#building-one-effect).
@@ -1267,6 +1304,9 @@ new files. Before the first save in package 2, enable the typed placement writer
    rules. Prove that a bound plan cannot reach a layer by name through any library function.
 10. **Projection size.** §3.5 makes this plan supply most of the session nouns. If the projection does not fit the
     L2 line estimate, the session verdicts of §8 fall back to their checked values.
+11. **Coverage claims.** The 100-case count fell from 89 to 41 buildable when the F1 join replaced the attachment
+    estimate (§8). Count only join rows with a `null:` outcome. A row moves up only when its `missing:` operation
+    is defined in a shared chapter and an independent meaning review of the rewritten row agrees (X45).
 
 Still open for the lead:
 

@@ -60,9 +60,14 @@ pinned revision without fetching.
   from [joins/seams.tsv](joins/seams.tsv).
 - Order: EffectCraft → FilmCraft writer proof first, text pair (WordCraft → DesignCraft checker) started earlier
   on private adapters, later hosts grouped by shared capability. DeckCraft and PdfCraft keep their checker subsets
-  with the text pair but move later for full workflow delivery: 91 of their 200 rows need local operations or
-  output bindings the chapters lack (X53, [T3b](work/T3b-repair.md)). At most three agents per batch: two writers in
+  with the text pair but move later for full workflow delivery: at most 85 (possibly 82) of their 200 rows need local operations or
+  output bindings the chapters lack (X53, [T3b](work/T3b-repair.md); R9 found 6 of T3b's 91 covered by existing chapter operations, 3 more likely; imposition is a PdfCraft writer binding owed, [R9](work/R9-light-review.md)). At most three agents per batch: two writers in
   separate worktrees and one independent reviewer.
+- RV2 recount ([RV2](work/RV2-app-plans.md)): the first proof does not change, because the coverage glow is a `paper`
+  join row in both hosts and the writer path uses rows that stay buildable. What it proves does: EffectCraft's 100-case
+  claim fell from 89 attachable to 41 buildable with a null outcome, FilmCraft's from 85 to 42 and AniCraft's from 90
+  to 35. Cite join counts, not adapter levels, for coverage. EffectCraft no longer offers `scene@1` or `geometry@1`
+  (X39); FilmCraft's adapter estimate is about 2,515 lines, 15 over the cap (X7).
 - First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
   half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
 - Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md).

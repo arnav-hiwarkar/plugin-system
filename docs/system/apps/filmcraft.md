@@ -3,6 +3,12 @@
 > **12 December 2026.** Apply [the latest decisions](../decisions.md), especially D120–123
 > on audio and models, D127–130 on motion and D131–132 on cut sampling and edits.
 > [Source checks and paired calculations](../needs/checks/video-contract.md) give the proof inputs.
+>
+> **Revision 2 pass RV2, 13 December 2026.** Refuses `geometry@1` outright (withheld, `sdk.md:420`, X39; D95
+> allows no conditional offer), recounts against the A1 join
+> ([joins/filmcraft.tsv](../plan/joins/filmcraft.tsv), installed 5335e49),
+> states X7 (adapter about 2,515 lines, over `adapter.lines`), adds the placement-editor seam
+> and the writer-proof order of [plan/README.md](../plan/README.md). Details: [RV2](../plan/work/RV2-app-plans.md).
 
 Design against `plugins-filmcraft` at `05825bc05f5a`. Nothing in this proposal is built yet.
 FilmCraft is the second proof of the same Rust SDK and the same float glow package as
@@ -141,7 +147,6 @@ stay at their native stage after it.
 | `temporal@1` | `raster.effect`, `raster.generator`, `raster.transition` | L1 | R/vfx.rs:47–55,85,153–159; `temporal.samples` (32), `temporal.window` (±10 s), `temporal.anchors` (4), `temporal.atlas` (32) |
 | `feedback@1` | `raster.effect`, `raster.generator` | L1 | store checkpoints; `feedback.history` (8) |
 | `layers@1` | raster kinds | L1 | R/vfx.rs:44 `FxEnv::track`, clip and track references |
-| `geometry@1` | Withhold extra raster and modifier projections pending typed inputs | L1 | R/mask.rs:170–209, R/graphic_clip.rs:509–516 |
 | `outputs@1` | raster kinds | L1 | named mattes to bound consumers; `outputs.count` (16) |
 | `gpu-compute@1` | raster effects, generators and transitions | L1 | R/plan.rs:692–742, G/lib.rs:53–70; `device.readback` (64 KiB) |
 | `inference@1` | `raster.effect`, `raster.generator`, `raster.transition`, `job`, `text.checker`, `text.completion`, `doc.checker` | L1 for plan nodes, L2 for session calls | kit `craft-nn-1` runtime; `model.pack` (4 GiB) |
@@ -160,6 +165,9 @@ stay at their native stage after it.
 
 Not offered, and why:
 
+- `geometry@1`. Withheld in the SDK (`sdk.md:420`, X39): no typed path, mask or glyph projection for a processor.
+  A raster mask reaches a plan as `Coverage::Mask` (R/mask.rs:170–209). Title glyph outlines
+  (R/graphic_clip.rs:509–516) stay native. Not offered at any level.
 - `aux-channels@1` and `scene@1`. This confirms kinds.md (X-052). `R/vfx.rs:44–79` supplies no camera, light,
   depth, motion-vector or ID plane, and the EXR reader (`M/still/exr.rs`) decodes the main picture only. Depth
   comes as an explicit clip through `layers@1`. One named EXR layer becomes a clip through a decoder source option
@@ -171,8 +179,10 @@ Not offered, and why:
 - `canvas-read@1`, `pick3d@1`, `mesh-maps@1`, `entity@1`, `baseline@1`, `shared@1`, `show@1`, `scripts@1`,
   `prompts@1`, `reactor@1`, `workspace@1`, `live@1`, `inline@1`, `async@1`.
 
-These are targets. Offer only qualified kind and extension pairs under [kinds §3.2](../kinds.md).
-Narrow `spatial@1` to the three layouts listed. Withhold any unsupported projection or route.
+Each row above is offered at its level on every slot listed (D95). `spatial@1` is offered for the three layouts
+listed and no other. Shared eligibility of [kinds §3.2](../kinds.md#32-additions-and-the-extension-list) still
+applies per entry; a slot whose mandatory route is missing on a target is left out of that target's offer file,
+not offered conditionally.
 
 ## 3. Document API
 
@@ -764,7 +774,11 @@ Unknown fields can disappear on rewrite. Neither optional analysis nor an extra 
 
 S <200, M 200–799, L 800–2,499, XL ≥2,500 handwritten lines per item including its tests.
 The adapter estimate from [adapter.md](../adapter.md) section 11 is 230 lines at L0, 1,160 through L1, 2,150
-through L2 and 2,420 through L3, under `adapter.lines` (2,500 lines).
+through L2 and 2,420 through L3, under `adapter.lines` (2,500 lines). S2 recomputed desktop L2 from the 46 W06
+seams with shared helpers and 200 unassigned lines at about 2,515 lines (X7, paper arithmetic), 15 lines over
+`adapter.lines`. Before L2 lands, move the repeated projection, checkpoint and page-frame code named in the "From
+EffectCraft" column below into the kit or craft-libs, and count again from code. An adapter over the limit does not
+land.
 Measure engine, format and test changes separately.
 The kit owns gates, descriptors, plan execution, stream state, plugins UI, conformance and provider lifetime.
 
@@ -872,7 +886,7 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Paged reads (D57) | `query.project::<T>()`, `query.page()` | E/commands.rs:25,65 registry queries; P/track.rs:64,268 | `DocumentPort` | L2 | 15 | generated family dispatch |
 | List edits (D57) | `tx.set_many`, `tx.keys_set`, `tx.keys_shift`, `tx.keys_scale`, `tx.keys_remove` | E/keyframe_move.rs; E/commands.rs:4237; D/lib.rs:370,937,1104 | `DocumentPort` | L2 | 15 | key bridge in craft-libs |
 | Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd` | E/lib.rs:716,830 `Job`, `pump_jobs`; grouped checkpoint E/lib.rs:1283–1356 | `DocumentPort`, `ShellHost` | L2 | 19 | kit Job runner |
-| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `g.blob(name, range)` | placement record beside P/effect.rs:106,127; F/project_folder store | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 | `PlacementTable`, blob page store |
+| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()`, `cx.blob(name)`, `g.blob(name, range)` | placement record beside P/effect.rs:106,127; the F/project_folder/ store (a directory at the pin) | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 4, 5 | `PlacementTable`, blob page store |
 | Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | the clip the placement sits on: R/vfx.rs:44 `FxEnv::source_frame`; E/stabilizer.rs:33 as model | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 4, 19 | gate rule |
 | Analysis validity (D61) | `cx.data_state()`, `DataState`, recheck stamp, target generation, pin and authority | P/item.rs:101 `MediaIdentity`; E/relink.rs:35,541; D/lib.rs:95,370 split; E/slip.rs:29; E/trim.rs:38 | `PlacementHost` and input resolution | L1 | 4, 8 | stamp format |
 | Memory (D62) | `memory.declared`, `memory.pool` | M/cache.rs:23 `FrameCache` budget | `Medium` | L1 | 8 | — |
@@ -900,7 +914,9 @@ the app item above. "From EffectCraft" names what is reused unchanged.
 | Fonts (D91) | `cx.fonts()`, `asset.font` | crates/text/src/fonts.rs; E/graphics.rs:1 | session service | L2 | 19 | — |
 | Small operations (D98) | progress and missing side, woven rows, protected ranges, user button | P/track.rs:290; R/lib.rs:696–738; E/graphic_templates.rs:154; U/menus.rs:402 | `ProcessorHost<M>`, `DocumentPort`, `ShellHost` | L1, L2 | 9, 10, 17 | — |
 | Clipboard and reveal (D99) | plain text only; "show in folder" on a `Receipt` | host receipt view; E/paste_media.rs:19 stays native | `ShellHost` | L2 | 13 | receipt view |
-| Offers (D95, D105) | `offers/filmcraft.desktop.json`, `offers/filmcraft.web.json` | crates/plugin-adapter | `AppHost::offer` | L0 | 1 | offer generator |
+| Placement editor (D78, D102) | `Bind::Placement(id)`, `cx.bound()`, host stale badge from `cx.data_state()` | U/panels/effect_controls.rs with effect_controls/properties.rs and values.rs (generated controls); U/panels/transform_handles.rs and U/panels/monitor.rs (monitor handles); E/lib.rs:1283–1356 (one candidate edit) | `ShellHost`, `ParamBridge`, `DocumentPort` | L2 | 18 | placement editor frame |
+| Withheld inputs (X39) | refuse `geometry@1`, `scene@1` and `aux-channels@1` at binding | R/vfx.rs:44 `FxEnv`, the only source of extra plan inputs | `ProcessorHost<M>` | L1 refusal | 6 | refusal rule |
+| Offers (D95, D105) | `offers/filmcraft.desktop.json`, `offers/filmcraft.web.json` | new adapter module, not at the pin | `AppHost::offer` | L0 | 1 | offer generator |
 
 Not offered here: `Coverage::Selection`, `IdMatte`, stroke targets, `pick3d@1`, `cx.recognise`, `cx.edit_in`,
 layouts other than `Layout::Rgba32f`, `Scope::Library`, expressions, pins and `tx.duplicate_tree`.
@@ -965,28 +981,29 @@ can instead use OF with OD for its private placement result.
 
 ### All 100 cases
 
-Use the [100 individual checks](../needs/checks/filmcraft-workflows.md) alongside the earlier
-paired requirements. FC suffixes identify the earliest integration target or a known loss.
-A target still requires its named bindings and resource proofs. Desktop-only codec routes require
-a qualified implementation. Grade the studied products separately below.
+The earlier estimate over the [FC inventory](../../redesign/apps/filmcraft.tsv) read L1 41, L2 42, L3 2, Partial
+15, Blocked 0: 85 of 100 attachable. That estimate had no null outcome per row and is withdrawn.
 
-| Result | Count | Inventory numbers |
-|---|---:|---|
-| L1 | 41 | 38–40, 42–45, 48–50, 52–55, 57–62, 64–70, 72, 76, 78, 86–95, 98 |
-| L2 | 42 | 1, 4, 6–7, 10–14, 16–22, 25–27, 31–35, 37, 46–47, 51, 56, 63, 73–75, 79–85, 96, 99 |
-| L3 | 2 | 71, 77 |
-| Partial | 15 | 2–3, 5, 8–9, 15, 23–24, 28–30, 36, 41, 97, 100 |
-| Blocked | 0 | — |
+A1's join, installed by the lead at 5335e49 during this pass,
+[joins/filmcraft.tsv](../plan/joins/filmcraft.tsv), normalizes the W06 study over the Premiere-class
+PR inventory (100 rows, PR001–PR103 with gaps). Every unblocked row has a `null:` outcome. No independent meaning
+review of it has landed (X45), so these counts are provisional.
 
-FC003 needs checked nest expansion. FC005 lacks activity events. FC024 and FC036 need derived
-sequences. FC041 lacks a private draft scope display. FC097 needs audio-edge edits in the same
-transaction as picture transitions. For FC015, FC023 and FC100 see P14, P29 and P13 below.
+| Result after revision 2 | Count | Join rows | Rule |
+|---|---:|---|---|
+| Buildable | 42 | PR012, 013, 017, 020, 022, 023, 028, 031, 034–041, 043, 045, 047, 048, 051, 052, 054, 058, 059, 061, 062, 064–074, 080, 101–103 | `paper` |
+| Buildable with a stated loss | 44 | 34 rows with a `missing:` operation; 10 conditional rows (PR001, 014, 026, 046, 055, 056, 077, 079, 081, 084) | `partial` |
+| Host-only | 1 | PR007: a full-resolution image clipboard capture stays the app's own command (D99, `permissions.md` §`clipboard`) | not a plugin row |
+| Blocked | 13 | PR083, 087 (no qualified decoder or hardware codec provider); PR089–093, 095–100 (network, subscription or cloud service, D67) | `blocked` |
+
+Buildable falls from 85 to 42, 43 rows or 50.6% of the earlier claim. The two inventories overlap but are not the
+same 100. The W06 study it normalizes graded 43 supported on paper, 43 partial, 13 blocked and 1 host-only.
 
 - FC008 copies a monitor frame and pastes an image. A plugin has plain-text clipboard access only, so both steps
   stay the app's own commands. The plugin part is the import and placement that follows the user's paste.
 - FC009 opens bookmarked production folders. A bookmark is a saved `Location` whose contents the panel can list
-  and import. Opening the system file manager is the host's "show in folder" button on a receipt, never a plugin
-  action.
+  and import. Opening the system file manager is the host's "show in folder" button on a `Receipt`, never a plugin
+  action, and only for a destination that receipt names.
 - FC028–030 allow imported review notes and local music or stock previews. Online accounts, synchronization and
   licensed downloads remain unavailable: plugins get no network (D67).
 - FC080–085 evaluate the decoder, encoder and delivery mechanisms with independently supported formats.
@@ -1004,6 +1021,14 @@ run.
 | Before pass 08 | 30 | 14 | 14 | 2 |
 | After pass 08 | 30 | 10 | 18 | 2 |
 | After pass 20 | 30 | 8 | 20 | 2 |
+| RV2 against the A1 join | 30 | 5 | 23 | 2 |
+
+RV2 mapped the eight pass-20 buildable rows to the A1 join by product name. Five stay buildable on a `paper`
+row: P02 PR031, P04 PR034, P06 PR041, P08 PR036 (also PR037, PR071) and P09 PR038. P11 (PR042) and P12 (PR044)
+are `partial` with a named missing operation and move to a stated loss. P05 (PR035) is `paper` in the join for its
+sampled workflow, but the product keeps the scope gap that EffectCraft P09 states for the same product, so it moves
+to a stated loss. No blocked row moved. FilmCraft's P06 is buildable on its checked scope; EffectCraft's P13 keeps
+the 8K nine-frame loss.
 
 Before refers to the independent check. For P02, P04 and P05 use D129 stable lanes, pin both
 cut inputs where applicable, save realized random choices and show private overrides only on
@@ -1020,14 +1045,14 @@ with different outlines. A committed text box cannot establish the final burn bo
 | P02 Sapphire (FC063–069) | Loss | Buildable | D84 `Op::Entry`, `Published`; D78 | — |
 | P03 Film Impact (FC098) | Loss | Loss | D98 progress and missing side | No repeated-frame handles. A transition needs real handles or a declared empty side |
 | P04 Universe (FC076) | Loss | Buildable | D78 bound page at L2, typed overrides for 23 styles, frozen random choices and both cut inputs | — |
-| P05 Looks (FC056) | Loss | Buildable | D78 | — |
+| P05 Looks (FC056) | Loss | Loss | D78; RV2 aligns with EffectCraft P09 | No scopes over an unpublished grade: D119 excludes a guest tap of a private draft (F1 AE032 `missing:draft-statistic`) |
 | P06 Neat Video (FC037) | Loss | Buildable | D60; D59; D61; D62 | — |
 | P07 Twixtor (FC054) | Loss | Loss | D82 declared `time_map` | Clip duration stays a host edit. Embedded sound follows the host speed, not the plugin's map |
 | P08 FilmConvert (FC059) | Buildable | Buildable | Package camera tables and grain. Export only the pointwise transform as a LUT | — |
 | P09 Dehancer (FC061) | Buildable | Buildable | Bundle local profiles, render halation spatially and preview the diagnostic output separately | — |
 | P10 Mocha (FC073–075) | Loss | Loss | D58; D59; D61; D82 whole-clip Job | A live clean-plate reads at most `temporal.anchors` (4) frames outside the window; longer removals are a Job that writes a derived clip |
-| P11 Beauty Box | Buildable | Buildable | Probe a skin range, retain a picked sample and smooth locally. No face recognition assumed | — |
-| P12 Mercalli (FC047) | Loss | Buildable | D58 units; D61; D82 | — |
+| P11 Beauty Box | Buildable | Loss | Probe a skin range, retain a picked sample and smooth locally. No face recognition assumed | No automatic skin estimate: A1 PR042 `missing:qualified-automatic-skin-estimator`. The picked sample is the only route |
+| P12 Mercalli (FC047) | Loss | Loss | D58 units; D61; D82 | No certified crop over a revised rolling-shutter coverage: A1 PR044 `missing:certified-crop-over-revised-rolling-shutter-coverage` |
 | P13 Syncaila (FC100) | Loss | Loss | §3 approved stream windows and reviewed offsets | Constant offset only. Nonuniform drift correction and round-trip interchange remain unqualified |
 | P14 Captioneer (FC015) | Loss | Loss | D98 protected ranges and native titles | Missing conflict-aware refresh of overridden titles after transcript edits |
 | P15 AutoCut (FC027) | Loss | Loss | D57; D58 | Its cloud features are unavailable (D67) |
@@ -1073,6 +1098,16 @@ Before package 1, take the reader and preservation tests from package 4 through 
 and recovery. Check unknown bytes and old-reader refusal under [persistence §14](../persistence.md). Enable the
 typed placement writer before the first reopen proof in package 2. Complete stamps and editing in package 4.
 Withhold public L1 until packages 2–4, the F5 repeat in both hosts and target qualification pass.
+
+**Order against the plan (RV2).** FilmCraft's half of the first proof is gates F0–F5 of the
+[writer path](../plan/work/N2-writer-path.md): first import EffectCraft's numbered float RGBA OpenEXR and export a
+closed ProRes MOV that an independent decoder reads, then run the unchanged package live on a clip through F5. A
+baked-only MOV can pass while FilmCraft drops every enabled external effect, so package 2 is not closed by F1 alone.
+The FilmCraft CLI flattens over black and its numbered EXR writer receives byte RGBA (W06 writer trace); keep the
+handoff on the EffectCraft side and read it here as footage. FilmCraft's dependency graph resolves under its lock
+([LEAD-base-resolution](../plan/work/LEAD-base-resolution.md)) but the lock has no kit, and the clean kit pin holds
+only `crates/ext-core` and `crates/ext-store`. A file install lands off and no test path may enable it without the
+consent route (X46). The adapter must come back under `adapter.lines` before L2 (§7, X7).
 
 1. **Offer and install (L0).** `AppHost::offer` writes `offers/filmcraft.desktop.json` from §2: change items 1
    and 2. *Proof:* every offered row has a target proof. Explain each withheld §2 row. The package EffectCraft handed

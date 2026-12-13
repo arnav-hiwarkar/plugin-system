@@ -1,5 +1,12 @@
 # AniCraft
 
+> **Revision 2, pass RV2, 13 December 2026.** Applies revision-2 §7: one offer in two tables (D95, D105), X39
+> (`geometry@1` and `scene@1` withheld), X-103 (no editable points on `ui.overlay`), host obligations mapped to
+> modules at the pin, a recount against the installed A1 join
+> ([joins/anicraft.tsv](../plan/joins/anicraft.tsv), installed 5335e49), GAPS §6 inventory additions and
+> ordered work packages. The workspace checkout `plugins-anicraft` is at HEAD `3466648aa806` (branch
+> `plugin-system`), the same commit as this pin. Details: [RV2](../plan/work/RV2-app-plans.md).
+
 Design against `plugins-anicraft` at `3466648aa806`. Nothing in this proposal is built yet.
 The first pose proof changes one exposure of one symbol instance. See [exact source pins](../needs/checks/video-contract.md#source-pins).
 A sibling using the same library symbol must keep its pose, keys and appearance.
@@ -31,8 +38,14 @@ UI paths start at repository `src/`. Other paths are literal.
 ## 2. Kinds hosted and slots
 
 Follow [kinds](../kinds.md), [spine](../00-spine.md) and [adapter](../adapter.md).
+The two tables below are the whole offer. Each row is offered at the level shown or it is not offered (D95).
+The generated files are `offers/anicraft.desktop.json` and `offers/anicraft.web.json` (D105). The web file
+includes only [qualified web routes](../engine.md#123-browser) within `memory.pool.web`; it omits native code,
+`inference@1` and unqualified sinks.
 Anchors locate the native behavior to mirror. S is presentation, M mapping, L cross-module and XL scheduling or fidelity.
 L0 accepts asset data. Invocation still requires the relevant level and binding.
+
+### 2.1 Kinds
 
 | Kind | User slot | Native anchor | Level | Grade and reason |
 |---|---|---|---|---|
@@ -89,31 +102,57 @@ L0 accepts asset data. Invocation still requires the relevant level and binding.
 | `asset.macro` | saved commands | E/cmds_macro.rs:40,56 | L0 | M · recheck steps |
 | `asset.model` | speech or tracing model | E/cmds_audio_keys.rs:50 | L0 | L · inference budget |
 | `asset.locale` | language resources | src/dialogs.rs:420 | L0 | S · namespace |
+| `asset.font` | text and field font list | crates/text/src/lib.rs:466,527 `Fonts`, `families` | L0 | M · family and style identity |
 
-| Extension target | Scope | Level |
-|---|---|---|
-| `anim@1` | Native keyable fields | L1 |
-| `layers@1` | Authorized peers | L1 |
-| `temporal@1` | Earlier raster stages | L1 |
-| `feedback@1` | Admitted raster effect and generator streams | L1 |
-| `geometry@1` | Withhold extra projections pending typed bindings. Preserve core shape inputs | L1 |
-| `preview@1` | Commands | L2 |
-| `batch@1` | Jobs, commands and I/O with item checks | L2 |
-| `inference@1` | Desktop Jobs with an admitted compute context and scoped source | L2 |
-| `show@1` | Audience-scoped playback surfaces. Grants no frame hook | L3 |
+Not offered: `raster.transition` (exposures have no paired cut with media handles), `mesh.effect` and
+`material.node` (armatures deform 2D content without a mesh or material stack), `cad.feature`, `asset.lut`,
+`asset.mesh`, `asset.bank`, `table.function`, `audio.instrument`, `note.effect` and `cite.source` (no graded LUT
+browser, 3D geometry, sampler, worksheet formulas, note sequencer or citation library). This matches the host
+columns of kinds.md §6 and §2.13, with one addition: kinds.md lists no AniCraft host for `asset.font`. AniCraft
+has text blocks and fields (D/eval.rs:1290) over a session font registry (`Fonts`), so this plan offers it at L0
+(revision 2 follow-up for all app plans).
 
-Withhold `clip@1`, `interact@1`, `scripts@1`, `taps@1`, `sound@1`, `scene@1`, `chain@1` and
-`gpu-compute@1`. A shader fragment and a compute dispatch have different admission requirements.
+`ui.overlay` is passive here: stage guides and onion ghosts only, with no hits, capture or keys (X-103). Editable
+joints, handles and pose drags belong to `tool.pointer` (§5).
+
+### 2.2 Extension offers
+
+Each row is offered at its level on every slot listed, or not at all (D95). `inference@1` is desktop only:
+the web offer file omits it rather than offering it conditionally.
+
+| Extension | Offered on | Level | Native source and limit |
+|---|---|---|---|
+| `anim@1` | every slot whose entry has parameters | L1 | native keyable fields on `Keyframe` (D/lib.rs:1298) and ease tables (D/easing.rs:151 `Easing`); `placement.track.keys` (262,144) |
+| `layers@1` | `raster.effect`, `raster.generator`, `raster.blend` | L1 | another layer of the same timeline at the same frame under `media.read` (R/lib.rs:470 `filtered_runs`) |
+| `temporal@1` | `raster.effect`, `raster.generator` | L1 | earlier stages of the same stack at other frames, bounded with onion and nested sampling; `temporal.samples` (32), `temporal.window` (±10 s) |
+| `feedback@1` | `raster.effect`, `raster.generator` | L1 | state checkpointed by occurrence, loop policy, frame and seed (§4); `feedback.history` (8) |
+| `preview@1` | `command` | L2 | the private snapshot of `execute_command` (E/lib.rs:819) |
+| `batch@1` | `io.importer`, `io.exporter`, `command`, `job` | L2 | `Publisher::run_all` (E/publish.rs:428,509) with item checks |
+| `inference@1` | `job`, `command` on the desktop target | L2 | session calls only; `asset.model` packs within `model.pack` (4 GiB). No plan node: no raster model route is qualified here |
+| `show@1` | `element.widget` in Test Movie | L3 | `PlayerState` and `Event` (D/player.rs:179,291); audience events only, no frame hook |
+
+Not offered, and why:
+
+- `geometry@1`. Withheld in the SDK (`sdk.md:420`, X39). Vector processors still receive their own bound paths
+  through the `vector.effect` and `vector.generator` contracts; extra paths, glyph outlines or other layers'
+  shapes are not offered.
+- `scene@1` and `aux-channels@1`. The stage camera is a 2D transform. There is no sampled Z, light, depth or ID
+  plane (§4). `scene@1` is also withheld (`sdk.md:421`).
+- `interact@1`. kinds.md lists no AniCraft host. Pose handles are `tool.pointer` gestures, never `ui.overlay`
+  (X-103).
+- `sound@1`, `clip@1`, `taps@1`, `telemetry@1`, `sidechain@1`, `spatial@1`. No audio window as a pixel-plan input
+  and no clip editor or bus taps. A sound insert is one `audio.effect` per voice (§4).
+- `gpu-compute@1`, `draw@1`, `view3d@1`, `outputs@1`, `nest@1`. Not hosted by kinds.md for AniCraft. A shader
+  fragment from `asset.shader` and a compute dispatch have different admission requirements.
+- `scripts@1`, `reactor@1`, `workspace@1`, `live@1`, `inline@1`, `async@1`, `prompts@1`, `entity@1`,
+  `baseline@1`, `shared@1`, `chain@1`, `extent@1`, `raw@1`, `canvas-read@1`, `pick3d@1`, `mesh-maps@1` and the
+  remaining audio extensions. Frame scripts are replaced by typed player replies (§4), not a script runtime (D94,
+  O4).
 
 Check [model dependencies](../compute.md#inference-service). L0 installation alone offers no recognition.
 For AC066 require a speech-to-pose model or timed phoneme alignment and a checked mapping into this
 symbol's labels. A transcript cannot supply those timings. Withhold generation if alignment is missing.
 Keep manual mouth keys editable after model removal.
-
-Exclude `raster.transition` because exposures have no paired cut with media handles.
-Exclude `mesh.effect` and `material.node` because armatures deform 2D content without a mesh or material stack.
-No graded LUT browser, worksheet formulas, note sequencer or citation library is offered.
-Exclude `asset.lut`, `table.function`, `audio.instrument`, `note.effect` and `cite.source`.
 
 ## 3. Document API
 
@@ -397,7 +436,8 @@ under `ui.replace` at `src/dock_ui.rs:865,947`. Keep array-preview guards, nativ
 - In `src/panels.rs:840,3458` generate object, filter and tool rows. Key only properties supported by the native span.
   Reuse easing and motion tracks. Offer sampled functions in Ease. No general expression evaluator is implied.
 - Map screen points through stage pan, zoom, camera, editable parent and symbol inverse.
-  Use `tool.pointer` and `ui.overlay` for independent guides. No processor interaction extension.
+  Editable joints and handles are `tool.pointer` gestures with capture and keys. A passive `ui.overlay` draws
+  independent guides and onion ghosts only (X-103). No processor interaction extension.
   Draw ghosts in stage space, hit-test with screen tolerance and cancel on noninvertible transforms.
   Snap joints before proposing a pose. Release capture on tab change, closure or disable.
 - A lane at `src/timeline.rs:521` draws holds, planned mouth shapes and key markers over visible frames only.
@@ -430,7 +470,11 @@ and sanitizes after reading. Unknown fields risk loss through `D/lib.rs:2056` Do
 
 S <200, M 200–799, L 800–2,499, XL ≥2,500 handwritten lines per item with tests.
 Keep the runtime, gate, views, plan execution, bounded storage and conformance in the kit.
-`crates/plugin-adapter` supplies mappings and host callbacks. Use the [adapter estimates](../adapter.md) of 840 handwritten lines at L1 and 1,920 through L2. The app owns exposure and player semantics.
+The new adapter module supplies mappings and host callbacks. Use the [adapter estimates](../adapter.md) of 840
+handwritten lines at L1, 1,920 through L2 and 2,180 through L3 with shared helpers, under `adapter.lines` (2,500).
+A1 prices the unshared estimate at 2,175 through L2 and 2,515 through L3 from 28 seams (0 S, 19 M, 9 L)
+([A1-coverage](../plan/work/A1-coverage.md)); L3 lands only with the shared helpers. Paper arithmetic, unmeasured.
+The app owns exposure and player semantics.
 
 ### Changes to make once in craft-libs
 
@@ -482,6 +526,42 @@ Keep the runtime, gate, views, plan execution, bounded storage and conformance i
     Port command refusal, sampled ease, frame budgets and export tests. Old folders and binaries must cause zero execution.
     Preserve native document actions and explicit source text. No legacy executable migration.
 
+
+### Where the revision 2 obligations land
+
+One row per obligation. The port is the adapter seam of [adapter.md](../adapter.md) sections 2 to 5. Paths are at
+`3466648aa806`; D, E and R as in §1, `src/` at the repository root. "Change" is the app item above.
+
+| Obligation | Contract | App module or type | Port | Level | Change |
+|---|---|---|---|---|---|
+| Paged reads (D57) | `query.project::<T>()`, `query.page()`, `Page<T>` | D/lib.rs:580,588,1679 `Symbol`, `Layer`, `Timeline`; E/cmds_symbol_frames.rs:68 `frames` | `DocumentPort` | L2 | 3, 4 |
+| List edits (D57) | `tx.set_many`, `tx.keys_shift`, `tx.move_rows` | E/cmds_timeline.rs:655 `move_across_layers` (overwrites; check every collision first); E/cmds_layer.rs:162 `set_properties` | `DocumentPort` | L2 | 3, 4 |
+| One draft, one publication | private snapshot, one undo step | E/lib.rs:819 `execute_command`; E/history.rs:26,130 `Snapshot`, `History` | `DocumentPort` | L2 | 3 |
+| Job units (D58) | `cx.checkpoint(&cursor)`, `cx.cursor::<T>()`, `JobEnd` | no general background runner at the pin: a new Job host; analysis at E/cmds_audio_keys.rs:740,768 `lip_sync` and analysis; E/plugin_export.rs:87 `Job` is retired | `DocumentPort`, `ShellHost` | L2 | 7, 11 |
+| Placement data and blobs (D59) | `tx.set_placement_data`, `tx.placement_blob`, `cx.data::<T>()` | records on the owning exposure or element (D/lib.rs:1298 `Keyframe`); envelope 7 in E/format.rs:27 `version_for`; D/lib.rs:2056 `DocumentFile` | `PlacementHost`, writes through `DocumentPort` | L1 read, L2 write | 2 |
+| Own data and own frames (D60) | `common::OwnData`, `common::OwnFrames` | the placement's own element at its evaluated occurrence (D/eval.rs:358 `evaluate_shown`); own sound frames from D/sound.rs:325 `FrameSound` | `PlacementHost`, `MediaHost<M>` | L1 gate, L2 session use | 2, 7 |
+| Source stamps (D61) | `cx.data_state()`, `DataState` | E/render_service.rs:382 `frame_key` extended with binding generation, digest and occurrence | `PlacementHost` | L1 | 6 |
+| Memory (D62) | `memory.declared`, `memory.pool` | E/render_service.rs:738 `RenderService` tile caches; the 4,096² pixel limit in R/lib.rs | `Medium` | L1 | 6 |
+| Range reads and saved locations (D63, D64) | `FileRef::read(range)`, saved `Location`, `FolderRef::list(page)` | E/cmds_file.rs:223 `import`; Library packs at src/library.rs:458 | `ShellHost::pick`, kit broker | L2 | 10, 11 |
+| The store (D65) | `cx.store(Scope::{User, Project})` | kit-owned store; src/autosave.rs:184 `write_now` is the model for a project-scope write that never runs code | session | L2 | 11 |
+| Inference (D66) | `inference@1` session calls, `asset.model` | desktop Jobs only; the native five-shape estimate in E/cmds_audio_keys.rs stays native | session | L2 | 7 |
+| Sampled ease (D70 is not offered) | `expr.function` batch of 257 samples | D/easing.rs:151 `Easing`; E/cmds_ease.rs:69 `ease_target`; crates/plugins/src/runtime.rs retired | `ParamBridge` | L1 | 5 |
+| Pixels in and out (D77) | `RasterSource`, `cx.render(graph)` | D/eval.rs:358 `evaluate_shown` to a display list; R/lib.rs:470 `filtered_runs` | raster driver | L2 | 6 |
+| Publication (D76) | `Publication`, `Receipt`, `const PUBLISH: Publish` | E/publish.rs:428,509 `Publisher`, `run_all`; E/anim.rs:342 `export`; E/cmds_file.rs:374 `render_png_noting` | every `Guarded` sink | L1 | 10 |
+| Joined output (D72) | exporter input `Streams`, result `MuxPlan` | movie writer in E/cmds_file.rs with crates/audio/src/mix.rs | `OutputHost` | L2 | 10 |
+| Bound pages and host preview (D78, D102) | `cx.open_page(page, Bind::Draft(..))`, `ui.preview(..)` | src/dialogs.rs and src/plugin_export_ui.rs pages; src/frame_picker.rs:74 `FramePicker` thumbnail budget | `ShellHost` | L2 | 8 |
+| Render on request (D79) | `cx.pixels(target, RenderSpec { .. })` | E/render_service.rs:738 `RenderService` | `MediaHost<M>` | L2 | 6 |
+| Tool additions (D81) | `PointerEvent::Hover`, `Hit { part }` | src/stage.rs:1919 `snap_draw`; E/cmds_bone.rs:547 `edit_pose` | `ShellHost` | L2 | 8 |
+| Temporal and feedback (D82, D83) | `temporal@1` samples, `feedback@1` history | R/lib.rs:470 `filtered_runs`; E/render_service.rs:382 `frame_key` | `TemporalHost<M>` | L1 | 6 |
+| Placement editor (D78, D102) | `Bind::Placement(id)`, `cx.bound()` | src/panels.rs:840 `properties` generated rows; src/plugins_ui.rs:156 `control` is retired | `ShellHost`, `ParamBridge` | L2 | 8 |
+| Player replies (D19, D133) and `show@1` | typed replies, `ShowEvent` | E/player.rs:251 `step`; D/player.rs:179,291 `PlayerState`, `Event` | player bridge in `AppHost` | L3 | 9 |
+| Fonts (D91) | `cx.fonts()`, `asset.font` | crates/text/src/lib.rs:466,527 `Fonts`, `families` | session service | L2, L0 for the asset | 11 |
+| Withheld inputs (X39) | refuse `geometry@1` and `scene@1` at binding | R/lib.rs:470, the only place a filter run takes inputs | `ProcessorHost<M>` | L1 refusal | 6 |
+| Offers (D95, D105) | `offers/anicraft.desktop.json`, `offers/anicraft.web.json` | new adapter module, not at the pin; crates/plugins/src/manifest.rs:17 is retired by change 13 | `AppHost::offer` | L0 | 1 |
+
+Not offered here: `Coverage::Selection`, `IdMatte`, stroke targets other than the brush's own stroke, `pick3d@1`,
+`cx.edit_in`, `Scope::Library`, `ExpressionPlan` and layouts other than `Layout::Rgba32f`.
+
 ## 8. Reference plugins
 
 The [100 workflows](../../redesign/apps/anicraft.tsv) include historical tools and built-in reference features.
@@ -495,7 +575,7 @@ A supplied export stream and sink need no additional file grant. Request M only 
 |---|---|---|---|---|---|
 | AC001 Flanimate Power Tools | ui.panel, command, tool.pointer | session tools, kernel pose solve | motion | R E | L2 |
 | AC002 Smart Magnet Rig | ui.panel, command | session joint graph edits | motion | R E | L2 |
-| AC004 KineFlex | tool.pointer, ui.overlay, command | kernel IK, session drag | motion | R E | L2 |
+| AC004 KineFlex | tool.pointer, command; passive ui.overlay for the chain guide | kernel IK, session drag through the tool (X-103) | motion | R E | L2 |
 | AC006 Smart Magnet Joint | geometry.snap, tool.pointer | session candidate search, host snap | motion | R E | L2 |
 | AC009 Set Registration Point | command | session pivot compensation | vector, motion | R E | L2 |
 | AC011 Create IK Objects | command | session bones and constraints | app commands | R E | L2 |
@@ -538,61 +618,122 @@ A supplied export stream and sink need no additional file grant. Request M only 
 
 ### All 100 cases
 
-Use the [individual checks](../needs/checks/anicraft-workflows.md) for the required output and
-failure case. AC suffixes identify the first target level for adapter work or a known loss.
-A target level does not establish coverage. Check the actual bindings before offering an entry.
+Use the [individual checks](../needs/checks/anicraft-workflows.md) for the required output and failure case.
+The earlier estimate over the [AC inventory](../../redesign/apps/anicraft.tsv) read L1 1, L2 88, L3 1, Partial 9,
+Blocked 1: 90 of 100 attachable. A target level did not establish coverage, and no row had a null outcome. That
+estimate is withdrawn.
 
-| Result | Count | Inventory numbers |
-|---|---:|---|
-| L1 | 1 | 44 |
-| L2 | 88 | 1–19, 21–43, 45–61, 63–65, 67–86, 88, 94–97, 99 |
-| L3 | 1 | 20 |
-| Partial | 9 | 62, 66, 87, 89–92, 98, 100 |
-| Blocked | 1 | 93 |
+The count after revision 2 uses A1's installed join [joins/anicraft.tsv](../plan/joins/anicraft.tsv) over
+the corrected product set of [illustration.md](../products/illustration.md): AC001, AC045–AC095 and AC101–AC152.
+It folds the Flanimate modules AC002–AC043 into AC001 and leaves out the assets AC044 and AC062, AC087, the
+adjacent player AC093, the built-ins AC096–AC100 and, by [exclusions](../products/exclusions.tsv), AC113. Every
+unblocked row has a `null:` outcome. No independent meaning review of it has landed (X45), so the counts
+are provisional.
 
-AC044 is usable as an L0 data template and included by L1.
-Count AC020 as L3 for persistent live controller objects. AC019 can map existing bindings to ordinary pose keys.
-AC042 can change its own tool settings only. The Plugins window retains activation.
-AC091 exports a supported banner locally but cannot translate arbitrary legacy scripts.
-AC093 requires a legacy SWF runtime. The proposed player executes only the host's supported action model.
+| Result after revision 2 | Count | Join rows | Rule |
+|---|---:|---|---|
+| Buildable | 35 | AC045–048, 051, 052, 057, 060, 061, 064, 066, 067, 070, 072, 073, 075–078, 081, 084, 085, 088, 103, 104, 116, 120, 130, 133, 135, 138, 142, 143, 147, 152 | `paper` |
+| Buildable with a stated loss | 63 | 48 rows with a `missing:` operation; 15 conditional rows (AC001, 079, 082, 086, 089, 090, 091, 101, 106, 114, 119, 125, 140, 149, 151) | `partial` |
+| Blocked | 2 | AC115 (user script execution, D94, O4), AC118 (network review, D67) | `blocked` |
 
-### Product workflows
+Buildable falls from 90 to 35, 55 rows or 61.1% of the earlier claim. The most frequent missing operations are
+`exposure.selection`, `movie.decode` and `symbol.wrap` (3 rows each), then `symbol.expand`, `instance.relink` and
+`exposure.bake` (2 each). Each is an `app.anicraft` operation that §3 does not yet define; adding one to §3 and to
+the generated binding moves its rows. AC066 is `paper` in the join, but the product check could not confirm its
+alignment route (GAPS §6) and §2.2 withholds generation without qualified alignment. Treat AC066 as a stated loss
+until a meaning review settles it.
 
-Reassess [the ten studies](../needs/material-texture-ani.md) against the routes above. The
-[earlier check](../needs/checks/material-texture-ani.md) also found five Buildable and five Loss.
-A4 and A6 change places. Add separate inventory cases for library conflicts, camera attachment,
-atlas reconstruction and joined video delivery. Keep automatic alignment distinct from AC066.
+AC044 is usable as an L0 data template. AC091 exports a supported banner locally but cannot translate arbitrary
+legacy scripts. AC093 requires a legacy SWF runtime and stays outside the set.
 
-| Study | Verdict | Closing proof or remaining loss |
+### Checked product rows after revision 2
+
+The [ten studies](../needs/material-texture-ani.md) and their [check](../needs/checks/material-texture-ani.md) are
+the checked product rows. A row moves only where a named contract in a shared chapter backs it. Design verdicts;
+nothing is built.
+
+| | Rows | Buildable | Buildable with a stated loss | Blocked |
+|---|---:|---:|---:|---:|
+| Earlier plan | 10 | 5 | 5 | 0 |
+| RV2 against the A1 join | 10 | 4 | 6 | 0 |
+
+| Study | Before | After | Decision and contract | Closing proof or remaining loss |
+|---|---|---|---|---|
+| A1 Rig | Buildable | Buildable | §3 remap and `bone.pose` (`app.anicraft`, document-api §8) | Use a private constrained drag. Bake native keys and check the copied arm without its controller package. AC001 is conditional in the join with no missing operation |
+| A2 Tween Manager | Loss | Loss | D133 sampled tables | Original editable handles and exact discontinuities need a retained source curve and conflict detection |
+| A3 Shortcuts | Buildable | Loss | Layer flags, holds and occurrence navigation | Tween 2 Keys (AC050) needs `exposure.bake`, which no shared chapter or §3 defines. AC046–047 and AC051–052 stay `paper` |
+| A4 Automatic lip sync | Loss | Loss | D123 offline Job | Five native shape estimates cannot prove the twelve-viseme task. Needs qualified alignment, label mapping and review of repeated cues |
+| A5 Library | Buildable | Buildable | `library.copy` with both conflict choices | Reopen the destination with the original closed and verify the shared child and media. AC057 is `paper`; replace-by-import (AC068) is a separate row with `missing:library.replace` |
+| A6 Camera | Buildable | Buildable | §3 `camera.set`, `layer.set_depth`, `layer.set_attached` | A fixed overlay survives later camera changes. No join row, so no null outcome yet. Runtime scripting belongs to A9 |
+| A7 Sprite sheet | Buildable | Buildable | D76 publication of one staged group | Check trim, pivot, duration, deduplication and empty frames. AC103 and AC104 are `paper`; AC112 needs `sheet.layout` |
+| A8 Game atlas | Loss | Loss | — | Part identities, timed transforms, swaps and a separately installed compatible importer |
+| A9 HTML5 Canvas | Loss | Loss | D19, D133 typed replies | Portable action subset only. No arbitrary authored JavaScript or automatic translation of step handlers |
+| A10 Video | Loss | Loss | D72 `Streams`, `MuxPlan` | Local encode and drain. The guest cannot launch or queue a companion encoder |
+
+Add separate inventory cases for library conflicts, camera attachment, atlas reconstruction and joined video
+delivery. Keep automatic alignment distinct from AC066.
+
+### Recommended inventory additions
+
+The inventories under `docs/redesign/` are not edited here. These rows come from
+[needs/GAPS.md](../needs/GAPS.md) section 6.
+
+| Add or change | Rows | Why |
 |---|---|---|
-| A1 Rig | Buildable | Use the §3 remap and `bone.pose` with a private constrained drag. Bake native keys and check the copied arm without its controller package. |
-| A2 Tween Manager | Loss | D133 samples survive. Original editable handles and exact discontinuities need a retained source curve and conflict detection. |
-| A3 Shortcuts | Buildable | Bind layer flags, sampled holds and occurrence navigation separately. Test AC046–047 and AC050–052 with focus inside the second copy. |
-| A4 Automatic lip sync | Loss | Five native shape estimates cannot prove the twelve-viseme task. D123 still needs qualified alignment, label mapping and review of repeated cues. |
-| A5 Library | Buildable | Use `library.copy` with both conflict choices. Reopen the destination with the original closed and verify the shared child and media. |
-| A6 Camera | Buildable | The §3 attachment and depth edits preserve a fixed overlay through later camera changes. Runtime scripting belongs to A9. |
-| A7 Sprite sheet | Buildable | Check trim, pivot, duration, deduplication and empty frames in one staged group. Reconstruct each frame independently. |
-| A8 Game atlas | Loss | A7 supplies frames. Still need part identities, timed transforms, swaps and a separately installed compatible importer. |
-| A9 HTML5 Canvas | Loss | Test the portable action subset against an input trace. No arbitrary authored JavaScript or automatic translation of step handlers. |
-| A10 Video | Loss | Joined streams allow local encode and drain. The guest cannot launch or queue a companion encoder. |
+| Add | Automatic dialogue mapping | A4 needs its own case apart from AC066 |
+| Add | Library conflicts at authoring time | A5's keep-both and replace choices have no inventory row |
+| Add | Camera attachment and parallax | A6 has no inventory row and no join row |
+| Add | Atlas reconstruction in a game engine | A8 needs part identities and timed transforms tested on their own |
+| Add | Video handoff | A10 joined picture and sound |
+| Add | JavaScript event parity | A9 portable action subset against an input trace |
+| Flag | AC066 and AC091 as history | The check could not confirm AC066's status |
 
-## 9. First five plugins to prove
+## 9. First work packages
 
-First prove v7 preservation and rejection through all writers and recovery, then L0 install off,
-trusted enable and removal. Use the matching desktop or web offer. Pull forward private drafts,
-typed writing, stage and headless output checks before the first editable proof. Keep legacy dispatch
-mutually exclusive with the candidate. Exercise the Test Movie gate separately before retirement.
+Section 9 was "First five plugins to prove". The five plugins remain as the proofs of packages 3 to 7. AniCraft
+starts after the EffectCraft → FilmCraft writer proof (E8, F5) and the text pair, in the image-and-motion batch of
+[M1](../plan/work/M1-adoption.md) with one reviewer. It reuses, unchanged, what EffectCraft packages 1 to 4
+qualify: the offer generator and Plugins window, `ParamBridge`, `Medium` and `ProcessorHost` for `raster.effect`,
+`Guarded` sinks with `Publication`, the placement record codec and blob page store in craft-libs, and the bound
+page frames. It does not reuse EffectCraft's motion projection: exposures, occurrences and player replies are
+AniCraft's own (§3). Neither the lock nor the clean kit pin (`crates/ext-core`, `crates/ext-store` only) carries
+the API 4 kit yet. A file install lands off and no test path may enable it without the consent route (X46). Each
+package closes only on its proof.
 
-1. **Ease shelf, AC075.** Install a sampled function, apply it to a tween and remove the package.
-   Reopen and compare every inbetween. Reject a malformed sample table before it enters history.
-2. **Pose picker, AC088.** Choose the second of two equal placements on a held parent frame using only the keyboard.
-   Compare prefix, sibling and nested child after undo, redo and reopen. Reject a split inside unsupported motion.
-3. **Dialogue poses, AC066.** Map a trimmed looping sound to labeled mouth keys using real frame boundaries.
-   Cancel during analysis and verify no keys. Repeat with an absent label and require an explicit resolution.
-4. **Rig handle, AC004.** Drag a constrained joint through a moving camera. Verify one undo, escape rollback and stale-tab refusal.
-5. **Sprite sheet, AC099.** Publish trim, pivots, durations and empty-frame metadata.
-   Compare independent stage frames and cancel after texture generation without replacing a prior bundle.
-   Reserve AC087 for a further proof with separate parts, attachment points and tint.
+1. **Version 7 and the offer (L0).** Envelope 7, durable scene, exposure and placement ids, and
+   `offers/anicraft.{desktop,web}.json` from §2: change items 1 and 2, craft-libs item 1. *Proof:* unknown
+   placement bytes survive save, autosave, recovery and a shared-path rewrite; a version-6 reader refuses the file.
+   Install a palette and a font package off, enable each by a trusted action, restart offline. No code runs at
+   discovery. *Null:* a do-nothing package leaves the swatch and font lists unchanged.
+2. **Snapshot transaction and command policy (L2).** Classify the 435 scanned ids, wrap `execute_command` in one
+   private draft and one undo step: change item 3. *Proof:* a two-layer pose whose second edit fails leaves no
+   first edit, event, clipboard effect or history entry. A saved macro rechecks each step; management through a
+   macro is refused.
+3. **Ease shelf, AC075 (L1).** Sampled `expr.function` into the native table: change item 5. *Proof:* install,
+   apply to a tween, remove the package, reopen and compare all 257 samples of every inbetween. A malformed table
+   is refused before it enters history. *Null:* an identity function leaves the inbetweens linear.
+4. **Pose picker, AC088 (L2).** `element.set_loop` and the hold split of §3: change items 4 and 8. *Proof:* pick
+   the second of two equal placements on a held parent frame using only the keyboard; the AC088 frame-coded case of
+   §3 holds through undo, redo and reopen; a split inside unsupported motion is refused.
+5. **Rig handle, AC004 (L2).** `tool.pointer` with `PointerEvent::Hover` and `bone.pose`: change items 4 and 8.
+   *Proof:* drag a constrained joint through a moving camera; one undo, escape rollback and stale-tab refusal. The
+   passive overlay receives no pointer event (X-103).
+6. **Filters on every route (L1).** The reused raster driver on the §4 route table: change item 6. Plugin: a glow
+   on a nested symbol. *Proof:* tile and full render agree under a moving mask; a sibling instance of the same
+   symbol is unchanged; revoke after preview and before export and expect no publication. A plan asking for
+   `geometry@1` or `scene@1` is refused at binding.
+7. **Sprite sheet, AC099 (L1 publication).** `io.exporter` with `Publication`: change item 10. *Proof:* trim,
+   pivots, durations and empty-frame metadata in one staged group; cancel after texture generation and keep the
+   prior bundle. Reserve the atlas case (GAPS §6) for a later package with part identities.
+8. **Dialogue poses, AC066 (L2 Job).** The new Job host with `cx.checkpoint` and `common::OwnFrames` over the
+   placement's own sound: change item 7. *Proof:* map a trimmed looping sound to labelled mouth keys on the exact
+   boundary table of §4; cancel during analysis and expect no keys; an absent label needs an explicit resolution.
+   Generation stays withheld until a qualified alignment model passes (§2.2).
+9. **Player replies (L3).** Typed replies under D19 and D133 in place of frame scripts: change item 9. *Proof:* two
+   instances at the same frame and two pointer events at the same tick replay identically; a late reply cannot
+   change a later operation.
+10. **Retire the old system.** Change item 13 after packages 1 to 9 and the Test Movie gate. *Proof:* old folders,
+    binaries and ABI 1 modules cause zero execution; native actions and source text still load.
 
 ## 10. Risks and open questions
 
@@ -602,6 +743,9 @@ mutually exclusive with the candidate. Exercise the Test Movie gate separately b
 4. **Player determinism.** Replay a seeded event trace with delayed replies. Compare actions and clip paths step for step.
 5. **Publication loss.** Exercise each target with an unknown handler and a revoked asset. Require refusal or explicit accepted bake.
 6. **Recovery.** Reopen a version-7 autosave with a missing owner and test a version-6 reader on the same bytes.
+7. **Coverage claims.** The 100-case count fell from 90 to 35 buildable when the A1 join replaced the level
+   estimate (§8). Rows move up only when their `app.anicraft` operation is defined in §3 and the generated binding,
+   and an independent meaning review of the join agrees (X45).
 
 The remaining player replacement work is listed under [Test Movie](#test-movie). D19 and D133
 supply ordered replies. Missing behaviors still block retirement.
