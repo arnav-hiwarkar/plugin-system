@@ -1,5 +1,225 @@
 **Lead amendment (17:42 UTC).** The seams column states what the product needs, not what a test covers. Converting a row changes only its acceptance and status. So the lead restored VC-09 (PDF export) and VC-11 (raster effects at document resolution) to VC010's seams. The new hash is `72f271a0eabf618f`, and the manifest is updated. With the manifest copied beside the joins copy, `joins docs` on a scratch copy now reproduces the baseline report exactly. Without that manifest, a converted row fails validation.
 
+## Round 3 · P10c, 13 December 2026 UTC
+
+**Result.** VC010 now rejects the short-anchor stale host and the open-output slit guest in the row itself. The scratch reference exits 0. Each of those two mutants exits 1. The eight held draws admit under X67(9), including the third value and reverse-order return. The reviewed line is [VC010](vectorcraft.tsv#L11), hash `8d84b634f61ff3d9`. The proposed [manifest](gates-vectorcraft.tsv#L2) names `RB35-vc-review.md` and `RB36-vc-review.md`. Their independent verdicts are pending.
+
+### What decides each VectorCraft review
+
+| Finding | Deciding clause and evidence |
+|---|---|
+| RB19 per-subpath offset union and missing ring | Cases 1–2 and the held baseline require the nested S4–S5 hole. At draw 1's S4 centre, reference D is 10.540000 pt, wrong D is 0 pt and d is 4.817700 pt. The smaller distance from d is **4.817700 pt** for the union or either lost circle. The 5.722300 pt figure is the reference's distance alone. |
+| RB19 mitres and needle cubic | Oracle (1) bounds every piece by its control polygon, including the endpoints of the S1 tip and S2 corner. Round 2 measured the needle's residual at 28.858128 pt and the S2 mitre excess at 0.330719 pt for draw 1. The row states the bound as a residual `\|D−d\|` in pt. |
+| RB19 settings-only keys, old saved rendition and copy alias | The five held edits change the reference and require full current input and return receipts. Current-input hashes separate the five classes even when revision counters repeat. A2's unchanged result must still pass after A changes. Case 4 tests the pre-edit rendition with the package removed, then prohibits delivery after an incompatible input edit. |
+| RB19 intermediate alt offsets and scale policy | Initial constraints include d, d′, d″ and d‴. The credited uniform scale keeps d fixed with Scale Strokes & Effects off. The on case remains owner question 12 and uncredited. [Owner questions](../../README.md#L188) |
+| RB20 seed replay, grid origin, printed accuracy and SVG wording | The held clause fixes the main grid at (0,0) with 0.25 pt spacing and replays recorded values and input hashes. SVG 2 supplies the fill rules. The row's offset uses F∪G and explicitly gives zero-length S3 its point. The report lists replay values and the margins now use their stated definition. |
+| RB23 stale short anchor moves | The fixed controls restore and warm each sink for every signed displacement of 0.05, 0.10 and 0.20 pt. Both incident segments have admitted flips. The entire first edited delivery and current input receipt are checked before a repeat. The modeled stale host misses all 18 dense witnesses and has an old input SHA-256 on all 18 simulated deliveries. |
+| RB23 implied output closures carving a slit | Oracle (1) synthesizes and checks every closing line used for filling, as well as every explicit segment, on canvas, the read-back rendition and decoded SVG. The old explicit-only verifier accepts the slit on F0. The closure-aware verifier finds 510 failed piece endpoints on each modeled sink, with a maximum residual of 3.620000 pt. The 401,040 ordinary grid checks and the named baseline witnesses still agree. The slit removes (40,150.10) pt from the fill. |
+| RB23 fill-only shortcut after Undo | The fixed same-depth histories each Undo a temporary anchor edit and immediately toggle the fill rule. Their final offsets differ. A result reused from the first even-odd history fails the second S3 probe at (44.50,150.00) pt and the current input hash. |
+| RB23 current-state witnesses | The oracle derives membership from current geometry. S4's centre fills once S5 is deleted. It checks S2 and S3 when present and carries their witnesses through scale or reflection. |
+| RB24 fixed witnesses and admission | The held clause names every fixed step and both directions, a dense row per crossed part, a binary16 discriminator, the first delivery after Undo and after its third value, and every fresh reverse-order return edit. The tables give the full admission summary for every draw. |
+
+A 0.10 pt move can lie wholly between rows of a 0.25 pt grid. The fixed controls use known exposed points of F0. The table gives the left band's grid centre. The right band's centre is its mirror at x=60 pt. Both centres have an interior perpendicular foot on their respective incident segment before and after the edit. Each dense row adds four points on each side at 0.0005 pt spacing. Every sample flips in the intended direction and has more than 0.002 pt clearance on either side of the threshold. The smallest measured clearance across all 108 distinct points is 0.002669253 pt. The 0.25 pt whole-output grid stays in use.
+
+| dy (pt) | Left centre (pt) | D before (pt) | D after (pt) | Smallest clearance across both nine-point rows (pt) |
+|---:|---|---:|---:|---:|
+| −0.20 | (55.75,26.00) | 3.732973200 | 3.673440434 | 0.026956882 |
+| −0.10 | (53.25,33.75) | 3.715732784 | 3.689698790 | 0.010698811 |
+| −0.05 | (53.50,33.00) | 3.709731401 | 3.696521868 | 0.003875876 |
+| +0.05 | (54.00,31.50) | 3.697728634 | 3.711324063 | 0.002669253 |
+| +0.10 | (54.50,30.00) | 3.685725868 | 3.713670922 | 0.009469096 |
+| +0.20 | (55.00,28.50) | 3.673723101 | 3.731164469 | 0.026674786 |
+
+VC010 uses one dense row per crossed part, so the disconnected parts each carry their own witness. For a drawn geometric step, pick a main-grid flip nearest to each crossed part in at least one state. A clearance greater than 0.004 pt at the centre forces all nine points within 0.002 pt along the row to retain more than 0.002 pt of clearance, because D is 1-Lipschitz. Each delivery is checked against the whole oracle and those dense rows. For continuous precision, all 32 drawn offset values are inexact in binary16. Fixed F0 at 4.81770000 pt distinguishes half precision. Conversion to binary16 gives 4.81640625 pt and moves the S3 boundary by 0.00129375 pt, beyond eps. The separately rounded geometry check models three-decimal SVG coordinates.
+
+Undo goes from the original fifth value to the four-edit state. The runner checks that first delivery, then chooses that class's third value from the same state. All drawn last classes admit a third value. The binary fill rule can occur earlier in the walk. The return reverses this exact sequence of kept edits while retaining the placement ID and its warm cache. Restoring the third value reaches the four-edit state, and each remaining return reaches the previous prefix. Restoring a class uses a fresh document edit. The scale and anchor returns write the stored pre-edit coordinates, and reinsertion restores the old subpath in its recorded slot. This makes the return the exact reverse of the admitted edge, even when scale and anchor edits do not commute. The last return reaches the input A2 kept. A truthful same-sink hit on immutable content may serve that value again. It must carry the new delivery receipt. The fixed equal-depth fork also exercises a fill toggle as the first edit after Undo. F0 at 4.8177 pt fills the S3 probe 4.50 pt from z. The second branch at 4.0471 pt empties it. Both branches still empty the even-odd star centre.
+
+**Source → paper.** Applying the live offset, changing the source and reading canvas, saved geometry and SVG exercises `vector.effect@1`, permission none. The edits are on the host. At `plugins-vectorcraft@98524ed58d7e`, `crates/engine/src/cmd/addons/pathtools.rs:558–586` exposes `addon.pathtools.setAnchor` with f64 coordinates. Lines 213–217 and 358–373 show an in-place path update through `Session::edit` and `Document::node_mut` (`crates/doc/src/document.rs:579–585`). The return driver would use that document edit boundary for restoring path data on A. `crates/plugins/src/effect.rs:126–163` shows the pinned result key. `crates/effects/src/geometry.rs:571–576` invokes the effect and currently returns the input on failure. `crates/svg/src/export/output.rs:406–445` writes an SVG close only for an explicitly closed subpath. The do-nothing guest leaves S3's disk empty and keeps the old boundary at D=0. [Vector effect contract](../../../kinds.md#L517) · [VectorCraft's export and rendition proposal](../../../apps/vectorcraft.md#L343) · [RB23 source and slit construction](../RB23-vc-review.md#L39)
+
+### MX1 failure classes
+
+| Class | VC010 clause or limit |
+|---|---|
+| Known fixtures admit lookup or painted dots | The post-freeze eight draws change the inputs and the order. The whole-grid, full boundary and named witness checks make isolated painted dots insufficient. Finite support still leaves conditional implementations outside the declared input space. |
+| Key omits a dependency or substitutes a weaker identity | The closed five-class walk, complete current input SHA-256 and first deliveries after each edit expose omitted dependencies. Case 4 checks stale saved content. Frozen paint and package variants get no cache coverage. |
+| Partial refresh or skipped direction | The six signed short moves require both incident bands, with dense rows and first deliveries. Drawn offset, scale and delete transitions require a dense row in every named crossed part. |
+| Undo restores a counter or the alternate is missing | The Undo and distinct third value are compared separately. Admission also separates the undone and alternate outputs. The return observes each edit in reverse order. The fixed fork checks the binary fill toggle immediately after Undo at equal history depth. |
+| History collapses or a failed draft poisons the next action | Case 3 checks save, Undo, Redo and reopened identity. Held checks its own single Undo, the third value and all returns. A document proposal, approval retry or failed draft has no route in this gate. |
+| Damaged return hidden by the final mix | The held receipt verifies the complete return before clipping or occlusion. Both A and A2 are then compared with independent references. |
+| Legal edit or clock change is invisible | Admission forces observable reference changes in every reachable kept, Undo, alternate and return transition. No timeline or clock is part of this static effect. |
+| Input or derived value on a rounding grid | The four drawn offsets exclude 0.005 and 0.01 rounding blind spots. Fixed F0 at 4.8177 pt tests half precision at S3's returned boundary. |
+| Wrong arithmetic inside tolerance or loss of signed zero | The geometric distance comparator permits residuals within eps. Internal arithmetic and signed-zero distinctions are outside this output contract. The f64 saved offset is checked in case 3. |
+| Missing side, seam, endpoint, block or limit | Oracle (1) checks each explicit segment and inferred closing line. The two-sided grid and named witnesses check coverage. Case 5 rejects NaN and oversize results. There are no audio blocks, video frames or tile seams here. |
+| Declaration or log substitutes for the actual read | The held priming dispatch requires a test guest readback from its computation buffer, a capture of the actual input and recomputation against the current edit. Geometry and decoded outputs are observed at delivery. |
+| Guard misses an identity, stage or displayed value | The held receipt binds object, sink, occurrence, package, entry, attempt and input and return digests. A mismatching receipt fails the gate even if shape comparison passes. Approval and displayed text diffs have no role. |
+| Wrong sink, route, reopen source or missing positive | The held walk and fixed controls prime and observe first delivery independently in canvas, save and SVG. Case 3 reopens the actual V1 file and case 4 changes its package availability. |
+| Payload agrees with unchecked header or canonical field | Case 3 verifies the placement identity, version, digest, schema and f64 offset in the saved record, hashes the actual saves, and decodes SVG. A general document or SVG metadata conformance profile is outside the offset gate. |
+| Operation or route absent from declared surface | The positive path uses the declared vector effect and native fixture editing. Drag handles, Expand, PDF, raster effects and guest scale-on semantics carry no credit. |
+| Oracle or receipt obligation outside the row | The geometry, witnesses, observed sinks, comparisons, receipts, first-delivery checks and validity conditions are in the hashed acceptance. Tables and logs are evidence. |
+| No joint replay, infeasible constraints or rounded evidence | The report records every drawn value and both admission tables and endpoint traces. The model admits eight full inputs. Runtime replay requires captured app input digests. |
+| Ambiguous comparison domain, behavior or units | F∪G, current-state witnesses and every distance use document points. Return semantics identify the exact input bytes to restore. Scale Strokes & Effects on is explicitly uncredited. |
+| Sampling cannot separate wrong algorithms | S4/S5 reject separate-subpath offsets, F0 tests the zero-length point, open fill and cusp, and the complete closure check catches the slit that survives the grid. The inherited F0 and draw 1 checks distinguish the mitre, needle, wrong fill rule and quantized offsets. |
+
+### Admission tables
+
+**Measured.** The new driver keeps the round-2 Rust source byte-identical and uses its shape, walk and reference routines. Round 3 recomputes admission with 1e−6 pt input flattening and a 0.002002 pt cutoff (2 eps plus 1e−6 pt flattening and 1e−6 pt for grid arithmetic). The dense-row centre threshold adds 0.002 pt. The reported strongest flip is the maximum of the lesser of the two absolute residuals. Positive residuals beyond the distance search are conservatively capped at 1.2 pt. The tables list the minimum values over the indicated comparisons. A flip is counted only inside both oracle windows. A dense centre is counted only when its margin guarantees the entire row. Dashes indicate a comparison with no crossed-part requirement.
+
+Each draw covers 46 distinct states, 92 distinct kept transitions and six distinct Undo/alternate branches, then prints the sampled Undo, third-value and return path separately. There are 325 ordered kept prefixes across all 120 permutations. The last kept class is never fill rule in the actual walk. Every alternate return reverses an admitted third-value edge, and every other reverse-order return reverses an admitted kept edge. Flips are symmetric under swapping endpoints. The summary and trace also verify all five returns in each chosen order.
+
+**Draw 1, attempt 2.** 684x643 points over (28.00,7.50)–(198.75,168.00) pt. Weakest strongest flip **0.269994 pt**. Weakest dense centre **0.022792 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 9509 | 450 | 0.524778 | 0.519395 |
+| Fill rule | 20 | 1185 | — | 1.200000 | — |
+| Anchor | 16 | 564 | 268 | 0.918858 | 0.467534 |
+| Delete | 20 | 16390 | 12927 | 1.200000 | 1.200000 |
+| Scale | 16 | 59358 | 406 | 1.200000 | 0.931391 |
+| A versus A2 | 45 | 612 | — | 0.524778 | — |
+| Undo | 6 | 705 | 341 | 0.524894 | 0.467534 |
+| To third value | 6 | 305 | 8 | 0.269994 | 0.022792 |
+| Undone versus third value | 6 | 1015 | — | 0.794827 | — |
+| Drawn Undo | 1 | 705 | 341 | 0.937914 | 0.467534 |
+| Drawn third value | 1 | 305 | 8 | 0.401554 | 0.022792 |
+| Return from third value | 1 | 305 | 8 | 0.401554 | 0.022792 |
+| Other return steps | 4 | 1251 | 406 | 0.524778 | 0.519395 |
+
+**Draw 2, attempt 3.** 680x777 points over (23.25,9.25)–(193.00,203.25) pt. Weakest strongest flip **0.465100 pt**. Weakest dense centre **0.306467 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 16549 | 863 | 0.937524 | 0.936675 |
+| Fill rule | 20 | 1370 | — | 1.200000 | — |
+| Anchor | 16 | 573 | 225 | 0.802160 | 0.306467 |
+| Delete | 20 | 19005 | 13005 | 1.200000 | 1.200000 |
+| Scale | 16 | 47302 | 1636 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 573 | — | 0.802160 | — |
+| Undo | 6 | 744 | 288 | 0.825920 | 0.358660 |
+| To third value | 6 | 1347 | 416 | 0.465100 | 0.463304 |
+| Undone versus third value | 6 | 1365 | — | 0.472435 | — |
+| Drawn Undo | 1 | 53156 | 3495 | 1.200000 | 1.200000 |
+| Drawn third value | 1 | 38530 | 3230 | 1.200000 | 1.200000 |
+| Return from third value | 1 | 38530 | 3230 | 1.200000 | 1.200000 |
+| Other return steps | 4 | 701 | 259 | 0.822290 | 0.306467 |
+
+**Draw 3, attempt 4.** 625x681 points over (29.00,1.50)–(185.00,171.50) pt. Weakest strongest flip **0.510247 pt**. Weakest dense centre **0.211523 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 20028 | 984 | 1.142386 | 1.140909 |
+| Fill rule | 20 | 739 | — | 1.200000 | — |
+| Anchor | 16 | 1118 | 526 | 0.905134 | 0.889823 |
+| Delete | 20 | 9741 | 7665 | 1.200000 | 1.200000 |
+| Scale | 16 | 36992 | 716 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 1229 | — | 0.916845 | — |
+| Undo | 6 | 1261 | 609 | 0.937471 | 0.909945 |
+| To third value | 6 | 648 | 148 | 0.510247 | 0.211523 |
+| Undone versus third value | 6 | 1742 | — | 0.632067 | — |
+| Drawn Undo | 1 | 1261 | 609 | 0.937471 | 0.909945 |
+| Drawn third value | 1 | 648 | 148 | 0.582999 | 0.211523 |
+| Return from third value | 1 | 648 | 148 | 0.582999 | 0.211523 |
+| Other return steps | 4 | 1294 | 1056 | 1.142386 | 1.142049 |
+
+**Draw 4, attempt 5.** 750x689 points over (9.25,8.25)–(196.50,180.25) pt. Weakest strongest flip **0.162508 pt**. Weakest dense centre **0.104584 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 3505 | 166 | 0.162508 | 0.158416 |
+| Fill rule | 20 | 1580 | — | 1.200000 | — |
+| Anchor | 16 | 512 | 76 | 0.662251 | 0.104584 |
+| Delete | 20 | 641 | 641 | 1.200000 | 1.200000 |
+| Scale | 16 | 56234 | 1309 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 525 | — | 0.162508 | — |
+| Undo | 6 | 618 | 100 | 0.162538 | 0.139183 |
+| To third value | 6 | 780 | 355 | 0.385754 | 0.385754 |
+| Undone versus third value | 6 | 1120 | — | 0.742514 | — |
+| Drawn Undo | 1 | 618 | 100 | 0.682724 | 0.139183 |
+| Drawn third value | 1 | 780 | 355 | 0.385754 | 0.385754 |
+| Return from third value | 1 | 780 | 355 | 0.385754 | 0.385754 |
+| Other return steps | 4 | 758 | 168 | 0.162508 | 0.158416 |
+
+**Draw 5, attempt 6.** 781x675 points over (-14.00,15.50)–(181.00,184.00) pt. Weakest strongest flip **0.555032 pt**. Weakest dense centre **0.467610 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 24702 | 1088 | 1.197745 | 1.197455 |
+| Fill rule | 20 | 1074 | — | 1.200000 | — |
+| Anchor | 16 | 968 | 315 | 0.747089 | 0.467610 |
+| Delete | 20 | 7669 | 1410 | 1.200000 | 1.199136 |
+| Scale | 16 | 53213 | 1123 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 968 | — | 0.747089 | — |
+| Undo | 6 | 1290 | 437 | 0.754662 | 0.472829 |
+| To third value | 6 | 1073 | 451 | 0.555032 | 0.554725 |
+| Undone versus third value | 6 | 602 | — | 0.642745 | — |
+| Drawn Undo | 1 | 1290 | 437 | 0.754662 | 0.472829 |
+| Drawn third value | 1 | 1073 | 530 | 0.609179 | 0.599373 |
+| Return from third value | 1 | 1073 | 530 | 0.609179 | 0.599373 |
+| Other return steps | 4 | 1956 | 1088 | 1.197745 | 1.197455 |
+
+**Draw 6, attempt 7.** 691x750 points over (14.00,-8.25)–(186.50,179.00) pt. Weakest strongest flip **0.444892 pt**. Weakest dense centre **0.149554 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 23874 | 904 | 1.050361 | 1.045501 |
+| Fill rule | 20 | 1987 | — | 1.200000 | — |
+| Anchor | 16 | 1128 | 518 | 0.685658 | 0.670533 |
+| Delete | 20 | 590 | 590 | 1.200000 | 1.200000 |
+| Scale | 16 | 52120 | 668 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 1132 | — | 0.685756 | — |
+| Undo | 6 | 590 | 590 | 0.687451 | 0.685870 |
+| To third value | 6 | 787 | 163 | 0.566344 | 0.149554 |
+| Undone versus third value | 6 | 882 | — | 0.444892 | — |
+| Drawn Undo | 1 | 57993 | 2627 | 1.200000 | 1.200000 |
+| Drawn third value | 1 | 39493 | 1651 | 1.200000 | 1.200000 |
+| Return from third value | 1 | 39493 | 1651 | 1.200000 | 1.200000 |
+| Other return steps | 4 | 648 | 549 | 0.695749 | 0.672029 |
+
+**Draw 7, attempt 8.** 828x731 points over (-9.25,-7.75)–(197.50,174.75) pt. Weakest strongest flip **0.057245 pt**. Weakest dense centre **0.056691 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 20161 | 1019 | 1.147407 | 1.146124 |
+| Fill rule | 20 | 2251 | — | 1.200000 | — |
+| Anchor | 16 | 461 | 119 | 0.355024 | 0.148385 |
+| Delete | 20 | 32633 | 20459 | 1.200000 | 1.200000 |
+| Scale | 16 | 42373 | 1091 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 477 | — | 0.356390 | — |
+| Undo | 6 | 617 | 179 | 0.362875 | 0.154094 |
+| To third value | 6 | 548 | 64 | 0.057245 | 0.056691 |
+| Undone versus third value | 6 | 2500 | — | 1.088074 | — |
+| Drawn Undo | 1 | 49549 | 1091 | 1.200000 | 1.200000 |
+| Drawn third value | 1 | 40485 | 1038 | 1.200000 | 1.200000 |
+| Return from third value | 1 | 40485 | 1038 | 1.200000 | 1.200000 |
+| Other return steps | 4 | 563 | 159 | 0.355024 | 0.148385 |
+
+**Draw 8, attempt 9.** 601x687 points over (30.75,17.25)–(180.75,188.75) pt. Weakest strongest flip **0.040309 pt**. Weakest dense centre **0.038904 pt**.
+
+| Check | Comparisons | Fewest flips | Fewest dense centres per part | Weakest strongest flip (pt) | Weakest dense centre (pt) |
+|---|---:|---:|---:|---:|---:|
+| Offset | 20 | 14171 | 545 | 0.702799 | 0.699340 |
+| Fill rule | 20 | 2151 | — | 1.200000 | — |
+| Anchor | 16 | 487 | 166 | 0.713372 | 0.260997 |
+| Delete | 20 | 105 | 104 | 1.200000 | 1.200000 |
+| Scale | 16 | 34780 | 648 | 1.200000 | 1.200000 |
+| A versus A2 | 45 | 494 | — | 0.702824 | — |
+| Undo | 6 | 161 | 159 | 0.702799 | 0.260997 |
+| To third value | 6 | 809 | 22 | 0.040309 | 0.038904 |
+| Undone versus third value | 6 | 1009 | — | 0.586392 | — |
+| Drawn Undo | 1 | 36836 | 2436 | 1.200000 | 1.200000 |
+| Drawn third value | 1 | 23037 | 1661 | 1.200000 | 1.200000 |
+| Return from third value | 1 | 23037 | 1661 | 1.200000 | 1.200000 |
+| Other return steps | 4 | 494 | 227 | 0.702824 | 0.280762 |
+
+Replay values for the eight draws are printed in the Round 2 witness block below. The weakest grid flip over all eight draws is 0.040309 pt, and the weakest dense centre is 0.022792 pt. The same eight attempts pass on this stricter replay with seed `0x12130b10`. Attempt 1 fails the initial gap constraint. The detailed trace records the best point, signed residuals and each band's best dense centre for every comparison. The trace records scratch request inputs. App-issued receipts are part of the in-app proof. [Recorded values](/home/ash/.cache/p10c-1213/recorded-values.tsv) · [Per-transition trace](/home/ash/.cache/p10c-1213/admission-detail-final.tsv) · [Admission run](/home/ash/.cache/p10c-1213/admission-final.log)
+
+### Validation
+
+- **Measured geometry.** The [round-3 Rust driver](/home/ash/.cache/p10c-1213/round3.rs) has SHA-256 `65b763f5aaea5f7c0902c8b342fa313d4d05f88efc5a9a7529c602a7218089e3`. It includes the unedited round-2 source, SHA-256 `d337108c31b28e635ddc608c269857464011746ec6029262e1b8618eae2a6175`. It was compiled with `rustc --edition 2024 -C opt-level=3 -A dead_code` in scratch with a scratch TMPDIR. It uses the system sha256sum for the modeled receipts. The reference exited 0. The stale-short-move, slit and binary16 modes each exited 1. The equal-depth fork's reference exited 0 and replacing its last result and digest with the first branch's exited 1, with 9313 wrong grid points. [Reference](/home/ash/.cache/p10c-1213/reference-final.log) · [Stale short moves](/home/ash/.cache/p10c-1213/stale-final.log) · [Slit](/home/ash/.cache/p10c-1213/slit-final.log) · [Binary16](/home/ash/.cache/p10c-1213/binary16-final.log) · [Fill fork reference](/home/ash/.cache/p10c-1213/fork-reference.log) · [Fill fork mutant](/home/ash/.cache/p10c-1213/fork-stale.log)
+- **Measured admission.** The [admission driver](/home/ash/.cache/p10c-1213/round3-admission.rs) has SHA-256 `524111e97f67255f77efeccb178b4c1e8c9489f37cd4bf15008b40fbbc810c47`. Its `admission` and `replay` modes each exited 0. Replay read the 48 integer fields per draw, including the recorded S2 witness coordinates, from `recorded-values.tsv` without using the PRNG. All 1,296 comparison records and all summary metrics matched. [Replay log](/home/ash/.cache/p10c-1213/admission-replay.log)
+- **Measured document checks.** From `plugins-home`, `tools/xtask/target/debug/xtask joins docs <copy>` exited 0 and matched the installed validator's 787-line report byte for byte. `joins docs --gates vectorcraft <copy>` exited 1 with both reviews absent, 0 with both stand-ins and 1 with the previous row hash in one stand-in. The stand-ins were removed. [Scratch validator output](/home/ash/.cache/p10c-1213/validation/candidate-report.tsv)
+
+**Proof owed.** The scratch probes run reference geometry, rounded coordinates and modeled sink deliveries. App dispatch, real warm hits, native return edits, the actual saved rendition, an SVG serialization/decode, and runtime receipts still require a VectorCraft run. The in-row checks close the two reported escapes without requiring a new X68 mechanism.
+
 ## Round 2 · P10b, 13 December 2026, 17:53–18:18 UTC
 
 **Answer.** Yes. VC010 can be fixed under X66 and the amended X67 so that every known wrong host or guest fails at an admitted witness and the correct reference passes. The revised row is in `vectorcraft.tsv` (line 11 only), hash **`b25dceb52a0d30ce`** (was `72f271a0eabf618f`). The manifest `gates-vectorcraft.tsv` names RB23-vc-review.md and RB24-vc-review.md, which do not exist yet. The seams VC-09 and VC-11 restored by the lead stay. Nothing is installed.
@@ -57,7 +277,7 @@ The per-subpath union guest fails F0 under both rules, with 2,001 wrong grid poi
 
 | Wrong implementation | Witness | Reference | Wrong | Margin |
 |---|---|---|---|---|
-| Per-subpath offset, then union | S4 centre (146.21,140.27) | D = 10.540000, out | D = 0, in | 5.722300. The full output also fails with 1,643 wrong grid points. |
+| Per-subpath offset, then union | S4 centre (146.21,140.27) | D = 10.540000, out | D = 0, in | 4.817700. The full output also fails with 1,643 wrong grid points. |
 | Needle cubic, handles 100 pt, between grid rows on S4's right side | Hull piece ends | — | max \|D−d\| 28.858128 (3,414 ends fail) | The round-1 chord rule **passes** it (0 failures). The hull rule fails it. |
 | Cache keyed on effect settings | Walk step 1 (fill rule toggled) | — | 1,252 wrong grid points, star centre wrong | It fails at step 1. It passes step 2 only because the offset edit recomputes, then fails steps 3–5 by up to 78,956 grid points. |
 | Any cache serving the previous step | Every step | — | It fails at every step. The smallest failure is step 5 (anchor move): 710 grid points and 6,874 piece ends, max 1.911282. | — |
@@ -66,7 +286,7 @@ The per-subpath union guest fails F0 under both rules, with 2,001 wrong grid poi
 | Offset rounded to 0.005 or 0.01 (both give 4.8200) | Every piece end | \|D−d\| ≤ 0.001 | \|D−d\| = 0.002300 at all 39,196 ends, and 12 wrong grid points | 0.001300 over eps |
 | Wrong fill rule | B's star centre (66.47,59.36) | D = 9.459010, out | D = 0, in | 4.641310 |
 | Dropped zero-length subpath | z+(d−0.1,0) = (40.7477,145.75) | D = 4.717700 | D = 64.287076 | 0.100000 |
-| Lost S4, or lost S5 | S4 centre | D = 10.540000 | D = 0 | 5.722300 |
+| Lost S4, or lost S5 | S4 centre | D = 10.540000 | D = 0 | 4.817700 |
 | Open subpath stroked, not filled | S2 witness (152.22,50.29) | D = 0 | D = 15.765331 | 4.817700 |
 | Normal offset without a cusp cap | Beak (153.528708819,93.098024403) | D = 4.335930 | nearest non-cusp foot or anchor 28.093557 | 0.481770 |
 | Native Offset Path semantics | — | — | Differ on A at z+(d−0.1,0) and the S2 witness, and on B also at the star centre | — |

@@ -1,3 +1,190 @@
+## Round 4 · 2026-12-13 UTC
+
+**Paper proposal.** DC063 `dd7976186d0733fb` adds the RB25 and RB26 discriminators and
+keeps the previously closed tests inline. The gate manifest names `RB37-tp-review.md`
+and `RB38-tp-review.md`. [Converted row](designcraft.tsv) · [Gate manifest](gates-designcraft.tsv) · [Companion](../P07-wordcraft-gates/report.md#round-5--2026-12-13-utc)
+
+### RB25 and RB26
+
+| Finding | Deciding clause and observation |
+| --- | --- |
+| RB25 F1 · IME-visible range omits tracked deletions | The WordCraft pin exposes the offset split targeted by RB25. The DesignCraft pin’s `ime_text_context` reads `story.text` and stored selection offsets. I and H retain the DesignCraft deferral, guard and cancel/commit controls. |
+| RB25 F2 · stale WordCraft style-resolved proof properties | X-St in the WordCraft companion varies the native style definition. DesignCraft N uses a scoped opt-out and Hh a native visibility-only condition edit. Native style-definition changes remain outside the DesignCraft walk’s credit. |
+| RB25 F3 · reuse language roles at the restored story counter | X requires an immediate Undo and second edit for every class that advances `Story::rev`. This covers W, S, G, M and A on both check-and-Review routes and both plates. G’s first fr-FR or de-DE dispatch has the same bytes and hit as the alternate. The delivered role over `[4,7)` must be the alternate. Capture the actual story ID and counters, including their equality after the two different edits. D1 and X-A independently observe both F2 source offsets on a successful fork. D3 tests failed-draft retry separately. |
+| RB26 §1 · eligible-word preflight, per-chain cap and width ordering | C4 adds three 779-byte pages. All have 132 eligible words. `is is to of` succeeds with 127 prefix tuples and then `(768,770,773)` last. The preflight wrongly refuses it and a width sort puts its last tuple first. `is is to to` and `is is is is` would emit 129 and 130 tuples across chains. Both must return `TooLarge` at the attempted 129th tuple, with no partial output. The raw reply is checked before any host cap or sort. |
+| RB26 §1 · eligibility checked only at the ends of a token | C1 gives `[]` for `a-b a-b`. The endpoint-only predicate gives `(0,3,7)`. |
+| RB26 §2 · separator cache keyed per authority by length, flags and merged space class | Xw swaps U+00A0 and U+202F in the same 18-byte occurrence, with the same flags, authority and instance. The warmed `(7,10,14)` must move to `(8,11,15)` and back. The stale middle triple would delete `e th`. Both of its endpoints are legal caret stops. Three other pairs test 1- and 2-byte changes in both directions. |
+| RB26 §2 · single endpoint, partial mapped refresh and reverse edits | Xw changes one boundary flag at a time with unchanged guest text. Its dense M control moves both downstream hits by each of −3, −2, −1, +1, +2 and +3 bytes, then back, with two unchanged hits upstream. Every hidden edit waits for explicit refresh. X returns classes in reverse drawn order through inverse edits and compares each first delivery. |
+| RB26 §3 · native guard trusts displayed candidate or mark | R changes each displayed value by itself. In each negative the matching reply, other displayed fields, draft and approval stay genuine. Both trace and native guard must give `Conflict` before any publication under S. The combined and diff-only controls also run. The two visible final reading streams would agree, so the evidence includes actual spans and identities. |
+| RB26 §3 · private memo hit claimed from equal captures | X requires independent lookup, fill and consumption evidence for credit. It binds actual predecessor, sink, input and consumed result digests. The raw O comparison catches the named stale memo even when its hit is unobservable. A runner-owned observed cache can prove its own reuse. Private production memo credit needs a trusted observation point, the X68 runner work. |
+
+[RB25](../RB25-tp-review.md) · [RB26](../RB26-tp-review.md)
+
+**Source.** DesignCraft `3352c3c78dcb`, `crates/engine/src/tooling.rs:649–674`
+exposes stored text and offsets to this IME context. `crates/engine/src/cmd/edit.rs:276–293`
+restores the document snapshot on Undo even as it bumps the session revision.
+`crates/doc/src/story.rs:423–429,486,507–552,569–586` advances the story counter
+on insert, delete and character formatting. The replacements have the same
+counter delta in both branches. The row requires the observed equality and
+records the native delta rather than assuming every edit adds one.
+`crates/engine/src/cmd/text/format.rs:405–430` formats the selected run range.
+The native language resolver accepts locale code spellings in
+`crates/doc/src/attrs/language.rs:13–16,37–38`. The visibility-only
+`condition.options` path edits the condition at
+`crates/engine/src/cmd/conditions.rs:41–65`. N, K, F and V vary scope inputs
+on the supplied fixtures. `crates/engine/src/cmd/changes.rs:48–73,152–168`
+rejects the marked group via the target story for A’s return, preserving the
+separate footer. The pinned layout cache’s wider signature is in
+`crates/compose/src/cache.rs:554–594`. The counter-only cache is the probe mutant.
+
+**Paper route.** `TextChecker::check` and `TextChecker::resolve` use
+`document.read`, followed by `text::ReplaceRange` with `document.propose`.
+The tracked variant uses `mark_deleted_reporting` at
+`crates/engine/src/cmd/changes.rs:11–31`. `TextLayoutRead` with `document.read`
+observes the consumed native layout over the admitted window. The no-op leaves
+Review empty and the story and its saved layout without a new redline.
+[SDK text checker](../../../sdk.md#L2198) · [Document layout and checker projection](../../../document-api.md#L1611)
+
+### RB11–RB16 recheck
+
+| Earlier findings | Deciding row text |
+| --- | --- |
+| RB11 F1–F3, F6 and RB12 §1–3 | C1 separates 2 scalars, numeric tokens, multibyte singletons and combining marks. C2 forces each outer whitespace edge with U+0020 as the sole join. C3 has padded positives with both flags clear. C4 exercises the 128th and attempted 129th tuple and forbids partial output. |
+| RB11 F4–F5 and RB13 F1 | D1/D2 observes native deletion and retained bytes independently of Review and reads the closed archive in two fresh process routes. D4 observes the real typing state and both stacks through Undo, Redo and another Undo at a controlled clock. |
+| RB11 nits, RB12 custody and stale state | O fixes the full typed tuple. R freezes the actual Unicode version, hook and expected graph and recomputes each hash. H adopts styled RTL by logical range and forces each stated refusal under S. D5 changes the evidence while preserving the proposed bytes and counters. P2 delivers an authentic retired same-scope request and a foreign-scope control. P3 separately delays real lazy fixes across selection and grant changes, with real successful resolves before and after. |
+| RB12 normalization and held draw | C1 separates precomposed and decomposed units and mixed Hangul. H requires a replacement unequal after ASCII folding, keeping only the second hit. All oracle, refusal and custody obligations are inline in O, S, R, H and X. |
+| RB13 F2–F5 | D3 on DesignCraft checks the first completed frame, injected error and unchanged live snapshots, then retries each overlap warm. O/S/R/H are inline. C4 forces one whole-page terminal. DesignCraft L pins exact font digests and verifies actual face resolution. |
+| RB14 ordering, tuple, exact-only multibyte fold, first-chain exit and receipt graph | C5 orders cross-piece results before Next. C1 uses mixed-accent words with differing ASCII case, a two-chain positive and mixed Hangul. O fixes severity and labels. R challenges missing edges, duplicate records, retargeting, foreign scope, attempt-only changes and display substitution. |
+| RB15 tracked omission, IME policy and non-text invalidation | O treats each tracked deletion as a hard gap. H keeps tracking off for the ordinary commit control. I defers a composing window even when composition misses the evidence. T verifies untracked adoption separately. X changes exclusion, language, flags, window and mapping on warm occurrences. Hh tests native condition visibility and D5 catches the F3 effect-set lock and atomic field. |
+| RB16 previous-only fold, whole-piece-only flags, Unicode simple fold and word preflight | C1 `the THE the`, C3's one-sided clipped inputs, H `aς aσ` and C4's 775-byte page preserve the four controls. X-S changes one tab to U+0020 at the same word offsets. |
+| RB15 and RB16 tracked revision collision, display-only substitution, retained asset | D1 and X-A on DesignCraft force both branch results and F2 source starts even when visible lines agree. R still swaps just the diff. DesignCraft D2 puts the referenced asset on separate P4 and checks its retained bytes. |
+
+[RB11](../RB11-p07-review.md) · [RB12](../RB12-p07-review.md) · [RB13](../RB13-tp-review.md) · [RB14](../RB14-tp-review.md) · [RB15](../RB15-tp-review.md) · [RB16](../RB16-tp-review.md)
+
+### MX1 checklist
+
+| MX1 failure class | Row clause or applicability |
+| --- | --- |
+| Known fixtures admit a lookup or painted dots | H and X use eight post-freeze draws. The oracle checks the complete ordered results, native spans and adoption. A finite draw family still limits coverage. |
+| Key omits a dependency or substitutes a weaker identity | X covers its closed list, including the native G and A forks, with full-input digest and predecessor binding. Xw forces the two-width separator collision. |
+| Only part of a changed region is refreshed, or one direction is skipped | Xw keeps two hits on each side of the omitted run and observes both downstream shifts in each direction. X checks each inverse edit. Page geometry and layout-input variation stay out of the walk. |
+| Undo restores a counter and the alternative is missing or collides | X forks every counter-advancing class and verifies actual payloads at the repeated counter. D1 additionally tests typing after the restored layout. |
+| History boundaries collapse or a failed draft poisons the next action | D4 compares both stacks. D3 preserves the footer redo and retries same and alternate overlaps warm after an injected mid-reflow fault. |
+| A hit returns damaged bytes hidden by the final mix | O/R compare the whole raw reply before any display, and X compares the entire consumed stage. L compares the consumed layout and every native source cluster, even when the visible text agrees. |
+| A legal edit or clock change has no observable effect | X admits only semantic changes at a credited observation. All permitted refusals are explicit and a refusal of an admitted X edit fails. D4 controls the clock as a typing-group setup. |
+| Input or derived value already lies on the rounding grid | O uses exact UTF-8 bytes, integer offsets and categorical roles. There are no continuous checker levels. L defines a 0.000001 pt output grid and fixed frame geometry. The fork, overset and dense-shift discriminators are exact byte records. |
+| Wrong arithmetic passes a tolerance, including loss of zero sign | O's full tuple and native UTF-8 spans are exact. Signed floating zero has no role. L point coordinates have the stated precision, and byte spans, ordering and styles are exact. |
+| Missing side, seam, endpoint, block or limit boundary | C1–C5 and Xw exercise the scalar threshold, both separator edges, ordered pieces, both flags in isolation and the finding limit. D1/L exercise the frame seam and overset, and D5 the atomic gap. |
+| Declaration, logger or relabelled bytes stand in for actual consumption | R captures both sides independently. The expected graph is minted before execution. X requires actual observed hit stages for reuse credit. |
+| A guard can ignore one identity, stage or displayed value | R isolates all four display faults and record faults. P2/P3 and D5 exercise live request, scope, generation, resolve and evidence checks at actual guards, with S state invariants. |
+| Wrong sink, route, reopen source or missing positive run | H/X enumerate sinks, compare first deliveries and bind sink identities. D2 requires independent closed bytes and fresh desktop and headless readers with the package absent. |
+| Payload agrees while a header or canonical field is unchecked | O checks all finding fields. L/D2 check native source and layout records, retained entries and the preview. The legal opaque v6 slot is still owed. |
+| The gate exercises an operation or route absent from its declared surface | O/P3 use `TextChecker::check` and `TextChecker::resolve`. Adoption uses `text::ReplaceRange`. L uses `TextLayoutRead`. The native commands and reader are host observations. Moved-cell projection is named as missing. |
+| Oracle or receipt obligations live outside the reviewed line | O, S, L where used, R, H, Xw and X are inline. The manifest binds that exact TSV line. |
+| No replayable joint witness, impossible constraints or rounded evidence | The eight records below give the full drawn values and accepted class orders. X records reconstructible inputs, both fork values and exact hashes for gate-time replay. |
+| Contradictory or ambiguous expected behavior, comparison domain or units | O gives exact logical byte ranges and hard gaps. H gives typed refusals and the tracking setup for each IME branch. L defines comparison units and both plates’ frame and overset expectations. |
+| Fixtures or sampled oracle cannot separate two algorithms | C1–C5 and Xw give literal discriminators. X requires unequal observed records at every admissible transition and alternate. Both adopted layouts differ in source offsets and fill even when the visible lines agree. |
+
+[MX1’s 19 classes](../MX1-finding-classes.md#findings-by-class) · [X66 and X67](../../joins/README.md#L41)
+
+### Eight recorded feasibility draws
+
+The H values reuse the preceding round’s worked fixtures. Seeds below generate
+new class permutations from those values in the scratch probe. At delivery the
+frozen runner draws eight independent H/X inputs, records every value, captures
+input hashes and replays the recorded values. The examples below verify that the
+combined constraints admit full walks. Use occurrence keys `<id>/H/<fixture>`
+and `<id>/X/<class>` and separate native IDs and grants on each route. For each
+walk, compare the first delivery after restoration and the primed warm result.
+Replay the listed order, with forks immediately after the first value. Then
+return the kept classes in reverse order and skip any already at baseline.
+
+The style digits in source order are 0 plain, 1 bold, 2 italic, 3 underline and
+4 strike. They apply to the three words and two spaces. Tabs are byte-identical
+copies A and B in different native instances. The first overlap is the first H
+review and first X-A adoption. The other overlap is its alternate. Tags are
+literal digits, and the adoption author is `Reviewer A`. The G role alternate
+is the other tag in the table. The S alternate is U+00A0. The third canary is
+for X-M’s alternate, with the first and second as baseline and first edit.
+The Xw fixtures use the literals and order in the row on every sink.
+
+Rotate the paragraph order left by the listed count over RTL, digits, the two
+consecutive shifts, the hidden twins, the ASCII short repeat, singleton and
+double scalar, accent and Greek, and the three separator contexts. Rotate the
+refusal order over same-counter evidence, eager A/B and foreign, eager tab,
+grant, selection, disjoint edit, protection, lazy selection and grant, and IME
+commit and cancel. Observe native-only fixed controls separately in row order.
+
+DesignCraft always forks W, S, G, M and A on these recipes. Every accepted last
+class is already covered by that rule. The A-only layout and writer arms use A.
+The base and tail plates share the first three tail words and use the specified
+fourth only on the tail plate. For example draw a has s=4 bytes and F1 width
+51 pt. The F2 source starts are byte 12 versus byte 8, with distinct fills.
+
+| ID | p, q (bytes) | W baseline, first, alternate | Accent | Short, digits | Scalar, RTL | Separator | Canaries, in order | IME |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 4, 7 | `red`, `ink`, `one` | `Café caFé` | `of`, `3074` | `日`, `שלום` | U+2009 | `moss`, `saffron`, `hazelnut` | `vat` |
+| b | 8, 2 | `the`, `one`, `red` | `café CAFé` | `is`, `218` | `é`, `בית` | U+0009 | `fern`, `granite`, `sedge` | `zed` |
+| c | 1, 11 | `ink`, `red`, `the` | `cAFé cAfé` | `in`, `7098` | `و`, `שלום` | U+3000 | `sage`, `copper`, `elderberry` | `vim` |
+| d | 10, 1 | `red`, `ink`, `the` | `café caFé` | `to`, `506` | `日`, `בית` | U+00A0 | `lotus`, `peregrine`, `ryegrass` | `zed` |
+| e | 7, 5 | `the`, `one`, `ink` | `CAFé cAfé` | `of`, `2561` | `و`, `בית` | U+0009 | `iris`, `topaz`, `larchwood` | `vat` |
+| f | 2, 8 | `ink`, `red`, `one` | `Café CAFé` | `to`, `340` | `é`, `שלום` | U+2009 | `reed`, `marigold`, `briar` | `vim` |
+| g | 11, 10 | `red`, `ink`, `one` | `cAFé caFé` | `in`, `9145` | `日`, `שלום` | U+3000 | `plum`, `juniper`, `myrtle` | `vat` |
+| h | 3, 9 | `the`, `one`, `red` | `café cAfé` | `is`, `627` | `و`, `בית` | U+00A0 | `mint`, `chestnut`, `spruce` | `zed` |
+
+| ID | Tab, first overlap | Tag, styles | G first, alternate | Paragraph and refusal rotation |
+| --- | --- | --- | --- | --- |
+| a | B, 2 | `7319`, `23041` | fr-FR, de-DE | 0, 0 |
+| b | A, 1 | `8624`, `10234` | de-DE, fr-FR | 3, 5 |
+| c | A, 2 | `5109`, `31240` | fr-FR, de-DE | 1, 2 |
+| d | B, 1 | `1468`, `40123` | de-DE, fr-FR | 5, 8 |
+| e | A, 1 | `28314`, `04312` | de-DE, fr-FR | 2, 1 |
+| f | B, 2 | `6527`, `12403` | fr-FR, de-DE | 7, 4 |
+| g | B, 2 | `9437`, `34021` | de-DE, fr-FR | 4, 7 |
+| h | A, 1 | `3816`, `21430` | fr-FR, de-DE | 6, 3 |
+
+| ID | Seed | DesignCraft class order (redraws) | Prefix | Tail words, then fourth | s (bytes), F1 (pt) |
+| --- | ---: | --- | --- | --- | --- |
+| a | 712130 | M K G S Hh N V F A W (0) | `ash` | `fir yew dog`, `bay` | 4, 51 |
+| b | 712131 | G V K M N F W Hh A S (1) | `oak elm` | `fir yew dog`, `bay` | 8, 75 |
+| c | 712132 | S G V F W M K Hh N A (1) | `elm` | `oak fir bay`, `yew` | 4, 51 |
+| d | 712133 | S F N M K A Hh W V G (1) | `ash elm` | `fir yew dog`, `bay` | 8, 75 |
+| e | 712134 | W M F V S N Hh A K G (2) | `oak` | `elm yew fir`, `dog` | 4, 51 |
+| f | 712135 | N K V A F G Hh S M W (3) | `oak ash` | `elm fir yew`, `dog` | 8, 75 |
+| g | 712136 | M V F W S Hh A N K G (2) | `elm oak` | `fir dog bay`, `yew` | 8, 75 |
+| h | 712137 | Hh K W A V F N S G M (1) | `ash` | `elm oak bay`, `dog` | 4, 51 |
+
+### Verification and remaining proof
+
+**Measured 2026-12-13 UTC.** The dependency-free Rust probe under
+`~/.cache/p07e-1213/probe` ran offline at `-j 3` with Unicode 17.0.0. An independent
+separator enumeration agrees with the token scan. The probe executes 25 checker
+mutation trials, counting the six inherited trials, and confirms the completed
+reference pages and C1–C5. Its fixed models check 18 separator and flag states,
+12 dense mapping edits and returns, 63 trace and display challenges, and the
+tracked IME states at all 9 allowed Delete lengths and style states. The IME, style, history, retry, writer and receipt
+observations in the probe are models. The replay counts below are per modeled
+route class or plate, prior to running those routes on installed apps. Admission
+includes the product of fixture states and both directions between distinct
+values. The last two columns count the recorded walk, without the admission
+sweep.
+
+| Model | Admission comparisons | First edit, Undo and alternate deliveries | Forks | Inverse-edit deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| DesignCraft checker/Review models, both plates | 1,866,240 | 320 | 80 | 160 |
+| DesignCraft isolated A layout models, both plates | 96 | 48 | 16 | 16 |
+
+The scratch joins report exits 0 and differs only on WordCraft and DesignCraft.
+Both `--gates` checks exit 1 pending reviews, with 4 missing-review
+errors for this study. Both exit 0 with two temporary scratch format stand-ins.
+The stand-ins were deleted. The actual proposals still need both independent verdicts. Recomputed SHA-256
+matched L’s three font files and the 16×16 px pinned D2 icon.
+
+**Proof owed.** Installed kit and provider, native runs and first-use captures,
+IME and history through real barriers, actual cache observations, writer and fresh
+reader output, and shipping parity for the frozen hooks. The amended X walk
+needs automated transcripts for gate-time coverage. The native L0 retention slot, v5/v6 and recovery, native face selection and shaping, L1 visual delivery, style-definition and frame-geometry edits, moved cells, V1/V2 and full pair credit stay open.
+
 ## Round 3 · 2026-12-13 UTC
 
 **Paper proposal.** DC063 requires the amended X67 walk and closes the known
