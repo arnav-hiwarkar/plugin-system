@@ -13,7 +13,7 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
-| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 30 | 65 | 5 |
+| [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 35 | 60 | 5 |
 | [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 42 | 43 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
