@@ -60,8 +60,8 @@ Read the routes as Rust kit design descriptions. FilmCraft §§2–6 supply offe
 
 ## Six changes to the assessment
 
-Four workflows move from full to partial. Two move from partial to full. The earlier 42/43/15
-split therefore changes even though the service refusals stay fixed.
+[Review 02](reviews.md#02--premiere-selection-and-depth) moved four workflows to partial
+and two to full. The table records those changes. The totals above include later reviews.
 
 | ID | Decisive test | Consequence for API 4 |
 |---|---|---|
@@ -156,9 +156,9 @@ A compact mask would need its own reconstruction and seek proof.
 
 ### 8. PR082–088 · An encoder is only one part of delivery
 
-[PlumePack](https://www.autokroma.com/PlumePack) motivates a source used in two nested spans with different handles. Rebind each use into an independent destination project. The 4 MiB limit on each range read does not limit source length. Replace the original between reads and fail on the changed stamp. Cutting through a predicted frame may require earlier reference frames. Re-encoding or retaining the entire source loses packet-preserving trim.
+[PlumePack](https://www.autokroma.com/PlumePack/) motivates a source used in two nested spans with different handles. Rebind each use into an independent destination project. The 4 MiB limit on each range read does not limit source length. Replace the original between reads and fail on the changed stamp. Cutting through a predicted frame may require earlier reference frames. Re-encoding or retaining the entire source loses packet-preserving trim.
 
-For [BRAW Studio](https://www.autokroma.com/BRAW_Studio/User_Guide) invalidate proxies, thumbnails and analysis when a development setting changes. The named decoder remains unqualified. For [AfterCodecs](https://www.autokroma.com/AfterCodecs) pin the render preset separately from the target format, source revision, selected span and saved destination. Feed presentation-ordered picture and sound. Independently decode an output containing alpha and a delayed audio marker. Prove D191 by replacing the encoder input with a stale frame while leaving the effect callback successful. Publication must fail. Revoke the destination after broker handoff and before the first move. No sidecar or incomplete movie may escape an all-or-none run.
+For [BRAW Studio](https://www.autokroma.com/BRAW_Studio/User_Guide) invalidate proxies, thumbnails and analysis when a development setting changes. The named decoder remains unqualified. For [AfterCodecs](https://www.autokroma.com/AfterCodecs/Main_Features/) pin the render preset separately from the target format, source revision, selected span and saved destination. Feed presentation-ordered picture and sound. Independently decode an output containing alpha and a delayed audio marker. Prove D191 by replacing the encoder input with a stale frame while leaving the effect callback successful. Publication must fail. Revoke the destination after broker handoff and before the first move. No sidecar or incomplete movie may escape an all-or-none run.
 
 For PR085 put a signal on track one and its exact negative on track two at equal gain.
 The sum is indistinguishable from two silent tracks. A [joined exporter input](../apps/filmcraft.md#media-streams-and-delivery)
