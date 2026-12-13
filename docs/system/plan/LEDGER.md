@@ -160,6 +160,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP2 | codex gpt-6-luna high | Track 2. Verdict for each non-planned W01 app (host, fold, exclude); second source for each of 22 hosts with overlap check | `work/AP2-host-verdicts.tsv`, `AP2-second-sources.md` | running (13:51) |
 | CP1 | claude-opus-5-5 medium | Track 2. UI and app features: panels, docking, menus, shortcuts (Rule K), canvas tools, inspectors, themes, status, accessibility, localisation | `work/CP1-ui-features.{md,tsv}` | running (13:51) |
 | CP3 | codex gpt-6.3-astra high | Track 2. Plugin-to-plugin services, cross-app hand-offs, importers and exporters, collaboration, offline diagnostics | `work/CP3-shared-features.{md,tsv}` | running (13:51) |
+| H4 | claude-haiku-5-5 medium | Q23 recounts (ae-ops 35 to 229; PhotoCraft and LightCraft plan tallies), Q26 G3 citations, AM2 spot check of 15 rows | `work/H4-recounts.md` | running (14:00) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | running (13:55) |
 
 ## Priority queue (lead backlog)
@@ -187,10 +188,10 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q20 | Track 2 queue: AP3 file-based notes study beside OneNote, then the second sources AP2 ranks | More apps | Sol, after AP2 |
 | Q21 | Hand-over: revision 2 alignment of engine, ui, persistence and the sdk-examples rewrite (`revision-2.md` §8), minus what AM1 and AM2 cover; follow-ups in `~/.cache/craft-plan/handoff/rev2-followups.md` | Chapter consistency | after AM2 lands, as an overlay |
 | Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | Opus Medium, next free slot |
-| Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | Haiku, next free slot |
+| Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | H4 running |
 | Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | next free slot after the rewrites land |
 | Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Haiku, next free slot |
-| Q26 | Haiku spot check of 10 G3 kit citations at 7c9c70be34e1 and 68bd8c3e27f5 | Citation accuracy | fold into the Q25 Haiku package |
+| Q26 | Haiku spot check of 10 G3 kit citations at 7c9c70be34e1 and 68bd8c3e27f5 | Citation accuracy | H4 running |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | done by S2 |
 | Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | done by Q1A |
@@ -308,3 +309,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:59 | G3 integrated; X46 proposed (install enables without approval at the clean kit pin). Lead's brief error corrected: the clean kit pin has 2 crates, craft-ext is archive only; CP1 and G1 steered. Count 15 with the coordinator's two. |
 | 13:59 | Corrected four hand-written log times (13:58, 14:03, 14:12, 14:20) to the commit times in UTC (13:53, 13:54, 13:56, 13:59). Times come from date -u or git only. |
 | 13:59 | T3a integrated; WordCraft and DesignCraft joins installed (repeated nulls 0). Active (lead) 12. |
+| 14:00 | Launched H4 (Haiku) for Q23, Q26 and an AM2 spot check. Count 15 with the coordinator's two. |
