@@ -3,6 +3,10 @@
 13 December 2026 · Research for the design, not a plan of record · Part of `docs/system/`, under
 [the spine](../00-spine.md)
 
+For the [current product sample](../products/README.md), search by study, name or ID.
+Use [one end-to-end case per source](../products/proofs.md) to connect requirements to the
+adapter and the actual output. This directory retains the earlier workflow analyses.
+
 Each file in this folder tests the design against one source ecosystem: it tears down the plugins people rely on
 there, writes a build sheet for each on our kinds, and ranks what is missing. Nothing in the design is built.
 

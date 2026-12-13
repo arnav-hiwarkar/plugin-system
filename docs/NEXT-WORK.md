@@ -9,6 +9,12 @@ The [16 video reviews](system/video/reviews.md#results) are complete. Use the
 [two-placement writer check](system/video/changes.md#two-placements-at-a-tile-boundary)
 alongside the proof below. The SDK experiments remain advisory.
 
+After the first writer proof, use the [combined entry tests](system/products/composition.md)
+with the second picture and time projection. Change the source during review, revoke access
+after a cache hit, then feed the wrong plane to the writer. Each failure needs a separate
+observable result. Use the [per-source cases](system/products/proofs.md) when selecting
+further adapter work. These proposals preserve the delivery order below.
+
 ## First proof
 
 1. **Base.** Identify the [clean snapshots](redesign/BASELINES.md), writable targets,

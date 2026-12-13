@@ -8,6 +8,12 @@ The [24 design reviews](work-plan.md#record-of-completed-work) concluded on 13 D
 through D196. **No API 4 host has passed a delivery gate.** The
 [18 product recommendations](decisions.md#left-for-the-owner) remain provisional.
 
+The [product guide](products/README.md) selects 100 cases in each of 24 source studies for
+the 22 hosts. Use the [adapter tests](products/proofs.md) for the first demanding case in each
+study and [combined entry tests](products/composition.md) for what happens when a user turns
+off one part of a package during a job. The sample keeps programmable graphs, editor references
+and historical extensions visible. It does not establish a usage ranking or change earlier grades.
+
 For the first two hosts, use the [video implementation plan and inventory](video/README.md).
 It maps 100 After Effects and 100 Premiere Pro workflows to author operations, host changes
 and tests. The [Premiere ledger](video/pr-evidence.md) flags a disputed listing and a bundled

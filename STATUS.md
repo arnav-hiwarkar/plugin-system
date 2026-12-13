@@ -1,5 +1,15 @@
 # Status
 
+## 13 December 2026 · Product selection and cross-app tests
+
+The [product guide](docs/system/products/README.md) joins the existing inventories and
+additional research into 24 samples of 100 across 22 hosts. There are 123 functional graph
+products and 100 VS Code references in that count. The samples include historical tools and
+use different prominence signals. `xtask products docs --sample` exports the 2,400 selected
+rows. Search by study for reserves. The [adapter cases](docs/system/products/proofs.md)
+and [multi-entry tests](docs/system/products/composition.md) are proposals. Keep the first
+EffectCraft and FilmCraft writer check ahead of feature work. No delivery grade changed.
+
 ## 13 December 2026 · Video plugin investigation
 
 The [video plan](docs/system/video/README.md) adds two 100-product inventories and
