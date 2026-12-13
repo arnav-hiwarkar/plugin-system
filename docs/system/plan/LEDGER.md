@@ -251,6 +251,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | RV8 | claude-opus-5-5 high | Same, independent, host/cache/writer/receipt side | `work/RV8-p06-verify.md` | delivered 16:48: reject. Eight of nine round-1 points closed. A host padding left and top with zeros and right and bottom by edge repeat passes. A relabelled correct plane cannot be told apart. Both folded into round 3 |
 | P07 | gpt-6.2-sol high | WordCraft text-pair converted row (WC002, DoubledWords review path): does X66 carry over from pixels to text, or does text need its own held-out and oracle rule | `work/P07-wordcraft-gates/` | running (16:45) |
 | V42 | gpt-6-luna high | Independent check of X42 (apply_preset in an empty-access Tx; readable pick_save result), and the smallest typed fix | `work/V42-x42-check.md` | running (16:45) |
+| RV9 | gpt-6-luna high | Second model on the lead's round 3 (8504b85): explicit seeds proving the AE029 and PR071 held draws are satisfiable, and a Coverage v1 probe measuring three wrong hosts (rounding to 0.01, one-sided edge repeat, edge repeat on all sides) | `work/RV9-r3-check.md` | running (16:48) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
