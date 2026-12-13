@@ -1,5 +1,158 @@
 # P16 · FigCraft FG062 converted under X66 and X67
 
+## Round 9 (P16i, 13 December 2026, 22:57–23:01 UTC)
+
+FG062 closes [RB195](../RB195-fg-review.md)'s two findings in case 12. The decoder is now checked at two points: the straight bytes that enter `premultiplied_rgba` and, separately, the associated bytes it returns. The three decoder cube files are fixed by an exact writer configuration and their SHA-256 hashes. Nothing else in the row changed. The proposed row hash is **`510bf6679ef7fd3d`**. FG1/FG-C1 and FG2/FG-C1 each require `RB215-fg-review.md` as the correctness review and `RB216-fg-review.md` as the recomputation review on this hash. Only FG062's acceptance field (52,833 → 54,179 characters) and its evidence note changed. Admission, the generator, the eight draws and every figure [RB196](../RB196-fg-review.md) reproduced are unchanged. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv).
+
+### RB195 findings and the decisions
+
+| RB195 item | Round 9 decision | Hashed-line wording (case 12) |
+|---|---|---|
+| Finding 1: a decoder that delivers straight `[0,255,0,1]` for `[1,255,0,1]` gives 0 associated mismatches over 50,331,648 cube inputs, because both associate to `[0,1,0,1]`. It passes with p = 1. | **Straight credit kept and bound.** The straight bytes at the actual `premultiplied_rgba` call (FigCraft `3edf3755897f` `crates/render/src/images.rs:209-211`, function at `565-580`) are compared exactly with the runner's original straight tuple. The associated output is compared separately with the pinned formula. | "Every decoder sample, cube and seeded, is checked at two points with separate exact comparisons: the straight RGBA8 bytes the actual decoder passes into premultiplied_rgba (crates/render/src/images.rs:209-211,565-580 at 3edf3755897f) must equal the runner's original straight tuple, and the associated bytes premultiplied_rgba returns must equal (c x a + 127) / 255 of that original tuple with alpha unchanged." It names both mutants: the straight-stage one and the alpha 1 truncation (below). |
+| Finding 2: "one contiguous IDAT run" allows several IDAT chunks, and the stored-block layout is not named. | **One IDAT chunk, one writer configuration and three exact hashes.** | "exactly IHDR, sRGB, one IDAT chunk and a final IEND ..., IHDR 4,096 x 4,096 ...". "Its IDAT data is one zlib stream with header bytes 78 01, then 1,025 stored DEFLATE blocks holding the 67,112,960 scanline bytes in order, each 65,535 bytes except the final 5,120-byte block, the last flagged final, then the big-endian Adler-32 of the scanline bytes." The sentence gives the file size (67,118,161 bytes) and the three SHA-256 hashes below, and says "the runner refuses to start a draw with any other cube file". The residual now reads "files with more than one IDAT chunk, and other zlib headers, block sizes or compressed blocks". |
+
+**Cube files (measured, probe).** The probe writes the three files from the stated layout and configuration. Each is 67,118,161 bytes, with 67,118,091 bytes of IDAT data in one chunk, zlib header `78 01` and 1,025 stored blocks (1,024 × 65,535 + 5,120). The 67,112,960 scanline bytes are 4,096 rows × (1 filter byte + 16,384 bytes). Its own decoder checks every CRC, every block's NLEN, the Adler-32 and filter 0 on every row. It returns the original straight bytes exactly.
+
+| Pair | SHA-256 |
+|---|---|
+| RG | `246a03ebb40d3cb80840a2e12b6deffe6ae240cd17726b33077778473a4ca3fb` |
+| RB | `f1ec61744ee3c5184ffb51d7a403a62f5ae4c58c2eaf5557b89a120843005903` |
+| GB | `aff23aa962d9bda2f896577bd846da47cf3b25ac16051e8f84622c0ad7f0d495` |
+
+The three hashes match the files RB195 wrote on its own in `~/.cache/rb195-1213/` (`rg.png`, `rb.png`, `gb.png`, `sha256sum`). I compared hashes only and did not reuse RB195's code.
+
+### Hard counterexample (exact straight bytes, truncated premultiply at alpha 1)
+
+**Caught by the associated comparison (measured).** The decoder delivers exact straight bytes and returns (c × 1) / 255 truncated at alpha 1. That is 0 for every c below 255. The pinned (c + 127) / 255 gives 1 for c from 128 to 255. The two differ for c from 128 to 254 (127 codes). In each pair cube at a = 1 (rows 16 to 31), a sample differs when either drawn colour is in that range: 65,536 − 129² = 48,895 samples per pair. The probe counts 48,895 associated mismatches and 0 straight mismatches in each of RG, RB and GB. Witness: RG pixel 116,736 (row 28, column 2,048), straight `[200,0,0,1]`, delivered `[0,0,0,1]`, expected `[1,0,0,1]`. The same fault also fails the single-channel controls.
+
+### Ablations (each new clause removed lets its mutant pass)
+
+| Mutant | Both comparisons | Associated only (round 8) | Straight only |
+|---|---|---|---|
+| Straight stage: `[1,255,0,1]` → `[0,255,0,1]` | **fails**, 1 straight mismatch in RG (pixel 66,047, row 16, column 511), 0 in RB and GB | passes, 0 associated mismatches in all three cubes | fails |
+| Truncated premultiply at a = 1 | **fails**, 48,895 associated mismatches per pair | fails | passes, 0 straight mismatches |
+
+For the file clause the probe adds a mutant decoder that applies the straight-stage fault only when the first stored block holds 65,535 bytes.
+
+| File | Size, IDAT chunks, blocks | Straight bytes | Meets the bound configuration | Block-keyed mutant |
+|---|---|---|---|---|
+| Bound RG file | 67,118,161 B, 1, 1,025 | original | yes | **fails** (1 mismatch) |
+| RG with 32,767-byte stored blocks | 67,123,281 B, 1, 2,049 | original | no (SHA-256 `42be5c91…`) | passes (0) |
+| RG split over two IDAT chunks | 67,118,173 B, 2, 1,025 | original | no (`40f62a7f…`, as RB195's `rg-split-2.png`) | fails (1) |
+
+Under round 8's wording a runner could legally pick the 32,767-block file, and the block-keyed mutant then passed. Under round 9 the runner refuses to start without the bound file, so the mutant fails every draw. A mutant keyed on the other layouts passes the bound file. The row declares that uncredited by name.
+
+### Rounds 1–8 faults and RB196's figures
+
+- I copied round 8's probe source unchanged to `~/.cache/p16i-1213/r8copy/main.rs` (SHA-256 `6fb8a7deed60c9f0e63fcd24606709e0b3afc5cf956ebe2e1a6e98b84466c65b`, the same as P16h's `r8/src/main.rs` and P16g's `r7/src/main.rs`), compiled it and ran it. Its output differs from P16h's `round8.txt` only in line 94: `elapsed 52.9 s` against `elapsed 49.6 s` (measured, `diff`). Every earlier reference and mutant result holds. The case 12 wording kept for the encoder, screen, seeded tuples and three-colour residual is unchanged.
+- Round 8's checks compared associated decoder output only. Adding the straight comparison can only add failures for a faulty decoder. The pinned decoder passes both (0 straight and 0 associated mismatches over all 50,331,648 cube samples, probe). No reference or kill figure moves.
+- No plate count changed: decoder 50,528,515, encoder 16,974,595 and screen 16,974,595 inputs per draw. The straight comparison reuses the decoder inputs.
+- The generator, admission and the eight admitted draws are round 6's, repeated below.
+
+### Probe
+
+`~/.cache/p16i-1213/src/main.rs` (SHA-256 `76516de6e89f94858f7adcb70e1109d6527da094df01240fb22f35e787971462`) is dependency-free Rust. It writes the cube files, decodes them with its own PNG and stored-DEFLATE reader, and runs the reference and the three mutants above. Its output `round9.txt` has 11 lines (SHA-256 `71000463e3e29b6a51387b698cc46926fc6599bf9a14bc4701d5a1414683651d`, run 8.1 s). A second run after a warning-only source fix gave byte-identical output.
+
+```sh
+cd ~/.cache/p16i-1213
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O -C codegen-units=3 src/main.rs -o target/p16i-r9
+target/p16i-r9 cubes > round9.txt
+sha256sum cubes/rg.png cubes/rb.png cubes/gb.png
+TMPDIR="$PWD/tmp" rustc --edition 2024 -O -C codegen-units=3 r8copy/main.rs -o target/r8copy
+target/r8copy | diff - ~/.cache/p16h-1213/round8.txt
+```
+
+The cube layout is case 12's: sample index i = a × 65,536 + x × 256 + y at pixel (i mod 4,096, i / 4,096) of the pair's image, with x and y in the pair's two channels and the third colour 0. The row was edited on a copy of the round 8 table with three exact replacements, each occurring once: the case 12 comparison and encoding sentences, the encoding residual, and the evidence note.
+
+### Reference and draws
+
+The pinned integer conversions agree with an independent f64 rounding at every input of every draw: decoder 50,528,515, encoder 16,974,595 and screen 16,974,595 inputs per draw, 0 mismatches (probe). The decoder reference is (c × a + 127) / 255. The encoder is (c × 255 + a / 2) / a capped at 255, 0 at a = 0. The screen pack is the identity on premultiplied sRGB codes.
+
+The eight draws and their admission are those of Round 6, repeated here so this section replays alone. The seeded conversion tuples follow case 12 of the row: for each mode the stream starts at attempt seed xor 0x19D080EFB36BCC11 (encode), 0x39AD63784D6020E9 (decode) or 0x56F1BD078EC39A41 (screen). Each word is mix of the previous word. For cardinality n, words below 2⁶⁴ mod n are rejected and the rest taken mod n. Alpha is drawn over 0..255, then each colour over 0..255 (decode) or 0..a (encode, screen).
+
+**Generator.** Attempt seeds are 1613 + index for index 0..7. For each attempt, `Rng` state x starts at mix(attempt seed xor 0x5BE0CD19137E2179), with mix the row's SplitMix64. `next()` sets x = x + 1 (wrapping) and returns mix(x × 0xD1B54A32D192ED03). `micro(lo, hi)` returns lo + (next() mod (round((hi − lo) × 10⁶) + 1)) / 10⁶. `below(n)` returns next() mod n. One try draws, in this order:
+
+1. Baseline: seed = next(), main r micro(0.2, 0.95), main S micro(24, 80), gap micro(4, 30), I1 r micro(1.2, 1.9), no I1 S override, P micro(300, 560).
+2. Walk then third seed, two next() calls.
+3. Walk then third for main r (0.2, 1.9), main S (16, 100), gap (0, 40), I1 r (0.2, 1.9), I1 S override (16, 100) and P (240, 640), each pair drawn walk first.
+4. Order: start from 0..6 in class-list order. For i = 6 down to 1, swap position i with below(i + 1).
+5. Origins: for each class in list order, remote if below(2) = 1.
+
+A rejected try draws again from the same stream. The start change from round 5 (which started x at the attempt seed itself) matters once tries are short. With x starting at the attempt seed, consecutive attempts read the same stream shifted by one word. Under the round 6 admission four attempts then admit at try 1, and draw 1620's baseline seed equals draw 1614's walk seed. With the mixed start the 24 drawn seeds of the eight draws are pairwise distinct (probe).
+
+**Admission, in order** ("visible" means a change above 2e-3 units and at least 0.5 units over M, I1 and I2 on the canvas, and over I1 and I2 on the player):
+
+1. Between 2 and 5 remote origins.
+2. Baseline, walk and third pairwise distinct per class: seeds unequal, lengths at least 1 unit apart, randomness at least 0.05 apart.
+3. Both I1 S override values at least 1 unit from each main S value.
+4. An I1 radius factor below −0.05 at baseline.
+5. All values are finite.
+6. In all 128 states, every G is at least 24 units wide, the reseed is visible and every one-class transition is visible.
+7. Every fixed witness from the baseline is visible.
+8. Every covering-array step stays in range, keeps G at least 24 wide and is visible.
+9. The three seed pairs are visible on the canvas.
+10. The Undo and third steps are visible.
+11. Every return step is visible.
+
+Round 5's items 4, 5, 7 and 8 (binary16 and 0.01-grid distance, reduced-precision visibility, SVG truncation, split and tie, coordinate grid) are gone.
+
+**Rejected tries.** 1613: origins, then randomness too close (try 3 admitted). 1614: no anchor past the centre, gap too close, covering step out of range, I1 S near main S, covering step out of range, I1 randomness too close, I1 S near main S, main S too close, I1 S near main S (try 10). 1615: main S too close (try 2). 1616: gap too close (try 2). 1617: main r too close, I1 r too close, main r too close (try 4). 1618, 1619 and 1620: try 1.
+
+**Admitted draws.** The walk order lists class(origin), L = local, R = remote. Values are exact at 10⁻⁶. The Walk and Third columns of the I1 S row are I1 S override values.
+
+| Draw (tries) | Class | Base | Walk | Third |
+|---|---|---|---|---|
+| 1613 (3) | main seed | 0xea8d10f3e891f7a5 | 0xff1171b2eacabaab | 0x1d76f6b69b170498 |
+| | main r · main S · gap | 0.422110 · 39.496209 · 5.071709 | 0.590689 · 56.521214 · 27.903153 | 0.953210 · 17.951462 · 19.088460 |
+| | I1 r · I1 S · P | 1.580247 · none · 550.183012 | 0.422077 · 46.248695 · 311.146441 | 1.836042 · 53.066474 · 434.457544 |
+| | order | main.gap(L), main.sibling_width(R), main.seed(L), i1.randomness_override(R), frame_p.width(L), i1.sibling_size_override(L), main.randomness(R) | | |
+| 1614 (10) | main seed | 0x40443263aae7398e | 0x263f035e811deffd | 0x2816be72d3a99b1d |
+| | main r · main S · gap | 0.786616 · 65.226485 · 27.069425 | 0.451715 · 57.450725 · 6.042365 | 0.875760 · 82.909337 · 17.643413 |
+| | I1 r · I1 S · P | 1.851579 · none · 354.097378 | 0.395817 · 18.014527 · 478.556400 | 0.678378 · 91.504402 · 569.203091 |
+| | order | main.sibling_width(R), frame_p.width(R), main.seed(R), i1.sibling_size_override(R), i1.randomness_override(L), main.randomness(L), main.gap(L) | | |
+| 1615 (2) | main seed | 0xc235416c168e45ea | 0x866c81c7f3674217 | 0x5a1b031a6520bf45 |
+| | main r · main S · gap | 0.910667 · 71.125348 · 15.890558 | 1.453942 · 62.562541 · 31.636751 | 1.671334 · 92.112544 · 37.841058 |
+| | I1 r · I1 S · P | 1.441177 · none · 317.018843 | 0.750277 · 94.399667 · 568.309799 | 0.994574 · 69.633795 · 516.534985 |
+| | order | i1.sibling_size_override(R), main.gap(L), main.seed(L), frame_p.width(L), main.sibling_width(R), main.randomness(R), i1.randomness_override(L) | | |
+| 1616 (2) | main seed | 0x84fe7a320edd8f63 | 0xeea9af462a212b7f | 0x17beaebf7d6f5c45 |
+| | main r · main S · gap | 0.797481 · 46.790539 · 9.287467 | 1.595015 · 98.672193 · 13.241756 | 1.074474 · 44.186111 · 35.996434 |
+| | I1 r · I1 S · P | 1.254973 · none · 369.085904 | 1.597969 · 24.644215 · 337.463033 | 0.367542 · 51.801391 · 328.386582 |
+| | order | main.gap(R), frame_p.width(L), i1.randomness_override(L), main.seed(L), main.sibling_width(L), main.randomness(L), i1.sibling_size_override(R) | | |
+| 1617 (4) | main seed | 0xd33a3ba98e4d8d80 | 0x03485ee58c97b250 | 0x8847cb737cc11571 |
+| | main r · main S · gap | 0.227192 · 72.896784 · 7.477445 | 1.401781 · 91.221518 · 15.922079 | 0.517482 · 84.619098 · 3.738791 |
+| | I1 r · I1 S · P | 1.267068 · none · 366.903107 | 0.921645 · 93.887492 · 342.830249 | 0.348192 · 51.159160 · 482.589427 |
+| | order | main.seed(R), main.randomness(L), i1.randomness_override(L), main.sibling_width(L), main.gap(L), i1.sibling_size_override(R), frame_p.width(R) | | |
+| 1618 (1) | main seed | 0x98d979640e746963 | 0xe1f191895b9705d2 | 0xb5f0cc4cc7d28c36 |
+| | main r · main S · gap | 0.922453 · 31.862284 · 29.532176 | 1.156456 · 16.956734 · 18.641794 | 1.579054 · 58.470554 · 22.911262 |
+| | I1 r · I1 S · P | 1.405500 · none · 439.414247 | 0.420638 · 26.234787 · 338.325902 | 1.526187 · 71.071908 · 413.994422 |
+| | order | i1.sibling_size_override(R), main.gap(R), i1.randomness_override(L), frame_p.width(L), main.sibling_width(R), main.seed(L), main.randomness(L) | | |
+| 1619 (1) | main seed | 0xca7c013c29265d3a | 0x9c1bd476ada7f781 | 0x2389632ab4b5ab5c |
+| | main r · main S · gap | 0.605286 · 70.577252 · 21.899551 | 0.687347 · 27.052082 · 4.274019 | 0.285242 · 46.053722 · 38.995689 |
+| | I1 r · I1 S · P | 1.849617 · none · 429.487050 | 0.558014 · 69.192396 · 553.353962 | 1.533031 · 43.116710 · 301.933664 |
+| | order | main.randomness(R), i1.sibling_size_override(R), main.seed(L), i1.randomness_override(R), main.sibling_width(L), main.gap(R), frame_p.width(L) | | |
+| 1620 (1) | main seed | 0x46de8c73f6b6648d | 0x026f60d94fef10f2 | 0xa0bf5faf945cf192 |
+| | main r · main S · gap | 0.695440 · 39.499799 · 10.905431 | 1.409592 · 67.099727 · 29.775503 | 1.675246 · 63.943853 · 20.317659 |
+| | I1 r · I1 S · P | 1.470177 · none · 329.794240 | 1.145196 · 88.012574 · 559.150035 | 0.572661 · 55.599728 · 323.249130 |
+| | order | main.randomness(L), main.gap(R), main.sibling_width(R), main.seed(L), frame_p.width(R), i1.randomness_override(R), i1.sibling_size_override(L) | | |
+
+
+**Changed figures (old → new).** Row hash `401f920d26682523` → `510bf6679ef7fd3d`. Acceptance length 52,833 → 54,179 characters. Manifest reviews RB195/RB196 → RB215/RB216. Evidence note gains "round 9 by P16i". New measured figures: three cube SHA-256 hashes, 67,118,161 bytes per file, 1 straight-stage mismatch in RG, 48,895 truncation mismatches per pair. No earlier figure changed.
+
+### Join and gate validation
+
+- The study table has 100 rows plus a header and 12 columns in every row. FG062 is the only row that differs from the round 8 copy. The acceptance field keeps 22 semicolons, and the new wording adds none.
+- On a copy of `docs/system/plan/joins` and `gates` under `~/.cache/p16i-1213/validation`, with the row and manifest installed, `xtask joins docs` passed. Its report differs from the installed report only in FigCraft seam totals: FG-02 61→62, FG-03 65→66, FG-04 68→69, FG-08 18→19 and FG-29 21→22, as in rounds 3 to 8.
+- `xtask seams <copy>/joins ..` reported 780 verified.
+- `--gates figcraft` rejected the copy with no reviews present (RB215 and RB216 missing). It accepted one row per gate with two stand-ins holding only `Verdict FG062: accept 510bf6679ef7fd3d`. It rejected stand-ins carrying round 8's hash `401f920d26682523`. The stand-ins were deleted.
+- `xtask joins docs --hash figcraft FG062` gives `510bf6679ef7fd3d` on the study folder and on the copy.
+- The installed `joins` and `gates` folders had no uncommitted edits when copied.
+
+### Verification limits
+
+The cube files, their decode by my own reader and the mutants are measured. No FigCraft session, `png` 0.18.1 decoder, encoder, screen pack, guest or runner ran. Whether the pinned decoder accepts the bound files is paper: RB195's source reading of the `png` decoder path and the size limits (64 MiB plane against 512 MiB, 4,096 against 16,384 pixels). How a runner reads the straight bytes at `images.rs:211` is not specified beyond the call site (owner seam, unverified). The `images.rs:239` call (`StraightImage::paint`) is a second `premultiplied_rgba` consumer. The cube path through `decode_within` does not use it, and the row does not credit it. That the alpha 1 truncation also fails the single-channel controls is paper. Owner question 13 is still open. The row stays `paper+converted`, and RB215 and RB216 are owed.
+
+---
+
 ## Round 8 (P16h, 13 December 2026, 22:43–22:46 UTC)
 
 FG062 closes [RB175](../RB175-fg-review.md)'s findings by wording alone. Case 12 now states the decoder cube file's PNG encoding, says one image per pair, limits its kill claim to faults that depend only on a pixel's own value, and declares two residuals uncredited on the hashed line: conversion faults that depend on pixel position, row or image length or neighbouring pixels, and decoder faults keyed on any other file encoding. Nothing else in the row changed. The proposed row hash is **`401f920d26682523`**. FG1/FG-C1 and FG2/FG-C1 each require `RB195-fg-review.md` as the correctness review and `RB196-fg-review.md` as the recomputation review on this hash. Only FG062's acceptance field (51,732 → 52,833 characters) and its evidence note changed. Every figure [RB176](../RB176-fg-review.md) reproduced is unchanged, and the probe output is byte-identical to round 7 apart from its elapsed-time line. [FG062](figcraft.tsv#L58), [gate manifest](gates-figcraft.tsv).

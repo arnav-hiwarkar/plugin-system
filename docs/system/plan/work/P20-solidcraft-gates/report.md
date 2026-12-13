@@ -1,5 +1,448 @@
 # P20 · SolidCraft SO121 as a gating row (SG1/SO-R1)
 
+## Round 6 · 13 December 2026 UTC · P20f
+
+[SO121](solidcraft.tsv) has fingerprint `42b429b8db1486c6`. The
+[manifest](gates-solidcraft.tsv) calls for RB205 correctness and RB206
+recomputation. [RB177](../RB177-so-review.md) rejected Round 5: the
+Shells clause counts only face shells, so a host that leaves a wire or
+vertex shell inside Stock passes with p = 1.
+[RB178](../RB178-so-review.md) accepted the recomputation. Round 6
+changes only SO121's comparison, acceptance and evidence fields. The
+workflow, P, the generator, admission, fixed controls and all eight
+draws are as in Rounds 4 and 5.
+
+**What changed in the row.** Five edits, all on line 65 of the study copy:
+
+1. A **Counts** clause after the Shells clause. At the same deliveries
+   (every first delivery of Stock from P(2) on), require
+   `kernel.faces`, `kernel.edges`, `kernel.vertices` and the merged
+   `faces`, `edges` and `vertices` to equal the six integers the pinned
+   native control reports: one six for bare Stock before F3, one for
+   drilled Stock after F3. The live control records them on C1 and
+   must report the same six on every fixed control. Any differing
+   native value blocks credit.
+2. The mesh shell partition now states its key: edges are keyed by
+   their two endpoints' f32 coordinate bits after signed-zero
+   normalization, as the pairing check keys them.
+3. The reject list adds "wire and vertex shells, embedded wire edges,
+   partitions between material regions, vertex merges".
+4. Scope adds one residual: record edits that keep all six counts, one
+   face shell, `closed`, volume, area and every listed sample and face
+   check (see the hard counterexample).
+5. Evidence names Round 6, P20f and the count sources.
+
+### Source for the counts
+
+Citations are at `solidcraft@979804475607c41c923b03001259d636a620a88f`
+under `crates/` unless marked. Checkout HEAD `2979eefe299d`, read with
+`git --no-lazy-fetch show`.
+
+| Fact | Pin |
+|---|---|
+| A record shell is `Faces` (with embedded `wires`), `Wire` or `Vertex`. A wire or vertex shell lies in one region. | `solidcore/crates/solidcore-record/src/brep.rs:98–125` |
+| Every record edge names two vertices, `[start, end]`, equal for a closed edge. A wire edge has no uses. | `solidcore/…/brep.rs:190–210` |
+| `face_count`, `edge_count` and `vertex_count` are the record's full lists, every shell kind included. `face_shell_count` keeps only `Faces`. | `kernel-api/src/topology.rs:424–472` |
+| `measure` fills `faces`, `edges`, `vertices` from those counts, `shells` from `shell_count`, and `merged` from `merged_topology` | `kernel-solidcore/src/measure.rs:20–56` |
+| `merged_topology` walks **every** record edge, wire edges included, welds vertices by position and edges by ends and mid point, merges faces on the same surface, and counts vertices only where edges end | `kernel-solidcore/src/topo.rs:575–736` |
+| `inspect.measure` reports merged `faces`, `edges`, `vertices` and `kernel` {faces, edges, vertices, shells} | `engine/src/cmd/inspect.rs:291–310` (302–306), `engine/src/schema/inspect.rs:1056–1058,1093–1097` |
+
+So a vertex shell adds one to `kernel.vertices` and nothing to the
+merged counts. A wire shell or embedded wire adds to `kernel.edges`,
+`kernel.vertices` and the merged edges. A partition between material
+regions is a face, so it adds at least one to `kernel.faces`. A merge
+of two real vertices removes one welded position from the merged
+vertices.
+
+The six native values are not stated in the row. They come from the
+pinned live control, because the probe below models the record, not
+SMLib. They do not depend on r or H across the held domain: the 1 mm
+hole stays inside the top cap (r − 0.5 mm > 0 in every admitted state)
+and above the bottom (H ≥ 1.5 mm), so no face, edge or vertex appears
+or merges as R moves. **Unverified:** that SMLib keeps the same face
+split and seam edges for every r and H. The row makes this
+falsifiable: a differing native six on any fixed control blocks credit.
+
+### Closure, finding by finding
+
+| RB177 item | Round 6 closure | Measured (model) |
+|---|---|---|
+| Vertex shell inside Stock (any place) | Enumerated: `kernel.vertices` +1 | Fails bare and drilled. Passes with the kernel counts removed. |
+| Wire shell, open or closed | Enumerated: `kernel.edges` +1, `kernel.vertices` +1 or +2, merged edges +1 | Fails bare and drilled, on kernel and merged counts each alone |
+| Embedded wire edge in the face shell | Same counts as a wire shell | Same as the open wire row |
+| Second escape: Stock split into two material regions sharing a face | Enumerated: the partition is a face, and the side splits | Plane at mid-height: kernel 7/8/5 against 5/6/4 drilled; merged faces 6 against 5. Fails. |
+| Shell partition key unstated | Row states f32 bits after signed-zero normalization, as pairing | RB177's 1-ulp and 2π seam splits fail pairing as before. Index-only splits with equal bits are the same file, so not a fault. |
+| Report gloss "half-size 0.15 mm" | Corrected below | RB177's bounds quoted, not recomputed |
+
+The Round 5 count of face shells stays. So RB170's voids still fail.
+
+### Hard counterexample · a stray vertex plus a removed real vertex
+
+The brief's host adds a vertex shell and removes one real vertex, so
+`kernel.vertices` is unchanged. In the pinned record every edge names
+two vertices (`brep.rs:203`). So removing a real vertex means either
+removing its edges, which changes `kernel.edges`, or retargeting them to
+another real vertex. Retargeting keeps all three kernel counts. But the
+retargeted edges now end at an existing welded position, so
+`merged_topology` sees one fewer vertex: bare 2→1, drilled 4→3 (rim top
+onto rim bottom, or hole top onto hole bottom). **Merged vertices catch
+it; the face and edge counts do not.**
+
+A host can go further. In drilled Stock, remove the side seam edge,
+add one open wire shell (two new vertices) and merge two pairs of real
+vertices. The probe gives kernel 5/6/4 and merged 5/6/4, equal to the
+native model. `closed` stays true (no single-use edge), one face shell
+remains, and volume, area and every sample are untouched if SMLib
+integrates the faces unchanged (**unverified**). This is the new
+residual in item 4. It needs four coordinated record edits and an
+invalid geometric record (edges whose vertex is not at their curve
+end). No count clause can close it, because the counts are equal.
+Only a record or face-graph comparison would.
+
+### Model probe
+
+**Measured, model only.** `~/.cache/p20f-1213/probe` is a new
+dependency-free Rust probe. It builds symbolic records for native bare
+Stock (faces side, top, bottom; edges top circle, bottom circle, seam;
+two vertices) and drilled Stock (adds hole wall, hole floor, hole top
+and bottom circles and hole seam; two vertices). It computes kernel
+counts as list lengths and merged counts with a line-by-line port of
+`merged_topology`'s welding, face union, degree and closed-loop steps
+(`topo.rs:575–736`), positions as symbols. Cone apexes and pinches are
+absent and left out. **Assumed:** `edge_faces` returns each face once,
+so a seam counts as one merged edge on its face. The native merged
+values printed depend on that; the pass and fail verdicts compare a
+host with the native model under the same rule.
+
+```sh
+cd ~/.cache/p20f-1213/probe
+TMPDIR="$PWD/tmp" CARGO_TARGET_DIR="$PWD/target" cargo build -j 3 --offline --release
+TMPDIR="$PWD/tmp" ./target/release/p20f > out
+```
+
+| File | SHA-256 |
+|---|---|
+| `Cargo.toml` | `73d46eeace8f2855e47e746e1b8a6c70ebe137f41891a19ed94b06ff659c72b1` |
+| `Cargo.lock` | `58c9ccca6e1d444aee838778d7f7ae0c3a62ef443bfaa6321fe29168130b85f3` |
+| `src/main.rs` | `436eb44bc80ab3e8524e2ab4b4768c327fb194990042e6480392c0713b398380` |
+| `out` | `a0edf914063307666b814c758d16998c5884e5cf968aee600f19cccd81fb3748` |
+
+Complete `out`. Columns: kernel faces, edges, vertices; merged faces,
+edges, vertices; face shells; verdict with both count sets, kernel
+counts only, merged counts only.
+
+```text
+record                                            kernel fev  merged fev shell   both kernel merged
+native bare                                        3   3   2   3   3   2     1   pass   pass   pass
+bare + vertex shell                                3   3   3   3   3   2     1   FAIL   FAIL   pass
+bare + open wire shell                             3   4   4   3   4   4     1   FAIL   FAIL   FAIL
+bare + closed wire shell                           3   4   3   3   4   3     1   FAIL   FAIL   FAIL
+bare split in two regions                          5   5   3   4   5   3     1   FAIL   FAIL   FAIL
+bare: rim_top onto rim_bot + stray vertex          3   3   2   3   3   1     1   FAIL   pass   FAIL
+bare: seam removed + wire on c_bot                 3   3   2   3   2   2     1   FAIL   pass   FAIL
+native drilled                                     5   6   4   5   6   4     1   pass   pass   pass
+drilled + vertex shell                             5   6   5   5   6   4     1   FAIL   FAIL   pass
+drilled + open wire shell                          5   7   6   5   7   6     1   FAIL   FAIL   FAIL
+drilled + closed wire shell                        5   7   5   5   7   5     1   FAIL   FAIL   FAIL
+drilled split in two regions                       7   8   5   6   8   5     1   FAIL   FAIL   FAIL
+drilled: rim_top onto rim_bot + stray vertex       5   6   4   5   6   3     1   FAIL   pass   FAIL
+drilled: seam removed + wire on c_bot              5   6   4   5   5   4     1   FAIL   pass   FAIL
+drilled: hole_top onto hole_bot + stray vertex     5   6   4   5   6   3     1   FAIL   pass   FAIL
+drilled: seam out, wire in, two vertex merges      5   6   4   5   6   4     1   pass   pass   pass
+```
+
+The "seam removed + wire on c_bot" host welds an embedded wire onto the
+bottom circle and drops the seam. Under the assumed `edge_faces` rule
+merged edges fall by one. If `edge_faces` instead lists the side face
+twice, the seam is skipped and this host passes all six counts; it is
+then inside the item 4 residual.
+
+### Ablations
+
+Every host is draw-independent: the native six are constant over the
+held domain, and RB177 showed the vertex and wire shells pass every
+other clause at every state. So each verdict below holds in all 592
+sessions (336 fixed, 256 drawn) or in none. This is derived from the
+model rows above, not enumerated per session.
+
+| Host | Full row | Counts removed | Kernel counts only | Merged counts only |
+|---|---|---|---|---|
+| Vertex shell, bare or drilled | 592 fail | 592 pass | 592 fail | 592 pass |
+| Open or closed wire shell, embedded wire | 592 fail | 592 pass | 592 fail | 592 fail |
+| Two material regions | 592 fail | Fails `kernel.shells` only if the partition forms a second face shell (unverified); else 592 pass | 592 fail | 592 fail |
+| Vertex merge plus stray vertex | 592 fail | 592 pass | 592 pass | 592 fail |
+| Seam out, wire in, two merges | 592 pass (residual) | 592 pass | 592 pass | 592 pass |
+| Native reference | 0 fail | 0 fail | 0 fail | 0 fail |
+
+Each half decides something. Without the kernel counts the vertex shell
+passes. Without the merged counts the vertex merge passes. Without the
+whole clause both pass, as RB177 found.
+
+### Earlier faults and RB178's figures
+
+The Counts clause only adds a conjunct, and the native reference passes
+it by definition. So no implementation that failed in Rounds 1–5 can
+pass. Nothing in the generator, fixed controls, P or admission changed.
+
+| Figure RB178 reproduced | Round 5 | Round 6 |
+|---|---|---|
+| Eight seed words, 16 specs, all on attempt 1 | As in the transcript below | Unchanged |
+| Draw 0 and draw 1 full specs | As printed in RB178 | Unchanged, same transcript |
+| C1 drilled V, A | 941.692397913541 mm³, 537.212343763855 mm² | Unchanged |
+| RB170 void ΔV, ΔA, shells | 0.0045 mm³, 0.155884572681 mm², 2 against 1 | Unchanged |
+| `body.rs` `shell_count` | 5316–5320 here, 5222–5226 at seam pin | Unchanged |
+| Seams | 780 verified | 780 verified |
+
+**Round 5 probe rerun.** A copy of `~/.cache/p20e-1213/probe` in
+`~/.cache/p20f-1213/p20e-rerun` (`src/main.rs` SHA-256 `70ef14d8…7faf`,
+the Round 5 value) built and ran twice. 152 of 158 lines match Round 5's
+`out` byte for byte. The six others are the C1 mesh cavity lines. They
+differ only in the last digits of the per-shell volume and area sums
+(for example 899.2500458030174 against 899.2500458030172 mm³), and the
+two runs differ from each other too (`out` `07a7a355…b8ca`, `out2`
+`4db715f3…6077`). Every count, `count_ok` and `orient_ok` value is the
+same. So Round 5's `out` hash `d4204166…828f` is **not** byte-for-byte
+reproducible: the per-shell summation order follows a hash map. The
+fault verdicts are. RB178 did not rely on that hash.
+
+**Changed figures.**
+
+| Figure | Old | New |
+|---|---|---|
+| SO121 fingerprint | `e63a4a36714f0537` | `42b429b8db1486c6` |
+| Study copy SHA-256 | `f8b2c26fef1285ab0efd35a3214f093ba316517c639c0c36b0462a1111bc95db` | `127d0da4d7efcf4d9f8014fb3786625e4697006f2466ecbee74638170abe079d` |
+| Manifest reviews | RB177, RB178 | RB205 (correctness), RB206 (recomputation) |
+
+### Correction · the Round 5 residual gloss
+
+Round 5 said: "a cap dent of half-size 0.15 mm is still caught; a
+smaller one may not be". That holds for the octahedral dent only.
+RB177's bounds (source reading and model, not recomputed here) show a
+flat pocket 1e−5 mm deep can cover at least 0.39·r of radius, about 15%
+of the cap, in every state, and a smooth dent can be up to 0.078 mm
+deep. So faults inside the residual can be millimetres wide when they
+are shallow. The row's wording (area within 1e−6·A, volume within
+1e−6·V, missing every sample) is unchanged and already exact.
+
+### Replay from this section
+
+The generator and draws are Round 4's. They are repeated here so this
+section replays alone.
+
+**Reference.** Label classes 0=w, 1=d, 2=h and 3=E. User lengths are in the design unit.
+Use binary64 and s=1 mm or 25.4 mm per unit. E and allowance a are always in mm.
+Set L=(s·w+E,s·d,s·h). For axis k from 0=X,1=Y,2=Z, set p=(k+1) mod 3, q=(k+2) mod 3.
+R gives r=hypot(Lp/2,Lq/2)+a, H=Lk, base −H/2 on k and zero elsewhere, axis +k.
+The single class table is X→(d,w), Y→(h,d), Z→(w,h) in (cross,height) order.
+This applies to group, reopen, witnesses **and** last-class selection. E changes the Box
+length expression. It never names a user parameter or replaces w in that table.
+
+**Generator.** After candidate freeze use a runner-private 64-bit word B, recorded with the
+draws. This replay uses B=`0x5c0d121300000001`. For i=0 through 7 set x to
+B + `0x9e3779b97f4a7c15` × (i+1) modulo 2⁶⁴. Block a zero seed. Each next word uses unsigned
+64-bit x, truncating each left shift. XOR x with x shifted left 13, then with the updated x
+shifted right 7, then with the updated x shifted left 17. Return x. For grid [lo,hi] with
+step g take k=next mod (1+round((hi−lo)/g)). Snap lo+k·g by rounding to the nearest
+integer count of steps, then rounding the product with g to its grid decimals. Positive
+ties round up. Equivalently select an integer grid tick and divide by 1000 or 10000.
+No off-grid half tick is drawn.
+
+1. Draw mm on axis i mod 3 and then inches on (i+1) mod 3 from that stream. Even i
+   ends the mm walk on cross and the inch walk on height. Odd i reverses those roles.
+2. Per design the first 11 words select baseline w,d,h, prime w, walked w,d,h, the
+   last-class alternative, reopen cross and grouped cross,height. Use steps 0.001 mm in
+   [2,40] mm or 0.0001 in in [0.08,1.5] in.
+3. The next four select a in [0.1,2] mm, chord c in [0.005,0.2] mm, walked E and a
+   spare E alternative each in [0.5,10] mm. All four steps are **0.001 mm**.
+   Consume the spare even though no generated walk ends on E.
+4. Remove the chosen last class from [0,1,2,3]. Using zero-based indexing, swap slot
+   2 with next mod 3 then slot 1 with next mod 2. Append the chosen last class.
+   Each pair consumes 34 words, including on rejection.
+5. At baseline with only reopen cross replaced compute r and H. Set
+   flip=floor((r/2−1)/s/g)·g and far=ceil((H+2r+1)/s/g)·g, snapped back to the
+   design grid. These are **absolute height values**. When w is last use a second prime
+   d′=d±2 mm or d±0.08 in, plus if s·d<20 mm and minus otherwise, snapped to the grid.
+6. Generate both designs before testing either. Test in the order below. If either fails,
+   consume the next pair from the same stream without resetting axes, last roles or seed.
+   Block after 500 attempts. The reference checks below decide admission.
+
+**Fixed values.** Columns after axis are [w,d,h], a, c, w prime, walk order, walked
+[w,d,h,E], last alternative, reopen cross, group [cross,height], flip and far.
+
+```text
+C1 mm Z [6,8,12]       0   0.2   10  [0,1,2,3] [7,9,14,1.5]   2.5 10  [9,16]    2.201  25.807
+C2 mm Z [6,8,12]       0.5 0.2   10  [0,2,1,3] [7,9,14,1.5]   5   5   [9,16]    1.608  23.434
+C3 in X [1.5,.08,.5]   0.5 0.01  1.1 [1,3,0,2] [1,.35,.6,2]    .7  .3  [.4,1.4]  .1162   2.1619
+C4 mm Y [2,40,30]      2   0.005 3   [2,0,3,1] [4,30,20,10]   25  39  [20,35]   9.762  84.052
+C6 mm Z [30,40,3]       0.5 0.2  10  [0,1,2,3] [7,9,14,1.5]     2.5 10 [9,16]      9.557  47
+C6 in Z [1.2,1.5,.125]  0.5 0.2  .4  [0,1,2,3] [.28,.36,.56,1.5] 2.5 .4 [.36,.64] .3585 1.7562
+C7 mm Z [20,19.75,30]   0.5 0.2  10  [0,1,2,3] [7,9,14,1.5]     2.5 10 [9,16]      4.784  54.138
+C7 mm Z [20,20,30]      0.5 0.2  10  [0,1,2,3] [7,9,14,1.5]     2.5 10 [9,16]      4.84   54.361
+C7 mm Z [20,20.25,30]   0.5 0.2  10  [0,1,2,3] [7,9,14,1.5]     2.5 10 [9,16]      4.896  54.585
+C7 in Z [0.8,.79,1.2]   0.5 0.2  .4  [0,1,2,3] [.28,.36,.56,1.5] 2.5 .4 [.36,.64] .1918 2.1643
+C7 in Z [0.8,.8,1.2]    0.5 0.2  .4  [0,1,2,3] [.28,.36,.56,1.5] 2.5 .4 [.36,.64] .1940 2.1732
+C7 in Z [0.8,.81,1.2]   0.5 0.2  .4  [0,1,2,3] [.28,.36,.56,1.5] 2.5 .4 [.36,.64] .1963 2.1822
+```
+
+Let b(n) be the parity of the set bits in j AND n. For C5 start from C1
+for each axis X,Y,Z, allowance a=0,0.5,2 mm and index j=0..15. Rotate [0,1,2,3] **right**
+by (j+1) mod 4. Use alternative [11,11,17,2.5] indexed by the resulting last class.
+Use mm for b(9)=0 and inches for b(9)=1. Set c=0.005 mm for b(10)=0
+and c=0.2 mm for b(10)=1. For inches multiply each baseline and walked user value,
+w prime, any user alternative, reopen cross and both group values by 0.04 and round to four
+decimals. This defines a second fixture. E, a, c and hole dimensions stay in mm.
+Recompute witnesses and d′. Use mode j only. Draw i owns the 18 C5 controls with
+j=i or i+8, one of each unit and chord per axis and allowance. Count these controls once.
+Use each C6 and C7 design at each mode j=0..15. Assign j=i or i+8 to draw i
+and count those four C6 and twelve C7 sessions once. Run all 16 modes of each
+C1–C4 and drawn design.
+Mode j uses b(4) for return order, b(5) for checkpoint Redo, b(6) for cap
+traversal and b(8) for E edit route. For zero use walk order, empty Redo,
+bottom-first traversal and timeline edit, respectively. For one use the
+other branch.
+
+**Procedure P for replay.** Start each mode with a fresh solidcore root, certification off,
+no configurations and the pinned default evaluation cache budgets. Set explicit
+units on the user parameters. Make an axis-aligned Box
+centred at the origin, named Prism, with inputs w,d,h. Baseline B₀ is [w,d,h,0].
+Every state below requires its actual first result. Keep all prior edits until explicitly reset.
+
+1. Refuse missing axis and negative allowance −0.1 mm separately without mutation.
+2. Insert the editable new body Stock using F1's named inputs for R. Undo to Prism alone
+   and Redo to the saved post-insert state.
+3. Export only Stock as binary STL at c. Reimport in mm without moving the origin into a
+   disposable session and close it. The source retains two bodies.
+4. Add a simple 1 mm diameter, 1 mm deep flat hole with explicit `targets: ["Stock"]`,
+   numeric top-centre pick and direction −k. Undo to the bare cylinder and Redo.
+5. Set w to prime, then reset. If w is last, also set d to d′, then reset. Require a real
+   F2 reuse on each reset. Let T be the excursion just before the final reset.
+6. For populated Redo set w to prime again and Undo. Checkpoint at B₀ with zero or one
+   Redo as selected.
+7. Set each walked value by class. After each edit Undo once and Redo once. Use
+   `parameters.change` for user lengths. For E set F1's length to `w + <E> mm` by the
+   mode route, or to `w` for E=0.
+8. Undo the last once more, apply its alternative and require unchanged refusal of Redo.
+9. Return nonbaseline classes individually in the original order or its reverse per mode.
+10. Set both group values in one command, Undo, Redo, restore the checkpoint. Compare
+    both logical stacks. Undo to T and Redo back to B₀. For populated Redo take the extra
+    Redo to w prime then Undo to B₀. Otherwise require an unchanged Redo refusal.
+11. Save plain JSON with no model cache and no preview. Freeze and check B. Set and record
+    the runner-owned destination's mtime for P(12–13).
+12. Open B alone in a new process and empty profile, with an enabled private cache. Require
+    cold rebuild. Set cross, height to flip and height to far. Undo and Redo after each edit.
+    Compare the drilled export on the first reopened state and those nine deliveries.
+13. Still in that process, set height to flip and Undo to far. Wait for the completed cache
+    write produced by P(12). Revert B and require a kept-model adoption and empty stacks.
+    Set cross and then height to far. Save to B's absolute path with the same JSON flags.
+    Freeze the new generation F and set the same mtime. Retain both receipts and prove
+    distinct hashes. Undo the height edit to cross. Revert F and require a cold rebuild
+    and empty stacks. Both reverts begin with both stacks populated. Score the delivered
+    document, stacks and full model, name, cut and STL at every step.
+
+**Admission in order.** For drawn designs evaluate only the independent reference R. Require
+initial pairwise length gaps ≥0.5 mm. Require walked w different from prime,
+walked d different from d′ when used and both group members changed. Include
+the alternative versus the walked endpoint in the minimum gap. Check the
+constructed witnesses in physical units. Require 2H<r−1 mm at flip and
+H(far)−H(cross)>2r(cross)+0.5 mm. These inequalities follow from step 5 for the
+generated witnesses. For baseline, both checkpoint states and both return
+orders require H in [1.5,130] mm and r≤60 mm throughout. The lower H bound
+includes flip and leaves stock below the 1 mm hole. Cap traversal and E
+route leave R invariant. Require max(|Δr|,|ΔH|)>0.02 mm for each directed edit
+edge in P(5–10,12), including the prime edits and resets, checkpoint preparation
+and Undo, all successful length Undo and Redo, group to checkpoint restore,
+post-restore stack probes and the walked versus alternative gap. Check the
+unchanged R separately on checkpoint capture, refused Redos, export, save and
+first reopen. Insertion and removal in P(2,4) change the feature set.
+P(13) uses states already in P(12). Its outcomes and the two save digests are
+scored after admission. C7 runs outside the initial gap filter. The smallest
+C7 transition gap is 0.352800264552 mm.
+
+**Measured admitted values.** The eight seeds, 16 specs, two spare E values
+and swap indices per draw appear below. The columns are the fixed table's
+columns without the case id, followed by d′ (also printed when unused)
+and minimum gap in mm. All eight pairs enter on the first attempt.
+Every field below matches the Round 3 draw transcript. The Round 2 to
+Round 3 change concerned only draws 2, 5 and 7, which moved from attempts
+2, 3 and 4 respectively to attempt 1.
+
+```text
+discarded E alternatives and swaps 6.807 [1, 0] 9.481 [1, 1]
+draw 0 0xfa448bcc7f4a7c16 tries 1
+Mm X [39.861, 34.972, 29.851] 0.105 0.016 35.134 [3, 0, 2, 1] [25.971, 8.056, 5.221, 5.446] 25.11 36.994 [37.672, 9.679] 10.936 88.607 d'=32.972 min=0.778029568
+In Y [1.062, 0.397, 0.7743] 0.954 0.053 0.5097 [0, 3, 2, 1] [1.4095, 0.8351, 0.639, 6.956] 0.1267 0.6506 [0.2503, 0.1715] 0.2907 1.757 d'=0.477 min=0.664709093
+discarded E alternatives and swaps 5.624 [1, 1] 7.707 [0, 0]
+draw 1 0x987c0585fe94f82b tries 1
+Mm Y [28.323, 36.989, 33.034] 0.336 0.011 20.397 [0, 3, 2, 1] [3.582, 11.003, 7.0, 7.229] 17.058 27.293 [25.582, 32.309] 9.001 77.995 d'=34.989 min=0.765212376
+In Z [1.4213, 1.0005, 1.3407] 1.755 0.191 1.3975 [2, 3, 1, 0] [1.1818, 1.4992, 1.4965, 2.034] 0.4559 0.4977 [1.1948, 1.1204] 0.2745 2.6358 d'=0.9205 min=0.246470066
+discarded E alternatives and swaps 1.121 [2, 1] 7.29 [1, 0]
+draw 2 0x36b37f3f7ddf7440 tries 1
+Mm Z [19.288, 13.172, 5.97] 1.906 0.117 20.061 [1, 2, 3, 0] [29.01, 23.75, 2.494, 7.797] 18.778 17.037 [33.435, 35.217] 5.336 32.318 d'=15.172 min=0.190936296
+In X [0.7636, 1.3928, 0.7313] 0.772 0.193 1.1113 [3, 1, 2, 0] [0.2285, 1.3028, 0.502, 3.238] 0.2343 0.5314 [1.1956, 1.2237] 0.2018 1.7678 d'=1.3128 min=0.147320000
+discarded E alternatives and swaps 1.681 [1, 1] 3.485 [0, 1]
+draw 3 0xd4eaf8f8fd29f055 tries 1
+Mm X [12.196, 17.827, 38.493] 1.291 0.113 3.803 [1, 3, 2, 0] [31.799, 16.502, 39.338, 7.776] 15.845 15.276 [31.279, 22.807] 9.998 57.192 d'=19.827 min=0.264921483
+In Y [0.9647, 1.0972, 0.2199] 0.513 0.11 1.1974 [3, 1, 0, 2] [0.9907, 1.0592, 0.6289, 2.245] 0.897 1.1982 [0.7462, 0.8847] 0.3553 2.7153 d'=1.0172 min=0.243306867
+discarded E alternatives and swaps 6.018 [0, 0] 7.561 [0, 0]
+draw 4 0x732272b27c746c6a tries 1
+Mm Y [36.29, 35.342, 14.385] 1.381 0.165 32.321 [1, 3, 0, 2] [12.754, 20.739, 14.711, 2.526] 6.202 34.473 [12.87, 19.16] 12.203 89.158 d'=33.342 min=0.112394284
+In Z [0.8964, 0.3485, 0.7963] 0.241 0.008 0.6114 [1, 3, 0, 2] [1.1753, 0.3979, 0.3385, 0.867] 0.1543 0.1612 [1.3575, 0.8859] 0.0613 1.2387 d'=0.4285 min=0.184954287
+discarded E alternatives and swaps 6.271 [2, 1] 6.305 [2, 1]
+draw 5 0x1159ec6bfbbee87f tries 1
+Mm Z [21.237, 28.424, 7.823] 0.497 0.043 10.36 [0, 1, 3, 2] [7.984, 18.482, 16.957, 7.256] 17.107 7.6 [5.56, 12.393] 6.604 39.24 d'=26.424 min=0.150000000
+In X [0.5586, 0.8517, 0.7032] 1.195 0.2 0.5216 [0, 2, 3, 1] [0.451, 0.8332, 0.9992, 7.13] 0.6051 0.5523 [0.2646, 0.6491] 0.2076 1.5863 d'=0.7717 min=0.151444568
+discarded E alternatives and swaps 3.845 [0, 1] 2.847 [0, 1]
+draw 6 0xaf9166257b096494 tries 1
+Mm X [18.975, 23.465, 36.442] 0.28 0.108 27.725 [3, 2, 0, 1] [29.804, 36.322, 39.392, 4.275] 20.558 3.727 [11.207, 3.8] 8.298 57.168 d'=21.465 min=0.708726998
+In Y [0.2116, 1.477, 0.9101] 1.409 0.032 1.228 [3, 2, 0, 1] [0.4494, 0.8926, 1.258, 6.644] 1.0824 0.2201 [0.7196, 0.1878] 0.0646 1.9327 d'=1.397 min=1.024046649
+discarded E alternatives and swaps 1.818 [1, 1] 8.28 [0, 0]
+draw 7 0x4dc8dfdefa53e0a9 tries 1
+Mm Y [31.763, 28.222, 18.185] 0.277 0.061 6.243 [0, 3, 2, 1] [37.251, 34.751, 36.358, 3.373] 22.798 5.934 [8.314, 39.481] 7.216 62.089 d'=26.222 min=1.141498076
+In Z [0.3166, 1.3746, 0.2505] 1.509 0.198 0.8877 [2, 3, 1, 0] [0.4164, 1.2441, 1.1292, 1.075] 0.1962 0.8454 [0.2501, 0.1567] 0.3937 2.0225 d'=1.2946 min=0.092494783
+```
+
+
+### What stays uncredited
+
+- Record edits that keep all six counts, one face shell, `closed`,
+  volume, area and every listed sample and face check, such as the
+  seam-out, wire-in, two-merge host above (new residual, in the row).
+- Faults on the single outer shell within 1e−6·A and 1e−6·V that miss
+  every sample and face check (Round 5 residual; see the correction
+  above for their size).
+- Per-shell orientation still earns no independent kill at SO121.
+- Everything uncredited in Rounds 4 and 5 stays uncredited.
+
+### Scratch validation
+
+V is `~/.cache/p20f-1213/val/plan`: copies of the installed joins and
+gates with the candidate study and manifest substituted. Run from the
+plugins-home root.
+
+| `tools/xtask/target/debug/xtask` arguments | Result |
+|---|---|
+| `joins docs --hash solidcraft SO121 V/joins` | `42b429b8db1486c6` |
+| `joins docs` and `joins docs V/joins` | Both exit 0. Same differences as Rounds 4 and 5: SolidCraft missing operations 106→107, SO-05 uses 43→44, SO-27 uses 12→13. Nothing else differs. |
+| `seams V/joins ..` | 780 verified |
+| `joins docs --gates solidcraft V/joins`, reviews absent | Exit 1 naming RB205 and RB206 |
+| Same with two stand-ins in `V/work` | Exit 0, `SG1/SO-R1 1`. Each stand-in held only `Verdict SO121: accept 42b429b8db1486c6`. Both were deleted afterward. |
+
+A first candidate wrote "; any differing native value" inside the
+Counts clause. The validator split acceptance on the semicolon and
+refused it ("converted acceptance needs held: …"). The installed row
+uses a full stop there.
+
+**Limits.** The count model, source reading and validator run are
+planning evidence. Not verified: the six native values; that they are
+constant over r and H; that `inspect.measure` succeeds on a body with a
+wire or vertex shell; how `edge_faces` lists a seam; whether SMLib
+measures the seam-out residual host unchanged; whether a material
+partition forms its own face shell. Everything Round 5 listed as owed
+still needs the live control. No web sources were used. RB205 and RB206
+are pending.
+
+---
+
 ## Round 5 · 13 December 2026 UTC · P20e
 
 [SO121](solidcraft.tsv) has fingerprint `e63a4a36714f0537`. The
