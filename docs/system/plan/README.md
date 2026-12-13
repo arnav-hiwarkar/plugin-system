@@ -11,7 +11,7 @@ the ledger row each line cites.
 - **Built:** nothing in any app. Every converted row is paper evidence. No converted row ran through an app,
   guest, writer, reader, codec or gate runner.
   Separate runtime and decoder benchmarks ran outside the apps ([W09](work/W09-runtime.md), [M2](work/M2-runtime.md)).
-- **Decide now:** [Before batch 1](#before-batch-1-owner) items 1 and 2, then questions 2, 5, 9 and 10
+- **Decide now:** [Before batch 1](#before-batch-1-owner) items 1 and 2, then questions 2, 5, 8, 9 and 10
   ([index](#when-each-question-is-needed)). Each carries a recommendation or says why it has none.
 - **Approve first:** item 2, how API 4 relates to the goals milestone. ADR 0003 (item 1) and question 2 both depend
   on it. The recommendation: API 4 through gate F5 replaces goals steps 1, 3, 4 and 5 for this unit.
@@ -79,30 +79,39 @@ supports it. Where none does, the row says so.
 |---|---|---|
 | Item 2: does API 4 through F5 replace goals steps 1, 3, 4 and 5 for this unit, with FilmCraft as the second adapter? | Yes (the lead's reading: no single document states it; it follows from the sources here, and W8 line 23 calls the goals sequence "the older API 3 sequence") | STATUS.md 12 December restart; spine §12; ADR 0003 decisions 1–4; W8 line 23 |
 | Item 2: do the targeted CI's runs count as Tier 2? | Yes, for this unit | W8 lines 22, 27 and 119 |
-| Item 1: approve ADR 0003 | Yes, after item 2 | ADR 0003 |
+| Item 1: approve ADR 0003 | Yes, after item 2, with the amendments recommended below (interface review as a named step; CI owed until a workflow exists; craft-libs push scope with the forks) | ADR 0003 |
 | Item 1: File-param cap in bytes | No recommendation: no plan document proposes a value | W8 line 119; limits.md:191 |
 | Item 1: consent wording | Use permissions §7's separate consent lines | decisions.md O16 |
-| Item 1: format breaks | No recommendation yet: W8 proposes new EffectCraft and FilmCraft format versions only as a hypothesis, to test against prior readers first | W8 line 117 |
+| Item 1: format breaks | Approve the policy now: no format version is reserved until package 14's prior-reader test passes against the merged pins; approve the exact numbers there | W8 lines 57 and 117 |
 | Item 1: rule exceptions | None needed: question 8's split needs no RULES 3 exception | Question 8; R11, PR11 |
 | Question 2: narrow first SDK | Approve the three profiles as a private proof candidate | D1, S2, ADR 0003 decision 2 |
 | Question 5: Rule K | Adopt | C3, S3 |
-| Question 9: pushes | Grant scoped pushes for the three forks; craft-libs separately | W8 line 22, RW8 |
-| Question 9: targeted CI | No recommendation on its content: no document drafts the workflow | W8 lines 22 and 27 |
+| Question 9: pushes | Grant scoped pushes for the three forks and craft-libs push scope before batch 1; name the craft-libs fork and base before batch 5 | W8 lines 22–23, RW8 |
+| Question 9: targeted CI | Start batch 1 under W8's interim: each exit records "CI owed" and nothing lands; add an owner task or package that writes the targeted workflow on the forks before the first landing. No recommendation on the workflow's content: no document drafts it | W8 lines 22 and 27 |
 | Question 10: licence files | Defer O13 for F5 | FR1 |
 
 **What this table does not yet let the owner approve ([AR4](work/AR4-entry-audit.md) findings 2 and 3).** ADR 0003
-lists the File cap, consent wording, format breaks and rule exceptions before batch 1 (ADR 0003 lines 55–67); the
+lists the File cap, consent wording, format breaks and rule exceptions before batch 1 (ADR 0003 lines 56–68); the
 recommendations above defer the cap and the exact wording to interface review, and W8 line 117 wants format versions
 tested against prior readers before they are reserved. So batch 1 cannot start on this table alone: the owner must
 either decide those four now or amend ADR 0003 to move them to interface review. Likewise the targeted CI gate is
-not named: W8 lines 20–29 need a named workflow or replacement before batch 1, goals step 1 and ADR 0003 line 59
+not named: W8 lines 20–29 need a named workflow or replacement before batch 1, goals.md:30 and ADR 0003 line 60
 ask for three consecutive exact-SHA Tier 2 greens before landing, and no clean pin has `.github/workflows/run-gate.yml`. "CI owed" lets an exit be recorded,
 not landed. W8 line 22 asks for craft-libs push scope before batch 1; ADR 0003 item 5 asks only for its fork and base, before
-batch 5. The owner should settle which governs.
+batch 5. **Recommend:** grant craft-libs push scope with the three forks before batch 1, name its fork and base
+before batch 5, and amend ADR 0003 item 5 to match.
 
 **Recommend:** amend ADR 0003 so the File cap and the exact consent wording are set at interface review, before
-package 25, and decide format breaks and rule exceptions now. Batch 1 then waits only on the owner naming the
-targeted CI workflow, which no document drafts.
+package 25, and decide the format-break policy and rule exceptions (question 8) now. Start batch 1 under W8's
+interim: each exit records "CI owed" and nothing lands until the owner restores or names a targeted workflow on the
+forks; add that workflow as an owner task before the first landing. The ADR text itself still carries the old dates
+(line 62) until amended, so approve it with these amendments, not as written.
+
+**Interface review is not yet scheduled.** W8 line 23 requires "the architect's interface, path and test plan" in
+`docs/decisions` before implementation, and ADR 0003 item 2 asks the owner to approve exact interfaces; no such
+document exists (`docs/decisions` holds 0000–0003). **Recommend:** accept W8's package table as the path and test
+plan for batch 1, and schedule the interface review as a named step, with a writer and a reviewer, due before
+package 13; it writes the interface record, sets the File cap and the consent text, and records X42.
 
 1. **Approve ADR 0003** once item 2 is decided: exact interfaces, file owners, tests, worktrees and destinations,
    format breaks, the File cap in bytes, consent wording and exceptions.
@@ -136,7 +145,7 @@ targeted CI workflow, which no document drafts.
    - **Recommend:** yes, for this unit. W8 package 25 already names its closing tests as Tier 2 tests (line 119).
      W8 accepts an authorized equivalent of the old gate (line 22; line 27 says where artifacts run). Until it exists, each exit records "CI owed"
      (line 22).
-3. Decide questions 2, 5 and 10 below now; record X42 at interface review. The
+3. Decide questions 2, 5, 8 and 10 below now (question 9 is above); record X42 at interface review. The
    [index](#when-each-question-is-needed) gives the timing of every question.
 4. Question 9: scoped push authority for the kit and both app forks, and a named targeted CI gate. Ask separately
    about craft-libs push scope: package 10 already writes craft-libs. Confirm its writable fork and base before
@@ -160,8 +169,8 @@ The timing below is the lead's proposal for the owner to confirm.
 
 | When | Questions |
 |---|---|
-| Now, before batch 1 | Before-batch-1 items 1 and 2; questions 2, 5, 9 and 10 |
-| At interface review | Question 8; record X42 |
+| Now, before batch 1 | Before-batch-1 items 1 and 2; questions 2, 5, 8, 9 and 10 |
+| At interface review (before package 13) | File cap and consent text; record X42 |
 | Before any affected retirement | Question 1 |
 | Before cutover | Question 4 |
 | Before release | Questions 6 and 7 |
@@ -235,8 +244,9 @@ The timing below is the lead's proposal for the owner to confirm.
    **Recommend (amended by FR1, RW1):** approve scoped pushes for the three forks before batch 1. Grant craft-libs
    scope explicitly. Confirm its writable fork and base before batch 5 (package 10), and pin both consumers to the
    same landed revision in packages 13 and 14.
-   **Targeted CI: no recommendation on its content.** No plan document drafts the workflow or its jobs, and no W8
-   package writes it. W8 asks the owner to restore a targeted gate workflow on the forks or name its replacement.
+   **Targeted CI:** start batch 1 under W8's interim (exits record "CI owed"; nothing lands) and add an owner task
+   that writes the targeted workflow on the forks before the first landing. No recommendation on its content: no
+   plan document drafts the workflow or its jobs, and no W8 package writes it. W8 asks the owner to restore a targeted gate workflow on the forks or name its replacement.
    Until then each exit names its local command and records "CI owed"
    ([W8](work/W8-implementation-order.md) lines 22 and 27). The owner decides whether to run and pay for that CI.
 10. O13 (provisional): adopt offline licence files now, or leave licensing out of the first kit?
@@ -866,7 +876,11 @@ These ledger objections are not open questions: each is carried as a test at a n
   native controls and the proof driver. The clean kit pin contains only ext-core and ext-store; the `craft-ext` CLI
   is only in the read-only archive.
 - Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md). Reuse exact writer
-  bindings first, then scoped native edits, then typed handoffs with independent destination approval.
+  bindings first, then scoped native edits, then typed handoffs with independent destination approval. Named
+  follow-ons from O1: Voice Match (one `audio.effect` soft-clip kernel in SoundCraft and FilmCraft), Surface Recipe
+  (one `material.node` in MaterialCraft and TextureCraft, inspected in SolidCraft), Exposure Ticket (calibrated
+  patches and a `color.transform` across LightCraft, EffectCraft and FilmCraft) and Ink Handoff (one preflight rule
+  across VectorCraft, DesignCraft and PdfCraft).
 - Work split: start from the clean kit `7c9c70be34e1`, EffectCraft `c365cc90aa69` and FilmCraft `05825bc05f5a` at
   reviewed full revisions, and follow W8's 30 batches. Writer A owns kit manifests and locks, generated files, the
   EffectCraft pin and integration. Writer B takes disjoint work including craft-libs. Resolve file paths for
@@ -889,7 +903,7 @@ These ledger objections are not open questions: each is carried as a test at a n
 
 BM1 separates four outcomes: wrong, incomplete, a design proposal, and an inconclusive measurement. A failure
 blocks the affected claim and its dependent gates; an inconclusive measurement blocks nothing but proves nothing.
-ADR 0003 adds the operational stops (its lines 69–76).
+ADR 0003 adds the operational stops (its lines 70–77).
 
 No host qualifies for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Three
 older thresholds in `research/engine-perf.md` are contradicted by the chapters
