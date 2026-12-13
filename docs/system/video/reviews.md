@@ -279,3 +279,67 @@ Rejoined all 38 proofs and grade transitions, recounted nine groups and checked
 local links, tables and the 498 requirement mappings. `xtask video`, `xtask needs`
 and all five video integration tests passed. No app, DSP, vendor product or output
 writer ran. API 4 and delivery gates are unchanged.
+
+### 09 · Compositing and scene input
+
+Three parallel researchers and an integration review challenged [30 existing
+workflows](scene-inputs.md) in `a0d9181`. Follow-up checks tested cheaper author
+routes, resource limits and native projections. [Three revisions](scene-inputs.md#three-changes-to-the-assessment)
+in `ece75cd` give AE **40 full, 55 partial, 5 blocked** and Premiere **40 full,
+45 partial, 15 blocked** on paper. AE005 and AE011 can own their paint events
+and mesh samples. PR044 still needs crop validity after trim. SP161 remains
+gap/gap. Of the chapter’s 32 external links, the integration check used indexed
+excerpts for the Cinema 4D and Mettle guides. Composite Brush opened once and
+failed on a later direct read.
+
+**Scratch Rust results.** The synthetic inputs and proposed checks are distinct
+from measured application behavior.
+
+- [Donors and paint](scene-inputs.md#a-solve-that-survives-editing). Of 32⁴
+  assignments of five donor bits to four holes, 923,521 covered every hole.
+  All admitted a four-donor subset or smaller. Choosing the first four missed
+  113,521. In the five-hole fixture put square q at (16+80q+t mod 17,16).
+  Encode local coordinates and q. The mixed live and baked repair and the
+  ten-second boundary case each matched 20,480 pixels. Omitting any one
+  donor broke 4,096. Raw reads changed 48 of 512 two-clone trials over
+  three pixels from {R,G,B,W}, toggling both events and the last holdout.
+  A minimal in-memory OBJ writer and reader recovered the same UV at all three positions.
+- [Stabilization](scene-inputs.md#crop-and-rolling-shutter). Across five signed
+  shifts in −2…2 and every nonempty subinterval, maximum absolute shift matched
+  brute-force safe cropping on a 16-pixel row. Reusing the whole span changed
+  13,840 of 46,875 answers. Restarting row time per tile failed all 21,824
+  row comparisons for heights 2…32, every two-strip split and both directions.
+  The cache test used FilmCraft `project/effect.rs:161–197`, `project/gtemplate.rs:373–416`
+  and `render/vfx/temporal.rs:460–493`. Replace the middle zero step’s x shift
+  with one and verify the allocation address stays fixed.
+- [Particle clocks](scene-inputs.md#particle-time-and-scene-projection). For all
+  eight-step binary colors and birth ≤ display, current sampling changed 3,584
+  of 9,216 birth values. From rest, add force ±1 to velocity then velocity to
+  position. For every eight-step sequence flip each force separately. Seek to
+  7,3,7,0,6,1,2,5,4,4. Replaying from odd checkpoints strictly before both
+  change and target matched fresh integration. Ignoring the edit failed 8,704
+  of 20,480 requests.
+- [Draw order](scene-inputs.md#what-fits-one-step). Use material order
+  0,8,1,7,2,6,3,5,4 from far to near. For material m, channel c = 0…2 and
+  x,y = 0…7 use ((23m+31c+7x+11y) mod 256)/256 and alpha ½. Average each
+  2×2 neighborhood and composite over clear. Packed and separate maps agreed
+  at all 49 offsets. Grouping by floor(m/2) changed all 49 with or without
+  depth writes. The depth and shutter examples used EffectCraft
+  `geom/lib.rs:11,15–436`, `render/three_d/camera.rs`, the perspective expression
+  in `render/three_d/adv/scene.rs:1141–1158` and `render/layers.rs:34–52` with reduced types.
+- [Titles and paths](scene-inputs.md#titles-and-path-binding). Four isolated
+  source checks reproduced mask retargeting, UID reuse, polygon collapse and
+  character-index collisions. Of 256 ordered pairs of four-pixel masks, 160
+  unequal overlapping pairs kept the same union after swapping emitters.
+  Union lost additive multiplicity in 175. [Keying](scene-inputs.md#keying-and-local-corrections)
+  at the center versus the median differed on 186 of 512 binary 3×3 patches.
+  Across foreground and alpha in eighths from zero to one, background difference
+  missed all 56 changed pairs under double premultiplication.
+
+Rejoined the selection names, 498 primary proofs and requirement rows, 298
+secondary proof pairs, cached Sapphire headings and canonical links. Recounted
+all 17 product groups and checked 408 local links and 53 tables across the
+video chapters and current status entry. `xtask video`, `xtask needs` and all
+five video integration tests passed. No editor, vendor
+product, font shaping, GPU, broker or interchange consumer ran. API 4, permissions
+and delivery gates are unchanged.

@@ -56,6 +56,13 @@ Native curve and clock checks cover bounded examples only.
 edit before one undo. Check source coverage after sync, individual channel
 order, caption loss at frame boundaries and countdown timing after trim.
 
+[Review 09](docs/system/video/reviews.md#09--compositing-and-scene-input) checks
+[30 scene and compositing workflows](docs/system/video/scene-inputs.md).
+Private timed paint and sampled mesh export give AE 40 full, 55 partial and
+5 blocked on paper. Crop validity after trim brings Premiere to 40 full,
+45 partial and 15 blocked. Test timed picture inputs, selected title coverage
+and ordered contours independently. Sampled scene access remains withheld.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

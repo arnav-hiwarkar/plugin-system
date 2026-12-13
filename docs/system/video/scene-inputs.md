@@ -1,6 +1,6 @@
 # What a frame needs from a scene
 
-[AE tasks](ae.tsv) · [Premiere tasks](pr.tsv) · [Sapphire](sapphire.md) · [Evidence and experiments](reviews.md#results)
+[AE tasks](ae.tsv) · [Premiere tasks](pr.tsv) · [Sapphire](sapphire.md) · [Evidence and experiments](reviews.md#09--compositing-and-scene-input)
 
 **Keep the smallest representation that survives the artist’s next edit.** A keyer needs
 samples, a trail needs isolated ink, a reveal needs ordered points and a shadow needs
@@ -45,8 +45,8 @@ constraints. Leave a failed interval explicit. Never start a solve from renderin
 **AE004 and PR033 · Mocha Pro.** The [2026.5 Remove guide](https://borisfx.com/documentation/mocha/2026.5.0/)
 limits donor search by absolute and relative ranges. A step can skip a usable plate.
 Intersect the windows before subsampling. Rank remaining candidates by *which holes
-they fill*. Five candidates need not cost five live reads. Among five donors covering
-four holes any cover can be reduced to at most four by choosing one witness per hole.
+they fill*. Five candidates need not cost five live reads. If each hole needs one donor, four holes
+can always be covered by four or fewer of the five candidates when a cover exists.
 
 Force the real limit at frame 245 of a 24 fps shot. Five disjoint 64×64 squares
 each have exactly one clean donor in frames 0 through 4. All five are more than
@@ -57,8 +57,8 @@ the plane transform and validity with it. A corrected reference or altered donor
 requires rebuilding the patch. Both rows stay partial for five independent **live**
 reads in one step. A longer shot alone does not require a derived clip.
 
-On a 512×128 RGBA32F plate, 16 frames use 16 MiB. At most 16 per unit gives
-16 units for 246 frames when all are ready. A packed 4 KiB header, 246 transform records
+On a 512×128 RGBA32F plate, 16 frames use 16 MiB. Reading up to 16 new frames
+per unit takes 16 units for 246 frames when all are ready. A packed 4 KiB header, 246 transform records
 of 64 bytes and even five patches fit a 347,520-byte cursor. In the last draft
 write one 65,536-byte patch into a [declared blob](../persistence.md#named-placement-blobs).
 Reserve open, flush and finish plus the other calls. Bind its range with `g.blob`
@@ -158,7 +158,9 @@ to a **plan-local Input** before reading. Require the declared timed role and
 `media.read` on each stage. Keep arbitrary graph images ineligible. Charge exact
 brackets once per port and stage across all atlases. At 24 fps, 17 half-frame
 queries starting at ½ stride one require 18 frames. Stride two requires 34,
-beyond the 32 local reads even though the atlas has only 17 cells.
+beyond the 32 local reads even though the atlas has only 17 cells. With
+two free anchors try the last pair explicitly. At 19 disjoint pairs even
+32 local plus four anchors cannot serve all 38 samples.
 
 EffectCraft `render/fx_host.rs:70–96,170–195` reads ordinary peer footage without
 masks through `layer(false)` but includes masks through `layer_at(false)`.
@@ -224,6 +226,10 @@ together. These are arithmetic checks on hypothetical layouts. No timing or GPU 
   work, including validation. A 128-byte instance record still needs 72 MiB,
   above the default 64 MiB array. Two 36 MiB spatial batches preserve the order
   within each disjoint cell. Recheck total allocation and live history.
+  Sorting by mean depth also fails on crossing transparent triangles. At the
+  same orthographic footprint, depths (2,8,8) against (4,4,4) give 3.2
+  versus 4 at weights (0.8,0.1,0.1) and 6.8 versus 4 at (0.2,0.4,0.4).
+  Restrict this batching proof to noncrossing cards.
 - **AE021.** [Stardust’s volume guide](https://superluminal.tv/user-guide)
   distinguishes the second input to a Boolean operation. For fields {0,1}
   and {1,2}, subtraction gives {0} or {2} depending on port order. Include
@@ -297,7 +303,7 @@ A preview of pending settings never supplies readback.
 | ID | Second check |
 |---|---|
 | AE006 | [King Pin](https://help.maxon.net/rg/en-us/Content/html/King-Pin-Tracker.html) maps an interior art quad onto a tracked sign. With source x in [¼,¾], the center still samples ½. The left edge must sample ¼. Reject crossed corners. |
-| AE007 | [Spot Clone](https://help.maxon.net/rg/en-us/Content/html/Spot-Clone.html) separates relative and absolute donors. Moving the target 10→13 takes a relative donor 8→11. An absolute donor stays at 8. |
+| AE007 | [Spot Clone](https://help.maxon.net/rg/en-us/Content/html/Spot-Clone.html) separates offset and independent donors. Moving the target 10→13 takes a relative donor 8→11. A fixed independent donor stays at 8. |
 | AE008 | [Lens Distortion Matcher](https://help.maxon.net/rg/en-us/Content/html/Lens-Distortion-Matcher.html) motivates an off-center fit. Perturb only the return center. Test the inserted line as well as the original grid so bypass cannot pass. |
 | AE009 | [Primatte Keyer](https://help.maxon.net/rg/en-us/Content/html/Primatte-Keyer.html?TocPath=Unmult%7CPrimatte+Keyer%7C_____0) distinguishes point samples and 3×3 median sampling. Place one green pixel in eight red neighbors. Keep restoring fractional detail separate from removing spill. |
 | AE010 | Reorder two translucent contributors in [Supercomp](https://www.maxon.net/en/product-detail/red-giant/vfx/supercomp). Preserve separate input identities even if they share an asset. A half-red layer over half-blue gives premultiplied (½,0,¼,¾). The reverse swaps red and blue. |
