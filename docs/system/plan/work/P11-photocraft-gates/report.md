@@ -1,5 +1,313 @@
 # P11 · PhotoCraft scratch repair
 
+## Round 8 · 13 December 2026 UTC
+
+**Paper · P5/PC-R1.** [PC035](photocraft.tsv#L34) now hashes to `058e9b93f51f9e7b`.
+The [manifest](gates-photocraft.tsv#L2) requests RB154 for correctness and
+RB155 for recomputation. [RB138](../RB138-pc-review.md) found two wrong
+guests whose active reads missed entire colour bands. V bypasses the guest.
+The new fixed case N supplies those values to an active guest in both entries.
+It leaves H admission, the walk, Q, T, V and all earlier controls intact.
+The status remains `paper+converted`.
+
+**Measured in a model.** The reference passed all eight draws at identity
+and transpose. N caught both wrong guests in each replay. Removing only N
+let both pass again. Every previous figure reproduced by RB138 and
+[RB139](../RB139-pc-review.md) stays unchanged. The new measurements below
+describe a separate input. No app or Wasm guest ran.
+
+### N · straight reads at active centres
+
+**Paper.** Use H’s 264×264 px linear sRGB F32 setup. Pixel (0,0) is top left.
+Start with opaque black and S zero. Keep M full except code 128 at (0,0).
+Use full K and opacity 1 on L. Sort the 49 exact values k/32 for integer
+k=−8…40 and the additional f32 word `3ecccccd` (0.4 rounded nearest-even)
+into A[0…49]. Independently index centre and common donor. For every
+channel c, centre index u and donor index w, set
+
+```text
+j = 2500c + 50u + w
+x = 1 + 3(j mod 88)
+y = 1 + 3 floor(j/88)
+```
+
+At (x,y) write A[u] in channel c and S code 210. Write A[w] in that channel
+at the four axial neighbours. Retain alpha 1, other channels zero and S zero
+at donors. The 88×88 possible sites fit the one-pixel reach. Pitch 3 px
+keeps the 7,500 crosses disjoint. No tap uses (0,0). Repeat from fresh
+copies with all planes transposed. This is a value test at fixed geometry.
+
+| Channel | j inclusive | Centre values | Four equal donor values | δ straight | Entry and guest factor t at every centre | Sinks |
+|---|---:|---|---|---:|---|---|
+| R | 0…2499 | A[0…49] | A[0…49] independently | 0.032 | D at s, L at sS | Preview and flat TIFF |
+| G | 2500…4999 | A[0…49] | A[0…49] independently | 0.032 | D at s, L at sS | Preview and flat TIFF |
+| B | 5000…7499 | A[0…49] | A[0…49] independently | 0.032 | D at s, L at sS | Preview and flat TIFF |
+
+For each admitted draw, repeat the full plate at each of
+[Q’s 122 strength words](#exact-parameter-words). Run the two entries
+separately on each sink at each orientation. This gives 976 fresh requests
+per draw. The plate uses no random words. At every centre S=f32(210/255)
+(`3f52d2d3`). Elsewhere t=0. Each pair below gives the model guest’s
+**D t, L t** in hexadecimal f32, respectively s and f32(s×S), in ascending
+s order. R widens both factors’ inputs to binary64 before multiplication.
+
+```text
+3f000000 3ed2d2d3  3f1a1cac 3efdd4df  3f1a5e35 3efe40d0  3f1b645a 3efff094
+3f1ba5e3 3f002e43  3f1cac08 3f010625  3f1ced91 3f013c1d  3f1df3b6 3f0213ff
+3f1e353f 3f0249f8  3f1f3b64 3f0321da  3f1f7cee 3f0357d3  3f208312 3f042fb5
+3f20c49c 3f0465ae  3f21cac1 3f053d90  3f220c4a 3f057388  3f23126f 3f064b6b
+3f2353f8 3f068163  3f245a1d 3f075945  3f249ba6 3f078f3e  3f25a1cb 3f086720
+3f25e354 3f089d18  3f26e979 3f0974fa  3f272b02 3f09aaf3  3f283127 3f0a82d5
+3f2872b0 3f0ab8cd  3f2978d5 3f0b90b0  3f29ba5e 3f0bc6a8  3f2ac083 3f0c9e8a
+3f2b020c 3f0cd482  3f2c0831 3f0dac65  3f2c49ba 3f0de25d  3f2d4fdf 3f0eba3f
+3f2d9168 3f0ef038  3f2e978d 3f0fc81a  3f2ed917 3f0ffe13  3f2fdf3b 3f10d5f4
+3f3020c5 3f110bee  3f3126e9 3f11e3cf  3f316873 3f1219c8  3f326e98 3f12f1aa
+3f32b021 3f1327a3  3f33b646 3f13ff85  3f33f7cf 3f14357d  3f34fdf4 3f150d60
+3f353f7d 3f154358  3f3645a2 3f161b3a  3f36872b 3f165133  3f378d50 3f172915
+3f37ced9 3f175f0d  3f38d4fe 3f1836ef  3f391687 3f186ce8  3f3a1cac 3f1944ca
+3f3a5e35 3f197ac2  3f3b645a 3f1a52a5  3f3ba5e3 3f1a889d  3f3cac08 3f1b607f
+3f3ced91 3f1b9678  3f3df3b6 3f1c6e5a  3f3e353f 3f1ca452  3f3f3b64 3f1d7c34
+3f3f7cee 3f1db22e  3f408312 3f1e8a0f  3f40c49c 3f1ec008  3f41cac1 3f1f97ea
+3f420c4a 3f1fcde3  3f43126f 3f20a5c5  3f4353f8 3f20dbbd  3f445a1d 3f21b3a0
+3f449ba6 3f21e998  3f45a1cb 3f22c17a  3f45e354 3f22f772  3f46e979 3f23cf55
+3f472b02 3f24054d  3f483127 3f24dd2f  3f4872b0 3f251328  3f4978d5 3f25eb0a
+3f49ba5e 3f262102  3f4ac083 3f26f8e4  3f4b020c 3f272edd  3f4c0831 3f2806bf
+3f4c49ba 3f283cb7  3f4d4fdf 3f29149a  3f4d9168 3f294a92  3f4e978d 3f2a2274
+3f4ed917 3f2a586d  3f4fdf3b 3f2b304f  3f5020c5 3f2b6648  3f5126e9 3f2c3e29
+3f516873 3f2c7423  3f526e98 3f2d4c05  3f52b021 3f2d81fd  3f53b646 3f2e59df
+3f53f7cf 3f2e8fd8  3f54fdf4 3f2f67ba  3f553f7d 3f2f9db2  3f5645a2 3f307595
+3f56872b 3f30ab8d  3f578d50 3f31836f  3f57ced9 3f31b968  3f58d4fe 3f32914a
+3f591687 3f32c742  3f5a1cac 3f339f24  3f5a5e35 3f33d51d  3f5b645a 3f34acff
+3f5ba5e3 3f34e2f7  3f5cac08 3f35bada  3f5ced91 3f35f0d2  3f5df3b6 3f36c8b4
+3f5e353f 3f36fead  3f5f3b64 3f37d68f  3f5f7cee 3f380c88  3f608312 3f38e469
+3f60c49c 3f391a63  3f61cac1 3f39f245  3f620c4a 3f3a283d  3f63126f 3f3b001f
+3f6353f8 3f3b3618  3f645a1d 3f3c0dfa  3f649ba6 3f3c43f2  3f65a1cb 3f3d1bd5
+3f65e354 3f3d51cd  3f800000 3f52d2d3
+```
+
+**X70(2) and X71.** The endpoints are included. The largest adjacent gap
+is 1/32 = 0.03125 straight, strictly below 0.032 so even an open interval
+of width δ in the range must hit a sample. Both endpoints of each ordered
+pair vary independently. Every combination of two such intervals also
+contains a pair. This detects errors above tolerance throughout the band
+on the tested slice. It cannot certify arbitrary functions between samples.
+Apart from the explicit controls, narrower bands and off-net word triggers
+are uncredited. The full product uses the stated channel, centre, common
+donor, strength, entry, orientation and sink levels. N gives no extra
+credit for unequal donors, joint RGB predicates, other alpha, S, opacity
+or history settings, or arbitrary thresholds between tested differences.
+The earlier [history products](#candidate-edits-and-one-command-history)
+and [conversion limits](#active-return-and-f32-copy-controls) still apply.
+
+### What distinguishes the wrong guests
+
+**Measured.** Use the straight centre v and arithmetic mean b of the
+original west, east, north and south taps. Compute R’s J(t)=v+t(b−v)
+in binary64. For the f32 model round nearest-even after every operation,
+without fusion. Sum the four taps left to right, multiply by 0.25, and
+compute r=v+(b−v)×t with the tabulated factor. D stores v+(r−v)×S.
+L applies v+(r−v)×1 and then v+(that−v)×1. The final reference on both
+routes is J(sS). At the centres a=M=1, so straight and associated errors
+agree. Elsewhere keep v and apply M to alpha. Check the whole preview
+plane and the same model words through tiff 0.11.3 and independent strip
+decode. The largest reference discrepancy was 1.46351360363894e−7,
+below the 1e−5 tolerance. All 3,904 model output files preserved all
+278,784 sample words each. The live runner owes separate sink dispatches.
+
+For each fault take the smaller absolute error at guest return and final
+output at each affected centre, then the largest such error over witnesses
+for that fault. The table gives the minimum across strengths, orientations,
+draws and applicable channels, words, roles or signs, in straight units.
+Use the same f32 arithmetic in every control. All exceed 2e−5.
+
+| Change only where t>0 | D minimum | L minimum |
+|---|---:|---:|
+| Snap every read in [−0.12,−0.001] to 0 and [1.001,1.12] to 1 before mixing | 0.077205896 | 0.093750000 |
+| Negative band alone | 0.077205881 | 0.093750000 |
+| Above-white band alone | 0.077205896 | 0.093750000 |
+| Keep centre red for centre red in [0.31,0.74] | 0.398897064 | 0.398897064 |
+| Keep one channel on an exact word match at its centre or, separately, its common donor | 0.308823533 | 0.308823533 |
+| Keep one channel for absolute donor minus centre below 0.02, each sign separately | 0.002573527 | 0.002573527 |
+
+The exact-word control tests 3×50×2 = 300 predicates per strength and
+entry. A skip returns v. Grouping the same faulty v by centre index and
+then donor index scores each predicate independently. Every word has a
+partner at least 0.75 away. Even the smallest effective final gain is
+0.5×S. This includes `3ecccccd` in both roles. For the difference fault,
+A[21] and A[22] are f32(0.4) and 0.40625. Their absolute difference is
+0.0062499940395355225. Both orders occur in every channel. The smaller
+error over **all** unequal pairs was also 0.002573527 rounded to nine
+places. A no-op leaves each such centre at v.
+
+**Ablation.** Remove N. On each H plate and each of its draw’s three
+strengths try S codes 210, 70, 128, 255 and 0, forcing S zero on the
+protected rectangle. Compare the two RB138 guests with the same f32
+reference at t=f32(s×S), reading each straight word as (v×a)/a at
+positive alpha, else zero. For identity the result is zero bit differences
+for either guest over 8×3×3×5×264² = 25,090,560 pixels × 3 channels.
+Transpose gives the same count. Outside the conversion block the largest
+red below 0.3 is 0.26095447. No active centre or tap hit the snapping
+bands, and no active centre hit the red band. The read check also passed
+at ±1 px and found no `3ecccccd`. This absence holds independently of
+positive t, including D. Reflections permute the same reads. D/U/L/F,
+Q and T’s fixed read lists also miss the bands. V has no guest. At
+t=f32(f32(0.602)×S)=0.4957647 the separate RB138 witness calculations
+still give 0.054958 at (−0.05,−0.06) and (1.05,1.06), and 0.049576 at
+(0.5,0.6). These three calculations are outside the scored plates.
+
+**Input check.** Encode the straight N input using the [pinned TIFF
+layout](#tiff-setup-and-measured-layout) and the [embedded profile](#round-7-generator-and-all-eight-draws)
+below. Append the 69,696 S bytes row-major to the 1,116,054 TIFF bytes.
+SHA-256 is `f5c2779a109a5af2ada18086a5929c0504cb80f39e616c0f9f35bcc34a387146`
+at identity and `773fd65d5aa04f8a73625613ca8daaf869e4f02dc00c1cf3c3323c75bb90103f`
+at transpose. An independent read of the strip bytes and S confirmed
+exactly one instance of each ordered pair per channel on all 16 plates.
+
+### Round 8 generator and all eight draws
+
+**Paper and measured.** Seeds are the consecutive integers 1213 through
+1220, one independent initial u64 state each. The following order and the
+[shared fixture recipe](#replay-eight-held-draws) in this file specify
+the generator. That recipe supplies the coordinates, all overrides,
+profile codes, comparison margins, cast ties, packing and input hashes.
+
+1. Use wrapping u64 SplitMix64 and logical shifts. Add
+   `0x9e3779b97f4a7c15` to state per word. Copy state to z. Set
+   `z=(z xor (z>>30))×0xbf58476d1ce4e5b9`, then
+   `z=(z xor (z>>27))×0x94d049bb133111eb`. Return the high 32 bits of
+   `z xor (z>>31)`. For pick(n) skip words below `2^32 mod n` and
+   return the next accepted word mod n.
+2. Take a salt and two words w for `f32(lo+(w/2^32)×0.1)` at lo=0.1
+   and 0.8, in binary64 before casting. For P0, P1, P2 in that order
+   draw `s=f32((602+5×pick(60)+pick(2))/1000)` and
+   `o=f32((60+pick(31))/100)`, then edges S,K,M in px. P0 takes 256
+   with no draw. For each P1 edge add one pick from [−3,−2,−1,1,2,3]
+   to 256. For P2 add one from [−4,4]. Shuffle [P,s,o,S,K,M] by
+   swapping j with pick(j+1) for j=5 down to 1 before testing the tuple.
+3. Require each pair of s values to differ by at least 0.025 and each
+   pair of o values by at least 0.06 after widening to binary64. Reset
+   z to salt on each plate. Advance `z=(1664525z+1013904223) mod 2^32`
+   before each scalar `u=floor(z/256)/2^24`. Take four per pixel in
+   row-major order. Cast `(level[(x+y) mod 2]+u1/16,u2,u3,.375+u4/2)`
+   to f32. Apply H’s edge impulses, eight crosses, five conversion
+   blocks and aligned 2×2 overwrite, then masks and protected rectangle.
+4. Check H’s footprints and storage margins, 64 subsets, 192 edges,
+   12 parent and sibling comparisons, isolated live and baked moves,
+   ±1 px translations and S steps as specified in the shared recipe.
+   Require maximum channel separation over 2e−5 on each required plane
+   and crossed band on both dense rows 3 and 259. Exchange axes on
+   transpose. The geometric reflections map the respective coordinate
+   to 263 minus itself, keeping tile origin. Continue the same stream
+   only on failed input or reference geometry checks, up to 100 attempts.
+   [AX1](../AX1-admission-audit.md) classes a and b remain the only
+   admission tests. N, Q, T, V, all candidate results and every catalogue
+   outcome are excluded. A missed control fails the check without redraw.
+5. For [V](#x71-alpha--value-and-pinned-conversion) restart the same word
+   function independently at `seed xor 0xd1b54a32d192ed03`. In ascending
+   alpha order take 800 triples each, R,G,B in order, before transpose.
+   With A₋=bits(f32(0.25)) and A₊=bits(f32(1.25))+1, use i=pick(A₋+A₊).
+   Take −from_bits(i+1) for i<A₋ and from_bits(i−A₋) otherwise. The
+   [third V plate](#active-return-and-f32-copy-controls) is fixed.
+
+Seed, attempt, salt, two level words, then three groups of plate index,
+s word, o word and S/K/M edges in px, then the six edits in order follow.
+The hexadecimal words encode exact f32 values. Replay directly from these
+lines as a second check independent of drawing.
+
+```text
+1213 2 680021562 3e16d814 3f526a5d 0 3f1ba5e3 3f2b851f 256 256 256 1 3f5e353f 3f19999a 258 254 258 2 3f245a1d 3f666666 252 260 260 M K S o s P
+1214 3 1357646868 3e06703e 3f5d1a3a 0 3f283127 3f4f5c29 256 256 256 1 3f3f3b64 3f400000 253 255 253 2 3f516873 3f1c28f6 252 252 252 o S M P s K
+1215 8 4139742371 3de6e84a 3f5593e0 0 3f449ba6 3f2e147b 256 256 256 1 3f1e353f 3f3d70a4 255 259 253 2 3f5f7cee 3f570a3d 260 260 252 P o S M K s
+1216 21 3256915956 3e4b37bb 3f53f15f 0 3f645a1d 3f547ae1 256 256 256 1 3f1ba5e3 3f63d70a 257 254 253 2 3f3cac08 3f28f5c3 260 252 260 S o P s K M
+1217 16 3050871700 3e045f6e 3f589195 0 3f5b645a 3f63d70a 256 256 256 1 3f326e98 3f1eb852 254 257 254 2 3f283127 3f2e147b 260 252 252 s P M K S o
+1218 2 85261019 3e3b1a25 3f4ee3cc 0 3f5020c5 3f6147ae 256 256 256 1 3f25e354 3f2147ae 254 253 258 2 3f5ced91 3f30a3d7 252 260 260 K S M s o P
+1219 7 1037940627 3def65f0 3f540443 0 3f4ed917 3f1c28f6 256 256 256 1 3f3a1cac 3f570a3d 253 255 253 2 3f245a1d 3f3ae148 252 260 260 P M K o s S
+1220 5 3781616786 3e3c6197 3f524b5c 0 3f25e354 3f47ae14 256 256 256 1 3f608312 3f28f5c3 257 258 255 2 3f1df3b6 3f570a3d 252 260 260 K M s S P o
+```
+
+### Retained evidence and limits
+
+**Measured.** All eight H input hashes, 16 original V sequence hashes,
+16 baseline TIFF hashes, the strength list and the previous two result
+logs matched the preceding round byte for byte. The
+[quantizer table](#quantizer-arithmetic) still gives R=0.57100000861883160
+and `3f122d0e` for the ordinary f32 return. Both strength quantizers give
+8.9999917746e−4 absolute error. The half-input and half-output errors
+against R are 8.0614125729e−5 and 1.9922736883e−4. Comparing f32 returns
+gives 8.0585479736e−5 and 1.9919872284e−4 respectively. The binary64 input
+comparison gives 8.0575883295e−5, with 2.0365893938e−5 for centre alone
+and 6.0209989357e−5 for taps alone. No RB116 figure changed.
+
+All 122 strengths are distinct. Removing any one leaves 121 and fails
+the list check. Substitution of 0.55 at 0.603 still loses 0.02384997194409.
+The issued words remain a narrow claim. For example, f32(603)×f32(0.001)
+gives `3f1a5e36` instead of `3f1a5e35`. Adding 603 f32 steps gives
+`3f1a5def`. Converting a one-decimal percentage to f32 before dividing
+by 100 misses the set for 56 of the 120 H values. These are arithmetic
+examples. The [SDK field](../../../sdk.md#L467) does not establish the
+production widget’s path.
+
+The original catalogue rejected 1,024/1,024 wrong results and passed
+112 controls. The conversion and whole-file checks rejected 144 and 48
+more. The two standalone tests passed, including 128 full-plane T files.
+The [fork and jump table](#candidate-edits-and-one-command-history)
+retains all 96 fork and 288 span-three rejections. The `be700000` writer
+fault still fails with 19 of 27 sites per channel. The associated ceiling
+at alpha 0.875 loses 0.09375 from 1.09375. H’s maximum stage error remains
+1.751e−7. The [earlier closures](#replay-results-and-limits) still cover
+both cap directions, partial alpha, masks, stale planes, U and TIFF layout.
+
+**Source → paper.** The [selected repair](../../../needs/checks/photocraft-workflows.md#L95)
+uses [`Coverage::Selection`](../../../sdk.md#L1192) in `raster.effect`.
+The `plan` binds the four-tap read via [`Raster::kernels` and `g.kernel`](../../../compute.md#L865)
+with one-pixel reach. Permission family **none** applies. At
+`plugins-photocraft@6f2c920b2f23`, under `crates/engine-core/src/`,
+PC-03 `cmd/channel_cmds/targeting.rs:37` selects Pixels via `target_of`.
+PC-04 `session/execute.rs:291–398` supplies `edit_with` for D.
+PC-19 `crates/compose/src/smart_mix.rs:82–90,121–163` supplies the
+proposed L opacity stage `mix`. A no-op leaves the original two defects
+black. N then also misses every unequal centre repair.
+
+**Unverified.** X66 and X67 still require the full held planes, each
+sink’s own warm path and first delivery. [X69](../RN2-runner-contract.md),
+[MX1](../MX1-finding-classes.md) and [MX3](../MX3-x67-checklist.md)
+require observations at actual use. The probe checks arithmetic and model
+TIFFs. It does not establish app dispatch, actual guest reads, independent
+sink execution, geometric reflections, native history, caches, reopen,
+host codecs or publication. A missing observation blocks credit.
+
+**Scratch reproduction.** In `~/.cache/p11h-1213` run `bash run`,
+`bash run7`, `python3 checks.py`, `bash run8` and `python3 verify8.py` in
+order. Run `cargo test --offline --locked -j 3` there with TMPDIR and
+CARGO_TARGET_DIR set to its tmp and target directories. The inherited
+runs used the Round 7 driver before adding the Round 8 dispatch.
+[Inherited controls](/home/ash/.cache/p11h-1213/results) ·
+[Round 7 controls](/home/ash/.cache/p11h-1213/results7) ·
+[N results](/home/ash/.cache/p11h-1213/results8)
+
+| Probe | SHA-256 |
+|---|---|
+| [src/main.rs](/home/ash/.cache/p11h-1213/src/main.rs) | `ce38d4a80bf637af4da482100ce603ca5f0a557710ab966ded05080adff9dd68` |
+| [src/round6.rs](/home/ash/.cache/p11h-1213/src/round6.rs) | `bf0eb35104ba75094d75f46c62624ea40cae4fbd12ce46e710b406d64127ffeb` |
+| [src/round7.rs](/home/ash/.cache/p11h-1213/src/round7.rs) | `5f3d2246e34759ce6e380b6c6095b16847c6adddba4b8e6e71de080fc133740c` |
+| [src/round8.rs](/home/ash/.cache/p11h-1213/src/round8.rs) | `052f46b05172ce9733d3419f92f0547e9d58943c98e202d857a6d5ce10883905` |
+| [Cargo.lock](/home/ash/.cache/p11h-1213/Cargo.lock) | `036e69ff9f25c6f91874ebee006bb552cd5618625a79785da4c52dae8dea8c85` |
+| [checks.py](/home/ash/.cache/p11h-1213/checks.py) | `efe71de142b0a57cda828340f60e12a241c2b959e2d8765fb36b9f696edb3305` |
+| [verify8.py](/home/ash/.cache/p11h-1213/verify8.py) | `732310f9648fd52997d4dd02acba5f7391f20b1c79989ee6143f2715e6a02b66` |
+| [run](/home/ash/.cache/p11h-1213/run) | `fea6dfbbec1a5854fe5887cb8722e2c2fdc7cc1b234f3b387e7191a5386c99b5` |
+| [run7](/home/ash/.cache/p11h-1213/run7) | `ea19b63bf7531f7cbf193523f1e22b6f5781fe2d5ed545297957cfc77ac118dd` |
+| [run8](/home/ash/.cache/p11h-1213/run8) | `5f8dc37809d7ad34ca8ab88294d9af6f36b0d260080ab9ed7072c0d5ff5f3e69` |
+
+**Scratch validation, 21:52 UTC.** The 100-row, 12-column copy changes
+only line 34. Only acceptance and evidence differ from Round 7.
+With candidate row and manifest in scratch, `xtask joins docs` changed
+only PC-03 32→33, PC-04 43→44, PC-08 3→4 and PC-19 18→19 versus
+installed. `xtask seams` verified 780 seams. `--gates photocraft` returned
+1 without reviews, 1 with one, 0 with two matching verdict lines, 1
+with the old hash and 1 after removal. Both stand-ins are gone.
+Real reviews remain pending.
+[Validation log](/home/ash/.cache/p11h-1213/validation.log)
+
 ## Round 7 · 13 December 2026 UTC
 
 **Paper · P5/PC-R1.** [PC035](photocraft.tsv#L34) now hashes to `430c40a64ee2f387`.
