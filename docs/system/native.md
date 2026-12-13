@@ -314,7 +314,7 @@ Charge helper queueing, cold launch, load, retry and reply validation to the ori
 
 1. Recheck the offer, decision, immutable package lease, helper allowlist and qualification record.
 2. Resolve the installed helper from the app's protected distribution. Check its digest, architecture,
-   platform signature where required and policy revision. Hold the verified image stable through execution.
+   platform signature where required and policy revision. Hold the verified image stable through execution. Qualify any platform signing route against its actual offline load check before offering it. Require trusted image verification and hold the route unavailable if certificate expiry alone can disable the installed digest.
 3. Construct a fresh environment from fixed runtime essentials. No search path, loader override, proxy,
    credentials, user configuration, debugging variables, inherited console or writable working directory.
 4. Create the private channel and only the allowed child handles. Do not pass app, document, account,

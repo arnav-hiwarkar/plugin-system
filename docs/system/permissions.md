@@ -1338,12 +1338,13 @@ in [the local store](engine.md#35-install-layout-and-the-local-store) for this O
 across installations, source slots and profiles, including development. In a browser the
 decision covers only the owning storage partition. No guest operation can change it.
 
-Use the same durable closure and peer fences as removal. Close new registrations for the
-digest while recording the block. Advance the policy generation and retire affected work
-under §8. Check the block at host bind, admission, cache fill and sink handoff, including
-hits and dependent results. A winning handoff keeps its receipt and recovery. A losing
-one delivers nothing. A silent peer leaves confirmation pending. Fail closed on unreadable
-policy and recover pending closures before accepting work.
+Order the durable closing decision for the exact digest against registrations, admission,
+cache reads and fills, and final handoff across all coordinators sharing the store,
+including development. Once closure wins, old approvals cannot authorize new work or
+output, even before a peer acknowledges its fence. Retire affected contexts and retained
+projections. Confirm only after durable policy and peer fences or confirmed exit. Preserve
+winning receipts. On restart reconcile closing decisions before admitting work. Fail closed
+on unreadable policy and recover pending closures before accepting work.
 
 Show the entry and its saved pins as Blocked. Enable, Retry, rollback, licence changes,
 removal and reinstall cannot clear the decision. Preserve the native slot, placement ID,
@@ -1484,13 +1485,15 @@ are irrelevant to a local decision.
 
 ### Licence files
 
-The publisher signs one canonical byte sequence in a `.craftlicence` with its Ed25519 key.
+Define format 1 in one shared canonical codec used by the signer, inspector and host.
 Start the signed bytes with the literal ASCII purpose `craft.licence` (no terminator)
-followed by one unsigned format byte, currently 1. Then encode the package id, feature
-names, term (licence with optional expiry or trial with required expiry) and optional
-installation code. Distinguish both terms and every absent value unambiguously. Reject a
-different purpose or unknown format even with a valid signature. Never reuse a retired
-feature name or change its meaning within a package.
+followed by one unsigned format byte, currently 1. Freeze its package-id and feature
+length encodings, term tags, date encoding and installation-code presence tag before any
+format-1 file is issued. Preserve the exact byte recipe alongside a frozen signed fixture.
+Then encode the package id, feature names, term (licence with optional expiry or trial
+with required expiry) and optional installation code. Distinguish both terms and every
+absent value unambiguously. Reject a different purpose or unknown format even with a
+valid signature. Never reuse a retired feature name or change its meaning within a package.
 The user adds the file in the Plugins window. Offline, the host verifies the signature with the installed
 package's `licence.key`, matches the package id, checks every name against `licence.features` and verifies the
 term and any installation binding. A missing, expired, mismatched or invalid file grants no entitlement.
@@ -1521,12 +1524,14 @@ its preserved slot (Q16) or its winning units unreadable. Licence expiry withdra
 behaviour the package offers without a licence keeps working. An out-of-date catalogue blocks only catalogue refresh
 and catalogue installs (X57).
 
-At the first licence gate compare `craft-ext inspect` with the host. A valid fixture
-must return `Licensed` with its exact features. Change only the purpose, format byte or
-verification key in separate runs. Each file alone yields `None`. Repeat the two prefix
-changes with valid test signatures. Reject failed or cancelled replacements without losing
-the original selection. Two trials ending on the same date must return their own disjoint
-names. A verifier returning `None` for every file fails the valid cases.
+At the first licence gate compare pack output with the frozen signed bytes and verify the
+fixture in the current host and inspector. Require the exact `Licensed` and disjoint `Trial`
+sets. Change only the purpose, format byte or verification key in separate runs. Each file
+alone yields `None`. Repeat the two prefix changes with valid test signatures. Reject failed
+or cancelled replacements without losing the original selection. Two trials ending on the
+same date must return their own disjoint names. A verifier returning `None` for every file
+fails the valid cases. A grammar change uses a new format and proves the prior format still
+verifies.
 
 ## 11. Plugin-to-plugin commands
 

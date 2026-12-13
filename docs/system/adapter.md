@@ -802,7 +802,7 @@ An L2 app that skips L1 still uses the kit's headless runner and any render or p
 | D145, text and review | L2 `DocumentPort` and finding driver | Check a partition of the original window, distinguish display and edit authority, bind the exact review | WordCraft checks complete native change groups and compaction. Both text hosts validate resulting style runs and layout |
 | D146, letters | L2 WordCraft generated commands and host Job | Bind a sealed source, ordered keys, projection and private result | Resolve typed slots on the same row across all stories. Adopt a new native document once |
 | D88, ranges and links | L2, `DocumentPort` text. L3 for saved linked elements and transfers | Validates `TextRange` and `tx.link_range`, stores `DataLink`, gates file refresh and keeps transfer consume-once | Map stable editable ranges and include computed folios and list numbers. Wire file Refresh and authorized location use. Resolve sibling-app links in the host without guest code |
-| D91, host services | L1 plan and L2 session services through `OfferBuilder::services` | Runs [compute §9](compute.md#9-host-services) kernels, codecs and shaping. Validates `cx.recognise(&raster)` and `cx.fonts()`, leases font handles and pins service revisions | Register native codec and profile capabilities. For recognition, supply a host model that returns words, boxes and confidence. For fonts, map the native resolver, metrics, outlines and matching. Math layout stays with plugins |
+| D91, host services | L1 plan and L2 session services through `OfferBuilder::services` | Runs [compute §9](compute.md#9-host-services) kernels, codecs and shaping. Validates `cx.recognise(&raster)` and `cx.fonts()`, leases font handles and pins service revisions | Offer a codec or package-font path only through the decoder registry. For recognition, supply a host model that returns words, boxes and confidence. For fonts, map the qualified resolver, metrics, outlines and matching. Math layout stays with plugins |
 | D92, external edit | L2, `Census` action handler with `OutputHost` export and import | Gates `cx.edit_in(file_type, mode)`, reviews the action, manages staging and watches the exported file while the document is open | Provide the user's editor settings, native format writers and import as a new version. Launch only the editor chosen by host settings. Route large cross-app hand-offs through host-managed files at L3 |
 | D93, layout and ink | L1, `Medium` and `ParamBridge`. L3, element display lists | Negotiates declared layouts, converts and reports an unsupported layout with an available conversion action | Describe native layouts, space and alpha truthfully. Preserve named inks in element paint |
 | D95, D105, offers | L0 and every later level, `AppHost::offer` and conformance | Generates canonical files and host columns and checks each offered capability against the real adapter | Use the typed builder. Give local `asset.source` to every app asset browser at L2 and exercise native slots, routes and sinks in conformance |
@@ -1613,10 +1613,14 @@ never skips a case for an offered slot.
 
 At Kit run A2 against fixture offers. At each target repeat A2 and C7 with the real
 reader. Omit API 4 and its revision row from an otherwise matching offer and require
-`NotHosted::Api`. Change just the advertised revision, wire floor coverage, package
-format or required validation profile. Each mismatch must fail before execution.
-Restore the matching reader and require the expected slot. Copying a desktop cell
-into the web column must fail `craft-ext offers table --check`.
+`NotHosted::Api`. Invoke the same pure public binder used by CLI and target registration
+with one immutable verified package. Swap just one offer field at a time and require the
+exact reader refusal, including revision, wire floor, package format and validation
+profile. Include a data-only package, an otherwise valid Wasm entry, and valid Wasm beside
+a statically readable but unqualified native alternative. Positive fixtures bind to their
+specific slots. A null binder yields no binding and starts no guest. Restore the matching
+field and require its slot. Copying a desktop cell into the web column must fail
+`craft-ext offers table --check`.
 
 At E8 and F5 compare [archived cases](tooling.md#13-continuous-integration-for-authors)
 in both supported directions. Run the released guest on the candidate host and the

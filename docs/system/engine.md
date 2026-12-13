@@ -79,7 +79,7 @@ The same request bytes mean the same thing on all three runtimes.
 
 | Table | Element | Keyed by | Stability |
 |---|---|---|---|
-| `TYPES` | Every message, record, union and enum, each with `#[derive(Wire)]` | Rust path | Layout frozen when its owner (kind, operation) is stable |
+| `TYPES` | Every message, record, union and enum, each with `#[derive(Wire)]` | Rust path | Every fixed layout and every published prefix of an open layout is frozen when its owner (kind, operation) is stable |
 | `KINDS` | `KindDef` ([kinds.md](kinds.md) section 1.3): name, version, shape, context, phases, ports, extensions, instances | `family.role@major` | Frozen per major |
 | `EXTENSIONS` | `ExtDef` ([kinds.md](kinds.md) section 1.3): the named, versioned additions to kinds (`temporal@1`) | `name@major` | Frozen per major |
 | `OPERATIONS` | `OpSpec`: name, version, request, reply, reply cap, span count, phases allowed, effect schema, status | `name@major` | Frozen per major |
@@ -178,12 +178,13 @@ pub enum SlotReason {
 }
 ```
 
-Before calling `bind`, verify every required and optional schema against the package
-registry floor. For a supported API, check the target's [reader fields](adapter.md#61-what-an-app-publishes).
-Reject unsupported package grammar, registry floor, present module revisions or validation
-profiles at package verification. A data-only package needs no module revision. Execution
-still needs a qualified candidate. Reject an undeclared version or a reserved name without a definition.
-Only known operations and extensions can be absent from a slot as optional features.
+Verify package integrity, internal declarations and `wire_min` before binding. The pure
+binder checks the target offer first. Check API, package format, wire floor, each present
+module's ABI revision and each required validation profile. Return a typed reader refusal
+before comparing slots. A data-only package passes the module check without a revision.
+Static readability and candidate qualification are separate. Reject an undeclared version
+or a reserved name without a definition. Only known operations and extensions can be
+absent from a slot as optional features.
 
 1. The package's `api` must be in `offer.apis`. Else `Api`. The manifest's `apps` range must include the app. Else
    `AppRange`.
@@ -1079,18 +1080,19 @@ removes the "encoding" switch P§4.1 proposed.
 |---|---|
 | Offsets | Count from the start of the header. The engine places every header at an address aligned to 16 |
 | Padding | Zero, and checked. A body is padded to a multiple of 8, and `body_len` includes it |
-| Canonical | Each value has one encoding. Equal values give equal bytes, so a request can be hashed for the failure memo, a cache key or a capture |
+| Canonical | Output has one encoding for the selected schema minor. Equal normalized values give equal bytes, so a request can be hashed for the failure memo, a cache key or a capture |
 | Exact consumption | Bytes left over after the last field of a fixed record, a list or the body are `BadMessage` |
 | Bounds | A control message is at most `wire.frame` (256 KiB). The separate build descriptor uses `wire.descriptor` (1 MiB). Each message nests at most `wire.depth` (32) deep and names at most `wire.spans` (64) spans. Every count is checked against its declared maximum before anything is read or allocated |
 | Strings and buffers | Strings are validated UTF-8. A `buf` must name a slot present in the span table with the access the field declares |
 | Unknown fields | A fixed record has none by construction. An open record may gain fields at the end: an older reader skips bytes past the fields it knows, a newer reader fills missing trailing fields with declared defaults. An open union lets an older reader keep an unknown variant as `Unknown` (the `Widget::Unknown` rule of API 3, `wire.rs:2437-2624`, made general). Fields are never removed, reordered or retyped. Only view trees, display lists, package descriptors and event unions are open; compute requests are always fixed |
 
-For an open record, start each revision's suffix **after the preceding padded body**.
-Compute that boundary from the actual encoded fields, including variable lengths. Check
-the zero padding at every known boundary. Only a complete boundary permits omission of
-later suffixes. Fill those fields with frozen defaults. Reject a partial known suffix.
-An older reader skips an unknown tail within the declared, aligned size. A minor addition
-must be ignorable by that reader.
+Mark eligible open records in the registry from their first release. For an open record,
+start each revision's suffix **after the preceding padded body**. Compute that boundary
+from the actual encoded fields, including variable lengths. Check the zero padding at every
+known boundary. Only a complete boundary permits omission of later suffixes. Fill those
+fields with frozen defaults. Reject a partial known suffix. An older reader skips an
+unknown tail within the declared, aligned size. A minor addition must be ignorable by
+that reader. Normalize a decoded value under the selected schema for semantic keys.
 
 **JSON is a host-side mirror, never a transport.** `wire::json` converts any message to and from JSON using its
 `TypeSchema`: field names as in Rust, unions as `{ "variant": { … } }`, 64-bit integers as decimal strings,
@@ -1181,7 +1183,7 @@ Request at `0x00100500`, 104 bytes:
 | 72 | 28 | `inputs[0]` | slot 1, format 1, flags 0, width 272, height 272, row bytes 4,352, origin (504, 248) |
 | 100 | 4 | padding | 0 |
 
-The guest casts the first 68 bytes to a struct, reads one count and casts the planes. It writes 1,048,576 bytes
+The guest reads the fixed offsets, list count and plane fields through the checked wire codec. It writes 1,048,576 bytes
 at `0x00340000` and a 16-byte reply `{ status 0, 0, body_len 0, log_len 0, 0 }`, sets `reply_len = 16` and
 returns 0. No allocation, no host call, no decoding loop.
 

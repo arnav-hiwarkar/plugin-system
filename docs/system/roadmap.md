@@ -90,11 +90,14 @@ Extending that runner to every output is a separate L1 requirement.
 the inspection tools from step 33.
 
 - X56. Accept a revision 1 fixture with two distinct 16-byte Wasm spans. On that reader
-  refuse revision 2 before execution. Fail generation for a changed span stride
-  or a defaulted append to a fixed compute request. In an open record put a single byte
-  before 7 zero padding bytes. Append a boolean with missing default true. Old bytes must
-  decode true. Explicit false must round-trip and the old reader must skip its suffix.
-  Repeat with a variable-length field. Reject nonzero old padding and a truncated suffix.
+  refuse revision 2 before execution. Fail generation for a changed span stride or a
+  defaulted append to a fixed compute request. Name the exercised open event payload in
+  a `ViewTurn` fixture. Freeze every fixed layout and every published prefix of an open
+  layout. Canonical output is unique for the selected schema minor. Test a missing true
+  default, explicit false, explicit true, a following event, prior padding and partial
+  suffixes. Repeat with a variable-length field. Reject nonzero old padding and a truncated
+  suffix. Replay the unchanged fixed `raster.effect@1` run frame independently and refuse
+  any added field under its existing major.
 - Require the [Kit snapshot](tooling.md#13-continuous-integration-for-authors) comparisons
   and [A2 reader cases](adapter.md#7-conformance). Change a stable default and regenerate
   the lock in the same change. The archived result must catch it. Substitute today's
@@ -103,19 +106,23 @@ the inspection tools from step 33.
 - For `check --previous` lose one web slot while desktop and another entry still bind.
   Require exit 1 naming the exact pair even though `--all-offers` alone passes. Move
   the loss from package to offer and verify attribution. A retirement for another target
-  must fail. Restore the slot and require success without an exception.
+  must fail. Remove one supported prior package from candidate inputs and require missing
+  evidence. Restore the path and all inputs and require a clean pass.
 
 **Decoder controls (X61).** At Kit match every reader to [engine §3.4](engine.md#34-verification-and-unpacking).
-Remove a registration and prove zero calls into that reader, including for previews.
-Fail a safe reader build if its dependency closure reintroduces an unsafe byte cast.
-Fuzz the manifest, descriptor and preset codecs with zero panics and distinct refusal
-codes for malformed input, exceeded bounds and runtime stops. Require valid round trips.
-At E1 use separate code-free packages with a faulting font, oversized image and malformed
-preset. Inject a stall and an invalid decoder reply separately. Refuse each before
-activation with no external action or change to the document revision or installation.
-While a decoder stalls, complete a native selection action. Resolve a valid sibling font through the same test resolver
-and check its expected glyph advance. A blanket refusal fails. Keep fixture readers
-separate from the public offer.
+An adapter may offer a codec or package-font path only through the decoder registry. This
+includes sniffing, lazy font lookup, another parse of the original bytes and every hardware
+or native backend that receives them. A separate native route for ordinary app data gives
+no qualification for plugin input. Remove a registration and prove zero calls into that
+reader, including previews and lazy second parses after a qualified install. Require zero
+calls to the unregistered implementation and its fallbacks. Fail a safe reader build if its
+dependency closure reintroduces an unsafe byte cast. Fuzz the manifest, descriptor and
+preset codecs with zero panics and distinct refusal codes for malformed input, exceeded
+bounds and runtime stops. Require valid round trips. At E1 use separate code-free packages
+with a faulting font, oversized image and malformed preset. Inject a stall and an invalid
+decoder reply separately. Refuse each before activation with no external action or change
+to the document revision or installation. A valid sibling still yields the known advance.
+Keep fixture readers separate from the public offer.
 
 **E2 local withdrawal (X60, X57).** Use the L0 preset in EC and a second test host,
 each with two profiles sharing one OS user. First observe its distinct native marker.
@@ -127,7 +134,15 @@ reinstall the same file. Enable and Retry cannot restore it. An independently ap
 sibling digest from the same key must still deliver its own marker. Repeat with real
 guest output at E3 and both installed apps at F5.
 
-With a saved Q16 slot, block while the licence is valid, then expire it and reopen.
+Hold a peer notification and interrupt after durable closure in E2. After closure wins,
+each peer must reread the shared durable block and policy generation before admission,
+cache reads or fills, and final handoff; its cached local approval cannot authorize new
+work or output while its fence is pending. Recover after durable closure and before the
+peer fence, then require Blocked after restart and reinstall. Show Blocked on entry and
+placement rows, and put Block this build in Versions on the trusted decision surface.
+
+When a guest route is offered, exercise a warm licensed result and the free result across
+expiry without changing its grant. With a saved Q16 slot, block while the licence is valid, then expire it and reopen.
 Repeat in reverse order. After the block and after each subsequent step require the
 blocked reason and no execution. At every step open, save and reopen with the same
 placement ID, bypass, record version and payload bytes. In the expiry-only case above,

@@ -603,12 +603,15 @@ state changes without a migration (C3201) and raised needs. Report withdrawn sup
 Reject a changed authored schema at an unchanged version or a missing promised conversion.
 Report a deliberate withdrawal separately from a successful conversion.
 
-For each `check --previous` input take every supported **release pair** (entry, app,
-target, slot) from the archived release. Include promised optional paths. Bind both
+Resolve the supported prior-release inventory from the archive independently of
+candidate input selection. Require a verified package and paired offers for each
+supported prior release. Missing inputs fail the release check. For each `check --previous`
+input take every supported **release pair** (entry, app, target, slot) from that inventory.
+Include promised optional paths. Bind both
 packages against both generations of that target's offer. Compare the old result on the
 released offer with the new result on the candidate offer. The two cross-checks identify
 losses caused by the package, the adapter or their combination. Never shrink the baseline
-to the targets selected for exploration. Missing evidence fails the release check.
+to the targets selected for exploration.
 
 List every lost pair and path. Exit 1 for any loss without an exact retirement in
 `offers/<app>.breaks.toml` naming the pair, affected path if any, reason and app version
@@ -764,8 +767,10 @@ with the publisher's Ed25519 secret key. Include the purpose and format, package
 features, a term (`--until`, or `--trial` for a trial that ends on that date) and, with
 `--install-code`, the per-installation code the host shows the user. Features must be among the manifest's
 `licence.features` (C0451). Reject duplicates and sort the explicit list before signing.
-Omitting `--features` signs an empty list for either term. The host and `inspect --on`
-use the [same inclusive UTC date](permissions.md#licence-files). `--new-key` writes `publisher.key` (secret, mode 0600) and `publisher.pub` into `<dir>`.
+Omitting `--features` signs an empty list for either term. The signer, inspector and host
+use the shared canonical codec and the [same inclusive UTC date](permissions.md#licence-files).
+Compare pack output with the frozen signed fixture at the first licence gate. `--new-key`
+writes `publisher.key` (secret, mode 0600) and `publisher.pub` into `<dir>`.
 Neither a `--key` nor a `--new-key` directory may lie inside the project, so a secret key can never be packed
 (C0452). This is the same file a vendor makes for a customer; `craft-ext` contacts no service. `inspect` verifies one.
 

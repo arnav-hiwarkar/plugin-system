@@ -1374,18 +1374,17 @@ opening keys or granting writes. An absent or mismatched pair returns `Unsupport
 without reading values, initializing a replacement or clearing even a rebuildable index.
 Rollback changes the running digest only. Discard incompatible evictable cache data.
 
-For explicit conversion require a declared reader for the exact source and a writer for
-the target. Stage separately under the same restrictions. Reserve space for both under
-the existing quota or refuse without changing either. Recheck authority and the expected
-source pair and generation at commit. Switch pair, generation and data atomically.
-Fence every pending write by that same comparison. A stale writer gets `Conflict`.
-Retain the predecessor under its original restrictions until release or revocation.
+The first retained-store contract opens only the exact declared pair. Index and vector
+operations return `Unsupported` for an absent or mismatched pair, and writes bearing an
+older generation return `Conflict`. A mismatch leaves durable pages unchanged. Reserve
+production conversion for a separately declared, authorized route that binds the exact
+source reader, target writer and protection boundary.
 
-At the first slot offering the store, run C14 with a known page. Interrupt conversion
-before the switch and reopen with the old digest. Read the original bytes. Then switch
-successfully while holding an old write. Require conflict, `Unsupported` on rollback,
-and unchanged new bytes through the matching reader. Revoke access and deny both
-generations. Refusing all reads fails both byte comparisons.
+At C14 use a private fixture switch to prove that pair, data and a fresh generation commit
+atomically. Interrupt before commit and repeat with a held write across the switch and
+across a return to the original pair. Assert matching-reader byte comparisons on both
+sides, denial after revocation and unchanged access on licence expiry alone. Revoke access
+and deny both generations. Refusing all reads fails both byte comparisons.
 
 Separate access to a local index from release into a document. Permit portable data only
 when the host has authorized the entire input set for that document, audience and lifetime
