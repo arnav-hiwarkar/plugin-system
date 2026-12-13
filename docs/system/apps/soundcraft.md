@@ -55,7 +55,8 @@ can give the user a copy without confirming delivery.
 | `note.effect@1.0` | New note-effect chain before the instrument | `crates/mix/src/midi.rs:32` `schedule_notes`, `crates/mix/src/live_midi.rs` | L1 | L. New slot, note ownership |
 | `asset.bank@1.0` | Indexed instrument and effect presets | `panels/plugins.rs` | L0 | S |
 | `asset.preset@1.0` | Plugin window preset menu | `crates/ui-egui/src/panels/plugins.rs:283-314` | L0 | S |
-| `asset.model@1.0`, `asset.theme@1.0`, `asset.keymap@1.0`, `asset.locale@1.0`, `asset.macro@1.0`, `asset.template@1.0` | Inference weights, appearance, shortcuts, language, macro list, new-session templates | `crates/ui-egui/src/theme.rs`, `shortcuts.rs`, `localization.rs` | L0 | S each |
+| `asset.model@1.0`, `asset.keymap@1.0`, `asset.locale@1.0`, `asset.macro@1.0`, `asset.template@1.0` | Inference weights, shortcuts, language, macro list, new-session templates | `crates/ui-egui/src/shortcuts.rs`, `localization.rs` | L0 | S each |
+| `asset.theme@1.0` | Appearance: built-in Dark and Light only | `crates/ui-egui/src/theme.rs:491` | Not at L0: no user theme library | S once the host links one |
 | `asset.source@1.0` | Bundled and picked samples, typed import | `crates/ui-egui/src/panels/clips.rs` | L2 | M |
 | `command@1.0` | Menus, palette, mixer and clip context menus | `crates/engine/src/cmd.rs:78`, `crates/ui-egui/src/menus.rs:285`, `palette.rs:98`, `mix_window.rs:865` | L2 | M |
 | `job@1.0` | Analysis, offline repair, stem inference, batch export | `crates/engine/src/cmd/audiosuite.rs:46-191`, `crates/engine/src/io.rs:457,607` | L2 | M |

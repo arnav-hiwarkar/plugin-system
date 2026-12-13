@@ -3626,6 +3626,14 @@ selections. Resolve the links in the action's authorized snapshot. `tx.select(do
 that domain's selection. Use `tx.adjust_selection` with `SelectionEdit::Add` or `Remove` for a delta
 under the same operation and scope ([document API §9](document-api.md#9-selection-focus-and-invocation)).
 
+`ui.filter(field: Prop<String>) -> ListFilter` draws a host search box and returns an opaque `ListFilter`
+([UI §3.3](ui.md#33-inputs)). `ListSource::doc(query).filter(filter)` binds it to a host list source, and the
+host matches it against the named text field. The host keeps the draft, preedit, commit and query. Typing costs
+zero guest turns, and no view turn carries the query. A Filter has no event. On a filter change the host
+refilters, clears the list selection and retires row actions, so the plugin sees only the selected row keys.
+`.filter(..)` exists only on `ListSource::doc`. A guest source or custom search logic uses `ui.search` instead.
+The Finder panel's preedit test is in [UI §14.2](ui.md#142-dock-panel-with-a-searchable-virtual-list-that-edits-the-selection).
+
 Family reads return pages the same way: `doc.motion()?.selected_keys()?`, `doc.text()?.runs(range)?`,
 `doc.page()?.print_facts()?`.
 
@@ -4669,7 +4677,7 @@ so the paths of sections 8.7, 5.14 and 7.8 are tested without an app.
 | `math` | Deterministic scalar functions | kept, narrowed |
 | `command` | `Command`, `CommandCx`, `AskChoice`, `AskNode`, `AskText`, `AskNumber`, `AskPoint`, `AskDistance`, `AskAngle`, `Answer`, `ChoiceItem`, `EditDraft`, `Bind`, `EditMode`, `Flow` | replaces closure commands and `command_on` |
 | `provider` | `TextChecker`, `TextCompletion`, `DocChecker`, `CompletionRequest`, `Snap`, `Decorations`, `Library`, `Importer`, `Exporter`, `Connector`, `Codec`, `FilePreview`, `ProviderCx`, `TextFinding`, `DocFinding`, `Fix`, `Paragraph`, `Staged`, `Publish`, `Publication`, `Receipt`, `FileId`, `Outcome`, `Delivery`, `FamilyPlan`, `MuxPlan`, `Streams` | replaces `hook_files` |
-| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `EntryRef`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
+| `ui` | `View`, `ViewCx`, `Ui`, `ParamEditor`, `Draft`, `Overlay`, `Lane`, `Marks`, `Viewport`, `Preview`, `PreviewSource`, `EntryRef`, `Overrides`, `Bound`, `SessionRecord`, `RecordId`, `ListSource`, `ListFilter`, `ListSelection`, `InfoProjection`, `SizeClass`, `Taps`, `Tap`, `TapFormat`, `TapFrame`, `ImageData`, `ImageHandle`, `HitShape`, `CanvasEvent`, `Cursor`, `Role`, `Size`, `Stroke`, `TextStyle` | replaces `ui` (`Panel`, `Ui`), `viewer` |
 | `tool` | `Tool`, `ToolCx`, `Gesture`, `GestureTx`, `Phase`, `PointerEvent`, `Hit`, `Part`, `AppState`, `KeyFlow`, `Samples`, `SnapPolicy`, `StrokeTarget`, `SurfaceHit` | replaces `Tool`, `Overlay`, `Bind` of API 3 |
 | `job` | `Job`, `JobCx`, `JobEnd`, `JobHandle`, `JobTicket`, `Placement`, `Blob`, `BlobWriter`, `StaleReason` | replaces `task`, `Task::progress` |
 | `hook` | `EventHook`, `TimerHook`, `CheckHook`, `HookCx`, `HookEvent`, `Reply`, `Verdict`, `Moment`, `events` | replaces `on(topics)`, `HookKind`, `Continue`, `Veto` |

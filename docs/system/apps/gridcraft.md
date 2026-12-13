@@ -44,7 +44,7 @@ workers, print and export.
 | `asset.preset` | Chart style, analysis and print presets | `crates/chart/src/render.rs` | L0 | S · typed parameters |
 | `asset.palette` | Cell fill and chart series colors | chart and grid format controls | L0 | S · materialize swatches |
 | `asset.template` | New workbook, report and sheet templates | `crates/model/src/workbook.rs` | L0 | M · remap workbook IDs |
-| `asset.theme` | App appearance and workbook styles | `crates/ui-egui/src/theme.rs` | L0 | M · separate UI and workbook theme |
+| `asset.theme` | Workbook theme: 12 colours and heading and body fonts (Page Layout › Themes) | `crates/model/src/style.rs:116`, `crates/engine/src/cmd/extra.rs:284-285` | L0 | M · document theme only. App appearance is not offered: no user theme library |
 | `asset.workspace` | Right task pane layout | `crates/ui-egui/src/panes.rs` | L0 | M · typed pane state |
 | `asset.keymap` | Grid shortcuts | `crates/ui-egui/src/grid/interact.rs` | L0 | S · preserve grid priority |
 | `asset.macro` | Automate and Macro library | `crates/engine/src/macros/recorder.rs` | L0 | M · inert until replay |

@@ -102,7 +102,7 @@ M adds an app hook, L crosses editing, persistence or evaluation, XL changes sch
 | `asset.gradient` | Fill style picker | `crates/doc/src/node.rs:521` | L0 | S · native paint | Same |
 | `asset.pattern` | Reusable fill and artwork assets | `crates/ui-egui/src/panels/assets_panel.rs:281` | L0 | M · immutable references | Same |
 | `asset.template` | New document and local assets | `crates/ui-egui/src/home.rs:175` | L0 | M · copy dependency closure | Same |
-| `asset.theme` | Editor appearance preferences | `crates/ui-egui/src/dialogs.rs:282` | L0 | S · theme tokens | Same |
+| `asset.theme` | Editor appearance: built-in Light, Dark and System only | `crates/ui-egui/src/dialogs.rs:383-387` | Not at L0: no user theme library | S · theme tokens once the host links one | Same |
 | `asset.workspace` | Workspace presets | `crates/ui-egui/src/panels/layers.rs:174` | L0 | M · stable panel keys | Same |
 | `asset.keymap` | Shortcut preferences | `crates/ui-egui/src/shortcuts.rs:58` | L0 | M · collisions and focus | Same |
 | `asset.shader` | Effects or generated fills when L1 is active | `crates/render/src/shader.rs:95` | L0 | M · declarative admission | Same; shader-only entries need a device |

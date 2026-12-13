@@ -39,7 +39,8 @@ the web artifact viewer.
 | Kind | Slot | Built-in seam from study, not verified | Level | Grade and reason |
 |---|---|---|---|---|
 | `asset.preset`, `asset.template`, `asset.snippet`, `asset.macro` | Analysis recipes, generators and local libraries | `engine/src/workspace.rs`, `registry.rs` under `crates/` | L0 | M · inert manifests and typed inputs |
-| `asset.theme`, `asset.workspace`, `asset.keymap`, `asset.locale` | Workbench appearance, panel layout and command labels | `crates/ui-egui/src/workbench.rs:96`, `theme.rs:10` | L0 | L · source-pin UI qualification |
+| `asset.workspace`, `asset.keymap`, `asset.locale` | Panel layout and command labels | `crates/ui-egui/src/workbench.rs:96` | L0 | L · source-pin UI qualification |
+| `asset.theme` | Workbench appearance: built-in Studio and Studio Light only | `crates/ui-egui/src/theme.rs:17` | Not at L0: no user theme library | L · source-pin UI qualification once the host links one |
 | `asset.dictionary`, `asset.model`, `asset.palette` | Local spellcheck, analysis and token resources | read-only code viewer and native look controls | L0 | M · bounded resources and provenance |
 | `text.checker`, `text.completion` | Review chosen prose/code and preview a replacement | `crates/ui-egui/src/workbench.rs:651` | L2 | L · consistent selected read-only range |
 | `doc.checker`, `hook.check` | Project Checks and delivery evidence | `crates/ai/src/rebuild/kinds/mod.rs`, `plugin_check.rs:61` | L2 | XL · typed coverage and truthful outcomes |
