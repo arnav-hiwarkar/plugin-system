@@ -1,5 +1,171 @@
 # P23 · CadCraft first converted row: CC125 double offset
 
+## Round 2 · closing RB164
+
+**13 December 2026, 22:35–22:50 UTC · writer P23b (Opus High) · same paper model, extended probe.** The row changed
+only in its `acceptance` field. New hash **`22b00e43f5ce4bfa`** (round 1 was `64a1203a1a36bf14`). The CadCraft source
+was read only at `8273ef22d617` and craft-dxf only at craft-libs `85856141f162`, with `git --no-lazy-fetch show`. No
+cargo ran in any app checkout, and no runner, guest or app ran. Host facts are **source** or **paper**. Probe results
+are **measured** on the model only.
+
+### Result
+
+- **Yes, on the probe's model.** RB164's three passing wrong implementations now fail. Each one fails a single
+  named clause and passes every clause once that clause is removed (table R2). The 31 round-1 faults give the same C1,
+  C2, C3, C4 and H1 results as in round 1. The probe checked this by diffing the columns against round 1's
+  `out.txt`. No fault escapes every clause.
+- **Draws and admission are unchanged.** The generator, the admission rule and the H1 script were not touched. The
+  first nine lines of the new `out.txt` (the eight draws) are byte-identical to round 1's. Section 5's printed
+  values still hold, and RB165's D1 and D2 replay still holds.
+- **Hard counterexample: yes, the net has both signs.** A writer that switches to exponent form only for negative
+  reals with absolute value below 1e-6 (NegTinyExp) fails C5. It also fails C2 by accident, because C2's small
+  elevation step from the z=0 state gives z=−1e-7. The same fault with a cut at 1e-8 (NegTinyExp8) misses C2's −1e-7.
+  It fails only C5. With the net cut to positive values (`P23B_NET_POS_ONLY=1`), NegTinyExp8 passes **every** clause.
+  So the negative half of the net is what catches it.
+- **Validator:** `joins` accepts the study. The only diffs against the installed report are round 1's six seam-usage
+  counts. `seams` verifies 780. `--gates cadcraft` exits 1 without reviews and 0 with two stand-ins.
+
+### What changed in the row
+
+1. **C1, history surface (RB164 fault 1).** After the round-1 sequence, C1 now also issues U, `MREDO Last`,
+   `UNDO 2`, `MREDO 2`, `UNDO Back` with no mark left answered No, `UNDO Back` answered Yes, and `MREDO All`. Each is
+   one command with a first-delivery observation. The expected results:
+   - `MREDO Last` after U brings back both copies (2E, 2F).
+   - `MREDO 2` after `UNDO 2` brings back the post-command store.
+   - Back answered No changes nothing.
+   - Back answered Yes undoes to the empty drawing before D0's setup step.
+
+   Pin: `cmd/edit.rs:129-163` (count), `:208-235` (`undo_back`, the `confirm` branch) and `:399-401` (REDO count).
+   MREDO's count, All and Last forms are at `:403-437`. The MredoM keyword `Last` maps to `{count: 1}`, and a number
+   maps to `{count: n}`.
+
+   **Declared uncredited on the hashed line:** UNDO BEgin/End, UNDO Auto, and UNDO Control None, One, Combine and
+   Layer (`edit.rs:164-201`). OFFSET's in-command Undo (`offset.rs:491-506`) is uncredited too. Every history claim
+   holds under UNDO Control All only.
+2. **New C5, real-spelling net (RB164 fault 2 and X70(3)).**
+   - **The net N:** for k = −11..16, the binary64 value parsed from `1e{k}` and its bit neighbours (`to_bits() ∓ 1`),
+     each with both signs. That is 28 × 3 × 2 = 168 values, with no seed.
+   - **Fixture:** D0 as in C3 (c=(12.5,−7.25), θ=0, r=5, d=1, World, `$INSUNITS` 4), both σ, store and DXF sinks.
+   - **Group 38:** z=v for every v in N, on 2B, 2E and 2F.
+   - **Group 39:** thickness t=v for every v in N.
+   - **Group 43:** constant width v for the 84 positive v.
+   - **Groups 10 and 20:** for the v in N with k ≤ 5, source 2B with first vertex (v, v) and second vertex (v−10, v).
+     The decoy and P0 sit about c=(v−5, v).
+
+   That gives 2 × (168 + 168 + 84 + 102) = **1,044 drawings**. The reference refuses none of them (0 of 2,088
+   unit-sinks).
+
+   **Why the bit-neighbour triple is enough.** Take a writer whose single lower switch s differs from 1e-10.
+   - If s > 1e-10, the exact value 1e-10 falls below s, so that writer prints it in exponent form. The pinned writer
+     prints it plain.
+   - If s < 1e-10, the value just below 1e-10 falls at or above s, so that writer prints it plain. The pinned writer
+     prints it in exponent form.
+
+   The same argument works at 1e16, and for each sign separately.
+
+   **Uncredited spellings:**
+   - Group 42 is credited only at ±0.9999999999999999.
+   - Groups 40 and 41 are never written, because vertex widths are zero.
+   - Header, LINE and proxy reals are credited only at the row's own values.
+   - −0.0 is uncredited: the writer omits group 38 at zero, so the sign of zero would not survive reopen.
+   - Negative widths are uncredited.
+3. **New C6, centre by ratio pairs (RB164 fault 3, X71 pairs).**
+   - **Fixture:** D0 as in C2 (θ=0.3, r=5, z=2.5, UCS (100,−50) at π/6, `$INSUNITS` 4), both σ, store and DXF sinks.
+   - **Grid:** the full product of cx and cy in {−1e5, −1e4, −1e3, −1, 0, 1, 1e3, 1e4, 1e5} with C2's 21 d/r levels.
+     That is 81 × 21 × 2 = **3,402 drawings**.
+   - **Coverage:** the grid gives every sign and decade of cx, cy and cx−cy up to 2e5. It includes RB164's witness
+     region: c=(1e4,−1e4) or (1e5,0) at d/r 0.65–0.85.
+
+   Centre bands narrower than a decade are uncredited, and so are ratio bands narrower than one 0.05 pitch.
+
+### Table R2 · New wrong implementations (probe `out.txt`)
+
+| # | Wrong implementation | C1 | C2 | C3 | C4 | C5 | C6 | H1 | Removing which clause frees it |
+|---|---|---|---|---|---|---|---|---|---|
+| 32 | MredoCountBroken: `MREDO n` and `Last` do nothing, `MREDO All` works (RB164 1) | fail | pass | pass | pass | pass | pass | 0/8 | C1's four new MREDO steps (`P23B_NO_MREDO_N=1`: passes all) |
+| 33 | ElevExpEarly: group 38 switches to exponent form below 1e-8, not 1e-10 (RB164 2) | pass | pass | pass | pass | fail | pass | 0/8 | C5 |
+| 34 | NegTinyExp: exponent form for negative reals with abs below 1e-6 (**hard counterexample**) | pass | fail | pass | pass | fail | pass | 0/8 | C2 and C5 together |
+| 35 | NegTinyExp8: the same with the cut at 1e-8 | pass | pass | pass | pass | fail | pass | 0/8 | C5, or C5's negative half (`P23B_NET_POS_ONLY=1`: passes all) |
+| 36 | OffDiagRatio: no inner copy when abs(cx−cy) ≥ 1e4 and 0.65 ≤ d/r ≤ 0.85 (RB164 3) | pass | pass | pass | pass | pass | fail | 0/8 | C6 |
+
+**Spellings printed by the probe** (pinned `push_real` at `crates/dxf/src/lib.rs:765-787` against the fault):
+
+- z=1e-9: the reference writes `0.000000001`. ElevExpEarly writes `1.0E-09`.
+- z=−1e-10: the reference writes `-0.0000000001`. NegTinyExp writes `-1.0E-10`.
+- z=−1e-9: the reference writes `-0.000000001`. NegTinyExp8 writes `-1.0E-09`.
+- The value just below 1e-10 prints `9.999999999999999E-11` in both. The value just below 1e16 prints
+  `9999999999999998.0`, and 1e16 prints `1.0E+16`.
+
+**Ablation after round 2.**
+
+| Clause | Faults only it catches |
+|---|---|
+| C1 | ChopTiny, MredoCountBroken |
+| C2 | CacheRounded |
+| C3 | UnitlessToInches |
+| C4 | PartialCommit |
+| C5 | ElevExpEarly, NegTinyExp8 |
+| C6 | OffDiagRatio |
+| H1 | CacheNoLayer, CacheNoDirection |
+
+One change from round 1: BandF32SmallDistance is now caught by C6 as well as C2, because C6 repeats the 1e-4–1e-2
+ratios. So C2 alone frees only CacheRounded. 25 of 36 faults fail all eight draws, as before. The 11 that fail none
+are the six round-1 band faults and the five above.
+
+### Probe (round 2)
+
+`~/.cache/p23b-1213/probe` is a copy of round 1's probe. `geo.rs` is unchanged. Built with Rust 1.99.1, release,
+`-j 3 --offline`, with TMPDIR and target inside the probe folder. The full run takes about 58 s.
+
+| File | SHA-256 |
+|---|---|
+| `src/main.rs` | `7a1cdbeb999e6937c822b76f40e8237e197d6ec85f29ba733f0e1bb2b1a9cf7d` |
+| `src/cad.rs` | `ef5a02a77486e0bc66c81a409e1d3115eb770ba454b5d294a7aacdfe19efbe21` |
+| `src/geo.rs` | `e504eafe64c8d8f46c17a9516f60ef555b5e5145faba8b0aff14e2164ae1fba7` |
+| `Cargo.toml` | `2f7a6472499ba05cfced686fd2124f067a2c06a2e522996f778d42ef57c9ce7d` |
+| `out.txt` | `56c2af0f54085ceeb8f4c678081092ae7efdaa41e7aa305609be53beb45892da` |
+| `out_pos_only.txt` (`P23B_NET_POS_ONLY=1`) | `5bf682339e7783aa0da9e752e16416f541c03fe75526c61563fb9dfdf82955bb` |
+| `out_no_mredo_n.txt` (`P23B_NO_MREDO_N=1`) | `cf3f64301ca71d5a2d201d180d81dee87c54c147834563d001f6c16db834ac2d` |
+
+**Positive controls, unchanged:** 1,024/1,024 states lie within τ of the closed form, the DXF round trip is exact on
+every draw × combo, and the C1 canonical bits are as in section 6. The model's writer emits group 43 even at zero
+width. The pinned writer emits it only when the width is above zero (`dxf_write/entity.rs:160-162`). C5 uses only
+positive widths, so this difference does not touch C5's result.
+
+### Validation (round 2, measured)
+
+The scratch copy is `~/.cache/p23b-1213/val`: plugins-home's `joins` and `gates`, with this folder's `cadcraft.tsv`
+installed as `joins/cadcraft.tsv` and `gates-cadcraft.tsv` installed as `gates/cadcraft.tsv`. Commands ran from
+plugins-home with `tools/xtask/target/debug/xtask`.
+
+| Command | Result |
+|---|---|
+| `joins docs` versus `joins docs <val>/joins` | both exit 0. The only diffs are the six seam-usage counts round 1 listed (CC-01 12→13, CC-02 3→4, CC-09 2→3, CC-42 14→15, CC-43 13→14, CC-44 1→2). The cadcraft study line is unchanged |
+| `seams <val>/joins ..` | `seams 780 verified` |
+| `joins docs --hash cadcraft CC125 <val>/joins` | `22b00e43f5ce4bfa`. The probe's FNV-1a over the row agrees |
+| `joins docs --gates cadcraft <val>/joins`, no reviews | exit 1, "review RB193-cc-review.md: No such file", and the same for RB194 |
+| the same with two stand-ins whose verdict line is `Verdict CC125: accept 22b00e43f5ce4bfa` | exit 0, `CG1/CC-R1 1`. The stand-ins were then deleted, and the check exits 1 again |
+
+Nothing under `docs/system/plan/joins` or `docs/system/plan/gates` was edited.
+
+### Not done in round 2 (RB164 notes outside its three faults)
+
+These are still open, with the same status as in RB164:
+
+- the native Save As version and hook, and the proxy record envelope across reopen (positive control owed);
+- `OFFSETDIST` as a live side effect;
+- non-unit source bulges, reflex joints and other segment counts (the fixture family is two semicircles);
+- the post-edit envelope wording, and how q becomes a typed distance after a radius change;
+- unitless × rotated UCS on reopen.
+
+Some limits are new in round 2:
+
+- C5's groups 10 and 20 net is placed on the source's first vertex. The copies' vertices land near, not at, the
+  boundaries. A writer that spells a group differently per entity is uncredited.
+- Everything here is still the paper model. A runner must confirm the twin's bits.
+
+## Round 1
+
 **13 December 2026, 21:53–22:18 UTC · writer P23 (Opus High) · paper design plus a dependency-free Rust probe.**
 CadCraft source read only at `8273ef22d617` (the seam pin, `git --no-lazy-fetch show`), craft-dxf at craft-libs
 `85856141f162` (the rev CadCraft's `Cargo.toml:19` pins, read from the plugins-craft-libs mirror). No cargo ran in any
