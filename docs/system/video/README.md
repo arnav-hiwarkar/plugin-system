@@ -14,7 +14,7 @@ The [review record](reviews.md) distinguishes initial findings from subsequent c
 | Source and target | Inventory | Fits the named task on paper | Loses a capability | Defining operation blocked |
 |---|---|---:|---:|---:|
 | [After Effects → EffectCraft](ae.md) | [AE001–100](ae.tsv) | 38 | 57 | 5 |
-| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 40 | 45 | 15 |
+| [Premiere Pro → FilmCraft](pr.md) | [PR001–100](pr.tsv) | 41 | 44 | 15 |
 
 Each row gives a defining workflow, proposed SDK route, change or loss, authority or limit,
 distinguishing test and public evidence. A **full** grade applies only to the scoped task. A
@@ -25,6 +25,9 @@ judgments. Read the workflow and test together. Cross-host rows can describe dif
 - **[EffectCraft automation](ae-automation.md)** traces 50 tasks through selection, rigging,
   curve transfer, text layout, panel actions and versioned renders. It distinguishes the
   artist's accepted edit from later image capture and file delivery.
+- **[FilmCraft editing](pr-editing.md)** traces 38 tasks through a private review and
+  one undo. It checks which tracks move, which cue survives frame snapping and whether
+  switching pictures changes the sound.
 - **[Capability contracts](capabilities.md)** connect [all 498 cases](requirements.tsv) to SDK
   operations, work in each editor, access limits and refusal tests. Use [the lookup](capabilities.md#lookup)
   to start from a product ID or find every workflow that needs a specific capability.
@@ -81,8 +84,9 @@ entries carry different weight. The [additional cases](ae-evidence.md#additional
 stay outside the 100. The [Premiere ledger](pr-evidence.md) finds 15 repeated selections
 across seven shortlists. Keep PR053, PR088 and PR094 as research controls. For examples
 with Premiere host evidence, substitute [PX01–03](pr-evidence.md#additional-cases).
-All 16 PX cases stay outside the grades. The [six verdict changes](pr.md#six-changes-to-the-assessment)
-turn on the input, output or precision the named task requires.
+All 16 PX cases stay outside the grades. The [six initial changes](pr.md#six-changes-to-the-assessment)
+and [five editing revisions](pr.md#editing-revisions) turn on the input, output or precision
+the named task requires.
 
 ### Same name, different question
 

@@ -1,6 +1,6 @@
 # Premiere Pro add-ons and FilmCraft
 
-**40 of 100 workflows fit on paper, 45 lose a capability and 15 are blocked.** The
+**41 of 100 workflows fit on paper, 44 lose a capability and 15 are blocked.** The
 [assessment](pr.tsv) tests the FilmCraft proposal at `fe0fa21`. These totals preserve the
 original IDs, including a disputed host listing and a bundled importer. They measure engineering
 scope, not the number of separately installable Premiere products.
@@ -44,7 +44,7 @@ A full result means the named workflow has a coherent design path at the stated 
 
 | IDs | Workflow | Full | Partial | Blocked |
 |---|---|---:|---:|---:|
-| PR001–018 | Editorial tools, timing and multicamera | 3 | 14 | 1 |
+| PR001–018 | Editorial tools, timing and multicamera | 4 | 13 | 1 |
 | PR019–030 | Captions, titles and asset panels | 4 | 8 | 0 |
 | PR031–040 | Effect builders, grading and tracking | 8 | 2 | 0 |
 | PR041–058 | Restoration, retiming and optics | 11 | 7 | 0 |
@@ -75,13 +75,22 @@ If both copies instead have alpha 0.5, a fully open upper copy gives alpha 0.75 
 This setup cannot promise an alpha-preserving grade on translucent originals. Check the base
 copy’s alignment and keep just one audio stream.
 
+## Editing revisions
+
+The [38 editing checks](pr-editing.md) revise five grades from review 02.
+[PR017](pr-editing.md#a-reviewable-ripple) fits the linked extraction contract including
+explicit refusal when the review would miss another track. [PR020 and PR023](pr-editing.md#titles-sound-cues-and-delivery)
+fit local templates and a configured effect paired with one sound. Foreign pack execution
+is outside both tasks. PR024 loses inline styling and can lose a cue during frame snapping.
+PR030 needs the current title duration after trim. The latter two move to partial.
+
 ## Traces that change the design verdict
 
 ### 1. PR015 and PR018 · A synchronized recording can still produce a bad edit
 
 [AutoPod](https://www.autopod.fm/) describes multiple microphones and camera arrangements. Begin with a 24 fps sequence and 48 kHz mono recorders. A clap 2,105 samples late requires correction by 2,105 samples. Snapping the picture by one frame accounts for 2,000. Preserve 105 samples of remaining correction with its sign. A second clap 2,205 samples late indicates drift. Reject a constant-offset claim for that take.
 
-Pin source, stream, channel, occurrence and time map for each approved window. A Job stores private evidence. Stage `clip.synchronize` with a fixed reference and signed offsets, then use `multicam.switchAngle` for picture alone. A single clip-bound analysis cannot read the other microphones. Revoke one stream before review and require no writes. Compare the uninterrupted audio with the switched sequence. Exceed the 1,000-step draft limit with individual switches and require a refusal or explicit smaller review.
+Pin source, stream, channel, occurrence and time map for each approved window. A Job stores private evidence. Stage `clip.synchronize` with a fixed reference and signed offsets. For a synchronized sequence use [picture-only switches on distinct segments](pr-editing.md#the-audio-must-survive-the-angle-change). A single clip-bound analysis cannot read the other microphones. Revoke one stream before review and require no writes. Compare the uninterrupted audio with the switched sequence. Exceed the 1,000-step draft limit with individual switches and require a refusal or explicit smaller review.
 
 [PluralEyes drift repair](https://help.maxon.net/rg/en-us/Content/html/Pluraleyes-troubleshoot-the-sync.html) produces
 replacement audio. With the two claps 60 reference seconds apart, the recorder spans 2,880,100
