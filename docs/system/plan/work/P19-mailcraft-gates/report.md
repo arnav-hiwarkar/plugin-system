@@ -1,5 +1,403 @@
 # P19 · MailCraft MA119 converted to gate MG1/ML-R1
 
+## Round 3 · 13 December 2026, 21:19–21:35 UTC
+
+**Opus High · writer P19c.** Closes [RB117](../RB117-ml-review.md) (correctness, `reject 8778da42bba353bd`) and keeps
+every figure [RB118](../RB118-ml-review.md) (recomputation, `accept 8778da42bba353bd`) reproduced, under amended X70
+and adopted X71. MailCraft source read at `d5f3bbfe5aca` (`../main/mailcraft`, committed 2026-12-13 17:28:06 UTC;
+that checkout's HEAD is now `f6f51403b571`, not used) with `git --no-lazy-fetch show`, read-only. No build ran in an
+app checkout. plugins-home at `f2fcac0`.
+
+Files: [mailcraft.tsv](mailcraft.tsv) (the installed study with only MA119, line 84, changed),
+[gates-mailcraft.tsv](gates-mailcraft.tsv) (MG1/ML-R1, MA119, hash **`e5b0461e3676b03e`**, reviews
+`RB140-ml-review.md=correctness` and `RB141-ml-review.md=recomputation`, not yet written). Probe:
+`~/.cache/p19c-1213/probe/src/main.rs`, SHA-256 `b62c86100cac818feb58e55491e81d9c64a7ed49c167429c6397664175e0d438`
+(round 2's probe plus the new guests and K9 to K11). Output: `~/.cache/p19c-1213/run.txt`, SHA-256
+`95b1f08db77b83e7699c4c841fa3f76217c707e1adedc2288f333e254ddab1d1`.
+
+### Result
+
+- **Yes, on paper.** The reference passes fixture F, K6, K7, the control, the new K9, K10 and K11, and all eight
+  held draws. All 61 wrong implementations fail (47 from round 2, 14 new). The 14 new ones are RB117's seven
+  passing guests, split where RB117 named two variants (10 guests), the hard counterexample, and three more
+  recipient-line guests (measured).
+- **The hard counterexample is defined and caught.** A To line with two or more addresses is the typed refusal
+  `several`. `GMultiToSecond` reads To correctly but greets from the second address's card. It fails all 48 K9
+  lookups with two or three To addresses. On To `pat.z@zephyr.example, pat.b@ZEPHYR.example` (K9 n = 48) the row
+  wants `several` and the guest greets Pát Byrne (measured).
+- **Each new enumeration is needed (measured).** Collapsing it, or removing its K9 levels, lets its own guest pass
+  F, every other clause and all eight draws. K11 is the exception the tables below state: held draws 0 and 7 also
+  catch its two guests, but only for this seed.
+- **Nothing RB118 checked moved.** K6's text and 32 lookups, K7's witness, the frozen quote, the generator, the
+  seed derivation, every draw line and all 19 file hashes are byte-identical to round 2 (measured: `diff` of the
+  41 draw lines and of the 19 SHA-256 values, both empty). The base seed is now pinned in the row.
+
+### What changed, finding by finding
+
+| RB117 finding | Round 3 change in the row | Probe guest(s) | Caught by |
+|---|---|---|---|
+| (1) Cc fallback passes | Recipient policy: only the To line decides. Cc, Bcc and Reply-To never select a card or change a result. Scope is now `document.read(draft anchor and the To Cc Bcc and Reply-To lines)`, so the guest may see them and must ignore them. K9 crosses To shape with Cc, Bcc and Reply-To in full | `GCcFallback`, `GReplyToFallback`, `GBccFallback`, `GEmptyToUsesCc`, `GAllRecipientLines` | K9 |
+| (2) Two To addresses undefined | No To address: `missing`. Two or more: new typed refusal `several`. K9 To shapes T, Z, none, T+Z, Z+T, T+A, Z+W+T | `GMultiToFirstMatch`, `GMultiToSecond` (hard counterexample) | K9 |
+| (3) Duplicate always adjacent, different FN | K10 duplicate factor: none, or right after, after a filler card, before with a filler between, each with the target's FN or another FN | `GMergeSameFn`, `GAdjacentOnlyAmbiguity` | K10 |
+| (4) Only whole-part case swap | K10 local-case factor: exact, first letter, the first letter after the dot, last letter, one letter each | `GFoldFirstLetterLocal` | K10 |
+| (5) Name case and group tested on one property each | Matching policy: names match ignoring ASCII case and any property may carry a group (RFC 6350 §3.3). K10 has name case (upper, lower, first-upper) for FN, TITLE, ORG and EMAIL and a group factor for EMAIL, FN, TITLE and ORG | `GUpperOnlyNamesExceptTitle`, `GGroupOnlyOnEmail` | K10 |
+| (6) K8 open 1 infeasible | K8 names the route: a fresh MailCraft on a byte copy of the mailbox file with its own settings folder (next section) | (paper) | K8 |
+| (7) Fold next to a value space seed-dependent | K11 space witness S. The row now names base seed `0x19132026` and the draws report.md lists | `GTrimEndPhysical`, `GTrimStartContinuation` | K11 (and held draws 0 and 7) |
+| (8) Minor: D6 start state | D6 is a reply to M0, saved once with Save Draft before case 6, one Drafts entry under its own Message-ID X6 | — | — |
+| (8) Minor: native comparison | Column now says the row keeps local-part case where `Address::same_mailbox` ignores it (`address.rs:116-118`) | — | — |
+| (8) Minor: LF and invalid To entries | Credited input has CRLF line ends. LF-only files and To entries that `Address::is_valid` rejects (`address.rs:124-150`) are uncredited | — | — |
+| Kept: stale In-Reply-To unobservable | Named uncredited: no command at the pin changes an open draft's In-Reply-To. It is set at `compose.rs:846` and only copied at `1497` (reopen) and `2117` (save) (source, `git grep`) | — | — |
+
+RB117's `UnicodeDomainFold` falls under the uncredited invalid-To-entry clause (RB117 already judged it probably
+unreachable from a valid To line). I did not read `is_valid_email`.
+
+### K8 route (finding 6)
+
+MailCraft allows one process per mailbox file. A second start on the same file hands its arguments over and exits
+(`apps/mailcraft/src/single_instance.rs:1-40`, `main.rs:1876-1892`). So open 1 cannot run on the live file while
+the compose session stays open. The row now says:
+
+1. Right after each save the runner copies the mailbox file byte for byte into a new folder.
+2. It starts MailCraft with `--mailbox <copy>` (`main.rs:5`, `1879`). The lock is taken beside the named file
+   (`single_instance.rs:10-14`, `226-232`), so the copy gets its own lock and the first window keeps the draft and
+   its Undo and Redo history.
+3. The settings folder comes from `XDG_CONFIG_HOME`, `HOME` on macOS or `APPDATA` on Windows
+   (`crates/control-key/src/lib.rs:19-29`). The runner points it at a new folder that holds only a copy of the
+   owner's `ui.json` (`main.rs:338-340`). That file holds `UiState` with `download_pictures` and
+   `picture_senders` (`crates/ui-egui/src/lib.rs:1131`, `1262-1266`). The new folder has no `pictures` folder, so
+   the picture cache is empty (`main.rs:348-357`).
+4. Before open 1 the runner reads the copy's record under the generation's Message-ID with `obs.native_state@1`. An
+   open whose record differs from the live generation is void. Open 2 and control P run in that same process.
+
+Source-read only. I did not start two processes. That `ui.json` is read at start comes from `prefs_path` and its
+callers (`main.rs:424`, `568`), which I did not trace in full (hypothesis for the load path).
+
+### Recipient lines: K9 (full product)
+
+One fixed file: `/picked/contacts.vcf` holding V1 of fixture F. T = `pat.b@ZEPHYR.example` (display name
+`Pát B. (Sales)` when it is the first To entry), A = `ada.a@Acorn.Example`, Z = `pat.z@zephyr.example`,
+W = `pat.w@zephyr.example`. No card holds Z or W. Lookup n = 12s + 4c + 2b + r.
+
+| Axis | Levels |
+|---|---|
+| To shape s | 0 T · 1 Z · 2 none · 3 T, Z · 4 Z, T · 5 T, A · 6 Z, W, T |
+| Cc c | 0 empty · 1 T · 2 A, T |
+| Bcc b | 0 empty · 1 A |
+| Reply-To r | 0 empty · 1 T |
+
+Expected: s = 0 gives case 1's greeting for Pát Byrne (n 0 to 11). s = 1 and 2 give `missing` (n 12 to 35).
+s = 3 to 6 give `several` (n 36 to 83). Cc, Bcc and Reply-To never change it. 7 × 3 × 2 × 2 = 84 lookups, every pair
+crossed in full. The probe prints all 84 with their lines and results.
+
+### Card file: K10 (strength-2 orthogonal array)
+
+**Construction.** Rows r = 11i + j, i and j from 0 to 10. Column values v(c) = (i + c·j) mod 11 for c = 0 to 7. For
+two columns c ≠ c', the pair (v(c), v(c')) fixes j (because (c − c')·j mod 11 is known and 11 is prime) and then i.
+So every pair of column values occurs exactly once in the 121 rows: an orthogonal array OA(121, 8, 11, 2). Each
+factor is a function of one column. A function of a column keeps every pair of its levels, so every level pair of
+two factors in different columns occurs. Factors sharing a column are read from w = v mod 8 or v mod 6, and v from 0
+to 7 (or 0 to 5) gives every combination inside that column.
+
+| Column | Factor(s) and levels |
+|---|---|
+| v(0) | duplicate d: 0 none for v 0–4, else d = v − 4. d 1, 2 right after the target, 3, 4 after a filler card, 5, 6 before the target with the filler between. Even d: the duplicate's FN equals the target's |
+| v(1) | local case: exact for v 0–7, 8 first letter, 9 the first letter after the dot, 10 last letter (one letter's case swapped) |
+| v(2) mod 8 = w | bit 0 To domain `NX<r>.Example`, bit 1 mailbox EMAIL second, bit 2 group `g<r>.` on the mailbox EMAIL |
+| v(3) mod 6 = w | FN name case w mod 3, FN group w div 3 |
+| v(4) mod 6 | TITLE name case and group, the same way |
+| v(5) mod 6 | ORG name case and group, the same way |
+| v(6) mod 3 | EMAIL name case, on both EMAIL lines |
+| v(7) mod 3 | To display name: target FN, `Dup<r> Two`, none |
+
+Name case 0 writes `FN`, 1 `fn`, 2 `Fn` (likewise TITLE, ORG, EMAIL). The duplicate copies the target's
+property-name spellings and groups. Card texts are in the row. Expected: a local case other than exact is
+`missing` (33 rows), else d ≠ 0 is `ambiguous` (48 rows), else `Hello Tia<r> Moss, Rank<r> at Firm<r>` (40 rows).
+Example: r = 8 (i = 0, j = 8) has v = 0, 8, 5, 2, 10, 7, 4, 1, so levels d 0, local first letter, domain case
+different, mailbox first, grouped, `Fn` ungrouped, `title` grouped, `org` ungrouped, `email`, display `Dup8 Two`.
+To `ana8.Bo@NX8.Example`, expected `missing`.
+
+**Masking proof (measured, checkable).** A pair of levels counts only in a row where no third factor refuses
+(local case not exact, or d ≠ 0 when the pair holds an FN, TITLE or ORG factor). Pairs of a refusing level with an
+FN, TITLE or ORG factor are excluded, because no refusal reads those properties. The probe counts, for each of the
+520 remaining level pairs over the 13 factors, the rows where the pair occurs unmasked. The least count is 1, so all
+520 are covered by the 121 array rows. No supplementary rows were needed (`run.txt`: "K10 pairs uncovered by the 121
+OA rows alone: []", "applicable level pairs 520, least unmasked occurrences 1").
+
+### Space folds: K11
+
+Card S, last in `/picked/cards.vcf`, To `sam.s@SPC.example`. Its bytes as the probe prints them:
+
+```text
+BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Sam Sea\r\nTITLE:a\r\n  b-c \r\n d-e \r\n  f-a\r\n\t b-c \r\n\td-e \r\n\t f-\r\nORG:Sea\r\n  Co \r\n\tLtd;Unit\r\nEMAIL;TYPE=work:sam.s@spc.example\r\nEND:VCARD\r\n
+```
+
+Each fold character (space, tab) sits right before a value space, right after one, and between two. Expected:
+`Hello Sam Sea, a b-c d-e  f-a b-c d-e  f- at Sea Co Ltd` (two spaces between each e and f).
+
+`/picked/cards.vcf` (121 groups then S): 34,365 bytes, SHA-256
+`75523ab106e84a7d7438f8f9732a91fcec3e6ac00a50898274c3a68702cff5d6`.
+
+### Axis table
+
+Levels in **bold** are enumerated in a fixed case. Round 2's rows are unchanged and repeated here.
+
+| Group | Axis | Levels | Closed by | Crossed with |
+|---|---|---|---|---|
+| Recipient lines | To shape | **T, Z, none, T+Z, Z+T, T+A, Z+W+T** | K9 | Cc, Bcc, Reply-To (full product) |
+| Recipient lines | Cc | **empty, T, A+T** | K9 | the other three (full) |
+| Recipient lines | Bcc | **empty, A** | K9 | the other three (full) |
+| Recipient lines | Reply-To | **empty, T** | K9 | the other three (full) |
+| Address | Local-part letter case | **every letter swapped** (K6), **first, after-dot, last letter** (K10) | K6, K10 | K6: other four address axes. K10: all 12 other K10 factors |
+| Address | Domain case, EMAIL position, group on EMAIL | **two levels each** | K6, K10, draws | K6 full, K10 array |
+| Address | Duplicate mailbox | **none, adjacent after, after a filler, before with a filler** × **same FN, other FN** (K10). K6: adjacent after, other FN | K6, K10 | K10 array |
+| Address | To display name | **target FN, duplicate FN, none** | K10 | K10 array |
+| Address | Display-name decoys | two decoys share the target's FN (F and every draw) | K1, draws | — |
+| vCard names | Property-name case on FN, TITLE, ORG, EMAIL | **upper, lower, first-upper** each | K10 (plus F's `TiTlE`, `tItle`) | K10 array |
+| vCard names | Group prefix on FN, TITLE, ORG | **none, `g<r>.`** each | K10 | K10 array |
+| vCard text | Fold position by byte class, fold character, escape token, escape split | as round 2 | K7, K1, draws | fold character |
+| vCard text | Fold next to a value space | **before, after, between two** | K11 | fold character (full) |
+| Save path, history, reading | as round 2 | as round 2 | K1–K3, K8 | as round 2 |
+
+**Pairs (X71 (b)).** Full product: K6's five axes, K9's four, K7's fold class and escape by fold character, K11's
+space position by fold character, history by save path, generation by open. Strength-2 array with the measured
+masking proof: K10's 13 factors. Factorised as in round 2: address axes by save path and history, text class by
+Save Draft. **Uncredited:** pairs of a recipient-line level other than one To address with a K10 factor (K9 holds the
+card file fixed, K10 holds one To address), every other pair, every fault needing three or more axes, more than one
+address in Cc, Bcc or Reply-To beyond K9's levels, folds in FN, ORG or EMAIL beyond those written, vCard 2.1 and 3.0,
+LF-only files, To entries `Address::is_valid` rejects, a stale In-Reply-To snapshot, multi-step history, and the
+server-account save path.
+
+### Probe (measured, 21:23–21:33 UTC)
+
+Built with `TMPDIR=~/.cache/p19c-1213/tmp CARGO_TARGET_DIR=~/.cache/p19c-1213/target cargo build --release --offline
+-j 3 --manifest-path ~/.cache/p19c-1213/probe/Cargo.toml` (edition 2024, no dependencies, no comments). Run:
+`p19probe 0x19132026 ~/.cache/p19c-1213/draws` (about 26 s). The host model is paper (X70 (6)), as in round 2.
+
+**New wrong implementations (all fail).** Counts are failing lookups. "Held" is how many of the eight held draws
+alone catch it. K9, K10 and K11 are fixed and run in every run, so each of these fails every run under any seed.
+
+| Wrong implementation | RB117 | Fails | Held |
+|---|---|---|---|
+| `GCcFallback`: To misses, so take the first Cc address with a card | (1) | K9 n 16–23, 28–35 (16) | 0/8 |
+| `GEmptyToUsesCc`: Cc only when To is empty | (1) | K9 n 28–35 (8) | 0/8 |
+| `GReplyToFallback`: To misses, so take Reply-To | (1) | K9 (12) | 0/8 |
+| `GBccFallback`: To misses, so take Bcc | (1) | K9 (12) | 0/8 |
+| `GAllRecipientLines`: first address on any line with a card | (1) | K9 (70) | 0/8 |
+| `GMultiToFirstMatch`: first To address with a card | (2) | K9 n 36–83 (48) | 0/8 |
+| `GMultiToSecond`: the second To address (hard counterexample) | brief | K9 n 36–83 (48) | 0/8 |
+| `GMergeSameFn`: duplicates with one FN are one person | (3a) | K10 (24, every same-FN duplicate row) | 0/8 |
+| `GAdjacentOnlyAmbiguity`: `ambiguous` only for adjacent cards | (3b) | K10 (32, every filler row) | 0/8 |
+| `GFoldFirstLetterLocal`: first local letter ignores case | (4) | K10 (11, every first-letter row) | 0/8 |
+| `GUpperOnlyNamesExceptTitle` | (5a) | K10 (67) | 0/8 |
+| `GGroupOnlyOnEmail` | (5b) | K10 (35) | 0/8 |
+| `GTrimEndPhysical`: trims trailing WSP of each physical line before unfolding | (7a) | K11 | 1/8 (draw 0) |
+| `GTrimStartContinuation`: strips every leading WSP of a continuation | (7b) | K11 | 1/8 (draw 7) |
+
+All 47 round-2 wrong implementations still fail. The reference fails nothing on F, K6 to K11, the control and 8 of
+8 draws, with and without the stale prime. Round 2's K6 guests (`GFoldLocal`, `GFirstEmailOnly`, `GDupFirst`,
+`GDupNameFallback`, `GIgnoresGroup`) now fail K6 and K10.
+
+**Clause ablation (measured).** Removing one clause, the wrong implementations that then pass F and all 8 draws:
+K1 `ANoDirty`. K2 `AUndoNoDirty`, `ARedoNoDirty`. K3 `AKeepsPriorTo`, `AManualStalePlain`, `AManualHistoryStale`.
+K4 none. K5 `GLeaksQuote`. **K6 none: K10 now also catches its five guests.** K7 `GTitleSemicolonKept`,
+`GNoUpperN`, `GSplitEscape`. K8 `RSecondOpenFetch`, `RNoFetchAtAll`. K9 `GCcFallback`, `GReplyToFallback`,
+`GAllRecipientLines`, `GMultiToFirstMatch`, `GMultiToSecond`, `GBccFallback`, `GEmptyToUsesCc`. K10
+`GMergeSameFn`, `GAdjacentOnlyAmbiguity`, `GFoldFirstLetterLocal`, `GUpperOnlyNamesExceptTitle`,
+`GGroupOnlyOnEmail`. K11 none on the held seed (draws 0 and 7 catch both trims).
+
+**Enumeration ablation, K9 (lookups with the level removed).**
+
+| Removed | Escaping |
+|---|---|
+| To shapes 3–6 (two or three addresses) | `GMultiToFirstMatch`, `GMultiToSecond` |
+| To shape 2 (none) | `GEmptyToUsesCc` |
+| Cc levels 1 and 2 | `GCcFallback`, `GEmptyToUsesCc` |
+| Bcc level 1 | `GBccFallback` |
+| Reply-To level 1 | `GReplyToFallback` |
+
+**Enumeration ablation, K10 (rows kept, the named levels rewritten, expectations recomputed).** Watched: the five
+K10 guests plus `GFoldLocal`, `GIgnoresGroup`, `GPropCase`.
+
+| Collapsed | Escaping |
+|---|---|
+| Duplicate FN equal → other FN (d 2, 4, 6 → 1, 3, 5) | `GMergeSameFn` |
+| Duplicate with a filler → adjacent after (d 3, 5 → 1, 4, 6 → 2) | `GAdjacentOnlyAmbiguity` |
+| Partial local case → exact | `GFoldFirstLetterLocal` |
+| Name case → upper on FN, TITLE, ORG, EMAIL | `GUpperOnlyNamesExceptTitle` |
+| Group on FN, TITLE, ORG → none | `GGroupOnlyOnEmail` |
+
+Dropping whole rows instead is weaker evidence, because a dropped row can also hold another guest's catching level
+(dropping every row with any name case other than upper also lets `GFoldFirstLetterLocal` through). So the
+collapsed table is the claim.
+
+**K11 ablation.** Without K11 the two trims are caught only by the draws. Over 200 independent eight-draw groups
+(base seed XOR `0xa5a5000000000000 + t`, draws only) `GTrimEndPhysical` passes 69 and `GTrimStartContinuation`
+passes 62 (about 0.33, RB117 measured 32 and 33 of 100). With K11 both fail every run.
+
+### Replay material
+
+Unchanged from round 2 and repeated here so this section stands alone. The probe writes every file below with
+`p19probe 0x19132026 <dir>`. `sha256sum` of the 19 round-2 files matches round 2 exactly, and the new
+`cards.vcf` is listed above (measured).
+
+**Generator.** SplitMix64. State `s`, one step: `s += 0x9e3779b97f4a7c15`, `z = s`,
+`z = (z ^ z>>30) * 0xbf58476d1ce4e5b9`, `z = (z ^ z>>27) * 0x94d049bb133111eb`, output `z ^ z>>31` (wrapping 64-bit
+arithmetic). `below(n)` = output mod n. `word(n)` = n letters, each `'a' + below(26)`. `pick(list)` =
+`list[below(len)]`. `NON_ASCII` = á é ø ß Ж 中 — ñ (in that order). `ASTRAL` = 😀 𝔘 🜁.
+
+**Seed derivation.** The base seed is `0x19132026`. Draw seed i is output i (0–7) of a SplitMix64 started at the
+base seed. Each draw starts its own SplitMix64 at its draw seed.
+
+**Calls in order, per draw.**
+
+1. `given = "Pat" + word(2)`, `family = word(5)`.
+2. `email_b = word(3) + ".b@" + word(6) + ".example"`, `email_a = word(3) + ".a@" + word(6) + ".example"`.
+3. Target B: `host = word(5)`, `path = word(4)`, then title = `word(3) + pick(NON_ASCII) + " <img
+   src=\"https://" + host + ".example/" + path + ".png\"> " + word(4) + " & \"" + word(3) + "\" '" + word(2) + "' >
+   a\nb, " + word(6) + LF + word(5)` (here `\n` is a literal backslash and n, LF is a newline), arguments drawn left to
+   right. Then FN = `given + " " + family + pick(NON_ASCII) + pick(ASTRAL)`, company = `word(4) + pick(NON_ASCII) +
+   ", " + word(3) + " Ltd; " + word(2)`, unit = `word(5)`, EMAIL `email_b`.
+4. Stale target B0: step 3 again with the same given, family and EMAIL.
+5. `a_name = word(4) + " " + word(5)`. Card A: title = `word(5) + " <img src=\"https://" + word(5) +
+   ".example/a.png\" width=\"40\"> " + word(4)`, company = `word(6)`, unit = `word(3)`, EMAIL `email_a`.
+6. Decoy before: EMAIL `word(3) + ".x@" + word(6) + ".example"`, then card A's recipe with B's FN. Decoy after: the
+   same with `.y@`.
+7. File V0: cards [decoy before, B0, decoy after], A inserted at index `below(4)`, then serialised. File V1: the same
+   with B and a fresh `below(4)`.
+8. `to_b` = `email_b` with its domain's letters mixed: `forced = letters[below(count)]` over the indices of the
+   domain's lowercase letters, then for each letter in order uppercase it if it is the forced one, else if
+   `below(2) == 0` (no draw for the forced letter). `to_a` the same for `email_a`.
+9. `absent = word(3) + ".z@" + word(6) + ".example"`. The To display name is `given + " B. (Sales)"`, and the
+   quote's original text is `"Pat wrote: order for Hello and " + that name`.
+
+**Serialisation.** Per card, lines in order: `BEGIN:VCARD`, `VERSION:4.0`, `FN:`, the title line, `ORG:` company
+`;` unit, one `EMAIL;TYPE=work:` line, `END:VCARD`. Values are escaped backslash → `\\`, comma → `\,`, U+003B →
+`\;`, newline → `\n`. The target's title line is named `["Title","tItle","title","TiTlE"][below(4)]` with parameters
+`;ALTID="r:N";LANGUAGE=en`, where N = `below(9)` is drawn right after the name. Every other title line is `TITLE` without parameters. Each line is folded
+by this rule. For the target title only, first list the byte offsets `i + 1` of every character longer than one
+byte whose start `i` is past 12, and force a cut at entry `min(below(max(len,1)), len-1)`. Then, from `start = 0`,
+with room 75 on the first physical line and 74 after: if the next forced cut is within `start + room`, cut there.
+Else if the rest fits, take it all. Else cut at `start + 20 + below(room - 20)` octets. Each continuation starts
+with CRLF and a tab if (target title and no tab used yet), else a tab if `below(3) == 0`, else a space. Every line
+ends with CRLF.
+
+**Admission.** None. Every draw is admitted, because every constraint is built in. The runner replays recorded
+values, not the seed alone.
+
+**Fixture F.** F's files use the same serialiser with a SplitMix64 started at `0x0119`, cards in the order of the
+row. V1's target title line is `TiTlE;ALTID="r:1";LANGUAGE=en:` with tab folds at unfolded offsets 30 and 96. V0's is
+`tItle;ALTID="r:2";LANGUAGE=en:` with one tab fold at offset 35, inside ✓. SHA-256: V0
+`615df6a5e6c9769f83cbfd70fefb4dd285c63f9882e703a57c7f4b6f9ce0ee2c`, V1
+`986dc05ce7f8e6fb3e5ce23b6dd13decadab665de4954488017650d1cd6b30d7`. `/picked/matrix.vcf` (K6 and K7, 7,276
+bytes): `85c0e204e08831f0c86438a5218571f84697082367a077316ed0043404c828f8`. Card W's bytes, as the probe prints them:
+
+```text
+BEGIN:VCARD\r\nVERSION:4.0\r\nFN:W\xC3\r\n\t\xA9n \xC3\x98y\r\nTITLE:\xC3\r\n \xBC-\xE4\r\n \xB8\xAD-\xF0\r\n \x9F\x98\x80-a\r\n b-\\\r\n \\-\\\r\n n-\\\r\n N-\\\r\n ,-\\\r\n ;-\xC3\r\n\t\xBC-\xE4\r\n\t\xB8\xAD-\xF0\r\n\t\x9F\x98\x80-a\r\n\tb-\\\r\n\t\\-\\\r\n\tn-\\\r\n\tN-\\\r\n\t,-\\\r\n\t;-\r\nORG:W\\\r\n ,x\\\r\n\t;y;Unit\r\nEMAIL;TYPE=work:wen.w@wit.example\r\nEND:VCARD\r\n
+```
+
+K6's 32 lookups follow the rule in the row. Three of them: k = 0, To `Lee0.Q@mx0.example`, name `Tess0 Lund`, expects
+`Tess0 Lund, Role0 at Co0`. k = 30, To `Lee30.Q@MX30.Example`, name `Dup30 Two`, expects `ambiguous`. k = 31, To
+`lEE31.q@MX31.Example`, expects `missing`.
+
+**Every drawn value.** Printed by the probe. Strings in double quotes are in Rust debug form: `\"` is a quote, `\\`
+one backslash, `\n` a newline. Fold lists give, per folded line, the byte offset in the unfolded line where each
+continuation starts, with S for a space fold and T for a tab fold. "card A at index n" is the `below(4)` of step 7.
+
+```text
+draw seeds 0xfdd94e74aebb26e5 0xe6a51aacca7e9fc8 0xd1d4dec504aa0e9c 0x201170d9bd185494 0x4c0bb386b9c0e940 0x541c38b36dde34cf 0xbc7c58be36e909b4 0x9e47f91a509fe28b
+draw 0: seed=0xfdd94e74aebb26e5 | fn_b=Patai gafiné😀 | title_b="hluß <img src=\"https://dllyf.example/gejz.png\"> hcle & \"aew\" 'st' > a\\nb, hybumr\nvjskt" | company_b=ugjoß, faz Ltd; ui | unit_b=sudeq | email_b=odf.b@egsthe.example | title_b0="tohø <img src=\"https://kggfk.example/oasr.png\"> kvyf & \"xhu\" 'ly' > a\\nb, krykku\nycvgz" | fn_b0=Patai gafin中🜁 | company_b0=weqgø, eoz Ltd; mu | fn_a=rhtk ugbkd | title_a="okarj <img src=\"https://ftxhh.example/a.png\" width=\"40\"> kocd" | company_a=qipeyt | unit_a=nst | email_a=bjx.a@xyiasf.example | decoy_before=rby.x@ibjbum.example title="nnvxq <img src=\"https://ajwon.example/a.png\" width=\"40\"> vtqt" company=chxmza unit=jvz | decoy_after=pan.y@pnusiy.example title="behpn <img src=\"https://kwapd.example/a.png\" width=\"40\"> ihim" company=kqvytv unit=try | to_b=odf.b@EGstHE.ExaMple | to_b_name=Patai B. (Sales) | to_a=bjx.a@XYIASF.ExAMPlE | absent=tap.z@srnniq.example | V0: card A at index 1 of 0..3; V1: card A at index 3 of 0..3 | v0_len=798 v1_len=797
+draw 0: V0 folds: Title@[34T,64S]
+draw 0: V1 folds: title@[34T,84S]
+draw 0: expect_b="Patai gafiné😀, hluß <img src=\"https://dllyf.example/gejz.png\"> hcle & \"aew\" 'st' > a\\nb, hybumr vjskt at ugjoß, faz Ltd; ui"
+draw 0: expect_a="rhtk ugbkd, okarj <img src=\"https://ftxhh.example/a.png\" width=\"40\"> kocd at qipeyt"
+draw 1: seed=0xe6a51aacca7e9fc8 | fn_b=Patyq vcvgbß😀 | title_b="zwyñ <img src=\"https://tjvdb.example/upkx.png\"> krvm & \"fgs\" 'xq' > a\\nb, snvgab\nngyvo" | company_b=iutd—, hfe Ltd; ue | unit_b=ucmbx | email_b=ukl.b@pjvqyp.example | title_b0="wpfß <img src=\"https://dgufx.example/joto.png\"> qasc & \"ooz\" 'tt' > a\\nb, ucivok\nefshk" | fn_b0=Patyq vcvgb—𝔘 | company_b0=wffaá, vcc Ltd; th | fn_a=ickp zzmuh | title_a="iaytd <img src=\"https://nayoj.example/a.png\" width=\"40\"> hvfv" | company_a=odywvr | unit_a=zox | email_a=brt.a@llpxbh.example | decoy_before=nve.x@umdsgh.example title="slbxf <img src=\"https://dvawm.example/a.png\" width=\"40\"> bvbq" company=niakhb unit=ums | decoy_after=bal.y@jdhtbf.example title="qjirz <img src=\"https://affhn.example/a.png\" width=\"40\"> bjvx" company=milxxm unit=oax | to_b=ukl.b@PjVqyp.ExAMPLe | to_b_name=Patyq B. (Sales) | to_a=brt.a@LlpxBH.eXAMPlE | absent=saw.z@jdnkim.example | V0: card A at index 3 of 0..3; V1: card A at index 0 of 0..3 | v0_len=798 v1_len=798
+draw 1: V0 folds: TiTlE@[34T,82T]
+draw 1: V1 folds: TiTlE@[34T,58T]
+draw 1: expect_b="Patyq vcvgbß😀, zwyñ <img src=\"https://tjvdb.example/upkx.png\"> krvm & \"fgs\" 'xq' > a\\nb, snvgab ngyvo at iutd—, hfe Ltd; ue"
+draw 1: expect_a="ickp zzmuh, iaytd <img src=\"https://nayoj.example/a.png\" width=\"40\"> hvfv at odywvr"
+draw 2: seed=0xd1d4dec504aa0e9c | fn_b=Patsy dkczré😀 | title_b="fhrø <img src=\"https://honzr.example/cqol.png\"> xmwv & \"yjw\" 'ft' > a\\nb, vgrmfv\nbwemv" | company_b=zesdЖ, jno Ltd; xp | unit_b=fpdxd | email_b=sbg.b@exjzvd.example | title_b0="epcá <img src=\"https://mlgig.example/uzwl.png\"> athh & \"dzj\" 'eg' > a\\nb, qpdsms\niewub" | fn_b0=Patsy dkczr—😀 | company_b0=sbbw—, zhu Ltd; nj | fn_a=ngtf rikfz | title_a="vankl <img src=\"https://aiscb.example/a.png\" width=\"40\"> gnut" | company_a=broeqx | unit_a=mbg | email_a=jhk.a@ilhlpg.example | decoy_before=ezx.x@tqxgca.example title="equmr <img src=\"https://nydwg.example/a.png\" width=\"40\"> utle" company=yhyzuz unit=hek | decoy_after=vcl.y@jrxlmb.example title="xnnme <img src=\"https://xitel.example/a.png\" width=\"40\"> xrkr" company=rkoayt unit=zzd | to_b=sbg.b@exjZVd.eXAmPle | to_b_name=Patsy B. (Sales) | to_a=jhk.a@IlHlpG.eXamPLE | absent=evx.z@siszeg.example | V0: card A at index 1 of 0..3; V1: card A at index 0 of 0..3 | v0_len=799 v1_len=797
+draw 2: V0 folds: TiTlE@[34T,66T]
+draw 2: V1 folds: Title@[34T,102S]
+draw 2: expect_b="Patsy dkczré😀, fhrø <img src=\"https://honzr.example/cqol.png\"> xmwv & \"yjw\" 'ft' > a\\nb, vgrmfv bwemv at zesdЖ, jno Ltd; xp"
+draw 2: expect_a="ngtf rikfz, vankl <img src=\"https://aiscb.example/a.png\" width=\"40\"> gnut at broeqx"
+draw 3: seed=0x201170d9bd185494 | fn_b=Patms iumqsá𝔘 | title_b="cwré <img src=\"https://jtscp.example/vmkt.png\"> sres & \"ypn\" 'id' > a\\nb, zgemej\nyrbbn" | company_b=qlkpñ, oiu Ltd; er | unit_b=havet | email_b=ybm.b@svfcuj.example | title_b0="hlxñ <img src=\"https://auuwz.example/lxul.png\"> czbc & \"jsz\" 'yd' > a\\nb, bruswm\nibmkt" | fn_b0=Patms iumqsЖ𝔘 | company_b0=rrblЖ, zky Ltd; tc | fn_a=orrg xapkf | title_a="uwlue <img src=\"https://wylwb.example/a.png\" width=\"40\"> ptiw" | company_a=ypddba | unit_a=hex | email_a=ejp.a@dqcrsk.example | decoy_before=yfp.x@jhgkev.example title="uyrsj <img src=\"https://tvpiw.example/a.png\" width=\"40\"> rfbm" company=atyxgy unit=okd | decoy_after=jsh.y@oxsrjr.example title="jcdmn <img src=\"https://auwjk.example/a.png\" width=\"40\"> mykp" company=bekebv unit=kta | to_b=ybm.b@sVfcuj.ExamplE | to_b_name=Patms B. (Sales) | to_a=ejp.a@DQcrSk.EXAmPLe | absent=cbv.z@qokpid.example | V0: card A at index 2 of 0..3; V1: card A at index 0 of 0..3 | v0_len=797 v1_len=797
+draw 3: V0 folds: tItle@[34T,105S]
+draw 3: V1 folds: TiTlE@[34T,94T]
+draw 3: expect_b="Patms iumqsá𝔘, cwré <img src=\"https://jtscp.example/vmkt.png\"> sres & \"ypn\" 'id' > a\\nb, zgemej yrbbn at qlkpñ, oiu Ltd; er"
+draw 3: expect_a="orrg xapkf, uwlue <img src=\"https://wylwb.example/a.png\" width=\"40\"> ptiw at ypddba"
+draw 4: seed=0x4c0bb386b9c0e940 | fn_b=Patqi oaalm—𝔘 | title_b="fedá <img src=\"https://jekqi.example/yhkk.png\"> mjjx & \"din\" 'vv' > a\\nb, nijaxi\nfugpz" | company_b=ktge—, jmz Ltd; pd | unit_b=xqvyd | email_b=drs.b@rdbskz.example | title_b0="ype— <img src=\"https://txiar.example/qrto.png\"> yxyd & \"top\" 'ac' > a\\nb, ligmvs\njuwjc" | fn_b0=Patqi oaalm中𝔘 | company_b0=oieg中, qac Ltd; uz | fn_a=bpdl lnpiw | title_a="gilqn <img src=\"https://dgtdg.example/a.png\" width=\"40\"> mmyf" | company_a=cvsxdk | unit_a=sgl | email_a=oij.a@iwmmij.example | decoy_before=lgs.x@xxhwlg.example title="ncggp <img src=\"https://cnbad.example/a.png\" width=\"40\"> kgxu" company=alhlpp unit=isn | decoy_after=wme.y@oiprrq.example title="ebzcp <img src=\"https://fztft.example/a.png\" width=\"40\"> reee" company=wxluqx unit=ohx | to_b=drs.b@RdBsKz.exAmpLe | to_b_name=Patqi B. (Sales) | to_a=oij.a@iwMMIJ.ExamPLE | absent=glt.z@bsgtab.example | V0: card A at index 0 of 0..3; V1: card A at index 2 of 0..3 | v0_len=802 v1_len=801
+draw 4: V0 folds: Title@[34T,74S]
+draw 4: V1 folds: TiTlE@[34T,72S]
+draw 4: expect_b="Patqi oaalm—𝔘, fedá <img src=\"https://jekqi.example/yhkk.png\"> mjjx & \"din\" 'vv' > a\\nb, nijaxi fugpz at ktge—, jmz Ltd; pd"
+draw 4: expect_a="bpdl lnpiw, gilqn <img src=\"https://dgtdg.example/a.png\" width=\"40\"> mmyf at cvsxdk"
+draw 5: seed=0x541c38b36dde34cf | fn_b=Patkz gmjux中𝔘 | title_b="shká <img src=\"https://xgzgb.example/xfeh.png\"> dpnx & \"uzh\" 'ee' > a\\nb, lsvehs\nymzar" | company_b=uqmm—, hft Ltd; ia | unit_b=lbryy | email_b=qgl.b@ssxdvx.example | title_b0="wnqЖ <img src=\"https://unjju.example/iyay.png\"> mwvj & \"piv\" 'tv' > a\\nb, bizlrp\nolhak" | fn_b0=Patkz gmjuxø🜁 | company_b0=vwzbé, hfy Ltd; vg | fn_a=rmyx amwwx | title_a="nygku <img src=\"https://rdhtu.example/a.png\" width=\"40\"> yqbv" | company_a=uuiikh | unit_a=fyy | email_a=pjg.a@sqqszq.example | decoy_before=bch.x@cntvop.example title="bkcpx <img src=\"https://wrziu.example/a.png\" width=\"40\"> jjlj" company=ilkbha unit=zxm | decoy_after=nyk.y@mnoqiv.example title="jjdbt <img src=\"https://ikajh.example/a.png\" width=\"40\"> hxnl" company=jomhdp unit=cqw | to_b=qgl.b@ssXDVX.ExAMplE | to_b_name=Patkz B. (Sales) | to_a=pjg.a@SqQSZq.EXample | absent=ufc.z@tiubui.example | V0: card A at index 0 of 0..3; V1: card A at index 2 of 0..3 | v0_len=799 v1_len=801
+draw 5: V0 folds: tItle@[34T,91S]
+draw 5: V1 folds: title@[34T,89S]
+draw 5: expect_b="Patkz gmjux中𝔘, shká <img src=\"https://xgzgb.example/xfeh.png\"> dpnx & \"uzh\" 'ee' > a\\nb, lsvehs ymzar at uqmm—, hft Ltd; ia"
+draw 5: expect_a="rmyx amwwx, nygku <img src=\"https://rdhtu.example/a.png\" width=\"40\"> yqbv at uuiikh"
+draw 6: seed=0xbc7c58be36e909b4 | fn_b=Patkc gciovЖ𝔘 | title_b="lveé <img src=\"https://jqycq.example/osqu.png\"> sklj & \"jeg\" 'fy' > a\\nb, hbfydx\notagj" | company_b=drzk—, oxl Ltd; sd | unit_b=wyygj | email_b=jvu.b@chqjly.example | title_b0="efcñ <img src=\"https://oyxoz.example/xjli.png\"> vblm & \"niy\" 'lp' > a\\nb, pbdtqa\nlvefq" | fn_b0=Patkc gciovñ🜁 | company_b0=jkwné, dqy Ltd; mb | fn_a=iewp cswjq | title_a="sfrfz <img src=\"https://utdpy.example/a.png\" width=\"40\"> egnj" | company_a=rtssnm | unit_a=zdb | email_a=szb.a@bqtzvt.example | decoy_before=jmf.x@woqesp.example title="fzdtw <img src=\"https://metxq.example/a.png\" width=\"40\"> hlzu" company=zkcnrq unit=qmd | decoy_after=uls.y@qbokci.example title="gohkk <img src=\"https://mczqy.example/a.png\" width=\"40\"> dukt" company=vcppat unit=ybx | to_b=jvu.b@ChQjly.EXaMpLe | to_b_name=Patkc B. (Sales) | to_a=szb.a@BqTZVt.EXAmPlE | absent=vxk.z@yxgbeg.example | V0: card A at index 2 of 0..3; V1: card A at index 1 of 0..3 | v0_len=797 v1_len=798
+draw 6: V0 folds: Title@[34T,79S]
+draw 6: V1 folds: tItle@[34T,93S]
+draw 6: expect_b="Patkc gciovЖ𝔘, lveé <img src=\"https://jqycq.example/osqu.png\"> sklj & \"jeg\" 'fy' > a\\nb, hbfydx otagj at drzk—, oxl Ltd; sd"
+draw 6: expect_a="iewp cswjq, sfrfz <img src=\"https://utdpy.example/a.png\" width=\"40\"> egnj at rtssnm"
+draw 7: seed=0x9e47f91a509fe28b | fn_b=Patrh nkkifЖ🜁 | title_b="gxi— <img src=\"https://xdrzm.example/gmau.png\"> cmlp & \"yqo\" 'ci' > a\\nb, swujgn\nbrrdb" | company_b=rfyañ, ipy Ltd; vw | unit_b=aakwz | email_b=dyp.b@gjvfsn.example | title_b0="rrhé <img src=\"https://riipq.example/ziut.png\"> ekju & \"xgf\" 'jc' > a\\nb, qdjxar\nftzyw" | fn_b0=Patrh nkkifñ𝔘 | company_b0=dizl中, qjx Ltd; ll | fn_a=onup tuxxp | title_a="hwwwo <img src=\"https://kwhra.example/a.png\" width=\"40\"> pyir" | company_a=iiwgco | unit_a=cfg | email_a=wqt.a@ozuryk.example | decoy_before=hee.x@iwshly.example title="zsebq <img src=\"https://yevcp.example/a.png\" width=\"40\"> kpbf" company=mfvuun unit=uuj | decoy_after=ybv.y@rlsomw.example title="hcswl <img src=\"https://obxxs.example/a.png\" width=\"40\"> cuqd" company=usrrei unit=ske | to_b=dyp.b@gjvFSn.eXAmPlE | to_b_name=Patrh B. (Sales) | to_a=wqt.a@OZURyK.ExampLE | absent=okb.z@vscmcs.example | V0: card A at index 0 of 0..3; V1: card A at index 0 of 0..3 | v0_len=798 v1_len=798
+draw 7: V0 folds: title@[34T,91S]
+draw 7: V1 folds: title@[34T,97T]
+draw 7: expect_b="Patrh nkkifЖ🜁, gxi— <img src=\"https://xdrzm.example/gmau.png\"> cmlp & \"yqo\" 'ci' > a\\nb, swujgn brrdb at rfyañ, ipy Ltd; vw"
+draw 7: expect_a="onup tuxxp, hwwwo <img src=\"https://kwhra.example/a.png\" width=\"40\"> pyir at iiwgco"
+draws only, without K6 and K7 (eight-draw groups passed out of 200; base seed xor (0xa5a5000000000000 + t)):
+```
+
+SHA-256 of each draw's files, in the order V0, V1:
+
+```text
+draw 0  eecedecbf6afc609def57b942b8996350dcb599ccd29e137a19716c0988bb3b2  670092c04994472f63ace1e65fb679bf6ccc67126f0b60f36be842e57a67dddc
+draw 1  3266c2a6d231d23c3f1f3766ff3276743907fe4c2fef9ea40ce1fde996f1e675  369095e4929160a434580ab9b6f72771c322d285e03633ed6e2e95a4f6fbe267
+draw 2  71828ab3f616e9a4651981e30009baae14b804a325684cc0a5c2bd3115702dbd  7970d203157fed157702bfd2d9ac9a10a5ec05ccd5a3917313572022b675ba08
+draw 3  1c571223bd297f692330519f3265c444f117a3c2b85d9203a4cfe4b2f6f65587  e05286749a4ff63dc37d06ca25e860cbf6e8a9cd25cac530892c767c9b9e1ec6
+draw 4  9c7597cefeb4eb1b73f8abc6dc72dd937d268eaf526329a586a6ee38b96510ba  cbb15b27f272d020aafa8f8bff8bd9adc2cfda09d6b91494b284456f14ca52cb
+draw 5  52a167f5955d767d7ae8abcee544679f8dfc7643483edaa65d2ccae7735bb516  205b88607a492fded1d1feff05af879fca4c281a3d25565498e7603ed6668357
+draw 6  ad338d0e1fd6e6ede70bb47f07ea7eadf77a0c3a8cb6dc261555fdff2f212e4e  ffe864508e270f3fda6054e03188165b2e0f6f5f752bc54c03e62d830c2abcb5
+draw 7  6aac2c3b8dd1ec53e951325c269ee660adfc1321449464417797b554eb32ea98  5cfafc6414d6dc049af40cf9a023d637324e7a3c9db5fd48e63aa10f2fbf73ec
+```
+
+Replay check: running the probe with `0x19132026 <dir>` writes these files, and `sha256sum` reproduced every hash
+above (measured).
+
+K10 and K11 replay from the row text and the construction above alone. K9's 84 lookups replay from the K9 table.
+
+### Validation (measured, 21:31–21:33 UTC)
+
+On a scratch copy at `~/.cache/p19c-1213/scratch/plan/` (installed `joins/` and `gates/` copied, then this study and
+manifest installed). Commands run from `plugins-home` with `tools/xtask/target/debug/xtask`:
+
+- `joins docs docs/system/plan/joins` (installed) exits 0. `joins docs <scratch>/joins` exits 0, and its report
+  differs from the installed one only in MA-03's case count (7 → 8), because MA119 lists seam MA-03, as in rounds 1
+  and 2.
+- Without the manifest, `joins` exits 1: "converted rows need a gate manifest naming them".
+- `seams <scratch>/joins ..` gives `seams 780 verified`.
+- `joins docs --gates mailcraft <scratch>/joins` exits 1 with no reviews (RB140 and RB141 missing). With two
+  stand-ins whose only line is `Verdict MA119: accept e5b0461e3676b03e` it exits 0 and prints `MG1/ML-R1 1`. With
+  RB141's stand-in naming round 2's hash `8778da42bba353bd` it exits 1. The stand-ins were deleted.
+- `joins docs --hash mailcraft MA119 docs/system/plan/work/P19-mailcraft-gates` prints `e5b0461e3676b03e`.
+- `mailcraft.tsv` here differs from the installed study only on line 84 (MA119). The validator splits the
+  acceptance into 11 `case:` clauses, one `held:` and the `null:` (cases 1 to 8 keep their round-2 numbers, and K9,
+  K10 and K11 are cases 9, 10 and 11, after case 8, so "case 8's two opens" still means K8).
+
+### Not verified (hypothesis)
+
+- The host, writer and reader are still a paper model. The K8 copy route is read from source, not run: I did not
+  start a second MailCraft on a copy, and I did not trace that `ui.json` is loaded at start beyond `prefs_path`.
+- Whether the native Cc, Bcc and Reply-To editors accept every K9 level as written (for example T in both To and
+  Cc) is not run. Reply All can produce To and Cc together (`compose.rs:785-798`), and Direct Replies To parses a
+  list (`compose.rs:1262-1279`), but the compose window's own editors were not read.
+- K10's masking rule is mine. It counts a refusing third factor as masking and excludes pairs of a refusing level
+  with an FN, TITLE or ORG factor. A guest whose fault appears only on a refusal row that also reads a content
+  property is outside that rule.
+- `Address::parse_list` and `is_valid_email` are not run or read in full. The probe splits the To line on commas.
+- RFC 5321 §2.4 and RFC 6350 §§3.2–3.4 are cited from RB97 and RB98's reads (13 December 2026). I did not reopen them.
+- One writer. RB140 and RB141 are the real test.
+
 ## Round 2 · 13 December 2026, 20:46–21:04 UTC
 
 **Opus High · writer P19b.** Closes [RB97](../RB97-ml-review.md) and [RB98](../RB98-ml-review.md), both
