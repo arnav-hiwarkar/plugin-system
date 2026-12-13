@@ -38,6 +38,12 @@ binding open. The shared count is 236. Keep variable-rate sample identity and
 held keys separate. Whole-frame 4K float reads exceed the default page limit.
 Strip paging remains a proposal.
 
+[Review 06](docs/system/video/reviews.md#06--transitions-and-builders) checks
+[69 builder and transition cases](docs/system/video/sapphire-cuts.md) and 12 related
+workflows. Five revised assessments bring the shared count to 241. Check every
+required source bracket, including offset palette frames. Editable scale and
+offset links and selected-side tracking Jobs remain proposals.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

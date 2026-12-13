@@ -163,3 +163,42 @@ Separate checks covered 11,440 hold and reversal cases, 19,623 field crops,
 strip sequences. Rejoined the proof tables, checked links, widths and totals.
 `xtask video` validated 498 rows and all three video integration tests passed.
 No decoder, host or vendor product ran. API 4, permissions and gates are unchanged.
+
+### 06 · Transitions and builders
+
+Three parallel reviews and an integration check covered [SP230–298](sapphire-cuts.md#second-checks)
+and [12 other cut workflows](sapphire-cuts.md#other-transition-workflows). Opened all 69
+manual URLs and matched cached headings, canonical URLs, ordered inputs, 70 unassigned
+slots and one Mocha Project marker. The [Builder restrictions](https://borisfx.com/documentation/sapphire/ae/general-info/)
+conflict with the [time category claim](https://borisfx.com/products/sapphire/).
+Pixelan’s Premiere timing came from an indexed manual excerpt.
+
+[Five revised assessments](sapphire-cuts.md#five-changes-to-the-assessment) in
+`bda9715` give **241** shared tasks, **43** requiring FilmCraft binding including
+**3** with other gaps, and **14** with other gaps alone. PR034 adds temporal
+support for a palette offset. Both 100-product grade distributions are unchanged.
+
+Ten scratch Rust tests passed. Four methods extracted from FilmCraft `05825bc0`,
+`crates/project/src/track.rs:194–218,290–295`, ran on minimal types. The
+[seek sequence](sapphire-cuts.md#four-clocks-and-real-handles) agreed with play
+and an independent formula in 128 requests varying B reversal, hold, Hold Filters
+and treatment. Double reversal failed all 2,016 interior samples for lengths 1–64.
+For every four-step map over integer ticks 0…8 and each nonempty contiguous
+subset of timestamps 0,2,5,8, 10,855 of 65,610 maps had full support. Checking
+only endpoints falsely accepted 6,236. Checking only lower brackets admitted
+4,559 invalid maps. A [side binding model](sapphire-cuts.md#tracking-one-side)
+admitted 8 of 1,152 requests varying side, pair, generation, correction, requested
+port, time and permission.
+
+A separate [Builder calculation](sapphire-cuts.md#builder-operations) varied
+both inputs and progress in quarters. Moving the square before the mix changed
+66 of 125 outputs. Scratch tests remapped a three-node chain in six orders at
+18 allocator positions and refused duplicate nodes, dangling targets or edges,
+cycles, foreign keys and overflow. Of 651 affine maps with tenths for scale
+−1…1 and offset −1…2, 530 left the unit interval. Sorting two four-pixel rows
+over three levels before averaging changed 4,266 of 6,561 results. Other checks
+covered 41,600 freeze steps, 2,401 cyclic shift pairs, palette counts and color runs.
+
+Rejoined all 298 primary and secondary proofs and checked links, tables and
+totals. `xtask video`, `xtask needs` and all five video integration tests passed.
+No decoder, editor, tracking engine or vendor output was tested. API 4 and gates are unchanged.
