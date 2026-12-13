@@ -1,5 +1,183 @@
 # P17 · GridCraft GC102 converted under X66, the MX3 checklist, amended X70 and X71
 
+## Round 4 · 13 December 2026, 22:47–22:58 UTC · writer P17d (Opus High) · proposal only, not committed
+
+Round 4 answers RB168 (reject, §1 to §3) and keeps every figure RB169 (accept) recomputed. Only GC102 changed.
+[gridcraft.tsv](gridcraft.tsv) differs from round 3 in one row: the acceptance cell (new cases C21 to C25b, wider
+cache-tier, product and uncredited sentences, exact cutoffs, new failing hosts) and the evidence cell (round 4
+named). Refusal, saved, operations, scopes, ui, seams, compute, comparison and status did not change. Admission, the
+generator and the draws did not change. [gates-gridcraft.tsv](gates-gridcraft.tsv) proposes **GG1/GC-R1** at hash
+**`1fc9f593309707c8`**, with reviews `RB201-gc-review.md=correctness` and `RB202-gc-review.md=recomputation`.
+
+### Answer
+
+**Yes, on the probe (measured on a model).** Each RB168 finding now has fixed cases, and the one remaining named
+residual is declared with its reason.
+
+- **§1 types beyond the fifth item.** C24 flips each item 6 to 9 of each range (A7 to A10, B7 to B10) from its
+  number to the same number as text on a warm cache. C25 and C25y open with that cell already text in a fresh
+  process. C25b does the same with a blank. Each then runs the history script.
+- **§2 entry into #VALUE!.** C21 and C21m enter a numeric refusal (a non-unique optimum, every input a number) from
+  a fit by single edit and by transaction. C22, C22v and C22p enter a refusal by a binding edit to B0 and leave it
+  by a binding edit back (E neither through a binding edit, RB168's missing E×C pair).
+- **§3 middle interval under B1 to B3.** C23, C23v and C23p add RB168's B1 witness under each entry. The exclusion
+  stays "within 6% of a proved floor". The hashed line now gives the exact upper end of every band beside its
+  rounded label.
+- **Hosts.** 74 hosts ran, the reference included. 69 fail 8 of 8 runs, 5 pass 8 of 8: the reference, the three
+  declared tolerance residuals (`SpillCompareTolerance`, `TolSpillRel44e15`, `TolSlopeOnlyCell2035e12`) and the hard
+  counterexample (`TailAnyTextBit`), which returns the oracle's value in every state (below). `MedregxSkipNear`, a
+  declared residual in round 3, now fails 8 of 8.
+- **Ablation.** Removing C24 to C25b frees `TailTextKeyAlike`, `ColdCoerceTail` and `TailBlankAsZero`. Removing C21
+  to C22p frees `BindErrorStaleTail` and `NumericRefusalStaleTail`. Removing C23 to C23p frees `MedregxSkipNear`.
+- **RB169's figures.** The eight draw blocks, every round 1 to 3 fixed case line, C19, C3 and the nine-row floor
+  table print identically (diff against `~/.cache/p17c-1213/run-final.txt`, measured). The pair classification
+  stays 32 full, 3 factorised and M×B uncredited (now "within 6% of a proved floor").
+
+No GridCraft build, guest, adapter or runner ran.
+
+### RB168, finding by finding
+
+| Finding | Change in the row | Evidence (probe `run.txt`) |
+|---|---|---|
+| §1 T1 keys numeric text like its number beyond item 5 | C24 (8 warm flips, items 6 to 9 of x and y). The cache-tier sentence names C24 and C25 to C25b as T1 forcing clauses | `TailTextKeyAlike` fails 8/8 in C24, C24y, C25, C25y. Without C24 to C25b it passes |
+| §1 guest coerces numeric text beyond item 5 on a cold call | C25 and C25y (8 cold refusals), then the return to the number and the script | `ColdCoerceTail` fails 8/8 in the same four groups. Without them it passes |
+| §1 the same for a blank (new) | C25b (8 cold refusals with a blank) | `TailBlankAsZero` fails 8/8, only in C25b |
+| §2 old tail kept only when a binding edit refuses | C22, C22v, C22p | `BindErrorStaleTail` fails 8/8, only in C22 to C22p (forward stage) |
+| §2 old tail kept only for a numeric refusal after a fit | C21, C21m, and C22 to C22p (also numeric refusals) | `NumericRefusalStaleTail` fails 8/8 in C21, C21m, C22, C22v, C22p, forward and history stages. Without those five it passes |
+| §2 missing E×C pair | C22's second rebind leaves #VALUE! to an unchanged fit by a binding edit | Pair coverage prints `none/bind` in E×C. E a, b and both through a binding edit are declared uncredited |
+| §3 `MedregxSkipNear` skips a middle change | C23 under B1, C23v under B2, C23p under B3 | Fails 8/8, only in C23 to C23p. The skip happens in Live, Recalc, File and Absent |
+| §3 exact cutoffs on the hashed line | "These bounds are rounded labels. Exact upper ends…", relative measures over the larger of before and after | Values recomputed below from the printed IEEE bits |
+| Keep: RB121 G1 to G6, C3 keys, one-command history, eight third values | Untouched | Identical lines in `run.txt` |
+
+### Hard counterexample: one "any text" bit for the tail
+
+**The host (`TailAnyTextBit`).** The key holds items 1 to 5 of each range with their type tags, items 6 to 9 with
+numeric text folded to its number, and one bit: whether any item 6 to 9 in either range is text.
+
+**Does one tail type flip, while another tail cell is already text, catch it?** No, and nothing on values can.
+Two states share a key only if their heads match exactly and their tails match after folding. If the bit is 0, no
+tail cell is text, so the folded tail equals the stored tail and the key is exact. If the bit is 1, both states hold
+text, so the oracle refuses both (`Error::invalid` for any non-number) and the shared entry is #VALUE! for both.
+Every hit therefore returns the oracle's output. The probe measures it: 0 of 8 runs fail, with all 127 fixed case
+variants and the eight draws. The fault is in provenance (a hit served from another state's entry), which only the
+X69 hit count and the argument-hash receipt see. The row declares it uncredited until X69 passes its control.
+
+**Variant that does fail.** Folding numeric text into the number without the bit is `TailTextKeyAlike`. It fails
+on C24's first flip and on C25's return.
+
+### Fixed cases added (values in the row; every state's bits in `run.txt`)
+
+Classes for n = 9 are A2 to A10 (0 to 8) and B2 to B10 (9 to 17). Every value is the oracle's.
+
+| Case | Start | Steps | Outputs (D2, E2, F2) |
+|---|---|---|---|
+| C24 (8 runs) | x 0..8, y 1,3,..,17, H2 5, B0 | A7, A8, A9 or A10 to '5, '6, '7 or '8; or B7 to B10 to '11, '13, '15 or '17; then the script | 1, 2, 11 (3FF0…, 4000…, 4026…), then #VALUE!, empty, #VALUE!. Undo 1, 2, 11; Redo #VALUE!; Undo 2 1, 2, 11; Redo 2 #VALUE! |
+| C25, C25y (8 runs) | the C24 book with that one cell already text | that cell to its number, then the script | #VALUE!, then 1, 2, 11. Undo #VALUE!; Redo 1, 2, 11; Undo 2 #VALUE!; Redo 2 1, 2, 11 |
+| C25b (8 runs) | the same with that cell blank | the same | the same |
+| C21 | x 0..4, y 1,3,7,7,9, H2 5, B0 | B5 7 to 8, then the script | 1, 2, 11, then #VALUE! (non-unique), E2 empty |
+| C21m | the same | B2 1 to 2 with B5 7 to 8, then the script | the same |
+| C22, C22v, C22p | x 0..4, y 1,3,7,8,9, H2 5, on B1, B2 or B3 | rebind to B0, rebind back, then the script | −3/7, 3/7, 1.7142857142857142 (BFDB6DB6DB6DB6DB, 3FDB6DB6DB6DB6DB, 3FFB6DB6DB6DB6DB), then #VALUE! with E2 empty, then the fit again. Undo #VALUE!; Redo, Undo 2 and Redo 2 the fit |
+| C23, C23v, C23p | x 10000×4,10001,9999,10002, y 0×4,1000,100,200, H2 5, on B1, B2 or B3 | every y plus 1 in one transaction, then the script | 10000, 0.001, 10000.005 (40C3880000000000, 3F50624DD2F1A9FC, 40C38800A3D70A3D), then 9999.999, 0.001, 10000.003999999999 (40C387FFDF3B645A, 3F50624DD2F1A9FC, 40C3880083126E97): 1.0000000002037269e−7 per cell |
+
+C21m's transaction was found by the probe as the first two-cell edit (B2 to B6, values −20 to 20, with B5 7 to 8)
+that leaves a non-unique optimum. Each case runs in a fresh process, in a 1900 and then a separate 1904 workbook, as
+before. The pinned seams for entry into an error stay those RB168 §2 cites (`recalc.rs:653–693`, `750–763`,
+`pass_host.rs:204–214`, `formulas.rs:1116–1122`, at `b47485df8184`).
+
+### Exact cutoffs (recomputed from the printed bits)
+
+Relative measures use the larger of the before and after value as denominator, as the probe's `rel` and `changes`
+do. Each is |after − before| in binary64 from the bits in `run.txt`, printed to 11 significant digits.
+
+| Witness | Measure | Rounded label | Exact upper end |
+|---|---|---|---|
+| C7 (b only), C9 (both) | per cell | 2.0382e−9 | 2.0382323150e−9 |
+| C15 (a only) | per cell and spill-relative | 2.0334e−9 | 2.0333731062e−9 |
+| C8 (a only) | absolute | 2.1349e−5 | 2.1348818336e−5 |
+| C14 (b only) | absolute, spill-relative | 4.5576e−10, 4.5576e−14 | 4.5576231465e−10, 4.5576231465e−14 |
+| C14b (both) | absolute, spill-relative | 4.5657e−10, 4.5657e−14 | 4.5656634029e−10, 4.5656634126e−14 |
+
+These match RB168 §3 and §4 (C7 `2.0382323150e−9`, C14 `4.5576231465e−14`, C14b `4.5656634126e−14`). The proved
+floors stay as in round 3. RB168 §3 proves tighter lower bounds (b-only per cell `2.0382321203e−9`, spill-relative
+`4.55752535099e−14`); adopting them would narrow two bands but change the floor table RB169 checked, so this round
+leaves them for a later round.
+
+### X71 after round 4
+
+The 36-pair classification is unchanged. New coverage, counted by the probe from each command's internal states:
+entry into #VALUE! from an all-numeric fit by single edit (C21), transaction (C21m) and binding edit (C22 to C22p),
+each re-entered by Redo and Redo 2 (history entries, X71's separate witnesses); E neither through a binding edit;
+M at `1.0000000002e−7` per cell under B1, B2 and B3 (`mid/B1`, `mid/B2`, `mid/B3` in M×B); a non-number at every item
+6 to 9 of each range, warm and cold. Still uncredited: M×B within 6% of a proved floor, E a, b and both through a
+binding edit, and the any-text-bit key above.
+
+### Probe (measured)
+
+- **Source:** `~/.cache/p17d-1213/probe/src/main.rs`, 2,375 lines of dependency-free Rust, no comments. SHA-256
+  `13231d8da3b24cedbe302ab513c4bb5c2e0da45477e9f5aab9b17fca74cc4857`. It extends P17c's probe (`a10a75be…400f`).
+  The oracle, generator, draw code and earlier hosts are unchanged; six hosts, a `binding` flag on the host and
+  `round4_cases` were added. The package is still named `p17cprobe`.
+- **Build:** `TMPDIR=~/.cache/p17d-1213/tmp CARGO_TARGET_DIR=~/.cache/p17d-1213/target cargo build --release
+  --offline -j 3`.
+- **Run:** `p17cprobe 1213000 300 20000`, output `~/.cache/p17d-1213/run.txt` (SHA-256 `d4584c0d45afad11d1e14150010afc80eccb69361ded7296ff35406d9cc65a73`), 22:50:27–22:54:45 UTC, ending
+  `RESULT PASS`, with no `UNEXPECTED` line.
+
+**New hosts (round 4).**
+
+| Host | Fault | Runs failed | Cases failing in every run |
+|---|---|---|---|
+| TailTextKeyAlike | §1: key folds numeric text into its number in items 6 to 9 | 8/8 | C24, C24y, C25, C25y |
+| ColdCoerceTail | §1: guest converts numeric text in items 6 to 9 to numbers | 8/8 | C24, C24y, C25, C25y |
+| TailBlankAsZero | guest reads a blank in items 6 to 9 as 0 | 8/8 | C25b |
+| BindErrorStaleTail | §2: keeps E2 when a binding edit refuses after a fit | 8/8 | C22, C22v, C22p |
+| NumericRefusalStaleTail | §2: keeps E2 when an all-numeric refusal follows a fit | 8/8 | C21, C21m, C22, C22v, C22p |
+| TailAnyTextBit | hard counterexample: tail typed by one any-text bit | 0/8 | none (value-equivalent, declared) |
+
+**Earlier hosts.** All 68 hosts of rounds 1 to 3, the reference included, behave as before except `MedregxSkipNear`, which now fails 8/8 (C23 to
+C23p). Several earlier hosts also fail the new cases (`KeepTailOnError` in C21 to C22p, `CacheKeyFirst6` and
+`RangeTruncate8` in C24 to C25b, `CacheKeyNoVersion` in C22v, `CacheKeyNoPackage` in C22p), which adds kills and
+removes none.
+
+**Walk alone (300 draws, seeds 5000001 to 5000300).** Every round-4 host and `MedregxSkipNear`: 0 of 300, so each
+rests on its fixed cases. The round 1 to 3 rates are unchanged (for example `RangeTruncate8` 106 of 300).
+
+### Generator and draws
+
+Unchanged: the stream, helpers, seeds (S = 1213000), base order, admission (validity only), walk, history, fresh
+third-value shuffle and return are the Round 3 "Generator (row text, restated)" section below, word for word, and
+the eight draw blocks printed under Round 3 are the ones this probe prints (diff empty). Totality: seeds 9000001 to 9020000, 0 failures, 591 repairs (3.0%), the same as rounds 2 and 3.
+
+### Validation (measured, 22:52:51–22:53:18 UTC)
+
+All commands ran from plugins-home on the scratch copy `~/.cache/p17d-1213/scratch/plan/{joins,gates,work}`, with
+this folder's gridcraft.tsv and manifest installed.
+
+- **`xtask joins docs <scratch>/joins`:** exit 0. Against the installed joins (exit 0) the gridcraft line is
+  unchanged (100 rows, 4 paper, 73 partial, 23 blocked, 104 missing operations, 100 shapes, 0 repeated nulls). The
+  only differences are seam usage GC-04 83 to 84, GC-09 9 to 10 and GC-15 59 to 60, as in rounds 1 to 3.
+- **`xtask seams <scratch>/joins ..`:** `seams 780 verified`, exit 0.
+- **`--gates gridcraft` without reviews:** exit 1, "review RB201-gc-review.md: No such file" (and RB202).
+- **With two stand-ins** holding only `Verdict GC102: accept 1fc9f593309707c8`: exit 0, `GG1/GC-R1 1`.
+- **A stand-in accepting `0000000000000000`:** exit 1, "does not accept 1fc9f593309707c8". The stand-ins were then
+  deleted.
+- **Hash:** `xtask joins docs --hash gridcraft GC102 docs/system/plan/work/P17-gridcraft-gates` prints
+  `1fc9f593309707c8`.
+
+The installed joins and gates were not edited.
+
+### Not verified (round 4)
+
+- **No GridCraft code ran.** The adapter, T1, the four entries, binding edits and the guest's typed conversion exist
+  only in the model.
+- **Positions beyond item 9** do not exist in the credited domain (n ≤ 9). Items 6 to 9 are each tested once per
+  column, warm and cold, for numeric text; blanks only cold.
+- **E a, b and both through a binding edit** stay uncredited; C22 covers E neither.
+- **M×B within 6% of a floor** stays uncredited; C23 covers one middle size (1e−7 per cell), not every size between
+  the floor neighbourhood and 1e−4.
+- **The any-text-bit key** passes by value-equivalence; a hit-count or receipt check would catch it, which waits on
+  X69.
+- **Floors and totality** are as in round 3: paper proof and 20,000 measured seeds, not enumerated or proved.
+
 ## Round 3 · 13 December 2026, 21:57–22:27 UTC · writer P17c (Opus High) · proposal only, not committed
 
 Round 3 answers RB121 (reject, G1 to G7 and nits) and keeps every value RB122 (accept) recomputed. Only GC102
