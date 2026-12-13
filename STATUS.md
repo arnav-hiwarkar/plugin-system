@@ -23,6 +23,12 @@ Six workflow corrections yield 40 full, 45 partial and 15 blocked on paper.
 Five revised assessments bring the shared count to 224 bounded operations on paper.
 Per-frame peak detection leaves identified scene lights and persistent tracking open.
 
+[Review 04](docs/system/video/reviews.md#04--lenses-geometry-and-synthesis) adds
+[87 lens, geometry and synthesis checks](docs/system/video/sapphire-synthesis.md).
+Five more tests fit both designs and nine more fit EffectCraft with FilmCraft binding
+still open. The shared count is 229. Local knots and camera controls need no new
+permission. Live paths and shaped text remain unavailable to processors.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

@@ -104,3 +104,26 @@ Rejoined IDs and proof pairs, checked table widths, links and totals, and reran
 checked 720 peak merges and 7,776 five-pixel sorting cases against direct ordering,
 plus depth weights, table order, [filter gains and device visits](sapphire-optics.md#frequency-and-work-limits).
 No runtime, vendor output or delivery gate was tested.
+
+### 04 · Lenses, geometry and synthesis
+
+Three parallel readings and an integration check covered [SP113–199](sapphire-synthesis.md#second-checks).
+Opened all 87 Adobe manuals and matched canonical URLs, article headings, ordered inputs
+and Mocha markers. All 100 secondary slots start unassigned. The [geometry checks](sapphire-synthesis.md#geometry-without-a-new-permission)
+separate local controls from live contours. [Bubble profiles](https://borisfx.com/products/sapphire/)
+and [signed stroke length](https://borisfx.com/documentation/sapphire/ae/texturenoisepaint/)
+support different neighborhood tests.
+
+[Fourteen revised grades](sapphire-synthesis.md#fourteen-changes-to-the-assessment) in
+`9ae1151` bring the 298-page split to **229** shared, **43** needing a FilmCraft binding
+including **9** with other gaps, and **26** with other gaps alone. Both product samples
+are unchanged. SP161 still needs a live contour. SP197 and 199 need verified content.
+
+Scratch checks matched stamping against gathering in 2,592 signed convolution cases.
+On all 4,096 binary 4×3 masks, ordered merges matched flood fill. Omitting merges across
+2×2 tile boundaries changed 3,340 component counts. Nine-site searches matched 81 sites
+at 10,890 positions across seeded grids. Local stroke lists matched exhaustive order in
+8,192 cases. Recounted 89 Mode choices, rejoined both proofs per ID and checked links,
+table widths and [device arithmetic](sapphire-synthesis.md#work-per-placement).
+`xtask video` validated 498 rows and all three video integration tests passed.
+No runtime, vendor comparison, API change or gate result follows.
