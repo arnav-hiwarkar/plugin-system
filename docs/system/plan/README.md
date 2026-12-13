@@ -37,6 +37,7 @@ pinned revision without fetching.
 | D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
 | X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
 | X46 | Proposed: a file install lands off in every app, and no CLI command, test harness or dev request can make an entry active without the consent route. Add it to the Kit gate | source | [G3](work/G3-author-loop.md) |
+| X47 | Proposed: saved references written by macros and expressions carry stable object and parameter identity with retirement and checked remapping, beyond Q16's outer frame; refusal tests for a renamed target and a removed parameter. X9 holds: only node editor, native-graph template and builder canvas share one stored form | source, scratch probe | [G1](work/G1-authoring-ways.md) |
 | Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
 
 ## Blocked capabilities
