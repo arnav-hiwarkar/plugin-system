@@ -58,7 +58,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 
 | ID | Owner (model) | Scope | Output | Status | Checkpoint |
 |---|---|---|---|---|---|
-| W01 | codex gpt-6.3-astra high | Suite census against the launcher catalog and work/main repos. Hosts, utilities, consumers, source inspirations | `work/W01-census.{tsv,md}` | running | 14:47 |
+| W01 | codex gpt-6.3-astra high | Suite census against the launcher catalog and work/main repos. Hosts, utilities, consumers, source inspirations | `work/W01-census.{tsv,md}` | delivered 13:14: 22 catalog entries, 66 census rows (35 authoring, 17 utility, 12 library, 2 consumer). Keep 22 hosts; ArtCraft a deferred candidate | 13:14 |
 | W02 | codex gpt-6.2-sol high | Reopen the 202 excerpt rows. Host identity, kind, claim scope, status | `work/W02-excerpts.{tsv,md}` | running | 14:47 |
 | W03 | codex gpt-6-luna high | Duplicates, aliasing, bundles and link liveness over 2,400 rows | `work/W03-{duplicates,links}.tsv`, `W03-audit.md` | running | 14:47 |
 | W04 | claude-opus-5-5 medium | Dated adoption signals and missing products for FigCraft, DeckCraft, LightCraft | `work/W04-adoption.{tsv,md}` | running | 14:47 |
@@ -87,6 +87,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | X9 | W08 | P4 should narrow to one decision: is the compute-graph wire type also the author-facing chain IR. Examples MC106 and one EffectCraft case | Lead, P4 | open |
 | X10 | W08 | D3 bit-exact promise conflicts with `cranelift_nan_canonicalization(false)` (`engine.md:622`) | W13 M5 | open |
 | X11 | W08 | Light passes for the ten hosts without a writable mirror; full source joins only for PC, LC, VC, AC, FG, MC, TC, SC, WC, DC | Lead | accepted |
+| X12 | W01 | Keep the 22 hosts. Add ArtCraft (desktop and browser scene editor) only as a deferred research candidate with four workflows; reject TokenCraft, AutoCraft, CraftHub, launcher, wiki as hosts | Lead | accepted for the plan; no new host study this engagement |
+| X13 | W01 | NoteCraft sample is 86 scripts from one macro ecosystem (Onetastic); StencilCraft mixes cutting and prepress; Craft Anything has only VS Code references and no graded study | Lead, P5 open questions | open |
 
 ## Next tests
 
@@ -104,3 +106,4 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | 13:22 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
 | 13:01 | W07 delivered and spot-checked; objections X1–X7 recorded. W09 runtime measurements launched in its slot. |
 | 13:10 | W08 delivered and checked. Worker cap raised from 8 to 10 because 4.6 GB stays available and load is under 1; still one heavy build at a time (W09). Launched W10 Base, W11 runtimes, W12 text hosts. W13 queued behind W09. |
+| 13:15 | W01 delivered; decision X12 recorded. |
