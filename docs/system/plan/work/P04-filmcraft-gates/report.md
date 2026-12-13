@@ -1,5 +1,56 @@
 # P04 · FilmCraft gate rows for W8 F0–F5
 
+## Round 4 (P04d, 13 December 2026, 15:57–16:02 UTC)
+
+Writer P04d (Opus Medium). Proposal only, not committed. Only PR071 changed. Every other line of [filmcraft.tsv](filmcraft.tsv) equals the installed join (diff checked). [gates-filmcraft.tsv](gates-filmcraft.tsv): the same 4 gates F2–F5/FC-R1, new hash **`ec42fc183191d04f`** (was `d0c39755cdd79b52`). Answers [RB5](../RB5-p04-review.md) and [RB6](../RB6-p04-review.md) with the lead's general fix.
+
+**Validation (measured, 16:01 UTC).** Copy at `~/.cache/p04d-1213/{joins,gates}`, prebuilt xtask. `joins docs` exit 0 and `--gates filmcraft` exit 0 (4 gate rows). Against the installed run the only report changes are filmcraft `distinct_shapes` 94→95, F-10 22→23, F-28 5→6 and F-29 9→10. A hash with one digit changed fails with "stale hash". The installed tree has no `gates/` folder, so the scratch manifest is this proposal's.
+
+### The change
+
+- **One held case replaces both earlier held cases and the fixed pixel cases.** After freeze the attempt seed draws three plates. Each plate has 2–6 red impulses at levels 2–10, anywhere including the border. At least one pair is 1 or 2 px apart (Chebyshev) and one pair is 3 px apart. The plates also hold black pixels at alpha 0.1–0.9 and grey pixels below threshold. The seed also draws distinct strengths 0.33–0.40, a Motion translation of ±8 px, a mask edge, a mask opacity of 0.20–0.80, an upper sentinel and a source-swap plate. **Every pixel** of every entry plane, every writer-input plane and every decoded frame must match the reference model R. The tolerances are 1e−5 for planes and ±8 codes for decoded frames, on both routes.
+- **R is defined once, in the held clause** (the N2:74 rule). e(q)=max(0, red−1). h=(s/9)·Σ e over the 3×3 Chebyshev box, with zero outside the frame. R=(red+h, green, blue, α+h(1−α)). This reproduces N2's (s,0,0,s), (10+s,0,0,1) and 0.25+0.75s. The mask uses FilmCraft's own lerp, B+(A−B)·c with c=w (source: `render/src/lib.rs:377–387`, `mask.rs:171–175,234`). Codes use `linear_to_srgb` (source: `color/src/lib.rs:201`).
+- **What the fixed cases keep:** (1) per-frame cold dispatch receipts with correct ticks. Output frame 4 is 40,642,560,000 ticks and its source frame 1 is 10,160,640,000 ticks, at 254,016,000,000 ticks/s (source: `time/src/lib.rs:4`, `project/src/track.rs:194–216`). (2) Route receipts for GPU against forced CPU, plus RB6's anchor at mask opacity 0.50. (3) The export: PTS, whole-frame decoded comparison of all 6 frames including RB5's marker, the substitutions and the receipt-to-writer-input hash. (4) Writer refusal at output 4 and at output 5. Output 5 has the same strength, 0.25, as the injected frame. (5) The E8 digests and the warm lineage. F-28 and F-29 are now in the links cell.
+
+### Wrong implementations (paper; nothing was run)
+
+| # | Wrong implementation | Case it fails · expected value |
+|---|---|---|
+| 1 | Constant gain | Held: R needs h=s_i(L−1)/9 with three distinct s_i. Case 1: (25,24) 137/188/137 ±8. |
+| 2 | Baked only | Case 3: output frame 3 (25,24) 137 ±8. Baked-only gives bypass (0 codes). |
+| 3 | Pass-through | Held: each box neighbour needs h ≥ 0.33·1/9 = 0.037 (≈54 codes). Pass-through gives 0. |
+| 4 | Keyed by frame only | Held: the plates are drawn after freeze, so a table of frozen frames ≠ R(P_i). |
+| 5 | Plane keyed by strength | Held: unseen s_i and unseen plates. |
+| 6 | Fixed halo position | Held: impulses can be anywhere. Every pixel is compared. |
+| 7 | Host-only rebuild | Case 5: digests ≠ E8 even with equal pixels. Cases 1 and 3: no cold guest receipt. |
+| 8 | First-plane replay | Held: the second dispatch must equal R(P_1,s_1). Consecutive inputs differ. |
+| 9 | One-sided halo | Held: all 9 box samples of every impulse, including border impulses. |
+| 10 | Cache keyed by (placement, tick, strength) | Held swap: the plane must be R(Q,s_n) at every pixel. Also a fresh receipt whose input hash is Q's. |
+| 11 | Mask weights as booleans (RB6) | Case 2: (25,24) 137 ±8. The boolean gives 188 and a mask applied twice gives 99. Held: c=w in 0.20–0.80. |
+| 12 | Maximum of excess (RB6) | Held pair at distance 2, L=10, s=0.35: the midpoint needs 0.70 (218 codes). The maximum gives 0.35 (160). Distance 3 alone cannot separate them, so 1 or 2 is forced. |
+| 13 | Writer holds EXR frame 0 into output 2 (RB5) | Case 3: output 2 green at (98,14) 188 ±8, and (92,14) at clear bypass. The hold reverses both. Every other pixel is compared too. |
+| 14 | Writer stale guard checks strength only (RB5) | Case 4, second export: refuse at output tick 50,803,200,000 (source 20,321,280,000). Strength 0.25 = 0.25 would pass a strength-only check. |
+| 15 | **Lag-by-one guest** (hard counterexample) | Held: dispatches are checked in request order, and consecutive dispatches differ in input or strength. Request j returns R(input j−1) ≠ R(input j). With equal plates, distinct s still differ by ≥ 0.01·1/9 = 1.1e−3 ≫ 1e−5. The first request has no plane to return. Case 1: output 4 (25,24) must be 188 ±8. The lag gives 137. Case 5: the warm replay must repeat. |
+
+**The class, not just the names (paper).** Within the drawn family, R checks every pixel. That also catches: threshold applied as a boolean (levels 2–10), a wrong threshold (grey pixels below 1), "over" instead of the additive red (the centre needs L+h, not h+L(1−h)), wrong alpha (the black α pixels), clamp-to-edge instead of a zero-outside box (border impulses), blur after Motion (the entry plane is compared in source coordinates, and frame edges break equivariance), and a mask mix in the wrong order.
+
+### Decision-changing observation
+
+**Yes. The whole-plane comparison cannot catch six classes. Each is pinned elsewhere (paper):**
+
+| Shortcut with correct pixels | Pinned by |
+|---|---|
+| Host rebuild of the entry | Case 5: E8 digests. |
+| Memoised output served without a cold dispatch | Cases 1 and 3: a cold receipt per output frame. |
+| Writer publishes another frame's correct plane (hold or substitution) | Case 3: whole-frame decoded comparison per output frame. Case 4: refusal. |
+| PTS skew or packet reorder | Case 3: six packets in order at i/25 s. |
+| GPU credit with CPU work | Case 2: route receipts. |
+| Correct cold run, broken warm lineage | Case 5: the warm replay names its predecessor and rebinds the input hashes. |
+
+**Residual (hypothesis, not caught by any FC-R1 case).** Inputs outside the drawn family: green or blue impulses, negative RGB, RGB at zero alpha. A guest special-cased to red passes. N2:74 defines only red. Its A-stage checks and the uncredited PR071-wide cases are the only cover. The lead should declare the drawn family as FC-R1's domain or widen R.
+
+**Unverified (hypothesis).** No runner draws plates, dumps writer-input planes (N2:137 names the hash only) or injects stale planes. A zero-feather rectangle mask is assumed to give exactly w and 0 at an integer edge (`mask.rs:228–234`, falloff not traced). Integer Motion translation is assumed to be exact. The codes are uncalibrated arithmetic. No reviewer has rerun this row.
+
 ## Round 3 (P04c, 13 December 2026, 15:49–15:55 UTC)
 
 Writer P04c (Opus Medium). Proposal only, not committed. Only PR071 changed. Every other line of [filmcraft.tsv](filmcraft.tsv) equals the installed join (diff checked). [gates-filmcraft.tsv](gates-filmcraft.tsv): the same 4 gates F2–F5/FC-R1, new hash **`d0c39755cdd79b52`** (was `5967b8fd8b8d7699`). Answers [RB3](../RB3-p04-review.md) and [RB4](../RB4-p04-review.md). PR001 stays `partial`.
