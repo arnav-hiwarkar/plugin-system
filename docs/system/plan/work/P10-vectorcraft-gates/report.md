@@ -1,3 +1,177 @@
+## Round 6 · P10f, 13 December 2026 UTC
+
+The proposed [VC010 row](vectorcraft.tsv#L11) hashes to `9ccf3f3ff1240cc2`. The [VG3/VC-R1 manifest](gates-vectorcraft.tsv#L2) names `RB99-vc-review.md` and `RB100-vc-review.md`. Round 6 closes RB77's three findings and its wording fixes. It also applies the lead's X71 steer (history operations and interacting axes) and the replay steer. RB78 accepted round 5 with no findings. Every clause RB78 relied on is unchanged: the case 7 plates and witnesses, the 8.5 pt SVG witness, the 36 round-5 `dy` controls with their listed centres, and the held draw and replay rules. [RB77](../RB77-vc-review.md) · [RB78](../RB78-vc-review.md)
+
+Only line 11 differs from the installed `joins/vectorcraft.tsv`. Columns 9 (comparison), 10 (acceptance) and 12 (evidence) changed. The row still has 12 columns, 8 cases, one held clause and one null.
+
+### RB77 findings and deciding clauses
+
+| RB77 item | Round 6 clause | Measured or paper |
+|---|---|---|
+| 1. Key rounds anchor x to 0.25 pt, y exact | Fixed anchor steps now run on all five S1 vertices, on both axes, both signs, in four step classes {0.05, 0.10, 0.20, 0.35} pt, from all six prestates: 480 transitions, each with two admitted bands. | Measured. All 960 bands admitted. Weakest nine-sample clearance 0.002215006 pt (prestates 0101 and 1111, vertex 1, dy −0.35). |
+| 1, narrower variant: dirty check that ignores one non-top anchor | Every S1 vertex has its own 80 steps per prestate. | Measured. Without the other-vertex rows, all 12 vertex 1–4 variants pass. |
+| 1, RB77's `dx` centres | The row lists them for 0000 and 1000. | Measured. My admission scan reproduces all six left centres as first eligible, and each right centre is the opposite-sign left centre mirrored to 120−x, at both prestates. |
+| 2. Stale V6 rendition adopted on reopen with the package present | Case 4 now reopens V6 with the package installed. The first canvas delivery must come from a fresh dispatch on V6's current input, with a receipt bound to it. Fixed witnesses at d=3.7 pt: (56.50,24.00) pt empty and (64.25,24.00) pt filled. The stale V1 rendition has the opposite membership at both points. The moved anchor is now named: the top S1 anchor (60,25) to (61,25) pt. | Measured on the S1 model. Clearances 0.060383 pt and 0.297725 pt. The adopting host fails with the clause and passes without it. Real reopen is proof owed. |
+| 3. Writer ties in two of seven binades | Case 8 adds a bypassed writer tie plate: 14 vertices whose projected coordinates are exact three-decimal ties, one rounding down and one up in every binade on each axis. The exact raw path data is in the row. | Measured against the pinned formatter code at Rust 1.100.0 (below). |
+| Product claim | Comparison column now opens with RB77's exact list of uncredited distances and geometries. Evidence column now reads "geometry offset arm at the sampled distances only". Case 7 now reads "Any error at an unscheduled offset or coordinate remains uncredited" and "coordinates beyond these limits". | Text, as RB77 worded it. |
+| Reader ties claimed on both axes, tested on x only | Case 8 adds a third runner-authored reader file. Its 14 closed triangles put exact f32 midpoints on both axes, both directions, in every reached binade. The two round-5 files stay. | Measured: every literal parses to the intended f64 and casts to the expected f32. |
+
+### X70 closure by enumeration
+
+**Anchor-step axis (measured).** The enumerated fault family is a cache key, or dirty check, that rounds S1 anchor coordinates to a cell. It has three axis choices (x only, y only, both) and six scopes (all five vertices, or one vertex only). That makes 18 variants. At RB77's 0.25 pt cell every one of them fails the round-6 fixed rows. Each is caught by a deterministic fixed row, so it fails all eight draws. The walk never catches any of them. Over every 0.01 pt walk vector with length in [0.5, 2] pt, at all ten vertex positions (five vertices, unscaled and at 1.10), the key always changes. Under the round-5 schedule 14 of the 18 pass: all six x-only variants and the twelve vertex 1–4 variants except the four that round y.
+
+| Ablation | Variants that pass |
+|---|---|
+| Round-6 rows as written | 0 of 18 |
+| Remove all `dx` rows | 6 (every x-only variant) |
+| Remove vertices 1–4 | 12 (every vertex 1–4 variant) |
+| Round-5 rows (top anchor, `dy`, three classes) | 14 |
+
+**Cell sweep (measured).** For each of the 18 variants I tried cells from 0.001 to 8 pt at 400 phases each. Every cell above 0.10 pt is caught at every phase. At 0.10 pt one phase of the vertex 0 y-only variant escapes. At 0.08 pt, for example, vertex 0 x-only is caught at 300 of 400 phases. At 0.04 pt and below no phase is caught. The reason is simple. A pair of ±s steps from one position can both cross a cell edge only if the cell is at most 2s. The smallest step is 0.05 pt, so cells above 0.10 pt always keep one of the two steps inside the cell. Dirty checks that skip moves below a threshold t are caught exactly when t > 0.05 pt.
+
+**Why 0.05 pt is the smallest class (measured).** On the 0.25 pt main grid the nine-sample rule admits both bands for every transition at 0.05 pt and above. At 0.03 pt, 32 of 240 bands have no centre. At 0.02 pt, 68 are missing. At 0.01 pt, 218 are missing. At 0.005 pt, all 240 are missing. A finer 0.01 pt witness grid for 0.01 and 0.02 pt steps did not finish within 110 s and was stopped, so I have no result for it. [Exploration transcript](/home/ash/.cache/p10f-1213/probe6/explore-transcript.txt)
+
+**Declared band.** A cache key or dirty check that merges S1 anchor positions within a cell of 0.10 pt or less, or skips moves of 0.05 pt or less, is uncredited. A fault confined to step sizes between the classes is also uncredited. The row states both.
+
+**Hard counterexample: a key rounded to 0.001 pt (measured).** No fixed row catches it, for any of the 18 variants at four phases. Every scheduled step is at least 0.05 pt, so the key always changes. After a 0.0009 pt user move inside one cell, the stale result moves D by at most 0.000900 pt on the main grid within 15 pt of the vertex. No grid point outside the eps band changes membership. So it is indistinguishable from a correct host under this oracle, because the error stays inside eps = 0.001 pt. Between 0.001 and 0.10 pt such a host is genuinely wrong, with errors up to 100 eps, but uncredited.
+
+**Bands at the four non-top tips (measured, declared).** Under the round-5 band rule (feet inside the segment in both states, nine samples flip), 222 of the 480 transitions admit one point as the centre for both bands. All of them are at vertices 1–4: 29, 96, 96 and 1 at vertices 1, 2, 3 and 4. I also tried requiring that each band's segment is the nearest S1 segment for all nine samples. Then 136 transitions at vertices 1 and 4 have no pair, because a step along the horizontal chord leaves that chord's side boundary in place. So the row keeps the round-5 rule. It declares that a refresh fault confined to one incident segment of those vertices is credited only through the walk's per-part admission. The top anchor's centres stay on opposite sides of x=60.
+
+**Classes, signs and anchors not in the anchor class.** Edits of S2–S5 anchors and of handles are not in the walk's anchor class, so the row leaves them uncredited for cache coverage.
+
+### Writer and reader ties (bit-exact)
+
+**Source.** At `98524ed58d7e`, `crates/svg/src/export.rs:105–117` sets the writer transform to a translation by (−x0, −y0) = (64, 64). `crates/svg/src/export/output.rs:406–413` applies it per point and calls `push_num` for x and then for y. `crates/svg/src/lib.rs:681–717` `push_num_scaled` returns false when |frac − 0.5| ≤ x·EPSILON (line 691). `lib.rs:728–744` `push_num` then formats with `{:.*}` (line 735). `rust-toolchain.toml` pins channel 1.100.0. My local `rustc` is also 1.100.0. The probe runs a copy of those two functions (`pin_formatter.rs`, taken from the P10e probe).
+
+**Feasibility (measured, per TA1 and RB74).** Every plate vertex is an odd multiple of 1/16 pt in document points. Adding 64 is exact in f64. Multiplying by 1000 is exact, so the fraction is exactly 0.5 and the scaled path declines. The pinned formatter then rounds to even. All 26 ties gave the expected string. A writer that rounds ties away from zero at 256 units and above passes the four round-5 ties and fails the plate. For each binade on each axis, a writer wrong only there fails the plate in either direction. Removing that binade's down ties lets the away-from-zero writer pass. Removing its up ties lets a toward-zero writer pass.
+
+| Axis | Binades (SVG units) | Ties, down then up |
+|---|---|---|
+| x | [8,16) … [512,1024) | 12.0625, 12.1875; 24.3125, 24.4375; 48.5625, 48.6875; 96.8125, 96.9375; 192.0625, 192.1875; 384.3125, 384.4375; 600.5625, 600.6875 |
+| y | [8,16) … [256,512) | 12.0625, 12.1875; 24.3125, 24.4375; 48.5625, 48.6875; 96.8125, 96.9375; 192.0625, 192.1875; 300.3125, 300.4375 |
+
+The credited geometries project into x from 8.3 to about 620 SVG units and y from 8.3 to about 376. So the plate covers every binade they reach. Below 8 units no credited geometry exists, and the row says writer faults there are uncredited. The plate is a bypassed conversion plate in the sense of X70 rule 3. It is not an offset, so the VC-R1 oracle does not apply to it. RB77 suggested placing ties at the S3 sites. Those sites span only about ±4.8 pt around five points, which reaches four of the seven x binades. That is why I used a whole-artboard plate.
+
+**Reader (measured).** Each literal is the exact decimal of a binary32 midpoint, a + ulp/2. a has an even significand for the down case and an odd one for the up case. Rust's `parse::<f64>` gives the midpoint exactly, and `as f32` (round to nearest, ties to even) gives the expected value in all 26 cases. The svgtypes 0.16.1 parse path is P10e's source reading (`src/number.rs:97–103`). I did not re-read it, because the crate is not in the local registry. A reader that rounds every y tie up fails the new file. The round-5 files hold y = 203, 204 and 205, all exact f32, so they cannot see it.
+
+### X71
+
+**(a) History is an axis.** The pinned host exposes three history operations. `edit.undo` and `edit.redo` are registered at `crates/engine/src/cmd/edit.rs:131–132` (bodies at 826 and 875). The History panel jumps to a row by running `edit.undo` or `edit.redo` n times in one UI action (`crates/ui-egui/src/panels/history.rs:238–249`). After the five kept walk edits the row now runs a history pass, checking the first delivery after each operation:
+
+1. one multi-step Undo of all five edits to the pre-walk row;
+2. one multi-step Redo back to the fifth state;
+3. five single Undo steps;
+4. five single Redo steps.
+
+Then the existing single Undo, third value and return pass follow. Every credited class is therefore undone and redone singly and inside both jumps. Each compared pair is either a kept-edit transition or a nonbaseline state against the pre-walk input. Both are already in the held admission, so the recorded draws stay admitted without change. Each of the 480 fixed anchor steps also issues Undo and Redo with the same two bands. Case 3 keeps its Undo and Redo file checks.
+
+**History model (measured).** I modelled the walk history over the eight recorded walk orders. The classes are 0 offset, 1 fill, 2 anchor, 3 deletion and 4 scale.
+
+| Wrong host | Round-5 walk: draws passed | Round 6 | Without jumps | Without single steps |
+|---|---|---|---|---|
+| Undo of a deletion is stale | 8 of 8 | 0 | 0 | 8 |
+| Undo of a scale is stale | 4 of 8 | 0 | 0 | 4 |
+| Redo keeps the Undo state's key (CV25) | 8 of 8 | 0 | 0 | 0 |
+| Only a single Redo keeps the key | 8 of 8 | 0 | 0 | 8 |
+| A jump recomputes only its first step | 8 of 8 | 0 | 8 | 0 |
+
+Two of these are escapes in round 5 itself. The fixed fork undoes offset, fill and a top-anchor edit, but never a deletion or a scale. The walk's single Undo hits a given non-fill class with probability 1/4 per draw. So a stale Undo confined to deletion or to scale passes eight unconditioned draws with probability 0.75^8 = 0.1001. That is above X70's 0.05. On the recorded seed, no draw ends with a deletion, so the deletion fault passes the recorded run outright. Round 6 catches both in every draw. The model is an abstract state machine. The geometric side is the existing admission, which I did not rerun for the new operations.
+
+**(b) Interacting axes.** These are the pairs and how the row treats each.
+
+| Pair | Treatment |
+|---|---|
+| Vertex × axis × sign × step class × prestate | Full product: 5 × 2 × 2 × 4 × 6 = 480. The six prestates are the round-5 strength-2 covering array over four binary classes, and three-class faults stay uncredited. |
+| History operation × walk class | Full product in every draw (Undo, Redo, both jumps × five classes). |
+| Undo and Redo × fixed anchor step | Full product. Multi-step jumps × fixed steps are not run, and the row says jumps run only in the walk. |
+| Sink × every case | Full product: each case runs on canvas, native and SVG. |
+| Offset plate × coordinate plate | Not enumerated. Coordinate plates run only at d=3.7 pt and offset plates only at F0's S3 site. The row declares other pairs uncredited. |
+| x binade × y binade on the tie plates | Not enumerated. The pinned writer formats each coordinate in its own `push_num` call, and the reader casts each one separately. The row lists the 14 pairs used and declares the rest uncredited. |
+| Refresh part × step class at vertices 1–4 | Declared uncredited at the fixed steps (shared tip centres, above). The walk covers it for moves of 0.5 pt and more. |
+
+### Held draws: generator and recorded values
+
+The verifier replays from the recorded values, not from the seed. The generator is unchanged since round 2 (P10b). It is given here so a reviewer can regenerate it from the repository alone.
+
+**RNG.** xorshift64 with state seeded to `0x12130b10`. `next`: x ^= x << 13; x ^= x >> 7; x ^= x << 17, all u64, returning x. `int(lo, hi) = lo + next() mod (hi − lo + 1)`. Attempts are numbered from 1. One stream runs across all attempts.
+
+**Units.** Offsets are integers in 0.0001 pt. Coordinates and lengths are in 0.01 pt. Rotation is in 0.1°. Scales are in 0.001.
+
+**Draw order within an attempt:**
+
+1. d: repeat `int(30000,60000)` until k mod 50 ∈ [20,30].
+2. d′, d″ and d‴: the same, each also at least 500 from every earlier one.
+3. S1 centre (`int(4000,8000)`, `int(4000,8000)`), ρ `int(3000,4000)`, rotation `int(−900,−181)`.
+4. P0 (`int(11000,13000)`, `int(3000,4500)`), P1−P0 (`int(5000,6500)`, `int(5500,7000)`), P2−P0 (`int(−500,500)`, `int(5200,6400)`), z (`int(3000,5000)`, `int(14000,16000)`), S4 centre (`int(14000,16000)`, `int(14000,16000)`), r4 `int(1500,2500)`, counter-clockwise when `int(0,1)=1`, and r5 `int(⌈100·(max d/10000+2)⌉, r4−200)`.
+5. Start anchors: S1 `int(0,4)`, S4 `int(0,3)`, S5 `int(0,3)`.
+6. Subpath order: Fisher–Yates on [0..4], for i = 4 down to 1, swapping i with `int(0,i)`.
+7. Vertex k `int(0,4)`. v: repeat (`int(−200,200)`, `int(−200,200)`) until its length is in [0.5,2] pt. v′: the same until |v′−v| ≥ 0.5 pt.
+8. Deleted subpath `int(0,3)` (S2 to S5). Second deleted subpath: repeat until different.
+9. s: repeat `int(850,1150)` until outside [951,1049]. s′: the same until |s′−s| ≥ 20.
+10. Scale origin: `int(⌈100·lo.x⌉, ⌊100·hi.x⌋)`, then the same for y, over the bounds of the input flattened at 0.001 pt.
+11. Walk order: Fisher–Yates as in step 6, repeated until the last element is not 1 (the fill rule).
+
+**Then, in order:** the held clause's discard conditions at all four offsets, then its per-transition admission. A failure at either step moves to the next attempt. Attempts 2–9 were admitted. Attempt 1 was not; its reason is in the round-2 search log, and I did not recheck it.
+
+**Two differences from the row text (pre-existing, measured harmless here).** The generator does not test "inexact in binary16". It draws the scale origin inside the flattened-path bounds, not the anchor bounds. I checked all eight recorded draws. None of the 32 offsets is a multiple of 0.0625 pt (the only binary16-exact values the d grid allows), and every recorded origin lies inside its draw's anchor bounds. Because replay uses recorded values, neither difference changes the run. A runner that regenerates from the seed must use step 10 as written here.
+
+**Recorded values.** These are the eight lines of `recorded-values.tsv`, SHA-256 `6d8d20f4a1be53a7…`. The columns are: attempt, d, d′, d″, d‴, ρ, rotation, r4, r5, ccw4, s, s′, S1 start, S4 start, S5 start, k, first deletion, second deletion, subpath order (5), walk order (5), then x,y pairs for the S1 centre, P0, P1−P0, P2−P0, z, S4 centre, v, v′, the scale origin and the S2 witness.
+
+```text
+2 48177 38722 37679 53578 3061 -827 1964 1054 1 1113 858 0 0 3 4 2 3 2 4 3 1 0 1 0 3 4 2 6647 5936 12512 4143 5534 6300 232 6334 3603 14575 14621 14027 157 109 -82 -13 5137 13911 15222 5029
+3 40471 41129 59224 49775 3488 -601 2361 1674 1 1096 929 3 0 0 3 0 3 2 4 0 3 1 1 0 3 2 4 7589 7465 12014 3131 5179 6869 -199 6242 3143 15652 14613 15741 -157 55 -76 -117 4565 1902 14747 4391
+4 35571 59875 58420 45777 3419 -206 1672 1147 1 898 1131 3 0 2 1 2 0 2 1 3 0 4 0 3 1 4 2 7202 7190 11337 3591 5066 5699 -100 6312 4437 15926 14000 14345 -189 22 2 -119 6389 11697 13790 4122
+5 54272 45173 51021 36170 3446 -590 1674 1104 0 1117 897 4 3 3 1 1 2 0 4 1 3 2 0 3 4 1 2 6946 6877 12642 3203 6082 5876 -132 5904 3227 14648 14516 14307 140 10 -9 79 17518 3802 15700 4123
+6 33572 38279 57528 44673 3252 -475 2083 1811 1 1150 1083 4 3 0 1 3 2 4 3 0 2 1 0 3 4 1 2 4335 5756 11178 4141 5628 6133 -165 6146 3049 14086 14383 14061 129 -85 -6 -125 13784 5573 14022 5055
+7 57480 40824 36471 45370 3763 -453 2039 1360 1 1103 927 0 0 2 3 1 2 4 2 0 3 1 0 3 2 1 4 6968 4333 11394 3325 6156 6312 21 5655 3103 14621 15453 14717 61 128 -88 81 13110 12130 14574 4613
+8 55928 43270 32978 57073 3836 -430 2339 1465 1 1101 911 3 0 2 0 0 1 1 0 4 2 3 3 1 0 2 4 4619 4743 12192 4009 5960 6677 -266 5343 4960 15541 15013 14315 -5 76 -120 -117 11524 15064 15416 5656
+9 47030 53573 32973 46223 3919 -621 2242 891 0 899 1054 2 3 3 1 1 2 2 1 3 4 0 1 2 3 0 4 7747 6357 11660 3982 5364 5627 -223 5718 3621 14473 14413 15725 -147 -27 -118 89 9625 8877 14369 4777
+```
+
+The human-readable form of the same eight draws is in the Round 2 section below ("Witness: every drawn value of the eight admitted draws"). The replay trace (`replay-trace.tsv`, 1,328 lines, SHA-256 `8f94ca1df29d2589…`) stays under the cache and is not reproduced here.
+
+### Capability trace
+
+A user applies a live offset, nudges an S1 anchor by 0.05 to 0.35 pt on either axis, uses Undo, Redo or a History jump, saves, reopens with the plug-in installed, and exports SVG. That uses `vector.effect@1` with permission none. The app seams at `plugins-vectorcraft@98524ed58d7e` are:
+
+- `crates/engine/src/cmd/addons/pathtools.rs:558–586`: setAnchor;
+- `crates/plugins/src/effect.rs:126–163`: the current cache key;
+- `crates/engine/src/cmd/edit.rs:826,875` and `crates/ui-egui/src/panels/history.rs:238–249`: history;
+- `crates/svg/src/export/output.rs:406–445` and `crates/svg/src/lib.rs:681–744`: the writer.
+
+The saved-rendition path is the proposed V15 (`apps/vectorcraft.md:347–350`), which does not exist at the pin. The falsifiable test is the new fixed rows, the V6 reopen and the tie plates. The null is a do-nothing guest. It leaves the input outline, so no band flips, and on V6 both (56.50,24.00) pt and (64.25,24.00) pt are empty.
+
+### Reproduction and limits
+
+**Probe (measured, 20:35 UTC).** The probe lives in `~/.cache/p10f-1213/probe6`. It has no Cargo dependencies. Build and run it with `TMPDIR=~/.cache/p10f-1213/tmp CARGO_TARGET_DIR=~/.cache/p10f-1213/target cargo build -j 3 --offline`, then `../target/debug/p10f-probe` from `probe6`. It exited 0. All ten checks were true: calibration, admission, enumeration, sweep, thresholds, tolerance key, case 4, writer, reader and history. It writes `schedule.tsv`, the 480 transitions with both centres and clearances. [Output](/home/ash/.cache/p10f-1213/probe6/probe.log) · [Schedule](/home/ash/.cache/p10f-1213/probe6/schedule.tsv)
+
+SHA-256 of the probe files:
+
+| File | SHA-256 |
+|---|---|
+| `src/main.rs` | `9a7652b78d97272c4d6f04cec4a02c72f2d01f1ce8a64a82c06d51af5d990aa1` |
+| `src/admit.rs` | `d23307e4a1c153912884c2ae9dd48efcd110932c813ef3f1ffd592ba8bbfba29` |
+| `src/geom.rs` | `1a98391b091eb6d851206bf16830ff8a368f22baae40b0cd8a176217ef65072b` |
+| `src/keys.rs` | `12b2398a1fc7008de9454e31753702fa5fec2c1c2ea96b40b2494c224489cdde` |
+| `src/history.rs` | `df6addce22f0856fdb3d3d370ec26765a858c07765e29d6bc194c18314bdd3bb` |
+| `src/ties.rs` | `63c5d05f5c3134bf49cb11dfe254569e163212b6c3113eca0f2a0c0edf88a8aa` |
+| `src/pin_formatter.rs` | `36a7a52efe7123d20ef9a334a9e99e9ae13a3e5fe0d7183693b740c1a07e97c2` |
+| `Cargo.toml` | `ac09b0647019befd6de29830fbb154ce244d6f1edbbc6573c65eb53bc7621875` |
+| `probe.log` | `3ced1bb12ae3d45149453367eab86265fd8e69a5b968281a733db381d47d9bbe` |
+
+**Earlier faults (measured, rerun).** I copied the round-5 probe to `~/.cache/p10f-1213/p10e-copy` and ran its `run-probe.py` with the prebuilt binary (SHA-256 `728198d03f71bf4d…`). The reference passed. All mutant controls failed as expected, and the replay ended `FINAL 8 admitted`. In total, 61 of 61 jobs gave the expected exit code. The new clauses only add checks, so none of those faults can pass now. [Rerun exit codes](/home/ash/.cache/p10f-1213/rerun/run-probe.out)
+
+**Structural (measured).** I ran this on a scratch copy of `joins` and `gates` with the row and manifest installed. `xtask joins docs` gave the same 787 report lines as the installed copy, with 0 changed. `xtask seams <copy>/joins ..` reported 780 verified. `--gates vectorcraft` exited 1 with no reviews and with each stand-in alone. It exited 0 with two stand-ins whose only verdict line was `Verdict VC010: accept 9ccf3f3ff1240cc2`. I then deleted the stand-ins. From plugins-home, `tools/xtask/target/debug/xtask joins docs --hash vectorcraft VC010 docs/system/plan/work/P10-vectorcraft-gates` prints `9ccf3f3ff1240cc2`. [Validation script](/home/ash/.cache/p10f-1213/build/validate.py)
+
+**Not verified.**
+
+- My geometry model covers S1 only. Every admission window stays at least 11.7 pt from S2–S5 in every prestate, more than twice the largest fixed offset of 4.8177 pt, so the other subpaths cannot change membership near D=d there.
+- No VectorCraft build, guest dispatch, real cache, History panel, native or SVG file, or importer ran.
+- The reopen, history and receipt claims need the frozen observers (`obs.first_delivery@1`, `obs.handoff@1`, `obs.native_state@1`, `obs.file_fields@1`). They stay proof owed, as in round 5.
+- The svgtypes parse path is inherited from P10e, not re-read.
+- The history model is abstract.
+- X71 is proposed, not adopted. X67(11), counting a stated sample set as the credited range, is still the lead's call, as RB77 noted.
+
 ## Round 5 · P10e, 13 December 2026 UTC
 
 The proposed [VC010 row](vectorcraft.tsv#L11) hashes to `acba408cb638692a`. The [VG3/VC-R1 manifest](gates-vectorcraft.tsv#L2) names `RB77-vc-review.md` and `RB78-vc-review.md`. Case 7 catches RB56's interpolation and two corresponding faults in the other gaps. It credits fixed and realized samples. A fault on an unsampled offset or coordinate remains outside the proof. The pinned route is executable in the reference model. Live credit still requires the adapter and independently reviewed recorder. [RB56](../RB56-vc-review.md) · [Runner obligations](../RN1-runner-observables.md#L106) · [Recorder review](../RN1r-review.md#L112)
