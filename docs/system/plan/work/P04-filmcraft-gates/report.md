@@ -1,3 +1,12 @@
+## Round 12 by the lead (19:07 UTC)
+
+[CV16](../CV16-gates-confirm.md) and [CV17](../CV17-gates-confirm.md) rejected round 11, and CV17 judged the X68 stop condition unmet. Round 12 (PR071 e4cc9784d3425442) adds:
+
+- **Border padding.** A draw is admitted only if each frame side's zero padding differs from edge repeat and from reflection through the boundary pixel by more than 2e-5 on P0–P2 (CV16: a vertical-reflection guest was exact on both draws, and a top-only repeat erred by 5.1e-9).
+- **Compositor provenance.** The preview runs with FILMCRAFT_CPU_COMPOSITE=1 (apps/filmcraft/src/main.rs:658–662). The runner observes the final compositor branch and binds the compared plane and its presentation handoff to one sink, frame and attempt, so a GPU-composited frame behind a CPU receipt fails (CV17 finding 1).
+
+Two of these clauses rest on what the runner itself observes; [RN1](../RN1-runner-observables.md) specifies those observations. The joins report on scratch r26 equals the baseline, and seams verify 780. Reviews: CV18 and CV19.
+
 ## Round 11 by the lead (18:55 UTC)
 
 [CV14](../CV14-gates-confirm.md) and [CV15](../CV15-gates-confirm.md) rejected round 10. CV15 judged that after its three one-sentence fixes nothing else lies outside the declared uncredited classes. Round 11 (PR071 cdf8ea8d0699b6e3) adds:

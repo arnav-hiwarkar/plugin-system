@@ -1,5 +1,15 @@
 # P06 · EC-R1 on AE029
 
+## Round 12 by the lead (19:07 UTC)
+
+[CV16](../CV16-gates-confirm.md) and [CV17](../CV17-gates-confirm.md) rejected round 11, and CV17 judged the X68 stop condition unmet. Round 12 (AE029 6340a6d39655447b) adds:
+
+- **Border padding.** As PR071 (CV16).
+- **Witness across a tile seam.** Full-mask P0 runs once more with the faint impulse one sample before an interior tile boundary (CV17: a tiled guest dividing a dim cross-tile contribution by one tap erred by 0.000119985 there and by 0 inside a tile).
+- **Preview capture point.** The adapter's pre-packing f32 composite is compared within 1e-5, and the delivered CpuF16 frame, cached deliveries included, must equal it rounded to binary16 (CV17 finding 3; ui-egui/src/frames.rs:2041–2069, frames/f16.rs:39–50).
+
+Two of these clauses rest on what the runner itself observes; [RN1](../RN1-runner-observables.md) specifies those observations. The joins report on scratch r26 equals the baseline, and seams verify 780. Reviews: CV18 and CV19.
+
 ## Round 11 by the lead (18:55 UTC)
 
 [CV14](../CV14-gates-confirm.md) and [CV15](../CV15-gates-confirm.md) rejected round 10. CV15 judged that after its three one-sentence fixes nothing else lies outside the declared uncredited classes. Round 11 (AE029 831039c554b7fe4b) adds:
