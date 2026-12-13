@@ -184,6 +184,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | N3 | claude-opus-5-5 high | Integrate or reject the coordinator's needs/api-evolution.md and needs/ecosystem-failures.md: verdict per rule and fix against the chapters, the three Open classes (C04, C08, C11) | `work/N3-needs-integration.md` | running (14:22) |
 | R10 | claude-opus-5-5 medium | Reviewer calibration: blind re-review of 20 of R6's 100 rows, then agreement and kappa against R6; tests X54's error rates | `work/R10-calibration.{md,tsv}` | running (14:22) |
 | H5 | claude-haiku-5-5 medium | P5 mechanical check: relative links and anchors, duplicate ids and quoted counts in plan/README.md, LEDGER.md and joins/README.md | `work/H5-link-check.{md,tsv}` | running (14:24) |
+| C4 | codex gpt-6-luna high | Second-model check of X58 (G2 is Sol): does a chapter kind already cover an editable graph asset in EffectCraft, which gate tests it, and its cost against D1 and the adapter cap | `work/C4-graph-asset-cost.md` | running (14:26) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -368,3 +369,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:24 | G2 integrated: X58 proposed (editable graph asset in first-kit conformance), held for S4. Running (lead) 9. |
 | 14:24 | Launched H5 (link, id and count check). Running (lead) 10. |
 | 14:25 | S4 integrated: X9 held; X55 resolved. Running (lead) 9. |
+| 14:26 | Launched C4 (X58 pairing). Running (lead) 10. |
