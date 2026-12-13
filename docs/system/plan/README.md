@@ -18,7 +18,7 @@ the ledger row each line cites.
 - **Why EffectCraft → FilmCraft first:** goals and RULES 1 put EffectCraft first. In the planned proof FilmCraft
   will run the same frozen guest through a second, independent native picture writer. So the first public claim
   does not rest on one app's writer ([M1](work/M1-adoption.md), lines 5 and 79).
-- **Gate rows:** at 23:09 UTC all eight installed converted rows pass the document validator: SC038, MN112,
+- **Gate rows:** at the 23:16 UTC checkpoint all eight installed converted rows pass the document validator: SC038, MN112,
   TG174, PR071, AC116, AE029, PC035 and SO121. Each has two accepts of its current hash, at least one for correctness.
   Both sides of the planned EffectCraft → FilmCraft proof have paper rows among them, but neither row states which strengths it
   credits, and under the product's full range a strength-capping guest passes ([AX4](work/AX4-escape-confirm.md)).
@@ -102,9 +102,11 @@ batch 5. **Recommend:** grant craft-libs push scope with the three forks before 
 before batch 5, and amend ADR 0003 item 5 to match.
 
 **Recommend:** amend ADR 0003 so the File cap and the exact consent wording are set at interface review, before
-package 25, and decide the format-break policy and rule exceptions (question 8) now. Start batch 1 under W8's
-interim: each exit records "CI owed" and nothing lands until the owner restores or names a targeted workflow on the
-forks; add that workflow as an owner task before the first landing. The ADR text itself still carries the old dates
+package 25, and decide the format-break policy and rule exceptions (question 8) now. Batch 1 may start with
+"CI owed" only after the owner approves that change to ADR 0003 and W8, schedules the deferred decisions (the
+interface review below), grants the scoped push authority and settles the other batch-1 decisions. The targeted
+workflow and the applicable exact-SHA Tier 2 results stay required before any landing; add the workflow as an owner
+task before the first landing. The ADR text itself still carries the old dates
 (line 62) until amended, so approve it with these amendments, not as written.
 
 **Interface review is not yet scheduled.** W8 line 23 requires "the architect's interface, path and test plan" in
@@ -313,6 +315,7 @@ tools/xtask/target/debug/xtask joins docs --gates materialcraft
 tools/xtask/target/debug/xtask joins docs --gates texturecraft
 tools/xtask/target/debug/xtask joins docs --gates anicraft
 tools/xtask/target/debug/xtask joins docs --gates photocraft
+tools/xtask/target/debug/xtask joins docs --gates solidcraft
 tools/xtask/target/debug/xtask products docs
 cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 3 --test-threads 3
 ```
@@ -359,8 +362,9 @@ before installation.
 
 ## Gate rows today
 
-Exits of the eight gate commands at 23:09 UTC, run from plugins-home with the validator binary built from the
-worktree at 2d3742b's tree (binary mtime 21:31 UTC, commit 21:32 UTC; `tools/xtask` clean):
+Exits of the eight gate commands at the 23:16 UTC checkpoint, run from plugins-home. The existing xtask executable
+is timestamped 21:31:55 UTC and the latest committed xtask source change is `2d3742b` at 21:32:37 UTC (`tools/xtask`
+clean):
 
 | Command | Exit | Last line |
 |---|---:|---|
@@ -381,7 +385,8 @@ any of these rows. No host delivery gate has passed.
 this to "never an admission filter". AX1 and AX2 read it to mean admission reads only the reference on legal inputs
 and the draw domain excludes no neighbourhood chosen to expose a fault; that reading is theirs, not the rule's text. Two admission audits by different
 models ([AX1](work/AX1-admission-audit.md), [AX2](work/AX2-admission-confirm.md)) agree on ten fault-conditioned
-clauses. AX2 also found draw-domain bands around the 0.005 grid and binary16 values in AE029, PR071 and MN112.
+clauses. AX1 identified the pixel draw bands (the 0.005 grid and binary16 values) in AE029 and PR071; AX2 confirmed ten
+classifications in its sample and identified MN112's separate band. The lead applied their interpretation.
 [AX3](work/AX3-carveout-check.md) claimed a passing escape in each. [AX4](work/AX4-escape-confirm.md), the second
 model, refuted the MN112 claim (the pinned Switch has no snap and the row does not credit its arithmetic). For
 AE029 and PR071 AX4 found the claim turns on a sentence neither row has: which strengths are credited. Read
@@ -393,23 +398,25 @@ net runs once per route and every walk strength sits on the 0.001 grid, so a cac
 0.001 passes with probability 1). The installed rows still state no strength domain, and AX4 found three readings the text does
 not exclude. (a) Lattice: credit only the 28 legal ticks from 0.332 to 0.398 (residues 2 and 3 mod 5 on the 0.001
 grid) plus 0.25 and 0.50; the rows hold under it. (b) Interval [0.33,0.40] plus 0.25 and 0.50: AX3's near-grid
-snapping guest passes. (c) The reference's [0,1]: a guest capping strength at 0.5 also passes. Read the installed
-passes under (a) only. Round 19 (PX19, dispatched 22:51 UTC) adds a within-cell strength edit on a warm cache on every
+snapping guest passes. (c) The reference's [0,1]: a guest capping strength at 0.5 also passes. Installed strength credit is
+unstated; (a) is a provisional reading, not the rows' text. Round 19 (PX19, dispatched 22:51 UTC) adds a within-cell strength edit on a warm cache on every
 sink and tier. [CV32](work/CV32-gates-confirm.md) rejected it: the fixed edit catches CV31's 0.001 and binary16
 keys, but a key rounding strength to 0.0001 passes eight draws about 58.8% of the time.
 [CV33](work/CV33-gates-confirm.md) rejected it too: no within-cell edit is undone or redone, so a history storing
 strength at round(1000·s) passes with probability 1, and the "exposure only" clause has no width bound, so a key
 flat on (0.3, 0.31) passes at least 84% of runs. Its fixes: Undo and Redo after each within-cell pair, and bound the
-clause to merges under δ = 0.0011. No round 20 runs under P5, so the installed rounds 17 and 16 stand under
-reading (a).
+clause to merges under δ = 0.0011. No round 20 runs under P5. A candidate after P5 needs the declared [0,1]
+domain and an explicit disposition of CV32's warm keys and CV33's history and band findings before it can replace
+either installed hash.
 
 - **SoundCraft SC038.** Round 6 (`ad79817586c4d2b6`, installed 19:04 UTC) was the first installed row with two
-  accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation, against the pinned writer
-  on synthetic files) and [RB49](work/RB49-sc-review.md) (correctness, every field the reader consumes on
+  accepting reviews of its current hash: [RB48](work/RB48-sc-review.md) (recomputation: synthesized writer-layout files
+  with source-derived expectations) and [RB49](work/RB49-sc-review.md) (correctness, every field the reader consumes on
   reimport). Six rounds. No SoundCraft bounce, guest or reader ran.
-- **MaterialCraft MN112.** Round 5 (`c8b61a3775d459bf`, installed 23:06 UTC):
+- **MaterialCraft MN112.** Round 5 (`c8b61a3775d459bf`, installed 23:06 UTC, 3c2672e):
   [RB185](work/RB185-mc-review.md) (correctness) and [RB186b](work/RB186b-mc-review.md) (recomputation). Five
-  rounds; the first row accepted under amended X70's enumeration. Round 5 removes the s132 draw band. AX4 refuted the one
+  rounds. Round 4 was the accepted X70 enumeration at 20:41 UTC (57f849c, RB91 and RB92); round 5 removed the s132
+  draw band and replaced it at 23:06 UTC. AX4 refuted the one
   escape claimed for it (a pinned Switch snapping opacity, outside the credited arithmetic); AX2 reported no known
   escape within its text-audit limits. RB186 rejected round 5 on a case-6 figure computed as two f32 operations; AD1 showed
   the pinned value.rs:105 rounds once, so RB186b replaced it. No MaterialCraft cook, guest, GPU, EXR file or runner
@@ -432,7 +439,7 @@ reading (a).
   [RB128](work/RB128-ac-review.md), which read a stale scratch copy). Six rounds. Its ordinary-placement seed policy
   still needs question 14. No AniCraft guest, runner, renderer or exporter ran.
 - **EffectCraft AE029.** Round 17 (`3422376312644699`, PX17, installed 21:40 UTC, 0dcbf3b):
-  [CV28](work/CV28-gates-confirm.md) (3,123 RGB words checked, 8,793 model history replays and 72 sampled
+  [CV28](work/CV28-gates-confirm.md) (3,123 RGB words checked, 8,793 modelled history replays per input set and 72 sampled
   catalogue entries across 36 sources) and [CV29](work/CV29-gates-confirm.md) (CV27's five hosts fail; two new history-cache hosts pass only
   inside declared residuals; the amended X70 stop condition is met), both correctness. Round 16 had failed both
   confirmations: the pinned interpretation turns stored 10.0 into 10.000000954, so the row's own admission failed
@@ -444,11 +451,12 @@ reading (a).
   replaced [RB155](work/RB155-pc-review.md), whose reject rested on its own generator: it shuffled once per plate
   (33 words per attempt) where the report specifies 23. The lead's independent probe reproduced the report's salts
   before RB174 ran. Eight rounds. No PhotoCraft guest, runner, renderer or exporter ran.
-- **SolidCraft SO121.** Round 6 (`42b429b8db1486c6`, installed 23:09 UTC): [RB205](work/RB205-so-review.md)
+- **SolidCraft SO121.** Round 6 (`42b429b8db1486c6`, installed in the worktree 23:09 UTC, first committed 23:11 UTC,
+  c1097f0): [RB205](work/RB205-so-review.md)
   (correctness) and [RB206](work/RB206-so-review.md) (recomputation). Six rounds. Round 6 compares kernel and merged
   face, edge and vertex counts with the native control, which closes RB170's internal cavity and RB177's
   two-region split. RB205 notes the declared uncredited residual admits a one-edit host (a seam edge with swapped
-  ends) that a runner comparison under `obs.native_state@1` would close. No SolidCraft session, SMLib build,
+  ends) that a proposed runner observation, `obs.native_state@1`, would close; that observation is still due. No SolidCraft session, SMLib build,
   mesher, guest or runner ran.
 
 So both sides of the planned EffectCraft → FilmCraft writer proof have gating paper rows, with the strength caveat above. That
@@ -700,7 +708,8 @@ each fault axis by enumeration or declares it uncredited; it does not add witnes
 
 **Stop condition.** A confirmation review rejects only for a wrong implementation that escapes an enumerated
 closure, or whose eight-draw pass probability under the unconditioned draw exceeds 0.05 outside the declared
-residuals. Its other new mutants are added to the catalogue without a new round.
+residuals. A required positive control must also pass for a confirmation to accept. Its other new mutants are
+added to the catalogue without a new round.
 
 **Evidence.** X70r classified 31 findings (27 distinct) from CV12–CV23: spatial 9, value 7, a correct host failing
 the row 5, conversion 3, cache tier 1, provenance 1, cache key 1. 12 of 27 are mirror or next-step images of earlier
@@ -726,7 +735,8 @@ from the ledger:
 
 - **Pins with a one-command multi-step history:** X71r found it in the EffectCraft (`edit.history` steps and
   redo, `edit.history.goto`) and GridCraft (`edit.undo` and `edit.redo` with steps) command registries. The other
-  five registry checks (FilmCraft, MaterialCraft, AniCraft, PDFCraft, MailCraft) found single-step commands.
+  five registry checks (FilmCraft, MaterialCraft, AniCraft, PDFCraft, MailCraft) found single-step commands. These
+  seven registry results are X71r's sample; separately, RB105 identified counted TextureCraft Undo and Redo.
 - AniCraft also has a History panel click that can move several steps (P13 report; AniCraft `3466648aa806`
   `src/panels.rs:832–837` calling `crates/engine/src/lib.rs:1181–1196`).
 - **Limit:** pairwise coverage alone cannot guarantee coverage of three-axis faults. X71r's example array 000, 011,
@@ -762,7 +772,7 @@ roadmap delivery gates, BM1 cutover criteria and the plan's converted-row review
 | Capability | Why | Owner |
 |---|---|---|
 | Kit and app implementation (W8 batch 1 onward) | Home-only tools have landed in plugins-home: package 02's `--gates` validator (5c92776) and package 22's `xtask adapter-budget` (ledger P22, code row). No kit, app or launcher package has started: the owner has not approved ADR 0003, reconciled API 4 with goals steps 0–9, or granted push and CI scope ([Before batch 1](#before-batch-1-owner)) | Owner |
-| EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass the document validator (`--gates`, not a delivery gate), but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). Round 18 ([0,1] stated, bands deleted, fixed strength samples) split: CV30 accept, CV31 reject. Round 19 (PX19) adds a warm within-cell strength edit; CV32 and CV33 reject it (a 0.0001 key; history stored at 0.001; a 0.01-wide band key). No round 20 runs under P5; read the installed passes under the lattice reading only | Lead |
+| EffectCraft and FilmCraft strength credit | AE029 round 17 and PR071 round 16 pass the document validator (`--gates`, not a delivery gate), but neither row names its credited strength domain. Under the reference's [0,1], a guest snapping strength to the 0.005 grid inside the draw bands, or capping it at 0.5, passes with probability 1 (AX3, [AX4](work/AX4-escape-confirm.md)). Round 18 ([0,1] stated, bands deleted, fixed strength samples) split: CV30 accept, CV31 reject. Round 19 (PX19) adds a warm within-cell strength edit; CV32 and CV33 reject it (a 0.0001 key; history stored at 0.001; a 0.01-wide band key). No round 20 runs under P5. Installed strength credit is unstated and the lattice is a provisional reading; a later candidate needs the declared [0,1] domain and a disposition of CV32's and CV33's findings | Lead |
 | Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
 | Hard real-time live audio | Guarded Wasm with epochs reached a 2.870 ms maximum against a 100 µs block limit on this desktop (X41) | Measure on a real-time host |
 | 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 12 EffectCraft rows ([F1](work/F1-acceptance.md), [RV2](work/RV2-app-plans.md)) and Element-class products need it (X39). EffectCraft also withholds `geometry@1`; fourteen rows need one of those two reads, including 12 that need camera or light (RV2) | SDK, author tooling and UI work (Package C) |
@@ -902,8 +912,9 @@ These ledger objections are not open questions: each is carried as a test at a n
    accepted build of the same path (R) and, before retirement, the old binary.
 
 BM1 separates four outcomes: wrong, incomplete, a design proposal, and an inconclusive measurement. A failure
-blocks the affected claim and its dependent gates; an inconclusive measurement blocks nothing but proves nothing.
-ADR 0003 adds the operational stops (its lines 70–77).
+blocks the affected claim and its dependent gates. Apply the native, previous-build and retirement checks where
+required, and keep inconclusive required evidence open: the claim waits. Then return to design, or serialize and
+re-review, under ADR 0003's right-red and file-ownership rules (its lines 70–77).
 
 No host qualifies for cutover today. Measurements: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Three
 older thresholds in `research/engine-perf.md` are contradicted by the chapters
@@ -960,7 +971,7 @@ and amended X70, and each report lists the fault classes the checklist lacks for
 | CadCraft | CC125 | Double Offset places two entities as exactly one undo step | Round 2 split (RB194 accept, RB193 reject: inner copy dropped for opposite-sign centres in decades the C6 grid skips) |
 | PDFCraft | PD034 | Annotation geometry under inherited page attributes | Round 6 split (RB208 accept, RB207 reject: a host sorting /Annots top-down) |
 | MailCraft | MA119 | Reply greeting chosen from the address book | Round 6 split (RB212 accept, RB211 reject: a guest dropping TITLE or ORG before the first FN or EMAIL passes, since every held card starts with FN) |
-| SolidCraft | SO121 | Mesh export and reload | Round 6 installed 23:09 UTC (RB205, RB206; [Gate rows today](#gate-rows-today)) |
+| SolidCraft | SO121 | Mesh export and reload | Round 6 first committed 23:11 UTC, c1097f0 (RB205, RB206; [Gate rows today](#gate-rows-today)) |
 | GridCraft | GC102 | Spreadsheet edit through the guest | Round 4 split (RB202 accept, RB201 reject: Redo keeping a stale spill tail; a parity-keyed tail) |
 
 Two app plans changed. AniCraft adds host rig operations at L2 (X62). SoundCraft refuses guest transport control and
@@ -1020,7 +1031,8 @@ records in the repository, while its executable model and control logs live in s
 X70r counts 5, 5, 5, 3, 4 and 5 distinct findings in pixel rounds 9–14, including repeats of earlier mechanisms.
 Round 15 added two positive-control failures and an untested Redo path. So row prose was not converging. Round 16
 gave PR071 its first two CV accepts; both confirmations still rejected AE029, and round 17 gained both.
-X68 therefore proposes moving the remaining checks to a gate runner, and X69 names its observables. RN1r then found
+X68, proposed at 18:15 UTC and amended at 18:25, before rounds 15–17 added further evidence about the remaining
+runner obligations, proposes moving the remaining checks to a gate runner, and X69 names its observables. RN1r then found
 that 7 of those 8 observables rest on in-host hooks that do not exist at any pin. The RN2 recheck, corrected by
 RN2r, found only 11 of the 27 runner closures hold even on paper (2 need new anchors, 14 are blocked). So the
 runner is a design, not evidence.
@@ -1028,9 +1040,10 @@ runner is a design, not evidence.
 Eight rows are installed as converted rows: SC038, MN112, TG174, AE029, PR071, AC116, PC035 and SolidCraft
 SO121, the first installed row for an app added under owner steering 3. Paper drafts cover WC002 and DC063 (the
 text pair), VC010, LC082 and FG062, and the first rows of six more apps: PDFCraft PD034, MailCraft MA119, GridCraft
-GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. At P5 the latest round of each is split: one accept,
-one reject. Every first round on a new app whose correctness
-review had returned by the 22:27 swap drew a new fault class from it; RB162 (NoteCraft) and RB164 (CadCraft) returned after the swap and did the same.
+GC102, DeckCraft DK001, NoteCraft NC095 and CadCraft CC125. At the 23:16 UTC checkpoint the latest round of each is
+split, one accept and one reject (the text pair and MA119 splits settled after it, at 23:14 and 23:15 UTC). The
+seven first-round new-app correctness reviews (RB150, RB162, RB164, RB95, RB97, RB89, RB101) each reported a
+domain-specific finding by 22:33 UTC.
 
 **Method checks on the method.** Two admission audits by different models (AX1, AX2) found ten admission clauses
 conditioned on faults, which amended X70(7) bars, and draw-domain bands that exclude fault-exposing

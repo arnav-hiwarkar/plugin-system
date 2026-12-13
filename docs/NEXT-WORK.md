@@ -9,8 +9,9 @@ No delivery gate has passed. The sequence below applies when implementation is a
 hash ([plan entry point](system/plan/README.md#gate-rows-today)). That is a paper milestone only: the in-app
 proof below is still owed. AE029 and PR071 must first state their credited strength domain
 ([AX4](system/plan/work/AX4-escape-confirm.md)): round 18 split (CV30 accept, CV31 reject) and CV32 and CV33
-rejected round 19. Round 20 should add Undo and Redo after each within-cell strength pair and bound the "exposure
-only" clause to merges under δ = 0.0011 ([CV33](system/plan/work/CV33-gates-confirm.md)).
+rejected round 19. A candidate after P5 needs the declared [0,1] domain and an explicit disposition of CV32's warm keys
+and CV33's history and band findings (CV33 suggests Undo and Redo after each within-cell strength pair and a bound
+of δ = 0.0011 on the "exposure only" clause; [CV33](system/plan/work/CV33-gates-confirm.md)).
 
 The [16 video reviews](system/video/reviews.md#results) are complete. Use the
 [first vertical slice](system/video/README.md#first-vertical-slice) and

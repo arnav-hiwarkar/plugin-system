@@ -4,20 +4,21 @@
 
 The plan's single entry point is [docs/system/plan/README.md](docs/system/plan/README.md), refreshed from RI3
 and swapped in at 22:27 UTC (2765fab). It keeps the EffectCraft → FilmCraft writer proof first. Eight installed
-converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029, PC035 and, since 23:09
-UTC, SolidCraft SO121 round 6 (RB205, RB206), the first installed row for an app added under owner steering 3. Each pass is a
+converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029, PC035 and SolidCraft SO121 round 6
+(RB205, RB206; first committed 23:11 UTC, c1097f0), the first installed row for an app added under owner steering 3. Each pass is a
 document check on paper models. No app, guest, runner or cache ran, and no host delivery gate has passed.
 
 The method was audited by a second model. AX1 and AX2 found admission clauses and draw-domain bands that select
 draws to expose faults, which amended X70(7) bars. AX4 refuted one escape claim (MN112) and found the other two
 turn on an unstated strength domain: under [0,1] a guest capping strength at 0.5 passes. Round 18 of AE029 and
 PR071 split (CV30 accept, CV31 reject: a warm cache key rounded to 0.001 passes); round 19 (PX19) drew rejects from
-CV32 and CV33 (a 0.0001 key; history stored at 0.001 because no within-cell edit is undone; a 0.01-wide band key). No round 20 runs under P5, so read the first proof's gate passes as covering only the strengths
-the rows actually run. MN112 round 5 removes its band and was installed at 23:06 UTC after RB185 and RB186b
+CV32 and CV33 (a 0.0001 key; history stored at 0.001 because no within-cell edit is undone; a 0.01-wide band key). No round 20 runs under P5. Installed strength credit is unstated;
+covering only the strengths the rows actually run is a provisional reading, not the rows' text. MN112 round 5 removes its band and was installed at 23:06 UTC after RB185 and RB186b
 accepted it (RB186 was replaced after AD1 showed its figure used a reading the pinned source does not).
 
 More apps (owner steering 3): first converted rows now exist for DeckCraft DK001, NoteCraft NC095 and CadCraft
-CC125, beside PDFCraft, MailCraft, GridCraft and SolidCraft. Each first round drew a new fault class. Live state
+CC125, beside PDFCraft, MailCraft, GridCraft and SolidCraft. The seven first-round correctness reviews each
+reported a domain-specific finding by 22:33 UTC. Live state
 of every row is in the [ledger](docs/system/plan/LEDGER.md).
 
 ## 13 December 2026 · First writer proof passes its document gates
