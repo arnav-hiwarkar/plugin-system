@@ -13,6 +13,7 @@ tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
 `joins` fails unless each `<study>.tsv` covers exactly the study's 100 selected IDs from
 `products docs --sample`. A study without a file is reported as `pending`. The output gives
 status counts, `missing:` operations and the number of cases that use each seam.
+`distinct_shapes` counts distinct operations-and-seams pairs. A low value means rows were filled from templates: R4 found 50% of sampled rows wrong in studies with 6–10 shapes, against 79–95 in hand-traced studies. Review a study before trusting it when the count is low.
 `seams` checks that every symbol occurs in its file at the pinned revision, without fetching.
 
 ## `<study>.tsv`

@@ -100,7 +100,7 @@ fn a_complete_join_reports_statuses_missing_operations_and_seam_use() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100")
+            .any(|l| l == "effectcraft\t100\t100\t0\t0\t0\t0\t100\t100\t1")
     );
     assert!(text.lines().any(|l| l == "filmcraft\tpending"));
     assert!(text.lines().any(|l| l == "S-01\t100"));
@@ -276,7 +276,7 @@ fn acceptance_without_a_null_outcome_is_counted_except_when_blocked() {
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(
         text.lines()
-            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30"),
+            .any(|l| l == "effectcraft\t100\t90\t0\t10\t0\t0\t100\t30\t1"),
         "{text}"
     );
 }
@@ -298,7 +298,7 @@ fn an_operation_no_chapter_defines_must_be_marked_missing() {
     );
     rows[0] = row(&id, "none", "paper", "paper").replace(
         "raster.effect,missing:mask.read",
-        "raster.effect,missing:text.layout,layers@1,ui.page",
+        "raster.effect,missing:text.layout,layers@1,ui.page,text::replacerange",
     );
     fixture.join("effectcraft", &rows);
     let out = fixture.run();

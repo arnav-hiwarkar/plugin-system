@@ -1,0 +1,161 @@
+study	id	check	verdict	note
+notecraft	NC032	operations	ok	joins/notecraft.tsv:10. Class Notebook distribution needs accounts and sync; missing:notebook-external-service is right.
+notecraft	NC032	seams	ok	NC-01, NC-03, NC-05 cover the local read-only projection.
+notecraft	NC032	status	ok	blocked is honest: the core workflow (distribute and collect student work) is a service.
+notecraft	NC032	null	ok	Blocked row; the refusal check (no publish, sync or script) is observable.
+notecraft	NC057	operations	doubtful	joins/notecraft.tsv:27. Highlighting every search match across pages needs a read Job over the notebook; the row has only command + text::RewriteRange for one selection.
+notecraft	NC057	seams	doubtful	NC-04 pageedit.rs `enum Action` (notecraft@544156880190 crates/ui-egui/src/pageedit.rs:4147) has no mark or highlight action; the seam does not show where a persistent highlight is written.
+notecraft	NC057	status	ok	partial is fair.
+notecraft	NC057	null	doubtful	Template null ("seed one selected change") never asserts that every match, and only matches, carry the highlight.
+notecraft	NC058	operations	doubtful	joins/notecraft.tsv:28. Search Multi-Keywords is a read-only report (needs/checks/notecraft-workflows.md:110 "Job RE"); document.edit and missing:notebook-structure-draft overstate it.
+notecraft	NC058	seams	ok	NC-03 snapshot and NC-08 traversal fit a search report.
+notecraft	NC058	status	ok	partial.
+notecraft	NC058	null	wrong	The null and positive check ask for "new approved ordered links or hierarchy edits"; the product's output is a passage list where each row holds all keywords. Correct: a no-op returns no rows; require every listed passage to contain all terms and one known passage to appear.
+notecraft	NC066	operations	ok	joins/notecraft.tsv:36. A font change over a range fits text::RewriteRange.
+notecraft	NC066	seams	doubtful	pageedit.rs:4147 `enum Action` has no font or style action. Font families occur only in import code (crates/formats/src/html.rs:384). No cited seam shows an editable font attribute on a page run.
+notecraft	NC066	status	ok	partial.
+notecraft	NC066	null	doubtful	Generic template; it should assert title and body runs carry the target fonts after reopen.
+notecraft	NC077	operations	wrong	joins/notecraft.tsv:47. Raising a picture in a stacking order (needs/checks/notecraft-workflows.md:129) is not a text range rewrite. NoteCraft pages are Markdown blocks with images as links (crates/store/src/assets.rs:371); there is no z-order in the model. Should be missing:page-object-order.
+notecraft	NC077	seams	wrong	NC-04's `enum Action` (pageedit.rs:4147) has no object order; no seam supports stacking.
+notecraft	NC077	status	wrong	partial claims a route the host lacks; host-only (native stacking first) or blocked.
+notecraft	NC077	null	wrong	The text-block null cannot observe z-order. Correct: no-op leaves the picture below its sibling; require the picture topmost and all other sibling order unchanged after undo/redo.
+notecraft	NC081	operations	wrong	joins/notecraft.tsv:51. Creates a subpage plus a backlink (notecraft-workflows.md:133). Needs a structure op (the row family NC058 uses missing:notebook-structure-draft); text::RewriteRange cannot create a page.
+notecraft	NC081	seams	wrong	The native route is `ops::make_subpage` (crates/engine/src/commands.rs:188), not cited; NC-04 block actions cannot add a page.
+notecraft	NC081	status	doubtful	partial plausible only with a structure draft.
+notecraft	NC081	null	wrong	"Selected blocks alone change" passes a correct run's sibling-page check but never requires the new page. Correct null: no-op makes no subpage and no link; require one subpage titled with the selection and a backlink to the source paragraph.
+notecraft	NC134	operations	wrong	joins/notecraft.tsv:92. Study says "Host workspace permutation over approved visible notebook handles" (products/additions.tsv:558). Not a page text edit; no workspace-order op is named.
+notecraft	NC134	seams	wrong	Native order lives in session `ORDER_KEY` (crates/engine/src/session.rs:31) and drag order (commands.rs:1694); none cited. NC-02/NC-04 are page body seams.
+notecraft	NC134	status	doubtful	partial without an operation.
+notecraft	NC134	null	wrong	Page-block null does not observe notebook order. Correct: no-op leaves order unchanged; require title order and no notebook file moved.
+notecraft	NC141	operations	ok	joins/notecraft.tsv:99. Script-segmented font runs fit text::RewriteRange.
+notecraft	NC141	seams	doubtful	As NC066: no font action in pageedit.rs:4147. Study (additions.tsv:565) says read and propose, so document.propose, not document.edit.
+notecraft	NC141	status	ok	partial.
+notecraft	NC141	null	doubtful	Generic; should assert Han runs font A, Latin runs font B, neutral punctuation unchanged.
+cadcraft	CC064	operations	doubtful	joins/cadcraft.tsv:17. Script Writer's core is running a generated command script on every drawing; the row refuses script execution and names no host command-script op. The batch remains, the product's mechanism does not.
+cadcraft	CC064	seams	ok	CC-04 guarded command, CC-07/08 read/write fit a batch.
+cadcraft	CC064	status	doubtful	partial while the defining step is refused; mark the script step missing.
+cadcraft	CC064	null	ok	No receipts and unchanged drawings differ from a changed property per accepted target.
+cadcraft	CC067	operations	wrong	joins/cadcraft.tsv:20. "Hundreds of drafting, text, layer and file utilities" in one pick-command row; file utilities need files and job (needs/checks/fabrication-workflows.md:51 "Respect a folder denial") but scopes are document.read,document.edit only.
+cadcraft	CC067	seams	ok	Pick/edit seams fit the drafting part.
+cadcraft	CC067	status	doubtful	One row cannot be partial for an unbounded suite; split or name the sampled utility.
+cadcraft	CC067	null	ok	Exact owner and coordinates are observable.
+cadcraft	CC092	operations	wrong	joins/cadcraft.tsv:42. Undet processes point clouds locally; no external service. needs/checks/fabrication-workflows.md:182 asks for "unadmitted helper memory", i.e. native-helper. CadCraft has no point-cloud type (git grep PointCloud @8273ef22d617: none). Should be missing:point-cloud-input, compute native-helper.
+cadcraft	CC092	seams	doubtful	CC-03 proxy and CC-09 plot are not the path a point cloud takes.
+cadcraft	CC092	status	wrong	blocked hides a host gap behind the network rule; host-only (native point cloud first).
+cadcraft	CC092	null	doubtful	Blocked, no null; the refusal test fits a service, not a local helper.
+cadcraft	CC096	operations	wrong	joins/cadcraft.tsv:46. BatchPurge purges many drawings; needs job + files like CC064/CC102. doc.checker,command covers one open drawing.
+cadcraft	CC096	seams	doubtful	Native purge is `CommandSpec::new("purge"…)` (crates/engine/src/cmd/blocks.rs:85), not cited.
+cadcraft	CC096	status	ok	partial.
+cadcraft	CC096	null	ok	One orphan removed, referenced control kept: a no-op fails.
+cadcraft	CC102	operations	ok	joins/cadcraft.tsv:50. Batch reference repair with files.
+cadcraft	CC102	seams	doubtful	Block `xref_path` (crates/doc/src/dynblock/apply.rs:1344) is the edited record; no seam names it.
+cadcraft	CC102	status	ok	partial.
+cadcraft	CC102	null	doubtful	"Known changed property" is generic; require the renamed reference to resolve and load its block content.
+cadcraft	CC112	operations	ok	joins/cadcraft.tsv:60. Three picks plus construction.
+cadcraft	CC112	seams	doubtful	CC-10 is described as "associative commands maintain an index of snap references"; assoc.rs:183-189 shows a sorted snap lookup cache for one space, not associativity maintenance.
+cadcraft	CC112	status	ok	partial.
+cadcraft	CC112	null	ok	Exact closed path coordinates differ from no-op.
+cadcraft	CC114	operations	ok	joins/cadcraft.tsv:62.
+cadcraft	CC114	seams	ok	Pick and edit seams fit; bulge handling exists (dynblock/apply.rs:907).
+cadcraft	CC114	status	ok	partial.
+cadcraft	CC114	null	doubtful	Boilerplate "equal-named entity in another block"; a polyline has no name. Require vertex count +1 and the split arc's bulges summing to the original sweep.
+cadcraft	CC119	operations	wrong	joins/cadcraft.tsv:67. Study marks it an observer tracking insert membership (products/additions.tsv:105); needs hook.event (kinds.md:279), absent.
+cadcraft	CC119	seams	ok	Attribute records exist (crates/doc/src/entity/block.rs:10).
+cadcraft	CC119	status	doubtful	partial without the event op.
+cadcraft	CC119	null	ok	Changed attribute value observable.
+solidcraft	SO038	operations	doubtful	joins/solidcraft.tsv:9. cad::manufacturing is the PMI datum/tolerance projection (document-api.md:2106), not CAM setups; missing:manufacturing-solver is right. SolidCraft has no setup or toolpath model.
+solidcraft	SO038	seams	ok	Topology and exporter seams fit stock/feature reads.
+solidcraft	SO038	status	doubtful	Core (toolpaths, posts) is missing; paper is more honest than partial.
+solidcraft	SO038	null	ok	No setup snapshot vs exact stock/tool IDs.
+solidcraft	SO052	operations	wrong	joins/solidcraft.tsv:21. CADEC+ is a rule-driven configurator (fabrication-workflows.md:235 "Detect conflicting constraints"), filed under the CAM template. Needs cad.feature/configuration drafts plus a rule checker.
+solidcraft	SO052	seams	doubtful	SO-11 publish writes fits CAM output, not configurations; SO-04 occurrence/configuration is missing.
+solidcraft	SO052	status	doubtful	partial on the wrong family.
+solidcraft	SO052	null	wrong	Stock and tool IDs say nothing about a configured variant. Correct: no-op leaves dimensions; require a rule-driven dimension change and refusal of a conflicting rule set.
+solidcraft	SO072	operations	wrong	joins/solidcraft.tsv:39. 3DQuickForm flattens a formed part to a blank and solves forming strain; filed under the assembly occurrence template. Needs exact face read plus missing:forming-solver.
+solidcraft	SO072	seams	doubtful	SO-12 BOM pane is unrelated.
+solidcraft	SO072	status	wrong	partial with no solver op; paper.
+solidcraft	SO072	null	wrong	"Occurrence and BOM unchanged" is also the correct output. Correct: no-op gives no blank; require blank outline area within tolerance of the unfolded surface area.
+solidcraft	SO108	operations	ok	joins/solidcraft.tsv:52. Marketplace ordering is a service.
+solidcraft	SO108	seams	ok	Local projection seams.
+solidcraft	SO108	status	ok	blocked.
+solidcraft	SO108	null	ok	Blocked; no-order check observable.
+solidcraft	SO110	operations	wrong	joins/solidcraft.tsv:54. EMWorks2D is an electromagnetic solve on a 2D section (products/additions.tsv:742); its output is fields, not an exact feature. Needs a section read and missing:em-solver; scopes "none" though it reads materials.
+solidcraft	SO110	seams	doubtful	SO-01/SO-06 feature rebuild seams do not carry solver results.
+solidcraft	SO110	status	wrong	partial while the solver is undefined.
+solidcraft	SO110	null	wrong	Requires a changed feature and STEP topology; a correct EM run changes no geometry. Correct: require field values at a probe point against an analytic coil case.
+solidcraft	SO148	operations	wrong	joins/solidcraft.tsv:92. Read-only reverse occurrence query (products/additions.tsv:780); document.edit and command are not needed.
+solidcraft	SO148	seams	ok	SO-04 Occurrence is the right seam.
+solidcraft	SO148	status	ok	partial.
+solidcraft	SO148	null	wrong	"No-op leaves occurrence and BOM unchanged" is exactly what the correct query does, so a do-nothing plugin passes. Correct: no-op returns no paths; require the exact parent subassembly paths for a component used in two subassemblies and not in a third.
+solidcraft	SO153	operations	wrong	joins/solidcraft.tsv:97. Deferred rebuild is a grouped transaction (additions.tsv:785), i.e. sdk §7.3 staged draft via SO-05 compute_commands; not cad.feature.
+solidcraft	SO153	seams	doubtful	SO-05 cited but the op list ignores it.
+solidcraft	SO153	status	ok	partial.
+solidcraft	SO153	null	wrong	Asks for a changed feature and different measurement; correct output equals eager rebuild geometry. Correct: require one rebuild for N edits and final volume equal to N eager edits.
+solidcraft	SO164	operations	wrong	joins/solidcraft.tsv:100. Local CSV points into a sketch (additions.tsv:796 "one approved file and active sketch"); needs io.importer or command, files.read and sketch edit, not missing:solid-external-service.
+solidcraft	SO164	seams	doubtful	SO-07 importer is cited; the sketch path is not.
+solidcraft	SO164	status	wrong	blocked, yet no service or network is involved.
+solidcraft	SO164	null	wrong	No null although the row should be unblocked. Correct: no-op adds no sketch points; require N points at file coordinates in the sketch frame and atomic refusal of a bad row.
+solidcraft-fusion	FU109	operations	ok	joins/solidcraft-fusion.tsv:10. Occurrence transforms.
+solidcraft-fusion	FU109	seams	ok	SO-04 Occurrence.
+solidcraft-fusion	FU109	status	ok	partial.
+solidcraft-fusion	FU109	null	ok	Placement change on one of two instances is observable.
+solidcraft-fusion	FU112	operations	wrong	joins/solidcraft-fusion.tsv:13. Keymap edit; kinds define asset.keymap (kinds.md:1675) and manifest shortcuts (sdk.md:224). Not cad.feature.
+solidcraft-fusion	FU112	seams	wrong	Feature/topology seams irrelevant; needs the host command registry.
+solidcraft-fusion	FU112	status	doubtful	partial for the wrong kind.
+solidcraft-fusion	FU112	null	wrong	A shortcut changes no geometry. Correct: require the key to run the command and a conflict to be refused.
+solidcraft-fusion	FU119	operations	wrong	joins/solidcraft-fusion.tsv:20. Reads one picked file (additions.tsv:201) but scopes are "none" and no importer/file op; appends sketch geometry rather than a solid feature.
+solidcraft-fusion	FU119	seams	doubtful	SO-07 importer absent.
+solidcraft-fusion	FU119	status	ok	partial.
+solidcraft-fusion	FU119	null	doubtful	"Interior measurement" of a sketch spline is undefined; require profile points at chord-scaled coordinates.
+solidcraft-fusion	FU121	operations	doubtful	joins/solidcraft-fusion.tsv:22. A 3D helix curve in a new sketch; FeatureKind has Coil (solid) but no helix curve (document.rs FeatureKind). cad.feature fits only if curves count as plan output.
+solidcraft-fusion	FU121	seams	ok	Axis resolution via SO-02/SO-03.
+solidcraft-fusion	FU121	status	ok	partial.
+solidcraft-fusion	FU121	null	doubtful	Curve has no interior; require pitch, turns and handedness at sampled points.
+solidcraft-fusion	FU135	operations	ok	joins/solidcraft-fusion.tsv:36. Exporter + job.
+solidcraft-fusion	FU135	seams	ok	SO-08/SO-11 writer path.
+solidcraft-fusion	FU135	status	ok	partial.
+solidcraft-fusion	FU135	null	doubtful	"Compare decoded topology" on a mesh export; STL carries no B-rep topology. Require bounding box after orientation and scale.
+solidcraft-fusion	FU151	operations	doubtful	joins/solidcraft-fusion.tsv:52. cad.feature right, but the kinds.md:1847 pattern adds a command insert with document.edit; row has scopes none and no command.
+solidcraft-fusion	FU151	seams	ok	Feature and topology seams fit.
+solidcraft-fusion	FU151	status	ok	partial.
+solidcraft-fusion	FU151	null	ok	Recesses change volume and face count.
+solidcraft-fusion	SO012	operations	wrong	joins/solidcraft-fusion.tsv:85. Export in the setup frame needs an exporter and a setup frame read, not a toolpath solver; and SolidCraft has no setup model, so missing:cam-setup.
+solidcraft-fusion	SO012	seams	ok	Writer seams fit.
+solidcraft-fusion	SO012	status	doubtful	partial overstated without setups.
+solidcraft-fusion	SO012	null	doubtful	Stock/tool IDs; require exported vertices transformed into the setup frame (fabrication-workflows.md:242).
+solidcraft-fusion	SO019	operations	wrong	joins/solidcraft-fusion.tsv:90. Cross-component cut/join is an exact boolean (native FeatureKind::Combine, document.rs); filed under the occurrence placement template. Needs cad.feature or Combine plan with tool occurrence read.
+solidcraft-fusion	SO019	seams	doubtful	SO-12 BOM unrelated; SO-01/SO-06 missing.
+solidcraft-fusion	SO019	status	ok	partial.
+solidcraft-fusion	SO019	null	wrong	Null asks for placement/suppression; a no-op passes the "untouched component" checks. Correct: require the target volume to fall by the overlap volume and the tool occurrence to stay unchanged (fabrication-workflows.md:208).
+craft-anything	CA012	operations	doubtful	joins/craft-anything.tsv:13. clangd's core is semantic analysis (diagnostics, completion, types); the row covers only declaration lookup.
+craft-anything	CA012	seams	ok	CA-04 file reads and CA-08 render fit navigation.
+craft-anything	CA012	status	doubtful	partial with the only op missing.
+craft-anything	CA012	null	ok	Exact span and digest.
+craft-anything	CA016	operations	doubtful	joins/craft-anything.tsv:17. Astro extension is mostly language support; navigation is a slice.
+craft-anything	CA016	seams	ok	As CA012.
+craft-anything	CA016	status	ok	partial.
+craft-anything	CA016	null	ok	Exact span.
+craft-anything	CA051	operations	wrong	joins/craft-anything.tsv:51. Tailwind IntelliSense is class-name completion and hover; text.completion (kinds.md:924) exists. Row uses a missing symbol index.
+craft-anything	CA051	seams	ok	File reads fit.
+craft-anything	CA051	status	ok	partial.
+craft-anything	CA051	null	wrong	Tests a definition jump; a completion provider returning nothing is not tested. Require known class completions for a prefix from the project config.
+craft-anything	CA082	operations	ok	joins/craft-anything.tsv:66. doc.checker over saved results.
+craft-anything	CA082	seams	doubtful	CA-06 run_check cited; X37 (plugin_check.rs:52-61) shows the native check reports success on error, and the comparison uses "existing native local check".
+craft-anything	CA082	status	doubtful	Running tests, the product's core, is refused; partial overstates.
+craft-anything	CA082	null	ok	Seeded failure observable.
+craft-anything	CA084	operations	ok	joins/craft-anything.tsv:67.
+craft-anything	CA084	seams	doubtful	As CA082 (X37).
+craft-anything	CA084	status	doubtful	Run is refused (zero process runs).
+craft-anything	CA084	null	ok	Anchored finding.
+craft-anything	CA085	operations	ok	joins/craft-anything.tsv:68.
+craft-anything	CA085	seams	doubtful	As CA082.
+craft-anything	CA085	status	doubtful	As CA084.
+craft-anything	CA085	null	ok	Anchored finding.
+craft-anything	CA106	operations	ok	joins/craft-anything.tsv:74.
+craft-anything	CA106	seams	ok	CA-03 project switch.
+craft-anything	CA106	status	ok	partial.
+craft-anything	CA106	null	ok	Distinct row after switch.
+craft-anything	CA116	operations	wrong	joins/craft-anything.tsv:84. Study scopes it to local Dockerfile/Compose creation with no engine (products/additions.tsv:69); command + files.write create set fits; missing:editor-execution-integration is wrong.
+craft-anything	CA116	seams	ok	CA-05 write_atomic fits.
+craft-anything	CA116	status	wrong	blocked though no process, network or engine is needed.
+craft-anything	CA116	null	wrong	No null. Correct: no-op writes nothing; require the two files at absent destinations with content from chosen facts.

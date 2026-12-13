@@ -69,9 +69,13 @@ fn defined_operations(root: &Path) -> Result<BTreeSet<String>, String> {
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         for (index, span) in text.split('`').enumerate() {
             if index % 2 == 1 {
-                let term = normalize_term(span);
-                if !term.is_empty() {
-                    terms.insert(term);
+                let nested = span
+                    .split(['<', '>', ',', ' ', '&'])
+                    .filter(|part| part.contains("::") || part.contains('.') || part.contains('@'));
+                for term in std::iter::once(span).chain(nested).map(normalize_term) {
+                    if !term.is_empty() {
+                        terms.insert(term);
+                    }
                 }
             }
         }
@@ -269,6 +273,7 @@ struct Tally {
     statuses: BTreeMap<&'static str, usize>,
     missing: usize,
     without_null: usize,
+    shapes: BTreeSet<(String, String)>,
 }
 
 fn check_join(
@@ -367,6 +372,7 @@ fn check_join(
         if *status != "blocked" && !acceptance.contains("null:") {
             tally.without_null += 1;
         }
+        tally.shapes.insert((operations.clone(), links.clone()));
         *tally.statuses.entry(status).or_default() += 1;
     }
     if let Some(id) = expected.difference(&seen).next() {
@@ -389,7 +395,7 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
     let defined = defined_operations(root)?;
     let mut usage = BTreeMap::new();
     let mut output = vec![format!(
-        "study\trows\t{}\tmissing_operations\tacceptance_without_null",
+        "study\trows\t{}\tmissing_operations\tacceptance_without_null\tdistinct_shapes",
         STATUSES.join("\t")
     )];
     let mut errors = Vec::new();
@@ -419,11 +425,12 @@ pub fn run(root: &Path, joins: Option<&str>) -> Result<String, String> {
                     .map(|s| tally.statuses.get(s).copied().unwrap_or(0).to_string())
                     .collect();
                 output.push(format!(
-                    "{study}\t{}\t{}\t{}\t{}",
+                    "{study}\t{}\t{}\t{}\t{}\t{}",
                     expected.len(),
                     counts.join("\t"),
                     tally.missing,
-                    tally.without_null
+                    tally.without_null,
+                    tally.shapes.len()
                 ));
             }
             Err(error) => errors.push(error),
