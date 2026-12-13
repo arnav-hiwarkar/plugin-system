@@ -183,6 +183,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | Q18H | claude-haiku-5-5 medium | Q18 remainder: A1 and A2 product corrections, AC109/AC110, two excerpt rows, as overlay rows checked on a scratch copy | `work/Q18-remaining.{tsv,md}` | integrated 14:24: all L1, E1, W02 and A1 corrections were already applied or no-ops; MA009 source added from A2 (54 corrections, products validator passes); AC109/AC110 kept as two workflows of one package (lead); the 'two unowned excerpt rows' could not be identified from the ledger and are dropped |
 | N3 | claude-opus-5-5 high | Integrate or reject the coordinator's needs/api-evolution.md and needs/ecosystem-failures.md: verdict per rule and fix against the chapters, the three Open classes (C04, C08, C11) | `work/N3-needs-integration.md` | running (14:22) |
 | R10 | claude-opus-5-5 medium | Reviewer calibration: blind re-review of 20 of R6's 100 rows, then agreement and kappa against R6; tests X54's error rates | `work/R10-calibration.{md,tsv}` | running (14:22) |
+| H5 | claude-haiku-5-5 medium | P5 mechanical check: relative links and anchors, duplicate ids and quoted counts in plan/README.md, LEDGER.md and joins/README.md | `work/H5-link-check.{md,tsv}` | running (14:24) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -365,3 +366,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:23 | Coordinator note: api-evolution check c222b4e (31 of 38 sources confirmed; 5 rules kept, 11 amended, 2 dropped) and a kinds §8.1 vs engine §7.5 contradiction, recorded as X56 for N3. |
 | 14:24 | Coordinator note on the failure check (b7770f8): integrate the amended fixes (N3). Decided X57 (expiry never disables an installed, approved package or its data), with a permissions.md rule and an E2 test. Q18H integrated. Running (lead) 10. |
 | 14:24 | G2 integrated: X58 proposed (editable graph asset in first-kit conformance), held for S4. Running (lead) 9. |
+| 14:24 | Launched H5 (link, id and count check). Running (lead) 10. |
