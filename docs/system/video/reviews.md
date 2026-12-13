@@ -1,11 +1,12 @@
 # Video research assignments and results
 
-[Reader's guide](README.md) · [Engineering sequence](changes.md) · [Prior suite review](../work-plan.md)
+[Final engineering plan](README.md) · [Detailed design](changes.md) · [Prior suite review](../work-plan.md)
 
 The baseline at `fe0fa21` completed the 24 suite reviews. This separate investigation began
 13 December 2026 at 02:20:57 UTC. It examines two hosts in greater depth. These are research
-passes, independent of the E and F delivery gates. A planned time does not establish completion
-or continuous execution. The last assignment is scheduled after the requested six hours.
+passes, independent of the E and F delivery gates. **All 16 assignments have results.**
+Review 15 recovered 11 and completed 13. The times below describe the schedule.
+The [final audit](#16--final-plan-and-evidence) records elapsed time and what actually ran.
 
 ## Initial evidence
 
@@ -567,3 +568,49 @@ integration tests passed. Six damaged copies of current rows each stopped an unr
 AE001 query before output. Tested a swapped manual, duplicate ID, formula prefix,
 repeated command and missing analysis or peer. The Rust models and reduced source
 checks above ran in isolation. No editor, real codec, broker or vendor product ran.
+
+### 16 · Final plan and evidence
+
+The [first vertical slice](README.md#first-vertical-slice), [SDK experiments](README.md#sdk-changes-to-test),
+[Sapphire exceptions](README.md#sapphire-exceptions) and [measurement plan](README.md#performance-and-safety)
+are together in `a177568`. Two independent audits checked the inventory and the API 4
+contracts. Integration checked the 15 earlier results against local history through
+`02183ee`, including the dated grade changes and the recovery of 11 and 13. The
+final inventory and history checks ran through 08:34:37 UTC, 6 h 13 min 40 s after
+the request. This interval includes gaps between scheduled passes. It measures neither
+continuous work nor the sum of agent hours.
+
+**Evidence checked again.** All 298 [live index](https://borisfx.com/documentation/sapphire/ae/name-index/)
+names matched after the six punctuation adjustments. Rejoined cached article headings,
+canonical URLs, ordered input labels, defaults and Mocha markers. The 298 second tests and
+failure controls each matched one primary row. Verified both product ledgers by ID and
+name, all 17 grade groups, 32 unscored alternatives, 20 paired families, 82 full IDs,
+20 blocked IDs and 11 example bundles. No grades changed.
+
+- Of the eleven unresolved product links in 15, [AE061](https://aescripts.com/ray-dynamic-color/)
+  and [AE086](https://aejuice.com/product/pack-manager/) opened directly. For AE012, 045,
+  052, 065, 067, 071–073 and 082 the reader returned rewritten summaries after redirecting
+  to the listed addresses. [AE012](scene-inputs.md#keying-and-local-corrections) now tests
+  the [documented original input](https://aescripts.com/composite-brush/) separately.
+- Compared with `2bf23cc`, ten public URLs outside the 298 articles were new at `a177568`.
+  Nine returned pages. [Flicker Free](https://digitalanarchy.com/tutorials/flicker-free/)
+  returned indexed tutorial text only on this retry. Rechecked [PX01–03](pr-evidence.md#additional-cases)
+  with the makers, including [RX 12 host support](https://izotope.com/products/rx-elements).
+  This was a targeted recheck. It does not establish continuing access to every citation.
+
+**Two isolated Rust controls passed.** For the [two-placement calculation](changes.md#two-placements-at-a-tile-boundary),
+vary width and height independently from 2 through 9, the impulse over every pixel and
+the vertical split over every interior boundary. A binary64 tiled second pass agreed
+with the closed form within 10⁻¹² on 494,160 samples. Omitting its halo changed 3,168
+of 10,560 images. Returning the first plane changed all 10,560.
+For the [cut at 24](changes.md#analyze-one-side-of-a-cut), vary A's exclusive Out
+from 28 to 30 and B's In from 6 to 8. Only (30, 6) supplies every sample. Keep
+[tracking side](https://borisfx.com/documentation/sapphire/ae/mochawhip/) separate
+from direction and a late Job separate from a covered saved result (`6c76b8c`).
+
+`xtask video` and `xtask needs` passed for 498 distinct primary tests and 498 mappings
+to 33 requirements. Format, all-target check, Clippy with warnings denied and all
+11 xtask tests passed, including five video tests. Checked 633 local links including
+anchors and 68 tables across the video chapters and current status entry.
+No editor, actual plugin, renderer, codec, broker or timed runtime test
+ran in this pass. The proposal, policy and delivery gates are unchanged.

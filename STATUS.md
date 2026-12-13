@@ -8,8 +8,11 @@ a separate [298-entry Sapphire census](docs/system/video/sapphire.md). The first
 bindings, tracking on a selected side of a cut, large frames, capture controls and editable graphs.
 The [capability map](docs/system/video/capabilities.md) links 498 cases to 33 shared requirements
 with separate SDK, EffectCraft and FilmCraft responsibilities and checks for failure.
-The [follow-up reviews](docs/system/video/reviews.md) are in progress. This is design evidence
-and a local Rust validator. No app, SDK implementation, dependency pin or delivery gate changed.
+**[16 of 16 research assignments](docs/system/video/reviews.md#16--final-plan-and-evidence)
+have results.** The [first vertical slice](docs/system/video/README.md#first-vertical-slice)
+uses one coverage package through E8 and F5. Test two successive strengths so the writer
+cannot pass with the first plane. Keep a late tracking Job separate from reuse of saved
+source samples. No app, SDK implementation, dependency pin, policy or delivery gate changed.
 
 [Review 15](docs/system/video/reviews.md#15--independent-delivery-challenge) recovered the
 [performance checks](docs/system/video/reviews.md#11--performance-and-placement) and completed

@@ -4,10 +4,10 @@
 are complete. The [API 4 proposal](system/README.md) is ready for implementation planning.
 No delivery gate has passed. The sequence below applies when implementation is authorized.
 
-The [video investigation](system/video/README.md) is testing the proposal against named
-products and [separate host constraints](system/video/changes.md#the-adapter-boundary).
-Use the [research record](system/video/reviews.md) to pick up a review. Keep proposals
-separate from the effective SDK and preserve the first proof below.
+The [16 video reviews](system/video/reviews.md#results) are complete. Use the
+[first vertical slice](system/video/README.md#first-vertical-slice) and
+[two-placement writer check](system/video/changes.md#two-placements-at-a-tile-boundary)
+alongside the proof below. The SDK experiments remain advisory.
 
 ## First proof
 
