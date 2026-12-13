@@ -1,4 +1,4 @@
-gate	row	hash
-TP-C/TX-R1	WC002	b27ecd2d47862f9b
-TP-WC/TX-R1	WC002	b27ecd2d47862f9b
-TP-PAIR-WC/TX-R1	WC002	b27ecd2d47862f9b
+gate	row	hash	reviews
+TP-C/TX-R1	WC002	80af48d69403dabf	RB13-tp-review.md,RB14-tp-review.md
+TP-WC/TX-R1	WC002	80af48d69403dabf	RB13-tp-review.md,RB14-tp-review.md
+TP-PAIR-WC/TX-R1	WC002	80af48d69403dabf	RB13-tp-review.md,RB14-tp-review.md

@@ -1,3 +1,135 @@
+## Round 2
+
+**Verdict (a), on paper.** WC002 now names inputs that distinguish all 11
+numbered counterexamples in RB11 and RB12. It binds the oracle, draw and
+receipt chain in the row. The narrow claims are the Common provider at the
+EffectCraft L2 slot, native WordCraft review and adoption, and the
+WordCraft side of pair acceptance. This is a proposed binding, with no live
+gate pass. [WC002](wordcraft.tsv#L2) · [RB11](../RB11-p07-review.md) · [RB12](../RB12-p07-review.md) · [X66](../../joins/README.md)
+
+### Findings and the different outputs
+
+| Finding | Wrong implementation | Row clause and forcing input | Expected output and discriminator |
+|---|---|---|---|
+| RB11 F1 | Require at least three scalars, or accept letters only. | C1 has `is is` and `2026 2026` as separate whole pieces. H adds a drawn two-letter token and a 3- or 4-digit token. | `is is` returns (0,2,5). The minimum-three variant is empty. `2026 2026` returns (0,4,9). The letters-only variant is empty. |
+| RB11 F2 | Use UTF-8 byte length instead of scalar count. | C1 has `é é`, `日 日` and `٣ ٣` alongside `éé éé` and `日日 日日`. H draws another instance of the same scalar distinction. | All one-scalar repeats are empty. The byte-count variant emits (0,2,5) on `é é` and would emit (0,3,7) on `日 日`. The two-scalar positives yield (0,4,9) and (0,6,13). |
+| RB11 F3 | Split tokens on U+0020 alone or on ASCII whitespace. | C2 independently puts each separator on each outer edge of a repeat. For example, `x<TAB>the the` and `the the<NBSP>x`. | The correct triples are (2,5,9) and (0,3,7). The space-only and ASCII-only variants respectively lose those hits. |
+| RB11 F4 | Store only an overlay or save resolved text, then serve memory on reopen. | W1 reads the native revision table and logical run ranges. W2 saves DOCX, closes and ends the writer process, parses the file independently and reopens its bytes in two fresh processes without the package. | W1 requires one authored native record. W2 requires all original source and the exact authored deletion in the saved XML and in both reopened models. An overlay fails W1. A flattening writer fails W2 even when the final PDF agrees. |
+| RB11 F5 | Merge Accept into typing or join it if typing was recent. | W3 types the z in `note` and accepts a current review at the same test clock tick. A second copy enters Accept with the real Typing group open. | One Undo keeps `notez` and removes the new target redline. An incorrectly joined step leaves `note`. The second Undo removes the z. |
+| RB11 F6 | Cap early or silently return a prefix. | C4 sends a single 129-copy page and then a 130-copy page without binding other limits. | 128 complete tuples, then `TooLarge` with no list or marks. A cap at two gives two tuples or an early error. Silent overflow gives `Ok` with an exposed prefix. |
+| RB11 nit 1 | Keep offsets but emit a different rule, related range or nonempty replacement such as U+200B. | C1 and O compare the full tuple on `the the` and every other success. | One `doubled-word` at [0,7), no related range and a single empty plain replacement over [3,7). Same-offset wrong tuples fail before native adoption. |
+| RB11 nit 2 | Build against unspecified or different Unicode tables. | R records guest and oracle `char::UNICODE_VERSION` before any draw. C1 exercises U+0301 and U+0345. | Both reports must be 17.0.0 or the freeze fails. Every scan uses those tables. |
+| RB11 nit 3 | Normalize the decomposed accent or reject all combining marks. | C1 uses literal `café café` with U+0301, precomposed `café café`, and `ᾳ ᾳ` with U+0345. | Empty, (0,5,11) and (0,4,9). Normalizing before eligibility adds a Latin hit. A general mark ban loses the Greek hit. |
+| RB11 nit 4 | Delete the visually later RTL token or flatten its style. | H accepts the styled logical RTL repeat with an adjacent LTR run through W1 and W2. | The seed adds Delete over [10,19), including the space and second word, while retaining the first word's bold style. A visual-order edit yields a different logical span or style. |
+| RB11 nit 5 | Trust the counter or old deletion bytes alone. A setup that changes the counter can hide the bug. | P1 injects `one the the` and H uses a drawn first word at equal revision, paragraph counter, scope, target and deletion bytes. R freezes the hook. | The witness must establish equality at the admission boundary. A valid injection returns `StaleRevision` and keeps just (4,7,11) on fresh fixed input. A counter-only guard wrongly applies [3,7). Shipping-build parity for injected states remains open in H. |
+| RB11 nit 6 | Treat all refusals alike or disturb native state during rejection. | C3–C4, W1, P1–P3, H and S name the refusal for each trigger. H supplies a still-current approval at the intersecting IME guard, with the native undo join pending. | `Busy` for the IME guard, `StaleRevision` for changed evidence or a disjoint committed edit, `StaleAnchor` for the old approval after selection, grant, tab or barrier changes, and `Retired` for old delivery or consumed approvals. Direct guest edit is `Denied` and overflow is `TooLarge`. Refusal preserves the post-setup model, selection, full undo/redo, IME and publication state. |
+| RB12 item 1 | Refuse at 127 findings. | C4's whole 129-copy page also runs on the installed slot, desktop and headless. | The last of 128 hits is (762,767,773) at 773 UTF-8 bytes. A 127-cap guest gives `TooLarge` on this page. |
+| RB12 item 2 | Treat U+2009 or U+00A0 as a joiner. | C2 has `the<THIN>the the` and `the<NBSP>the the`. It repeats independently for all 24 non-U+0020 separators on the typed input route. | Thin space yields only (6,9,13), so an added (0,3,9) fails. NBSP yields only (5,8,12), so an added (0,3,8) fails. The tail is a current positive in each request. |
+| RB12 item 3 | Suppress any piece whose two flags are false. | C3 uses padded and bare windows with both flags false, then both as whole pieces with structure withheld. | Padded gives (1,4,8) and bare is empty. Suppressing the padded result fails even though the exact bare bytes remain a negative. |
+| RB12 item 4 | Admit an authentic retired reply from the same scope. | P2 retires A at B's admission, with the same instance, attempt, scope, revision, generations and canonical result. Only the request identity differs at that admission. A second run presents a previously displayed A candidate at B's review boundary. | A gets `Retired` before a mark, diff or adoption. B produces its current candidate and its fresh WordCraft approval can apply once. Accepting A is visible even when all content hashes agree. |
+| RB12 item 5 | Validate eager replies and trust a stale lazy fix. | P3 uses an actual `TextChecker::resolve` from the frozen lazy entry. It independently delays a positive fix across selection away/back and grant revoke/restore, then releases it at delivery. | Both delayed resolves end in `Retired`, with no diff or new approval. The unchanged-generation control and a fresh resolve each return the one empty replacement. |
+| RB12 normalization | Normalize before checking eligibility, or normalize only equality while leaving original eligibility and offsets intact. | C1 pairs literal accented forms and includes precomposed and decomposed Hangul controls. The mixed spelling is `가나 가나`. Both Hangul tokens meet the unmodified scalar and alphanumeric predicates. | `café café` stays empty. The Hangul identical-spelling pairs give (0,6,13) and (0,12,25) and the mixed pair stays empty. The comparison-only NFC mutant adds (0,6,19) on the mixed pair. |
+| RB12 overlap draw | Treat an ASCII-case-only first-word change as changed evidence for the scan. | P1 uses `one the the`. H requires the new first word to have equal byte length and compare unequal after ASCII folding. | The first hit disappears and the second is identical to its old tuple. `THE the the` would preserve both and is excluded by the bound draw. |
+| RB12 manifest binding and seed | Put a weaker oracle, draw or recipe outside the hashed row, or describe an infeasible joint draw. | O, S, R and H are clauses in WC002. The seed below exercises H as one draw. | Changing any normative clause changes the manifest hash. The explicit seed produces every required relation in one fixture family. |
+| RB12 receipt completeness | Omit display or writer input, repeat a record, or attach an authentic record to the wrong request. | R independently removes each required edge, duplicates a record, retargets an authentic same-scope record or substitutes a foreign-scope one. P2 injects retired A at admission. | Every edited trace fails as `Conflict`. Live admission refuses retired A. Exact closed bytes bind to each required reopen and both writers bind to the accepted native state. Equal bytes cannot disprove relabelling before the trusted capture. |
+| RB12 equal projections | Join protected pieces, leak a hidden byte count, or reuse an old request receipt on a pure-result cache hit. | H varies the protected canary length while keeping the visible pieces equal and includes a separate unadmitted story. R binds any reused tuples to the live request. | The left piece has (0,2,5), the right piece is empty, and both projections omit the canary and its length. A concatenator can add a bridge hit. Equal tuples from a guest cache are valid under current admission. |
+| RB12 route credit | Exercise a helper or one writing route and count a missing installed route, or count full pair acceptance. | H explicitly uses the installed EffectCraft L2 text layer and independent WordCraft desktop and headless runs with the frozen subjects and R. | Missing dispatch or route evidence fails R. The planned native ZIP, shipping parity for injected states, L0 and recovery, V1/V2, moved cells, DesignCraft and full pair acceptance remain open. |
+
+### Joint feasibility seed
+
+Use the recorded tuple below once as a witness. The gate runner draws a new
+tuple after freeze. Each native scenario starts from an independent clone
+unless the listed actions require shared state. Tab A and tab B start with
+identical native content and independent instance IDs. The scenario targets
+tab B. Use the host author `Reviewer A`, tracking on, no prior revisions on
+targets, and no fields, uncommitted headers or privacy stripping. Fixture page
+settings, fonts, clock, save and final PDF options are fixed before the draw.
+The C1–C4 inputs stay literal and run on separate authorized windows.
+
+| Draw component | Seed value and expected result |
+|---|---|
+| Prefixes | `p = 4` bytes and `q = 7` bytes. `xxxx🙂 the the` and `xxxxxxxé the the` have consecutive different positive tuples (9,12,16) and (11,14,18). The second string contains U+0301. |
+| Two letters and digits | `of of` gives (0,2,5) and `3074 3074` gives (0,4,9). |
+| Scalar and separator | `日 日` is empty and `日日 日日` gives (0,6,13). Draw U+2009, 3 UTF-8 bytes. The between, left and right C2 contexts yield (6,9,13), (4,7,11) and (0,3,7). |
+| RTL | `x שלום שלום`. The LTR run is `x `. The first Hebrew word is bold, its following space is plain and the second Hebrew word is italic. The Hebrew runs are explicitly RTL with language `he`. The result is (2,10,19) and the native deletion is [10,19). |
+| Triple and same-counter replacement | `xxxxxxx red red red` gives (8,11,15) and (12,15,19). `xxxxxxx ink red red` preserves the bytes ` red` at [11,15), changes the first evidence and gives only (12,15,19). Use italic, underline, bold, strike and plain in order across the three words and two spaces. Review the second overlap first and the first overlap second on fresh copies. |
+| Hidden twins and unadmitted story | `go go the mossthe` excludes [10,14). `go go the saffronthe` excludes [10,17). In each, the first piece is `go go the ` with (true,false), the second is `the` with (false,true). The right source ranges are [14,17) and [17,20). Both pairs give [(0,2,5)] then an empty list. A separate unadmitted story or layer contains `the the`. |
+| IME and native edit | Select [0,3) of the fixed `the the` for replacement preedit `vat vat`. Block at the real guard with otherwise-current authority. Keep the native join pending with the frozen setup. Cancellation gives no native text change. Commit yields `vat vat the` with (0,3,7) and current evidence `vat vat`. The unrelated edit branch changes the separate `note` paragraph to `notes`. W3 instead types z at the end of `note`. |
+| Retained part | Tag `7319`, with exact UTF-8 bytes `<r:probe xmlns:r="urn:wc002" id="7319"/>` in `word/unknownPart.xml` and no final newline. Use H's internal relationship and declared content type. The save twin starts from the same bytes. |
+| Paragraph order | In the drawn body use RTL, digit, emoji, protected split, two-letter, scalar negative, accent, separator-left, separator-between, separator-right, scalar positive, triple and typing paragraph, in that order. Then place the bare, right clip, left clip, both clip and padded-clip source paragraphs in C3 order, and the whole padded paragraph for the structure-withheld replay. The unadmitted story sits outside the body list. The fixed IME clone starts from the full bare paragraph. |
+| Branch order | Use same-counter injection, A/B reply, A/B old review, foreign receipt, eager tab, eager grant, eager selection, eager disjoint edit, eager lock, lazy selection, lazy grant, IME commit, then IME cancel. For each eager invalidation exercise its old reply and its old approval on separate copies. The eager, lazy and save positives use separate baselines. |
+
+The seed uses ordinary Unicode-scalar boundaries and complete words at the
+positive caret stops. The only cut inside a token is in the explicit C3
+negative controls, with legal byte and grapheme boundaries. The typed input
+route covers separators that an editor represents as paragraph structure.
+The native fixtures use tab, NBSP, thin space and ideographic space. C4 fits
+its one-page byte allocation on paper. Live wire size, host-call and time
+budgets remain to be measured using the frozen entry. The dependency-free
+probe below verifies all listed scan outputs and lengths. Native preconditions
+and route availability are source-based or proposed.
+
+### Source and measured re-run
+
+- **Pinned source.** At `wordcraft@286aa1442625`, the in-memory
+  `alreadyOpen` path is in `crates/engine/src/cmd/file.rs:233–254`. Native
+  deletion marks each covered run with one revision in
+  `crates/engine/src/cmd.rs:294–329`. Save stamps and the actual save
+  input are at `crates/engine/src/cmd/file.rs:457–480` and
+  `crates/engine/src/session/history.rs:104–116`. The pinned DOCX writer
+  dependency is `craft-libs@823197fcff9e` at `Cargo.toml:92–93`.
+  It emits `w:delText` and native tab elements and can give adjacent
+  styled revision wrappers different wire IDs in
+  `crates/docx/src/write/story/para.rs:260–288,315–330,351–360`.
+  The reader sets deletion properties and reads exact text and tabs in
+  `crates/docx/src/read/story/runs.rs:44–52,203–220`. The retained-part
+  pattern is exercised in WordCraft's
+  `crates/docx/tests/it/passthrough.rs:75–147`. These source reads establish
+  the DOCX comparison and its feasible encoding. The proposed native
+  `.wcraft` ZIP has a separate proof obligation.
+- **Pinned source.** At the same WordCraft pin,
+  `crates/engine/src/session/run.rs:203–221,519–522` shows that moving
+  selection can close the typing group before Accept. W3's separate copy calls
+  the existing `continue_typing` at
+  `crates/engine/src/session/history.rs:119–135` to test the still-open
+  state at normal adoption. The same file names the scoped IME undo join at
+  lines 77–95. `crates/doc/src/para.rs:41–43,222–229` separates the
+  transient counter from the logical byte ranges. The scope and admission
+  rules are in `document-api.md:679–702,1611–1643` and
+  `adapter.md:1469–1482`.
+- **Measured at 17:14 UTC on 2026-12-13.** Dependency-free scratch Rust
+  (`rustc 1.99.1`, `58cf8f9c3`, Unicode 17.0.0) compared the separator
+  oracle and the SDK token loop on 802,943 inputs in 0.171 s, including
+  802,816 grid inputs, 25 literal controls, 72 separator contexts, seven flag
+  and piece cases, three page sizes and 20 held or overlap cases. All matched.
+  The probe checks the literal strings against the row source, enumerates all
+  24 non-U+0020 whitespace scalars and confirms the contrasting classifications
+  of U+0301 and U+0345. Twenty wrong-implementation trials differed, including
+  all four independent checks on the combined letters-only, minimum-three,
+  127-cap and thin-space-join mutation. Two more tuple comparisons reject a
+  changed rule or a U+200B replacement. The pure probe does not run the guest
+  ABI or a host. Scratch evidence is in `~/.cache/p07b-1213/probe.out`.
+- **Measured at 17:14 UTC on 2026-12-13.** The round-1 validator source from
+  `plugins-home@6bdf2280700f` was built offline at `-j 3` in scratch.
+  Both `xtask joins docs --gates wordcraft ~/.cache/p07b-1213/joins` and
+  `xtask joins docs --hash wordcraft WC002 ~/.cache/p07b-1213/joins` exited
+  0. The gate check found 100 WordCraft study rows and one binding for each
+  of the three proposed TX-R1 labels. The hash was `80af48d69403dabf`.
+  Only WC002 differs from the installed WordCraft table. The row contains 13
+  fixed clauses, one held clause and one null. The scratch copy used the
+  three-column manifest schema from round 1.
+- **Current gate review pending.** During this run,
+  `plugins-home@9b79ec7` changed `xtask` to require a `reviews` column
+  naming two reviews accepting the exact hash. The current validator also
+  prints `80af48d69403dabf`. It exits 1 against a separate four-column
+  scratch manifest naming the two real round-1 reviews because neither
+  accepts the new hash. The deliverable manifest preserves the round-1
+  schema for the requested validation. Live installed EffectCraft,
+  WordCraft desktop and headless, adoption, IME, save, PDF, fresh reopen and
+  receipt capture are unverified. No installed join or gate was edited.
+
+---
+
 # P07 · WordCraft acceptance for DoubledWords
 
 **Verdict (a), on paper.** WC002 can use the X66 template. Compare the entire
