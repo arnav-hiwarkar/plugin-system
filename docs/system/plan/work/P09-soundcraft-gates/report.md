@@ -1,5 +1,16 @@
 # P09 · SoundCraft gate row SC038 under X66
 
+## Round 6 by the lead (18:58 UTC)
+
+[RB45](../RB45-sc-review.md) and [RB46](../RB46-sc-review.md) both rejected round 5. The new time-reference clause itself is right: RB45's checker rejects a reference off by one sample, at the other rate, or without the range start, and RB46 confirms RB44's wrong host now fails. Both found that "Session B is a copy of A that changes only the session rate" keeps A's timecode start of 172,800,000 samples, which SoundCraft stores in samples and copies verbatim (craft-libs session.rs:356; options.rs:114–124; io.rs:348–352). A correct host would then fail. RB46 also found that the row never binds the extensible fmt's cbSize and valid-bits fields, which the reader checks (craft-libs wav.rs:73–78): a host that writes them wrong passes, and SoundCraft then refuses to reimport the bounce. Round 6 pastes RB46's fixes:
+
+- **Session timecode:** A runs at frame rate 30 with timecode start 172,800,000 samples (01:00:00:00). B sets its start to 158,760,000 samples (01:00:00:00 at 44,100 Hz).
+- **Header check:** an extensible fmt must be 0xFFFE with cbSize 22, valid bits 32 and the float subformat GUID.
+- **Failure list:** adds an extensible fmt with cbSize other than 22 or valid bits other than 32.
+- **Open and not credited:** adds a bounce range that does not start at 0. Every bounce in the row starts at 0, so the range-start term is never exercised.
+
+Hash ad79817586c4d2b6. The manifest names RB48 and RB49. Validation on scratch r23 matches round 5.
+
 ## Round 5 by the lead (18:49 UTC)
 
 [RB43](../RB43-sc-review.md) accepted round 4. It confirms that the pinned writer always emits JUNK, bext, fmt, fact and data (SoundCraft io.rs:385–394 fills `bwf` on every bounce; craft-libs write/wav.rs:208–244). The prefix is 726 bytes, so the file length is 726 + 8N. [RB44](../RB44-sc-review.md) rejected round 4: a correct chunk list with a wrong time reference in the single `bext` passes, and import places the clip by that reference (io.rs:350–352, import.rs:190–191). Round 5 changes:
