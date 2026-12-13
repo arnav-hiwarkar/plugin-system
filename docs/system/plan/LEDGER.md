@@ -119,7 +119,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | C2 | claude-opus-5-5 medium | Same effect and stateful tool in code, chain and graph forms; shared IR decision (X9); round-trip limits; optional std-only probe | `work/C2-authoring.md` | running |
 | D1 | codex gpt-6.3-astra high | Reconcile the current SDK with W07's minimal core; typed layer-1 API compiled as a std-only stub with negotiation and lifecycle tests; verdicts X1–X7 | `work/D1-core.md`, `work/D1-stub/` | running |
 | L1 | codex gpt-6-luna high | Reduce W03 candidates to evidenced deltas (Q9); portability candidates; link liveness (Q7) | `work/L1-*.tsv`, `L1-identity.md` | running |
-| H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | running |
+| H1 | claude-haiku-5-5 medium | Open and check the ten web sources W07 cited only as excerpts | `work/H1-runtime-citations.md` | integrated. 10 pages opened: 5 confirmed, 3 partly, 2 contradicted (JSPI support, wasmi release note). X22, X4 amended |
 | E1 | claude-opus-5-5 medium | DeckCraft product evidence for all 100 rows, WordCraft excerpt and spot checks, missing products, capability needs (Q13) | `work/E1-evidence.tsv`, `E1-office.md` | running |
 
 ## Priority queue (lead backlog)
@@ -150,7 +150,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X1 | W07 | First SDK is specified at final-system size (65 kinds, 46 extensions, 212 limits). Ship a minimal core: `raster.effect`, `text.checker`, `asset.preset`; later layers named | Package C; owner for ordering vs "no deferrals" | open |
 | X2 | W07 | `text.checker` can be a pure call returning fixes as data, so the text pair could start after E3 instead of F5 (`roadmap.md:86`, `:178`) | W12 source test, then package D | open |
 | X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | W09 M2 | open |
-| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`) | W09 M1, M4 | open |
+| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`). H1: Wasmtime docs say fuel differs across platforms unless `memory_init_cow` is off, so a replay profile must disable it. wasmi 2.0 does have a first-party changelog claiming about 2.2× geomean over 1.0 | W09 M1, M4 | open, public |
 | X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording | open |
 | X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | Package B | open |
 | X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | Package A seam sizes | open |
@@ -168,6 +168,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X19 | W06 | Caption sidecar is written before the encoder starts and `Out::create_path` truncates the primary; web `Saves::flush` can submit last bytes twice. No reversible publishing transaction | Package B writer path | open, source |
 | X20 | W06 | Native `extract` skips locked tracks; ripple has undo but no ex-ante authorization (PR017, PR003) | Package A | open, source |
 | X21 | W06 | MP4/MOV builds one program audio track; numbered EXR writer takes RGBA8. Format names do not establish stems or float output | Package B | open, source |
+| X22 | H1 | caniuse (opened 13 Dec) lists JSPI in Chrome 137+, Firefox 153+ and Safari 27+. W07 called browser session entries premature because Safari lacked it. D48 and the web session-entry restriction (`00-spine.md:204-206`) may be reopened, pending a real browser probe this machine cannot run | Package C, P5 open question | open, public |
 
 ## Progress measures
 
@@ -198,3 +199,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | ≈13:04 | Owner correction: full model mix, ceiling 15 agents, no restarts of cancelled tasks. Launched C1, C2 (Opus Medium), A2 (Sol), L1 (Luna), H1 (Haiku), D1 (Astra). Active 12: W05, W09, W10, W11, W12, A1, A2, C1, C2, D1, L1, H1. Checkpoint prompts updated to the new limits. |
 | ≈13:05 | /tmp per-user quota filled. Moved 745 MB of 12 Dec scratch to ~/.cache; nothing deleted. |
 | 13:07 | E1 launched (Opus Medium) for Q13. Active 13. |
+| 13:08 | H1 integrated. X22 added; X4 amended with the fuel and copy-on-write caveat. |
