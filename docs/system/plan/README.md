@@ -1,0 +1,81 @@
+# API 4 plan · entry point
+
+Design and planning record for the 13–14 December 2026 engagement, from plugins-home `9142d80`. Nothing here is
+built or proven in an app. **No host delivery gate has passed.** The live state, owners and objections are in
+[LEDGER.md](LEDGER.md). This page is the map. Draft: the lead refines it as results land and finalizes it in P5.
+
+## Validate everything
+
+From plugins-home:
+
+```sh
+cargo build --offline --manifest-path tools/xtask/Cargo.toml -j 3
+tools/xtask/target/debug/xtask joins docs
+tools/xtask/target/debug/xtask seams docs/system/plan/joins ..
+cargo nextest run --offline --manifest-path tools/xtask/Cargo.toml --build-jobs 3 --test-threads 3
+```
+
+`joins` checks every study table against the 100-case sample, the seam inventory, defined SDK operations,
+permission families and null outcomes ([joins/README.md](joins/README.md)). `seams` checks each cited symbol at its
+pinned revision without fetching.
+
+## Decision log
+
+| # | Decision | Evidence | Source |
+|---|---|---|---|
+| X3 | Tile, time and channel are work inside one authority, not separate grants. Per-tile fresh instances only with the pooling allocator, and never with dirty memory | measured | [W09](work/W09-runtime.md), [D1](work/D1-core.md) |
+| X4 | Replay uses Wasmtime with fuel and a fixed, recorded copy-on-write setting. wasmi is not an interactive runtime (7–15× slower) | measured | [W09](work/W09-runtime.md), [B2](work/B2-runtime.md) |
+| X5 | "One package, many hosts" means unchanged entries under equivalent projections, qualified per entry and profile | source | [O1](work/O1-originals.md) |
+| X9 | The per-request compute `Plan` is not the author IR. Host-native editable graphs first; a shared Recipe only if the Mosaic test (Q17) needs it | source, symbolic probe | [C2](work/C2-authoring.md), [S1](work/S1-ir-challenge.md), [probe](probes/c2-recipe/) |
+| X10 | Bit equality is promised for finite outputs only. NaN payloads are unspecified (canonicalization costs +126.6%) | measured | [B2](work/B2-runtime.md) |
+| X12 | 22 hosts; ArtCraft deferred | source | [W01](work/W01-census.md) |
+| X23 | A host graph must fuse kernels or allow a custom kernel. Tiling alone leaves it at 1.71× native fused. Halos are derived, never authored | measured | [W09](work/W09-runtime.md), [B2](work/B2-runtime.md) |
+| X33 | Consent renders on a host-owned decision surface with exclusive input. No guest layer may overlap it | source | [P1](work/P1-authority.md), [W11](work/W11-runtimes.md) |
+| X40 | A join may only name operations the SDK chapters define; anything else is `missing:` | enforced by `xtask joins` | [R1](work/R1-w12-review.md) |
+| X42 | Proposed: one registry generates SDK bounds and the wire dispatcher, so `apply_preset` without access and reading a save destination fail to compile | type-check probe | [K1](work/K1-permissions.md) |
+| D1 | Proposed first kit: one API 4 kit with qualified profiles; `raster.effect`, `asset.preset`, pure `text.checker` first; full replacement gates unchanged. Keep D179's package-wide registry check for the first release | stub, 20 tests; S2 found one staging defect | [D1](work/D1-core.md), [S2](work/S2-core-challenge.md) |
+| X7 | Adapter cap: EffectCraft about 2,260 lines, FilmCraft about 2,515, just over 2,500 | paper arithmetic | [S2](work/S2-core-challenge.md) |
+| Q16 | Unknown plugin data survives as a bounded versioned value in the native slot with a persistent placement ID; codec and checks in craft-libs | measured probe | [Q1A](work/Q1A-preservation.md) |
+
+## Blocked capabilities
+
+| Capability | Why | Owner |
+|---|---|---|
+| Guest network, local services, devices | RULES and goals: plugins get no network. Existing EffectCraft and FigCraft systems already reach the network (X36), so removing them loses a capability | Owner decision |
+| Hard real-time live audio | Guarded Wasm with epochs missed a 100 µs block bound by up to 2.87 ms on this desktop (X41) | Measure on a real-time host |
+| 3D scene reads (camera, lights) | `scene@1` withheld (`sdk.md:421`); 11 EffectCraft rows and Element-class products need it (X39) | Package C |
+| Hosts without a local checkout | LoopCraft joins are paper only | Clone, then seams |
+
+## Per-host changes, order and parallel work
+
+- Per-host removal, data to keep, adapter size and first falsifiable test: [M1](work/M1-adoption.md). Sizes come
+  from [joins/seams.tsv](joins/seams.tsv).
+- Order: EffectCraft → FilmCraft writer proof first, text pair (WordCraft → DesignCraft checker) started earlier
+  on private adapters, later hosts grouped by shared capability. At most three agents per batch: two writers in
+  separate worktrees and one independent reviewer.
+- First proof fixture and the first failing command at each gate E0–F5: [N2](work/N2-writer-path.md). Dependency
+  half of Base resolved: [LEAD-base-resolution](work/LEAD-base-resolution.md).
+- Reuse beyond parity and the three host capabilities that unlock it: [O1](work/O1-originals.md).
+
+## Benchmarks and rejection criteria
+
+Pending BM1. Measured so far: [W09](work/W09-runtime.md), [B2](work/B2-runtime.md). Every performance check pairs
+with a correctness check, so a plugin that skips work cannot pass on speed.
+
+## Open questions for the owner
+
+1. X36: keep the no-network rule and accept losing the network-enabled behaviour of existing EffectCraft scripts
+   and FigCraft plugins, or define a brokered exception?
+2. X1 with D1: ship a narrow first SDK while keeping every replacement gate, or hold the SDK until full capability?
+3. X22: JSPI now ships in all three browser engines; reopen web session entries (D48)?
+
+## Evidence quality
+
+Tags: `paper`, `source`, `probe-old`, `measured`, `public`, `excerpt`, `hypothesis` ([LEDGER](LEDGER.md#evidence-tags)).
+Independent meaning reviews of the joins found 20–37% of sampled rows wrong before rewrites. Treat a join that
+passes the validator as well-formed, not true, until its review and rewrite land.
+
+## Add another host or another 100 products
+
+See [M1 §Repeat](work/M1-adoption.md#repeat-for-another-host-or-another-100-products) and
+[joins/README.md](joins/README.md).
