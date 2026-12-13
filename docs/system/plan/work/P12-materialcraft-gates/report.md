@@ -1,5 +1,184 @@
 # P12 · MaterialCraft MN112 converted under X66 and X67
 
+## Round 4 · 13 December 2026 UTC
+
+**P12d · design and measured Rust model.** [MN112](materialcraft.tsv#L40) now binds **`ce17b55c2be46448`** on [both gates](gates-materialcraft.tsv). The [RB62](../RB62-mc-review.md) and [RB63](../RB63-mc-review.md) faults fail in the model on all eight draws. All 34 earlier wrong implementations fail. The reference and C2 pass. **No live pass.** The proposed adapter, runner and two new reviews are still required. Rounds 1–3 are preserved below as history.
+
+### Source trace and scope
+
+[Product study, MN112](../../../products/additions.tsv#L456) describes a normalized average of up to six grey inputs. MC-R1 tests two. The user wires a node, edits its weights, previews and bakes a raw height map. The proposed [`material.node`](../../../sdk.md#L1487) uses [`g.mix`](../../../sdk.md#L3297) with the normalized B share. Guest permission is `none`. The adapter would enter at `cook_node`, `eval/src/node_execution.rs:511`. A pass-through leaves A. With A = 0, B = 1 and weights 1/32 and 1/16 it returns 0 where the output must be 2/3. A small-total guard refuses instead.
+
+**Source.** Paths below start at `plugins-materialcraft@66008fcf601f:crates/`. E means `engine/src/`, V means `eval/src/` and N means `nodes/src/`. I read pinned blobs with `git --no-lazy-fetch show`. The codec revision comes from this pin's Cargo.lock. The [app study](../../../apps/materialcraft.md#L276) describes the proposed attachment.
+
+| Path in this test | Deciding operands and source |
+|---|---|
+| Local edits | E/embedded_edit_commands.rs:29–31,43–68 changes pA and ends gestures. E/node_cmds.rs:158–209 changes g, o, wA, wB or q. A float descriptor uses core/src/value.rs:103–122, which narrows a JSON number to finite f32. Check the words before dispatch. The native definition lookup at E/node_cmds.rs:186 still needs the adapter. E/connection_commands.rs:22–58 replaces a link. E/wire_cmds.rs:80–104 swaps two. Assert the actual ordered links. |
+| Sizes and history | E/graph_cmds.rs:149–162 edits preview size. E/export_request.rs:74,131–149 and E/export_size.rs:13–27 apply a pixel request on bake. E/material_options.rs:91–112 changes a temporary graph. End each edit before E/document_history_commands.rs:45–54 and E/document_history.rs:13–32,59–75 restore a snapshot. Undo targets a document edit. No request-only Undo. Redo, peer changes, library browsing and reopening are outside this walk. E/file_cmds.rs:197–226,388–403 can activate a document already open. That would give no fresh-read evidence. |
+| Native reuse | V/node_execution.rs:60–80,205–206,269–334,556 gathers ordered keys, resolves seed and hashes definition, serialized parameters, properties, extent, inputs and resources. No kit module digest. V/graph_execution.rs:37–68,143–155 and V/cook_reuse.rs:40–68 share results inside a cook before consulting history. The small graphs use one branch worker under V/branch_schedule.rs:12–19. V/cache.rs:44,66–111,134–136,178–205 checks strong entries before weak hints. V/weak_outputs.rs:11–29 needs an owner of the actual outputs and at most 256 bytes of port bases. |
+| Force and observe | Case 12 uses twin native inputs to force same-cook reuse, a warm 256 MiB history and a 1 byte limit with a retained owner to force weak reuse. Capture the Arc before bake discards it. Setting history to zero disables native lookup and isolates the proposed kit. Case 7 tests immediate and retained entries. Require each fill, read and use from outside the host. An unobserved tier blocks its claim. No credit for disk or wall-clock eviction. There are no external image inputs or nested instances here. |
+| Producers | E/session.rs:572–595 publishes the preview. E/material_options.rs:114–143 cooks against the same cache, refuses errors and drops non-output images. Follow N into Switch and output before that drop. N/function/processor.rs:94–131 samples centres and splits rows. N/ops.rs:369–387 flushes subnormals during fractional Switch arithmetic. The G4 signals are normal. The tiny values in case 9 are weight arguments, never sent through Switch. N/output_precision.rs:43–52 preserves F32. N/atomic/output.rs:15–18 passes a same-size image through. |
+| Bake and read | E/material_bake.rs:102–119 and E/file_cmds.rs:464–522 select and stage by identifier. formats/src/image.rs:101–145,172–174 repeats raw grey as RGB. With craft-libs `038a272f9c08`, crates/image-codecs/src/options.rs:307–308 and codecs/exr.rs:437–492 specify ZIP16, increasing scanlines and sorted FLOAT channels. Check a single flat part, windows, names, types, sampling, compression, order, attributes and complete blocks through EOF. The reader uses previews, part geometry and channel selection at codecs/exr.rs:46–127,397–432 and float data at formats/src/image.rs:14–75. The closed-file hash binds the actual file. The bit comparator uses decoded samples. |
+
+### What changed and what fails
+
+**Measured.** The reference and C2 each pass 3,184 modeled deliveries. Maximum absolute errors were 2.0463e−6 grey units at N and 1.6317e−6 at D. The replay keeps the older route and file model. The separate arithmetic probe checks a CPU blend and a device-style f32 mix, plus both sides of the weight key. C2 selects A only after the required zero-total check. At a positive total with wB = 0 that selection is correct. Case 4 models the zero check separately. I kept case 3 exact for (1,0) and (0,1). A direct selection needs no approximate division. The general blend keeps 1e−5 absolute tolerance.
+
+| Fault and clause | Deciding test | With only that discriminator removed |
+|---|---|---|
+| RB62 §1 and RB63 §1, case 7 | On each port separately, f32(0.25027) followed immediately by f32(0.25032) gives keys 501,501 under f32 division by 0.0005 with ties to even. The changed quadrants differ by 7.492353087e−5. Follow with RB63's five requests. Three consecutive f32 words expose finer keys even with a one-slot cache. Compare the first dispatched request and the actual predecessor words. | Reverting to the old three requests gives 500,502,501. The two-slot defect passes. A single slot evicts the old 0.001, binary16 and bfloat16 entries. The 5e−5 and 1e−6 examples miss in both shapes. |
+| RB62 §2, case 6 | Separate full plates put each sign in (1e−5,2e−5) in magnitude on N and D4 in turn. Zeroing just N at x = S−16 fails at every y. The direct writer has the same discriminator. | With only the original split, the right edge has N near −1/6. The positive flush there passes. The other G2 orientations and grid inputs do not expose this particular N fault. |
+| RB62 §3, case 9 | Of 6,426 weight pairs, **2,187** give an erroneous refusal below 0.125. The least positive total 2⁻¹⁴⁹ is tested in both orders. Two positive weights start at total 2⁻¹⁴⁸. The upper endpoint is 2. | Omitting the below-0.125 part leaves the guard indistinguishable from success on every remaining valid pair. The zero-total refusal still works. |
+| RB62 local resolution example, case 10 | On an unstamped axis use T(16u)², then exchange sources and transform the axis. Every pixel differs even from box and bilinear. Minimum D gap is 2.9296875e−3 on preview and 7.32421875e−4 on bake. N has the larger gap because the downstream gain is 0.75. | The original stamped corner can equal every downscale phase. Its unchanged numeric value alone cannot establish origin. |
+
+The first three ablations use the isolated fault predicates in `axes.rs:456–527`. The fourth baseline is [RB62's measured counterexample](../RB62-mc-review.md). Scratch `cross.rs` additionally checks the other value plates and every transformed walk state's affected column. Case 9 clears partitions between pairs, so it cannot accidentally supply case 7's cache predecessor. The fixed failures are independent of draw order.
+
+### Enumeration under amended X70
+
+- **Keys.** There are 10,000 decimal steps from 1e−6 through 0.01 inclusive, in increments of 1e−6. Five arithmetic paths cover f32 and widened division, f64 steps, integer ratios and reciprocal multiplication. Add ten binary grids and the two floating formats. The latter reduce to spacings 2⁻¹² and 2⁻⁹ on this plate. Floor, nearest-even and nearest-away give 150,036 rules. Capacities 1, 2 and 7 give **450,108 rule and capacity combinations**. All fail on every draw. Of these, 436,164 collide on the first edit. Both port orders and both arithmetic paths were tested. Exact keys give one warm hit followed by fresh dispatches. Reuse at distance below 2e−5 or 1e−7 also fails. The one-ulp reference gap can be just 4.467667047e−8. Receipt lineage decides that case. No general claim about other quantizers.
+- **Values.** The 257 levels per plate have pitch 3 px and spacing 1/128 grey. Five pairings at each fixed weight pair give 8,257,410 sample pairs per arithmetic path. Maximum absolute errors in grey units were 5.960464478e−8 on CPU and 1.91669838e−7 with an f32 blend coefficient. The largest total gap is 1/64 and the largest normalized share gap is 1/65. The row conservatively uses 1/64 for both. The endpoints close monotone cutoffs. The grid covers single-axis bands wider than its spacing on the specified slices. Narrower or open equal-width bands and unsampled joint triggers have no credit.
+- **Underflow.** At weights (2⁻¹⁴⁹,2⁻¹⁴⁹) with both inputs 0.25, multiplying first in f32 yields two zeros. The normalized reference returns 0.25. Compute the share from the original words in f64 on the CPU before device arithmetic. A one-zero endpoint selects a port. There is no excluded lower band for a monotone refusal. This is a feasible arithmetic design. A host that loses the words before planning fails.
+- **Geometry.** Identity, both axial reflections and the half-turn and their transposes permute whole pixel centres. Move stamps, masks, generators and the dense line together. The probe checks 82,944 transformed lit samples per draw across the six states, sizes and signed steps. The minimum gap remains 6.387047203e−5. The pointwise fixed plates test 819,200 single-site zero substitutions per draw across preview 64/128 and bake 128/256, both routes, both signs and two producers. Each fails. The logical edge check includes both sides of every power-of-two seam and the four sites at each corner. It tests values at those coordinates. Physical scheduling, unnamed grids and neighboring-pixel padding earn no credit.
+- **Conversions.** For each channel the model streams all **2,126,512,130** finite binary32 words in [−0.5,1.5], including both zeros. Raw F32 identity and RGB replication have no intermediate rounding or tie. A clamp changes 1,061,158,912 words, flushing subnormals changes 16,777,214 and losing the sign of negative zero changes one. Compare against the supplied bypass input. For ordinary frames compare the pre-store value to the independent oracle and the delivered bits to the actual producer's pinned map. This distinction matters for [RB74](../RB74-tc-review.md).
+- **Admission.** The probe removes the quantizer, clamp and reduced-writer rejections from draw selection. The same eight seeds, candidate counts and all printed figures survive. These margins are audited after selection. The row also freezes draw 1's base as an extra fixed arithmetic control. The held draws remain fresh. The 1,024 transitions per sink, both resampling directions, first restores, eight kept edits, Undo, third value and reverse return stay in force.
+
+### Cumulative catalogue
+
+| Type | Earlier wrong implementations | Outcome in this replay |
+|---|---|---|
+| Plate arithmetic | W7–W11, W15–W17, R1, R2a | Fixed cases 2, 3, 6 or 7 reject half precision, weight rounding, equal or missing inputs, clamps, a wrong zero shortcut and a flush. The separate fixed G2 also checks B-only clamping. |
+| Plate storage | W18–W20, R2b | Fixed direct raw bakes reject reduced storage and flushes. |
+| Host key | R3, C1, C3 | Fixed case 7 rejects stale predecessor words. The larger catalogue above includes these families. |
+| Host history | W1–W6, W21–W23 | All eight held replays reject lost key inputs, cross-sink reuse, stale first delivery or revision collisions. |
+| Host provenance | W12–W14, R4a, R4b, R5a–R5c | All eight replays reject a false route, substituted handoff, incorrect returned or file hash, or extra channel. |
+
+Seventeen failures follow from fixed inputs alone. The remaining 17 fail on every draw. New plate controls include the small-total guard, premature multiplication, edge flush, local resample and raw word corruption. Host faults remain historical controls for [RN2, especially #26](../RN2-runner-contract.md#L122). Require a trusted build and the exclusive path to the actual sink, every cache edge, a completed dispatch and consumed resource generation. A native hit on D can reuse its original input edge with current equivalence. It cannot manufacture a new read. Keep two reviews until the live controls run. [Decision log](../../README.md#L64) · [X70 amendment](../X70r-convergence.md#5--paste-ready-changes) · [checklist](../MX3-x67-checklist.md#the-checklist).
+
+### Reproduction and limits
+
+Under `~/.cache/p12d-1213/` I copied the prior probe without changing its source directory. Run from `probe/` with TMPDIR and CARGO_TARGET_DIR set to the sibling `tmp/` and `target/`. Build with `cargo build --offline --release -j 3`. Run `../target/release/p12probe all > ../replay.txt` then `../target/release/p12probe axes > ../axes-final.txt`. The first run used `replay.rs`. The final main adds the axes selector and includes `axes.rs`. The inherited gate label R3 denotes its retained checks. The first run uses RB63's five requests. The axes run exercises all seven. Both exited 0. Measured elapsed times were 525.552 s and 70.450 s, **596.002 s combined**, below 900 s. The auxiliary `rustc --edition=2021 -O cross.rs` check from the scratch root, `./cross cross`, took another 0.459 s.
+
+| Scratch file | SHA-256 |
+|---|---|
+| `replay.rs` | `e3aaaa7a81e886b439f3b9323f4fa931905a624cdf2913e299eac8fd4b6dffea` |
+| `probe/src/main.rs` | `0a02762f14c555e4b641eb6d6e23d85fab8eae3ab24b062c44ef1728230ee1d9` |
+| `axes.rs` | `6c799e48c0836ec0bdad8a3146fc299ae837f70223876f176c6789af79f42c24` |
+| `cross.rs` | `17a3121aa6ce4481985dd643bf81bd74bd7cfdcd5838aae24e7d005a10647a50` |
+| `driver.rs` | `9d79b098d1e55de08bcb760d78e5ab459b2ebcf14f17e5165ee3e858fe481c8d` |
+| `replay.txt` | `e4e7e834d03206645d7561d558330a603932dc67c965ca7aaccfc72d38dc2cd9` |
+| `axes-final.txt` | `4949a5081db3863bbdb30bc5b2f3df1e8783fe5a937c9846c2699f851474d045` |
+| `cross.txt` | `b122d4d5edad07875ade159e5db38707a92992d3fc7227d8d4a0231d0191e608` |
+
+**Unverified.** The models use the pinned formulas and a simplified EXR record. They do not execute a MaterialCraft cook, the native cache tiers, adapter, actual guest, GPU, disk writer, EXR decoder, rebuild or runner. The transformed numeric checks reuse the source coordinates of the pointwise model. They do not repeat the full host trace for every orientation. Case 11 exhausts the value map in memory. Streaming the same set through real files may dominate cost. The time bound measures the probes only. The kit at `7c9c70be34e1` lacks these entry and recorder paths. MC-22 still names `move_nodes`. The outer function edit, reconnect and wire swap need dedicated seam IDs. Installed seams were left untouched.
+
+### Validation
+
+A scratch copy of installed joins and gates under `~/.cache/p12d-1213/validation/plan/` passed `xtask joins docs <copy>/joins`. Against the installed report only MC-08 (12→13), MC-13 (2→3), MC-17 (28→29), MC-21 (4→5) and MC-22 (3→4) changed. These are the inherited seam additions. `xtask seams <copy>/joins ..` verified **780**. Without reviews, `joins docs --gates materialcraft <copy>/joins` exited 1 and named RB91 and RB92 on both lines. With two temporary single-line accepting verdicts for this hash it exited 0 and listed MG1/MC-R1 and MG2/MC-R1. Both stand-ins were deleted. The copied study has 100 data rows, 12 fields each. Only line 40 differs from installed. Against round 3 only acceptance and evidence differ. The same candidate hash printed in both directories.
+
+### Eight replay witnesses
+
+These are the complete drawn scalars, orders, admission counts and margins from the scratch replay. The first 72 lines match the round 3 log byte for byte. All decimals denote the recorded f32 values. The seed on each line is the accepted SplitMix64 candidate. The search starts at 0x5031326231323133 plus the zero-based draw index times 0x1000000000000001 modulo 2⁶⁴. After each rejection the next seed is 6364136223846793005 times the previous seed plus 1442695040888963407 modulo 2⁶⁴.
+
+~~~text
+draw 1 seed 0x1d3c9ad694ca0000 candidates 19644
+  aA 4.558253 bA 5.277321 pA 0.38902676 pA' 0.018744484 pA'' 0.82348347
+  g [0.13076054, 0.42135426, 0.5359257] o [0.2724124, 0.38579044, 0.49850184] wA [0.857856, 0.18734609, 0.25574276] wB 0.321365
+  genB a 4.921747 b 2.411462 p 0.29293618  genC a 2.5032701 b 3.8712144 p 0.87646693
+  h 0.50295794 q [0.6139212, 0.78145224, 0.669337]
+  order ["wA", "resolution", "q", "g", "phiA", "swapAB", "reconnectB", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.097489e-2 at Preview state 10000010 + o min node change 1.787671e-2
+  min resample gap 1.664525e-3 (round-2 convention 6.998654e-3, upscale only 1.470523e-2) min lit-row column 1.732380e-4 at Bake state 1001101 step -1 px (preview 2.663231e-4, bake 1.732380e-4)
+  min quantizer gap 4.335523e-4 min clamp gap 1.362616e-1 min reduced-writer gap 2.440949e-4 min third gap 3.219253e-2 min path step 4.265035e-3 min endpoint effect 1.127792e-1
+draw 2 seed 0xabb7307b4f5bfb2f candidates 5214
+  aA 2.0698113 bA 5.8317447 pA 0.96479005 pA' 0.55928767 pA'' 0.20709077
+  g [0.786085, 0.54200554, 0.18908688] o [0.4219106, 0.28551745, 0.6828537] wA [0.38187224, 0.76711214, 0.8692573] wB 0.49653575
+  genB a 4.2965007 b 4.7750807 p 0.14860289  genC a 2.2614455 b 5.5259485 p 0.5741121
+  h 0.46272796 q [0.62688005, 0.78701246, 0.5527388]
+  order ["o", "q", "reconnectB", "swapAB", "phiA", "g", "resolution", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.716615e-2 at Preview state 10001100 + g min node change 2.738346e-2
+  min resample gap 2.803975e-3 (round-2 convention 5.308316e-3, upscale only 1.428333e-2) min lit-row column 1.566383e-4 at Bake state 0010110 step +3 px (preview 2.648783e-4, bake 1.566383e-4)
+  min quantizer gap 4.492818e-4 min clamp gap 2.173661e-1 min reduced-writer gap 3.081405e-4 min third gap 4.625608e-2 min path step 9.033832e-3 min endpoint effect 1.129731e-1
+draw 3 seed 0xbe85f82585e8739d candidates 6441
+  aA 5.379702 bA 2.0807643 pA 0.5112862 pA' 0.86984575 pA'' 0.17236032
+  g [0.43435952, 0.27305427, 0.8708849] o [0.20735763, 0.3266068, 0.6961553] wA [0.4044968, 0.5364257, 0.26741028] wB 0.7742835
+  genB a 5.0790877 b 1.6270183 p 0.4140961  genC a 4.043753 b 3.3086042 p 0.2699553
+  h 0.5966269 q [0.5743294, 0.71245104, 0.6262185]
+  order ["phiA", "q", "swapAB", "reconnectB", "wA", "resolution", "g", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 6.591917e-3 at Preview state 00000000 + g min node change 1.147759e-2
+  min resample gap 2.793534e-3 (round-2 convention 4.786856e-3, upscale only 1.256592e-2) min lit-row column 1.915575e-4 at Bake state 0101011 step -2 px (preview 7.243817e-4, bake 1.915575e-4)
+  min quantizer gap 1.435231e-4 min clamp gap 1.715743e-1 min reduced-writer gap 2.440924e-4 min third gap 1.130565e-1 min path step 5.136252e-3 min endpoint effect 3.319815e-2
+draw 4 seed 0xe88854b3e91ddc9e candidates 16393
+  aA 6.1725507 bA 1.9826834 pA 0.85989714 pA' 0.25804102 pA'' 0.006363376
+  g [0.73292685, 0.14919527, 0.45584127] o [0.5529884, 0.20060688, 0.68814456] wA [0.6270655, 0.87420815, 0.4239664] wB 0.5239671
+  genB a 6.3347125 b 3.02011 p 0.36270574  genC a 2.443717 b 5.359073 p 0.69707465
+  h 0.5278246 q [0.7419959, 0.5794834, 0.6572065]
+  order ["g", "swapAB", "resolution", "wA", "reconnectB", "o", "q", "phiA"]
+  transitions per sink 1024 (both sinks 2048) min output change 2.542977e-2 at Preview state 11001100 + g min node change 4.388352e-2
+  min resample gap 5.123840e-3 (round-2 convention 5.931031e-3, upscale only 1.177854e-2) min lit-row column 8.294431e-5 at Bake state 1001101 step +2 px (preview 8.743254e-5, bake 8.294431e-5)
+  min quantizer gap 4.646798e-4 min clamp gap 2.276074e-1 min reduced-writer gap 2.441380e-4 min third gap 5.085238e-2 min path step 7.704952e-3 min endpoint effect 6.778269e-2
+draw 5 seed 0x5ef840e879853d19 candidates 6043
+  aA 4.060024 bA 2.330984 pA 0.6065473 pA' 0.23851706 pA'' 0.4643242
+  g [0.36906293, 0.6358134, 0.102309324] o [0.31929675, 0.66788614, 0.3711945] wA [0.71337306, 0.8473219, 0.21150865] wB 0.35597605
+  genB a 3.5327687 b 2.294615 p 0.38001958  genC a 2.6393554 b 3.6706855 p 0.0071235034
+  h 0.42642197 q [0.7833582, 0.5823626, 0.66691065]
+  order ["swapAB", "reconnectB", "resolution", "q", "g", "wA", "phiA", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 1.467374e-2 at Preview state 11001000 + g min node change 2.519691e-2
+  min resample gap 1.613921e-3 (round-2 convention 2.377437e-3, upscale only 7.321752e-3) min lit-row column 1.898710e-4 at Preview state 1111110 step +2 px (preview 1.898710e-4, bake 3.255489e-4)
+  min quantizer gap 4.377014e-4 min clamp gap 1.664452e-1 min reduced-writer gap 2.439369e-4 min third gap 5.684614e-3 min path step 3.304211e-3 min endpoint effect 5.163365e-2
+draw 6 seed 0x00dbd840aaa40b2f candidates 13450
+  aA 6.463371 bA 5.7595577 pA 0.9709056 pA' 0.512281 pA'' 0.59134525
+  g [0.22051592, 0.4027659, 0.7322517] o [0.70720345, 0.5314344, 0.30861214] wA [0.87321806, 0.39786285, 0.6144569] wB 0.50280595
+  genB a 4.581922 b 2.7429194 p 0.14404517  genC a 6.1541653 b 6.2614074 p 0.03824087
+  h 0.4106685 q [0.590669, 0.79442936, 0.7370292]
+  order ["phiA", "q", "swapAB", "g", "resolution", "o", "reconnectB", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 2.090430e-2 at Preview state 10000100 + g min node change 3.539090e-2
+  min resample gap 3.307649e-4 (round-2 convention 5.388111e-3, upscale only 1.141570e-2) min lit-row column 7.398039e-5 at Bake state 0010110 step -2 px (preview 2.160081e-4, bake 7.398039e-5)
+  min quantizer gap 4.160829e-4 min clamp gap 1.827025e-1 min reduced-writer gap 3.918813e-4 min third gap 1.344632e-1 min path step 3.855224e-3 min endpoint effect 5.410282e-2
+draw 7 seed 0xb4d08ec220d330a0 candidates 4350
+  aA 4.517551 bA 4.0686316 pA 0.6789929 pA' 0.3217498 pA'' 0.9391506
+  g [0.51733947, 0.33182913, 0.19719343] o [0.23053657, 0.33722827, 0.78769284] wA [0.12078652, 0.8529725, 0.18668787] wB 0.6493414
+  genB a 3.0132506 b 4.1600475 p 0.9626066  genC a 6.3574715 b 3.7849112 p 0.53367233
+  h 0.4117182 q [0.79137444, 0.6483102, 0.7288462]
+  order ["g", "q", "reconnectB", "phiA", "o", "resolution", "swapAB", "wA"]
+  transitions per sink 1024 (both sinks 2048) min output change 4.348569e-3 at Preview state 01000000 + g min node change 6.707544e-3
+  min resample gap 1.090806e-3 (round-2 convention 7.034085e-3, upscale only 1.500031e-2) min lit-row column 6.387047e-5 at Preview state 0101011 step +1 px (preview 6.387047e-5, bake 9.051557e-5)
+  min quantizer gap 4.571612e-4 min clamp gap 7.841978e-2 min reduced-writer gap 4.808967e-4 min third gap 8.617790e-2 min path step 5.308179e-3 min endpoint effect 1.172624e-1
+draw 8 seed 0x11c0cdf8a1642c94 candidates 37307
+  aA 5.0239305 bA 3.0379539 pA 0.3570987 pA' 0.8457449 pA'' 0.0518171
+  g [0.94844365, 0.11338175, 0.5633938] o [0.7213876, 0.31088233, 0.39375278] wA [0.4827954, 0.6621683, 0.12585795] wB 0.8064126
+  genB a 4.614759 b 1.6963481 p 0.2679861  genC a 5.6497383 b 6.246644 p 0.3213519
+  h 0.49319944 q [0.62701285, 0.7709378, 0.7113766]
+  order ["g", "wA", "resolution", "q", "reconnectB", "phiA", "swapAB", "o"]
+  transitions per sink 1024 (both sinks 2048) min output change 6.095808e-2 at Preview state 00000100 + g min node change 9.721983e-2
+  min resample gap 1.395204e-3 (round-2 convention 4.925628e-3, upscale only 9.229898e-3) min lit-row column 6.440385e-5 at Bake state 0000000 step +2 px (preview 9.443459e-5, bake 6.440385e-5)
+  min quantizer gap 4.518513e-4 min clamp gap 1.872450e-1 min reduced-writer gap 4.528891e-4 min third gap 3.110248e-2 min path step 4.536081e-3 min endpoint effect 1.244763e-1
+~~~
+
+Derived pA step words in hex, keyed by accepted seed. Each group of six is +1, −1, +2, −2, +3, −3 px. The groups are S = 64, 128 and 256 px in that order.
+
+~~~text
+1d3c9ad694ca0000 3ea2b737 3eeba5d1 3e7c7fd3 3f080e8f 3e339138 3f1a4a36 3eb4f2dd 3ed96a2b 3ea2b737 3eeba5d1 3e907b90 3efde178 3ebe10b1 3ed04c57 3eb4f2dd 3ed96a2b 3eabd50a 3ee287fe
+abb7307b4f5bfb2f 3f6eb4fe 3f7f43f8 3f666d82 3f83c5ba 3f5e2605 3f87e978 3f72d8bd 3f7b2039 3f6eb4fe 3f7f43f8 3f6a9140 3f81b3db 3f74ea9c 3f790e5a 3f72d8bd 3f7b2039 3f70c6de 3f7d3218
+be85f82585e8739d 3edabdad 3f186878 3eafb40c 3f2ded48 3e84aa6a 3f437219 3ef0427d 3f0da60f 3edabdad 3f186878 3ec538dc 3f232ae0 3efb04e6 3f0844db 3ef0427d 3f0da60f 3ee58015 3f130744
+e88854b3e91ddc9e 3f437187 3f74d2e9 3f2ac0d6 3f86c1cd 3f121024 3f931a26 3f4fc9df 3f687a91 3f437187 3f74d2e9 3f37192e 3f8095a1 3f55f60c 3f624e64 3f4fc9df 3f687a91 3f499db3 3f6ea6bd
+5ef840e879853d19 3f0b0938 3f2b8426 3ef59782 3f3bc19d 3ed51c95 3f4bff14 3f1327f4 3f23656a 3f0b0938 3f2b8426 3f02ea7d 3f33a2e1 3f173751 3f1f560d 3f1327f4 3f23656a 3f0f1896 3f2774c8
+00dbd840aaa40b2f 3f5eb2c7 3f8933e1 3f44d849 3f962120 3f2afdcc 3fa30e5f 3f6ba006 3f82bd42 3f5eb2c7 3f8933e1 3f51c588 3f8faa81 3f7216a6 3f7f03e4 3f6ba006 3f82bd42 3f652967 3f85f892
+b4d08ec220d330a0 3f1bc082 3f3fe474 3f09ae89 3f51f66d 3eef3921 3f640866 3f24c97f 3f36db77 3f1bc082 3f3fe474 3f12b786 3f48ed70 3f294dfd 3f3256f9 3f24c97f 3f36db77 3f204500 3f3b5ff6
+11c0cdf8a1642c94 3e8ea4a2 3edf06a6 3e4ce73e 3f039bd4 3df90a72 3f17b456 3ea2bd23 3ecaee25 3e8ea4a2 3edf06a6 3e751840 3ef31f28 3eacc963 3ec0e1e5 3ea2bd23 3ecaee25 3e98b0e2 3ed4fa66
+~~~
+
+Random bypass plates use SplitMix64 initialized with the accepted seed XOR 0x4d4e313132. Take each next low 32 bits and reject words outside the finite interval until 16,384 remain. Each line gives the seed, smallest phase difference, largest device-style step error, transformed sites, fault counts and SHA-256 of the little-endian plate. These are model digests. The live runner must retain the actual words, ordered port bytes and per-delivery hashes.
+
+~~~text
+seed 0x1d3c9ad694ca0000 phase 1.732380469e-4 err 1.673205961e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 5c12eab73e3d1fea6039118ee6d059e630216c88c08fb94fb6666153c7cd8a37
+seed 0xabb7307b4f5bfb2f phase 1.566383302e-4 err 1.951478169e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 0a57c71cc1fa94837b9ea3fba15e074c28f4de2fd8ebc60829050043303cee83
+seed 0xbe85f82585e8739d phase 1.915575338e-4 err 1.295488167e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass be589594dfc9971c69f86b074a1c3895e61c7592209d9cdd00d04f8111441011
+seed 0xe88854b3e91ddc9e phase 8.294430768e-5 err 1.793839554e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass ec9ae9c9af3e3311d99626e0bc6de67087a420078464976054e0b8afcff29194
+seed 0x5ef840e879853d19 phase 1.898710362e-4 err 1.010740233e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 43b7b22c4f9aad6832e5b15570b8c1b9a9588c92d28e88f16593f64af93cac77
+seed 0x00dbd840aaa40b2f phase 7.398038649e-5 err 1.849975552e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 4d30ddaaf914e8cf7e5064527327fbf13c09ae458fd7f09be43551a0942c8bef
+seed 0xb4d08ec220d330a0 phase 6.387047203e-5 err 1.649676074e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 2aba6e283c1f66554ee4f05b5ee8a1eeb90477c659b072d3d9a1928fb2583b34
+seed 0x11c0cdf8a1642c94 phase 6.440384773e-5 err 1.585721701e-6 sites 82944 rejected keys 450108 edge/point 819200 small guard rejected bypass 2d81a0f24eee4bfbd81b68fc110a22b0f37d38e99bca83e71363eeb3eed5a94a
+~~~
+
 ## Round 3 · 13 December 2026, 19:16–19:55 UTC
 
 Writer P12c (Opus High). Design only. No MaterialCraft build, guest, GPU, cache, editor or EXR decoder ran. Rounds 2 and 1 follow unchanged below for history. Where they disagree, round 3 wins.
