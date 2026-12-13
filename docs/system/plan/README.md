@@ -136,5 +136,18 @@ across reviewers. Reviews now name the cheapest wrong plugin and use two blind r
 
 ## Add another host or another 100 products
 
-See [M1 §Repeat](work/M1-adoption.md#repeat-for-another-host-or-another-100-products) and
-[joins/README.md](joins/README.md).
+The steps are in [M1 §Repeat](work/M1-adoption.md#repeat-for-another-host-or-another-100-products) and
+[joins/README.md](joins/README.md). A dry run on ArtCraft ([RC1](work/RC1-recipe-dryrun/report.md)) showed what they
+leave out:
+
+1. Register the study once: add `("<study>", "<CODE>")` to `STUDIES` in `tools/xtask/src/lib.rs` (the joins
+   validator now derives host codes from it), and add the host's code to every row of the kinds.md §3.2 extension
+   table that the host offers. Until then the validator reports `unknown study`, and every extension is unoffered.
+2. A study is 100 selected products. A smaller dry run validates on a scratch copy only.
+3. Run `xtask seams` with a root that holds checkouts under the exact repo names in `seams.tsv` (ArtCraft's live in
+   `~/Projects/artCraft/work/main`).
+4. The native control goes in the join's `comparison` column.
+5. A withheld or unoffered extension is written `missing:`; a native product feature is not evidence of plugin
+   support.
+6. Review with two blind reviewers on the same 10 hashed rows (joins/README.md), and check that each reviewer's
+   sample reproduces from its hash inputs (RG1's did not).

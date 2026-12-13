@@ -1,4 +1,4 @@
-use super::{check_cell, products};
+use super::{STUDIES, check_cell, products};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -36,30 +36,6 @@ const SCOPES: &[&str] = &[
 ];
 const GUEST_OFFLINE: &[&str] = &["network", "local-service", "devices"];
 const MAX_REPEATED_NULLS: usize = 10;
-const HOST_CODES: &[(&str, &str)] = &[
-    ("anicraft", "AC"),
-    ("cadcraft", "CC"),
-    ("craft-anything", "CA"),
-    ("deckcraft", "DK"),
-    ("designcraft", "DC"),
-    ("effectcraft", "EC"),
-    ("figcraft", "FG"),
-    ("filmcraft", "FC"),
-    ("gridcraft", "GC"),
-    ("lightcraft", "LC"),
-    ("loopcraft", "LP"),
-    ("mailcraft", "MA"),
-    ("materialcraft", "MC"),
-    ("notecraft", "NC"),
-    ("pdfcraft", "PD"),
-    ("photocraft", "PC"),
-    ("solidcraft", "SO"),
-    ("soundcraft", "SC"),
-    ("stencilcraft", "ST"),
-    ("texturecraft", "TC"),
-    ("vectorcraft", "VC"),
-    ("wordcraft", "WC"),
-];
 const EXTENSION_TABLE: &str = "| Extension | Applies to | Adds | Hosts |";
 const CHAPTERS: &[&str] = &[
     "sdk",
@@ -139,12 +115,11 @@ fn extension_offers(root: &Path) -> Result<BTreeMap<String, BTreeSet<&'static st
         let codes = if adds.starts_with("Withheld") || adds.starts_with("Reserved") {
             BTreeSet::new()
         } else if hosts.contains("All 22") {
-            HOST_CODES.iter().map(|(_, code)| *code).collect()
+            host_codes().collect()
         } else {
             hosts
                 .split(|c: char| !c.is_ascii_uppercase())
-                .filter_map(|word| HOST_CODES.iter().find(|(_, code)| *code == word))
-                .map(|(_, code)| *code)
+                .filter_map(|word| host_codes().find(|code| *code == word))
                 .collect()
         };
         offers.insert(extension_key(name.trim_matches('`')), codes);
@@ -155,8 +130,15 @@ fn extension_offers(root: &Path) -> Result<BTreeMap<String, BTreeSet<&'static st
     Ok(offers)
 }
 
+fn host_codes() -> impl Iterator<Item = &'static str> {
+    STUDIES
+        .iter()
+        .filter(|(study, _)| host(study) == *study)
+        .map(|(_, code)| *code)
+}
+
 fn host_code(study: &str) -> &'static str {
-    HOST_CODES
+    STUDIES
         .iter()
         .find(|(name, _)| *name == host(study))
         .map_or("", |(_, code)| *code)

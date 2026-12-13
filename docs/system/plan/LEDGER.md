@@ -203,7 +203,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP11 | claude-opus-5-5 medium | Second sources: Scribus for DesignCraft, Google Slides add-ons for DeckCraft, PDF-XChange for PdfCraft | `work/AP11-pages-pdf/` | running (14:41) |
 | AP12 | codex gpt-6-luna high | Second sources: saved-file project checks for Craft Anything, Inkscape cutting extensions for StencilCraft; completes all 22 hosts | `work/AP12-project-cutter/` | integrated 14:49: 40 cases: 30 paper, 3 named loss, 7 blocked across Craft Anything and StencilCraft; both plans kept; StencilCraft's sample has 13 exact-name overlaps with existing tables, so it adds little independent breadth; selection purposive, not random |
 | AP13 | codex gpt-6.2-sol high | Second source: REAPER (SWS, ReaPack listings) for SoundCraft, the last host without one | `work/AP13-reaper/` | running (14:44) |
-| RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | running (14:44) |
+| RC1 | codex gpt-6-luna high | Dry run of the add-a-host recipe on ArtCraft: 10 rows validated on a scratch copy, recipe friction listed | `work/RC1-recipe-dryrun/` | integrated 14:50: the recipe alone does not produce a passing join: a new host must be registered in xtask (`unknown study`); 21 ArtCraft seams verified (801) with the right checkout root; five recipe fixes written into plan/README.md; the lead removed the duplicate `HOST_CODES` table so one `STUDIES` entry registers a host (28 tests pass, validator output identical) |
 | K3 | codex gpt-6-luna high | Apply S5's replacement text for its seven fixes to W7's chapter changes | chapters, `work/K3-applied.md` | running (14:45) |
 | R11 | claude-opus-5-5 high | Adversarial audit of the whole decision log against the chapters, each other and the cited evidence | `work/R11-decision-audit.md` | running (14:47) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
@@ -430,3 +430,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:47 | RA integrated: four corrected cells applied to GridCraft and MailCraft; MailCraft accepted, GridCraft drafts per X54. Validator passes. |
 | 14:47 | Launched R11. Running (lead) 6: AP11, AP12, AP13, RC1, K3, R11. |
 | 14:49 | AP12 integrated. |
+| 14:50 | RC1 integrated; recipe fixed in the entry point; xtask host registry made single-source. |
