@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use std::{env, fs};
 use xtask::STUDIES;
 
+mod adapter;
 mod joins;
 mod plan;
 mod products;
@@ -253,9 +254,16 @@ fn inventory(
 
 fn run() -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let [command, dir, rest @ ..] = args.as_slice() else {
+    let [command, operands @ ..] = args.as_slice() else {
         return Err(USAGE.into());
     };
+    let [dir, rest @ ..] = operands else {
+        return Err(USAGE.into());
+    };
+    if command == "adapter-lines" {
+        let output = adapter::run(operands)?;
+        return writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string());
+    }
     if rest.len() > 1 {
         return Err(USAGE.into());
     }
@@ -281,7 +289,7 @@ fn run() -> Result<(), String> {
     writeln!(io::stdout().lock(), "{output}").map_err(|e| e.to_string())
 }
 
-const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [joins-directory] | xtask seams <joins-directory> <workspace-directory>";
+const USAGE: &str = "usage: xtask products <docs-directory> [--sample|study-or-id-or-text] | xtask inventory <apps-directory> [search-text] | xtask plan <redesign-directory> [search-text] | xtask video <video-directory> [search-text] | xtask needs <video-directory> [id-or-capability] | xtask joins <docs-directory> [joins-directory] | xtask seams <joins-directory> <workspace-directory> | xtask adapter-lines <dir>...";
 
 fn main() -> ExitCode {
     match run() {
