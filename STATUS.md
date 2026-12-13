@@ -29,6 +29,13 @@ Five more tests fit both designs and nine more fit EffectCraft with FilmCraft bi
 still open. The shared count is 229. Local knots and camera controls need no new
 permission. Live paths and shaped text remain unavailable to processors.
 
+[Review 05](docs/system/video/reviews.md#05--time-tracking-and-measurement) checks
+[30 time and flicker cases plus eight neighbors](docs/system/video/sapphire-time.md).
+Seven more tests fit both designs and six more fit EffectCraft with FilmCraft
+binding open. The shared count is 236. Keep variable-rate sample identity and
+held keys separate. Whole-frame 4K float reads exceed the default page limit.
+Strip paging remains a proposal.
+
 ## 13 December 2026 · API 4 design review complete
 
 **24 of 24 design passes recorded. No implementation gate has passed.**

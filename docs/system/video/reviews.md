@@ -127,3 +127,37 @@ at 10,890 positions across seeded grids. Local stroke lists matched exhaustive o
 table widths and [device arithmetic](sapphire-synthesis.md#work-per-placement).
 `xtask video` validated 498 rows and all three video integration tests passed.
 No runtime, vendor comparison, API change or gate result follows.
+
+### 05 · Time, tracking and measurement
+
+Two manual reviews, an independent synthetic check and an integration review covered
+[SP200–229](sapphire-time.md#second-checks) and [eight neighbors](sapphire-time.md#neighbor-checks)
+including SP016 and SP077. Opened all 38 Boris FX pages and matched the cached article
+headings, canonical URLs, ordered inputs, defaults and Mocha markers. Checked
+[Adobe’s hold reference, p. 319](https://helpx.adobe.com/archive/en/premiere-pro/cc/2015/premiere_pro_reference.pdf#page=319).
+The [Sapphire guide](https://borisfx.com/documentation/sapphire/ae/general-info/) still
+contains conflicting advice about sequential rendering.
+
+[Thirteen revised assessments](sapphire-time.md#thirteen-changes-to-the-assessment) in
+`3396cea` give **236** shared tests, **43** needing FilmCraft binding including
+**3** with additional gaps, and **19** with other gaps alone. Both product samples
+are unchanged. The [weighted proof](sapphire-time.md#selection-and-measurement)
+uses admitted pixels when summaries are insufficient. The [4K strip protocol](sapphire-time.md#the-64-mib-boundary)
+is advisory. Reverse and hold scan order remains unresolved.
+
+Six scratch Rust tests passed. Across all 128 partitions of each eight-sample
+sequence over {0,1,2}, skipping page seams missed 48,768 cuts entirely. Later-page
+tie preference changed 636,383 nearest winners for target 1. Uniform spacing
+changed 43,750 of 51,200 interpolated ordinals on timestamp subsets of 0…12
+with fixed endpoints and half-step queries. For every 12-bit guide flip each bit
+separately and restore only earlier valid odd-step states. Seek to
+10,9,10,10,6,9,4,7,6,9,0,11,6,1,0,11,2,1,0,7. [Forward replay](sapphire-time.md#analysis-and-replay)
+matched 983,040 requests. Invalidating one step late failed 225,280.
+Averaging page means failed 39,828 of 314,928 splits of four-sample inputs
+with levels {0,1,2}, matte {0,½,1} and binary alpha.
+
+Separate checks covered 11,440 hold and reversal cases, 19,623 field crops,
+15,625 signed weighted pairs, peak selection, warp order and seven invalid UHD
+strip sequences. Rejoined the proof tables, checked links, widths and totals.
+`xtask video` validated 498 rows and all three video integration tests passed.
+No decoder, host or vendor product ran. API 4, permissions and gates are unchanged.
