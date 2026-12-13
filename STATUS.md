@@ -1,5 +1,23 @@
 # Status
 
+## 13 December 2026 · P5: one entry point, seven gating rows, method audited
+
+The plan's single entry point is [docs/system/plan/README.md](docs/system/plan/README.md), refreshed from RI3
+and swapped in at 22:27 UTC (2765fab). It keeps the EffectCraft → FilmCraft writer proof first. Seven installed
+converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029 and PC035. Each pass is a
+document check on paper models. No app, guest, runner or cache ran, and no host delivery gate has passed.
+
+The method was audited by a second model. AX1 and AX2 found admission clauses and draw-domain bands that select
+draws to expose faults, which amended X70(7) bars. AX4 refuted one escape claim (MN112) and found the other two
+turn on an unstated strength domain: neither AE029 nor PR071 says which strengths it credits, and under [0,1] a
+guest capping strength at 0.5 passes. Round 18 of both rows (PX18b) states [0,1], deletes the bands and adds fixed
+strength samples; MN112 round 5 (P12e) removes its band. Until those rounds gain two accepts, read the first
+proof's gate passes as covering only the strengths the rows actually run.
+
+More apps (owner steering 3): first converted rows now exist for DeckCraft DK001, NoteCraft NC095 and CadCraft
+CC125, beside PDFCraft, MailCraft, GridCraft and SolidCraft. Each first round drew a new fault class. Live state
+of every row is in the [ledger](docs/system/plan/LEDGER.md).
+
 ## 13 December 2026 · First writer proof passes its document gates
 
 At 21:40 UTC both rows of the EffectCraft to FilmCraft writer proof pass `xtask joins docs --gates`:
