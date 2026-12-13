@@ -397,6 +397,39 @@ links and 58 tables across the video chapters and current status entry.
 No actual codec, model, editor, vendor product or service ran. API 4,
 permissions and delivery gates are unchanged.
 
+### 12 · SDK and panel usability
+
+Three parallel reviews and an integration check traced [five Rust entries](authoring.md#what-the-author-ships)
+in `83aead2` and opened all nine public references in the chapter. The
+[artist workflows](authoring.md#which-surface-the-artist-opens) separate PR017 detection
+from ripple scope and PR031 child identity from its typed preview choice. No grade changed.
+
+- Six scratch Rust tests exercised the [example bodies](authoring.md#three-exercises)
+  with substitute contexts, a single red impulse calculation, fixed flow and a recording
+  view. Removed derive and export machinery. Compared the registration order and four
+  page bindings, 65 progress values in both directions and a one-tick reversal.
+  For each length 2…65, restarting at every 16-frame checkpoint matched uninterrupted
+  reads and offsets. Pending, empty, missing, changed boundary tick and changed region
+  each prevented a write. Checked fresh, stale, missing and uncovered lookups.
+  Separate probes reproduced the private builder error, unequal tap reach and the
+  distinct composition after a cut.
+- One model varied both eight-frame dialogue activity masks with continuous music.
+  Including excluded music changed 58,975 of 65,536 silence masks. Another tested two distinct
+  IDs from 1…8, both orders, either selection and four enable masks. A row index
+  picked the wrong role in 224 of 448 active previews.
+- Ran the [two pinned value modules](authoring.md#where-the-editor-can-change-the-answer)
+  with substitute document key and press types. Per pin, partition Begin, zero to eight
+  Updates and Commit or Cancel at every possible pass boundary. With distinct increasing
+  values, all 1,022 commits settled once and all 1,022 cancellations produced no commit.
+  Nine commits folded to Set. Ignoring the terminal value on the other 1,013 lost the
+  release change. EffectCraft's pinned number parser after one-decimal formatting
+  changed 3,600 of 4,001 hundredths from −20 to 20. Peer-key propagation was modeled.
+
+Rejoined 498 primary proofs and requirement rows, 298 secondary proof pairs and cached
+manual links and headings. Checked 17 groups, 549 local links and 65 tables.
+`xtask video`, `xtask needs` and all five video tests passed. No generated descriptor,
+real SDK, editor, platform accessibility bridge or vendor plugin ran. Gates are unchanged.
+
 ### 14 · Two-host crosswalk
 
 Three independent reviews and an integration check joined [20 families](crosswalk.md#product-crosswalk)

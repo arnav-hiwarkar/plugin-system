@@ -25,6 +25,10 @@ other gaps alone. Read [prior results](docs/system/video/reviews.md#results) as 
   need separate layer-pair placement and timeline edits. [Scene inputs](docs/system/video/scene-inputs.md)
   distinguish private geometry from sampled host data. [Media](docs/system/video/media.md)
   separates packet supply, pure decode and approved output.
+- [Review 12](docs/system/video/reviews.md#12--sdk-and-panel-usability) traces five
+  [Rust entries](docs/system/video/authoring.md) through the proposed editors.
+  Check handles against rendered pixels, preserve untouched values on Tab and settle
+  a multi-field nudge in one undo. The scratch tests used substitute SDK contexts.
 - The [minimum bundles](docs/system/video/crosswalk.md#minimum-bundles-in-proof-order)
   order the next checks by dependency. Displaying a second clip supplies no render input.
   Price the [complete path](docs/system/video/performance.md) through validation and delivery.
