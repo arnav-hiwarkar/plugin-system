@@ -431,3 +431,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:47 | Launched R11. Running (lead) 6: AP11, AP12, AP13, RC1, K3, R11. |
 | 14:49 | AP12 integrated. |
 | 14:50 | RC1 integrated; recipe fixed in the entry point; xtask host registry made single-source. |
+| 14:52 | K3 integrated (1a27711). Lead applied S5's remaining targets: ui.md Blocked state and Block this build in Versions; compute.md decoder-registry condition on image codecs and fonts; sdk.md `Unsupported` on retained index and vector stores. Validator identical. |

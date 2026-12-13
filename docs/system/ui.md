@@ -1418,7 +1418,8 @@ only. Refresh on qualification changes and recheck before activation.
 
 **States per entry, app and profile** (spine lifecycle): Not available here (reason), Off, Waiting for access, Needs model
 pack (name), Active, Suspended (reason), Failed (stage, reason), Missing (referenced by an open document, not
-installed). Desired and effective state show separately during a change ("Turning on…", Cancel). **Why not available
+installed). Blocked (this build's digest, X60) shows on entry and placement rows; old approvals for that digest
+authorize no new work or output. Desired and effective state show separately during a change ("Turning on…", Cancel). **Why not available
 here** is one line from the binding step, generated from the effective offer and manifest, never author text, with the fix when
 there is one: "does not host `ui.lane`", "needs `raster.effect@2`, this app has `@1`", "needs `taps@1`, which this
 panel slot does not offer", "needs `ui@1.3`, this app has `ui@1.1`", "needs the `scene` family", "native code is not
@@ -1435,7 +1436,7 @@ allowed on this platform", "needs `network`, which this version of Craft does no
 | Licence | Shown when the package names a publisher key (9.5) |
 | Activity | The local activity log (spine section 8): time, entry, what it did with a grant ("Changed 3 properties", "Read one picked file", "Wrote 1,204 files"). Filters; `activity.age` (30 days) and `activity.records` (1,000 records per entry); no document values |
 | Resources | Per entry, last minute and session: CPU, peak memory, turns, turn time p50/p95, queue high-water, skipped frames, GPU time, open Jobs, last limit hit; for audio entries the meter of 9.7. Unmeasured shows "unknown", never 0 |
-| Versions | Installed digests, default for new uses in this profile, visible documents pinned to each, Roll back (old grants must still hold) |
+| Versions | Installed digests, default for new uses in this profile, visible documents pinned to each, Roll back (old grants must still hold). Block this build closes one digest on this trusted surface; the block survives remove and reinstall (X60) |
 | Log, Problems | Failed stage (verify, bind, compile, mount, turn, plan), entry, version, time, count, last success; Retry, Turn off, Open log, Copy report (local, redacted: no paths, text or values) |
 
 **Install from file.** Choose or drop a `.craftplugin`, a model pack (`.craftmodel`, section 9.4) or a licence
