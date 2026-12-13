@@ -111,7 +111,7 @@ impl Raster for Soften {
         let inference = cx.require::<Inference>();
         let model = inference.model("denoise")?;
         let src = g.read(inputs.source);
-        let clean = inference.infer(g, &model, &[src]).tile(256, 1).output("clean")?;
+        let clean = inference.infer(g, &model, &[src]).tile(256).output("clean")?;
         g.output(clean)
     }
 }
@@ -122,10 +122,7 @@ fn plugin() -> Plugin {
 ```
 
 Replace (a)'s registration function in this variant. Convert to straight linear RGB, zero RGB at
-zero alpha and reapply original coverage on return. A tile has 254 interior pixels per axis.
-For a 509 × 255 opaque black frame put one white pixel at (253,253). Expect ¼ there, ⅛ immediately
-right and 1/16 diagonally across the seam. Compare with the same full-grid convolution, including
-the padded final row and column. Refuse zero overlap. Disable the model and reopen with the same
+zero alpha and reapply original coverage on return. For this convolution the host derives a one-pixel halo per side, leaving 254 interior pixels in a 256-pixel tile. For a 509 × 255 opaque black frame put one white pixel at (253,253). Expect ¼ there, ⅛ immediately right and 1/16 diagonally across the seam. Compare with the same full-grid convolution including the last padded row and column. A deliberately short internal halo must fail the oracle. Disable the model and reopen with the same
 placement. Glow still works, Soften retains its pin and cannot export a new result.
 
 ### (b) Ripple, a shader with no Rust
@@ -1222,7 +1219,7 @@ The four buttons are local parameter presets. A saved multi-field preset goes th
 
 Start at 8 px, choose Mist and drag to 12 px. The main preview, inspector and canvas must agree at 12 px.
 The Mist thumbnail still shows 48 px. Autosave, peers and export must see 8 px. Cancel leaves no history.
-OK revalidates the same target, revision and grants, then commits once. Undo restores 8 px. Delete the
+OK consumes the displayed action once against the original transaction base, target and grants. Try a delayed OK after undo, redo and cancel have restored the same base. It makes no edit. A fresh OK commits once. Undo restores 8 px. Delete the
 target or disable the editor during a render and drop both draft and late preview. A slot that lacks
 the page still offers the effect with generated controls. See [UI §8](ui.md).
 

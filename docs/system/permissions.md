@@ -106,7 +106,7 @@ binding or action. A call that combines rows must pass each applicable check.
 | Node `id`, `ty`, `parent`, `children`, `get`, `at`, `source`, `anchor` | `document.read` on the projected fields and reachable targets. An id or anchor supplies no further access. |
 | `query`, `under`, `of_type`, `name_contains`, `has`, `equal`, `intersects`, `order`, `limit`, `project::<T>()`, `page`, `batch` | `document.read` at execution for each predicate, sort key, projected field and nested read. |
 | Page `iter`, `len`, `more`, `pin`, `collect_all` | Inherit the producing operation. Walking delivered values is local. Every fetch or pin checks the original scope and lease (§5). |
-| `edit`, `require`, `Made`, `made.property`, `DraftRef` | Bound to the pending transaction and its authorized steps. Check `require` against its captured revision. No independent read or edit right. |
+| `edit`, `require`, `Made`, `made.property`, `DraftRef` | Bound to the pending transaction and authorized steps. Check `require` against its captured revision. A displayed view action binds that transaction base and is consumed once under its independent host invalidation generation at commit. These handles add no independent read or edit right. |
 | `create`, `duplicate`, `duplicate_tree`, `move_to`, `translate`, `delete`, `set`, `set_many`, `link`, `select`, `adjust_selection` | `document.edit` on all affected targets and fields. Check copy mode, destinations, reference changes and returned ids. `common::SetName`, `common::SetVisible`, `common::SetSelection` and `common::Translate` each cover only their own edit. |
 | `set_param`, `apply_preset`, `set_placement_data`, `placement_blob`, `bind_streams` | `common::OwnData` on the bound placement. Check each resource separately, including `files` for external stream inputs. |
 | `cx.watch`, `changed`, `cx.changes()` for `Selection`, `Document`, `Time`, `Tool`, `Node`, `Prop`, `Recalculated` | `document.read` for the topic and filtered projection. Restrict calculation stamps to the admitted workbook generation. Unattended triggers also need `background`. |
@@ -1150,7 +1150,7 @@ same audience requires no extra document permission. A record may never enlarge 
 
 ## 7. Consent and review
 
-Craft UI owns the following screens, including buttons and accessibility actions.
+Craft UI presents each trusted decision on a host-owned surface, including buttons and accessibility actions. Prevent every guest layer from overlapping that decision surface and route its pointer, keyboard, command and assistive input exclusively to the host, across floats and deferred viewports. Disjoint guest paint may remain visible while its input is inert.
 Use the established `Lifecycle` model, manager concepts and stale reply protection in
 `plugin-host/src/forward.rs::Bound` and `panel.rs::Retained`. Replace polling for access
 decisions with the coordinator in §8. Data shown during inspection comes from verified metadata.
@@ -1207,7 +1207,7 @@ Plugin buttons may request the host action. Plugin code, synthetic events and do
 cannot press Allow. Host keyboard and assistive actions use the same token checks.
 Follow [UI §10](ui.md#10-consent-sheets-and-trusted-ui) from L0. Preserve provenance before merging
 input streams. An accessibility request type, elapsed time or widget result cannot prove who acted.
-If the host cannot isolate all windows or verify the action, withhold approval. No alternate guest route.
+Withhold approval if the host cannot prove the decision surface stays free of guest overlap across windows and viewports, route input exclusively to it or verify the action.
 
 ```text
 Plugins  /  Line Tools  /  Grammar checker  /  Permissions
@@ -1280,10 +1280,7 @@ Suspended → Eligible after recovery or a new grant
    closed and shows “Access stopped. The permission change could not be saved.”
    Recover an unclean authority session before admitting work again. Old allows cannot
    return after a crash during revocation.
-2. Invalidate dependent handles, callbacks, parked replies, author state, captures,
-   subscriptions, UI trees, accessibility data, affected store partitions and queued results.
-   Retire any instance that could retain bytes from the withdrawn scope. Clear projections
-   before displaying new context. Signal cancellation without a call into the guest.
+2. Invalidate dependent handles, callbacks, parked replies, author state, captures, subscriptions, UI trees, accessibility data, affected store partitions, derived cache partitions and queued results. Retire any instance that could retain bytes from the withdrawn scope. Every derived lookup uses the current authority generation. Order cache insertion and every sink handoff with revocation, even for a hit at the same document revision. Clear projections before displaying new context and signal cancellation without a guest call.
 3. Drop drafts, stages without a winning handoff and stale replies. Interrupt Wasm and stop or terminate the
    worker. Kill and reap the affected scope’s exclusive native helper.
    A separate scope keeps its own leases. Blocking work stays charged until disposal.
@@ -1718,7 +1715,7 @@ and cannot mint a live handle. Run each named variant in the cases below separat
 22. Swap reviewed destination or issue a second publication on one token → no unauthorized replacement.
 23. Revoke during a read, job, picker reply or worker callback → no late result on retired authority.
 24. Inject invalid adapter receipt or out-of-scope diff → no document, selection, peer, queue or undo mutation.
-25. Revoke on either side of commit, cache insertion or export → only a prior full outcome survives.
+25. Revoke on either side of commit, cache insertion or export. At a fixed document revision, pause once before a fill and once after a warm hit before handoff. Only an already ordered complete outcome survives. No retired fill becomes visible and no warm result crosses a retired handoff.
 26. Change selection while panel and drag callbacks are pending → old pixels, accessibility and capture are retired.
 27. Use clipboard or device without matching gesture, scope or OS grant → no data movement or stream start.
 28. Trigger after close or ask for a prompt from background work → no resumed access or modal.

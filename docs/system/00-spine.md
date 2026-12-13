@@ -161,8 +161,8 @@ One trait, three implementations, the same wire messages on all three.
 
 | Runtime | Where | Notes |
 |---|---|---|
-| Wasmtime | Desktop | Cranelift with SIMD, authenticated compiled cache and epoch checks for all calls (D115–116). Deadlines cover guest execution and host work separately. Live audio uses its own CPU-time stop policy (D109). |
-| Browser | Web builds | The browser engine in a dedicated worker. Host calls need a tested wait or suspension path. Live worklets are withheld. A mobile browser needs its own web qualification. No standalone mobile tier. Pinned wasmi serves replay and bounded pure migration only. |
+| Wasmtime | Desktop | Cranelift with SIMD, authenticated compiled cache and epoch checks for all calls (D115–116). Deadlines cover guest execution and host work separately. Qualify offline audio first. A separately qualified live path uses D109’s CPU-time stop and advisory device period. A non-real-time desktop gives no hard wall-clock deadline or glitch-free guarantee. |
+| Browser | Web builds | Use the browser engine in a qualified worker with a tested wait or suspension route. Live worklets stay withheld. Qualify mobile browsers separately in the foreground. Offline capture replay uses pinned Wasmtime with fuel and a fixed recorded copy-on-write setting. The bounded pure converter is a separate path. |
 | Native helper | Desktop, opt in | A contained child loads `native/<target>` and uses shared memory. Apply [helper slots](native.md#authority-and-placement) separately to document work and documentless sessions. Each process serves exactly one authority context for life. Reap before reusing the slot. It is a 64-bit process whose memory and worker threads are declared and admitted. There is no in-process native tier. |
 
 The [performance review](research/performance-review.md) separates earlier kernel measurements
@@ -222,8 +222,7 @@ it answers with a **probe**: a short list of reductions from a fixed set (conten
 thumbnail of bounded size, the result of a small graph). The host computes them, caches them like any result, and
 calls `plan` again. Apply `probe.rounds` (two at most). An entry needing more must over-request instead.
 
-Measure a live audio call against its path's device period. Sum placement time across the cycle for the
-meter. Keep valid late output for an open destination. Native adds one fixed quantum per node. Close a
+On a qualified live audio path measure each call against its advisory device period. Record cycle totals, misses and late arrivals. Keep valid late output for an open destination. Native adds one fixed quantum per node. Close a
 missed slot once and discard its eventual reply. Only a trap or CPU-time stop bypasses a placement.
 Web needs a qualified metered worklet with the same stop rule. Offline rendering uses a fresh instance
 under a cancellable budget and never publishes an emergency substitute. See [engine §§11.6–7](engine.md#116-live-audio-timing)
@@ -243,9 +242,9 @@ An author picks per pass. One effect can mix all four.
 
 Rules for scheduling and checking results
 
-- The plan is data. The host can fuse, cache, tile, reorder and run it on GPU or CPU without calling the plugin.
+- The per-request plan is execution data. It may come from code or a host-native editable graph, which keeps its own saved definition. For a standard host-kernel graph, qualify fusion or offer a qualified custom kernel under the same input, output and delivery contract.
 - Preview and export run the same plan. A shader needs a qualified device, hardware or software. No CPU twin is required.
-- Every pass declares its region of interest and what it reads, so the host renders only what is needed.
+- Derive each input region and tile halo from checked operation footprints, samplers and output demand. Supply only the authorized portions.
 - A plan can name extra typed outputs beside the main one (coverage, object ids, depth, motion vectors). Another
   placement takes one as an input by reference, so mattes and id planes travel without a detour through colour.
 - In a slot the document saves and re-evaluates, a processor keeps the pixel grid the host asked for; its bounds
@@ -323,8 +322,7 @@ The plugin describes; the host draws with Craft UI. Nothing is drawn by guest co
 
 A plugin can **add** to any slot, **extend** a built-in panel through named extension points, and **replace** a
 replaceable built-in panel when the user chooses it in the Plugins window. The built-in stays one click away.
-Consent, save prompts and the Plugins window are never replaceable. Require a verified fresh action
-on the current trusted review from L0. Withhold approval where that route cannot be proved (D119). Full design in [ui.md](ui.md).
+The host owns consent, save prompts and the Plugins window. From L0 put each decision on an unobscured host-owned surface with exclusive input and no overlapping guest layer. Accept only a fresh verified action on the current review. Withhold approval if the route cannot prove these conditions. See UI §10 and D119.
 
 A page can be bound to a command's draft or to a placement. The page and the canvas then show the same pending state,
 and OK commits once. Inside it the host renders a live preview with the plugin's parameter overrides; those pixels go
@@ -453,7 +451,7 @@ Per-app plans are in [apps/](apps/README.md). The adapter contract is in [adapte
 | Host calls | Synchronous, re-entrant on the caller's thread | No imports, request and resume turns | Synchronous for the author, one import, guest on its own thread, none in processors |
 | Pixels | Copied in and out, JSON control | Arena spans | Shared buffers, binary control |
 | GPU | Host kernels plus guarded passes | Third-party shaders deferred | Plugin WGSL shaders are a first-class path |
-| Web | Not covered | wasmi worker | Browser engine in a worker; wasmi for replay and bounded migration |
+| Web | Not covered | wasmi worker | Browser engine in a worker. Offline Wasmtime fuel replay and a separate bounded pure converter |
 | Native | Helper, partial containment | Deferred until proofs | Designed in full, off until each OS passes its containment tests |
 | Permissions | Five, per plugin | Many, per entry with generations | Thirteen families with scopes, plus none; per entry, one gate |
 | Document access | Motion-shaped `doc_core` | Typed operations per family | Common node model, families, app commands |

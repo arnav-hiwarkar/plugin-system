@@ -529,7 +529,7 @@ impl<'c, E: Entry> Tx<'c, E> {
 }
 ```
 
-`cx.doc().edit(label, build)` binds the label, captured scope and base revision. A returned error or a failed stage
+`cx.doc().edit(label, build)` binds the label, captured scope and base revision. A displayed view action supplies the exact base from the settled host context. Consume the action only at commit under the independent invalidation check in UI §1.3. A returned error or a failed stage
 discards all steps, even when the entry catches the staging error. The host owns validation and commit. Helpers
 borrow the same transaction. Refuse a second root in one command or Job unit, recursive guest dispatch, transaction
 escape and direct history edits. An explicitly
@@ -2635,7 +2635,7 @@ borders after evaluation. Preserve the resulting origin. An empty crop yields `E
 
 Return `ReadState` with a `RasterSource` or requested chunks on success. Include actual time, grid, stride, layout,
 colour space and alpha. No silent proxy or edge substitution. Cache by content and dependency generations, time,
-representation and complete render specification. Check scope before cache access and release. Charge decode,
+representation and complete render specification. Use the exact authority generation in the media cache key. Recheck on lookup, fill and handoff. Charge decode,
 halo, resampling and residency. A pending decode never becomes black pixels.
 
 `cx.stats(target, StatSpec)` pages host reductions over pinned targets, versions and regions. Specify render

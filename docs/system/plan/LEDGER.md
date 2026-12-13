@@ -152,7 +152,7 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | T3a | claude-opus-5-5 high | Repair WordCraft and DesignCraft joins with R5's cells; check all 200 rows against R5 classes; `repeated_nulls` ≤ 10 | `work/T3-joins/`, `T3-repair.md` | running (13:51) |
 | T3b | codex gpt-6.2-sol high | Same for DeckCraft and PdfCraft (`repeated_nulls` 99 and 95 to ≤ 10) | `work/T3b-joins/`, `T3b-repair.md` | running (13:51) |
 | W4 | claude-opus-5-5 medium | LoopCraft, SoundCraft, SoundCraft Pro Tools null and meaning rewrite; count rows needing live timing (X41) | `work/W4-joins/`, `W4-audio.md` | running (13:51) |
-| AM2 | codex gpt-6-luna high | Apply AM1's decided groups (X3, X4, X9, X10, X23, X30, X32, X33, X35, X41) to the chapters; keep `xtask joins` output unchanged | chapters, `work/AM2-applied.md` | running (13:51) |
+| AM2 | codex gpt-6-luna high | Apply AM1's decided groups (X3, X4, X9, X10, X23, X30, X32, X33, X35, X41) to the chapters; keep `xtask joins` output unchanged | chapters, `work/AM2-applied.md` | integrated 14:03: 146 distinct amendments (161 decision tags) in 18 chapters; `xtask joins` output byte-identical before and after; no current-text mismatches; Q1A (16) held as outside the authorized list, now Q25 |
 | G1 | codex gpt-6.3-astra high | Track 2. Six authoring ways: which share one stored form with X9 host graphs; SDK, craft-ext, UI and permission needs; GUI-builder constraints on the freeze | `work/G1-authoring-ways.md`, `G1-matrix.tsv`, optional `probes/g1-*` | running (13:51) |
 | G2 | codex gpt-6.2-sol high | Track 2. Public evidence of authoring methods in at least 12 ecosystems across 8 families, with share counts per publisher | `work/G2-authoring-evidence.{md,tsv}` | running (13:51) |
 | G3 | claude-opus-5-5 medium | Track 2. Author loop end to end (scaffold to approval) for a Rust author and a no-code author against the kit at 7c9c70be34e1 | `work/G3-author-loop.md` | running (13:51) |
@@ -189,6 +189,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q22 | Hand-over: revision 2 of the EffectCraft, FilmCraft and AniCraft app plans (`revision-2.md` §7) | Host plans | Opus Medium, next free slot |
 | Q23 | Hand-over: independent recount of `needs/checks/ae-ops.md` (35 to 229 operations) and the PhotoCraft and LightCraft plan jumps (14/12/2, 12/11/5) | Self-graded results | Haiku, next free slot |
 | Q24 | Independent review of the W1–W4, T3a and T3b rewrites by a model that did not write them: 10 rows per study, R5 classes plus the null test | Join meaning | next free slot after the rewrites land |
+| Q25 | Apply AM1's 16 Q1A amendments (Q16 is decided) and spot-check 15 AM2 applications against AM1 | Chapter consistency | Haiku, next free slot |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | done 13:29 by the lead (measured): both graphs resolve under exact locks, EC 1,398 and FC 1,502 packages; see work/LEAD-base-resolution.md |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | done by S2 |
 | Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | done by Q1A |
@@ -300,3 +301,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:51 | Owner steering (13:52 relay): second track beside join quality. Launched G1, G2, G3, AP1, AP2, CP1, CP3. Queued Q19–Q23 (CP2, AP3, revision 2 hand-over, recounts). |
 | 13:55 | Coordinator started two needs/ packages (API evolution, ecosystem failures). Count 17 with them: 2 over the ceiling of 15 because the note arrived after the launches. No new launches until the count is 15 or fewer. Memory 4.3 GB available, load 2.1. Active (lead) 15: A1, W1, W2, W3, T3a, T3b, W4, AM2, G1, G2, G3, AP1, AP2, CP1, CP3. |
 | 13:58 | W2 integrated; NoteCraft and Craft Anything joins installed (repeated nulls 0). Q24 added for an independent review of all rewrites. Active (lead) 14. |
+| 14:03 | AM2 integrated: 146 chapter amendments for ten decided groups. Count 15 with the coordinator's two; at the ceiling. |

@@ -94,9 +94,7 @@ tap frames and action results once in the consuming pass. Keep needed display st
 may describe bindings and subscriptions again but cannot repeat a write, open a page or issue another
 action. A turn without input builds once. Both passes share one call budget. These passes are independent
 of Craft UI frame reruns. The guest controls its own loop, so the gate never trusts a pass number.
-Assign a single publication identity to the admitted interaction. Stage changes under that identity,
-validate the complete output before publication and refuse repeated consumption, even from a malformed
-module. An empty rebuild has no new user action. The host owns timers and deduplicates subscriptions.
+Assign one host-owned action identity to the settled interaction. Bind its displayed document incarnation, transaction base, target, scope and mount before dispatch. Recheck its independent invalidation generation before dispatch and consume the action once at commit. A rebuild has no new action. The host owns timers and subscriptions.
 
 | Re-runs `ui` (one turn per batch) | Never re-runs `ui` |
 |---|---|
@@ -171,9 +169,7 @@ Closed ── open / restore / slot shown ──► Mounting ── first valid 
 A mount belongs to one [engine authority](engine.md#62-authority-contexts) plus slot, workspace, window,
 audience, target and mount generation. A package mailbox serializes turns. Each entry and exact input scope
 has isolated mutable state (D117). A narrower selection, new document incarnation, different presentation
-audience, changed grant or binding to a different private draft retires the old binding before the next frame. A value change
-within an unchanged scope invalidates dependent projections and actions by revision. Never infer equality
-from the same displayed name. Opening a file restores places only. Mount on admitted demand.
+audience, changed grant or binding to a different private draft retires the old binding before the next frame. Changes in values can invalidate projections by revision. The host also invalidates dependent actions with a generation outside document snapshots on edit, undo, redo, cancellation restoring an older snapshot, and relevant selection, time, projection, authority, focus or mount changes. A matching name or restored revision cannot revive an action. Opening a file restores places only. Mount on admitted demand.
 
 | Transition | Host action before the next dispatch |
 |---|---|
@@ -187,9 +183,7 @@ Neither a saved layout nor a retained drawing can restore code, authority or a l
 
 ### 1.3 Data and edits from a view
 
-A view runs in the session, so `cx.doc()` gives it the same `Doc` a command gets (spine section 6; sdk.md section 7),
-limited to the entry's `type Access`: reads, and edits in one transaction (`cx.doc().edit(label, |tx| …)`), one undo
-step. Bulk reads page: `query.project::<T>()` returns a `Page<T>` of plain values, one host call per page of up to
+A view’s `cx.doc()` is limited to the entry’s `type Access`. For a displayed action, `cx.doc().edit(label, |tx| …)` uses the transaction base and target carried by the host-owned settled action context. Recheck and consume that action once with the validated edit under the commit gate. A stale action returns `Conflict` and does not retarget. A successful edit creates one undo step. Bulk reads page: `query.project::<T>()` returns a `Page<T>` of plain values, one host call per page of up to
 `query.page.rows` (4,096 rows or 1 MiB); `query.page()` returns leased handles. Bulk edits take lists
 (`tx.set_many`, `tx.items_patch`, `tx.move_rows`); one list is one step of `draft.steps` (1,000) and a View draft
 holds `draft.bytes` (8 MiB) of inline values, with raster and blob content by reference (D57, D77).
@@ -1242,8 +1236,7 @@ Rules:
    page. The shared draft holds `draft.steps` (1,000) and `draft.bytes` (8 MiB) of inline values.
 3. **Private render.** The render of pending state is a preview: never saved, exported or cached as final. Only the
    authorized viewer and its local playback show it.
-4. **Commit and cancel.** OK (Done in a workspace) revalidates binding, ranges, target, grants and base revision, and
-   commits once. Cancel, Escape, closing the frame, the target deleted, the entry turned off or a grant revoked drop
+4. **Commit and cancel.** OK (Done in a workspace) binds the displayed candidate and its exact transaction base. Revalidate binding, ranges, target and grants, then consume the independently invalidatable action once at commit. Cancel, Escape, closing the frame, the target deleted, the entry turned off or a grant revoked drop
    the pending state with zero history. Undo inside the page steps back through the pending state, not document
    history. An edit to the target from outside the page (another user, a script, Undo in the document) cancels the
    page with a notice; edits elsewhere in the document continue.
@@ -1291,11 +1284,7 @@ giving it new inputs. After validation wake a surviving subscriber on every acce
 stage, replacement or invalidation, even if no other topic changes. A second layout
 pass cannot stand in for this notification. Render only the accepted candidate in the
 pending band. Restage replaces it from the base.
-A failed restage disables Apply and removes the superseded preview. Bind Apply to the revision displayed
-when pressed. Reject a stale Apply even if a newer preview is ready. Only a successful, changed commit
-creates one undo step. Cancel, any committed document transaction, switching or closing the document,
-closing the mount, disabling the entry or losing authority discards it. Notify `Topic::Pending` only
-on a surviving mount. Nothing enters autosave, export, history or shared caches before commit.
+A failed restage disables Apply and removes the superseded preview. Bind Apply to the displayed candidate, original transaction base and independent action generation. Reject stale Apply even if a newer preview is ready or undo, redo and cancel restored the same revision. Only a successful changed commit creates one undo step. Cancel, committed edits, history changes, document switches, relevant selection, time or projection changes, closing the mount, disabling the entry or losing authority discard pending work. Notify `Topic::Pending` only on a surviving mount. Nothing enters autosave, export, history or shared caches before commit.
 
 **What sections 3.9, 8.1 and 8.2 serve.** The twenty rows of needs/GAPS.md theme T-23:
 
@@ -1607,9 +1596,7 @@ Rules:
 2. Ordinary host chrome remains reachable without freezing the app. A trusted **decision** requires the
    following modal protocol, including when entered from Plugins, a floating window or a plugin page.
    An entry may request a host action. Only the host can construct or approve the review.
-3. Clip plugin content and popovers below protected chrome, including on child surfaces. Use host-only
-   trust icons and attribution. Facts come from resolved effects. Label author text as plain text,
-   without links, within `consent.reason` (240 Unicode scalar values).
+3. Place each trusted decision on a host-owned surface that no guest layer can overlap, including guest overlays, tooltips, debug layers, floats and deferred child viewports. Guest content outside that surface may remain visible and inert. Keep ordinary chrome protected. Use host-only trust icons and attribution and render author text as plain text within `consent.reason`.
 
 **One review, one decision.** A layout result, focus ID or accessibility event type alone cannot establish
 the source of an action. See the [pinned input paths](research/ui-audit.md#settled-input-and-saved-places).
@@ -1617,7 +1604,7 @@ the source of an action. See the [pinned input paths](research/ui-audit.md#settl
 | State | Host requirement | Failure |
 |---|---|---|
 | Prepare | Snapshot the actual principal, origin, operation, reviewed arguments, policy generation and target. Allocate a fresh sheet identity. Save a focus return target. Close menus, end composition without committing, release capture and cancel gestures. Fence input and queued UI actions in every window including floats and newly opened children | If any surface cannot be made inert for pointer, keyboard, commands and assistive actions, do not offer approval |
-| Present | Expose the trusted root alone for interaction. Set explicit initial focus on Cancel, disable default Enter acceptance, contain traversal and show the exact scope. Wait for the final visible frame and its matching semantic tree. Discard prior input and held-key repeats | A missing accessible path, failed presentation or changed facts invalidate the review |
+| Present | Route pointer, keyboard, command and assistive input exclusively to the host decision surface. Wait for its final unobscured presentation and matching semantic tree. Focus Cancel, disable default Enter, contain traversal and discard prior input and repeats | A guest overlap, missing accessible path, failed presentation or changed fact invalidates the review |
 | Activate | Preserve origin before input streams merge. Accept a fresh press and release on the same visible enabled button, a fresh nonrepeating activation of the focused button, or a verified platform assistive action aimed at that current button. Require the same sheet, window and action generation. Injected actions, automation, replay, macros and forwarded drops cannot approve | Unknown or mixed origin, an old action, or a release from the opening click creates no token. Waiting cannot make it valid |
 | Decide | Consume the host-only action token once while rechecking identity, eligibility, facts, grants, policy and target under the gate. Publish only the reviewed choice. A duplicate completion has no effect | Cancel, Escape, dismissal, window focus loss or stale scope closes the token. Changed facts require a fresh review |
 | Exit | Retire all sheet IDs and swallow the matching release. Restore only still-authorized surfaces. Restore the live opener if valid, otherwise its host pane header or the host's next safe stop | Never forward a leftover click, key, assistive request or pending plugin activation into the restored window |
@@ -1812,8 +1799,7 @@ Paths under `plugins-craft-libs/crates/`. Generic changes only; no plugin types 
    focus pinning, anchors), adopted by `ui-widgets/src/{list/view,table/view,tile_grid/grid,pickers/tree_picker}.rs`.
 6. **Edit phases** (`behavior/src/value.rs::EditEvent`) in `color-ui/src/ui/gradient/editor.rs`,
    `imaging/src/ui/curve/graph.rs`, `ui-widgets/src/graph/mod.rs`, `timeline/src/ui/{graph,keyframes}.rs`.
-7. **Trusted modal root**: inert siblings across floats, origin retained before events merge, fresh action (§10)
-   (`ui-panels/src/dialog/{modal,blocking}.rs`).
+7. **Trusted modal root**: host-owned decision surface protected from overlapping guest layers across all viewports, including floats and deferred children. Route input exclusively to that surface and retain origin before events merge (§10). Verify the full route using the existing `ui-panels/src/dialog/{modal,blocking}.rs` seams.
 8. **Bounded scene replay** with device invalidation (`ui-contract/src/primitives/content.rs`,
    `ui-canvas/src/canvas/app_paint.rs`).
 9. **Owned messages**: package messages through `runtime/env/label.rs::Label::Shared` instead of static
@@ -2257,13 +2243,13 @@ semantics, split keyboard, unsupported curves, image upload (`crates/plugin-ui/s
 | T20 | Replacement: choose, trap, revoke, missing package, safe mode, digest change | Built-in restored at once each time; choice not inherited by new digest or imported workspace |
 | T21 | Added panel missing at workspace load | Inert placeholder in place; Remove from layout works |
 | T22 | Trusted sheet with injected, replayed, automation and pre-sheet input; a dialog without user activation | No approval, accessible Cancel works. `NeedsUser` for unactivated open. A notice conveys no pending authority |
-| T23 | Repeat pointer, keyboard and assistive Allow in the main window and a float. Pair each with identical injected input, a change of facts and a lost bridge | Exactly one decision for the live genuine action. No decision on injection, stale review, focus loss or failed isolation. Cancel and host recovery remain available |
+| T23 | Repeat genuine and injected pointer, keyboard and assistive approval in the main window, floats and deferred children. Try to cover the decision with a guest tooltip, debug layer or popover. Change facts and lose the input bridge separately | Exactly one decision for the fresh genuine action on the unobscured host surface. No overlap or guest input while the review is active. Injection, stale facts, focus loss and failed isolation give no approval. Cancel and recovery stay available |
 | T24 | Version negotiation: unknown optional prop, unknown required prop, `Choice` node | Ignored; fallback; first supported branch |
 | T25 | OS file drop on entries with and without `files::Open` | Only a disposable invocation receives checked handles. No private input reaches a reusable view |
 | T26 | Revoke mid-drag and mid-turn | Capture released, draft dropped, late reply discarded |
 | T27 | Page bound to a placement: slider drag on the page, handle drag on the canvas, inspector edit, then Done; again with Cancel; again with the placement deleted from outside | Page, inspector, canvas and `Preview` show the same pending values each frame; Done gives one undo step; Cancel and outside deletion give zero history; a new placement leaves nothing on Cancel |
 | T28 | Command opens a page bound to its pending transaction; OK, then Cancel | OK commits the command's one transaction; Cancel leaves zero history; edits outside `type Access` fail to compile |
-| T29 | Panel staged preview: restage three times, then a committed edit elsewhere, then a document switch | One preview shown at a time; drop on edit and switch. Notify `Topic::Pending` only on surviving scope. Rebuild after Cancel stages nothing. Stale Apply cannot commit a newer candidate |
+| T29 | Panel staged preview: restage and delay Apply. Undo, redo and cancel to restore the exact original revision; separately change selection without a revision bump and switch away and back | Refuse every retired action with zero writes and undo records. A fresh Apply for the currently displayed base commits once. Keep just one pending preview and notify only a surviving scope |
 | T30 | `Preview` of each source kind, with overrides, compare, pan, zoom and `.orbit()` | No `ViewTurn` carries pixels; pan, zoom, split and orbit cost zero calls; overrides never reach the document; counts past `ui.preview.full` and `ui.preview.thumbs` show placeholders |
 | T31 | Plan preview of an imposition and a toolpath | The host plan viewer draws the plan; the plugin receives nothing back |
 | T32 | Tool hover over a path: anchor, in handle, out handle, segment; rest ticks during a held stroke | `Hit { node, contour, index, part }` matches the host hit test; one hover in flight; ticks at the declared rate only while pressed and still |

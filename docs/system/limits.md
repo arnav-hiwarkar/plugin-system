@@ -99,7 +99,7 @@ overruns pause the entry (`call.overruns` = 3).
 | Name | Default | Ceiling and who | O |
 |---|---|---|---|
 | `memory.declared` | the shape's `call.memory` | Author declares `memory_max`: up to 4 GiB for Processors, Jobs and audio (the limit of 32-bit Wasm); 512 MiB for Commands and Providers; 256 MiB for Views and Tools; Hooks fixed | O8 |
-| `memory.pool` | one quarter of RAM, at least 1 GiB, at most 16 GiB, for all plugin memory in one app | User may lower it. Idle instances are retired before a refusal | O8 |
+| `memory.pool` | one quarter of RAM, at least 1 GiB, at most 16 GiB, for all plugin memory in one app | User may lower it. Charge each allocated or reserved instance and its staged copies through disposal. Bound pooling slots by qualified worker concurrency and memory, not tile, time or channel count. Retire idle instances before refusal | O8 |
 | `memory.pool.web` | 1 GiB | Kit ceiling. The host may lower it. Reserve each instance maximum and simultaneous staging, stream and retirement charges before use (D160) |  |
 | `span.bytes` | 64 MiB per span | Author declares whole-frame spans up to 1 GiB, admitted against the pool | O8 |
 | `helper.memory` | 512 MiB per native helper | Author declares more; admitted against `memory.pool`. The helper is a 64-bit process | O14 |
@@ -216,13 +216,13 @@ Decided by D85, D86, D109, D110 and D120–121. [engine.md](engine.md) holds the
 
 | Name | Value | O |
 |---|---|---|
-| `audio.deadline` | the device period of the path a placement runs in. A host that splits a block does not shorten it |  |
+| `audio.deadline` | advisory wall-clock threshold equal to the device period of the placement’s path. A host that splits a block does not shorten it |  |
 | `audio.stop` | stop at or above the longer of 2 device periods and 20 ms of the call's own thread time, even at return. Count a trap |  |
 | `audio.traps` | 1 trap bypasses the placement; 3 in a session turn the plugin off |  |
 | `audio.meter` | peak and p99 of summed elapsed calls per placement per device cycle divided by that cycle’s period. Mark overload above 1. Lateness alone never bypasses | O18 |
 | `audio.events` | 4,096 events in each direction per graph block per placement, shared across spans |  |
 | `audio.quantum` | 16 samples between control knots anchored to the ramp start, with exact endpoint and per-sample interpolation |  |
-| `audio.agreement` | engines agree within −120 dBFS on test content that includes a decaying feedback tail; the same engine is bit-identical |  |
+| `audio.agreement` | engines agree within −120 dBFS on test content that includes a decaying feedback tail; the same engine gives bit-identical finite samples |  |
 | `audio.resident` | a live instance's committed memory and its armed preload pages are touched before arm and kept resident |  |
 | `stream.pool` | sample pages live in a host pool beside `memory.pool`: one quarter of RAM by default; the user raises it when prompted, and the two pools together never pass three quarters of RAM. On the web it counts inside `memory.pool.web` | O8 |
 | `stream.slots` | 1,024 declared regions summed over all sets and 1,024 simultaneous cursors per placement |  |

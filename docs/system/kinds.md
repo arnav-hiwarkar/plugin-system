@@ -195,7 +195,7 @@ Asset entries bind as data. No asset supplies an executable variant.
 |---|---|---|---|
 | None | No result may depend on residual instance bytes | — | Every Processor by default, Assets |
 | Stream | Carried between ordered calls of one placement | Host. Raster effects and generators: up to `feedback.history` (8) previous outputs and declared state buffers, checkpointed by the host and restored on seek. Audio: the instance memory, never checkpointed | `feedback@1` effects, simulations, audio DSP, codecs |
-| Cached | Derived data the host may drop and recompute | Host, keyed by content: package digest, entry, parameters, input identities, time, region, quality | Optical flow, analysis, thumbnails, snap sets |
+| Cached | Derived data the host may drop and recompute | Host, keyed by exact computation dependencies in an authority-generation partition. Recheck on fill and handoff | Optical flow, analysis, thumbnails, snap sets |
 | Session | One entry instance under its exact authority. Settings and store have separate lifetimes | Plugin | Views, providers, commands, hooks, tools |
 
 A package's actor dispatches to separate session instances under D117. Every Job segment has its own
@@ -230,7 +230,7 @@ promises to meet.
 | K · per keystroke | Runs while the user types, never blocks typing | Provider per keystroke: `call.work` 20 ms, `call.elapsed` 50 ms (D99, X-108) | Findings for visible text ≤ 300 ms after a commit |
 | P · per frame | Inside the viewer's frame budget | Processor preview: `call.work` 100 ms, `call.elapsed` 250 ms | `bench.plan` for warm planning, 2 ms tuning goal per 256 × 256 tile |
 | O · offline | Long work with progress and cancel | Processor offline: 5 s / 15 s per call; Job: `job.unit` per unit, `job.cursor`, `job.elapsed` | Progress at least every 500 ms; cancel honoured within 100 ms |
-| RT · real-time audio | Device cycle and scheduled blocks | `audio.deadline` uses the device period. Keep valid late output only for an open destination. Sum elapsed calls per cycle. CPU stops and traps follow [engine §11.6](engine.md#116-live-audio-timing) | Zero callback allocations |
+| RT · real-time audio | Device cycle and scheduled blocks | `audio.deadline` measures against the advisory device period. A non-real-time desktop gives no hard deadline. Keep valid late output only for an open destination. Sum elapsed calls per cycle. CPU stops and traps follow [engine §11.6](engine.md#116-live-audio-timing) | Zero callback allocations |
 | E · event time | Inside a save, export or change | Hook notify: 50 ms / 250 ms. Hook check: `hook.check.each` (250 ms), all checks of one event share `hook.check.total` (2 s) (D99) | A miss applies the moment's policy |
 
 Outside live audio, three overruns in a row pause the entry (`call.overruns`). A Job that checkpoints has no total time or call cap (D58).
@@ -316,9 +316,7 @@ the pool, one call per tile, frame or batch, under the [same authority](engine.m
 Results must depend only on supplied inputs and declared host-owned state. An audio Processor is one instance **pinned** to its placement, with its signal state in
 its own memory (§2.5).
 
-**Calls.** The host plans when a render, audio graph or evaluation needs the placement and the plan cache misses. The
-plan is cached by package digest, entry, parameter values, input identities, time, region, quality, placement data
-stamp and probe answers.
+**Calls.** Plan when a render, audio graph or evaluation needs the placement and the plan cache misses. Partition by exact authority generation and use the complete dependencies in compute §10. Recheck admission at fill and delivery.
 
 **Compute paths.** A plan mixes four paths per node ([spine §5](00-spine.md#5-compute-paths-and-their-costs)):
 
@@ -344,14 +342,14 @@ author surface for all four is [sdk.md §5.1](sdk.md#51-rastereffect) and [§6](
 | Coordinates | Integer pixel rectangles at render scale, half-open, with an origin that may be negative. `cx.scale()` is the render scale; `cx.px(length)` converts a `Length` parameter from layer space |
 | Output grid (D12) | In a slot the document saves and re-evaluates, the output keeps the pixel grid the host requested. Only commands, exporters and export-only slots change resolution (`extent@1`) |
 | Region of definition | Default is the union of input regions (effect) or the layer bounds (generator). It may grow beyond the input bounds only by a declared reach. An infinite region is clipped by the host |
-| Region of interest | Per input: the requested region grown by a declared reach, or the whole input |
+| Region of interest | Per input: derive from the requested output, checked sampling footprint and transforms up to the whole admitted input |
 | Declared inputs (D80) | Beside the kind's inputs, an entry may declare `Coverage::Selection` (the active selection, with its epoch in the cache key), `Coverage::Mask`, `input::Source::PreEffect` (the layer before its effects), an `IdMatte` pick parameter, and placement data and blobs (§1.6). Each host advertises the input points it supports; an entry that requires an unsupported one does not bind |
 | Extra outputs (D11, D46) | Beside `main`, a plan may name typed outputs through `outputs@1`: `coverage` (`coverage32f`), `ids` (`r32uint` with coverage), `depth` (`r32f` with validity), `motion` (`rg32f` with confidence), at most `outputs.count` (16). Another placement takes one by reference. A mask generator may make `coverage` its only output |
 | Tiles | 256 × 256 by default, chosen by the host. Output for a pixel must not depend on tiling. Count all device reads under [the placement step](limits.md#5-device-gpu). Tiling never renews `device.texels` |
 | Time | On the tick clock, 705,600,000 per second (D53), plus frame duration and, with `temporal@1`, shutter |
 | Quality | `Draft` or `Final`. Draft may lower sample counts; it may not change meaning |
 | Seed | `cx.seed()` is a per-placement `u64`; streams derived from it are deterministic per time |
-| Determinism | CPU paths are bit-exact for the same digest and inputs. GPU paths are tolerance-bounded per kind |
+| Determinism | CPU paths are bit-exact for finite outputs for the same digest and inputs. GPU paths are tolerance-bounded per kind |
 
 **Other layouts (D22, D74, D96).** Fixed and versioned like the raster layout:
 
@@ -414,8 +412,8 @@ type, never memory.
   Plugin: pure plan, tile invariance, honour reach, no output outside the requested region, the requested grid in a
   saved slot.
 - **Conformance.** Tile 64 vs 256 vs whole frame equal · non-zero origin crop equals full render cropped · render
-  scale 0.5 within tolerance of downsampled 1.0 · same digest gives bit-exact CPU output on two machines · plan with
-  identical inputs is cached and not called again · a third probe round fails with `ProbeLimit` · a coverage output
+  scale 0.5 within tolerance of downsampled 1.0 · same digest and inputs give bit-exact finite CPU outputs on two qualified machines · plan with
+  identical inputs can hit only within the same current authority generation and still needs a fresh handoff · a third probe round fails with `ProbeLimit` · a coverage output
   bound by another placement matches the producer's · a selection input re-plans when the selection epoch changes ·
   an undeclared layout is converted or refused with the reason · missing entry uses the saved rendition.
 
@@ -777,7 +775,7 @@ audio thread, and may allocate; it reports latency and tail (`Tail`). `process` 
 call. The host sets flush-to-zero where the engine can; engines agree within `audio.agreement` (−120 dBFS) and the
 same engine is bit-identical. Parameter and placement-data changes arrive as events or resources at block boundaries.
 
-**Budget (D109).** Keep completed blocks past `audio.deadline` and flag overloads on the peak and p99 meter.
+**Budget (D109).** Treat `audio.deadline` as advisory. Keep valid late blocks for open slots and flag overloads on the peak and p99 meter.
 Use aligned dry signal or silence only when output is absent. A missing helper slot affects that slot. A trap
 or CPU-time stop bypasses the placement and counts toward `audio.traps`. Follow [engine §11.6](engine.md)
 for the exact timing and recovery rules. Offline renders use the offline budget. A metered browser worklet

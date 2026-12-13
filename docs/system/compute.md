@@ -154,7 +154,7 @@ and neither silently retries at the original size.
    Transparent contributes zero outside. Mirror uses period 2N with repeated end texels. Treat each axis separately.
 4. Union the needs of consumers at the same time and stage. Fetch only authorized regions.
    If a transform crosses a pole or displacement is unbounded, require the whole eligible input or refuse.
-5. Supply halos across tile boundaries. Crop only writes. A neighbourhood never clamps at a worker boundary.
+5. Derive and supply each tile halo from that backward walk, including through fused passes. Clip only writes at tile boundaries. Apply the border rule at the actual input boundary.
 
 For example, a horizontal radius of 3 px followed by a vertical radius of 2 px turns demand `[64,128) × [8,24)`
 into `[64,128) × [6,26)` then `[61,131) × [6,26)`. A second pointwise input still needs only the original rectangle.
@@ -313,8 +313,7 @@ package and installation and restricts it to inputs bound to the placement. Othe
 
 ### Wire form
 
-The following is the logical schema of the binary plan reply. The wire registry assigns stable numeric tags
-and generates both codecs. A list is count-prefixed and bounded before allocation. IDs refer to descriptor
+This binary reply describes one admitted compute request. Keep authored topology, stable node and port IDs, bindings, edit history and unresolved branches in the host-native graph or code-free graph asset. Lower the requested outputs to Plan after binding. Inspect the lowered plan read-only. Consider a shared Recipe only after the Q17 Mosaic comparison shows that native and existing portable routes lose behavior or duplicate maintained lowering. The wire registry assigns stable numeric tags and generates both codecs. A list is count-prefixed and bounded before allocation. IDs refer to descriptor
 tables. No paths, device objects, arbitrary shader source, executable closures or bulk arrays occur in a plan.
 
 | Wire record | Fields or alternatives |
@@ -327,7 +326,7 @@ tables. No paths, device objects, arbitrary shader source, executable closures o
 | Reference | Input index, result pass and port, previous stream and lag, asset member, or placement value type, version and digest |
 | Pass | Operation, reads, writes, arguments, mode and repeat count |
 | Operation | Host kernel and revision, shader member and interface, kernel method and variant, `Op::LayerAtlas` with ordered times, `Op::Sort`, `Op::Bin`, `Op::Scan`, `Op::Entry` or `Op::Infer` |
-| Read | Reference, footprint and sampler. A footprint is per-side reach, inverse map with support and displacement, whole input or a buffer range. Samplers fix filter, edge rules and mip range |
+| Read | Reference, checked operation footprint and sampler. Derive host-kernel footprints from operation parameters and use validated access bounds for custom passes. A footprint is per-side reach, inverse map with support and displacement, whole input or a buffer range. Samplers fix filter, edge and mip rules. Physical halos are derived by scheduling |
 | Value | Image with grid, format, role, space and definition, buffer with layout and count, tensor with type and dimensions, or typed scalar |
 | Argument | Typed literal bits, parameter ID, value reference or built-in field |
 | Mode | Any, bands on an axis, frame, grouped items or block |
@@ -453,8 +452,7 @@ A cost expression is for scheduling. Each implementation also supplies checked u
 samples and dispatches. A linear-time global pass can still require the whole image.
 
 **Execution** uses C for CPU and G for GPU. CG requires both. C requires explicit CPU placement.
-**Agreement** uses E for exact bytes, T for the float tolerance in §12 and E/T for exact CPU with
-tolerance on GPU. Mixed outputs state any exact fields. All typed IDs and counts are exact.
+**Agreement** uses E for exact discrete results and bit equality of finite float outputs, T for the float tolerance in §12 and E/T for finite CPU bit equality with GPU tolerance. NaN payloads are unspecified. Mixed outputs state any exact fields. All typed IDs and counts are exact.
 A CPU reference uses fixed evaluation order and portable math. GPU availability includes qualified software.
 Every image read takes the edge policy from §2. Defaults are transparent for colour and clamp for data.
 
@@ -864,24 +862,20 @@ additional passes. Time reads require `time-dependent = true`.
 
 The [Raster contract](kinds.md) registers a method once in `kernels`. The plan references its stable name.
 A kernel has its own method number, input layouts, constant types, output layout, mode and scratch bound.
-Register a tile function in `Raster::kernels` with `k.tile`. Bind each `input(image, reach)` and the plain
-`args` value on `g.kernel(name)`. The function receives `&RunCx<'_, E>`, `&[Tile<'_>]` and `&mut TileMut<'_>`
-and returns `Result<()>`. Use `cx.args::<T>()` for the argument and `cx.scratch::<T>(count)` for zeroed scratch.
+Register a tile function in `Raster::kernels` with `k.tile`. Bind each `input(image, reach)` with a checked semantic bound on which samples custom code may read. The host derives physical halos from that bound and output demand. Pass the plain `args` value on `g.kernel(name)`. The function receives `&RunCx<'_, E>`, `&[Tile<'_>]` and `&mut TileMut<'_>` and returns `Result<()>`. Use `cx.args::<T>()` for the argument and `cx.scratch::<T>(count)` for zeroed scratch.
 Fill `out.rect()` through `row_mut`. For reads, `get(x, y)` returns transparent black outside the input bounds.
 An undeclared in-bounds tap is a fault. Read non-colour data through `plane::<T>()`.
 [Engine §8](engine.md#8-buffers) checks float outputs with sampled canaries and a full finite scan.
 Test with full canaries and poisoned histories. Sampled positions cannot prove every pixel was written.
 
-1. Gather temporal inputs and halos. Seal the complete [slot layout](engine.md#84-host-side-borrow-types)
-   and budget before pool checkout. Prepare all reservations before lending any slices.
+1. Resolve authorized temporal and channel inputs and derive spatial halos from the admitted request and operation footprints. They are work coordinates within one authority. Seal the complete slot layout and budget before pool checkout. Prepare all reservations before lending slices.
 2. Pack control and aligned spans into guest memory. A producer writes directly through `Staging::fill`.
    Use distinct input, output and checked scratch arena spans. Only declared pointwise in-place calls take
    a single mutable span instead of a read/write pair. Apply engine §8.6 canaries only to distinct float outputs. Zero scratch.
 3. Enter `run` once. Guest code is single threaded. It cannot grow a loan, yield a pointer or poll a host import.
    The host parallelizes independent tiles, complete scan bands, or record groups. A `Frame` call stays indivisible.
 4. Validate status, output ranges and finite values. Consume `Finished::output` synchronously or use `keep`
-   and `chain` only under engine §8.4. Drop views before re-entry. Discard failed instances. Warm reuse within
-   an authority skips reset. Test against fresh instances to detect hidden dependencies on prior calls.
+   and `chain` only under engine §8.4. Drop views before re-entry. Discard failed instances. Warm reuse within the same authority requires verified reset under engine §6.4. Compare with fresh instances to catch dependence on earlier calls. Qualify fresh-per-tile execution only with the pooling allocator and clean guest memory.
 
 Shrink tile interiors until duplicated halos and scratch fit. A 256 × 256 px RGBA32F interior uses 1 MiB.
 A 3,840 × 2,160 px plane needs 126.5625 MiB. A whole-frame kernel needs a raised span and enough declared
@@ -903,7 +897,7 @@ rule for signed zero on every target. Relaxed SIMD and implicit fused multiply-a
 Use `craft::math` for versioned scalar and four-lane `exp2`, `log2`, `pow_positive`, `sin_cos` and `sqrt`.
 Pin coefficients, range reduction and evaluation order. Require finite inputs in the documented domain.
 Handle zero and negative values by the declared transfer rule. A sampled curve works for repeated fixed powers.
-Portable exact kernels must avoid observing NaN payloads even in intermediates. Cross-engine tests check this.
+Portable exact kernels must avoid observing NaN payloads even in intermediates. Compare finite output bits across qualified engines and test that variations in NaN payloads cannot alter a finite result. Keep nonfinite output refusal under engine §8.6.
 
 ### Mixed placement and reductions
 
@@ -1403,9 +1397,7 @@ A barred graph cannot request a native exception, local service or download.
 3. For each tensor multiply dimension upper bounds by element bytes with checked arithmetic. Apply `nn.tensor`
    (1 GiB per tensor) to materialized tensors, including intermediates, `Constant` outputs and initializers.
    Use host memory or device admission independently of `device.array`. The host slices fused attention whose
-   scores would otherwise exceed `nn.tensor`. An externally consumed score tensor still needs to fit. A large
-   image may be a tiled source for bounded model calls. For example, choose legal overlap tiles for the
-   upscaler activations in the [model study](needs/models.md#5-limits-check). A flow model with an all-pairs
+   scores would otherwise exceed `nn.tensor`. An externally consumed score tensor still needs to fit. For bounded local models, derive tile halos from the converted model’s receptive field, padding, strides and output grid. Reject a tile whose derived footprint cannot fit. The upscaler is one candidate. A flow model with an all-pairs
    correlation needs the full declared dependency. Reduce its offered input size or use a model with bounded
    correlation. Derive work from extents, reductions, taps and batches. Refuse any remaining oversized tensor
    with its node, shape and byte count.
@@ -1494,11 +1486,9 @@ Use global coordinate bits or stable item and draw indices. Never seed from a wo
 
 ## 10. Caching and invalidation
 
-Use length-delimited canonical wire records and domain-separated SHA-256. Recheck authority before every hit.
-A lookup includes the permission partition and current grant epoch. No sharing between unrelated documents
-with private media. A decoded buffer's address, texture ID or filename is never a content identity.
+Use length-delimited canonical wire records and domain-separated SHA-256. Put every derived cache key in the exact authority-generation partition, including document, audience, effective scope and affected permission generations. Authenticate current admission before lookup. Recheck at fill and at each delivery under permissions §8. A decoded buffer’s address, texture ID or filename is never a content identity.
 
-| Cache | Required key and retained value |
+| Cache | Required key within the authority-generation partition and retained value |
 |---|---|
 | Plan | Package digest, entry and kind versions, binding and offer, library, resolved parameters and placement data, visible input metadata, time and seed if visible, grid, region, requested ports, quality, path and probe answers → validated plan. |
 | Probe and node | Relevant plan fields, operation revision, arguments, interface digest, ordered input identities with times, regions and edge modes, working colour transforms, precision, device profile, seed and state prefix → immutable typed tiles, scalar or array. |
@@ -1531,8 +1521,7 @@ current authorized rows in distance order, breaking ties by stable row ID.
 The store inherits sensitivity. Declare people-derived data, keep it only in the scoped store, clear it with
 that scope and release it only through a reviewed action. Clearing checkpoints affects cost alone.
 
-Stage new cache entries privately under the request generation. Publish only complete, validated results after
-a final cancellation and grant check. Commit disk data by verified temporary write and atomic index replacement.
+Stage each fill privately. Insert the complete validated result only after an atomic check of the authority generation and cancellation at fill. Commit disk data by verified temporary write and atomic index replacement under that same generation fence.
 Abort drops provisional outputs. An earlier successful step can survive a later failed seek. Failed lookups,
 fallback pictures and failure memos never satisfy a successful result key.
 
@@ -1540,11 +1529,8 @@ fallback pictures and failure memos never satisfy a successful result key.
 
 1. Snapshot the app request, intent, occurrence, slot, time mapping, parameters, cancellation generation and grants.
    Resolve the pinned manifest and path. Read the static description. Bind and plan on a worker.
-2. Resolve probes, validate, compute fingerprints and check coverage in app and node caches. On a miss request
-   only outstanding needs through the adapter. Return pending on unfinished decode. Release workers while waiting.
-3. Lower compatible adjacent pointwise operations within the admitted program budget.
-   Fold eligible resampling into a consumer as in `gpu.rs`. Preserve operation order,
-   edge semantics, stores that round, colour barriers, fan-out and observable intermediate results.
+2. Resolve probes, validate, compute fingerprints and check coverage in app and node caches under the current authority generation. On a miss request only outstanding needs. Return pending on unfinished decode and release workers while waiting. A deferred miss cannot satisfy the cache or sink with a clone of the input.
+3. Qualify fusion for compatible operations or offer a qualified custom kernel. Fold eligible resampling into its consumer where semantics permit. Preserve operation order, edge and halo semantics, rounding stores, colour barriers, fan-out and visible intermediates. Use an unfused implementation as a reference where useful.
 4. Within the recorded placement choose resident storage, plan transfers, infer tiles backwards and allocate
    transient slots by last use. Share identical dependencies. A global reduction separates two waves of tiles.
 5. Use [engine dispatch](engine.md#112-compute-dispatch) for ready work. Treat visible
@@ -1552,10 +1538,7 @@ fallback pictures and failure memos never satisfy a successful result key.
    as Background. Prefer actual export over speculative work within an owner at equal age.
    Audio has separate reserved live execution. Pending offline pages occupy no compute worker.
    Bound per-module checkouts by ready workers and memory. Adapt batch size to measured completion times.
-6. Cancel obsolete generations before dispatch. Detach one cancelled waiter without cancelling another valid
-   consumer. Await fences asynchronously. Validate, settle, publish and return a receipt to the app.
-   Keep each waiter's deadline and output guard separate. A later join cannot extend the
-   producer's budget. If no eligible consumer remains, close delivery and stop remaining work.
+6. Cancel obsolete generations before dispatch. Detach one cancelled waiter without cancelling another valid consumer. Await fences asynchronously. Validate and settle privately, then recheck each waiter’s current authority generation at the ordered sink handoff, including for warm hits. Keep each waiter’s deadline and output guard separate. A later join cannot extend the producer’s budget. If no eligible consumer remains, close delivery and stop remaining work.
 
 The caller of an engine scope waits while kit workers run its tasks. An app that renders on its UI thread must
 move rendering to a render thread to open a scope (D108).
@@ -1616,14 +1599,14 @@ A resident edge can still be expensive. The
 
 | Path | Qualification comparison |
 |---|---|
-| Graph | Match the built-in pass trace and work. Require no extra pixel copies on resident edges. Include plan creation and validation separately. |
+| Graph | Compare unfused and tiled-only controls, the qualified fused path or custom kernel, and a matched fused native reference. Match footprints and outputs before timing. Require no extra copies on resident edges and include staging, validation, scratch and end-to-end sink delivery. Report plan creation and validation separately. |
 | Shader | Compare with the trusted equivalent, including guards and output validation. Separate first compile, creation and first draw. Keep compilation away from the UI and render threads. |
 | Kernel | Compare a trusted native reference, guarded desktop Wasm and qualified browser workers on gain, glow, blur, LUT, gather, power and noisy scalar selections. Separate dispatch, warm allocation, loan copies and end-to-end latency. Use replay for agreement only. |
 | Native | Compare the same body with and without helper exchange, wake and output validation. Include the [native bands](native.md) cases. |
 | Inference | Use §9's model bench. Record time per output tile or token, including overlap, packing and transfer. |
 | Scale | Separate cold compile, authenticated private snapshot, first instance, warm checkout, open and first evaluation. Require zero guest execution on open. |
 | Interruption | Measure cancellation during tile work and in-flight dispatch. Separate guarded, memory-touching and register-only runaways. |
-| Audio | Use `craft-ext bench --set audio` and the P1 to P21 cases of [the audio study](needs/audio-proof.md#5-the-proof-set). Compare with a native build using the machine's full vector set. Record cycle peak and p99 for the meter, p99.9 and worst cycle for qualification, overloads and stream misses. Require zero callback allocations. |
+| Audio | Use `craft-ext bench --set audio` and the P1 to P21 cases of [the audio study](needs/audio-proof.md#5-the-proof-set). Compare with a native build using the machine's full vector set. Record cycle peak and p99 for the meter. For qualification report p99.9, worst-cycle jitter, missed or coalesced slots, system preemption and stream misses under declared load. Tail summaries cannot qualify a hard deadline. Require zero callback allocations. |
 
 These are proposed targets. Apply the gates only to the named reference workloads on
 qualified runners. Diagnostic goals guide investigation. They do not withdraw an offer.
@@ -1719,7 +1702,7 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
    0.25 and zero RGB must end at 0.625. `highlights` uses straight values and `add_light` uses
    maximum coverage. Their composition implements a different glow.
 2. Compare full frame, bands, 64², 256², irregular crops and randomized tile order with 1, 2 and 4 workers.
-   Test transparent, clamp, wrap, mirror, odd mip chains, inverse maps, halo corners and fusion on/off.
+   Test transparent, clamp, wrap, mirror, odd mip chains, inverse maps and host-derived halo corners. Run fused and unfused controls against the same reference and require an intentionally undersized intermediate halo to fail.
 3. Compare every advertised CPU/GPU pair and software adapter against §12. Check the actual post-conversion
    output of every app sink. Test preview at final scale, proxy feature positions and old sealed revisions.
 4. Compare 1,000 sequential state steps to random seeks, reverse, repeated crops, subframes, edits, eviction
@@ -1733,8 +1716,7 @@ Require software GPU tests per change and hardware Vulkan, Metal and DX12 nightl
    a decaying feedback tail under `audio.agreement` (−120 dBFS across engines, bit-identical on one engine).
    Exercise late output, traps and missed helper slots separately. Exercise preload, seek, rate changes, live
    fades on a stream miss and offline waits. Check `stream.fill` (1 MiB per block per placement) and the disk meter.
-8. Test 200 placements, cold and warm, including a serial chain and independent branches. Assert bounded
-   checkouts, shared pipelines, cancellation fairness, cache isolation and a miss after changing any key field.
+8. Test 200 placements cold and warm, including a serial chain and independent branches. Assert bounded checkouts, shared pipelines, cancellation fairness and a miss after changing any key field. With inputs and document revision fixed, revoke between lookup and fill, then separately between a warm hit and handoff. Require no insertion from the first race and no delivery from the second. Unrelated authority stays usable.
 9. Stop calls both with and without data accesses across different package digests. Assert the worker count
    stays bounded, loans persist until unwind and all charges return to baseline. Then run a fresh eligible
    entry on that pool. Delayed or missing retirement fails qualification (D115).

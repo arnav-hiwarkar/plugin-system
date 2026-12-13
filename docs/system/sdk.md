@@ -36,7 +36,7 @@ Contents: 1 the SDK in one page · 2 design rules · 3 packages and entries · 4
 | Shape | One of nine families of kinds. A shape decides the Rust trait style and the execution context |
 | Slot and offer | A slot is a place in an app that hosts a kind. An offer is the list of slots, kinds and extensions an app serves |
 | Parameters | A `#[derive(Params)]` struct. The host draws, animates, saves and migrates the values |
-| Plan | A Processor does not compute pixels by default. It returns a graph of host kernels, shaders and its own kernels |
+| Plan | A Processor emits per-request execution data for host operations and any custom passes. Saved editable graphs retain their own authoring state |
 | Context | The one argument through which an entry reaches the host. Its type decides what the entry may call |
 | Access | The typed list of document and system operations an entry uses. Permissions are derived from it |
 | Extension | A named, versioned addition to a kind, such as `temporal@1`. An entry requires it or uses it when offered |
@@ -820,8 +820,7 @@ pub struct SrcDst { pub src: Input, pub dst: Input }
 pub type TileKernel<E> = fn(cx: &RunCx<'_, E>, src: &[Tile<'_>], out: &mut TileMut<'_>) -> Result<()>;
 ```
 
-`plan` is the whole effect unless it uses a kernel of its own. It is given the parameters, the time and what the
-host knows about each input. It returns a graph. It never touches pixels.
+`plan` receives the parameters, time and host-known input metadata and emits a graph for that request, with optional custom kernels. It never touches pixels. This graph is lowered execution data. Host-native editors and code-free graph assets retain their own editable definitions.
 
 | `PlanCx<'_, E>` | Returns |
 |---|---|
@@ -850,7 +849,7 @@ host knows about each input. It returns a graph. It never touches pixels.
 #### 5.1.2 The graph path
 
 `Graph` is the builder. Every node method takes `&self` and returns an `Image`, a copyable handle, so calls nest.
-Nothing runs while the graph is built. The host fuses the nodes, picks CPU or GPU, tiles and caches.
+Nothing runs while the graph is built. The host chooses CPU or GPU, derives halos and tiles, and qualifies fusion or offers a qualified custom kernel under the same contract.
 
 | `Graph<'_>` | Does |
 |---|---|
@@ -867,8 +866,7 @@ Nothing runs while the graph is built. The host fuses the nodes, picks CPU or GP
 | `named_output(name, image)` | A declared extra output (5.1.7) |
 | `passthrough()` | Returns `Result<()>`. The output is the input unchanged. The host removes the pixel pass (5.2) |
 
-The reach of a host kernel is known: a blur of radius `r` reads `r` pixels beyond the request and grows the bounds
-by `r`. An author states reach only for a shader or kernel of their own. The output keeps the requested pixel grid;
+The host computes standard operation footprints from evaluated arguments. For a custom shader or kernel the author declares a checked semantic sampling bound. The host derives physical halos in both cases. The output keeps the requested pixel grid;
 bounds may grow by reach (D12). Global operations such as blur pyramids, glow
 and flow are tiled by the host, so a large frame needs no larger instance (D62).
 
@@ -906,7 +904,7 @@ let lit = g
 | `input(image, sampling)` | Binds the next input slot. `Sampling::Point`, `Linear`, `LinearMips` |
 | `buffer(name, buffer)` | Binds a `Buffer` as a strip |
 | `set(name, value)` | A plan-computed uniform. Parameters are uniforms already (section 6.3) |
-| `reach(reach)` | How far the pass reads beyond a pixel. `Reach::None` by default; `Reach::Whole` reads the full input |
+| `reach(reach)` | The pass’s semantic sampling bound. The host derives the tile halo and validates the actual reads. `Reach::None` by default; `Reach::Whole` reads the full input |
 | `targets(n)` | Several colour targets; `run_all()` then returns `[Image; N]` |
 | `run()` | The result |
 
@@ -946,15 +944,14 @@ Withhold the route if neither device can run it. The result agrees within tolera
 
 #### 5.1.4 The kernel path
 
-A kernel is a Rust function over tiles, compiled to Wasm. Use it when no host kernel and no shader fits, or when
-the result must be bit-exact.
+A kernel is a Rust function over tiles compiled to Wasm. Use it when the host graph or shader cannot meet the required operation, qualified work budget or finite-output bit equality.
 
 `kernels` registers each kernel by name (`k.tile("grain", grain_tile)`), and the plan places it with
 `g.kernel("grain")`. Example (c) shows both.
 
 | `KernelNode` | Does |
 |---|---|
-| `input(image, reach)` | Adds an input; the kernel sees it as `src[i]`, grown by `reach` |
+| `input(image, reach)` | Adds an input and its access bound. The host derives the valid read region for `src[i]` from that bound and the requested output. |
 | `buffer(buffer)` | Adds a `Buffer`; the kernel reads it with `cx.buffer::<T>(i)` |
 | `args(&value)` | A plan-computed value the kernel reads with `cx.args::<T>()`. `T: Plain`: a number, or an array or tuple of numbers |
 | `mode(mode)` | `KernelMode::Any` (default: tiles in any order), `Bands`, `Frame`, `Items` |
@@ -1044,7 +1041,7 @@ impl Inference {
 }
 
 impl InferNode {
-    pub fn tile(self, size: u32, overlap: u32) -> Self;
+    pub fn tile(self, max_size: u32) -> Self;
     pub fn output(self, name: &str) -> Result<Image>;
     pub fn run(self) -> Result<Image>;
 }
@@ -1063,7 +1060,7 @@ impl InferNode {
 | `aux.plane` | A non-colour plane of the input | none | `None` when the input has no such plane |
 | `sound.sound` | The audio of a bound input over a time window, as `f32` samples with rate and channel count in the buffer header (`sound@1`) | `span.bytes` (64 MiB) | `None` when the input has no sound |
 | `nest.entry(g, node, ports)` | One `Op::Entry` with named images and one main image result. Resolve the node's fixed fields and sampled published controls from the placement (D129) | Expanded plan under [compute §3](compute.md#nested-effects) | `MissingOperation` for unavailable targets. Invalid port or conflicting value fails the plan |
-| `inference.infer` | A model run as a node (`Op::Infer`). `.tile(size, overlap)` asks for host-managed tiling; `.output(name)` maps the declared image result back to the grid and `.run()` selects the first image result | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` if a required pack disappears. The host ends a timed-out evaluation even with a pending preview |
+| `inference.infer` | A model run as a node (`Op::Infer`). `.tile(max_size)` caps the full padded tile. The host derives overlap from checked model dependencies. `.output(name)` maps the declared image result back to the grid and `.run()` selects the first image result | `nn.nodes` (16,384), `nn.tensor` (1 GiB), `nn.time` (the calling shape's `call.elapsed`) | `Unavailable` if a required pack disappears. The host ends a timed-out evaluation even with a pending preview |
 
 For the preceding image use `feedback.history(g, 1, initial)`. Declare the stream with
 `.feedback(origin, step, depth, interval)` on the entry. Use `Origin::PlacementStart` and
@@ -1106,8 +1103,7 @@ owns retirement and preset identity. See the [worked graph](needs/checks/motion-
 Use `cx.require::<Inference>().model("denoise")?` against this entry's declared model assets (§5.17).
 The same local ID lookup resolves embedded and packed graphs. The token holds no readable bytes.
 Bind `&[Image]` in schema order, with explicit conversion, channel, alpha and grid mappings for every
-image. Reject missing ports or non-image inputs. Tile size includes overlap on both sides. Reject
-insufficient halo or a grid change at a fixed-size sink. Use §6.6 for mixed inputs and retained outputs.
+image. Reject missing ports or non-image inputs. The tile size covers the host-derived halo on each side. If the model has no provably bounded local footprint, use a qualified whole-input route or refuse tiling. Reject grid changes at fixed-size sinks. Use §6.6 for mixed inputs and retained outputs.
 
 A `FileRef` parameter becomes pixels through the plan: `cx.file(&p.texture)` returns a `FileInput`, and
 `g.decode_image(file)` is a host service node. The file is read by the host, once, through the broker.
@@ -2017,8 +2013,7 @@ for program selection. See [Bells](sdk-examples.md#l-bells-a-streaming-instrumen
 | Panicking, indexing out of bounds | A trap bypasses the placement | Clamp indices; return `Status` |
 | NaN in the output | It spreads downstream | `craft::dsp` clamps. `cx.flushes_denormals()` says whether the engine flushes denormals; where it does not, `craft::dsp` does |
 
-The live deadline of a `process` call is `audio.deadline`: the device period of the path the
-placement runs in. A host that splits a block at a loop point does not shorten it (D109).
+On a separately qualified live path, `audio.deadline` measures against the advisory device period and survives a block split (D109). Desktop scheduling can miss it even for valid guest work. No hard deadline or glitch-free promise applies on a non-real-time desktop. Qualify offline audio first.
 
 | Event | What the host does |
 |---|---|
@@ -2687,8 +2682,7 @@ impl<E: View> ViewCx<'_, E> {
 ```
 
 `stage` replaces the private candidate from its captured base. A failed restage invalidates it.
-Commit requires a fresh Apply action for the displayed candidate and revalidates access, target and
-revision. A stale action gives `Conflict`. Cancel is idempotent for the addressed candidate.
+Commit consumes one fresh Apply action bound by the host to the displayed candidate, its transaction base and its independent action generation. Recheck target and access at commit. Undo, redo, cancellation or a relevant selection or mount change can retire it even if the same revision returns. A stale action gives `Conflict`. Cancel is idempotent for the addressed candidate.
 Observe `Topic::Pending` for accepted stages, replacements and automatic invalidation. [UI §8.2](ui.md#82-staged-preview-in-a-panel)
 shows the three distinct actions. These methods give no new document access.
 
@@ -3257,7 +3251,7 @@ offering that feature. Preserve the selected model on a saved use. Absence canno
 
 | The effect is | Path | Runs | Agreement |
 |---|---|---|---|
-| A combination of standard operations | Graph | Host kernels, fused, on CPU or GPU. No plugin code per pixel | Exact on CPU, tolerance on GPU |
+| A combination of standard operations | Graph | Host kernels, fused, on CPU or GPU. No plugin code per pixel | Bit-exact for finite CPU outputs, tolerance on GPU |
 | Custom per-pixel maths that suits a GPU | Shader | The same WGSL on a qualified hardware or software device | Tolerance |
 | Custom maths that must be exact, or loops that depend on data | Kernel | The package's Wasm with SIMD on render threads | Exact |
 | A trained model in the `craft-nn-1` profile | Inference | Qualified GPU or deterministic CPU (`inference@1`) | Float tolerance with exact discrete results |
@@ -3530,11 +3524,7 @@ Contrast and other picture statistics are `cx.stats` (section 7.9).
 
 ### 6.7 Caching and determinism
 
-The host caches every plan and every result. The key is made of the package digest, the entry id, the parameter
-values, the time when the plan used it, the seed, the digest of each input, the colour layout, the placement data
-with its blobs and source stamp, the selection epoch when the entry declared `Coverage::Selection`, the
-entitlement state when `plan` read it, the quality and the grid. An author never writes a key and cannot get one
-wrong, provided the entry follows rule R8.
+The host may cache plans and results under the keys in compute §10, partitioned by exact authority generation. The host rechecks admission at fill and handoff, including for warm results. Authors declare observable inputs and follow R8. The host constructs the key.
 
 | Rule | Reason |
 |---|---|
@@ -3544,8 +3534,7 @@ wrong, provided the entry follows rule R8.
 | Do not branch on `cx.quality()` for layout | Preview and export run the same plan |
 | Do not read the plan's `time()` unless the look changes with time | A plan that ignores time is cached across frames |
 
-Bit-exact, written E: for the same key, CPU output has the same bits on every machine, tile layout and thread
-count, NaN payloads aside. Graph nodes on CPU and Wasm kernels are E. Tolerance, written T: GPU output agrees
+Bit-exact, written E: for the same key, finite CPU outputs have the same bits across qualified machines, tile layouts and thread counts. NaN payloads are unspecified. CPU graph nodes and Wasm kernels use E. Tolerance, written T: GPU output agrees
 with CPU output within `compute.agreement` (a maximum normalised error of 0.001 and an RMS of 0.0001). Audio uses
 `audio.agreement` (−120 dBFS between engines) instead. The render path is a project setting; the host never falls
 back silently from one to the other in the middle of an export.
@@ -3738,9 +3727,7 @@ Other transaction calls live where they are used: `set_placement_data` and `plac
 `apply_preset` in 4.6, `set_param` in 5.1.8, `bind_streams` in 5.9, family edits in 7.7, `enqueue` in 7.10.
 
 If the closure returns an error, nothing is applied. If the app rejects a step (a locked layer, a constraint), the
-whole transaction fails with that error. Staging is local: steps are recorded in the plugin and sent once. A
-command, a view turn, a gesture or a Job unit has one transaction. A transaction and a file write are separate
-(D26): files are staged through the broker and published after the transaction commits, with an outcome per file.
+whole transaction fails with that error. Staging is local: steps are recorded in the plugin and sent once. A command, a view turn, a gesture or a Job unit has one transaction. In a view action, the edit uses the original settled action’s displayed base and may commit only while that action’s independent generation remains current. A transaction and a file write are separate (D26): files are staged through the broker and published after the transaction commits, with an outcome per file.
 
 ### 7.4 Watching
 

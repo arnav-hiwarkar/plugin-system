@@ -610,13 +610,10 @@ only (D1).
 
 ### 5.4 Guarded Wasmtime
 
-One guarded configuration for installed modules and developer tooling (D115). Wasmtime is built with `default-features = false,
-features = ["runtime", "cranelift", "std", "parallel-compilation"]`, as the old kit did
-(`K/crates/plugin-host/Cargo.toml:42`), so the component model, GC, threads, async, Winch, the pooling allocator
-and the built-in cache are not in the binary.
+Use the guarded epoch configuration for ordinary desktop execution and the separately pinned fuel configuration for replay (D115). Build Wasmtime with default features disabled and enable runtime, Cranelift, std and parallel compilation. Enable the pooling-allocator feature only for qualified fresh-per-tile execution. Leave the remaining optional features off.
 
 ```rust
-pub fn wasmtime_config() -> wasmtime::Config {
+fn wasmtime_config(allocation: InstanceAllocationStrategy) -> wasmtime::Config {
     let mut c = wasmtime::Config::new();
     c.strategy(Strategy::Cranelift).cranelift_opt_level(OptLevel::Speed);
     c.cranelift_nan_canonicalization(false).compiler_inlining(Inlining::No).parallel_compilation(true);
@@ -627,26 +624,25 @@ pub fn wasmtime_config() -> wasmtime::Config {
     c.wasm_gc(false).wasm_custom_page_sizes(false).wasm_wide_arithmetic(false).concurrency_support(false);
     c.memory_reservation(4 << 30).memory_may_move(false).memory_init_cow(true).signals_based_traps(true);
     c.max_wasm_stack(256 << 10).wasm_backtrace(true).generate_address_map(true).debug_info(false);
-    c.allocation_strategy(InstanceAllocationStrategy::OnDemand);
+    c.allocation_strategy(allocation);
     c
 }
 ```
 
-Each setting and its evidence is in P§1.3, except the explicit feature switches, which follow `craft-wasm-1` and
-are not measured. `wasm_reference_types(true)` also admits `externref`; the type walk of section 5.2 refuses it
+P§1.3 documents the engine settings. The explicit feature switches follow `craft-wasm-1`. Keep `cranelift_nan_canonicalization(false)`. Finite outputs are the bit-equality contract and NaN payloads are unspecified. Section 8.6 still rejects nonfinite float outputs. `wasm_reference_types(true)` also admits `externref`; the type walk of section 5.2 refuses it
 before compile. Four points matter here:
 
 - `memory_reservation(4 << 30)` with `memory_may_move(false)` fixes the base address of a linear memory for life.
   The reservation is address space, not memory, and covers the largest memory a module may declare (4 GiB). Host
   slices remain scoped to one borrow. Revalidate every range after guest execution or memory growth.
 - `max_wasm_stack` is `module.stack` (256 KiB).
-- On-demand allocation with one `InstancePre` per module and configuration: 7.3 µs through an empty first call in the small probe (P§2.5).
+- On-demand allocation with one `InstancePre` per module and configuration took 7.3 µs through an empty first call in P§2.5. The internal engine uses OnDemand for ordinary execution. It selects Pooling with bounded slots only for a clean-memory fresh-per-tile path qualified under §6.4. W09 M2 exceeded its per-tile overhead gate with on-demand allocation, and dirty-memory cases exceeded it with either allocator.
 - Backtraces and the address map are enabled. Measure their artifact size and cost with the production flags.
 
 **Execution policy (D115).** Use guarded execution for every guest entry including descriptor extraction,
 initializers, allocation, cleanup, pixel kernels and offline audio. Arm the store before instantiation or any
 other executable step. Never expose a configuration switch to a package, application, user or developer tool.
-Separate engine instances for isolated scheduling domains still use identical interruption settings.
+Ordinary desktop scheduling domains use the same guarded epoch policy. Replay uses the separate fuel profile in §12.2.
 
 A compute instance comes out of a pool only through `Pool::checkout(worker, spec)`. The kit issues a
 `Worker` on its own compute threads. The app cannot drain the queue on a UI thread. Keep per-call ownership
@@ -691,8 +687,7 @@ returns −1 without parking inside the guest. Keep independent copies charged a
 **Definition (D117).** The host mints an opaque `Authority` for an exact execution scope. Start with installation,
 approved digest, variant, entry, app session and user profile. Include the live document instance or an explicit
 documentless binding, audience, grant and scope generations, invocation origin and the effective input and
-output permissions. Include narrower bindings such as an individual placement, a selected region, a temporary
-pick, a private view or a bound draft. Compare host identities and generations. Window titles, labels and
+Include narrower bindings such as an individual placement, a selected region, a temporary pick, a private view or a bound draft. A tile rectangle, time sample or channel within that admitted scope is request work. A genuine change of grant or binding still requires separate authority. Compare host identities and generations. Window titles, labels and
 equal content digests do not establish equal authority.
 
 1. A guest cannot choose its authority. No mutable memory, table, global, pending call, handle, retained UI
@@ -747,7 +742,7 @@ A **pool** per `(module, configuration, authority)` holds interchangeable instan
 | Rule | Detail |
 |---|---|
 | Checkout | `Pool::checkout` pops an idle instance or creates one. It never waits for another thread's instance. It prefers the instance this thread used last, so buffer reservations stay warm |
-| Reuse | Require the same authority and identical admitted input scope. When a tile, time or channel has a narrower grant, use a fresh instance. A verified reset would have to clear linear memory, tables, globals, bindings and pending work. Until proved, destroy instead. Keep tile, thread and instance-order invariance tests for purity. Measure fresh instantiation, first touch and memory as well as warm calls. |
+| Reuse | Require the same authority and identical admitted input scope. Pass tile, time and channel as checked work coordinates within that scope. Reuse requires verified reset of mutable guest state and rejection of stale bindings and pending work. Fresh-per-tile execution is eligible only with pooling allocation and a qualified workload that does not dirty guest memory. Measure first touch, warm calls and peak memory, and test tile, thread and instance-order invariance. |
 | After any failure | Trap, stop, protocol fault or bad output: the instance is dropped, never returned |
 | Idle | Dropped after 30 s, and least recently used first under memory pressure (section 11.4) |
 
@@ -755,7 +750,7 @@ For a pooled Processor, state that must outlive one call is owned by the host an
 
 | State | Declared as | Who keeps it | How the guest sees it |
 |---|---|---|---|
-| **Cached** (a LUT, a kernel table, a resampled impulse response) | The kind's `prepare` phase returns it as a bytes output | The host's content cache, keyed by digest, entry and the hash of the prepare request | A read-only input buffer on every `run`. Refill from the trusted host under §8.4 |
+| **Cached** (a LUT, a kernel table, a resampled impulse response) | The kind’s `prepare` phase returns it as bytes | Host content cache keyed by digest, entry, prepare request and effective authority generation. Check that generation at private fill and at every consumption | A read-only input buffer on each `run`. Refill from the trusted host under §8.4 |
 | **Feedback history** (simulation, feedback; D83) | In the plan, under `feedback@1`: an array of previous outputs with a declared layout, at most `feedback.history` (8) deep. The contract is `history_array` in [compute.md](compute.md) section 7; the state class is Stream ([kinds.md](kinds.md) section 1.6) | The host, per placement. Keep up to `replay.interactive` (32) recent steps or `replay.offline` (4,096) offline, subject to admission. Older checkpoints may use the host-only index. Replay on miss (D130) | Read-only input spans for the previous states and an output span for the next one, lent to whichever pooled instance runs the step. Nothing is advanced in place, so a failed step leaves the history as it was. On the GPU path the history stays on the device and never enters an instance |
 | **Plugin data on the placement** (D32, D59) | `cx.data::<T>()` for the typed value; `g.blob(name, range)` in `plan` for a range of a named blob | The document's managed store. Only session code of the same package writes it | A read-only input buffer (section 8.8) |
 
@@ -984,8 +979,7 @@ own phases in [kinds.md](kinds.md).
 For each declared Wasm converter generate a kind phase `migrate_state` or `migrate_data`
 with host calls disabled. The host dispatches it only from the [reviewed upgrade](persistence.md#one-upgrade-plan).
 It is unavailable to ordinary invocations, replay requests from guests and the open path.
-Use fresh pinned wasmi per channel, `COMPUTE` alone, the trapping host import and no capture,
-session, clock, random source, native fallback or previous instance. A helper entry without a
+For bounded pure migration, use fresh pinned wasmi per channel with `COMPUTE` alone, a trapping host import and no capture, session, clock, random source, native fallback or previous instance. This converter has its own finite fuel allowance and is independent of the Wasmtime capture replay profile. A helper entry without a
 declared compatible Wasm converter can use only host rules. Never infer a Wasm implementation
 of the ordinary kind from a conversion phase.
 
@@ -1126,7 +1120,7 @@ encoding rules is API 5, and a host that loads both keeps both codecs side by si
 
 The body below is the fixed record the registry holds for the `run` phase of `raster.effect@1`. Its field list is
 owned by [kinds.md](kinds.md); it is shown to fix the encoding. Entry 0, phase 3, a 256 × 256 output tile at
-(512, 256) with a halo of 8, so the input is 272 × 272 at (504, 248). Format 1 is `rgba32f`, 16 bytes a pixel.
+(512, 256) with host-derived reach of 8 samples per side, so the input is 272 × 272 at (504, 248). Format 1 is `rgba32f`, 16 bytes a pixel.
 
 Descriptor at guest offset `0x00100040`: `size` 56, `revision` 1, `flags` `0x0001` (`COMPUTE`), `instance` 7,
 `call` 90,412, `request` `0x00100500` with `request_len` 104, `span_count` 3 with `spans` `0x00100080`, `reply`
@@ -1893,7 +1887,7 @@ session rate, speed, guest frames or a browser quantum. Reject unsupported devic
 | Term | Rule |
 |---|---|
 | Live | The path supplies a device as it runs. Bounce, freeze, export and analysis use the offline Processor budget and never substitute a live fallback |
-| Deadline | `audio.deadline` is the device period of the placement's path, the device block size divided by the sample rate. Splitting a block at a loop or seek preserves the full period for each call |
+| Deadline | `audio.deadline` is an advisory wall-clock threshold equal to the device period, the device block size divided by sample rate. A non-real-time desktop offers no hard deadline or glitch-free guarantee. Splitting a block at a loop or seek preserves the full period for each call |
 | Late | Measure elapsed time from call entry through validated completion. Late means strictly greater than P. Keep a valid late result for its still-open destination. Count and show an overload, even if preemption caused it |
 | Stop | Stop a live call at or above `audio.stop`, the longer of two device periods and 20 ms of the call's own thread CPU time. Check again on return. A stop counts as a trap |
 | Trap | A guest trap, panic, stop, invalid output or lost helper leaves no valid result. Never expose a partial buffer |
@@ -1934,8 +1928,7 @@ One guarded dispatch covers pending reset, committed restate, process and voice 
 with one stop and validation outcome. Bypass and retirement run no guest.
 A guarded Wasm epoch callback checks the matching signal. An elapsed
 tick alone cannot end the call. For native audio the host monitors the helper worker from outside the process
-and retires and reaps it on a stop. A profile must demonstrate independent interruption of a spinning guest,
-safe generation changes and a real-time-safe callback before offering this path. Otherwise offer offline only.
+and retires and reaps it on a stop. A live profile must independently prove interruption of a spinning guest, safe generation changes and real-time-safe callback operations on its admitted target. Record missed slots and wall-clock jitter under load. Keep the first qualification offline. Require real-time target measurements before any hard live promise.
 
 **Meter and residency.** Touch committed memory and armed preload pages before playback and keep them
 resident (`audio.resident`). The audio thread makes no system call, allocation or blocking wait. Use
@@ -2045,15 +2038,15 @@ See the [desktop checks](research/platform-review.md#desktop-execution).
 
 | | Wasmtime | Native helper ([native.md](native.md) owns it) | Pinned replay |
 |---|---|---|---|
-| Type | `WasmtimeRuntime`: sections 5 and 6 | `HelperRuntime` | `ReplayRuntime`: wasmi pinned to one exact version (2.0.6 today, with its `simd` and `validate` features, as `docs/run-1129/S-SPIKE.md` found necessary) |
-| Used for | Desktop Wasm execution outside the pinned replay profile | Native variants | Bounded pure migration under `migration.fuel` and `migration.elapsed` ([persistence](persistence.md)), `craft-ext run --capture`, benchmark 16 and the developer tools' “verify this capture”. This independent engine checks determinism outside the user's render and session paths (P§2.5 measured 9 to 30 times native cost) |
-| `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, with no process static (K§10.3 item 9), so two kit contexts in one process, and tests, are independent. `Code` is an `InstancePre` from the code cache | `load` prepares only verified immutable image metadata and leases. `instantiate` requires an admitted `Execution` for an exclusive process generation. Follow the [supervisor](native.md#supervisor) before any guest code | `Code` is a `wasmi::Module`, compiled eagerly, which S-SPIKE showed fuel needs |
+| Type | `WasmtimeRuntime`: sections 5 and 6 | `HelperRuntime` | `ReplayRuntime`: the exact pinned Wasmtime release with fuel enabled and `memory_init_cow(false)` recorded in the replay profile |
+| Used for | Ordinary guarded desktop Wasm execution | Native variants | Offline `craft-ext run --capture`, benchmark 16 and the developer tool’s verify action. §7.3 separately specifies bounded pure conversion. |
+| `load`, `instantiate` | One `wasmtime::Engine` per configuration per kit `Engine`, without a process static. `Code` is an `InstancePre` from the code cache | Prepare verified immutable image metadata and leases. Instantiate only under admitted `Execution` and a supervised exclusive process generation | Compile or admit the verified module under the replay configuration with a distinct cache identity. Refuse a missing or mismatched Wasmtime version, fuel profile or copy-on-write setting. |
 | `reserve`, `region` | Reservations in linear memory. A `Store` is used by one thread at a time and moves between threads with its instance | Return slices only over private staging. Charge transfers. Use [region ownership](native.md#region-ownership) for transport behind this boundary | Reservations in linear memory |
-| `enter` | Runs `craft_call` on the calling thread | Sends the unchanged §7.3 request after the [reference array and scheduling hint](native.md#control), then waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Migration follows [§7.3](#pure-migration). Replay runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
-| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Migration traps. Replay answers from the capture. A different host request at any `sequence` is a divergence |
-| Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Require confirmed exit and disposal before slot reuse. A process serves one authority context in its lifetime | Replay fuel is renewed at each Job unit. A migration receives one fixed allowance |
-| Result check | Section 8.6 | Section 8.6 | Migration validates against the target schema. Replay compares outputs and reply byte for byte with the capture. Validated outputs contain no NaN, so byte equality is the right relation. The one exception is an audio Processor's samples, compared within `audio.agreement` (section 11.6) |
-| Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | The version changes only by a deliberate kit commit that re-blesses the determinism corpus |
+| `enter` | Runs `craft_call` on the calling thread | Sends the unchanged §7.3 request after the [reference array and scheduling hint](native.md#control), then waits for `Reply`. Inside the helper the library sees the pointer-width `CraftCall` of native.md section 3, generated from the same definition | Replay runs `craft_call` with the `REPLAY` flag on a capture ([tooling.md](tooling.md) section 7): request, input buffers and every host reply in order |
+| Host calls | The import is linked once per `Linker`: to the port for session instances, to a trapping function for compute instances | A `HostCall` frame carries the `CraftHostRequest` of section 7.4; the engine calls the same port and answers with `HostReply`. Inside the helper the host call takes the one call descriptor pointer of section 7.2 (D49) | Replay answers from the capture. A different host request at any `sequence` is a divergence |
+| Stopping | Section 10.3 on guarded, including live CPU-time stops. Section 10.4 governs resource retirement | Require confirmed exit and disposal before slot reuse. A process serves one authority context in its lifetime | Arm finite replay fuel before instantiation, account for initialization and renew the allowance only at the recorded Job unit boundaries |
+| Result check | Section 8.6 | Section 8.6 | Check the captured outcome and ordered host exchanges. Compare exact encoded results and finite float outputs under the kind agreement rule. NaN payloads are unspecified and §8.6 still rejects nonfinite float outputs. Compare audio samples under `audio.agreement` (§11.6) |
+| Not verified | Wasmtime's trap handlers beside each app's crash reporter (Mach exception ports on macOS by default; P§1.3). Part of benchmark 8 | See native.md | A replay engine or profile change requires a deliberate kit commit and requalification against the recorded determinism and fuel-exhaustion corpus |
 
 ### 12.3 Browser
 
@@ -2148,15 +2141,15 @@ tiling, `nn.time` and the sixteen model classes are specified in [compute.md](co
 
 | Path | Promise | Basis |
 |---|---|---|
-| Wasm on CPU, any runtime, audio Processors excepted | Bit-exact: same module digest, request and inputs give the same bytes on every machine, OS, thread count, tile layout and instance age | Wasm arithmetic is specified exactly; relaxed SIMD and threads are off (profile `craft-wasm-1`). Target until benchmark 16 passes |
-| Audio Processor, same engine | Bit-identical for equivalent successful live and offline processing | Same denormal mode and inputs under section 11.6 |
+| Wasm on CPU, any qualified runtime, audio Processors excepted | Bit-exact for finite outputs: the same module digest, request and inputs give the same finite output bits across qualified machines, OSes, thread counts, tile layouts and instance ages. NaN payloads are unspecified | Relaxed SIMD and threads are off under `craft-wasm-1`. Benchmark 16 must qualify each advertised path |
+| Audio Processor, same engine | Bit-identical finite samples for equivalent successful live and offline processing | Same denormal mode and inputs under section 11.6 |
 | Audio Processor, different engines | Within `audio.agreement` (−120 dBFS) | Check software flushing and the host's reported mode on every path |
 | GPU shader | Apply [compute §12](compute.md#12-preview-and-final) to each plane and frame, including alpha. Require exact discrete outputs | Check normalized maximum and RMS errors on every advertised route |
 | Native helper | No promise across machines. Same machine and build: the kind's own tolerance | The code is not ours |
 
 | Topic | Rule |
 |---|---|
-| NaN | Wasm leaves NaN payload bits unspecified. No NaN leaves a call: float outputs must be finite (section 8.6), so payload bits never reach a comparison, a cache key or a file. Hot paths are not canonicalised |
+| NaN | NaN payloads are unspecified, including in intermediate values. An exact kernel must never use a payload to choose a finite result. Section 8.6 still rejects nonfinite float outputs before result publication. Hot paths do not canonicalize NaNs |
 | Instance age | Pooled memory can retain earlier same-authority data. Compare fresh and aged runs, dirty inputs, globals, shuffled order, allocation patterns and tile boundaries. Refuse observed divergence. Finite outputs alone cannot prove determinism |
 | What a project records | Every receipt has a `PathId`: runtime name and version, configuration, module digest, variant, and for GPU the adapter name and driver version. The kind stores it in the placement's semantic profile and in export records ([persistence.md](persistence.md)). Preserve the recorded implementation and check compatible profiles under [compute §§10–12](compute.md#10-caching-and-invalidation). An agreement class alone cannot authorize a cache hit or a path switch |
 
@@ -2176,7 +2169,7 @@ pub struct Receipt {
 
 | Item | Rule |
 |---|---|
-| Capture | Only for an explicitly admitted [synthetic fixture](permissions.md#diagnostics-and-replay), write a local `.crec` with receipt, package identity, offer, budget, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
+| Capture | Only for an explicitly admitted [synthetic fixture](permissions.md#diagnostics-and-replay), write a local `.crec` with receipt, package identity, offer, budget, pinned replay Wasmtime version, fuel policy and fixed copy-on-write setting, request, input buffers and ordered host exchanges. Never send document content. A Job uses the folder format below ([tooling.md](tooling.md) section 7) |
 | Logs | A guest logs by appending to the log tail of its reply (`wire.log`, 4 KiB a call) or, in session code, through the `log.write` operation. The engine adds its own lines for failures. Discard guest lines before queueing outside fixture mode. Write only redacted host fields to the journal kept from `K/crates/plugin-host/src/journal.rs`, bounded by `log.journal` (512 lines, 64 KiB, 4 KiB a line), partitioned by profile, session and entry authority. Calls on the audio thread do not log; a kit thread reads their receipts and the stream's late and trap counts |
 | Audio replay | Reconstruct the ordered authorized input prefix from reset, including splits and stream supply. A midstream receipt alone is diagnostic only. Report incomplete replay if any required input is unavailable. Never checkpoint instance memory or capture on the callback. |
 | Crash capture | Capture a redacted outcome, trap code, entry, phase, package and final module digests, buffer layout classes and Wasm function offsets. Exclude request bytes, contents, credentials and guest-supplied panic text. Retain bounded records in memory. Save only a user-reviewed report. Never re-enter the guest for diagnostics. |
@@ -2385,12 +2378,12 @@ built by a Rust generator in the test crate (`wasm-encoder`), not checked in as 
 | Thread rule | A compute pool checked out from a thread the engine did not create | A compile-fail test (`trybuild`) shows it does not compile: `Pool::checkout` needs a `Worker` (section 5.4) |
 | Live audio timing | Independently advance elapsed and CPU clocks through a split device block, repeated preemption, a CPU spin, a missed helper slot, a stale completion and three traps. Include both sides of the 20 ms floor and offline render | Keep every valid late output for an open destination. Report peak, p99 and overload. A missed slot substitutes once without bypass. Only the CPU stop or trap bypasses. The third trap reports `AudioOff`. Verify latency-aligned input, unchanged events and instrument silence. Count zero allocations, locks and system calls on the callback |
 | Event ABI | Encode and decode each SDK variant, same-offset retriggers, simultaneous notes on one key, multi-block ramps, MIDI and NoteEnd. Mutate padding, order, offsets, counts and parameter indices | Check independent 32-byte fixtures and stable ordering. Accept 4,096 events, reject one more. Invalid output never reaches the next node |
-| Audio agreement | Run a decaying feedback tail on guarded live and offline, the helper, pinned replay and each qualified browser. Check `cx.flushes_denormals()` and restore the caller's mode after traps | Byte equality on the same engine with identical supply, including late completions. Across engines compare within `audio.agreement`. Verify software flushing where required |
+| Audio agreement | Run a decaying feedback tail on guarded offline, pinned Wasmtime fuel replay, the helper and each qualified browser. Run live only on a separately qualified target. Check denormal handling and restore caller mode after traps | Compare finite samples bit for bit on the same engine with identical supply, including eligible late completion. Compare across engines under `audio.agreement` and verify software flushing where required |
 | Cancellation | Cancel while queued, running, parked on the app, parked on the user; cancel twice; cancel after completion | Exactly one completion per call; no reply delivered after `Cancelled`; no leaked park |
 | Deadlock | Model test of section 9.5 with `loom` on mailbox, park and pump; the lock-depth assertion build; an app thread that never pumps | No schedule blocks forever; every park ends by its deadline |
 | Pool poisoning | A plugin that keeps a static counter; a plugin that corrupts its heap then traps; failure then immediate reuse attempt | The invariance check flags the first; a failed instance is never checked out again |
-| Determinism | The same call across tile sizes 64 to 512, 1 to 16 workers, fresh and aged instances, shuffled order | Byte-equal outputs |
-| Cross-runtime parity | The determinism corpus, audio Processors left to the suite above, on guarded Wasmtime, wasmi, Chromium, Firefox and WebKit (headless), and the native build of the same reference plugins in the helper | Byte-equal for Wasm paths; within the kind's tolerance for native |
+| Determinism | Compare 64–512 tiles, 1–16 workers, fresh and aged instances and shuffled order under one authority. Exercise fresh-per-tile only in the qualified clean-memory pooling configuration. Separately poison reused state and vary NaN payloads | Finite outputs bit-equal; nonfinite output refused independently of payload; no cross-call dependence |
+| Cross-runtime parity | Run the determinism corpus on ordinary guarded Wasmtime, the pinned Wasmtime fuel replay profile, each qualified browser worker, and the native helper reference. Use the separate audio suite. Test the fuel-exhaustion boundary with copy-on-write fixed | Finite outputs bit-equal on Wasm paths. Compare discrete results exactly, use kind tolerance for native outputs, and assert nonfinite refusal without comparing NaN payloads |
 
 Use [compute §14](compute.md#comparison-protocol) for reference qualification and paired regressions.
 The [probe audit](research/performance-review.md) distinguishes earlier observations from
@@ -2415,7 +2408,7 @@ Apply latency gates on their specified reference workloads only.
 | 13 | Idle session request answered by kit or app | Goals of 5 µs locally and one display frame plus 1 ms via pump. Test contention separately under §9.4 | Not measured |
 | 14 | Background compile of a 1 MiB module | `bench.start`, plus single-thread control | 675 ms for 539 KB on one thread (P§2.5) |
 | 15 | Stitched 4K glow versus identical untiled result | Require agreement and report the ratio by path | P§8.2 reused one tile. No matched frame evidence |
-| 16 | Replay parity of the determinism corpus | Byte-equal on every Wasm runtime; audio within `audio.agreement` | Not measured |
+| 16 | Replay parity of the determinism corpus | Replay under pinned Wasmtime with fuel and the fixed recorded copy-on-write setting. Compare finite output bits against each qualified Wasm runtime, audio within `audio.agreement`. Refuse mismatched replay profiles and compare fuel-exhaustion boundaries. Never require a particular NaN payload | Component probes measured; production corpus pending |
 | 17 | Guarded empty audio call with timing and late check | Diagnostic goal 150 ns. Measure [P1](needs/audio-proof.md#5-the-proof-set) separately with events and a chain | Not measured |
 | 18 | Stage `stream.fill` of admitted sample data before one block | Diagnostic goal ≤5% of a 128-frame block at 48 kHz | Not measured |
 

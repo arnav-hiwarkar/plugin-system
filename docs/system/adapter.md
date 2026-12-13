@@ -48,7 +48,7 @@ for where code goes: if two apps would write it the same way, it is kit code.
 | Permissions | The gate, grants, consent sheets, the activity log, the file, clipboard and transfer brokers | Routes trusted input and the real invocation origin. Marks each command with an exposure class and serves only authorized operations |
 | Parameters | Schema, generated inspector, validation, unit and space conversion, uniform packing, hashing, presets, migration | Converts one value each way. Samples its own animated property. Owns interpolation |
 | Rendering | Read the manifest, plan, resolve probes, tile, run Wasm, shaders and host kernels, convert formats, enforce budgets, cancel, record failures, apply fallbacks | Builds a request, resolves inputs, lends buffers from its pool, folds the fingerprint into its cache key, calls the driver from every sink |
-| Audio | Pinned streams, event queues, sample loader, deadline enforcement, meters and retirement | Supplies the path period and buses, prepares off the callback, routes blocks, compensates latency and keeps tails and saved data |
+| Audio | Pinned streams, event queues, sample loader, device-slot timing and separate CPU-time stops, meters and retirement | Supplies the path period and buses, prepares off the callback, routes blocks, compensates latency and keeps tails and saved data |
 | Documents | The common node model, families, schema checks, transactions, diff validation, stale-revision refusal | Projects its document as nodes. Stages edits in a private draft. Publishes once |
 | Undo | Transaction validation, gesture keys and a run key shared by the committed units of a Job | One native undo step per user action or Job run. Roll back a failed draft |
 | UI | The view runtime, widgets, the inspector, canvas, overlays, the Plugins window, consent, placeholders | Names its slots. Gives dock, inspector, menu and status anchors. Maps viewport spaces |
@@ -189,12 +189,7 @@ loops and the headless runner when present. Serve a batched read on one snapshot
 arrives and reports pending work on return. If an OS dialog owns the loop, the picker remains a user wait.
 Other queued calls expire with `Busy` at `call.queue_wait` (2 s). Never run a nested pump inside a port call.
 
-At L0, `Startup` binds the profile, UI thread, native picker and trusted window root. Mount Plugins in the menu,
-palette, provider badges and safe mode, even without a document. Route real user and platform accessibility
-actions to the trusted root. While a sheet is active the kit makes plugin surfaces inert across all windows,
-drops queued input and rejects synthetic approval. Preserve origin before events merge and the original
-action through discarded layout passes. Verify the actual platform route and fail closed under
-[UI §10](ui.md#10-consent-sheets-and-trusted-ui). The app supplies navigation, locale, theme and display scale.
+At L0, `Startup` binds the profile, UI thread, native picker and host-owned decision surface. Mount Plugins, provider badges and safe mode without requiring a document. Route pointer, keyboard, commands and platform accessibility input exclusively to the decision surface while it is active. Keep guest layers from overlapping it, including deferred children and floats. Guest paint elsewhere may remain visible and inert. Preserve origin before events merge and the original action through layout reruns. Withhold approval if the platform route cannot meet UI §10. The app supplies navigation, locale, theme and scale.
 `SlotTable` routes validated asset descriptors into native libraries. The kit indexes `asset.bank`
 presets by stable id and sample digest, registers `asset.font` only for this session and checks pack identities.
 An offered vocabulary import maps reviewed paths and aliases to native term ids in one edit.
@@ -739,14 +734,14 @@ references with the draft.
 | `ParamBridge` | Static functions, on the app thread (inspector, presets, edits) and render threads (`plan`) | `spec.kind` is one `accepts` took. `value` is in range and in canonical units. A kind with `Fit::No` makes the entry `Not hosted here`, naming the parameter. `Static` hides the keyframe control | `to_plugin(to_host(v)) == v` for every accepted kind. Keys are stored by stable `ParamId`, never by position or label. Sampling uses the app's own interpolation at the exact time asked |
 | `Medium`, `ProcessorHost<M>`, `FactHost<M, E>`, `TemporalHost<M>` | The caller of `plan` or `execute`, sequential within one call. Parallel calls use separate host values | Every `Need` was declared, offered and validated against region, time and size. Shared reads are reused. An output is written whole or dropped | Return the requested region, time and input stage. The normal stack source is upstream. `input::Source::PreEffect` resolves the layer before its effects. Return `Empty` only for a valid empty input and keep a lent buffer immutable until return |
 | `AudioHost` | The app's graph-building thread, never the audio thread | `prepare` allocates everything a unit will ever need. `process` allocates nothing, takes no lock, makes no host call. A unit dropped on any thread is freed on a kit thread | `config` is the real sample rate, maximum block, device bounds, resolved channels and offline flag. The app re-prepares when one changes, applies the latency, renders the tail, saves persistent placement data separately from signal state |
-| `DocumentPort` | App thread, inside `pump` | Reads and edits passed the schema. Commit consumes the draft once after diff and dependency checks. A source-keyed result also checks the start stamp at commit | A dropped draft leaves document, selection, history and events unchanged. Each commit yields one change set. Use one native undo group per user action or Job run. The receipt names the new revision and changed node ids |
+| `DocumentPort` | App thread inside `pump` | Commit consumes the checked draft once. A displayed view action supplies its exact base and a separately invalidatable identity checked and consumed at commit. Source-keyed analysis still checks its own start stamp | A refused or dropped draft leaves document, selection, history and events unchanged. Each commit yields one native change set and undo group with its revision and changed node IDs |
 | `CommandHost` | App thread, inside `pump` | `ask` carries a core question outside a draft. For `run`, the command class is Normal. Its typed arguments passed the registry's schema. Its effect resolver ran and every effect is covered by the entry's grants. Nested commands were expanded and checked first | `run` executes the same code path as the menu item, against the draft, with no dialog, no file I/O and no second undo record. `context` returns selection, time and targets captured at one revision |
 | `PromptHost` | UI thread, inside `pump` | Only a bound `prompts@1` question for a live invocation | Resolve geometry in the captured frame, record snaps and complete or cancel the ticket once |
 | `ShellHost` | The app's UI thread, inside `pump` | The slot is in the offer and accepts this view kind. A place key is never reused. `swap` is called only after the user chose the replacement in the Plugins window, for a slot marked replaceable | A placed view keeps its key across layout save and restore and shows the kit's placeholder when its owner is gone. `space` is the exact mapping the app draws with. `swap` keeps the native chrome and returns a `Restore` that puts the native body back in one call |
 | `PlacementHost` | App thread, inside `pump`. `each` runs after open, after every publish and before save | A record handed to `rewrite` decodes, fits the quota and belongs to that placement. The app is never asked to parse a record | The record follows the app’s own node in the format or bundle sidecar, so copy, duplicate, undo and autosave carry it. `each` visits every placement, disabled and missing ones included. `rewrite` is one undo step. Opening a document calls no plugin |
 | `OutputHost`, `FamilyWriter<F>` | `OutputHost` captures scope, sources and import edits in `pump`. `FamilyWriter<F>` previews and stages on an output worker from the resulting snapshot | `Guarded` asks applicable checks and consults Health before staging and publication. Imported results pass schema and budget validation | `scope` includes nested placements. Every sink writes through `Guarded` (section 5.8). The worker holds immutable inputs, and live document edits return through a draft |
 | `MediaHost<M>` | Off the UI and audio threads, from a pinned snapshot. Evaluated reads use the render thread | Admission covers the item and range. Input shape and the offer's named resource limits passed admission | A read at a revision returns that revision's content or `MediaError::Stale`. It honours `cancel` within a decode step. `AssetStamp` is a content digest |
-| `FrameCache<M>` | Render thread, through `Driver::cached` | A hit and a completed fill require live authority and the same request generation | Return a complete immutable buffer set and receipt together. Insert atomically and retire by generation |
+| `FrameCache<M>` | Render thread, through `Driver::cached` | The kit supplies a sealed cache key for the exact authority generation. Check live admission on lookup, at atomic fill and again at every sink handoff | Return a complete immutable buffer set and receipt together. Insert atomically and retire by generation |
 
 ## 3. How the kit keeps the adapter small
 
@@ -1166,8 +1161,7 @@ becomes a craft-libs `Catalog` (section 9, change 2) and must hold these seven p
    rows rebuild when it changes.
 6. A lookup answers `Found(row)` or `Missing(id)`. Code that walks a stack handles `Missing` on purpose. A
    `filter_map` over definitions is a bug (EffectCraft `render/src/pipeline.rs:911-915`, FilmCraft `gpu_chain`).
-7. A closed enum of panels or tools gains one open variant that carries a place key, as EffectCraft's
-   `PanelKind::Plugin` already does (`ui-egui/src/dock.rs:59`).
+7. Add a variant carrying a stable place key, such as `Plugin(PlaceId)`, to each host’s closed panel or tool enum. Count it as new adapter work in every app, including EffectCraft at `c365cc90aa69`.
 
 ### 4.3 Built-in and plugin entries side by side
 
@@ -1189,7 +1183,7 @@ becomes a craft-libs `Catalog` (section 9, change 2) and must hold these seven p
 impl<M: Medium> Driver<M> {
     pub fn plan(&self, bound: &Bound, request: &Request<'_>, host: &mut M::Host<'_>) -> Result<Plan, RenderFailure>;
     pub fn execute(&self, plan: Plan, host: &mut M::Host<'_>) -> Result<Output<M>, RenderFailure>;
-    pub fn cached<C: FrameCache<M>>(&self, plan: Plan, host: &mut M::Host<'_>, cache: &C, key: C::Key) -> Result<Output<M>, RenderFailure>;
+    pub fn cached<C: FrameCache<M>>(&self, plan: Plan, host: &mut M::Host<'_>, cache: &C, upstream: C::UpstreamKey) -> Result<Output<M>, RenderFailure>;
     pub fn settle(&self, result: Result<Output<M>, RenderFailure>, request: &Request<'_>, source: Option<Plane<M>>) -> Result<Settled<M>, Stopped>;
 }
 
@@ -1290,16 +1284,12 @@ The kit validates it: a region outside the extent, a non-finite scale or a time 
 | Subject | Rule |
 |---|---|
 | Fingerprint | The driver hashes every visible input, including binding and offer, parameter bytes, placement and blob digests, source stamps, validity, nested bindings, time, seed, grid, outputs, selection epoch, read entitlement, state prefix, probe answers, resource digests, service revisions, execution profile and grant epoch |
-| The app's key | Its own upstream key, the fingerprint, and the identity of each need it resolved, computed the way it already does for built-in effects |
+| The app's key | The kit seals the app’s current upstream revision and key, the fingerprint, exact resolved need identities and current authority generation |
 | Who caches what | The app's cache owns output buffers. The kit caches manifest descriptors, reductions, plans, modules, shaders and scratch. Reason: two caches for the same pixels double memory and split eviction |
 | Assets | An asset parameter's identity is the asset's content digest. EffectCraft's path-based `stamp.rs` and `RasterHost::read_key` are deleted |
 | Disk caches | Store complete results with receipt, checksum and execution profile. Mark degraded previews in a separate partition. Invalidate dependent reductions, temporal prefixes and affected regions, including old and new mask bounds |
 
-At L1 and every later render route with a cache, `Driver::cached` wraps `execute` over the app's
-`FrameCache<M>` (lookup and atomic insert by key). It checks authority before a hit and again at handoff.
-Partition by document, audience and permission scope. Stage fills privately. Publish the complete result and
-receipt only if cancellation and authority generations still match. Keep the saved path, kernels, device profile,
-precision and quality rules with the placement. A path change requires explicit choice and new keys.
+At L1 and later, `Driver::cached` constructs the checked key over the app’s `FrameCache<M>`. Partition by document, audience, effective permission scope and authority generation. Check before lookup, atomically before inserting any completed fill and again at the ordered handoff for every sink. A deferred miss supplies no successful plane. Keep the saved path, kernels, device profile, precision and quality rules with the placement. A path change requires explicit choice and new keys.
 
 ### 5.6 Cancellation and failure
 
@@ -1442,8 +1432,8 @@ off the callback under [persistence §4](persistence.md#4-fallbacks-by-kind). Li
 | Step | Thread | Rule |
 |---|---|---|
 | Prepare | Graph builder | Pin one instance per placement. Reserve event buffers and memory. Touch committed memory and armed preload pages before arm and keep them resident (`audio.resident`). Refuse arm on failure. Expose the engine's flush mode through `cx.flushes_denormals()`. Where absent, including web, `craft::dsp` flushes in software |
-| Process | Live callback | Use guarded Wasm on desktop. No current live web offer. A future metered worklet needs proof of clocks, stop and residency. Metering alone cannot qualify. Supply separate planar f32 buses, timed events, transport and the prepared dry route. No allocation, lock, wait, host call or log. Swap units only at a block boundary |
-| Deadline | Live path | `audio.deadline` is the path's device period, even for a split block. Keep valid late output for its open destination. Sum elapsed spans by cycle and normalize before recording `audio.meter` with peak and 99th-percentile shares of that period. Lateness never bypasses. Show the meter in the insert and Plugins window |
+| Process | Live callback | Qualify offline first. Use guarded Wasm in a separately qualified desktop live path. Promise no hard wall-clock deadline on a non-real-time desktop. No current live web offer. A future metered worklet needs proof of clocks, stop and residency. Metering alone cannot qualify. Supply separate planar f32 buses, timed events, transport and the prepared dry route. No allocation, lock, wait, host call or log. Swap units only at a block boundary |
+| Deadline | Live path | `audio.deadline` is an advisory threshold equal to the path’s device period, even for a split block. Keep valid late output for its open destination. Sum elapsed spans by cycle and normalize before recording `audio.meter` with peak and 99th-percentile shares of that period. Lateness never bypasses. Show the meter in the insert and Plugins window |
 | Missing output | Live path | A trap, stop or missed helper slot needs an aligned substitute. Retirement and overflow follow engine §§8.1 and 11.6. The kit writes latency-matched dry audio for an effect, unchanged input events for a note effect or silence for an instrument. A missed slot alone does not bypass |
 | Fault | Engine and control thread | `audio.stop` ends a call at the longer of 2 device periods and 20 ms of its own thread time. A stop counts as a trap. Under `audio.traps`, 1 trap bypasses the placement and 3 in a session turn the plugin off. Release only affected notes. Record the fault in Health and notify once off the callback |
 | Latency and tail | Graph builder and mixer | Compensate parallel paths in samples. Rebuild on `latency_changed` or reprepare. After input ends, supply silence for the declared tail. Require a finite bounce range for `Tail::Infinite` |
@@ -1605,7 +1595,7 @@ pub trait Subject: Sized {
     fn save(&mut self) -> Result<Vec<u8>, String>;
     fn load(&mut self, saved: &[u8]) -> Result<(), String>;
     fn write(&mut self, sink: SinkId, into: &Path) -> Result<SinkReport, String>;
-    fn cache_key(&mut self, placement: PlacementId, time: RationalTime) -> u64;
+    fn cache_key(&mut self, placement: PlacementId, time: RationalTime) -> Result<CheckedFrameKey, RenderFailure>;
     fn touched(&self) -> Touched;
 }
 ```
@@ -1640,25 +1630,25 @@ never skips a case for an offered slot.
 | P2 | No silent pass | Processor slots | A forced failure is marked in preview, stops or warns in final as the slot says, and writes nothing in derived sinks |
 | P3 | Missing plugin round trip | Processor slots | With the package removed: open, edit something else, save, reopen. Record bytes are equal. Export stops or warns. Reinstall renders again |
 | P4 | Unload | All | Disable while the native library holds an asset. Repeat during render and pending session work where offered. Withdraw rows, reject late results and admit no new call after `detach`. Drain or cancel in-flight work, release its memory and re-enable under a fresh generation |
-| P5 | Cache key | Processor slots | Change an observable parameter, time, input, digest or grant and forbid stale reuse. Reuse an unchanged static result with a fresh delivery check |
+| P5 | Cache key | Processor slots | Change revision while time, geometry and size stay fixed. Revoke at the same revision just before fill and separately after a warm hit before each sink handoff. Refuse both stale outcomes. Reuse an unchanged authorized result only with a fresh delivery permit |
 | P6 | Regions | Raster, geometry | A partial render equals the crop of the full render. Margins are honoured |
 | P7 | Time | Animated slots | Reverse, speed change and hold map correctly. A time-varying probe differs across frames; a static one is reused |
 | P8 | Parameters | Processor, audio | Every accepted kind converts both ways. Keys survive. A preset applies as one undo step |
 | P9 | Dispatch and cancel | Compute routes | Refuse a UI-thread scope. Capture caller and worker identities for a preview. No task runs on the waiting caller. Cancel the sole waiter before fill. No publication. Cancel one of two authorized waiters and let only the survivor deliver. Revoke their shared dependency before fill and allow neither delivery nor cache insertion |
 | P10 | Format and colour | Raster and element paint | A superwhite impulse and half-covered alpha probe come back exact. Exercise every offered layout, check named inks and verify conversion or refusal at an incompatible boundary |
 | P11 | GPU | Slots with `gpu: true` | Device loss recovers. CPU and GPU agree within tolerance. A GPU-only probe on a CPU-only run is shown unsupported |
-| P12 | Probes | Pull slots with explicit plans | A repeated reduction hits the cache. Changing its input invalidates it. Exceeding `probe.rounds` (2 rounds per plan) fails with `ProbeLimit` |
+| P12 | Probes | Pull slots with explicit plans | A repeated reduction can hit under the same authority generation. Changing input or authority generation invalidates it. Revoke after a warm hit and require refusal at delivery. Exceeding `probe.rounds` (2 rounds per plan) fails with `ProbeLimit` |
 | P13 | Output contracts | Raster | A referenced plane matches its producer. A saved slot rejects a changed grid and admits only declared growth |
 | U1 | Audio thread is clean | Audio | `process` allocates nothing and takes no lock, under a counting allocator |
 | U2 | Latency and tail | Audio | An impulse through a latent probe stays aligned with a dry path. The tail is in the bounce |
 | U3 | State and offline | Audio | Restore saved state on a fresh unit and compare from reset. Include a decaying tail under `audio.agreement` (bit-identical on the same engine, within −120 dBFS between engines) |
-| U4 | Live handoff | Audio | Split a device block. Finish late repeatedly with valid output and keep every result. Check peak, percentile and overload. Distinguish preemption from a thread-time stop. Check substitution on a missed helper slot without bypass, bypass on trap or stop, package turn-off and no publication on failed bounce |
+| U4 | Live handoff | Audio | Split a device block. Finish late repeatedly and keep valid output only for its still-open slot. Report worst-cycle jitter, coalesced releases and independently missed slots under load. Check peak, percentile and overload. Distinguish preemption from a thread-time stop. Check substitution on a missed helper slot without bypass, bypass on trap or stop, package turn-off and no publication on failed bounce |
 | U5 | Sample streams | `streaming@1` | Refuse an unadmitted preload. Check first sound, offset, fractional progress, refused stop, shared request credits, scheduled copies and revoked or changed sources. Force a live miss with time to fade and a disk indication. Offline waits and matches the complete source |
 | V1 | Stale answers | Providers | An answer for an old revision is never shown. Typing is never blocked |
 | V2 | Proposals | Providers | A finding changes nothing until the user accepts its fix |
 | D1 | Permission denial | L2, media | For each permission the app's slots can use: without the grant the call is refused and `touched` is unchanged |
 | D2 | Stale draft | L2 | Change a required dependency between `begin` and `publish`. Expect `Conflict` and no plugin edit. A bad receipt, trap after seal or failed history insertion also leaves no change |
-| D3 | Origins | L0 and later | Pair a genuine assistive action with an injected request for the same node. Only the fresh verified action can approve. Test keyboard and pointer, held keys, floats, stale sheets, unavailable bridge, automation and CLI ([UI §10](ui.md#10-consent-sheets-and-trusted-ui)) |
+| D3 | Origins and decision surface | L0 and later | Prove exclusive pointer, keyboard, command and assistive input on an unobscured host-owned surface in the main window, floats and deferred children. Pair genuine activation with matching injected input. Try a guest tooltip, debug layer or popover over the decision. Test stale sheets, held keys, unavailable bridges, automation and CLI. |
 | E1 | Element fallback | L3 | Preserve fallback metrics, accessible text and record without the plugin. Check grips, snaps, anchored reflow, print and plot with it active |
 | E2 | Replace and restore | L3 | A replaced panel returns to its native body on disable, trap and missing owner |
 

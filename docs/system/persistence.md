@@ -1027,8 +1027,7 @@ Replace across IDs uses a kind-defined mapping or starts with the target's own s
 reports which old state and links will be detached. Never feed private bytes to another owner.
 
 Exact package bytes pin code and bundled resources. Replay additionally needs pinned inputs,
-clock, seed, semantic profile and qualified host operations. Use fresh wasmi state and a
-pinned numeric and metering profile for strict replay. GPU and native media paths require
+clock, seed, semantic profile and qualified host operations. Use fresh Wasmtime state and the pinned replay profile, including the fuel policy and fixed recorded copy-on-write setting, for strict replay. GPU and native media paths require
 documented tolerance and backend provenance. A digest alone cannot promise bit-exact media
 across hardware. Bake a required exact result where the execution profile cannot reproduce it.
 

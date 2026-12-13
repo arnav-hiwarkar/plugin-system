@@ -922,8 +922,7 @@ configuration. Keep the same sandbox and privileges through refusal and recovery
 
 ### Miss and recovery
 
-Follow [engine section 11.6](engine.md#116-live-audio-timing) and D109. `audio.deadline` is the device period of the
-path, including when the host splits a device block. Keep valid output that finishes late for its own slot. Mark the
+Follow [engine section 11.6](engine.md#116-live-audio-timing) and D109. `audio.deadline` is advisory and uses the device period even when the host splits a block. Scheduling can miss a slot on a non-real-time desktop. Keep valid output that finishes late for its own slot. Mark the
 overload on `audio.meter` (peak and 99th percentile of the share of the device period).
 
 Prime the first Q frames with silence. Keep the substitute for input N through N + 1, including
@@ -960,7 +959,7 @@ Stop on a failed block. Never publish a live emergency substitute in the final o
 
 ### Ship measurement
 
-For block size B and sample rate R the one-block transport budget is B/R seconds.
+For block size B and sample rate R B/R seconds is the planned presentation slot. Measure misses separately from CPU-time stops. One block of transport latency does not guarantee that production reaches the device on time.
 At 48 kHz, 64, 128 and 256 frames add 1.333, 2.667 and 5.333 ms per serial node.
 Two 128-frame nodes add 256 samples before device and algorithmic delay.
 Report the overload meter and disk misses separately. Compare validated arrivals to the scheduled presentations.

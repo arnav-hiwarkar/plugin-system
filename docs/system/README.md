@@ -79,8 +79,7 @@ Five hosts skip the Processor level and first run code at L2.
 
 ## One package from source to screen
 
-1. **Declare entries.** Register Rust entries with the `Plugin` builder. List code-free assets
-   in `Craft.toml`. Reserve `[[static_entry]]` for descriptor-free Wasm and native-only entries.
+1. **Declare entries.** Register Rust entries with the `Plugin` builder. List code-free assets in `Craft.toml`. Editable graph definitions belong to host-native assets and lower to a per-request plan. Reserve `[[static_entry]]` for descriptor-free Wasm and native-only entries.
    Use typed parameters, stable IDs and the narrowest access each needs. Treat a preset, an
    effect and an editor as separately bindable entries. The editor being unavailable must leave an effect
    usable through generated controls if its own requirements are met.
