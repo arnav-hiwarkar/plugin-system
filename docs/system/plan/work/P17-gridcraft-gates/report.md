@@ -1,5 +1,348 @@
 # P17 · GridCraft GC102 converted under X66, the MX3 checklist, amended X70 and X71
 
+## Round 3 · 13 December 2026, 21:57–22:27 UTC · writer P17c (Opus High) · proposal only, not committed
+
+Round 3 answers RB121 (reject, G1 to G7 and nits) and keeps every value RB122 (accept) recomputed. Only GC102
+changed. [gridcraft.tsv](gridcraft.tsv) differs from the installed join in one row (2 diff lines). GC102's refusal,
+saved, acceptance and evidence cells changed. Its operations, scopes, ui, seams, compute, comparison and status cells
+did not. [gates-gridcraft.tsv](gates-gridcraft.tsv) proposes **GG1/GC-R1** at hash **`142cb1f76574dc40`**, with reviews
+`RB168-gc-review.md=correctness` and `RB169-gc-review.md=recomputation`.
+
+### Answer
+
+**Yes, on the probe (measured on a model).** The row now enumerates the four axes RB121 found missing, each with
+fixed witnesses or a named uncredited band, and corrects the two factorisation claims.
+
+- **Axes added.** Cell type per input column (T has 8 levels). Error-return target (new axis E: a only, b only,
+  both, neither, measured between the fit shown before a #VALUE! and the fit after it). Binding package and version
+  (B has four entries: B0 and B2 differ only in version, B0 and B3 only in package). Change floors (M is now measured
+  per R level in three measures, with a proved floor and a fixed witness for each of the nine cells).
+- **RB121's hosts.** G1 to G4, the hard counterexample of round 3 and every earlier fault fail 8 of 8 runs. 68 hosts
+  ran, the reference included: 63 fail 8 of 8, and 5 pass 8 of 8. The 5 are the reference and 4 declared residuals, each
+  inside a named uncredited band.
+- **Ablation.** Removing each new enumeration lets its hosts pass: the floor cases free the four floor faults, the
+  x-type cases free both G2 hosts, the error-return cases free both G3 hosts, the version and package cases free the
+  three G4 keys, and C19 frees the sheet-blind key.
+- **Draws.** The generator is unchanged, so the eight draws are the round-2 draws, value for value (diff of the two
+  probes' draw blocks, measured). Every value is printed below. The third-value rule now says the shuffle is fresh.
+- **Validator.** The row passes `xtask joins`, `xtask seams` (780 verified) and `--gates gridcraft` with two
+  stand-in reviews.
+
+No GridCraft build, guest, adapter or runner ran. The adapter, T1, the four entries and the absent reader do not
+exist at the pin.
+
+### RB121, finding by finding
+
+| Finding | Change in the row | Evidence (probe `run-final.txt`) |
+|---|---|---|
+| G1 spill-relative tolerance below 9.1e−13 passes | C14 (slope only), C14b (both) and C15 (intercept only) at the change floors. C14 moves the slope from 1/46842 to 1/46841: 4.5576e−10 absolute, the smallest gap between two credited slopes, and 4.5576e−14 of the largest spill cell. RB121's mirrored W1 moves 4.5684e−14, so C14 catches every tolerance W1 catches. The uncredited sentence now lists the band between each proved floor and its witness (table below) | `TolSpillRel1e13` (G1) and `TolSpillRel46e15` fail 8/8 in C14 and C14b. `TolSpillRel44e15` (4.4e−14, inside the declared band [4.3405e−14, 4.5576e−14)) passes 8/8 and is declared |
+| G2 no x cell ever holds text or a blank | C4x (l)–(q): A3 number to text, text to number, number to blank and blank to number, single cell and transaction, each under the history script. C13 and C16 also change x cells under B1 to B3 and across returns | `XTypeOnlyY` (G2a) and `CacheKeyXValues` (G2b) fail 8/8, only in C4x, C13x, C13xv, C13xp and C16x. Removing those cases frees both |
+| G3 every excursion returns to identical outputs; R×T factorisation wrong | New axis E. C16 returns through #VALUE! to an intercept-only, slope-only, both and unchanged fit, for x and y cells, text and blank, single cell and transaction, under B0 to B3. C16n does the same at the change floors. Each run adds Undo, Undo, Redo, Redo after the history script, so every history command leaves or crosses an error into a different fit. R×T is now factorised only with E enumerated | `ShowPreErrorSpill` (G3) fails 8/8 in C16, C16x and C16n. `PreErrorTol1e6` (the same host when the new fit is within 1e−6 per cell) fails 8/8, only in C16n |
+| G4 package and version never vary | Four entries. C11v and C12v rebind to B2 (version only), C11p and C12p to B3 (package only), C13v and C13p change types under them, C16 returns under them | `CacheKeyNoVersion`, `CacheKeyNoPackage` and `CacheKeyFunctionOnly` fail 8/8, only in those cases |
+| G5 R×B, M×B, C×B rest on an adapter requirement | R×B and B×C are now full products under B1, B2 and B3 (C20: intercept only, slope only, both, kept, single cell and transaction). M×B at the floor is declared uncredited until the X69 route trace (`obs.route_trace@1`) shows the entry invoked per occurrence | RB121's contrived host (`MedregxSkipNear`: skip write-back for B1 to B3 when both cells move by at most 1e−6 per cell) passes 8/8 and is declared |
+| G6 third value's shuffle ambiguous | "the first value of a fresh shuffle of its range (shuffle(D,D+60) or shuffle(−500,500), drawn after the history commands)". This is what both probes compute; all eight third values are unchanged | Eight draws identical to round 2 |
+| G7 third value often reproduces the restored state | No change. RB121 measured the pass probability of a revision-keyed host at most 1.3e−8 | Note only |
+| Nit: num() exponent branch | Now "the num() branch for integers of 1e15 or more (unreached in range. C8 and C14 reach its E-exponent branch)" | C14 writes E2 as `2.134836258059007E-5` |
+| Nit: absolute band [4.5576e−10, 4.5684e−10) | C14's change is the minimum, 1/(46842·46841). The band is closed for slope-only changes and is [4.5576e−10, 4.5657e−10) for both | `TolAbs456e10` fails 8/8 in C14 |
+| Nit: history registration | The row cites `edit.rs:80-81` (`{steps?: 1}`) and 195-240 | Read at the pin |
+| Nit: C13's starting book | Every case starts in a fresh process with an empty result cache. C13 starts bound to B0 and rebinds itself (RB121's hard-counterexample note) | `CacheKeyNoBinding` fails in C13 run alone in its own process |
+
+### X71: axes, pairs and history
+
+GridCraft registers `edit.undo` and `edit.redo` with `{steps?: 1}` (`crates/engine/src/cmd/edit.rs:80-81`); both
+loop `steps` times, then call `calc.rebuild` once and raise `d.revision` (`edit.rs:195-240`, revision at 216 and
+239). So the row issues single-step Undo, single-step Redo, Undo with steps 2 and Redo with steps 2, each as one
+command. No history operation is uncredited. C16 adds Undo, Undo, Redo and Redo after the script, so the second
+Undo and the second Redo each leave #VALUE! into a fit other than the one shown before the error.
+
+**Axes (9).**
+
+| Axis | Levels |
+|---|---|
+| R result cells that change | a only, b only, both, neither |
+| M size of a change | at the floor (within 6% of the proved floor for its R level and measure) or coarse (at least 1e−4 per cell). Measures: per-cell relative, absolute, relative to the largest spill cell before or after |
+| T input type change | x or y, each number to text, text to number, number to blank, blank to number (8) |
+| E error-return target | R between the fit shown before a #VALUE! and the fit after it: a only, b only, both, neither |
+| B binding | B0 gc.median 1.0.0 MEDREG, B1 gc.median 1.0.0 MEDREGX, B2 gc.median 2.0.0 MEDREG, B3 gc.median2 1.0.0 MEDREG |
+| C trigger | single-cell edit, multi-cell transaction, binding edit |
+| H history | forward, Undo, Redo, Undo 2, Redo 2 |
+| S readout | Live, Recalc, File, Absent, Enabled |
+| D date system | 1900, 1904 |
+
+**Change floors (paper proof, checked against the probe).** Every credited slope is b = p/q in lowest terms with
+q ≤ 46842 and |p|/q ≤ 10500/d, where d ≥ q is the x gap of the defining pair. Every intercept a has a denominator
+dividing q, and |a| ≤ 10500·46842/d − 500 (the line passes through a point with x ≤ 46842 − d and |y| ≤ 10000). Two
+different slopes differ by at least 1/(q₁q₂); two intercepts under one slope differ by at least 1/q. Rounding each
+coefficient once moves the gap by at most a factor 1 − 491,841,000·2⁻⁵² = 1 − 1.09e−7, which the floors include.
+
+| R level | measure | proved floor | smallest fixed change (case) | ratio | uncredited band |
+|---|---|---|---|---|---|
+| a only | per cell | 2.033179e−9 | 2.033373e−9 (C15) | 1.000095 | [2.0332e−9, 2.0334e−9) |
+| a only | absolute | 2.134836e−5 | 2.134882e−5 (C8) | 1.000021 | [2.1348e−5, 2.1349e−5) |
+| a only | spill | 2.033179e−9 | 2.033373e−9 (C15) | 1.000095 | [2.0332e−9, 2.0334e−9) |
+| b only | per cell | 2.033179e−9 | 2.038232e−9 (C7) | 1.002485 | [2.0332e−9, 2.0382e−9) |
+| b only | absolute | 4.557623e−10 | 4.557623e−10 (C14) | 1.000000 | none |
+| b only | spill | 4.340505e−14 | 4.557623e−14 (C14) | 1.050021 | [4.3405e−14, 4.5576e−14) |
+| both | per cell | 2.033179e−9 | 2.038232e−9 (C9) | 1.002485 | [2.0332e−9, 2.0382e−9) |
+| both | absolute | 4.557623e−10 | 4.565663e−10 (C14b) | 1.001764 | [4.5576e−10, 4.5657e−10) |
+| both | spill | 4.340505e−14 | 4.565663e−14 (C14b) | 1.051874 | [4.3405e−14, 4.5657e−14) |
+
+A compare tolerance below every floor is correct on credited inputs. The spill floor is not tight: reaching it would
+need a slope near ±10500 and denominators near 46842 at once, which the bound |p|/q ≤ 10500/d forbids. I did not
+prove a tighter one, so its band stays declared.
+
+**Pairs (36).** E is a full product counted by the probe from each command's internal states (a two-step history
+command counts for each trigger it crosses). F is factorised by a checkable invariant. U is uncredited.
+
+| Pair | Mark | Evidence |
+|---|---|---|
+| R×M | E | 12 of 12: every R level (a, b, both) at each of the three floors and coarse |
+| R×C, R×H | E | 8 of 8, 20 of 20 |
+| M×C, M×H | E | 8 of 8 (each floor and coarse, single and multi), 20 of 20 |
+| T×C, T×H | E | 16 of 16, 40 of 40 (C4 for y, C4x for x) |
+| C×H | E | 15 of 15 |
+| B×H | E | 30 of 30: both directions of B0↔B1, B0↔B2 and B0↔B3 under five history levels |
+| T×B | E | 24 of 24: 8 type levels under B1, B2 and B3 (C13); B0 is C4 and C4x |
+| R×B, B×C | E | 12 of 12 and 6 of 6 under B1, B2 and B3 (C20, C11–C12p) |
+| E×H, E×C, E×T, E×B, E×M | E | 20, 8, 16 (x and y, text and blank, leaving), 16 (B0 to B3) and 12 (a, b, both at each floor and coarse), from C16, C16x and C16n |
+| S × every other axis (8) | E | Every state after every command is read five ways |
+| D × R, M, T, E, B, C, H (7) | E | Every case except C3 runs in a 1900 and a separate 1904 workbook. The walk runs S1 and the S2 twin with history |
+| R×T, M×T | F | A type change moves the spill into or out of #VALUE!, where R and M are undefined (oracle: Error::invalid for any non-number). The net change across the error is E, which is enumerated |
+| R×E | F | E is R measured across an error, so no command carries both (checkable from the oracle per state) |
+| M×B | U at the floor | No floor witness under B1 to B3. A host skipping near changes only for some entries is visible to `obs.route_trace@1` (X69) |
+
+Faults needing three or more axes together stay uncredited (X71). The sheet is a cached input class (C19), not an
+axis. Its pairs with R, M, T, E and B are uncredited.
+
+### Hard counterexample: a result cache keyed on function and version but not on the sheet
+
+**The fault (`CacheKeyNoSheet`).** T1 keys on the bound entry (package, version and function), the workbook and the
+argument range addresses, but not on the sheet. Every edit, Undo, Redo or rebind in the workbook clears that
+workbook's entries, so within one sheet the host is always right.
+
+**Which clause catches it.** C19 alone. Sheet1 (C1's inputs, 1, 2, 11) and Sheet2 (x 0..4, y 3,5,43,9,11, which
+reads 3, 2, 13) use the same addresses, formula and binding. Opening evaluates Sheet1 and then Sheet2, which hits
+Sheet1's entry and shows 1, 2, 11. It fails Live, Recalc, File, Absent and Enabled at the first readout. After each
+Sheet2 command, Sheet1's Recalc readout hits Sheet2's entry and fails again, on forward and history stages.
+
+**Probability and ablation.** It fails 8 of 8 runs, because C19 is fixed. Without C19 it passes 8 of 8, and the walk
+alone catches it in 0 of 300 draws. A variant that also drops the workbook (`CacheKeyNoSheetNoBook`) fails in C19,
+in 16 other case groups, in C3 and in the walk (300 of 300).
+
+**Row text.** The closed list of cached input classes now names "the sheet and workbook of the argument ranges",
+and the T1 tier lists C19's second sheet as a forcing clause.
+
+### Probe (measured)
+
+- **Source:** `~/.cache/p17c-1213/probe/src/main.rs`, 2,266 lines of dependency-free Rust with no comments.
+  SHA-256 `a10a75bed616048c6c3c86383c8111d7da18f578239f389bb01aabb07abd400f`. It extends P17b's probe (SHA-256
+  `91d233bf…42d2f`); the oracle, generator and draw code are unchanged.
+- **Build:** `TMPDIR=~/.cache/p17c-1213/tmp CARGO_TARGET_DIR=~/.cache/p17c-1213/target cargo build --release
+  --offline -j 3`.
+- **Run:** `p17cprobe 1213000 300 20000`, output `~/.cache/p17c-1213/run-final.txt` (SHA-256
+  `699f3ca17f67ce8e157edffa54cb87a101d9664558e1e68134cb58ae3475ffa2`), ending `RESULT PASS`, 22:19:51–22:24:03 UTC.
+  It prints every fixed case with every state's bits, the floor table, the eight draws, pair coverage, every host's
+  kill set, ablation, walk-only rates and generator totality.
+- **Model changes.** Four entries with a key map per host. A sheet field and a two-sheet runner. A fresh host per
+  case. Each command records its internal states, so pair coverage and E are computed from the states a host passes
+  through. The G3 host keeps the spill shown before entering #VALUE! and shows it on leaving.
+
+**New hosts (round 3).**
+
+| Host | Fault | Runs failed | Cases failing in every run |
+|---|---|---|---|
+| TolSpillRel1e13 | G1: skip if every cell moves ≤ 1e−13 of the largest spill cell | 8/8 | C14, C14b |
+| TolSpillRel46e15 | the same at 4.6e−14 | 8/8 | C14, C14b |
+| TolAbs456e10 | skip if every cell moves ≤ 4.56e−10 absolute | 8/8 | C14 |
+| TolAnchorOnlyCell21e10 | skip intercept-only changes ≤ 2.1e−9 per cell (passed round 2: C8 moves 2.1349e−9) | 8/8 | C15 |
+| XTypeOnlyY | G2a: refuses non-numbers only in y, x text to its number, blank x to 0 | 8/8 | C4x, C13x, C13xv, C13xp, C16x |
+| CacheKeyXValues | G2b: key has y's type tags and x's values only | 8/8 | the same |
+| ShowPreErrorSpill | G3: on leaving #VALUE!, shows the spill and F2 held before the error | 8/8 | C16, C16x, C16n |
+| PreErrorTol1e6 | the same when the new fit is within 1e−6 per cell of the old | 8/8 | C16n |
+| CacheKeyNoVersion | G4: key without the version | 8/8 | C11v, C12v, C13v, C13xv |
+| CacheKeyNoPackage | G4: key without the package | 8/8 | C11p, C12p, C13p, C13xp |
+| CacheKeyFunctionOnly | G4: key on the function name only | 8/8 | C11v to C13xp |
+| CacheKeyNoSheet | hard counterexample | 8/8 | C19 |
+| CacheKeyNoSheetNoBook | the same without the workbook | 8/8 | 18 case groups and H |
+| TolSpillRel44e15 | declared residual (b-only spill band) | 0/8 | none |
+| TolSlopeOnlyCell2035e12 | declared residual (b-only per-cell band) | 0/8 | none |
+| MedregxSkipNear | declared residual (M×B at the floor, RB121 G5) | 0/8 | none |
+
+**Earlier hosts.** All 33 of round 1 and 19 of round 2 behave as before: 50 fail 8 of 8 and `SpillCompareTolerance`
+(per cell, 1e−9, below every floor, so correct on credited inputs) passes 8 of 8. `CacheKeyNoBinding` now fails in C13
+on its own, in a fresh process.
+
+**Ablation (hosts that pass at least one run once the clauses are removed).**
+
+- Floor cases C14, C14b, C15: TolSpillRel1e13, TolSpillRel46e15, TolAbs456e10, TolAnchorOnlyCell21e10.
+- x-type cases C4x, C13x, C13xv, C13xp, C16x: XTypeOnlyY, CacheKeyXValues.
+- Error-return cases C16, C16x, C16n: ShowPreErrorSpill, PreErrorTol1e6. C16n alone: PreErrorTol1e6.
+- Version and package cases C11v, C11p, C12v, C12p, C13v, C13p, C13xv, C13xp: CacheKeyNoVersion, CacheKeyNoPackage,
+  CacheKeyFunctionOnly.
+- C19: CacheKeyNoSheet.
+- Round-2 groups as before: C7 frees TolSlopeOnly1e6, C9 frees TolBoth1e6, C3 IsoDateAs1900, C5 NoSnapDependent,
+  C6 RangeTruncate8, the history stage five history hosts, File and Absent together the six writer and tail hosts.
+- C20 frees none. It is there for the R×B and B×C products.
+
+**Walk alone, 300 generated draws (seeds 5000001 to 5000300).** As in round 2: CacheKeyPrefix and CacheKeyFirst6 299
+of 300, RedoStaleF2 297, MultiUndoLiveFromFirst 285, RangeTruncate8 106 (eight-draw pass probability 0.031). Every
+round-3 host except CacheKeyNoSheetNoBook: 0 of 300, so each rests on its fixed cases.
+
+### Generator (row text, restated)
+
+Unchanged from round 2 except the third-value sentence.
+
+- **Stream.** splitmix64: state += 0x9E3779B97F4A7C15. z = state. z = (z xor z>>30)·0xBF58476D1CE4E5B9.
+  z = (z xor z>>27)·0x94D049BB133111EB. Output z xor z>>31, all mod 2^64.
+- **Helpers.** r(lo,hi) = lo + output mod (hi−lo+1). shuffle(lo,hi) lists lo..hi in order, then for i from the last
+  index down to 1 swaps index i with index r(0,i).
+- **Seeds.** Draw k of 8 uses seed S+k. Here S = 1213000.
+- **Base, in this order.** n = r(7,9), D = r(45292,46752), each x = D + r(0,60), each y = r(−500,500),
+  H2 = D + r(0,90).
+- **Admission (validity only).** The optimum is unique and b ≠ 0. If the base fails, the cells B2 to B(n+1) and then
+  A2 to A(n+1) are tried in that order. Each draws shuffle(−500,500) for y or shuffle(D, D+60) for x, and the first
+  value other than the cell's own that admits is kept. If no cell admits, the generator reports infeasible and the
+  gate fails, never redraws.
+- **Walk order.** Classes 0..2n−1 (class k < n is A(k+2), class n+k is B(k+2)), shuffled from the top index down
+  with r(0,i).
+- **Walk values.** Each class draws a fresh shuffle(D, D+60) for x or shuffle(−500,500) for y and takes the first
+  value that differs from its current value and keeps a unique optimum whose a or b bits change ("changes").
+  Otherwise the first that differs and keeps a unique optimum ("keeps"). Otherwise the first that differs
+  ("refuses"), compared as #VALUE!.
+- **History.** edit.undo, edit.redo, edit.undo steps 2, edit.redo steps 2, edit.undo.
+- **Third value.** For the last class: a fresh shuffle of its range, drawn after the history commands. Take its first
+  value, other than the class's values in the undone and the restored states, whose unique fit differs from both.
+  Otherwise the first with a unique fit, otherwise the first that differs.
+- **Return.** Reverse walk order back to baseline, skipping cells already there. A refused return state is compared
+  as #VALUE!. None occurred in the eight draws.
+
+**Totality (measured).** Seeds 9000001 to 9020000: 0 failures, 591 repairs (3.0%), the same as round 2 and RB121.
+
+### The eight draws (every value; `~/.cache/p17c-1213/run-final.txt` prints them identically to round 2)
+
+Each block gives the seed, n, x (A2…), y (B2…), H2, the repair value (none was needed), the 1900 outputs and the
+1904 twin's outputs with IEEE bits, the walk order, each walk step as (class, value, tag), the third value and the
+return steps. The S2 sink applies the same steps with every x value lowered by 1462. The S3 sink applies the S1
+steps.
+
+```text
+draw seed 1213001 n 7 x [45693,45713,45735,45737,45748,45715,45708] y [405,327,-411,245,472,215,89] H2 45726 repair None :: a 156513.08333333334 (41031B08AAAAAAAB) b -3.4166666666666665 (C00B555555555555) F2 282.58333333334303 (4071A95555555600) :: 1904 twin a 151517.91666666666 (41027EEF55555555) b -3.4166666666666665 (C00B555555555555) F2 282.58333333334303 (4071A95555555600)
+   order [0, 6, 13, 7, 11, 1, 8, 4, 9, 3, 12, 10, 5, 2]
+   walk [(0, 45713, "changes"), (6, 45733, "changes"), (13, 433, "changes"), (7, -94, "changes"), (11, 360, "changes"), (1, 45692, "changes"), (8, -245, "changes"), (4, 45720, "changes"), (9, 257, "changes"), (3, 45719, "changes"), (12, -51, "keeps"), (10, 134, "changes"), (5, 45740, "changes"), (2, 45723, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (2, 45701, "changes")
+   return [(2, 45735), (5, 45715), (10, 245), (12, 215), (3, 45737), (9, -411), (4, 45748), (8, 327), (1, 45713), (11, 472), (7, 405), (13, 89), (6, 45708), (0, 45693)]
+   walk steps that keep the fit 1 ; states the oracle refuses 0
+draw seed 1213002 n 8 x [46738,46747,46734,46717,46713,46746,46694,46705] y [129,-210,231,-23,77,-186,312,-60] H2 46697 repair None :: a 372365.45454545453 (4116BA35D1745D17) b -7.96969696969697 (C01FE0F83E0F83E1) F2 204.5151515151374 (4069907C1F07C000) :: 1904 twin a 360713.75757575757 (4116042707C1F07C) b -7.96969696969697 (C01FE0F83E0F83E1) F2 204.5151515151374 (4069907C1F07C000)
+   order [14, 4, 5, 13, 11, 1, 3, 6, 10, 2, 12, 0, 7, 15, 9, 8]
+   walk [(14, -103, "changes"), (4, 46690, "changes"), (5, 46747, "changes"), (13, -233, "changes"), (11, -72, "changes"), (1, 46702, "changes"), (3, 46694, "changes"), (6, 46720, "changes"), (10, -316, "changes"), (2, 46703, "changes"), (12, -297, "changes"), (0, 46719, "changes"), (7, 46732, "changes"), (15, -50, "changes"), (9, 194, "changes"), (8, -235, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (8, -139, "changes")
+   return [(8, 129), (9, -210), (15, -60), (7, 46705), (0, 46738), (12, 77), (2, 46734), (10, 231), (6, 46694), (3, 46717), (1, 46747), (11, -23), (13, -186), (5, 46746), (4, 46713), (14, 312)]
+   walk steps that keep the fit 0 ; states the oracle refuses 0
+draw seed 1213003 n 9 x [45689,45694,45683,45721,45707,45707,45700,45698,45686] y [15,-370,243,-379,-350,459,481,-106,-305] H2 45728 repair None :: a 562560.8125 (41212B01A0000000) b -12.3125 (C028A00000000000) F2 -465.1875 (C07D130000000000) :: 1904 twin a 544559.9375 (41209E5FE0000000) b -12.3125 (C028A00000000000) F2 -465.1875 (C07D130000000000)
+   order [6, 4, 9, 3, 2, 16, 11, 17, 0, 1, 5, 12, 8, 15, 14, 10, 13, 7]
+   walk [(6, 45737, "changes"), (4, 45739, "changes"), (9, -313, "changes"), (3, 45700, "changes"), (2, 45739, "changes"), (16, 56, "keeps"), (11, 465, "changes"), (17, -432, "changes"), (0, 45694, "changes"), (1, 45722, "changes"), (5, 45736, "changes"), (12, -87, "changes"), (8, 45717, "changes"), (15, -294, "changes"), (14, -403, "changes"), (10, -75, "changes"), (13, 254, "changes"), (7, 45713, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (7, 45737, "changes")
+   return [(7, 45698), (13, -350), (10, -370), (14, 459), (15, 481), (8, 45686), (12, -379), (5, 45707), (1, 45694), (0, 45689), (17, -305), (11, 243), (16, -106), (2, 45683), (3, 45721), (9, 15), (4, 45707), (6, 45700)]
+   walk steps that keep the fit 1 ; states the oracle refuses 0
+draw seed 1213004 n 8 x [45690,45700,45704,45681,45665,45668,45678,45679] y [318,-354,-193,-298,292,97,445,224] H2 45671 repair None :: a 568177.2564102564 (412156E283483483) b -12.435897435897436 (C028DF2DF2DF2DF3) F2 217.38461538462434 (406B2C4EC4EC5000) :: 1904 twin a 549995.9743589744 (4120C8D7F2DF2DF3) b -12.435897435897436 (C028DF2DF2DF2DF3) F2 217.38461538462434 (406B2C4EC4EC5000)
+   order [14, 15, 7, 13, 8, 3, 10, 11, 2, 4, 9, 0, 6, 1, 5, 12]
+   walk [(14, -156, "changes"), (15, -21, "changes"), (7, 45673, "changes"), (13, -228, "changes"), (8, -212, "changes"), (3, 45655, "changes"), (10, -482, "changes"), (11, 435, "changes"), (2, 45662, "changes"), (4, 45709, "changes"), (9, 178, "changes"), (0, 45662, "changes"), (6, 45664, "changes"), (1, 45692, "changes"), (5, 45653, "changes"), (12, -365, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (12, -463, "changes")
+   return [(12, 292), (5, 45668), (1, 45700), (6, 45678), (0, 45690), (9, -354), (4, 45665), (2, 45704), (11, -298), (10, -193), (3, 45681), (8, 318), (13, 97), (7, 45679), (15, 224), (14, 445)]
+   walk steps that keep the fit 0 ; states the oracle refuses 0
+draw seed 1213005 n 7 x [46424,46422,46368,46412,46382,46391,46368] y [398,-28,378,331,241,227,404] H2 46448 repair None :: a 49907.454545454544 (40E85E6E8BA2E8BA) b -1.0681818181818181 (BFF11745D1745D17) F2 292.54545454545587 (407248BA2E8BA300) :: 1904 twin a 48345.77272727273 (40E79B38BA2E8BA3) b -1.0681818181818181 (BFF11745D1745D17) F2 292.54545454545587 (407248BA2E8BA300)
+   order [10, 3, 2, 1, 12, 4, 11, 5, 6, 0, 8, 7, 9, 13]
+   walk [(10, 466, "changes"), (3, 46376, "changes"), (2, 46423, "changes"), (1, 46389, "changes"), (12, 362, "changes"), (4, 46391, "changes"), (11, -281, "keeps"), (5, 46377, "changes"), (6, 46406, "changes"), (0, 46379, "changes"), (8, 392, "changes"), (7, -450, "changes"), (9, 435, "changes"), (13, -137, "keeps")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (13, 342, "keeps")
+   return [(13, 404), (9, 378), (7, 398), (8, -28), (0, 46424), (6, 46368), (5, 46391), (11, 241), (4, 46382), (12, 227), (1, 46422), (2, 46368), (3, 46412), (10, 331)]
+   walk steps that keep the fit 2 ; states the oracle refuses 0
+draw seed 1213006 n 8 x [45802,45831,45786,45783,45831,45808,45790,45772] y [85,389,-35,-296,-244,450,-75,11] H2 45794 repair None :: a -343430 (C114F61800000000) b 7.5 (401E000000000000) F2 25 (4039000000000000) :: 1904 twin a -332465 (C1144AC400000000) b 7.5 (401E000000000000) F2 25 (4039000000000000)
+   order [10, 13, 0, 3, 9, 4, 2, 6, 14, 15, 12, 5, 7, 1, 11, 8]
+   walk [(10, 156, "changes"), (13, -395, "changes"), (0, 45828, "changes"), (3, 45814, "changes"), (9, -353, "changes"), (4, 45788, "changes"), (2, 45793, "keeps"), (6, 45781, "changes"), (14, 464, "changes"), (15, -302, "changes"), (12, -12, "changes"), (5, 45772, "changes"), (7, 45788, "changes"), (1, 45817, "changes"), (11, -497, "changes"), (8, -487, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (8, -486, "changes")
+   return [(8, 85), (11, -296), (1, 45831), (7, 45772), (5, 45808), (12, -244), (15, 11), (14, -75), (6, 45790), (2, 45786), (4, 45831), (9, 389), (3, 45783), (0, 45802), (13, 450), (10, -35)]
+   walk steps that keep the fit 1 ; states the oracle refuses 0
+draw seed 1213007 n 7 x [45410,45417,45412,45401,45376,45391,45372] y [-443,110,107,125,-188,65,-257] H2 45421 repair None :: a -372019.1111111111 (C116B4CC71C71C72) b 8.194444444444445 (4020638E38E38E39) F2 180.75 (4066980000000000) :: 1904 twin a -360038.8333333333 (C115F99B55555555) b 8.194444444444445 (4020638E38E38E39) F2 180.75 (4066980000000000)
+   order [5, 12, 6, 0, 2, 4, 7, 10, 13, 11, 1, 9, 3, 8]
+   walk [(5, 45378, "changes"), (12, -452, "changes"), (6, 45398, "changes"), (0, 45366, "changes"), (2, 45364, "changes"), (4, 45385, "changes"), (7, 174, "changes"), (10, -44, "changes"), (13, 342, "changes"), (11, 391, "keeps"), (1, 45402, "changes"), (9, 428, "changes"), (3, 45422, "changes"), (8, 163, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (8, -103, "changes")
+   return [(8, 110), (3, 45401), (9, 107), (1, 45417), (11, -188), (13, -257), (10, 125), (7, -443), (4, 45376), (2, 45412), (0, 45410), (6, 45372), (12, 65), (5, 45391)]
+   walk steps that keep the fit 1 ; states the oracle refuses 0
+draw seed 1213008 n 7 x [46662,46669,46717,46673,46676,46715,46679] y [-60,-94,358,-478,320,-409,134] H2 46735 repair None :: a -354691.2 (C115A60CCCCCCCCD) b 7.6 (401E666666666666) F2 494.79999999998836 (407EECCCCCCCCC00) :: 1904 twin a -343580 (C114F87000000000) b 7.6 (401E666666666666) F2 494.79999999998836 (407EECCCCCCCCC00)
+   order [11, 3, 2, 6, 13, 5, 4, 0, 1, 9, 7, 12, 10, 8]
+   walk [(11, -65, "changes"), (3, 46703, "changes"), (2, 46662, "changes"), (6, 46717, "changes"), (13, -473, "changes"), (5, 46708, "changes"), (4, 46707, "changes"), (0, 46669, "changes"), (1, 46678, "changes"), (9, -73, "changes"), (7, -304, "changes"), (12, 483, "changes"), (10, -80, "changes"), (8, 322, "changes")]
+   history Undo 1, Redo 1, Undo 2, Redo 2, Undo 1, then third (8, -154, "changes")
+   return [(8, -94), (10, -478), (12, -409), (7, -60), (9, 358), (1, 46669), (0, 46662), (4, 46676), (5, 46715), (13, 134), (6, 46679), (2, 46717), (3, 46673), (11, 320)]
+   walk steps that keep the fit 0 ; states the oracle refuses 0
+```
+
+### Fixed cases added or changed (values in the row, every state's bits in `run-final.txt`)
+
+Class numbering for n = 5: A2–A6 are 0–4 and B2–B6 are 5–9. Every value below is the oracle's.
+
+| Case | Start | Steps | Outputs (D2, E2, F2) |
+|---|---|---|---|
+| C13, C13x, C13v, C13xv, C13p, C13xp | C1 book on B0 | rebind to B1, B2 or B3, then B4 (or A3) to text, number, blank, number, then the script | 1, 2, 11, then 34/37, 1/37, 1.0540540540540542 in every fit state |
+| C4x (l)–(q) | x 0..4, y 1,3,7,7,9 | as listed in the row | 1, 2, 11 or #VALUE!. (q) ends non-unique (y 1,3,7,8,9) |
+| C11v, C11p, C12v, C12p | C1 book | C11 and C12 with B2 or B3 | as C11 and C12 |
+| C14 | x 0,0,0,0,46842,100,200, y 10000×4,10001,9999,10002 | A2 0→1 (kept), A6 46842→46841 | 10000, 1/46842, 10001 → 10000, 1/46841 (`3EF662C7A01DE7F7`), 10001.000021348818 |
+| C14b | x 1,1,1,1,46842,101,201 | A2 1→2 (kept), A6 46842→46841 | 468409999/46841, 1/46841 → 468399999/46840 (`40C387FFFF4CE8C8`), 1/46840 (`3EF662E6F25089D1`) |
+| C15 | x 46841×3,46842×2, y 9999×3,−500×2 | A2 46841→46842 (kept), y 10000×3,−499×2 | 491793658, −10499, −500 → 491793659, −10499, −499 |
+| C16, C16x (44 runs) | C1 book, the C10 book, or x 2,1,0,0,0, y 0,1,2,3,4 | a cell to text or blank, then the return, script, Undo, Undo, Redo, Redo | targets as listed in the row |
+| C16n (6 runs) | the state before the last forward step of C7, C8, C9, C14, C14b, C15 | B2 to its text, then the step with B2 restored | the floor outputs above |
+| C19 | Sheet1 C1, Sheet2 y 3,5,43,9,11 | Sheet2: B3 5→4 (kept), y 40,4,7,10,13 | Sheet1 1, 2, 11 always. Sheet2 3, 2, 13 → 3, 2, 13 → 1, 3, 16 |
+| C20 (3 runs) | x 2,1,0,0,0, y 0,1,2,3,4 on B1, B2, B3 | seven steps as listed in the row | 3/2, −1/2, then a only, b only, both, kept, b only, both, kept |
+
+Case numbers C17 and C18 are unused; the probe's names are kept so that `run-final.txt` matches the row.
+
+### Values RB122 checked, and what changed
+
+RB122's figures all stand: the C7, C8 and C9 ratios (2.0382322496459e−9, 2.1348818268763e−9, 9.1326946005665e−13
+and 2.0382e−9), the C4 (f)–(k) fits (1, 2, 11), the first two draws in full, their 1904 twins and 0 infeasible in
+20,000 seeds. The probe reprints them unchanged.
+
+| Item | Round 2 | Round 3 |
+|---|---|---|
+| X71 pairs | 28: 23 full, 5 factorised (R×T, M×T, R×B, M×B, C×B) | 36: 32 full, 3 factorised (R×T, M×T, R×E), M×B uncredited at the floor |
+| M levels | near (≤ 2.2e−9 relative), coarse (≥ 1e−4) | per R level and measure: at the floor (within 6%), coarse |
+| Uncredited tolerance | per-cell relative below 2.0382e−9 | the nine bands in the floor table |
+| num() clause | "the num() exponent branch (unreached in range)" | "the num() branch for integers of 1e15 or more" |
+| C13 | the C11 book bound to MEDREGX, y only | starts on B0 and rebinds itself, x and y, under B1, B2 and B3 |
+| Bindings | two entries of one package | four entries, two packages, two versions |
+| Process | "every case except C3 runs twice in one process" | each case in a fresh process, 1900 and 1904 as separate workbooks |
+| Third value | "the first value of its shuffled range" | "a fresh shuffle of its range, drawn after the history commands" (no value changed) |
+
+### Validation (measured, 22:26:40–22:26:50 UTC)
+
+All commands ran from plugins-home on the scratch copy `~/.cache/p17c-1213/scratch/plan/{joins,gates,work}`, with
+this folder's gridcraft.tsv and manifest installed.
+
+- **`xtask joins docs <scratch>/joins`:** exit 0. Against the installed joins (exit 0), the gridcraft line is
+  unchanged: 100 rows, 4 paper, 73 partial, 23 blocked, 104 missing operations, 100 shapes, 0 repeated nulls. The only
+  differences are seam usage for GC-04 (83 to 84), GC-09 (9 to 10) and GC-15 (59 to 60), as in rounds 1 and 2.
+- **`xtask seams <scratch>/joins ..`:** `seams 780 verified`, exit 0.
+- **`xtask joins docs --gates gridcraft <scratch>/joins` without reviews:** exit 1, "review RB168-gc-review.md: No such file" (and RB169).
+- **With two stand-ins** holding only `Verdict GC102: accept 142cb1f76574dc40`: exit 0, `GG1/GC-R1 1`.
+- **A stand-in accepting `0000000000000000`:** exit 1, "does not accept 142cb1f76574dc40". The stand-ins were then deleted.
+- **Hash:** `xtask joins docs --hash gridcraft GC102 docs/system/plan/work/P17-gridcraft-gates` prints `142cb1f76574dc40`.
+
+The installed joins and gates were not edited.
+
+### Not verified (round 3)
+
+- **No GridCraft code ran.** The adapter, T1, the four entries, the binding edit, the absent reader and a second
+  sheet's evaluation order exist only in the model. That opening evaluates Sheet1 before Sheet2 is a stated runner
+  step, not a fact at the pin.
+- **B2 and B3 are row-defined entries.** They exist so that version and package each have two levels with
+  different results.
+- **The spill floor is not tight.** 4.3405e−14 is proved on paper; the smallest credited change may be nearer
+  C14's 4.5576e−14. The band stays declared.
+- **The floor proof is paper.** The probe checks it only against every fixed-case step and 40,000 held draws
+  (smallest held spill change 1.29e−5 per RB121); it does not enumerate credited inputs.
+- **Totality** of the generator is measured over 20,000 seeds, not proved.
+- **Provenance** (zero guest calls on Recalc, receipts, route trace) stays uncredited until X69.
+- **Pair marks and the axis list are this writer's.** Whether two blind reviewers accept them is the test.
+
 ## Round 2 · 13 December 2026, 20:55–21:30 UTC · writer P17b (Opus High) · proposal only, not committed
 
 Round 2 answers RB89 (reject, seven findings) and RB90 (reject, replay gap). Only GC102 changed.
