@@ -1,5 +1,179 @@
 # P22 · Checking a NoteCraft task from selection to reopen
 
+## Round 2 · 2026-12-13 UTC · closing RB162
+
+**Writer.** P22b, claude-opus-5-5 high. Work ran 22:47–23:00 UTC (`date -u`). Base: plugins-home `2e28e4a`.
+
+**Short answer · measured.** Yes. NC095 now states the command's history step kind and compares the caret block. It
+adds three fixed cases: T (typing next to the command), S (a same-length page-text reuse) and D (non-zero local
+offset). Admission, the generator, the held draw, the W walk and every figure RB163 reproduced are unchanged. New
+study hash **63d56d1de2f7f190** (round 1 was `1ef437d5f4ab2d86`). The manifest names RB199 (correctness) and RB200
+(recomputation). Sections 1–7 below are round 1. They still hold except where this section replaces them.
+
+### What changed in the row
+
+Only NC095 changed: one line, still 12 columns. The table quotes every change.
+
+| Finding | Change |
+|---|---|
+| F1 · step kind | W now says: "E records exactly one Edit step of its own, as the ribbon does (`remember_step` before, `remember_edit` after, `app.rs:5393–5400`, issue #153 at `app.rs:11465–11470`), never folded into native typing before or after it within 700 ms (`history.rs:26,111–118`)." New **case [T]**: see below. |
+| F4 · page-text key | New **case [S]**: see below. The sentence on tier assertions now covers W,S,H,V. |
+| F2 · local offset | "Default desktop settings, UTC" becomes "UTC local offset except in D". New **case [D]**: see below. |
+| F3 · caret | W compares "body/block/caret-block states". After every command it compares the live caret block, and that no selection spans blocks, through `obs.native_state@1`. E leaves the caret in block i. Undo and Redo restore the caret block saved with the step they land on (`app.rs:11420,11424`). The caret offset inside a block is uncredited. |
+
+**Case T.** It runs for each task i, each day d and each level of the other task (0, 4 or 5): 2 × 2 × 3 = 12 starts.
+T1 and T2 run on separate clones.
+
+* **T1.** Type "!" before the first letter of task i. Then run E(i,d) as the next input, at most 200 ms later. Then
+  Undo, Redo, Undo.
+* **T2.** Run E(i,d). Then type the same "!" at most 200 ms later. Then Undo, Redo, Undo.
+
+The runner records the gap on the monotonic clock through `obs.native_state@1`. The typing is ordinary frame input,
+so it is recorded as `Typing(i)` (`app.rs:11504–11511`). Expected stacks:
+
+| | After the second input | After Undo | After Redo | After the last Undo |
+|---|---|---|---|---|
+| T1 | opening, typing, E; index 2 | open task with "!"; index 1 | both; index 2 | index 1 |
+| T2 | opening, E, typing; index 2 | checked task without "!"; index 1 | both; index 2 | index 1 |
+
+After each command the case compares the body, the whole stack of body and caret-block entries, the history index
+and redo availability. It also compares P's bytes after `save_page_now`. A host whose fold window is shorter than the
+recorded gap is uncredited. The case covers 24 runs and 120 compared commands.
+
+**Case S.** Each of the 8 W schedules runs again on a separate clone, with the same actions, clock and checks, with
+one difference: at step 10 (Undo i, state 00) only the age-0 requests run, and no settled search runs. At step 11
+(state X0), P has the same length as at x0 and its mtime is 20 s later. There the first settled request of each scope
+order must show a fresh P PageTexts fill under the current stamp, through `obs.route_trace@1`. The stamp is every
+file name, length and mtime under the page and its assets folder (`store/search.rs:256–296,320,357–365`). Reusing
+the x0 entry fails, and every hit snippet must carry the X date.
+
+Cost: 8 more walks of 13 states, and 8 × (13 × 64 − 32) = **6,400** scoped calls. The W and H walks are untouched:
+9 × 13 × 64 = 7,488 calls, as in round 1.
+
+**Case D.** It runs for each i and each other level 0, 4 or 5, with i open, in a fresh process. The native civil
+day is `(now + offset) div 86400` (`followup.rs:59`, `model/time.rs:44–56`). The offset is read from the OS at start
+(`apps/notecraft/src/main.rs:240–244`). These three citations were checked at `544156880190`.
+
+| Local offset | Controlled clock | Suffix E must append |
+|---|---|---|
+| +19,800 s | 2027-01-04T20:00:00Z | `(done 2027-01-05)` |
+| −18,000 s | 2027-01-05T02:00:00Z | `(done 2027-01-04)` |
+
+That is 12 runs. Other offsets, offset changes during a run and daylight-saving transitions are uncredited.
+
+### Draws and replay · measured
+
+The generator, its constants, the seed rule and admission are those in section 4, unchanged. The held clause still
+replays only the 13-step W sequence on the drawn Z, order and days. The fixed cases (now W, S, T, D, V, L and G) use
+Z = `00000000`. The probe asserts that every `drawN.md` in `~/.cache/p22-1213` is byte-equal to the page it rebuilds.
+The W file bytes are produced by the same `page` and `body` functions, so the 13-record digests in section 4 stand.
+Printed lines (draw, seed, mixed word, Z, order, days A,B, admitted edges):
+
+```text
+1 61adf5e03c9dd1e8 d1f32724600ca100 600ca100 AB 45 transitions=36
+2 8f115a905dbe421c c1f9d2f36c586c8c 6c586c8c BA 54 transitions=36
+3 30379f1619e51365 30317c694339abb3 4339abb3 BA 44 transitions=36
+4 72c6f6f68247ab20 5a941e9e19879bc7 19879bc7 AB 55 transitions=36
+5 66fff84ff5fb1f0f 9e5bb2a1ff48d8c0 ff48d8c0 BA 44 transitions=36
+6 7b1c41f86cc48c03 9a3aef2703f9ba8d 03f9ba8d BA 55 transitions=36
+7 ed8f25747bf968b8 5dd3c7292c90728c 2c90728c BA 44 transitions=36
+8 469724e751ccb5cd 8e4daf64da34e902 da34e902 AB 45 transitions=36
+```
+
+### Decision-changing experiment · measured
+
+**How it ran.** On 2026-12-13, 22:52:15–22:53:18 UTC, I ran a copy of the round 1 probe. It ran with `cargo build
+--offline -j 3` under `~/.cache/p22b-1213`, with private TMPDIR and target directories, on the eight seeds above. The
+run took 63 s. The round 1 source was kept as `main.rs.r1`. Its hash equals the one in section 5, `c288b47a…`.
+
+**What the probe changed.**
+
+* **History.** W's body-only stack is now a step list. It is a copy of `History::record` and its fold rule
+  (`history.rs:90–118`, PAUSE 700 ms, branches never fold). The kind choice is copied from `App::remember`
+  (`app.rs:11504–11511`).
+* **Oracle.** Every command compares the whole stack of bodies and caret blocks, and the index, with an independent
+  oracle stack.
+* **Page-text model.** The page-text entry now also stores the body length, which lets the probe model a key built
+  from length only.
+* **New cases and hosts.** It adds cases T, S and D, and five hosts.
+
+The new hosts:
+
+| Host | What it does wrong |
+|---|---|
+| FrameStep | Records E through the frame loop, so E becomes `Typing(i)`: RB162 F1 |
+| MergeNext | Records E as Edit but folds the next Typing in the same block within 700 ms into it. This is the brief's hard counterexample |
+| CaretLost | Stores the previous caret on the E step: RB162 F3 |
+| LengthKey | Keys PageTexts by path and length only: RB162 F4 |
+| UtcDay | Takes the civil day in UTC: RB162 F2 |
+
+| Artifact under `~/.cache/p22b-1213` | SHA-256 |
+|---|---|
+| `src/main.rs` | `2dfcd070b571876ef6200d13f77d38e723587bd934408db97eaffa1b13004423` |
+| `src/main.rs.r1` (round 1 source) | `c288b47a93a687ad2efa8dd191b1a7b6e6f68bd379adc46657350337d5164f8a` |
+| `target/debug/p22` | `3220c7f7544184a29511c349626659d1886d741f9e749e0d9d4f0e55786290c9` |
+| `probe-output.txt` | `6985aa16033e294d75ba1225757a8ae170310f84e24be14a1019675713f0b85d` |
+| `edit.pl` (the row edit, scratch only) | `fb06143de9981cb61e635a6283393fc011bd86a984f7c91bb0c503a96e8e08b0` |
+
+**Results.**
+
+* **Reference.** It passes on 8/8 draws. It still covers 9 states and 48 edge tuples. It ran 204 W, S and H steps
+  per draw and 24 V restores.
+* **Round 1 hosts.** All 36 still fail 8/8.
+* **New hosts.** All five fail 8/8.
+
+| Host | Failing clauses (draw 1) | Removing that clause |
+|---|---|---|
+| FrameStep | T only. Both T1 and T2 fail, from the second input onwards | Passes 8/8 |
+| MergeNext | T only. T2 fails, T1 passes | Passes 8/8 |
+| LengthKey | S only | Passes 8/8 |
+| UtcDay | D only | Passes 8/8 |
+| CaretLost | W, H, S and T | Passes 8/8 with the caret comparison removed |
+
+**Single-clause escape counts** over W, V, L, G, H, N, T, S and D: `[0, 16, 32, 72, 0, 8, 16, 8, 8]`. W and H now
+read 0 because every W fault also fails S. Recomputed over the six round 1 clauses alone, the counts are `[8, 16, 32,
+72, 8, 8]`, the same as section 5. FixedOnly now also fails T. That comes from the model's fixed tag offset after the
+inserted "!", not from a new requirement.
+
+**Hard counterexample · MergeNext.** T2 catches it at every command after the typing:
+
+| T2 command | Body | Index | Stack | Caret |
+|---|---|---|---|---|
+| Typing | same | 1, not 2 | 2 entries, not 3 | wrong |
+| Undo | opening state, not the checked task | wrong | wrong | wrong |
+| Redo | **same** | 1, not 2 | wrong | wrong |
+| Last Undo | wrong | wrong | wrong | wrong |
+
+So the stack is compared after Undo and after Redo. After Redo only the index and stack comparisons catch it, because
+the body is right. T1 cannot catch it, because a command that follows typing is never folded.
+
+### Scratch validation · measured
+
+I copied `docs/system/plan/joins` and `gates` to `~/.cache/p22b-1213/v`. There I installed the new row and the
+manifest as `gates/notecraft.tsv`. The installed joins and gates were not edited.
+
+* **Hash.** `xtask joins docs --hash notecraft NC095` gave **63d56d1de2f7f190**, on both the scratch joins and this
+  folder.
+* **Report.** `joins docs <scratch>/joins` differs from the installed report only in the seam-use lines for NC-01,
+  03, 14, 16, 23, 25, 32, 35 and 37, each one higher, as in round 1. The study counts are unchanged.
+* **Seams.** `xtask seams <scratch>/joins ..` printed `seams 780 verified`.
+* **Gates without reviews.** `--gates notecraft` exited 1 and named both missing reviews, RB199 and RB200.
+* **Gates with stand-ins.** With two stand-ins, each holding only `Verdict NC095: accept 63d56d1de2f7f190`, it
+  printed `NG1/NC-R1 1`. I deleted both stand-ins afterwards.
+
+### Limits
+
+* **Model only.** The probe models the app. It does not run NoteCraft, the editor, the search store or a runner.
+* **Fold window.** T forces a gap of at most 200 ms. A host whose fold window is shorter than the gap actually
+  recorded is uncredited.
+* **Caret offset.** It is uncredited inside a block. Only the caret block and the absence of a selection spanning
+  blocks are compared.
+* **Offsets.** D covers two offsets at fixed instants, not every zone.
+* **Real host.** RB162's limit stands: no adapter ships at the pin, so how a real host records the step stays proof
+  owed.
+* **Superseded round 1 text.** Section 3's "No gesture timing or coalescing decides a step" describes the W walk
+  only. T now tests coalescing.
+
 **Choice · paper.** I chose NC095 because one action must change two independently visible facts, the task flag and a dated suffix, and one Undo must restore both. Its existing operations have no `missing:` entry, and native readers can check the stored Markdown, the editor input, the search result and the reopened page without asking the guest what happened.
 
 **Proposal.** [Study copy](notecraft.tsv) and [manifest](gates-notecraft.tsv) for NG1/NC-R1. The row remains partial. The design adds a command adapter and trusted observations that do not ship at this pin. No delivery grade changes. The two named reviews are pending.
