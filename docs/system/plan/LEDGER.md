@@ -189,11 +189,13 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | AP7 | codex gpt-6.2-sol high | Second sources: Penpot plugins for FigCraft, Moho scripts for AniCraft, 20 cases each | `work/AP7-design-anim/` | running (14:29) |
 | AP8 | codex gpt-6.3-astra high | Second sources: Blender material node groups for MaterialCraft, texture-paint and bake add-ons for TextureCraft | `work/AP8-blender-material-texture/` | running (14:29) |
 | AP9 | claude-opus-5-5 medium | Second sources: Thunderbird for MailCraft, LibreOffice Calc for GridCraft, LibreOffice Writer for WordCraft | `work/AP9-office-local/` | running (14:29) |
-| AP10 | codex gpt-6-luna high | Second sources: FreeCAD for CADCraft, Onshape custom features for SolidCraft | `work/AP10-cad/` | running (14:29) |
+| AP10 | codex gpt-6-luna high | Second sources: FreeCAD for CADCraft, Onshape custom features for SolidCraft | `work/AP10-cad/` | integrated 14:34: CADCraft (FreeCAD) 13 paper, 5 named loss, 2 blocked; SolidCraft (Onshape) 9, 6, 5; no exact-name overlap; no family over threshold; both plans kept; SolidCraft's regenerating feature seam exists on paper, behaviour unverified |
 | Q29 | codex gpt-6-luna high | K2's 7 judgment rows as validator-checked replacement rows | `work/Q29-rows.{tsv,md}` | running (14:29) |
 | W7 | codex gpt-6.3-astra high | N3's eight ranked chapter changes: X60 Blocked state, X61 decoder classes, X56 contradictions, archived Kit snapshot, offer table fields, signed licence format, `check --previous` loss check, store index versions; second-model check after | permissions, engine, kinds, adapter, tooling, persistence, roadmap; `work/W7-applied.md` | running (14:32) |
 | RF1 | codex gpt-6.2-sol high | Blind review of the W6 FilmCraft join: W6's 10 weakest plus 10 hashed random rows, cheapest-wrong-plugin protocol | `work/RF1-filmcraft-review.{md,tsv}` | running (14:33) |
 | RF2 | claude-opus-5-5 medium | The same 20 rows, blind to RF1 | `work/RF2-filmcraft-review.{md,tsv}` | running (14:33) |
+| RG1 | codex gpt-6-luna high | Blind review of the W5 GridCraft and MailCraft joins: 10 hashed rows each plus 5 blocked MailCraft rows for class e | `work/RG1-records-review.{md,tsv}` | running (14:34) |
+| RG2 | claude-opus-5-5 medium | The same 25 rows, blind to RG1 | `work/RG2-records-review.{md,tsv}` | running (14:34) |
 | (coordinator) | Astra High, Sol High | Started by the coordinating thread, committed by it: `needs/api-evolution.md`, `needs/ecosystem-failures.md`. Inputs to integrate or reject; they count toward the ceiling | `needs/` | delivered: both committed and checked by the coordinator (5b27f20, c222b4e, b7770f8); N3 integrates (14:22) |
 
 ## Priority queue (lead backlog)
@@ -399,3 +401,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 14:33 | W6 integrated and installed (filmcraft.tsv). Launching RF1 and RF2, two blind reviewers. |
 | 14:33 | Launched RF1 and RF2. Running (lead) 9: W5, AP7, AP8, AP9, AP10, Q29, W7, RF1, RF2. |
 | 14:33 | W5 integrated and installed (gridcraft, mailcraft, soundcraft-protools, seams). MailCraft now 53 blocked of 100: RG reviewers check class e. |
+| 14:34 | Launched RG1 and RG2; AP10 integrated. Running (lead) 10: AP7, AP8, AP9, Q29, W7, RF1, RF2, RG1, RG2. |
