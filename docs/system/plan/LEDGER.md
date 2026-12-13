@@ -139,6 +139,8 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | C3 | claude-opus-5-5 medium | C1 leftovers: DesignCraft undo and revision path, WordCraft and DesignCraft keyboard focus, shortcuts and IME vs plugin panels, FilmCraft monitor overlay hit-testing | `work/C3-ui-seams.md` | running |
 | H3 | claude-haiku-5-5 medium | FilmCraft citation check: 25 W06 seam refs and up to 25 writer-trace and X15–X21 refs at 05825bc05f5a; does each objection's code support it | `work/H3-citations.{tsv,md}` | integrated 13:29. W06 seam sample 25 of 25 match (every 7th of 179 anchors); writer trace 25 of 25 (symbol definitions only); all seven X15–X21 supported by their cited code |
 | S2 | codex gpt-6.2-sol high | Q15: independent challenge of D1 Decision C; recompute X7 adapter sizes; graph vs custom-kernel paths against X23; D179 amendment visibility; first-proof coverage; break the stub | `work/S2-core-challenge.md` | running |
+| T1 | claude-opus-5-5 medium | Rewrite WordCraft and DesignCraft joins: `null:` acceptance for every unblocked row, decide each `missing:text.*` operation, fix R1 wrong cells, mark writer-output checks | `work/T1-joins/`, `T1-text-acceptance.md` | running |
+| T2 | codex gpt-6-luna high | Rewrite DeckCraft and PdfCraft light joins: `null:` acceptance, operation decisions, "no host seam selected" evidence, E1 non-add-in flags | `work/T2-joins/`, `T2-light-acceptance.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -251,3 +253,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:23 | W11, O1, E1, R2 integrated. X5 resolved; X14 narrowed; X36 (existing network use vs no-network rule, owner call), X37, X38 (do-nothing plugins pass acceptance), X39 added. Validator now checks scopes against permission families, requires blocked for guest network, and counts acceptance cells without `null:` (a75a7e0, 948cfad). Launched K1 (Astra), M1 (Sol), F1 (Sol). Active 12: A1, A2, D1, L1, B2, N2, P1, Q1A, R1, K1, M1, F1; Q15 held for D1. |
 | 13:24 | Launched C3 (Opus Medium) and H3 (Haiku). Active 14 with Q15 held for D1. |
 | 13:29 | D1, N2, P1, H3, R1 integrated. X33 resolved, X32 narrowed, X40 added and enforced. Lead resolved both app graphs online under exact locks (Base dependency half measured). Validator now rejects undefined operations; 64 uses in installed joins prefixed `missing:`. S2 launched for Q15. Active 10. |
+| 13:29 | Launched T1 (Opus Medium) and T2 (Luna) to rewrite the four text joins. Active 12: A1, A2, L1, B2, Q1A, K1, M1, F1, C3, S2, T1, T2. |
