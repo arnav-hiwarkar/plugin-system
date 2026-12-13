@@ -126,8 +126,9 @@ declared invalid-sample policy. A second color clip does not acquire calibrated 
 - **Read a whole range.** SP200's automatic Find Cut is analysis. SP209 needs a per-pixel
   minimum across the requested sample set. Pair a distance and an original source index to make
   tie breaking independent of chunk order. SP210 needs source bounds and deterministic segment
-  selection. A long SP215 moving average needs a bounded running sum and outgoing sample or a job.
-  SP215 tests ten frames and needs neither. SP216 and SP217 require 100 and 64 distinct times respectively.
+  selection. For SP215 keep the [ten-frame addition order](performance.md#ten-pictures-and-eight-bindings).
+  Reusing a running sum can change the result. Qualify any longer window separately.
+  SP216 and SP217 require 100 and 64 distinct times respectively.
   Neither fits a 32-layer atlas. Offer a smaller explicit span or a baked result.
 - **Carry state.** SP077 and SP201–203, SP219–220 must key prior state by resolved dependencies,
   cadence and policy, including any changing displacement plate. The [manuals disagree](sapphire-time.md#analysis-and-replay)
