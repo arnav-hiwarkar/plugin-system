@@ -64,13 +64,21 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | W04 | claude-opus-5-5 medium | Dated adoption signals and missing products for FigCraft, DeckCraft, LightCraft | `work/W04-adoption.{tsv,md}` | running | 14:47 |
 | W05 | codex gpt-6.3-astra high | EffectCraft source seams at c365cc90aa69 and a 100-case join | `work/W05-effectcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
 | W06 | codex gpt-6.2-sol high | FilmCraft source seams at 05825bc05f5a, writer trace and a 100-case join | `work/W06-filmcraft-{seams,join}.tsv`, `.md` | running | 15:30 |
-| W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | running | 14:47 |
+| W07 | claude-opus-5-5 high (the one extra Opus High) | Independent architecture challenge. Minimal core, runtime evidence, portability limits | `work/W07-challenge.md` | delivered 12:56, citations spot-checked (engine.md:691-751, adapter.md:1838-1844, kinds.md:900-916, roadmap.md:84-87, 176-179 match). Web rows are excerpt only | 12:56 |
 | W08 | claude-opus-5-5 medium | Allocator: unknowns that change decisions, P2 host grouping, P3 measurements | `work/W08-allocation.md` | running | 14:30 |
+| W09 | codex gpt-6.3-astra high | P3 runtime measurements M1–M5: fuel vs epoch, fresh instance per tile, tile copy share, wasmi vs Wasmtime, host graph overhead. Owns the heavy build slot | `work/W09-runtime.{md,tsv}` | running | 15:30 |
 
 ## Outstanding objections
 
 | # | Raised by | Objection | Owner | State |
 |---|---|---|---|---|
+| X1 | W07 | First SDK is specified at final-system size (65 kinds, 46 extensions, 212 limits). Ship a minimal core: `raster.effect`, `text.checker`, `asset.preset`; later layers named | Lead, P3 SDK reconciliation; owner for ordering vs "no deferrals" | open |
+| X2 | W07 | `text.checker` can be a pure call returning fixes as data, so the text pair could start after E3 instead of F5 (`roadmap.md:86`, `:178`) | P3 reviewer must challenge | open |
+| X3 | W07 | Tile, time and channel should be work, not authority; otherwise pools instantiate per tile (`engine.md:693`, `:745-751`) | P3 runtime: count fresh instances per 4K frame | open |
+| X4 | W07 | Replay on Wasmtime with fuel; defer pinned wasmi (`engine.md:2048`) | P3 measurement fuel vs epoch, pinned Wasmtime 51 | open |
+| X5 | W07 | "One package, many hosts" holds only for Processors and projection-only Providers. 16 of 22 first proofs reuse bytes | P5 wording in spine and entry point | open |
+| X6 | W07 | A shader-only effect cannot export on a GPU-less runner unless a CPU twin is required (`00-spine.md:247` vs `:474`) | P3 compute | open |
+| X7 | W07 | The 2,500-line adapter target is already exceeded on paper by both video hosts (`adapter.md:1840-1843`) | P3 adapter; W05/W06 seam sizes | open |
 
 ## Next tests
 
@@ -86,3 +94,4 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | 13:06 | Scheduled one-shot checkpoints bound to this session (`mcp:launch:3e36…`): P2 15:00, P3 18:00, P4 20:50, P5 22:50, final synthesis 00:20 (14 Dec). The binding is the launch session id, not a named T3 thread; if a checkpoint fails to post, continue from task completions. |
 | 13:20 | Lead added `xtask joins` and `xtask seams` (commit bc9a9c5) with 8 tests. All 22 xtask tests pass. Join schema in `plan/joins/README.md`. |
 | 13:22 | W08 allocator launched (claude-opus-5-5 medium): decision-changing unknowns, P2 host grouping, P3 measurements. Output `work/W08-allocation.md`. |
+| 13:01 | W07 delivered and spot-checked; objections X1–X7 recorded. W09 runtime measurements launched in its slot. |
