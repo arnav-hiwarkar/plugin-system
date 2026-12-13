@@ -62,16 +62,18 @@ judgments. Read the workflow and test together. Compare the [20 shared families]
 
 ## What I would build first
 
-1. **A real test of the writer.** Start with one native operation and prove a skipped effect
-   fails the test even when the application reports success. Do it on a layer, a clip and an
-   adjustment. Verify open, cancel, undo, missing data, re-enable and actual exported frames.
+1. **A real test of the writer.** Start with [Base and E0](../../NEXT-WORK.md#first-proof).
+   Reject wrong pixels and stale files independently. After the reader and FilmCraft writer
+   checks, pass a private Rust operation through a layer, clip and adjustment. Detect a
+   skipped effect even when the application reports success.
 2. **The same file in both apps.** Ship the candidate glow through the private
    [E and F proofs](../roadmap.md#first-dependency-graph). Put the image recipe in one package.
-   Execute a host graph and a separately authored guarded Wasm kernel. Reuse the same bytes.
-   Keep each host's consent separate. Only then compare newer execution routes.
+   Execute a CPU host graph and a separately authored guarded Wasm kernel. Reuse the same bytes.
+   Keep consent separate and check [recovery](changes.md#what-survives-a-restart) in both hosts.
 3. **An asymmetric transition, a secondary plate and a tracked cutout.** Use SP232, SP109 and
    SP293 to separate ordinary two-sided rendering, external reads and analysis permission.
-   Reject the wrong angle, source, side, timestamp or output. Include a closure over a stale job.
+   Reject the wrong angle, source, side, timestamp or output. Trim during analysis and reject
+   the late result.
 4. **A full editing workflow in each app.** In EffectCraft transfer selected easing without
    overwriting other keys. In FilmCraft analyze a recording and propose two ripple cuts with one
    undo. Make the custom panel optional. Keep the base project isolated from tentative edits.

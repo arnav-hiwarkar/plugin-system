@@ -375,23 +375,36 @@ validated kernel, including every repeat and filter. These are optimistic bounds
   Implementations must distinguish an empty region from a valid black signal and handle each
   operation's denominator separately. These checks do not establish floating-point agreement.
 
+### What survives a restart
+
+Use these controls at the [existing gates](../roadmap.md#first-dependency-graph).
+Paths start at `crates/` in the [pinned trees](../../redesign/BASELINES.md).
+
+| Proof | Change one condition | Required observation |
+|---|---|---|
+| Preserve · two inert PR031 fixtures | Save the same entry at two different digests. Remove one build, edit a title and recover from history. Repeat with an unidentified legacy copy. | Preserve each graph, lane map, pin and unknown bytes with its owner. Keep the unresolved copy inert. Archived kit `68bd8c3e27f5`, `plugin-adapter/src/saved.rs:52–54,89–100`, compares only pairs of present digests and can record installed metadata by plugin ID. That summary cannot restore placements. |
+| E1 and E3 · inspection and execution | Inspect an entry with a detectable first call. Later, after separate activation, put a private value in the pure entry’s instance. Revoke while it waits, reopen the same document and regrant. | Require zero calls during inspection. EffectCraft `plugin/src/wasm.rs:129–138` invokes exports to read metadata. Keep that loader out of inspection. The [new authority](../engine.md#62-authority-contexts) must see neither old memory nor the parked reply. Test [resumable Jobs](authoring.md#three-exercises) separately when offered. |
+| E7 and F4 · interrupted delivery | Pair each movie with a [single-stream SRT](https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-caption-tracks.html) carrying the same item code. Revoke before broker handoff, immediately after it, then between moves in separate runs. Uninstall and restart. | Before handoff preserve the old pair. After it only the [broker](../permissions.md#8-revocation-and-publication) may settle that set. Replace one file externally with identical bytes and a new object identity. Preserve it and block uncertain recovery. No partial success, guest restart or later item. |
+| L2 · retry a range in PR085 | Occupy the old name after a failed export. FilmCraft `engine/src/export_tools.rs:718–734,1143–1158` skips the queued project in serialization and can change the retry path. | Prove the frozen revision independently. Require fresh review for a changed destination and a new run stamp. Reconcile the [host journal](../permissions.md#who-can-observe-a-result) even when the guest sees zero files. |
+
 ## Delivery order and stop conditions
 
 1. **Prove the writer first.** Run Base, E0, D-read, R and A before trusting a plugin render.
    Deliberately bypass an enabled operation, swap equal-size source frames and reuse a stale file.
    Require a failing check in each case. Develop kit, format preservation and trusted UI prerequisites
    in parallel with the EffectCraft fixture. No new format writes before prior-reader protection.
-2. **Prove the same package.** Follow E1–E8 then F0–F5 under the
-   [existing gate dependencies](../roadmap.md#first-dependency-graph). Include a CPU host graph and
+2. **Prove the same package.** Follow the [dependency graph](../roadmap.md#first-dependency-graph).
+   Kit and A precede E1. Preserve and Trust precede E2. Draft precedes E5 and F1.
+   Join E4 and E5 at E6. Freeze at E8 and repeat through F5. Include a CPU host graph and
    separate guest kernel. Use the precise [coverage fixture](../roadmap.md#what-the-video-comparison-must-show)
    with explicit channel arithmetic. The SDK's introductory straight-channel glow has a different
    coverage rule. In the fixture, a neighbor with 0.25 alpha receiving 0.5 light must reach 0.625.
    Freeze package and module digests. No FilmCraft-specific rebuild. Decode and verify every claimed
    output route, including a writer deliberately reading the wrong successful plane.
-3. **Extend by bottleneck.** Prove a two-input transition with asymmetric reverse, a typed guide
-   image, a bounded motion sample, a recorded history effect and a capture job. Repeat rejected
-   input, stale cache, cancellation and reopen tests before promoting each extension. Use a separate
-   package digest for the optional page. Run the suite's independent text comparison as planned.
+3. **Extend by bottleneck.** After E8 test the designer with its owning effect in a
+   separate package. Preserve the F5 input. [FilmCraft transitions](../roadmap.md#other-work-in-the-first-hosts)
+   require F5 and the two-input driver. Prove asymmetric reversal, a typed guide, a bounded
+   motion sample, history and capture separately. Text follows F5 independently of those trials.
 4. **Prove specialized tools.** Add the editable graph, flare designer, corrected tracking,
    rigging command, two-range editorial cut, caption export, codec seek, isolated helper and local
    inference in separate deliverables. Each starts with a narrow target and an explicit refused
