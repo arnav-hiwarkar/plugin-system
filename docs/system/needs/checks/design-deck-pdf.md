@@ -206,12 +206,12 @@ public point markers does not define what happens to the region on replacement o
 stores a native story interval, source and field with a stable placeholder ID, and native edit logic already
 remaps it for insertions, deletions and block moves. Its normal text insertion creates a template marker, and
 the record stores no per-recipient live range key or contract for updating locally edited merged values.
-These are source observations at this checkout. Only the advertised operations may be used by entries.
+Checked against [DesignCraft](../../apps/designcraft.md) at `3352c3c78dcb`. Only advertised operations may be used by entries.
 
-- [Native point anchor][Native 1]
-- [Native merge range][Native 2]
-- [Native interval remapping][Native 3]
-- [Native placeholder insertion][Native 4]
+- Native point anchor at `crates/doc/src/xref.rs:19–29`
+- Native merge range at `crates/doc/src/datamerge.rs:170`
+- Native interval remapping at `crates/doc/src/edit.rs:896`
+- Native placeholder insertion at `crates/engine/src/cmd/datamerge.rs:617`
 
 Start by exposing the native range machinery through an independently offered operation for source identity,
 record key, field id and admitted native span. The host owns endpoints and relocation. Define adjacent and
@@ -393,7 +393,7 @@ with one write destination per transaction. The host must preserve that granular
 
 DesignCraft's existing editor command confirms a useful single-document seam for IndexMatic parity. Its
 raw argument and selected target still need a descriptor that enforces the declared revision and scope.
-[Native hyperlink command][Native 5]
+Native hyperlink command at `crates/engine/src/cmd/interactive.rs:13`
 
 ## 7 Sources
 
@@ -450,9 +450,3 @@ were confined to the local DesignCraft worktree to check native seams in the des
 [V47]: https://www.quite.com/imposing/features.htm "Quite Software, edition feature matrix"
 [V48]: https://support.upslide.net/hc/en-us/articles/201919278-How-to-resolve-warnings-when-updating-Excel-links "UpSlide, refresh source identity and warnings"
 [V49]: https://zevrix.com/user-guides/inpreflight-3/ "Zevrix, InPreflight installation and requirements"
-
-[Native 1]: /home/ash/Projects/artCraft/work/plugin-system/plugins-designcraft/crates/doc/src/xref.rs:19
-[Native 2]: /home/ash/Projects/artCraft/work/plugin-system/plugins-designcraft/crates/doc/src/datamerge.rs:170
-[Native 3]: /home/ash/Projects/artCraft/work/plugin-system/plugins-designcraft/crates/doc/src/edit.rs:896
-[Native 4]: /home/ash/Projects/artCraft/work/plugin-system/plugins-designcraft/crates/engine/src/cmd/datamerge.rs:617
-[Native 5]: /home/ash/Projects/artCraft/work/plugin-system/plugins-designcraft/crates/engine/src/cmd/interactive.rs:13
