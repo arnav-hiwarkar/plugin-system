@@ -1,3 +1,14 @@
+## Round 9 by the lead (18:29 UTC)
+
+[CV9](../CV9-gates-confirm.md) and [CV11](../CV11-gates-confirm.md) rejected round 8, and [MX2](../MX2-mx1-challenge.md) found an undefined Undo fallback. Round 9 changes:
+
+- **Range and precision:** one level in [9,10] at least 1e-3 from every half-precision value, one impulse per plate in (10,16], and negative-red and negative-green samples beside an impulse. The credited input range is red [−0.5,16], green [−0.5,0].
+- **Translation:** two single-axis steps, T to (dx+u,dy) and T to (dx,dy+v).
+- **Covering array:** the six edge steps repeat from five more states (110011, 101010, 100101, 011110, 011101 over the other walk classes in list order), so every pair of classes takes all four value pairs. Three-way interactions and edit adjacency are uncredited.
+- **Order and return:** the order is redrawn until its last class has a third value. The return pass skips classes already at baseline, and every other return step must change the output.
+
+Reviews: CV12 (admitted draws and the round-9 seed) and CV13 (correctness). Validation on install: joins report unchanged, seams 780, products exit 0.
+
 ## Round 8 by the lead (18:14 UTC)
 
 [CV7](../CV7-gates-confirm.md) found a PR071 cached entry plane that is wrong where the mask hides it. [CV10](../CV10-gates-confirm.md) rejected round 7 for three reasons. A host that repaints 1–2 px edge moves in only one direction passes with probability 1. PR071's 0.5-grid levels let a half-precision guest pass. More independent draws cannot catch a fault whose trigger the text never issues. Round 8 (PR071 8c32ab4b07ba99cc) adds fixed witnesses under X67 amendment (9):

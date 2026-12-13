@@ -1,5 +1,17 @@
 # P06 · EC-R1 on AE029
 
+## Round 9 by the lead (18:29 UTC)
+
+[CV9](../CV9-gates-confirm.md) and [CV11](../CV11-gates-confirm.md) rejected round 8, and [MX2](../MX2-mx1-challenge.md) found an undefined Undo fallback. Round 9 changes:
+
+- **Feather:** the six edge steps also run at 2 px feather.
+- **Range:** negative-red and negative-green samples beside an impulse. The credited range runs from −0.5 to the largest level presented.
+- **Translation:** two single-axis steps, (−1,0) and (0,dy).
+- **Covering array:** the six edge steps repeat from five more states (110011, 101010, 100101, 011110, 011101 over the other walk classes in list order), so every pair of classes takes all four value pairs. Three-way interactions and edit adjacency are uncredited.
+- **Order and return:** the order is redrawn until its last class has a third value. The return pass skips classes already at baseline, and every other return step must change the output.
+
+Reviews: CV12 (admitted draws and the round-9 seed) and CV13 (correctness). Validation on install: joins report unchanged, seams 780, products exit 0.
+
 ## Round 8 by the lead (18:14 UTC)
 
 [CV7](../CV7-gates-confirm.md) found a PR071 cached entry plane that is wrong where the mask hides it. [CV10](../CV10-gates-confirm.md) rejected round 7 for three reasons. A host that repaints 1–2 px edge moves in only one direction passes with probability 1. PR071's 0.5-grid levels let a half-precision guest pass. More independent draws cannot catch a fault whose trigger the text never issues. Round 8 (AE029 ff6034b78c9d4766) adds fixed witnesses under X67 amendment (9):
