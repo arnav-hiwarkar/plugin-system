@@ -78,19 +78,22 @@ operation to a running decoder.
 
 AE095 keeps full credit for **one software MOV profile**. [AfterCodecs](https://www.autokroma.com/AfterCodecs/) lists
 compressed MOV. Use a software ProRes 422 profile and stereo PCM as our proposed test pair.
-EffectCraft `crates/export/src/encode.rs:384,446–478,533–544` already distinguishes MOV,
-audio configuration, frame delay and final flush. Supply the approved picture and mix via
-`Streams`. Require the matching host container offer for `Output::Mux`. On encode carry
-both timestamps through reordering. For a separate plugin-owned container use
-`Output::Bytes` and its own staged readback. Never assume readback of the host mux.
+Use RGB output and verify the encoded profile. EffectCraft `c365cc90aa69`,
+`crates/export/src/encode.rs:235–278,382–384`, promotes RGBA to 4444 and emits one
+immediate ProRes packet per picture with zero composition offset and an empty flush.
+Supply the approved picture and mix via [`Streams`](../sdk.md#511-providers).
+Require the matching host container for `Output::Mux`. Inject a delayed last packet
+and require the exporter to submit it before returning. Only a separate
+[codec](../kinds.md#iocodec1) exercise tests a full one-slot ring, resumption without
+replaying input, unequal presentation and decode timestamps and directional drain.
 
 At 30000/1001 fps, five frames span 8,008 sample frames at 48 kHz. Floor absolute
 boundaries for this fixture. The counts are 1601,1602,1601,1602,1602. Rounding each
-duration to 1602 adds two. Put opposite impulses at left 0 and right 8007. Hold back
-the last picture until flush. With one output slot resume after `OutputFull` without
-replaying input. Require [directional drain](../kinds.md#iocodec1) and [writer coverage](../adapter.md#what-reached-the-writer)
-before handoff, then independently decode the accepted movie. Test missing tail, stale
-frame and incorrect audio end separately. A settled receipt alone cannot detect them.
+duration to 1602 adds two. Put opposite impulses at left 0 and right 8007. Give pictures
+2–5 distinct labels and matching PCM cues at 1601, 3203, 4804 and 6406. Require
+[writer coverage](../adapter.md#what-reached-the-writer) before handoff. Decode the
+movie independently. Repartitioning packets must preserve alignment. Swap just two
+interior cues and require failure even with both endpoints and the total intact.
 
 PR085 stays partial. [Premiere export](https://www.autokroma.com/AfterCodecs/Premiere_Pro)
 distinguishes multichannel mono from separate tracks. FilmCraft
@@ -98,7 +101,10 @@ distinguishes multichannel mono from separate tracks. FilmCraft
 offset, priming and timed flush. Preserve these through the app adapter along with the
 input track IDs. Require distinct approved feeds for stems. Two mono tracks and one stereo
 track can have identical interleaved samples. Decode the track table as well as the audio.
-Test alpha separately with a profile that carries it.
+Test alpha separately with a profile that carries it. Run the [queue command](../roadmap.md#cases-the-caller-must-exercise)
+without a saved write grant and require zero new rows. Restore it and confirm the two
+marker ranges. The [exporter](../kinds.md#ioexporter1) must work without guest
+`files::Save`. The host owns the destination and publishes the stage.
 
 | ID | Additional export or import check |
 |---|---|

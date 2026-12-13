@@ -257,6 +257,7 @@ request before rendering. Never select a different output profile by title.
 5. Match `RenderStamp`, output and file IDs across stop, retry and reopen.
    Read `runs()` then terminal `run.files()` under separate queue read scope.
    A retry changes run ID. A notice may have zero files. Verify the actual title
-   and image after decoding each published file. Revoke the second destination
-   after handoff and before its first move. Keep prior independent deliveries
-   and their history. No render event grants access to the publisher's receipt.
+   and image after decoding each published file. Revoke before the second handoff
+   and require no second delivery. Repeat [after handoff](../permissions.md#output)
+   before its first move. The broker must finish or reconcile that item. Preserve
+   earlier deliveries. No render event grants access to the publisher's receipt.

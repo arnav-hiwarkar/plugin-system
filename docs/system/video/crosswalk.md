@@ -71,7 +71,7 @@ row and `xtask video` for its limits. Counts below require exact set equality.
 | 8 | `image graph controls panel keys` · PR031 | Keep preview overrides private and the keyed target stable across reorder. SP230 has identical keys but needs scaled and offset links. |
 | 9 | `selection keys command` · AE058 | Prove identity and one undo before adding an easing library or timeline shift. Replace a key at the same tick before commit. |
 | 10 | `time audio panel analyze selection timeline text command` · PR017 | A reviewed ripple combines sound analysis with linked cue edits. Lock one affected cue after preview and reject the whole change. |
-| 11 | `audio codec file writer` · AE095 | Decode the delivered MOV and verify both endpoint impulses. PR086 adds a GXF input direction despite identical keys. |
+| 11 | `audio codec file writer` · AE095 | Decode the MOV and match [interior cues](media.md#what-the-writer-receives) as well as both ends. PR086 adds a GXF input direction despite identical keys. |
 
 Synthesis and pointwise color can branch directly from the image proof. There are 35
 `image synth` and 18 `image color` Sapphire cases, all core/core. Neither needs a timeline

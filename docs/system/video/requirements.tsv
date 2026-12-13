@@ -183,7 +183,7 @@ PR081	audio model analyze
 PR082	panel analyze structure timeline batch codec file writer
 PR083	color structure codec file
 PR084	audio structure codec file
-PR085	audio timeline batch codec file writer
+PR085	audio timeline command batch codec file writer
 PR086	audio codec file writer
 PR087	codec file writer service
 PR088	plane codec file writer
