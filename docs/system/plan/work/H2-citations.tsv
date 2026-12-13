@@ -1,0 +1,48 @@
+report	ref	verdict	note
+W05-effectcraft-seams	plugins-effectcraft:crates/host/src/lib.rs:session@c365cc90aa69#L102	match	session at line(s) [101, 102] in L99-105 (cited L102); file has 186 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/ui-egui/src/menus/bar.rs:menu_bar@c365cc90aa69#L33	match	menu_bar at line(s) [33] in L30-36 (cited L33); file has 322 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/project/src/item.rs:from_json_repaired@c365cc90aa69#L398	match	from_json_repaired at line(s) [398] in L395-401 (cited L398); file has 481 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/settings/session_settings.rs:begin_recovery@c365cc90aa69#L474	match	begin_recovery at line(s) [474] in L471-477 (cited L474); file has 497 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/keyframe/src/lib.rs:Keyframe@c365cc90aa69#L67	match	Keyframe at line(s) [67] in L64-70 (cited L67); file has 797 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/effects/src/lib.rs:find@c365cc90aa69#L805	match	find at line(s) [805, 806] in L802-808 (cited L805); file has 1616 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/cmd/prop.rs:specs@c365cc90aa69#L1580	match	specs at line(s) [1579, 1580] in L1577-1583 (cited L1580); file has 1671 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/disk_cache.rs:layer_disk_key@c365cc90aa69#L2072	match	layer_disk_key at line(s) [2072] in L2069-2075 (cited L2072); file has 3460 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/gpu/src/effects.rs:run_chain@c365cc90aa69#L109	match	run_chain at line(s) [109] in L106-112 (cited L109); file has 659 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/cmd/comp_more.rs:save_frame@c365cc90aa69#L273	match	save_frame at line(s) [273] in L270-276 (cited L273); file has 430 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/output_guard.rs:write_output_with@c365cc90aa69#L906	match	write_output_with at line(s) [906] in L903-909 (cited L906); file has 1909 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/ui-egui/src/panels/effect_controls/viewer.rs:viewer_hook@c365cc90aa69#L221	match	viewer_hook at line(s) [221] in L218-224 (cited L221); file has 352 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/analysis/job.rs:cancel@c365cc90aa69#L51	match	cancel at line(s) [51, 52] in L48-54 (cited L51); file has 116 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/settings/session_settings.rs:autosave_write@c365cc90aa69#L369	match	autosave_write at line(s) [369] in L366-372 (cited L369); file has 497 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/fx_host.rs:self_at@c365cc90aa69#L112	match	self_at at line(s) [112] in L109-115 (cited L112); file has 319 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/fx_host.rs:comp_scene@c365cc90aa69#L35	match	comp_scene at line(s) [32, 35] in L32-38 (cited L35); file has 319 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/project/src/layer.rs:Layer@c365cc90aa69#L598	match	Layer at line(s) [598] in L595-601 (cited L598); file has 773 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/layers.rs:draw_layer@c365cc90aa69#L607	match	draw_layer at line(s) [607] in L604-610 (cited L607); file has 863 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/audio.rs:layer_audio@c365cc90aa69#L293	match	layer_audio at line(s) [293] in L290-296 (cited L293); file has 675 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/cmd/puppet.rs:add_pin@c365cc90aa69#L151	match	add_pin at line(s) [151] in L148-154 (cited L151); file has 970 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/render/src/text.rs:animator_selection@c365cc90aa69#L200	match	animator_selection at line(s) [200] in L197-203 (cited L200); file has 1270 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/cmd/essential.rs:export_template@c365cc90aa69#L828	match	export_template at line(s) [828] in L825-831 (cited L828); file has 1117 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/footage/sequence.rs:probe_footage@c365cc90aa69#L270	match	probe_footage at line(s) [270] in L267-273 (cited L270); file has 477 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/render_queue.rs:start_render_with@c365cc90aa69#L705	match	start_render_with at line(s) [705] in L702-708 (cited L705); file has 991 lines
+W05-effectcraft-seams	plugins-effectcraft:crates/engine/src/cmd/lottie.rs:export_lottie@c365cc90aa69#L9	match	export_lottie at line(s) [9] in L6-12 (cited L9); file has 68 lines
+C1-ui-journey	plugins-effectcraft:crates/engine/src/session/edit.rs:bump@c365cc90aa69#L117	match	bump at line(s) [117] in L114-120 (cited L117); file has 379 lines
+C1-ui-journey	plugins-effectcraft:crates/engine/src/session/edit.rs:undo@c365cc90aa69#L164	match	undo at line(s) [163, 164] in L161-167 (cited L164); file has 379 lines
+C1-ui-journey	plugins-effectcraft:crates/engine/src/history.rs:state_id@c365cc90aa69#L72	match	state_id at line(s) [74] in L69-75 (cited L72); file has 370 lines
+C1-ui-journey	plugins-effectcraft:crates/engine/src/lib.rs:revision@c365cc90aa69#L109	match	revision at line(s) [109, 110, 111] in L106-112 (cited L109); file has 469 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/dock.rs:PanelKind@c365cc90aa69#L17	match	PanelKind at line(s) [17] in L14-20 (cited L17); file has 583 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/dock.rs:ScriptPanel@c365cc90aa69#L45	match	ScriptPanel at line(s) [45] in L42-48 (cited L45); file has 583 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/dock.rs:Plugin@c365cc90aa69#L59	missing	X35 probe: no Plugin token in dock.rs at c365cc90aa69; git grep 'PanelKind::Plugin' has zero hits. Line 59 is blank; enum closes at L58 (cited as closing at 59). adapter.md:1170 claim is false at this pin
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/panels/scriptui_view.rs:sync_panels@c365cc90aa69#L780	match	sync_panels at line(s) [780] in L777-783 (cited L780); file has 892 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/dock_ui.rs:commit_workspace@c365cc90aa69#L162	match	commit_workspace at line(s) [162] in L159-165 (cited L162); file has 933 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/panels.rs:show@c365cc90aa69#L266	match	show at line(s) [266, 268, 269] in L263-269 (cited L266); file has 584 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/panels.rs:Info@c365cc90aa69#L274	match	Info at line(s) [274] in L271-277 (cited L274); file has 584 lines
+C1-ui-journey	plugins-effectcraft:crates/ui-egui/src/workspace_state.rs:validate@c365cc90aa69#L73	match	validate at line(s) [73] in L70-76 (cited L73); file has 214 lines
+C1-ui-journey	plugins-filmcraft:crates/engine/src/lib.rs:undo@05825bc05f5a#L1449	match	undo at line(s) [1449, 1451] in L1446-1452 (cited L1449); file has 1872 lines
+C1-ui-journey	plugins-filmcraft:crates/engine/src/lib.rs:bump@05825bc05f5a#L1546	match	bump at line(s) [1546] in L1543-1549 (cited L1546); file has 1872 lines
+C1-ui-journey	plugins-filmcraft:crates/engine/src/lib.rs:revision@05825bc05f5a#L589	match	revision at line(s) [589] in L586-592 (cited L589); file has 1872 lines
+C1-ui-journey	plugins-filmcraft:crates/engine/src/lib.rs:project_instance@05825bc05f5a#L587	match	project_instance at line(s) [587] in L584-590 (cited L587); file has 1872 lines
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/dock.rs:into_set@05825bc05f5a#L269	drift	Cited line 269 is the `continue` in into_set (header at L265); the claim's token is on the right line but the symbol is 4 lines above the ±3 window
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/dock.rs:into_set@05825bc05f5a#L265	match	into_set at line(s) [265] in L262-268 (cited L265); file has 1435 lines
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/panels.rs:show@05825bc05f5a#L174	match	show at line(s) [174, 176, 177] in L171-177 (cited L174); file has 230 lines
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/dock.rs:from_set@05825bc05f5a#L296	match	from_set at line(s) [296] in L293-299 (cited L296); file has 1435 lines
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/dock.rs:id@05825bc05f5a#L118	match	id at line(s) [118] in L115-121 (cited L118); file has 1435 lines
+C1-ui-journey	plugins-filmcraft:crates/ui-egui/src/panels.rs:Info@05825bc05f5a#L199	match	Info at line(s) [199] in L196-202 (cited L199); file has 230 lines

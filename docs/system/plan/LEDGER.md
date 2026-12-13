@@ -126,8 +126,9 @@ Status values: `planned`, `running`, `delivered`, `integrated`, `rejected`, `can
 | N1 | codex gpt-6-luna high | Normalize the W05 EffectCraft join and seams (E-01..E-42) to the canonical schema; both validators must pass; 10-row meaning check (Q10) | `work/N1-joins/`, `N1-normalization.md` | running |
 | N2 | codex gpt-6.2-sol high | Q11 writer path and first-proof fixture as exact headless commands; Q14 Base completion: seed egui c4550042e06a from `work/main/egui`, fetch the locked `cpal` commit into an isolated cache, rerun locked offline metadata; a pixel relation that tells "plugin ran" from "plugin dropped" | `work/N2-writer-path.md` | running |
 | P1 | codex gpt-6.3-astra high | Independent pairing on C1: X33 egui layer order and hit-testing at each pinned egui rev, including second viewports; X32 `Act` token vs undo-redo in four hosts; dev-grant-all recurrence in API 4 docs | `work/P1-authority.md` | running |
-| H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | running |
+| H2 | claude-haiku-5-5 medium | Citation check: 25 W05 seam refs and up to 25 C1 refs at their pins; X35 `PanelKind::Plugin` | `work/H2-citations.{tsv,md}` | integrated . W05 25 of 25 sampled refs match (every 8th); C1 20 of 22 match, 1 drift, 1 missing (EC `ui-egui/src/dock.rs:59`). Symbol presence within ±3 lines only |
 | S1 | codex gpt-6.2-sol high | Independent challenge of C2 on X9: one IR with two states vs host-native graphs vs Recipe; break the probe; reconcile code-only-first with "no deferrals" | `work/S1-ir-challenge.md` | running |
+| Q1A | codex gpt-6.3-astra high | Q16: smallest shared primitive for preserving unknown plugin data through save, autosave, recovery, array edits and undo; bag vs kit envelope vs raw overlay; property-test spec | `work/Q1A-preservation.md` | running |
 
 ## Priority queue (lead backlog)
 
@@ -151,7 +152,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | Q13 | DeckCraft adoption and evidence (97 prior rows) | Weakest study evidence | E1 running |
 | Q14 | Complete Base offline resolution: egui fork commit is local in `work/main/egui`; `cpal` 46a1628163de is in no local cache | Base gate closure | N2 running |
 | Q15 | Independent check of D1 minimal core when it delivers | Package C decision X1 | Sol, on D1 delivery |
-| Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | Next free Astra or Sol |
+| Q16 | Shared project-field preservation primitive in craft-libs (W10 U7, X28) as a design note with a property test spec | Missing-plugin recovery in every host | Q1A running |
 
 ## Outstanding objections
 
@@ -191,7 +192,7 @@ uncertainty, then cost. Higher rows go first when a slot frees.
 | X32 | C1 | `ui.md:191` edit has no base revision: an action captured at N commits after undo to N−1. Proposed single-use `Act` token bound to revision plus document identity; EC state id is an address and passes after undo then redo | Package C, D119 | open, source |
 | X33 | C1 | egui `Tooltip` and `Debug` layers paint above `Foreground` dialogs, so plugin pixels can cover the consent button. Proposed rule: no plugin pixels in any window while a consent sheet is open | P1 pairing (Astra), package C | contested, source |
 | X34 | C1 | All four traced apps drop or rewrite unknown panel keys on layout load; DesignCraft shows Info for any unknown id. Saved panel place and missing-plugin placeholder move into layer 1 | Package A | open, source |
-| X35 | C1 | `adapter.md:1169` cites an EC `PanelKind::Plugin` absent at c365cc90aa69 | P5 doc fix | open, source |
+| X35 | C1 | `adapter.md:1169` cites an EC `PanelKind::Plugin` absent at c365cc90aa69 | P5 doc fix | confirmed by H2: no `PanelKind::Plugin` or `PlaceId` at c365cc90aa69; count `Plugin(PlaceId)` as new adapter work in every app |
 
 ## Progress measures
 
@@ -226,3 +227,4 @@ Times before 13:01 were reconstructed after an error in hand-entered times and a
 | 13:09 | O1 launched (Sol) for originals beyond parity, a requested P2 item no one held. Active 13. |
 | 13:13 | W05, W09, W10 integrated. X3 partly resolved (pooling needed), X4 supported, X14 partly resolved, X23–X31 added. Lead found the FilmCraft egui pin in `work/main/egui`; `cpal` has no local copy (Q14). Policy: fetching an app's own locked dependency into an isolated cache under ~/.cache is allowed for metadata only; no build scripts, no third-party execution. |
 | 13:15 | C1 and C2 integrated; X32–X35; X9 proposed NO. C2 probe copied into `probes/c2-recipe/` with its unwraps and indexing panics replaced by errors (8 tests, clippy and fmt pass). Launched N1 (Luna), N2 (Sol), P1 (Astra), H2 (Haiku), S1 (Sol). Active 14: W11, W12, A1, A2, D1, L1, E1, O1, B2, N1, N2, P1, H2, S1. One slot kept for Q15 on D1 delivery. |
+| 13:16 | H2 integrated: W05 and C1 citations hold (0/25 and 1/22 missing); X35 confirmed. Active 13. Q16 launched as Q1A (Astra). |
