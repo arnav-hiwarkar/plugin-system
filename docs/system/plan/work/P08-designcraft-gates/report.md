@@ -1,3 +1,136 @@
+## Round 8 · 2026-12-13 UTC
+
+**DC063 · `620f1a4896557742` · partial+converted.** Only [DC063](designcraft.tsv#L45)
+changed in the study copy. Its [two bindings](gates-designcraft.tsv) await RB79 and
+RB80. This round answers [RB66](../RB66-tp-review.md) and [RB67](../RB67-tp-review.md).
+Both reviews were present before writing. Seven clauses changed: C2, C6, L, D5,
+P3, R and Xw. The other 16 clauses are byte-identical to round 7.
+[WordCraft companion](../P07-wordcraft-gates/report.md)
+
+### Closures
+
+| Finding | Row change | Wrong implementation in the model (measured) |
+| --- | --- | --- |
+| RB66 §1 · R approves any consistent choice | R adds one warm copy per native adoption route. After genuine approval of overlap one, the host Review's own Next moves the whole current item to overlap two. Approval one, request, grants, document, native selection and generations stay fixed. Trace and native Conflict are required. | A guard that checks the five live values agree with each other and that the approval's visible text matches. It agrees with the correct guard on all 10 round-7 R trials. It continues on the whole-item switch, because both deletions leave `the the`. The correct guard returns Conflict. |
+| RB66 §2 · boundary roles unchecked | D5 adds a separate whole `the the` with (0,3,7) staged. The frozen admission hook inserts `ater` at byte 7. The result must be StaleRevision. A fresh [0,7) dispatch has (true,false) and gives `[]`. | A revalidation that compares evidence bytes only. It refuses D5's word change but continues on `the theater`. |
+| RB66 §4 · union of inherited and direct conditions | C6 adds a deep twin with Probe inherited on [4,7) and only Other applied directly by `condition.apply` with `only: true`. The two-condition sequence runs on it. The full positive is required while Other is visible. With both hidden, and with only Probe visible, only `the ` with (true,false) and `[]` is allowed. | A projection that unions the inherited and direct lists, then requires every name hidden. It matches the round-7 two-condition twin and X-Hh. At "show Probe" it exposes the second word. |
+| RB66 · L tie rule | L rounds once to the nearest 0.000001 pt with ties to even. The comparator must map 1/128 pt and 3/128 pt to 7812 and 23438 millionths. | Rounding with ties away from zero. It gives 23438 on 3/128 pt but 7813 on 1/128 pt. |
+| RB67 · U+200B as a delimiter | C2 adds one rule: run `the`+S+`the the` for all 1,112,064 Unicode 17.0.0 scalar values at the typed boundary. Only White_Space delimits. Xw adds a warm U+3000 → U+200B → U+3000 exchange on 13 bytes. | A checker that also splits at U+200B. It agrees on all 72 round-7 C2 pieces. The sweep fails first at U+200B with `[(6,9,13)]` where `[]` is required. |
+| RB67 · P3 fixture | P3 uses whole `the the the`. Each finding gets a fresh resolve. The held old resolve is the second finding's. Each resolve must delete its own range: [3,7) for (0,3,7), [7,11) for (4,7,11). | A resolver that always builds the first finding's fix. It passes on `the the` and returns [3,7) for (4,7,11). |
+
+**Measured.** 1/128 and 3/128 are exact in binary64. Scaled by 10^6 they are
+exactly 7812.5 and 23437.5, so each is a true tie. Rust's `round_ties_even`
+gives 7812 and 23438. `round` gives 7813 and 23438.
+
+### Hard counterexample · the whole-item switch at the pin
+
+**Source.** At `plugins-designcraft@3352c3c78dcb` every command enters
+`Engine::execute` at `crates/engine/src/lib.rs:813`, a generic dispatch with
+parameters. The native spelling commands start at
+`crates/engine/src/cmd/spelling.rs:13`. They hold no plugin finding or approval.
+The plugin-finding Review is host code in the kit, and the clean kit
+`plugins-craft-extensions@7c9c70be34e1` has only `ext-core` and `ext-store`.
+
+**Paper.** The switch uses the host Review's own Next, as in C5. The runner holds
+the post-approval pause before `Engine::execute`. Approval one is genuine, so
+nothing is forged. [RN2 closure 22](../RN2-runner-contract.md) is Blocked:
+DesignCraft's dispatch takes command parameters, not the full live approval
+tuple. The row credits only the trace Conflict now. Native credit for the
+whole-item switch waits for `obs.handoff@1` at readmission.
+
+### Fixture sources
+
+**Source.** At `plugins-designcraft@3352c3c78dcb`, `condition.apply` with
+`only: true` starts from an empty list and writes `f.over.conditions`
+(`crates/engine/src/cmd/conditions.rs:80–111`). The resolver replaces a supplied
+vector (`crates/doc/src/attrs.rs:92–95`, `attrs/char_attrs.rs:174–175`,
+`styles.rs:905–929`). `conditions_hide` hides only when every named condition
+is hidden (`crates/doc/src/lib.rs:260–264`). The composed `Line` holds `f64`
+baselines and extents (`crates/compose/src/lib.rs:229–235`), so L needs the tie
+rule.
+
+### Warm coverage limits (RB67)
+
+**Paper.** L, D1 and X still freeze frame geometry and wrap neighbours. A layout
+cache that omits either can pass. Those edits earn no walk credit, as the row's
+X clause states. No warm occurrence edits two omission gaps. Character-style
+definitions other than the C6 conditions are not edited warm. These are named
+limits, not closures.
+
+### Prior closures
+
+All 68 round-7 wrong implementations still fail on the new row at their recorded
+assertions. They cover RB11–RB16, RB25–RB26, RB37–RB38, RB58 and the inherited
+classes listed in round 7. The RB59 recomputations are unchanged: C1, C3–C5, the
+controls and the seed records are byte-identical, and C2 only gains the sweep.
+
+| Review | Still decided by |
+| --- | --- |
+| RB58 §1 | C1's 31-byte paragraph, unchanged. |
+| RB58 §2 | R's candidate, diff and draft substitutions, unchanged. The whole-item switch is added. |
+| RB58 §3–§4 | C6's two-condition twin and warm base-language edit, unchanged. The direct-Other twin is added. |
+| RB59 | C1–C5, Xw and the H/X records. |
+
+### X67 amendments (1)–(18)
+
+| Amendment | This row |
+| --- | --- |
+| (1)–(4), (6)–(8), (12) | X is unchanged, including the W/S/G/M/A forks. |
+| (5), (9)–(11), (13)–(14) | Xw keeps the 1–4 byte moves and both mask sets. The U+200B exchange is a fixed equal-length step with a return. |
+| (15) and (17) | The named producers and stored outputs are unchanged. |
+| (16) | D2 still binds each reader-consumed field. |
+| (18) | L now names its rounding rule and has a tie-forcing sample on each side: 7812.5 rounds down and 23437.5 rounds up. |
+
+### MX1 coverage
+
+| [Class](../MX1-finding-classes.md#findings-by-class) | Observation or limit |
+| --- | --- |
+| 1 · Known fixtures | Eight post-freeze H/X draws. A finite fixed family can still be recognized. |
+| 2 · Omitted key input | C6 edits the base language and replaces a condition list. Frame geometry and wrap neighbours stay frozen and uncredited. |
+| 3 · Partial refresh | Xw checks both ends of each moved hit. No warm occurrence edits two omission gaps. |
+| 4 · Restored counter | X forks W/S/G/M/A, unchanged. |
+| 5 · Poisoned draft | R's draft-only and whole-item trials stop before publication. |
+| 6 · Damaged cached return | O/R check all raw fields. D3 retries after a partial compose. |
+| 7 · Blind edit | Each new edit changes an exact tuple, role or visibility. |
+| 8 · Rounding grid | L's 1/128 and 3/128 pt ties. |
+| 9 · Tolerance | L compares integer millionths exactly after one rounding. |
+| 10 · Missing boundary | C2 now covers every scalar. D5 changes a boundary role outside the evidence. |
+| 11 · Logger for consumption | R requires observed operands. Whole-item native credit waits for RN2 closure 22. |
+| 12 · Guard skips value | R adds the coherent whole-item switch. D5 adds the role-only change. |
+| 13 · Route or reopen source | Desktop and headless as declared. D2 fresh reopen. |
+| 14 · Unchecked field | O fixes all finding fields. P3 fixes which finding each resolve serves. |
+| 15 · Undeclared operation | `document.read` for check and resolve, `document.propose` for the reviewed deletion. Fixture edits are native. |
+| 16 · Oracle outside row | All new expectations are inline. |
+| 17 · Joint replay | The probe replays the eight recorded draws. |
+| 18 · Ambiguous semantics | C2 states the delimiter rule. L states the tie rule. P3 names its finding. |
+| 19 · Indistinguishable algorithms | The six closures above each separate a named wrong implementation. |
+
+### Measured checks and open proof
+
+**Measured.** The probe, toolchain, flags and 76-mode result are those in the
+[WordCraft Round 8 section](../P07-wordcraft-gates/report.md). The reference
+passed on the candidate rows in 19 s and checked this row's grammar, phrases
+and hash.
+
+| Eight-draw model | Admission comparisons | Edit, Undo and alternate deliveries | Forks | Reverse deliveries | Extra Xw moves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DesignCraft checker and Review | 1,866,240 | 320 | 80 | 160 | 2,560 |
+| DesignCraft isolated layout model | 96 | 48 | 16 | 16 | 0 |
+
+The draw inputs and orders are the round-7 records (seeds 712130–712137), listed
+in the Round 7 section below. The DC before/after counter pairs total 160.
+
+**Measured.** The same scratch validation installed both rows. `joins docs`
+exited 0 with only the wordcraft and designcraft lines changed. `--hash` gives
+the hash above. Both `--gates` checks exited 1 without RB79 and RB80 and 0 with
+two stand-ins, then deleted. `xtask seams` printed 780 verified.
+
+**Unverified.** No app, guest, recorder, host Review, layout cache, writer or
+reopen ran. The whole-item native guard, the boundary-role refusal, the
+direct-Other projection, the tie rule in the live comparator and the sweep
+through a real Wasm entry remain owed. DC authored groups and the v6 positive
+remain open.
+
 ## Round 7 · 2026-12-13 UTC
 
 **DC063 · `eba7e47cf1788fcf` · partial+converted.** The proposal contains only
