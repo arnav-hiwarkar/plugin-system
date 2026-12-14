@@ -2,6 +2,9 @@
 
 ## 13 December 2026 · P5: one entry point, eight gating rows, method audited
 
+Final synthesis, 14 December 00:20 UTC: the engagement closed with no worker running. Read the
+[entry point](docs/system/plan/README.md) first; validation and counts are in the ledger's last checkpoint row.
+
 The plan's single entry point is [docs/system/plan/README.md](docs/system/plan/README.md), refreshed from RI3
 and swapped in at 22:27 UTC (2765fab). It keeps the EffectCraft → FilmCraft writer proof first. Eight installed
 converted rows pass `xtask joins docs --gates`: SC038, MN112, TG174, PR071, AC116, AE029, PC035 and SolidCraft SO121 round 6
