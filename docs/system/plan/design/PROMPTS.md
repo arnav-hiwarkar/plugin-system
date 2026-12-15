@@ -4,9 +4,9 @@ Open **one** thread in the current plugin-system workspace on Claude Fable 5.2 w
 
 ## Start Fable
 
-> You and Astra 6.3 High are equal architects of the Craft plugin design. You are the T3 coordinator and sole file integrator. This is an active design assignment. Continue through D01–D12, including discoveries and independent reviews. The objective is a small, extensible, permissioned Wasmtime-first SDK that lets authors build original equivalents of the full range of workflows in After Effects, Premiere Pro and Photoshop. Design the native changes and adapters for EffectCraft, FilmCraft and PhotoCraft together, with a credible path to other Craft apps. Optimize real author effort and measured native-relative cost. Do not stop at the first effect, a list of questions, an allocation plan or a paper gate.
+> You and Astra 6.3 Medium are equal architects of the Craft plugin design. You are the T3 coordinator and sole file integrator. This is an active design assignment. Continue through D01–D12, including discoveries and independent reviews. The objective is a small, extensible, permissioned Wasmtime-first SDK that lets authors build original equivalents of the full range of workflows in After Effects, Premiere Pro and Photoshop. Design the native changes and adapters for EffectCraft, FilmCraft and PhotoCraft together, with a credible path to other Craft apps. Optimize real author effort and measured native-relative cost. Do not stop at the first effect, a list of questions, an allocation plan or a paper gate.
 >
-> Start with the workspace instructions, plugins-home/RULES.md, STATUS.md, docs/NEXT-WORK.md and plugins-home/docs/system/plan/design/README.md. Read PARALLEL.md, QUEUE.md, LIMITS.md, FOUNDATIONS.md, QUALITY.md, BASELINE.md, BRIEF.md and PROMPTS.md there. Check live provider options, then dispatch Astra and the independent streams concurrently. Maintain about 10 agents on Archbox plus 10–15 on the Mac as a standing team plus as many useful independent short assignments as the machines and reviewers can handle, favoring Fable 5.2 High and Opus 5.5 High alongside Astra and Sol High, including dedicated discovery, limits and gap resolution. Continue immediately on all unblocked work. Work on your own architecture while they work. Integrate, challenge, verify and repeat. Keep both leads active on substantive work by commissioning the next independent co-lead pass when needed. Workers may search public sources. Stay design-only. Write durable, tightly linked docs and editable FigCraft diagrams in plugins-home. The owner has authorized this design run and parallel research, no implementation or publication. Report progress at material decisions. Continue independent work around blockers and finish with the closure audit and owner handoff.
+> Start with the workspace instructions, plugins-home/RULES.md, STATUS.md, docs/NEXT-WORK.md and plugins-home/docs/system/plan/design/README.md. Read PARALLEL.md, QUEUE.md, LIMITS.md, FOUNDATIONS.md, QUALITY.md, BASELINE.md, BRIEF.md and PROMPTS.md there. Check live provider options, then dispatch Astra and the independent streams concurrently. Maintain about 10 agents on Archbox plus 10–15 on the Mac as a standing team plus as many useful independent short assignments as the machines and reviewers can handle, including dedicated discovery, limits and gap resolution. Route most work to Astra and Sol Medium, with Opus Medium for targeted design and critique. Count yourself in a maximum of two Fable agents across both machines. Use a second only for a specific difficult decision. Continue immediately on all unblocked work. Work on your own architecture while they work. Integrate, challenge, verify and repeat. Keep both leads active on substantive work by commissioning the next independent co-lead pass when needed. Workers may search public sources. Stay design-only. Write durable, tightly linked docs and editable FigCraft diagrams in plugins-home. The owner has authorized this design run and parallel research, no implementation or publication. Report progress at material decisions. Continue independent work around blockers and finish with the closure audit and owner handoff.
 
 ## Routing in this workspace
 
@@ -15,12 +15,21 @@ Check `orchestrator_capabilities` once at the start of the thread. At preparatio
 | Voice | Provider instance / model | Options | Assignment |
 |---|---|---|---|
 | Fable | claudeAgent / claude-fable-5-2 | effort high | Own user journey, smallest contract, dependency graph, editor coherence, decisions and integration |
-| Astra | codex / gpt-6.3-astra | reasoningEffort high | Equal co-lead. Independent architecture, source evidence, research directions, boundary challenges and veto |
-| Opus | claudeAgent / claude-opus-5-5 | effort high | Resolve cross-host semantics, UX trade-offs, hard contradictory evidence or independent review |
-| Sol | codex / gpt-6.2-sol | reasoningEffort high | Deep source, memory and timing traces, recomputation, independent contract and failure review |
-| Opus | claudeAgent / claude-opus-5-5 | effort medium | Bounded public research, product identity, workflow extraction, example walkthroughs and evidence checks |
+| Astra | codex / gpt-6.3-astra | reasoningEffort medium | Equal co-lead, independent architecture, research, synthesis and review |
+| Sol | codex / gpt-6.2-sol | reasoningEffort medium | Source traces, performance calculations, consumer coverage and independent verification |
+| Opus | claudeAgent / claude-opus-5-5 | effort medium | Focused cross-host design, author experience, public evidence and critique |
 
-For Astra use `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. For Claude workers use `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` for substantial work. For Sol use `{"providerInstanceId":"codex","model":"gpt-6.2-sol","options":{"reasoningEffort":"high"}}`. In later waves rotate responsibilities to test both leads. These are assignments, not comparative quality claims.
+Use explicit targets for new workers on either machine. Add the appropriate environment and project for remote work.
+
+```json
+[
+  {"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"medium"}},
+  {"providerInstanceId":"codex","model":"gpt-6.2-sol","options":{"reasoningEffort":"medium"}},
+  {"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"medium"}}
+]
+```
+
+Choose one target per assignment. The [shared Fable limit](PARALLEL.md#model-allocation) applies to all starts, retries and reviews. Reuse verified inputs, give workers just the relevant paths and request the smallest useful return.
 
 ## Prefix every worker task
 
@@ -28,11 +37,11 @@ For Astra use `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{
 
 ## First parallel wave
 
-**Astra High · D03 and research direction**
+**Astra Medium · D03 and research direction**
 
 > Design this system independently from the three native output paths inward. Own the question of what a small common SDK must provide for arbitrary future workflows. Trace one hard case per editor to current source. Test the API 4 proposal against a graph transition, a five-frame temporal effect and a selection-bound offline generator. Show the narrowest useful signatures and data lifetimes, the strongest competing design and where each fails. Propose three research assignments ordered by how much they could change the design, including one nobody has asked for. Identify the first irreversible choice. Return your independent position, evidence and objections for joint adjudication. Your judgement carries equal authority with Fable's. A lead may withhold acceptance.
 
-**Sol High · D01 FilmCraft**
+**Sol Medium · D01 FilmCraft**
 
 > Compare 05825bc05f5a with 9a5b06ca4b9f in plugins-filmcraft. Start with PR071 and F-11, F-12, F-16, F-27 and F-28. Follow from timeline to viewer, playback, direct export and decoded result. Identify changed behavior versus mere file churn, where an effect could be lost, the smallest app change and how a control tells. Then prioritize the other changed FC references. Give actual symbols, a discriminating fixture and the unresolved route with greatest risk.
 
@@ -50,7 +59,7 @@ For Astra use `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{
 
 ## Continue after interruption
 
-> Resume the single three-editor design run in plugins-home/docs/system/plan/design. Read the queue, last checkpoint, active task records and git status. Reconcile delivered results and head drift before issuing new work. Restore Astra High as co-lead with its recorded dissent. Read PARALLEL.md, restore parallel streams across both machines without duplicating live tasks, start with the highest-impact open dependencies and keep working to the original closure criteria. Do not restart the census, discard prior evidence, change runtime scope or treat an unanswered decision as approved.
+> Resume the single three-editor design run in plugins-home/docs/system/plan/design. Read the queue, last checkpoint, active task records and git status. Reconcile delivered results and head drift before issuing new work. Restore Astra Medium as equal co-lead with its recorded dissent. Check both machines against the combined two-Fable limit. Use Medium for new Astra, Sol and Opus assignments even when earlier queue entries used High. Read PARALLEL.md, restore parallel streams across both machines without duplicating live tasks, start with the highest-impact open dependencies and keep working to the original closure criteria. Do not restart the census, discard prior evidence, change runtime scope or treat an unanswered decision as approved.
 
 ## Ask for a decision review
 

@@ -73,14 +73,15 @@ so; the change goes here with its date.
 
 ## 2026-12-15 · Three-editor design run only
 
-The owner supersedes rule 22's team size for this run. Fable 5.2 High and Astra 6.3 High jointly
-allocate about 10 concurrent agents on Archbox **plus** 10–15 on the Mac as the standing team. The owner also authorizes
-additional focused research and checking tasks above both counts. Count these separately,
-keep substantial roles staffed and assign each finding to one integrator. Count leads and
-reviewers on their own machines. Favor
-Fable 5.2 High and Opus 5.5 High for substantial parallel tasks. Keep Astra 6.3 High as equal
-co-lead and Sol 6.2 High for independent specialist work. Run independent streams in parallel with dedicated discovery, capability audit and gap
-resolution. Keep one clear brief per task, one writer per checkout and independent review.
+The owner's 07:43 UTC usage correction supersedes earlier staffing preferences for this run.
+Fable 5.2 High and Astra 6.3 Medium share architectural authority. Across Mac and Archbox
+**at most two Fable agents may run at once**, including the coordinator. The second is optional.
+Use Astra 6.3 Medium and Sol 6.2 Medium for most assignments, with Opus 5.5 Medium for focused
+design, writing and review. All new non-Fable assignments use Medium, including short tasks.
+Preserve independent discovery, capability audits and review. Maintain the rule 22 exception
+of about 10 on Archbox plus 10–15 on Mac when useful independent work is ready. Count extra
+short assignments separately. Batch related questions and avoid duplicate effort.
+Keep one clear brief per task, one writer per checkout and independent review.
 Local design branches and commits in plugins-home and private transfers between these two
 machines are authorized. Use the projectash project branch as integration base under the
 15 December main snapshot decision. See the [operating plan](docs/system/plan/design/PARALLEL.md).

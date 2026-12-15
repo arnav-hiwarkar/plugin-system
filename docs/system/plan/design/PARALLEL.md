@@ -1,12 +1,12 @@
 # Parallel design operations · 15 December 2026
 
-The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, as the standing team. The later owner clarification allows additional short tasks above either target. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Do not interrupt useful existing tasks just to change the model mix.
+The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, as the standing team. The later owner clarification allows additional short tasks above either target. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Existing non-Fable assignments may finish at their original effort. Apply the current routing to every new brief and recheck.
 
 ## A starting allocation for the leads to change
 
 | Machine | People | Responsibility |
 |---|---:|---|
-| Mac | 2 | Fable High and Astra High design independently, manage complementary portfolios and vote |
+| Mac | 2 | Fable High and Astra Medium design independently, manage complementary portfolios and vote |
 | Mac | 3 | Editor leads own EffectCraft, FilmCraft and PhotoCraft native changes, removals, fixtures and patch order |
 | Mac | 3 | Shared architecture for runtime and permissions, GPU and memory, UI and author ergonomics |
 | Mac | 2 | Developer guide and FigCraft interaction flows, plus integration readiness and release dependencies |
@@ -16,7 +16,13 @@ The owner wants the deepest feasible design for all three editors. The [rule 22 
 | Archbox | 3 | Discovery manager, capability auditor and gap resolution architect with separate evidence |
 | Archbox | 1 | Independent technical challenge such as web runtime parity, temporal identity or inference feasibility |
 
-Favor multiple Fable 5.2 High and Opus 5.5 High agents for original architecture, deep research, counterdesigns and independent review. Preserve equal Astra 6.3 High leadership and Sol 6.2 High technical investigation. Use Opus Medium for bounded extraction. Choose new work from actual uncovered decisions and protect reviewer independence. Avoid duplicating ongoing assignments.
+## Model allocation
+
+Fable 5.2 High integrates and votes alongside Astra 6.3 Medium. Use Astra Medium for independent architecture, synthesis and research leadership, Sol 6.2 Medium for source traces, calculations and review, and Opus 5.5 Medium for focused design alternatives, author experience and independent critique. Send most assignments to Astra and Sol. Keep the same evidence and closure criteria for all models.
+
+Before any Fable assignment, count both machines together, including the lead, remote sessions and outstanding launches. The lead may assign **one** further Fable 5.2 High task only for a named decision that benefits from it. Record the decision and exit in the queue. Leave the slot empty otherwise. If the count is uncertain, use Medium. No automatic replacement, retries at higher effort or extra Fable checkers. Keep the two architects equal regardless of effort.
+
+Use explicit [target options](PROMPTS.md#routing-in-this-workspace). Record model and requested effort at dispatch, distinguish confirmed settings from unknowns, and check the combined count in handoffs. If the limit is exceeded, the dispatch owner preserves useful partial work, cancels excess tasks and assigns only remaining questions to Medium.
 
 Managers own outcomes and request assignments through Fable. On a real resource or provider constraint record the observed shortfall by machine, preserve useful work and refill from the ready queue on completion. No uncontrolled child spawning, polling loops or silent model substitutions.
 
@@ -24,7 +30,7 @@ Managers own outcomes and request assignments through Fable. On a real resource 
 
 Keep both leads and the senior authors on deep problems. At each handoff ask which uncertainties can be settled independently now. Issue short assignments alongside the main work, including disproofs of a shared assumption, single-source checks, a missing consumer, a diagram mismatch or a cost calculation. See [prompts](PROMPTS.md#suggest-the-next-useful-question). Give each a unique question, exact input revision, one return channel, a named recipient and a decision it could change. Use one queue row with a task map for a group. Fold in useful returns immediately, without waiting for siblings.
 
-Size the extra work to the independent questions and available integration capacity on each host. No fixed count or token quota for this work. If returns go unread, prioritize a second reader or split synthesis by subject. If machines or providers are constrained, record the evidence and keep time-critical reviews moving. Never use more workers to manufacture agreement. Record actual standing and additional workers separately, and mark unknown roles as unknown.
+Size the extra work to the independent questions and available integration capacity on each host. Bundle related lookups for one Medium worker. Preserve independent reviewers. Ask for a focused finding with evidence, avoiding a second full chapter when a short correction suffices. If returns go unread, prioritize a second reader or split synthesis by subject. If machines or providers are constrained, record the evidence and keep time-critical reviews moving. Never use more workers to manufacture agreement. Record actual standing and additional workers separately, and mark unknown roles as unknown.
 
 ## Reporting
 
