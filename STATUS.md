@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:04 UTC · Local authoring checkpoint
+
+[Studio, Mend and current source revisions](docs/system/plan/design/BUILD-10H.md). Standalone Studio `9a3024b` follows the editor pin `fa66ecd`. PhotoCraft `f46d294ff` stages Mend in a separate layer. Five references and eleven authored packages match across hosts. Static inspection and offline resolution only. Source work continues.
+
 ## 15 December 2026 · 15:47 UTC · Active source checkpoint
 
 [Local heads and deferred checks](docs/system/plan/design/BUILD-10H.md). Kit `febfd89` adds named author programs, package sliders, starter and fork commands, and Grade in all three editors. EffectCraft `358165940`, FilmCraft `deda0b30` and PhotoCraft `840455950` pin this kit. All 14 package hashes match across hosts. No builds or tests for these changes.
