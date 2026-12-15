@@ -61,7 +61,7 @@ PhotoCraft. It reuses PK-REL, PK-GUIDE, AU1 (AU2 when written), PK-PERF, PK-CHAI
 | Rolling Mac list (sent 10:00) | MGR-MAC, Astra/Sol Medium, pre-authorised with convergence rounds; "LIST LOW" when fewer than 5 remain | PK-GUIDE-r3 → blind walk PK-AU4; reviews of PK-INSTALLED-PLAN, PK-FS-DURABILITY, PK-FIXTURE-RULE, PK-ADAPT-SHARED; PK-ADAPT-FC-r3 (GPU submit and upload flush); PK-DEP-FP1; PK-REL-FIRST; PK-A11Y-FIRST; PK-REVOKE-FIRST; FAM-* revisions; PK-INSTALLED-PLAN decision sheet | At 10:00 the Mac had 1 running: its list had run out and the manager waited for the lead |
 | Archbox additions (sent 10:00) | MGR-ARCH | PK-SUBMIT-SHARED (GPU submit and flush window in all three editors, one shared rule); open PK-SPLIT and GA rows; bucket-C residual rows | Archbox 9 running at 10:00; one seat to fill |
 | Vote owed: permissions | Both leads | PK-PERM thread stopped ready for vote at Archbox (RV2-PK-PERM `a95ecbad7c16821e…`), text fixes only | Owed; see L-058 |
-| Contract revision 5 | Astra Medium | applies bucket A only | After FP1's buckets; replaces the earlier plan to fold all R04d changes into one revision |
+| Contract revision 5 | Astra Medium (co-lead), Mac | `D04-contract-r5-candidate.md`: the base contract the first private picture binds. Starts from r2 and adds bucket A only, citing each clause's source. Everything in B and C becomes one line in a later-phases table. Reversibility named per choice | Started 10:01; Sol review follows |
 
 Checked by the lead at 09:20: PhotoCraft `crates/engine-core/src/cmd/color_cmds.rs:508-523` at `f488dbacd4bb`
 resolves an untagged RGB or Grayscale document in the working space and a tagged document by its embedded
