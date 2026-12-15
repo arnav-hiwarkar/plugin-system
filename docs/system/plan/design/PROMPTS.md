@@ -90,3 +90,16 @@ Examples to adapt after checking current evidence
 - A color adjustment works on screen. Which path skips it on final export, and could the SDK hide a concept without hiding this error?
 
 This is a review technique. [OpenAI's composer predictions](https://help.openai.com/en/articles/20001601-composer-predictions) illustrate editable, skippable suggestions. The [T3 discussion](https://github.com/pingdotgg/t3code/discussions/6839) is a proposal. This workflow requires no native predictions feature.
+
+## Simplify the SDK and follow changes through the system
+
+> Use [the first-plugin exercise](QUALITY.md#keep-the-first-plugin-small). From just the guide, show exactly
+> what I write, what the kit supplies, what the editor must implement and what the user approves. Remove one
+> concept and try the hardest workflow that depends on it. If it breaks, show the smallest explicit addition
+> that restores it. Compare equivalent outputs, permissions and costs. Report the first place a new author
+> has to guess. Separate measured results from predictions.
+
+> For {old guarantee → candidate}, follow [the change procedure](QUALITY.md#when-a-shared-decision-changes).
+> Which existing conclusions would now be wrong? Trace one indirect consumer. Return the exact affected
+> queue IDs, evidence still valid, earliest blocked release, owners, new tests and rollback. Update the
+> existing queue through the integrator. Avoid reassigning unchanged work.
