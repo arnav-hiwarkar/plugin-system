@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:48 UTC · Animated 3D formations
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin d6fe356, EffectCraft 4d48c5f06, FilmCraft 93cda251 and PhotoCraft 543276d44. Recipe API 1.20 provides an independent time coordinate. Studio and craft-ext can add an orbit to an authored path. EffectCraft can inspect the new solids at a chosen pose and bake their motion into one native edit. Turntable, Cadence and Blossom bring the examples to 55 editable pairs and eight references. All 63 hashes match. No builds, tests or launches. Next source slice is reusable author blocks with named inputs and explicit connections, expanded within the existing field limit.
+
 ## 15 December 2026 · 18:40 UTC · Pulse measurements and author sequences
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin 55d7838, EffectCraft ec26027fd, FilmCraft e746e1d6 and PhotoCraft 8a686dba7. API 1.19 adds opt-in color, tonal range and shot inputs for Pulse. Studio accepts explicit local sequences and keeps a synchronized frame cursor. FilmCraft reuses the consented readings and shows measurements on hover. Cast, Rangefinder and Refrain bring the library to 52 editable pairs and eight references. All 60 package hashes agree. Only source inspection, rustfmt and local metadata. Next is native 3D motion for Formation.
