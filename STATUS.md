@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:43 UTC · Pulse color animation
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit 8ab12e0, EffectCraft eb6eeb562, FilmCraft 43e980d9 and PhotoCraft 1a320ae81. Pulse authors can animate exposure and six color channels on existing measurements. Studio plots each track. FilmCraft proposes one editable Color Grading effect. Daybreak and Footlights bring the examples to 32 recipe pairs plus eight references. File hashes agree. Runtime checks remain deferred.
+
 ## 15 December 2026 · 17:38 UTC · Independent path and appearance
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Kit 4c5d0e7, EffectCraft 239b15173, FilmCraft 15787505 and PhotoCraft 3b1bf3ff4 are local on both machines. API 1.14 lets one program control path, tint and shape. Studio and the CLI can copy the style while preserving a different path. Spindle and Solstice raise the total to 38 matching packages. No compilation, tests or launches.
