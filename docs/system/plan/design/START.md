@@ -6,7 +6,7 @@ FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`.
 **State in one paragraph.** The design for the first working path is signed by both leads and is on paper only.
 Nothing has been built, compiled or run in an installed editor, and this page authorises no code, build or push:
 starting development is the owner's decision. What exists is enough to start the kit side today with a failing
-test first. The editor side has an agreed order and one native prerequisite (section 4). Everything after the
+test first. The editor side has an agreed order and one native prerequisite in each editor (section 4a). Everything after the
 first private picture is designed in outline and is not ready to code (section 6).
 
 ## 1. What gets built first
@@ -90,12 +90,47 @@ build the kit from a Git revision, so a local kit edit is invisible to an editor
 | Phase | Units | Needs first | Proof it can earn |
 |---|---|---|---|
 | 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: **blocked on L1**. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | L1 (package format) for Read onward. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
-| 1 · Review in each editor | Off import, Match, Enable with A5; EC first, then FC, then PC | Phase 0 through Pack. A **native selection revision** in the editor (section 5, row P1) before the Enable tests mean anything | Engine tests. Installed walk stays owed |
+| 1 · Review in each editor | A native selection revision in each engine, then Off import, Match and Enable with A5; EC first, then FC, then PC | The engine unit needs nothing from the kit and can start now. Review needs phase 0 through Pack and the merged kit pin | Engine tests (section 4a). Installed walk stays owed |
 | 2 · Private Try | Kit Guard, host load and admission, native recipient per editor (EC configure and ROOT, FC staging and present, PC scratch) | Phase 1; owner item O2 for anything run in an installed editor | First private picture, per editor |
 | 3 · Apply and durability | In-session Apply and undo, save and reopen, writers, disable, update (FP1 steps 6 to 9) | Phase 2 and each route's own gate; shared atomic helper merged and pinned | Per gate, per editor |
 
 Every unit's first failing test is in the [implementation order](packets/DEV/PK-IMPL-ORDER-r3.md). Two rules from
 it apply everywhere: write the failing test first, and no editor supplies another editor's authority or pixels.
+
+### 4a. Editor side: one native unit first, in all three editors
+
+The signed rule (VB3 B1, "A5") is that an Enable binds to the selection it was requested on: if the selection
+changes and comes back (A→B→A) before the grant, the old request is dead and a fresh one succeeds once. No editor
+can do this at its pin. Checked independently by [DEV-ADAPTER-CHECK](packets/DEV/DEV-ADAPTER-CHECK.md); the lead
+rechecked the FC and PC lines below; the site counts are the checker's. **This corrects the implementation order, which lists no such unit, and the
+lead's earlier note that PC already had one.**
+
+| Editor | What the pin does | Unit to add before Review |
+|---|---|---|
+| EC | 46 places write `selected_layers`; `cmd/layer/select.rs:3–36` advances nothing | A selection-binding revision on the Session (opening, composition, layer occurrence) that every committed change advances |
+| FC | 65 places write the clip selection. `timeline.select` advances nothing, and moving the playhead with Selection Follows Playhead on replaces the selection without any command (`lib.rs:1716–1724` → `sequence_tools.rs:309–315`) | The same, covering sequence and clip occurrence, with the playhead and the direct clear routed through it |
+| PC | `bump_selection_revision` is the document revision (`doc_state.rs:443–458`). It advances on any edit and on reselecting the same layer (`session/layers.rs:7–20`), and not when the active document changes (`session/documents.rs:138–147`) | Its own binding revision (opening and resolved layer); leave the document revision and damage tracking alone |
+
+The rule for all three: advance once per real change of what is selected, including delete, replace, clear and a
+switch of document or sequence; advance zero for focus moves, reselecting the same thing, an unrelated Undo and
+private temporary targeting; never rewind, so A→B→A adds two even when Undo restores A. The Enable gesture captures
+the revision together with the review, the package digest and schema, and the generation; confirmation and the
+grant compare that capture. The one interleaving a wrong build gets wrong: it reads A, lets B then A commit, then
+samples the revision, and grants the stale request. Refusal text, as adopted: "Selection changed while Enable was
+pending. Still Off. Review {target} and choose Enable again." No author callback, SDK name or permission is added.
+
+**Tests developers can write without an installed editor** (eight families per editor, inputs and expected counts
+in DEV-ADAPTER-CHECK Q4 and Q5): a positive grant; a missing, malformed or wrong test line refused before
+anything is queued; a swapped package refused; A→B→A with a fresh request queued, in both orders, giving (old, new)
+= (0, 1); focus and same-reselect giving one grant; two requests giving one grant; Disable then a stale request
+giving nothing; Preview granting nothing. Each uses real engine state and a deterministic delivery barrier.
+**What cannot honestly be made headless:** the picker, drop and keyboard routes, focus return, speech, the real
+FC ruler and PC tabs, and any real picture. Those stay deferred behind O2.
+
+Two smaller corrections from the same check: PhotoCraft's new commands must also be added to its command
+registration order list (`crates/engine/src/install/command_ids.txt`), or its own order test fails; and
+PhotoCraft's Match check sits at the shared dispatch reached by both `execute` and `start`
+(`crates/engine-core/src/jobs.rs:1927` and `:1954`), as VB3 B3 says.
 
 ## 5. Owner choices and deferred proof
 
@@ -123,7 +158,7 @@ signed text: kit crate work needs O0, not O2.
 
 | # | Owed | When |
 |---|---|---|
-| P1 | Native selection revision so that Enable binds to the selection (A5): EC and FC change the selection with no revision bump at the pins ([L-004](LIMITS.md), [L-058](LIMITS.md)) | Before phase 1 Enable tests |
+| P1 | Native selection revision so that Enable binds to the selection (A5), in all three editors (section 4a; [L-004](LIMITS.md), [L-058](LIMITS.md)) | Before Enable is wired in each editor |
 | P2 | External compile of the unchanged recipe (section 3) | First test |
 | P3 | Kit CLI, SDK and Glow host do not exist at the kit pin | Phase 0 |
 | P4 | Independent Glow oracle agrees with the kit at zero difference (EC word `0x3efeff00`) | Phase 0, Test |
@@ -153,6 +188,9 @@ chapter to be closed first, not infer it from the Glow path.
   calls a staged swap object "Y", which elsewhere means the reserved, never-tested twin; use a distinct ordinary
   package for the staged mismatch and keep reserved Y out of Test. Three locators in the implementation order
   stop short: use kit CLI handoff lines 165 to 169 for New and Build, 170 to 173 for Test, 177 to 179 for Inspect.
+- **The implementation order needs one revision** (from DEV-ADAPTER-CHECK): add the three native selection units
+  ahead of Review EC, Review FC and Review PC. It was reviewed as ready before this was known. Section 4a governs
+  until it is revised.
 - **Nothing here is accepted in the sense of [QUALITY](QUALITY.md)**: acceptance needs installed proof, and none
   exists.
 
