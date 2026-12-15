@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:11 UTC · Brush authoring and 3D placement
+
+[Source checkpoint](docs/system/plan/design/BUILD-10H.md). Kit `f9aab1a` and all three app pins match on both hosts. Studio and the SDK can edit brush packs. EffectCraft `d0f9d8bc1` can stage a Formation as editable native solids. FilmCraft `7e437491` and PhotoCraft `bd44bb606` share the reader. All 18 package hashes match. No compilation, tests or launches for these changes.
+
 ## 15 December 2026 · 16:04 UTC · Local authoring checkpoint
 
 [Studio, Mend and current source revisions](docs/system/plan/design/BUILD-10H.md). Standalone Studio `9a3024b` follows the editor pin `fa66ecd`. PhotoCraft `f46d294ff` stages Mend in a separate layer. Five references and eleven authored packages match across hosts. Static inspection and offline resolution only. Source work continues.
