@@ -2,6 +2,8 @@
 
 **Developers start at the [developer start page](START.md).** It links the signed decisions, the first test to
 write, the phase order, the open owner choices and what is still owed.
+The map above it is the [architecture roadmap](ARCH.md) (small core, capability families, release tranches,
+permissions, performance gates) with the [300-product coverage index](coverage/coverage-summary.md).
 
 ## First working path · agreed by both leads (09:42 UTC)
 

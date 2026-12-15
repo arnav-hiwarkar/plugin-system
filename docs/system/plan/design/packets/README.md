@@ -89,3 +89,4 @@ Reviewed on paper; file and Rust names in them are proposals.
 | [PK-GLOW-ORACLE-SPEC-r2](DEV/PK-GLOW-ORACLE-SPEC-r2.md) | `872fe083b02ed275` |
 | [DEV-KIT-SLICE](DEV/DEV-KIT-SLICE.md) (Astra High; one private cache path rewritten as `CACHE/`, original `d6c4f639ba94099c`) | `7b1de68b44217e0c` |
 | [DEV-ADAPTER-CHECK](DEV/DEV-ADAPTER-CHECK.md) (Astra High; one private cache path rewritten as `CACHE/`, original `3569789ca9f55648`) | `3564bb9627e822e5` |
+| [LD1-CARRIER](DEV/LD1-CARRIER.md) (Astra High; package format and schema ID; copied unchanged) | `86513db0379dd939` |

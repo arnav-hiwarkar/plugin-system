@@ -5,7 +5,14 @@ FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`.
 
 **State in one paragraph.** The design for the first working path is signed by both leads. **At 13:00 UTC the
 owner allowed initial local kit development in parallel with design:** the SDK facade and the pure Core rules
-(section 3), by two separate developers this page does not track. Nothing has been run in an installed editor,
+(section 3). **By 13:17 UTC that slice is coded locally** on the kit's `plugin-system` branch at `963e59c`, three
+commits over the design pin `7c9c70be34e1`, which stays the pin every design reference uses: `3298bce` SDK facade
+and the separate-crate consumer fixture, `6f2d3ef` pure Core rules for the fixed Glow, `963e59c` author docs with
+the tested example. The supervisor reports 71 targeted crate tests passing (63 existing, 6 new Core, 1 external
+consumer with the private-path negative and the strength metadata, 1 SDK doc test), plus format, lint, doc and
+a wasm Core check. The lead did not run them; the lead checked that the commits exist and that the fixture at
+`963e59c` hashes to the signed `b54007423f80b67c…`. It covers the fixed Glow only: no package bytes, command-line
+tool, picture, editor code or installed proof. Nothing has been run in an installed editor,
 and installed runs, pushes and any other new authority remain not allowed. The editor side has an agreed order
 and one native prerequisite in each editor (section 4a). Everything after the first private picture is designed
 in outline and is not ready to code (section 6).
@@ -79,8 +86,8 @@ crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1
    at strength zero. A validator that checks values first fails.
 
 **Where this slice ends.** Before any serialized package bytes are accepted. Reading real bytes, truncation of a
-real file and package identity belong to the Read unit, which waits for the package format decision (section 5,
-LD1). A typed in-memory test is not proof of byte validation and must not be reported as such.
+real file and package identity belong to the Read unit, which implements the package format in section 5, LD1,
+and needs the owner's word for a wider development scope. A typed in-memory test is not proof of byte validation and must not be reported as such.
 
 This closes the correction recorded against VB2 D3: the recipe has only been type-checked on paper, and the
 compile from a separate crate is still owed. Files and signatures: [SDK and Glow handoff](packets/DEV/PK-HANDOFF-SDK-GLOW-r3.md)
@@ -93,7 +100,7 @@ build the kit from a Git revision, so a local kit edit is invisible to an editor
 
 | Phase | Units | Needs first | Proof it can earn |
 |---|---|---|---|
-| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: **blocked on LD1**. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | LD1 (package format) for Read onward. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
+| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: after Core, to the LD1 format. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | The owner's word to widen development beyond SDK and Core. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
 | 1 · Review in each editor | A native selection revision in each engine, then Off import, Match and Enable with A5; EC first, then FC, then PC | The engine unit needs nothing from the kit and can start now. Review needs phase 0 through Pack and the merged kit pin | Engine tests (section 4a). Installed walk stays owed |
 | 2 · Private Try | Kit Guard, host load and admission, native recipient per editor (EC configure and ROOT, FC staging and present, PC scratch) | Phase 1; owner item O2 for anything run in an installed editor | First private picture, per editor |
 | 3 · Apply and durability | In-session Apply and undo, save and reopen, writers, disable, update (FP1 steps 6 to 9) | Phase 2 and each route's own gate; shared atomic helper merged and pinned | Per gate, per editor |
@@ -152,19 +159,19 @@ The handoffs say "L-049 owner clearance precedes implementation and installed tr
 the contract (r5c line 36) and the owner sheet put the L-049 hold on **installed** work. This page follows the
 signed text: kit crate work needs O0, not O2.
 
-**Design decision still owed by the leads (not an owner choice).**
+**Lead design decision (not an owner choice).**
 
-| # | Decision | On the table | Blocks |
+| # | Decision | Outcome | Blocks |
 |---|---|---|---|
-| LD1 | The Glow package format ("carrier") and how the schema ID is encoded (LD1 is a lead decision; it is not the Match route called L1 in [LIMITS](LIMITS.md) L-046). The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | A deliberately small ZIP profile: one disk, stored entries, fixed member set, no extras or comments ([format sheet](packets/DEV/PK-GLOW1-FORMAT-OPTIONS-r2.md)). Decide with the kit owner when Read starts | Read, artifact Build, Inspect, Test, Pack. Not SDK or Core |
+| LD1 | The Glow package format ("carrier") and how the schema ID is encoded (LD1 is a lead decision; it is not the Match route called L1 in [LIMITS](LIMITS.md) L-046). The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | **Resolved at design level by 13:08 UTC ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md) `86513db0379dd939`), as the lead's design default; not built, not a two-lead vote.** One canonical byte form: a ZIP with exactly one stored member named `craft.v1` holding the whole Glow declaration; fixed headers with the date word fixed at `0x0021`, no comments or extras; file at most 65,650 bytes. Schema ID is the literal `craft.glow.strength.1`. Match compares the whole-file SHA-256 and that schema ID. The reader has no extraction or install path, so a legacy package or any executable member fails framing. Sample sizes for the fixture identity in the report (encoded in memory by the supervisor and again by the lead, same results; no package was built by the kit): the three-finish reference package is 281 bytes, sha256 `cc4b72c9aa3ecf5af71432bbe1034b1a5abef06d808bda81d84f460bea4101da`; the smallest legal package, with the single exact finish, is 279 bytes, sha256 `31e2721053deb879a03207e810ba64433fecfc01c612d8d2070c65e3aebb22e3`. A later format uses a new member name (`craft.v2`) with its own reader; old readers refuse it, new readers keep v1. **Lead amendment:** the file suffix is `.craftplugin` (the owner's term; the old kit uses `.craftext`, so no clash), not the `.craftpkg` the report proposes; the suffix is only a picker hint. **Dissent kept:** a custom length-prefixed container has a smaller parser surface; ZIP was chosen so ordinary tools can list and check the member. Canonical bytes mean two different valid files for the same package cannot exist, so the strict-twin qualification stays held | Nothing at design level. The kit owner confirms it when the Read unit starts; Read, artifact Build, Inspect, Test and Pack are otherwise unblocked on paper |
 
 **Deferred proof (decided on paper, owed in practice).**
 
 | # | Owed | When |
 |---|---|---|
 | P1 | Native selection revision so that Enable binds to the selection (A5), in all three editors (section 4a; [L-004](LIMITS.md), [L-058](LIMITS.md)) | Before Enable is wired in each editor |
-| P2 | External compile of the unchanged recipe (section 3) | First test |
-| P3 | Kit CLI, SDK and Glow host do not exist at the kit pin | Phase 0 |
+| P2 | External compile of the unchanged recipe (section 3) | **Coded locally at kit `963e59c`** (reported passing by the supervisor; not run by the lead). Closes the VB2 D3 correction once confirmed on a clean checkout |
+| P3 | Kit CLI, package reader and Glow host do not exist; the SDK facade and Core rules exist locally at kit `963e59c` | Phase 0 |
 | P4 | Independent Glow oracle agrees with the kit at zero difference (EC word `0x3efeff00`) | Phase 0, Test |
 | P5 | Off import, Match, Enable and keyboard routes in installed EC, FC and PC | After O2 |
 | P6 | Speed and copy counts against the built-in effect ([CP1](CP1-copy-map-and-gate-r3.md)); no speed wording before this gate passes | After phase 2 |
@@ -195,9 +202,9 @@ chapter to be closed first, not infer it from the Glow path.
 - **Corrections to the implementation order** (it was reviewed as ready before these were known; this page
   governs where they differ, and no further revision of that file is planned): (1) its first line, "Owner
   clearance first", applies to installed work only; kit development was allowed by the owner at 13:00. (2) Each
-  editor gets a native selection-revision unit ahead of its Review unit (section 4a). (3) Read and every later
-  kit unit wait on the package format (LD1); its dependency graph lists an "approved carrier" as an input, and
-  none is approved yet.
+  editor gets a native selection-revision unit ahead of its Review unit (section 4a). (3) Its dependency graph lists an
+  "approved carrier" as an input to Read; that is the LD1 format in section 5, resolved after the order was
+  written.
 - **Nothing here is accepted in the sense of [QUALITY](QUALITY.md)**: acceptance needs installed proof, and none
   exists.
 

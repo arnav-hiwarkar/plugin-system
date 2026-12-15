@@ -10,7 +10,7 @@ the map above it: how the SDK stays small, how it grows in releases, and what th
 |---|---|---|
 | **Signed** | Both leads voted on the same text | The first private picture only: [START](START.md) section 2 |
 | **Proposed** | A design chapter or this page; not voted, some under open review | Most of this page |
-| **In development** | The owner allowed local coding (13:00 UTC) | SDK facade and pure Core rules, by two separate developers; not tracked or verified here |
+| **Coded locally** | The owner allowed local kit coding (13:00 UTC); committed on the kit's `plugin-system` branch, not pushed | SDK facade with the separate-crate compile test, and the pure Core rules for the fixed Glow (kit `963e59c`, three commits over the design pin). Its crate tests are reported passing by the supervisor; the lead checked only that the commits exist and that the test fixture equals the signed 343 bytes. No package bytes, CLI, picture or editor code |
 | **Measured** | Run and timed on a real build | **Nothing yet.** No speed, memory or parity number in this folder is a measurement |
 
 ## 1. The shape: a small core, optional families, thin adapters
@@ -154,3 +154,109 @@ and unverified). A new app joins by publishing an offer, not by changing the cor
 - **Known risk, kept open:** the current contract wrote picture and video terms into four places that become
   durable (the saved placement's profile, the time key, the need type, texel pricing). D35 proposes moving them
   into families before the first durable write. That is cheap now and expensive after T1.
+
+## 8. The package: data only, one byte form, room to grow
+
+Lead design default, not built and not a two-lead vote ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md); details in
+[START](START.md) section 5, LD1). A `.craftplugin` file for the first picture is a ZIP with exactly one stored
+member, `craft.v1`, holding the whole declaration. There is one legal byte form per package, a hard size cap, and
+no extraction or install path in the reader, so a package cannot carry or point at anything executable.
+
+How it grows without breaking what exists:
+
+- A later format (author code as a Wasmtime guest, typed assets) is a new first member name with its own reader
+  and an explicit, ordered member table. Old readers refuse it by name; new readers keep reading v1 unchanged.
+- The package identity that Match compares (whole-file SHA-256 plus schema ID) is separate from negotiation
+  (section 3). A new capability never changes how identity is checked.
+- A changed meaning of an input is a new schema ID suffix; a changed meaning of an operation is a new operation
+  version. Neither is ever inferred or rounded to the nearest known one.
+- Kept private to the kit, so it can change freely: storage layout, Rust types, how Build captures its inputs.
+
+## 9. Product coverage
+
+Proposed, not delivered and not measured. One checked index ([coverage](coverage/coverage.tsv), written by
+13:17 UTC by an Astra High contributor, integrated by the lead) maps the 100 current ranked targets for each of
+After Effects, Premiere Pro and Photoshop to the artist's task, what the author would write, what the SDK and kit
+need, what the editor needs, the earliest tranche, and a deciding check. Readable tables:
+[After Effects → EffectCraft](coverage/coverage-ae.md), [Premiere Pro → FilmCraft](coverage/coverage-pr.md),
+[Photoshop → PhotoCraft](coverage/coverage-ps.md); method, join check and gaps: [summary](coverage/coverage-summary.md).
+
+**Read these numbers carefully.** A rank is the position in a mixed source list with undisclosed weighting; it
+is not popularity. "Reachable at a tranche" means the product's *basic* task has a proposed route once every
+named prerequisite exists; it is not a promise of the whole product, and none of it has run.
+
+The join: 300 unique targets keyed by app and ID from the current (pass 3) lists. 249 reuse an earlier crosswalk
+target row, 5 a design-case row, and 46 had no crosswalk row and use the pass 3 product reports. The older
+crosswalk counts described the pass 2 lists and are not current.
+
+| Basic task first reachable at | T0 | T1 | T2 | T3 | T4 | T5 | T6 | T7 | Excluded | Unplaced | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| After Effects | 0 | 0 | 21 | 7 | 29 | 15 | 8 | 9 | 9 | 2 | 100 |
+| Premiere Pro | 0 | 0 | 10 | 2 | 4 | 13 | 33 | 0 | 38 | 0 | 100 |
+| Photoshop | 0 | 0 | 30 | 2 | 15 | 9 | 27 | 0 | 17 | 0 | 100 |
+| All, cumulative | 0 | 0 | 61 | 72 | 120 | 157 | 225 | 234 | 64 | 2 | 300 |
+
+What this says about the design:
+
+- **T0 and T1 reach no ranked product.** They prove the base (package, Match, Enable, preview, Apply, undo, save)
+  on one Glow. That is their job; the first product value arrives with author code at T2.
+- **T2 is the first real release: 61 basic tasks**, all through family 2 (raster fidelity), 50 as a single
+  sandboxed function and 11 as a bounded program. Ten of the 61 need whole-image statistics or non-local repair;
+  without those T2 is 51. Family 2 is involved in 120 basic tasks overall, more than any other.
+- **The order after T2 should follow the editor, not the number.** T3 (other layers, other frames) is the first
+  tranche for only 11 products but the next step for 24 more. For After Effects, edits (T4) are the largest
+  group (29). For Premiere Pro, jobs and media (T6) are (33), and edits and time add little. For Photoshop,
+  T2 (30) and T6 (27, mostly local models and formats) dominate. So after T2 the tranches are best opened per
+  family and per editor, in parallel, not as one line. Section 3's version rules already allow that: each family
+  versions on its own.
+- **Most products need the Reducer or Node rung:** 130 reducer, 59 node, 45 program, 2 recipe, 64 blocked.
+  The closed recipe is the right first step for safety and almost never enough for a product.
+- **Exclusions are large and concentrated: 64**, of which 35 are network services and 29 external integration
+  (devices, other processes, native bridges). Premiere Pro carries 38 of them. Another 22 products keep a local
+  basic task but lose an online extra. These stay out under the owner's no-network rule (open choice O6).
+- **Shared capabilities worth building once:** local image inference (16 products across all three), atomic media
+  output (13), stencil filters (11), procedural pixels (10), panel actions (9), path geometry (9), editable type
+  and graphics (8), whole-image statistics (8).
+- **Evidence status on the current lists:** 9 routed, 30 routed with a named native change, 187 gaps, 65 policy
+  refusals, 9 unknown. A proposed tranche does not close a gap; it names where the gap would be worked.
+
+Three examples traced end to end (all proposed):
+
+| Example | Artist task | Author writes | Path | Deciding check | Stays out |
+|---|---|---|---|---|---|
+| Effect suite, Sapphire class (AE001) | Key and transition two clips with reusable effects | A key-and-mix recipe or node over two inputs | T2 for single-input effects, T3 for two inputs, T6 for tracked mattes. The [Sapphire audit](../../video/README.md) counts 241 of that suite's 298 effect tests as shared on paper | Two float stacks with distinct transforms; swapping the inputs must change the result | Suite-wide parity and vendor tracking |
+| Editorial (PR010) | Move sequence markers onto clips | A reducer that splits a note at clip boundaries and proposes a guarded move | T4, FilmCraft | A marker over a cut lands on both clips and the whole move undoes as one step; a stale trim is refused before anything is deleted | Speech recognition and caption layout |
+| Local fill (PC035) | Fill scratches on a scanned print | A bounded program that searches donor tiles and writes only damaged pixels | T2 on one scan, T3 with a selection, T6 for local model weights | A scratch across a tile seam is repaired from a distant donor and intact pixels are untouched | Any service-backed fill (PC097) |
+
+## 10. Decisions
+
+**Owner decisions actually made** (each quoted or recorded in the home repo; nothing here is assumed).
+
+| When | Decision | Recorded in |
+|---|---|---|
+| 18 November 2026 | Full capability is the goal; security as good as reasonably possible with permissions enforced, then function and ease of use | `docs/goals.md` |
+| 3 December 2026 | No distribution or management work for now. Plugins install from local `.craftplugin` files. Get a simple, small, powerful core right first, shared by every app, then release in phases | `STATUS.md` |
+| Standing rule 16 | Plugins have no network access until the owner decides otherwise | `RULES.md` |
+| 15 December, 09:17 UTC | Get a simple, fast base, then branch out | [README](README.md) |
+| 15 December, 12:43 UTC | Design team is one Fable High lead and two Astra High contributors | [QUEUE](QUEUE.md) |
+| 15 December, 13:00 UTC | Start initial local kit development in parallel with design. Keep testing, explicit Enable and installed qualification in the plan. Design for a simple, strong base that releases new capabilities in versions and scales to the other apps, with the analysis of about 100 plugins each for After Effects, Premiere Pro and Photoshop | [START](START.md) O0 |
+
+**Open owner choices** (none assumed; detail in [START](START.md) section 5 and the
+[owner sheet](packets/DEV/PK-OWNER-SHEET-CONSOLIDATED.md)).
+
+| # | Choice | Needed by |
+|---|---|---|
+| O1 | Match by pasting the test line, or a one-step handoff of a tested build | Any time; changes author steps only |
+| O2 | Allow scoped checks in installed editors | Before T0 can be proven in an editor |
+| O3 | Interim interpreter, signing authority and hardened build | Before T2 runs author code |
+| O4 | Items on owner sheets R6 and R7 | Per sheet |
+| O5 | Widen local development beyond the SDK and Core: package reader, CLI, Glow host, then the editors' native selection revision | Now, if development should keep rolling |
+| O6 | Whether service-backed and network products ever get a route (family 15). Today they are excluded | Before T6 at the latest |
+| O7 | Local model packs: which licences are acceptable and whether size and memory caps may be raised | Before T6 |
+| O8 | Where author code runs on macOS: a separately signed runner, an entitlement in each editor, or an interpreter in process. Needs a measurement on signed builds, which is its own permission | Before T2 |
+| O9 | PhotoCraft's web build: a browser tier, a reduced offer, or no plugins on the web | Before any web promise |
+
+**Lead decisions made in this pass:** the package format (section 8); the corrected unit order
+([START](START.md) section 7). **Still proposed and unvoted:** everything in sections 1, 3 after T1, 4 beyond the
+first picture, 6 and 7. They become binding only when the tranche that needs them is opened and its chapter is
+reviewed and signed.
