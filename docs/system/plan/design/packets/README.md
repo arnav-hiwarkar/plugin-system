@@ -85,3 +85,6 @@ Reviewed on paper; file and Rust names in them are proposals.
 | [PK-HANDOFF-EDITOR-ROUTES-r2](DEV/PK-HANDOFF-EDITOR-ROUTES-r2.md) | `2eea0d5cbf8f4a6b` |
 | [PK-GUIDE-r8c](DEV/PK-GUIDE-r8c.md) | `8696ec7be0408412` |
 | [PK-OWNER-SHEET-CONSOLIDATED](DEV/PK-OWNER-SHEET-CONSOLIDATED.md) | `660d72bcdff566c4` |
+| [PK-GLOW1-FORMAT-OPTIONS-r2](DEV/PK-GLOW1-FORMAT-OPTIONS-r2.md) | `b66c662663cb16f5` |
+| [PK-GLOW-ORACLE-SPEC-r2](DEV/PK-GLOW-ORACLE-SPEC-r2.md) | `872fe083b02ed275` |
+| [DEV-KIT-SLICE](DEV/DEV-KIT-SLICE.md) (Astra High; one private cache path rewritten as `CACHE/`, original `d6c4f639ba94099c`) | `7b1de68b44217e0c` |

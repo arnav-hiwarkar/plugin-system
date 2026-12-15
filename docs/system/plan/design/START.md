@@ -49,7 +49,9 @@ name files and Rust items, binding where they quote signed text):
 
 ## 3. Start here: the first independent crate test
 
-This needs no owner decision, no installed editor and nothing that is held. At the kit pin the workspace has two
+This needs no product decision, no installed editor and nothing that is held; it needs only the owner's word to
+start development at all (section 5, O0). Checked independently by [DEV-KIT-SLICE](packets/DEV/DEV-KIT-SLICE.md).
+At the kit pin the workspace has two
 crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1.90, `unsafe_code = "forbid"`
 (`Cargo.toml` at the pin). None of `craft-plugin`, `craft-plugin-derive`, `craft-ext` or `craft-glow-host` exists.
 
@@ -59,12 +61,22 @@ crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1
 2. **Positive.** A separate crate under `crates/craft-plugin/tests/fixtures/dependent/`, with its own manifest, an
    empty `[workspace]` table and `craft-plugin` as its only SDK dependency, compiles the unchanged fixture
    through public paths only. The derived strength tuple is `("strength", 1.0, 0.0, 1.0)`.
-3. **Negative.** The same fixture against a facade variant whose registration expands to the private
-   `$crate::recipe::Image` must fail to compile for private module access. A facade that leaks its recipe module,
-   or a macro that only works inside the SDK crate, passes the positive and fails here.
-4. **In parallel, the pure validator** in `ext-core` (`glow.rs` beside `id.rs`): a truncated frame is refused
-   before `blur@0`; a framed `blur@0` is refused before a wrong threshold; a legal header with threshold .9 gives
-   "Expected bright threshold 0.8."; the same at strength zero; legal A passes. No file or target access.
+3. **Negative.** The same fixture against a facade copy in which only the registration's first parameter path
+   is changed to the private `$crate::recipe::Image` must fail with the compiler's private-module error (E0603)
+   naming `recipe`. A facade that leaks its recipe module, or a macro that only works inside the SDK crate,
+   passes the positive and fails here. Any other error, or an unresolved dependency, is not a pass.
+4. **How both run, with no new dependency.** The runner in `crates/craft-plugin/tests/it/main.rs` checks the
+   fixture's size and hash, then drives Cargo's own `check --offline --lib` on isolated copies, one fresh target
+   directory per case. The hash check can reuse the `sha2` the workspace already locks for `ext-store`.
+5. **In parallel, the Core rules** in `ext-core` (`glow.rs` beside `id.rs`, pure, no file or target access).
+   Use an internal test frame, not a public wire format. Truncate the last operand while keeping `blur@0` and
+   threshold .9, then repair one thing at a time and expect this order: framing refusal, then unsupported
+   `blur@0`, then "Expected bright threshold 0.8.", then success. Wrong wiring must win over the bad value. Repeat
+   at strength zero. A validator that checks values first fails.
+
+**Where this slice ends.** Before any serialized package bytes are accepted. Reading real bytes, truncation of a
+real file and package identity belong to the Read unit, which waits for the package format decision (section 5,
+L1). A typed in-memory test is not proof of byte validation and must not be reported as such.
 
 This closes the correction recorded against VB2 D3: the recipe has only been type-checked on paper, and the
 compile from a separate crate is still owed. Files and signatures: [SDK and Glow handoff](packets/DEV/PK-HANDOFF-SDK-GLOW-r3.md)
@@ -77,7 +89,7 @@ build the kit from a Git revision, so a local kit edit is invisible to an editor
 
 | Phase | Units | Needs first | Proof it can earn |
 |---|---|---|---|
-| 0 · Kit author path | SDK → Core → Read → New/Build → Inspect → Host arithmetic → Test → Pack | Nothing for SDK and Core. Read needs the package carrier and schema. Test needs the independent Glow oracle data (owned by QA, VB3 V3-2). | Crate tests. No editor credit |
+| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: **blocked on L1**. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | L1 (package format) for Read onward. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
 | 1 · Review in each editor | Off import, Match, Enable with A5; EC first, then FC, then PC | Phase 0 through Pack. A **native selection revision** in the editor (section 5, row P1) before the Enable tests mean anything | Engine tests. Installed walk stays owed |
 | 2 · Private Try | Kit Guard, host load and admission, native recipient per editor (EC configure and ROOT, FC staging and present, PC scratch) | Phase 1; owner item O2 for anything run in an installed editor | First private picture, per editor |
 | 3 · Apply and durability | In-session Apply and undo, save and reopen, writers, disable, update (FP1 steps 6 to 9) | Phase 2 and each route's own gate; shared atomic helper merged and pinned | Per gate, per editor |
@@ -91,10 +103,21 @@ it apply everywhere: write the failing test first, and no editor supplies anothe
 
 | # | Choice | Default now | Blocks |
 |---|---|---|---|
+| O0 | Start development of the kit slice (section 3). The design run was authorised for research and design only | Not started | Everything; nothing else is needed for SDK and Core |
 | O1 | Match by pasting the test line, or a capture-once handoff from the passing test (H′) | Paste | Nothing; changes 27 actions to 23 for all three editors |
 | O2 | Allow scoped checks in installed editors (clears the L-049 hold) | Not asked yet | Phase 2 installed proof and every installed row |
 | O3 | Interim interpreter, signing authority, hardened build (OD-5) | Open | Nothing in phases 0 and 1 |
 | O4 | Items on owner sheets R6 and R7 (keyboard walks, SDK crate split, frozen-input recovery, shares, Linux controls) | Per sheet | SDK crate split touches phase 0 layout only if changed |
+
+The handoffs say "L-049 owner clearance precedes implementation and installed trials". The signed text is narrower:
+the contract (r5c line 36) and the owner sheet put the L-049 hold on **installed** work. This page follows the
+signed text: kit crate work needs O0, not O2.
+
+**Design decision still owed by the leads (not an owner choice).**
+
+| # | Decision | On the table | Blocks |
+|---|---|---|---|
+| L1 | The Glow package format ("carrier") and how the schema ID is encoded. The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | A deliberately small ZIP profile: one disk, stored entries, fixed member set, no extras or comments ([format sheet](packets/DEV/PK-GLOW1-FORMAT-OPTIONS-r2.md)). Decide with the kit owner when Read starts | Read, artifact Build, Inspect, Test, Pack. Not SDK or Core |
 
 **Deferred proof (decided on paper, owed in practice).**
 
@@ -126,6 +149,10 @@ chapter to be closed first, not infer it from the Glow path.
   divergence (VB2 D1).
 - **"Compiles unchanged".** VB2 D3 first said the recipe compiles; corrected to "type-checks on paper".
 - **Strict twin and #75.** Reviewers judged both ready for a decision; the leads kept them held (VB3 V3-3, V3-6).
+- **Known wording gaps in the references** (from DEV-KIT-SLICE, none changes signed text): the kit CLI handoff
+  calls a staged swap object "Y", which elsewhere means the reserved, never-tested twin; use a distinct ordinary
+  package for the staged mismatch and keep reserved Y out of Test. Three locators in the implementation order
+  stop short: use kit CLI handoff lines 165 to 169 for New and Build, 170 to 173 for Test, 177 to 179 for Inspect.
 - **Nothing here is accepted in the sense of [QUALITY](QUALITY.md)**: acceptance needs installed proof, and none
   exists.
 
