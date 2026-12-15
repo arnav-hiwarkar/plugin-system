@@ -3,19 +3,27 @@
 15 December 2026 · written 12:51 UTC by the lead, updated 13:05 UTC after the owner's 13:00 decision · pins: kit `7c9c70be34e1`, EffectCraft (EC) `212e73e0a0af`,
 FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`.
 
-**State in one paragraph.** The design for the first working path is signed by both leads. **At 13:00 UTC the
-owner allowed initial local kit development in parallel with design:** the SDK facade and the pure Core rules
-(section 3). **By 13:17 UTC that slice is coded locally** on the kit's `plugin-system` branch at `963e59c`, three
-commits over the design pin `7c9c70be34e1`, which stays the pin every design reference uses: `3298bce` SDK facade
-and the separate-crate consumer fixture, `6f2d3ef` pure Core rules for the fixed Glow, `963e59c` author docs with
-the tested example. The supervisor reports 71 targeted crate tests passing (63 existing, 6 new Core, 1 external
-consumer with the private-path negative and the strength metadata, 1 SDK doc test), plus format, lint, doc and
-a wasm Core check. The lead did not run them; the lead checked that the commits exist and that the fixture at
-`963e59c` hashes to the signed `b54007423f80b67c…`. It covers the fixed Glow only: no package bytes, command-line
-tool, picture, editor code or installed proof. Nothing has been run in an installed editor,
-and installed runs, pushes and any other new authority remain not allowed. The editor side has an agreed order
-and one native prerequisite in each editor (section 4a). Everything after the first private picture is designed
-in outline and is not ready to code (section 6).
+## Local development · 15 December 2026, 13:54 UTC
+
+The design pins above remain the historical reference. Use kit `plugin-system` at `5ba7437` for local work.
+The owner asked to continue development with two Astra Medium contributors after the initial SDK and Core slice.
+The [kit walkthrough](../../../../../plugins-craft-extensions/README.md#local-plugin-sdk-preview) now runs through
+**Inspect**. Stop at **UNBOUND**. The next step is native selection tracking and a private review in each editor
+(section 4a). No installed checks, signing, publication or network access have been authorized.
+
+- `963e59c` supplies the SDK pin, external Rust consumer and Core rules. Only the fixed 13-line Glow recipe
+  is accepted. Build recognizes the recipe without executing arbitrary Rust.
+- `0fcd3e9` implements LD1. `12ba4c9` renders on the CPU. `a80d5e0` checks twelve full pixel buffers before
+  the editor's final conversion. `4c8e431` wires up all five commands and freezes the source at Build.
+- `5ba7437` compares the retained bytes' digest and control schema with a pasted test line. A match
+  grants nothing. Editors must still bind review, import, input and selection changes to an explicit Enable.
+- `f132f11` adds [three standalone workloads](../../../../../plugins-craft-extensions/crates/craft-plugin-lab/README.md).
+  They exercise tracking, dialogue editing and scratch repair on synthetic data. None runs inside an editor.
+
+**Checked locally.** 147 release tests passed across the seven affected packages, including the SDK doctest.
+The CLI and Store also passed 63 debug tests. Format and Clippy passed. Two fresh walks for `org.example.glow`
+produced the same 294-byte package. SHA-256 `71e083487cc5b5676d1a5bb56719b7a615bb3d1f070a7d5deeaa8c857b7e0f1b`
+matched the receipt. The project assumes trusted local state. The receipt is unsigned. No speed or editor claim follows.
 
 **The map above this page is [ARCH](ARCH.md):** how the SDK stays small and grows in releases, the capability
 families, permissions, performance gates, and what the 300 ranked target products need from it.
@@ -62,9 +70,9 @@ name files and Rust items, binding where they quote signed text):
 
 This needs no product decision, no installed editor and nothing that is held; the owner
 allowed it at 13:00 UTC (section 5, O0). Checked independently by [DEV-KIT-SLICE](packets/DEV/DEV-KIT-SLICE.md).
-At the kit pin the workspace has two
+At the original design pin the workspace had two
 crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1.90, `unsafe_code = "forbid"`
-(`Cargo.toml` at the pin). None of `craft-plugin`, `craft-plugin-derive`, `craft-ext` or `craft-glow-host` exists.
+(`Cargo.toml` at the pin). The working kit now adds `craft-plugin`, `craft-plugin-derive`, `craft-ext`, `craft-glow-host` and `craft-plugin-lab`.
 
 1. **The fixture.** Lines 214 to 226 of the signed contract r5c, with the final line feed: 13 lines, 343 bytes,
    SHA-256 `b54007423f80b67c81af820ddcd66c54400ce2bffa7a587f71a0a178bd32ca24` (recomputed by the lead from the
@@ -87,10 +95,9 @@ crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1
 
 **Where this slice ends.** Before any serialized package bytes are accepted. Reading real bytes, truncation of a
 real file and package identity belong to the Read unit, which implements the package format in section 5, LD1,
-and needs the owner's word for a wider development scope. A typed in-memory test is not proof of byte validation and must not be reported as such.
+and now has separate byte tests in the kit.
 
-This closes the correction recorded against VB2 D3: the recipe has only been type-checked on paper, and the
-compile from a separate crate is still owed. Files and signatures: [SDK and Glow handoff](packets/DEV/PK-HANDOFF-SDK-GLOW-r3.md)
+The separate consumer now compiles locally, including the expected private-path refusal for VB2 D3. Files and signatures: [SDK and Glow handoff](packets/DEV/PK-HANDOFF-SDK-GLOW-r3.md)
 lines 40 to 58 and 111 to 117; order: [implementation order](packets/DEV/PK-IMPL-ORDER-r3.md) rows SDK and Core.
 
 ## 4. Phases and what each depends on
@@ -100,7 +107,7 @@ build the kit from a Git revision, so a local kit edit is invisible to an editor
 
 | Phase | Units | Needs first | Proof it can earn |
 |---|---|---|---|
-| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: after Core, to the LD1 format. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | The owner's word to widen development beyond SDK and Core. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
+| 0 · Kit author path | SDK, Core, CPU Glow, LD1 reader, Build, Test, Pack and Inspect now run locally for the fixed recipe | Template pin `963e59c` and independent reference data are included in kit `5ba7437` | Crate tests and local walkthrough only |
 | 1 · Review in each editor | A native selection revision in each engine, then Off import, Match and Enable with A5; EC first, then FC, then PC | The engine unit needs nothing from the kit and can start now. Review needs phase 0 through Pack and the merged kit pin | Engine tests (section 4a). Installed walk stays owed |
 | 2 · Private Try | Kit Guard, host load and admission, native recipient per editor (EC configure and ROOT, FC staging and present, PC scratch) | Phase 1; owner item O2 for anything run in an installed editor | First private picture, per editor |
 | 3 · Apply and durability | In-session Apply and undo, save and reopen, writers, disable, update (FP1 steps 6 to 9) | Phase 2 and each route's own gate; shared atomic helper merged and pinned | Per gate, per editor |
@@ -149,7 +156,7 @@ PhotoCraft's Match check sits at the shared dispatch reached by both `execute` a
 
 | # | Choice | Default now | Blocks |
 |---|---|---|---|
-| O0 | Start development of the kit slice (section 3) | **Decided by the owner at 13:00 UTC on 15 December: yes**, initial local kit development (SDK and pure Core only) in parallel with design. Test, Match, explicit Enable and installed qualification stay in the plan. No installed runs, pushes or new authorities | Nothing now. A wider scope (Read, CLI, editors) needs the owner again |
+| O0 | Start development of the kit slice (section 3) | **Decided by the owner at 13:00 UTC on 15 December: yes**, initial local kit development (SDK and pure Core only) in parallel with design. Test, Match, explicit Enable and installed qualification stay in the plan. No installed runs, pushes or new authorities | Nothing now. The later continuation covers local development through the CLI and host. Installed checks still require O2 |
 | O1 | Match by pasting the test line, or a capture-once handoff from the passing test (H′) | Paste | Nothing; changes 27 actions to 23 for all three editors |
 | O2 | Allow scoped checks in installed editors (clears the L-049 hold) | Not asked yet | Phase 2 installed proof and every installed row |
 | O3 | Interim interpreter, signing authority, hardened build (OD-5) | Open | Nothing in phases 0 and 1 |
@@ -163,16 +170,16 @@ signed text: kit crate work needs O0, not O2.
 
 | # | Decision | Outcome | Blocks |
 |---|---|---|---|
-| LD1 | The Glow package format ("carrier") and how the schema ID is encoded (LD1 is a lead decision; it is not the Match route called L1 in [LIMITS](LIMITS.md) L-046). The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | **Resolved at design level by 13:08 UTC ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md) `86513db0379dd939`), as the lead's design default; not built, not a two-lead vote.** One canonical byte form: a ZIP with exactly one stored member named `craft.v1` holding the whole Glow declaration; fixed headers with the date word fixed at `0x0021`, no comments or extras; file at most 65,650 bytes. Schema ID is the literal `craft.glow.strength.1`. Match compares the whole-file SHA-256 and that schema ID. The reader has no extraction or install path, so a legacy package or any executable member fails framing. Sample sizes for the fixture identity in the report (encoded in memory by the supervisor and again by the lead, same results; no package was built by the kit): the three-finish reference package is 281 bytes, sha256 `cc4b72c9aa3ecf5af71432bbe1034b1a5abef06d808bda81d84f460bea4101da`; the smallest legal package, with the single exact finish, is 279 bytes, sha256 `31e2721053deb879a03207e810ba64433fecfc01c612d8d2070c65e3aebb22e3`. A later format uses a new member name (`craft.v2`) with its own reader; old readers refuse it, new readers keep v1. **Lead amendment:** the file suffix is `.craftplugin` (the owner's term; the old kit uses `.craftext`, so no clash), not the `.craftpkg` the report proposes; the suffix is only a picker hint. **Dissent kept:** a custom length-prefixed container has a smaller parser surface; ZIP was chosen so ordinary tools can list and check the member. Canonical bytes mean two different valid files for the same package cannot exist, so the strict-twin qualification stays held | Nothing at design level. The kit owner confirms it when the Read unit starts; Read, artifact Build, Inspect, Test and Pack are otherwise unblocked on paper |
+| LD1 | The Glow package format ("carrier") and how the schema ID is encoded (LD1 is a lead decision; it is not the Match route called L1 in [LIMITS](LIMITS.md) L-046). The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | **Resolved at design level by 13:08 UTC ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md) `86513db0379dd939`), as the lead's design default. Implemented locally without a second vote.** One canonical byte form: a ZIP with exactly one stored member named `craft.v1` holding the whole Glow declaration; fixed headers with the date word fixed at `0x0021`, no comments or extras; file at most 65,650 bytes. Schema ID is the literal `craft.glow.strength.1`. Match compares the whole-file SHA-256 and that schema ID. The reader has no extraction or install path, so a legacy package or any executable member fails framing. Sample sizes for the fixture identity in the report (both now match the kit byte tests): the three-finish reference package is 281 bytes, sha256 `cc4b72c9aa3ecf5af71432bbe1034b1a5abef06d808bda81d84f460bea4101da`; the smallest legal package, with the single exact finish, is 279 bytes, sha256 `31e2721053deb879a03207e810ba64433fecfc01c612d8d2070c65e3aebb22e3`. A later format uses a new member name (`craft.v2`) with its own reader; old readers refuse it, new readers keep v1. **Lead amendment:** the file suffix is `.craftplugin` (the owner's term; the old kit uses `.craftext`, so no clash), not the `.craftpkg` the report proposes; the suffix is only a picker hint. **Dissent kept:** a custom length-prefixed container has a smaller parser surface; ZIP was chosen so ordinary tools can list and check the member. Canonical bytes mean two different valid files for the same package cannot exist, so the strict-twin qualification stays held | Used by the local kit. Strict twin remains held |
 
 **Deferred proof (decided on paper, owed in practice).**
 
 | # | Owed | When |
 |---|---|---|
 | P1 | Native selection revision so that Enable binds to the selection (A5), in all three editors (section 4a; [L-004](LIMITS.md), [L-058](LIMITS.md)) | Before Enable is wired in each editor |
-| P2 | External compile of the unchanged recipe (section 3) | **Coded locally at kit `963e59c`** (reported passing by the supervisor; not run by the lead). Closes the VB2 D3 correction once confirmed on a clean checkout |
-| P3 | Kit CLI, package reader and Glow host do not exist; the SDK facade and Core rules exist locally at kit `963e59c` | Phase 0 |
-| P4 | Independent Glow oracle agrees with the kit at zero difference (EC word `0x3efeff00`) | Phase 0, Test |
+| P2 | External compile of the unchanged recipe (section 3) | Passes at kit `5ba7437`. Clean checkout confirmation still owed for VB2 D3 |
+| P3 | Local kit CLI, package reader and CPU Glow | Exercised through Inspect at kit `5ba7437` |
+| P4 | Independent Glow reference agrees before native finish | Twelve CPU planes match. EC word `0x3efeff00` and all native finishes still need editor proof |
 | P5 | Off import, Match, Enable and keyboard routes in installed EC, FC and PC | After O2 |
 | P6 | Speed and copy counts against the built-in effect ([CP1](CP1-copy-map-and-gate-r3.md)); no speed wording before this gate passes | After phase 2 |
 | P7 | Held on purpose: strict same-version twin qualification, the #75 fixture, the true-trap first check | Later, each by its own decision |

@@ -1,5 +1,14 @@
 # Status
 
+## 15 December 2026 · local kit development
+
+**13:54 UTC · [First author workflow](docs/system/plan/design/START.md).** Kit `5ba7437` creates, builds,
+tests, packs and inspects a fixed Glow recipe. The exported package matched its test receipt on two fresh
+walks. All 147 targeted release tests passed, including independent CPU pixel checks and the three offline
+workloads. No installed tests, editor changes, signing or pushes. Next, bind an Off import to the tested
+bytes and the native selection in each editor. Explicit Enable and a cancellable private preview still need
+editor work. [Roadmap](docs/system/plan/design/ARCH.md) · [300 target cases](docs/system/plan/design/coverage/coverage-summary.md).
+
 ## 15 December 2026 · Three-editor design run
 
 - **13:17 UTC · architecture roadmap and 300-product coverage added; first kit slice coded locally (design docs only in this repo).** At 13:00 the owner allowed initial local kit development in parallel with design, keeping testing, explicit Enable and installed qualification in the plan. [ARCH](docs/system/plan/design/ARCH.md) is the map above [START](docs/system/plan/design/START.md): a small core, typed optional capability families, thin adapters, eight release tranches with version, fallback and migration rules, permissions and performance gates, each statement labelled signed, proposed, coded locally or measured (nothing is measured). [Coverage](docs/system/plan/design/coverage/coverage-summary.md) maps the 100 current ranked targets per source app: on paper the basic task of 61 is reachable when author code lands (T2), 234 by the last tranche, 64 are excluded (35 network, 29 external integration) and 2 unplaced; no ranked product is reachable from the Glow base alone. The package format is resolved at design level as the lead's default (LD1: one stored `craft.v1` member, one byte form, schema ID `craft.glow.strength.1`). Kit snapshot: `plugin-system` at `963e59c`, three local commits over design pin `7c9c70be34e1` (SDK facade and consumer fixture, pure Core rules, author docs); 71 targeted crate tests reported passing by the supervisor, not run by the lead. Nothing installed, nothing pushed.

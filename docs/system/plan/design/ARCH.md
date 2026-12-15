@@ -10,7 +10,7 @@ the map above it: how the SDK stays small, how it grows in releases, and what th
 |---|---|---|
 | **Signed** | Both leads voted on the same text | The first private picture only: [START](START.md) section 2 |
 | **Proposed** | A design chapter or this page; not voted, some under open review | Most of this page |
-| **Coded locally** | The owner allowed local kit coding (13:00 UTC); committed on the kit's `plugin-system` branch, not pushed | SDK facade with the separate-crate compile test, and the pure Core rules for the fixed Glow (kit `963e59c`, three commits over the design pin). Its crate tests are reported passing by the supervisor; the lead checked only that the commits exist and that the test fixture equals the signed 343 bytes. No package bytes, CLI, picture or editor code |
+| **Coded locally** | Kit `plugin-system` at `5ba7437`, local only | [Current results](START.md) include the fixed SDK, Core, reader, five commands, CPU checks and receipt comparison. Editor integration remains open |
 | **Measured** | Run and timed on a real build | **Nothing yet.** No speed, memory or parity number in this folder is a measurement |
 
 ## 1. The shape: a small core, optional families, thin adapters
@@ -161,7 +161,7 @@ and unverified). A new app joins by publishing an offer, not by changing the cor
 
 ## 8. The package: data only, one byte form, room to grow
 
-Lead design default, not built and not a two-lead vote ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md); details in
+Implemented in the kit using the lead design default without a second vote ([LD1-CARRIER](packets/DEV/LD1-CARRIER.md); details in
 [START](START.md) section 5, LD1). A `.craftplugin` file for the first picture is a ZIP with exactly one stored
 member, `craft.v1`, holding the whole declaration. There is one legal byte form per package, a hard size cap, and
 no extraction or install path in the reader, so a package cannot carry or point at anything executable.
@@ -244,6 +244,7 @@ Three examples traced end to end (all proposed):
 | 15 December, 09:17 UTC | Get a simple, fast base, then branch out | [README](README.md) |
 | 15 December, 12:43 UTC | Design team is one Fable High lead and two Astra High contributors | [QUEUE](QUEUE.md) |
 | 15 December, 13:00 UTC | Start initial local kit development in parallel with design. Keep testing, explicit Enable and installed qualification in the plan. Design for a simple, strong base that releases new capabilities in versions and scales to the other apps, with the analysis of about 100 plugins each for After Effects, Premiere Pro and Photoshop | [START](START.md) O0 |
+| 15 December, after O0 | Continue local development with two Astra Medium contributors and use concrete plugins to guide SDK growth (O5) | [Local results](START.md) |
 
 **Open owner choices** (none assumed; detail in [START](START.md) section 5 and the
 [owner sheet](packets/DEV/PK-OWNER-SHEET-CONSOLIDATED.md)).
@@ -254,7 +255,6 @@ Three examples traced end to end (all proposed):
 | O2 | Allow scoped checks in installed editors | Before T0 can be proven in an editor |
 | O3 | Interim interpreter, signing authority and hardened build | Before T2 runs author code |
 | O4 | Items on owner sheets R6 and R7 | Per sheet |
-| O5 | Widen local development beyond the SDK and Core: package reader, CLI, Glow host, then the editors' native selection revision | Now, if development should keep rolling |
 | O6 | Whether service-backed and network products ever get a route (family 15). Today they are excluded | Before T6 at the latest |
 | O7 | Local model packs: which licences are acceptable and whether size and memory caps may be raised | Before T6 |
 | O8 | Where author code runs on macOS: a separately signed runner, an entitlement in each editor, or an interpreter in process. Needs a measurement on signed builds, which is its own permission | Before T2 |
