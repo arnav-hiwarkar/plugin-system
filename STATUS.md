@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 21:25 UTC · Rounds 7 and 8 integrated
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). All workers finished. Kit a9ae333, EffectCraft be91c218a, FilmCraft dfbdd4f7 and PhotoCraft c09d70db1 match on both machines. API 1.29 includes authorable optical kernels, animation, physics, higher-depth selections, clip automation and panel tools. 98 matching package hashes. Offline Wasmtime color math is experimental. Builds, tests, launches and benchmarks stay deferred pending capability integration. No runtime or performance claim.
+
 ## 15 December 2026 · 20:51 UTC · Round 6 integrated, capability work first
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Mac and Archbox have matching kit f17af5e, EffectCraft 4fe8e4c1e, PhotoCraft a72f02023 and FilmCraft 6f2c94a9. All workers finished. API 1.26 adds authorized Volume envelopes and shared preview reuse. 81 matching archives. Static checks only. Ash requires missing capabilities and integration before any build, test, launch or benchmark. Keep them deferred at deadline if gaps remain.
