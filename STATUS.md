@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:23 UTC · Branch extraction and portable brush presets
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Inspect and extract intermediate results in Studio or the author SDK. Editor adapters use the same fixed-size ZIP framing at 4b4f440. Kit 14c5068 adds author-only pressure baking and pack composition. EffectCraft 22e852446, FilmCraft a2d79053 and PhotoCraft 2a71d2535 match on both machines. Static inspection and metadata only. Next source slice targets reusable procedural shape and lighting operations.
+
 ## 15 December 2026 · 17:16 UTC · Reusable programs and local samples
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). SDK, Studio and CLI combine fields. Estuary reuses Portrait math in Grade. Ribbon maps a light path onto native 3D cubes. Studio accepts bounded local photos and paired WAV samples. FilmCraft adjusts detection using cached microphone energies. Matching kit and pin e269bdb, EffectCraft 0b66d0598, FilmCraft df43e9e9, PhotoCraft ff8ffdb7f. All 32 package hashes match. Source and metadata review only.
