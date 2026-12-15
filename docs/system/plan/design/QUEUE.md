@@ -1,6 +1,6 @@
 # Three-editor design queue
 
-**Checkpoint 3 · 15 December 2026, 06:45 UTC · wave 3 running, 15 agents.** Integration branch `plugin-system` in
+**Checkpoint 3b · 15 December 2026, 07:00 UTC · wave 3 running, 15 agents.** Integration branch `plugin-system` in
 plugins-home. Inputs for wave 3 are home `919f5175d62d`; quality rules arrived at `66db6e5`. Heads unchanged and
 clean: EffectCraft `212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`, old kit `7c9c70be34e1`,
 craft-libs `51a9d4eea55d`. Operating rules: [PARALLEL](PARALLEL.md) and [QUALITY](QUALITY.md). The owner's
@@ -18,7 +18,7 @@ Dispatched between 06:35 and 06:44 UTC. Count includes Fable. Upper bound 15.
 | Task | Owner role | Model | Machine | Owns (exclusive output) | Independent check planned | Exit |
 |---|---|---|---|---|---|---|
 | F | Lead, integration, author experience, patch order | Fable 5.2 High | Mac | This queue, [D04](D04-contract.md), D09 author guide, Atlas, STATUS | Fresh Fable High reviewer (FR1) | Closure list in [README](README.md#what-permits-closure) |
-| A4 | Lead, feasibility, research allocation | Astra 6.3 High | Mac | Allocation vote, objection protocol, D19 placement record and version boundaries | Independent skeptic on D19 | Types, competing design, one negative fixture per editor |
+| A5 | Lead, feasibility, research allocation | Astra 6.3 High | Mac | D21 output receipts and writer evidence, D11 freeze order, vote on D04 r2 and D10 as recorded | Independent skeptic on D21 | Types, competing design, one negative fixture per editor |
 | H1 | EffectCraft host designer | Sol 6.2 High | Mac | D06 adapter, removals, patch order. Verdicts on A2-O1 and D13e-EC | Second-writer trace by another model | Each patch step names files and a failing check |
 | H2 | FilmCraft host designer | Sol 6.2 High | Mac | D07 adapter from nothing, `FromTo`, speed ramps, D13e-FC, F-01, F-42, audio | Second-writer trace | Same, plus verdicts on ramps and decoded identity |
 | H3 | PhotoCraft host designer | Opus 5.5 High | Mac | D08 adapter, smart filters, cached-surface provenance, jobs, 15 unread seam files | Second-writer trace | Same, plus verdict on A1-O3 |
@@ -49,7 +49,7 @@ continue `delegate-task%3A<id>`, Archbox tasks `remote-delegate%3A<id>`.
 
 | Task | ID |
 |---|---|
-| A4 | `1167006a-534c-4a9b-8858-89795c7c6b82` |
+| A5 | `a24b8844-8598-4f85-98e6-f9329f4c7878` (A4 `1167006a-534c-4a9b-8858-89795c7c6b82` delivered) |
 | H1 | `c1aff395-a8ed-4566-968b-ab7be8be7abc` |
 | H2 | `29e1e7a1-36e9-4cc2-b61f-b02193a206a4` |
 | H3 | `9e16c403-979a-4755-95c2-99b59e15796f` |
@@ -66,10 +66,15 @@ continue `delegate-task%3A<id>`, Archbox tasks `remote-delegate%3A<id>`.
 
 ## Ready queue · fill each freed slot from the top
 
-Rotation keeps the total at 10 to 15. An author is never their own checker.
+Rotation keeps the total at 10 to 15. An author is never their own checker. Order agreed with Astra in A4: the
+D19 skeptic, then D13d split out of GR1 when its inventory arrives, then the D05 crosswalk, then D11. The owner's
+standing improvers and checkers ([QUALITY](QUALITY.md)) interleave with those. Stop ranking a target once its
+identity, workflow and evidence tier are adequate; spend that capacity on unsupported advanced workflows.
 
 | Next | Role | Model | Question | Starts when |
 |---|---|---|---|---|
+| PS1 | Independent persistence and recovery skeptic | Opus 5.5 High | Attack [D19](D19-placement-record.md) against all three pinned formats: alternate readers, checkpoint cleanup, historical extraction, cross-document remapping (A4-O1, A4-O3). Astra's first pick | First slot |
+| D20 | Fresh investigator: saved results with the guest gone | Sol 6.2 High | Smallest host-readable dependency description that lets the host decide whether a saved rendition still answers the request, a counterexample that defeats it, native consumers in three editors, cost (A4-O2). Dynamic fallback delivery stays blocked until this reports | Second slot |
 | PI1 | Process improver | Opus 5.5 High | Waves 1 to 3: time from assignment to first useful result and to accepted decision, duplicated work, blocked time, review backlog, rework, stale evidence, machine use. One reversible change and how to tell if it helped | First slot |
 | FR1 | Fresh architecture and simplification reviewer | Fable 5.2 High | Challenge the major cross-host decisions in [D03 merge r2](D03-merge.md) and [D04 r2](D04-contract.md) without the leads' reasoning | First slot |
 | PQ1 | Independent performance and QA checker | Sol 6.2 High | Recompute [D10](D10-evidence.md) and D14: bytes, copies, synchronisation, tail assumptions, matched native controls, targets against evidence | C2 delivered |
@@ -119,9 +124,33 @@ and [D04](D04-contract.md#6-open-objections).
 
 A1-O1 layered delivery of a two-layer result. A1-O2 named neighbourhood basis. A1-O3 private choice custody.
 A2-O1 peer stage fidelity. A2-O2 actual decoded identity. A3-O1 inputs fixed before declared needs and incomplete
-consumer identity. A3-O2 memory subtotals. A3-O3 one comparison cannot settle runtime placement. F1-O2 runtime
+consumer identity. A3-O2 memory subtotals. A3-O3 one comparison cannot settle runtime placement. A4-O1 recovery completeness: an older reader must not
+rewrite or prune any new-format carrier. A4-O2 dynamic rendition validity: the host must establish the full
+dependency fingerprint without the missing guest, or the final route refuses. A4-O3 transferable ownership:
+copying a historical cut remaps every placement, endpoint, key and peer with no accidental rebinding. F1-O2 runtime
 placement on macOS (owner decision). X3 (delete `Op::LayerAtlas`) is agreed by both leads and waits for C2's
 independent reading. No candidate is frozen.
+
+### Cross-stream objection protocol (Astra A4, accepted by Fable)
+
+1. Any stream may raise a named objection against a specific claim and frozen revision.
+2. It states the failing consumer, the predicted observation, the cheapest wrong implementation and the affected
+   claims.
+3. It blocks those claims and their dependent release gates only.
+4. The responsible writer supplies a revision or contrary evidence.
+5. Fable commissions a fresh independent check against the changed evidence.
+6. Only the originator withdraws it, recording the deciding observation.
+7. Both leads vote on the same revision. A split triggers targeted adjudication.
+8. After two unproductive cycles, keep the gap and specify the missing experiment.
+
+**Watch for two collisions (Astra).** C2 with H2: device scheduling can look right while FilmCraft's direct-byte
+export bypasses the verified result, so both must use one receipt definition through encoder acceptance (D21,
+task A5). J1 with H3: candidate custody, undo and editable selection coverage must describe the same adopted
+layer.
+
+**Decision changed by A4.** The first irreversible choice (M1) is not manual Save. It is the **first escape from
+disposable storage**: a recoverable autosave, a queued snapshot or a reusable clipboard fragment can cross that
+line earlier. Both leads agree. The freeze list is in [D19 section 7](D19-placement-record.md#7-falsifiers-and-freeze-gate).
 
 ## Delivered
 
@@ -130,6 +159,7 @@ independent reading. No candidate is frozen.
 | F1, A1 | Fable, Astra | Independent positions: [Fable](D03-fable.md), [Astra](D03-astra.md) |
 | S1, F2 | Sol, Fable | [Source map](D01-source-map.md) for the three editors. Astra's A3 corrected three generalisations; see [D04 section 2](D04-contract.md#2-every-consumer-of-pixels-per-editor) |
 | F3, A2 | Fable, Astra | [Merge record r2](D03-merge.md) with both votes. [D13a temporal resolver](D13a-temporal.md) |
+| A4 | Astra | Allocation vote (accept wave 3, revised wave 4 order), objection protocol, [D19 placement record and version boundaries](D19-placement-record.md) |
 | F4, A3 | Fable, Astra | [D04 r2](D04-contract.md). [D10 performance and evidence standard](D10-evidence.md) with the D13b experiment plan |
 
 ## Work rows
@@ -154,7 +184,10 @@ independent reading. No candidate is frozen.
 | D13d | Can a two-input result survive a layered export? | Refusal or bake rule per format, or a native pair design | Active · GR1 G1 |
 | D13e | Can EffectCraft and FilmCraft prove the exact picture supplied? | One traced source per editor, one wrong-picture rejection, costs | Active · inside H1 and H2 |
 | D13f | Does a non-separable five-frame filter fit the device budget at UHD? | A legal schedule and fixture, or an unsupported profile | Active · inside C2 |
-| D14–D19 | New chapters from wave 3 | GPU and memory, UI and ergonomics, discovery, capability audit, gap resolutions, placement record | Active · C2, C3, DM1, CA1, GR1, A4 |
+| D14–D18 | New chapters from wave 3 | GPU and memory, UI and ergonomics, discovery, capability audit, gap resolutions | Active · C2, C3, DM1, CA1, GR1 |
+| D19 | Durable placement record and version boundaries | Types, native carriers, upgrade, recovery, transfer, fixtures, freeze gate | [Astra's draft](D19-placement-record.md) · PS1 queued |
+| D20 | Can the host tell that a saved result still answers the request when the guest is gone? | Dependency description, counterexample, cost | Open · queued. Astra calls this the hardest unanswered question |
+| D21 | Output receipts and writer evidence | One receipt definition across the three editors' writers | Active · A5 |
 
 Dependencies constrain closure. At the end of each pass ask which newly discovered requirement would change a
 contract. Give it a fresh ID, parent and stopping criterion. A new required primitive reopens the affected
@@ -171,6 +204,7 @@ Kept for the process improver. Times are UTC on 15 December 2026, read from the 
 | 06:31 | Owner lifts the three-agent ceiling (relayed to this run a few minutes later) |
 | 06:35–06:44 | A3 delivered. Wave 3 dispatched: 13 new tasks, 3 of them on Archbox |
 | 06:45 | Checkpoint 3 |
+| ~06:55 | A4 delivered (about 15 minutes after dispatch). A5 dispatched to keep the co-lead active |
 
 Delivery times for waves 1 and 2 were not written down when they happened. From wave 3 on, each delivery is logged
 here with its time.
