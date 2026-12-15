@@ -117,3 +117,31 @@ Each A/B pair produced identical PNG bytes at both resolutions, including the ef
 The optimized transfer reduced each of the six measured effect medians at both sizes. At 4K the Off control rose by 1.23 ms. Local PNG cache hits were slower than the official binary. Different build profiles, startup paths and visuals prevent attributing a timing ratio to the plugin system alone. Even the fastest measured local 4K effect remains above a 24 fps frame budget of 41.7 ms. Recheck animated input, real footage and memory pressure before choosing a playback path.
 
 The local Mac directory `/tmp/craft-phase1-1444.gQtWpP/matrices` holds the matching inputs and outputs. Use `measured1-results.json` for all 38 original sessions, `fresh1-results.json` for memory purges, `perf1-*.bench` and `perf2-*.bench` for renderer breakdowns, and `measured2-*.metrics`, `fresh2-*.metrics` and `after.log` for updated byte checks. These are temporary local files. No third-party modules or application binaries are checked into this repository. The 26 project fixtures contain native data only.
+
+## 22:48 UTC · line screen and soft glow
+
+Kit `d866b4e`, editor `7716cef21`, same local B build settings and unchanged chart projects. Each case again had one identical PNG across four saves, and both Off images matched the original host exactly. Every local project survived the private preview, one edit, Undo, Redo and native reopen sequence. The first column of timings excludes PNG encoding. The next two include it. RSS is for the four-save process.
+
+| Height | Local case | Uncached median ms | First ms | Warm ms | Peak MiB |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 8.57 | 46.09 | 24.88 | 104.55 |
+| 1080 | Telecast | 36.05 | 83.65 | 33.11 | 136.88 |
+| 1080 | Radiance | 55.31 | 155.50 | 85.52 | 140.89 |
+| 1080 | Monitor | 44.62 | 156.27 | 97.81 | 141.92 |
+| 1080 | Twilight | 61.58 | 133.93 | 58.39 | 138.02 |
+| 2160 | Off | 26.07 | 120.55 | 76.43 | 318.27 |
+| 2160 | Telecast | 149.91 | 277.80 | 106.45 | 445.84 |
+| 2160 | Radiance | 228.94 | 403.75 | 160.69 | 450.30 |
+| 2160 | Monitor | 184.87 | 452.78 | 254.98 | 466.00 |
+| 2160 | Twilight | 250.15 | 524.05 | 262.09 | 470.38 |
+
+Telecast uses 360 lines, 0.495 depth and 1.04 gain. Radiance uses a radius-12 tent, 0.214041 linear threshold and 0.85 gain. Compare to the original subset settings above. These recipes were adjusted after looking at this chart. The figures measure that fit only. Monitor and Twilight are standalone.
+
+| Height | Local / original settings | Mean absolute byte error | RMS | Max | Changed pixels |
+|---|---|---:|---:|---:|---:|
+| 1080 | Telecast / CRT LinePair | 1.54 | 1.98 | 5 | 1,854,720 |
+| 2160 | Telecast / CRT LinePair | 1.30 | 1.77 | 4 | 6,614,399 |
+| 1080 | Radiance / Glow LumaVeil | 14.59 | 19.51 | 81 | 2,073,175 |
+| 2160 | Radiance / Glow LumaVeil | 11.53 | 16.75 | 80 | 7,971,174 |
+
+At a private 384-pixel preview width Telecast matched the CPU exactly on GPU. All six glow comparisons fell back to CPU at peak differences of 1.192–2.384 × 10⁻⁷ in linear values before Strength. All eight adopted previews matched the CPU bytes. Studio's separate RGB8 samples matched for all four. See `v3-results.json`, `v3-preview.tsv`, `perf3-*.bench` and `measured3-*.metrics` in the same temporary directory.
