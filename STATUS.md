@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 21:49 UTC · Bounded capability paths integrated
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit 67779fc, EffectCraft 29cc9394c, FilmCraft 41dea332 and PhotoCraft 9d199ca99 match on both machines. One-use offline numeric baking, nine curve mappings, all four v9 panels, video GPU comparison with CPU fallback and EffectCraft export refusal handling are in source. 102 matching archives. Start Ash’s authorized local verification with EffectCraft. No runtime evidence yet. Keep executable guests outside editors.
+
 ## 15 December 2026 · 21:25 UTC · Rounds 7 and 8 integrated
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). All workers finished. Kit a9ae333, EffectCraft be91c218a, FilmCraft dfbdd4f7 and PhotoCraft c09d70db1 match on both machines. API 1.29 includes authorable optical kernels, animation, physics, higher-depth selections, clip automation and panel tools. 98 matching package hashes. Offline Wasmtime color math is experimental. Builds, tests, launches and benchmarks stay deferred pending capability integration. No runtime or performance claim.
