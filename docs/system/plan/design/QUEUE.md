@@ -1,5 +1,14 @@
 # Three-editor design queue
 
+**Closing state · 15 December 2026 · written 12:49 UTC · team changed by the owner at 12:43 UTC.** The team is now one
+Fable 5.2 High lead (sole writer and integrator) and two Astra 6.3 High design slots started directly by the lead,
+with no children. Both staffing managers and every worker under them were cancelled at 12:44; a listing at 12:46
+showed no other design thread running on either machine. Completed reports are kept; partial ones are disregarded.
+**This replaces every team size, seat count, model routing, manager, refill and reserve rule further down this
+file** (the "Team size" paragraph, "Routing from 09:08 UTC", "How work moves now" item 3, "Live seats" and "Packet
+backlog"); those sections are history. There are no more rolling reviews, vote batches or packet rounds. The
+remaining output is one [developer start page](START.md). Work reopens only for a concrete blocker.
+
 **Checkpoint 7 · 15 December 2026 · last verified 08:53 UTC · rolling packets · 22 workers sent: 12 on the Mac
 and 10 on Archbox, plus one staffing manager on each and the integrator.** Integration branch `plugin-system` in
 plugins-home. The frozen input for current briefs is home `1ac31f9` (local ref
@@ -71,7 +80,7 @@ Checked by the lead at 09:20: PhotoCraft `crates/engine-core/src/cmd/color_cmds.
 resolves an untagged RGB or Grayscale document in the working space and a tagged document by its embedded
 profile, which matches PK-CHAIN-GLOW's tagged/untagged split and V07 ruling 1.
 
-## Routing from 09:08 UTC (owner)
+## Routing from 09:08 UTC (owner) · history, superseded 12:43 UTC
 
 This replaces every earlier model rule in this file. The lead and sole integrator is **Opus 5.5 High** (Fable
 handed over at 09:10). **Astra 6.3 Medium** stays the equal co-lead. No new Fable agents. Every new assignment,
@@ -87,7 +96,7 @@ rest), and five plain author journeys on paper: scaffold to `inspect` and previe
 Apply, undo, save and reopen; errors; a version 2 update. Each prefers a simpler host-owned rule and flags any
 hidden cost or authority.
 
-## How work moves now
+## How work moves now · history, superseded 12:43 UTC
 
 1. **Packets, not single tasks.** Until 08:40 a task was one question and took about 7 minutes (median of 61
    assignments, supervisor's count). Twenty seats then emptied faster than one integrator could refill them
@@ -140,7 +149,7 @@ No chapter is rewritten against r3 until the vote. Votes also owed by both leads
 D25 V1 to V10, D33, D23, D27 with D19. Two reviews say hold the storage and validity votes (R19e, R40b); the
 closing sets PK-STORE and PK-VAL answer them.
 
-## Live seats · 08:53 UTC
+## Live seats · 08:53 UTC · history, superseded 12:43 UTC
 
 Sent means the start call returned. Running counts are the supervisor's to verify. Every worker is Medium.
 
@@ -225,7 +234,7 @@ have returned and are in the private cache; they are recorded here at the next s
 Older rows (D05a, D13a, D13c, D14, D16, D17, D20 to D27, D29, D30, D33) are unchanged since checkpoint 5 and are
 in home commit `1ac31f9`. PK-TIME, PK-PERF, PK-D30, PK-D33 and PK-D2022 take them up.
 
-## Packet backlog · what the managers start next
+## Packet backlog · what the managers start next · history, superseded 12:43 UTC
 
 | Holder | In order |
 |---|---|

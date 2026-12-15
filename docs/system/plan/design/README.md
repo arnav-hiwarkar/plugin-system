@@ -1,5 +1,8 @@
 # Design the SDK across three editors
 
+**Developers start at the [developer start page](START.md).** It links the signed decisions, the first test to
+write, the phase order, the open owner choices and what is still owed.
+
 ## First working path · agreed by both leads (09:42 UTC)
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.

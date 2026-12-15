@@ -1,5 +1,10 @@
 # Parallel design operations · 15 December 2026
 
+**History from 12:43 UTC on 15 December.** The owner replaced this staffing plan with one Fable 5.2 High lead and two
+Astra 6.3 High design slots, no managers and no refills. The current state is the first paragraph of
+[QUEUE](QUEUE.md); the hand-off is the [developer start page](START.md). The evidence and review standards
+below and in [QUALITY](QUALITY.md) still apply to any reopened work.
+
 The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, as the standing team. The later owner clarification allows additional short tasks above either target. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Existing non-Fable assignments may finish at their original effort. Apply the current routing to every new brief and recheck.
 
 ## A starting allocation for the leads to change

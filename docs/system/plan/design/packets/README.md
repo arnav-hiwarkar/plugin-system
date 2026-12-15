@@ -67,3 +67,21 @@ the votes are in [V05](../V05-closing-set-votes.md), [V06](../V06-reconciliation
 | SURFACE | [PK-SURFACE-r2](SURFACE/PK-SURFACE-r2.md) | `73cf1f7aa3748f2f` | 09:10 |
 | SURFACE | [RV2-PK-SURFACE](SURFACE/RV2-PK-SURFACE.md) | `fa1cbeea49bb39ee` | 09:13 |
 | FIRST | [PK-CHAIN-GLOW](FIRST/PK-CHAIN-GLOW.md) | `4d4f3701e2e6de5a` | 09:18 |
+
+## Implementation references for the developer start page
+
+Copied unchanged from the private work cache on 15 December 2026 for the [developer start page](../START.md).
+Reviewed on paper; file and Rust names in them are proposals.
+
+| File | sha256 (first 16) |
+|---|---|
+| [PK-IMPL-ORDER-r3](DEV/PK-IMPL-ORDER-r3.md) | `e0c4d407335a4e9f` |
+| [RV3-PK-IMPL-ORDER](DEV/RV3-PK-IMPL-ORDER.md) | `0e53cb94ff931adc` |
+| [PK-KIT-CLI-DESIGN-r2](DEV/PK-KIT-CLI-DESIGN-r2.md) | `73191a88be67c013` |
+| [PK-KIT-SDK-PRELUDE-DESIGN-r2](DEV/PK-KIT-SDK-PRELUDE-DESIGN-r2.md) | `83185e00b9582534` |
+| [PK-HANDOFF-KIT-CLI-r3](DEV/PK-HANDOFF-KIT-CLI-r3.md) | `540663296e082aa9` |
+| [PK-HANDOFF-SDK-GLOW-r3](DEV/PK-HANDOFF-SDK-GLOW-r3.md) | `a9a3585e73bbb984` |
+| [PK-HANDOFF-ADAPTERS-r3](DEV/PK-HANDOFF-ADAPTERS-r3.md) | `68c30c582d0582c3` |
+| [PK-HANDOFF-EDITOR-ROUTES-r2](DEV/PK-HANDOFF-EDITOR-ROUTES-r2.md) | `2eea0d5cbf8f4a6b` |
+| [PK-GUIDE-r8c](DEV/PK-GUIDE-r8c.md) | `8696ec7be0408412` |
+| [PK-OWNER-SHEET-CONSOLIDATED](DEV/PK-OWNER-SHEET-CONSOLIDATED.md) | `660d72bcdff566c4` |
