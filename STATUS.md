@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:25 UTC · Animation and clip analysis
+
+[Source checkpoint](docs/system/plan/design/BUILD-10H.md). Kit 7fce9f8 adds Drift after Pulse. EffectCraft 40a901247 bakes particle curves. FilmCraft 9cad002f meters a clip and writes exposure keys. PhotoCraft 57c0c1cbe shares the pin. The 22 package hashes and local heads match across hosts. Runtime validation remains deferred.
+
 ## 15 December 2026 · 16:11 UTC · Brush authoring and 3D placement
 
 [Source checkpoint](docs/system/plan/design/BUILD-10H.md). Kit `f9aab1a` and all three app pins match on both hosts. Studio and the SDK can edit brush packs. EffectCraft `d0f9d8bc1` can stage a Formation as editable native solids. FilmCraft `7e437491` and PhotoCraft `bd44bb606` share the reader. All 18 package hashes match. No compilation, tests or launches for these changes.

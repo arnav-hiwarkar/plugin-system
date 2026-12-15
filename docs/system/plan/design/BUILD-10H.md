@@ -8,23 +8,25 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
-| plugins-craft-extensions | 269d937 | `f9aab1a85a49aacd80f8144825b28cb09ca9e1e1` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `d0f9d8bc14cb1b148d59acc3ce997fafccc947e1` | Beacon, embedded Grade and Formation layers |
-| plugins-filmcraft | 3103c45a | `7e43749115092b358823bdf61e365955dc11830c` | Dialogue shot list and project LUT |
-| plugins-photocraft | 9bead524b | `bd44bb606875cfc9e01269a01d152795a64a31f7` | Portrait, Grade and sparse Mend layers |
+| plugins-craft-extensions | 269d937 | `7fce9f8dad6e23126296aa61a05a703cfde36849` | Reader, writer, SDK, Studio, grants, kernels and examples |
+| plugins-effectcraft | 9c9bebe27 | `40a901247cbccaf25ca9e6ec06f8d88acf94dee2` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `9cad002fb9d53e63ec9809c11f40c18e37045aac` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-photocraft | 9bead524b | `57c0c1cbe55cb35b69bcf74b299f19ee138dd236` | Portrait, Grade and sparse Mend layers |
 
 ## Author and use
 
 The standalone native editor is in `plugins-craft-extensions/studio/` with a separate manifest, lockfile and [usage guide](../../../../../plugins-craft-extensions/studio/README.md). Choose a starter, edit the defaults or program, inspect a synthetic sample, save source and export. Studio includes a brush pack editor and a faceted Formation preview with an orbit control. The editor pin includes these tools, in a separate workspace. No desktop launch or compilation yet.
 
-See `plugins-craft-extensions/docs/plugin-author-path.md` for editable JSON, the typed Rust author API and field semantics. After the build phase, use `craft-ext new portrait --id studio.example.cool --controls`, edit the JSON, run `craft-ext pack studio.example.cool.json` and `craft-ext inspect studio.example.cool.craftplugin`. Substitute `beacon`, `dialogue` or `mend` for another adapter, or `grade` for all three. Use `craft-ext guide` for operators, `fork` for editable package copies and `pack --revision` for distinct output names.
+See `plugins-craft-extensions/docs/plugin-author-path.md` for editable JSON, the typed Rust author API and field semantics. After the build phase, use `craft-ext new portrait --id studio.example.cool --controls`, edit the JSON, run `craft-ext pack studio.example.cool.json` and `craft-ext inspect studio.example.cool.craftplugin`. Substitute `beacon`, `dialogue` `mend`, `formation`, `drift` or `pulse` for another adapter, or `grade` for all three. Use `craft-ext guide` for operators, `fork` for editable package copies and `pack --revision` for distinct output names.
 
-The kit holds the six reference files in `examples/reference/` and twelve source/package pairs in `examples/recipes/`. Append `.craftplugin` to each name below. All 18 SHA-256 hashes match across machines. The new files were assembled as stored archives from their declarations while running the CLI was on hold. Reproduce them with the CLI before relying on byte identity with the writer.
+The kit holds the eight reference files in `examples/reference/` and fourteen source/package pairs in `examples/recipes/`. Append `.craftplugin` to each name below. All 22 SHA-256 hashes match across machines. The new files were assembled as stored archives from their declarations while running the CLI was on hold. Reproduce them with the CLI before relying on byte identity with the writer.
 
 | Editor | Select and open | Bundled · preset · field | Review before Apply |
 |---|---|---|---|
 | EffectCraft | One active, unlocked visible layer. Effect → Plugin Package… | Beacon · Arctic · Orbit · Pendulum | Adjust the light and wait for the private frame. Orbit needs two frames and bakes 65 position and brightness samples as native keys. |
 | EffectCraft | Same picker in an existing Advanced 3D composition. | Formation · Helix | Review the solid count and type. Adjust depth, twist or path and inspect the composition frame. One edit adds a block of native primitive layers with the anchor’s time span. |
+| EffectCraft | Same picker on a visible layer at least two frames long. | Drift · Fireflies | Inspect particles over opaque pixels. Apply bakes age, size and intensity into native controls. Varying channels get keys. |
+| FilmCraft | One normal-speed Rec.709 video clip under the playhead. Clip → Color Grade Plugin… | Pulse · Lantern | Start with 3–360 source-rate frames without transitions or effects. Inspect the exposure curve and shot breaks. Apply adds native exposure keys. |
 | FilmCraft | A normal-speed multicam video clip without transitions in a 48 kHz sequence. Clip → Multi-Camera → Dialogue… | Dialogue · Roundtable · Interview · Crosstalk | Show two cameras with aligned continuous embedded microphones, 0.5–600 seconds of overlap and at least the configured hold. Review timecoded shots and change cameras. The picture edit keeps the master audio. |
 | PhotoCraft | Select pixels on an unlocked RGB8 raster layer. Exit Quick Mask first. Filter → Plugins → Plugin Package… | Portrait · Texture · Moon · Prism | Adjust controls and choose Preview. Paint on that image to restrict the mask, then Preview again. Apply uses the retained full-resolution result and preserves opacity. |
 | PhotoCraft | Same picker. Select an opaque repair area plus surroundings on a plain, visible root layer. | Mend · Dust | Preview, paint damage, preview again and inspect the close-up. Apply inserts a new raster layer above the original. |
@@ -36,21 +38,21 @@ Choose the bundled file explicitly or open a local file. Review its identity, pe
 
 ## Decisions and limits
 
-- Recipe API 1.6 supports author IDs and versioned settings, brush resources and finite three-component math. New compositions can use projections, lighting or conditional microphone rules without editor code changes. New kinds of native data or edits still need an adapter. Each app selects its native workload and the shared Grade adapter. Formation uses bounded solid instances. External geometry, textures and camera access remain out of scope. The other [lab workloads](NINE.md) remain experiments.
+- Recipe API 1.8 supports author IDs and versioned settings, brush resources and finite three-component math. New compositions can use projections, lighting or conditional microphone rules without editor code changes. New kinds of native data or edits still need an adapter. Each app selects its native workload and the shared Grade adapter. Formation uses bounded solid instances. External geometry, textures and camera access remain out of scope. The other [lab workloads](NINE.md) remain experiments.
 - A digest identifies bytes only. Glow remains receipt-only. There is no installation, arbitrary code or network permission. Keep the import-free Wasmtime experiment separate pending process isolation, resource accounting and cancellation decisions.
 - Desktop worker admission is bounded. Some native work can finish after Cancel. Beacon previews one scaled CPU frame, without a dedicated holdout mask. Dialogue previews a shot list and uses the editor's observed media generation. On-disk changes need native refresh. Portrait works within 8192 pixels per side, 24 Mi pixels and a field work limit. Web preview can block. Latency, memory, localization and recovery need editor verification.
 - Warm kit checks ended at e179b6c. Subsequent work has only formatting, diff review, package hashes and local Cargo feature resolution. The Mac dependency trees select the requested workloads for each editor. Cargo reports existing unused dependency patches. No editor compilation, test results, measured performance or coverage credit in this pass.
 
 ## Verification only when Ash authorizes it
 
-1. Resolve the local kit as below. Build the kit CLI and Studio separately. Exercise starter creation, invalid source, fork, slider edits, saving, reload and matching package bytes in both tools. Run targeted SDK, review, field, brush and lab checks and tests. Pack copies of all twelve JSON files into an empty directory. Compare them with the committed examples, inspect all 18 and reject malformed, mismatched and over-budget inputs.
+1. Resolve the local kit as below. Build the kit CLI and Studio separately. Exercise starter creation, invalid source, fork, slider edits, saving, reload and matching package bytes in both tools. Run targeted SDK, review, field, brush and lab checks and tests. Pack copies of all fourteen JSON files into an empty directory. Compare them with the committed examples, inspect all 22 and reject malformed, mismatched and over-budget inputs.
 2. Check and build each engine, UI and desktop target on the intended machine. Run the focused engine and adapter tests. Exercise cancellation during work, a second identical import, wrong host, selection A → B → A, Undo and Redo, document switch, automated input and failed reads. Require no write and no history step on refusal.
-3. Walk the three menus with real projects. Compare preview and adopted result, check one Undo and Redo, save and reopen without the package, then verify fresh consent. Check nonlinear color and animated keys, media refresh and audio continuity, transparent edges and pressure. Exercise crash recovery separately.
+3. Walk the three menus with real projects. Compare preview and adopted result, check one Undo and Redo, save and reopen without the package, then verify fresh consent. Check nonlinear color and animated keys, media refresh and audio continuity, transparent edges and pressure. Scrub particles forward and backward across the one-second checkpoints. Inspect exposure at cuts, missing frames and dark frames. Exercise crash recovery separately.
 4. Profile representative large inputs on both machines. Record peak memory, latency and cancellation delay before extending the capability set. Keep [coverage](coverage/coverage-summary.md) and [roadmap](ARCH.md) claims separate from source progress.
 
 ## Local dependencies
 
-Use the same git URL and exact revision for all the app's shared crates. The pin f9aab1a85a49aacd80f8144825b28cb09ca9e1e1 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
+Use the same git URL and exact revision for all the app's shared crates. The pin 7fce9f8dad6e23126296aa61a05a703cfde36849 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
 
 ```sh
 export RUSTUP_TOOLCHAIN=stable CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_LFS_SKIP_SMUDGE=1
