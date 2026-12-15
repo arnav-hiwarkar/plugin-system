@@ -40,3 +40,17 @@ SUBMIT packet reads, so this is one decision.
 - The r5c walkthrough erratum: PK-R5C-WALKTHROUGH-ERRATUM-r2 is running, then a narrow recheck. It gets its own
   vote (V11) as a separate file. The signed r5c bytes (`e461c227e64b79f4`) never change.
 - Open owner questions (PK-OWNER-SHEET-R6 `67fd68f2726f87fc`) go to the owner through the supervisor.
+
+## Integration done by 11:06 UTC
+
+N4 (row 13): the lead applied all 15 whole-block edits of PK-N4-EDIT-CHECK-r2 (`8bc0f6e6775487a2`) as one unit, each checked as Before once and After zero times, then the reverse. Results, first 16 hex of SHA-256:
+
+| Key | Document | Before | After | Edits |
+|---|---|---|---|---|
+| D | [D40-validity-rule-r2](D40-validity-rule-r2.md) (repo and `CACHE/cur/`) | `0bcc05c1246992d5` | `684020534a2a0fb3` | 1 |
+| B | `CACHE/cur/FP1C-FOUND-N4-r2-final.md` | `802834858a613f03` | `21e389607e8b9f89` | 2 |
+| V | `CACHE/cur/PK-VAL-r2-final.md` | `9fe69cf1ac9b7bad` | `6380bd488053146a` | 4 |
+| S | `CACHE/cur/FP1C-VAL-SOURCE-r2-final.md` | `90774ed4c295e103` | `17925b6d5185b564` | 1 |
+| F | `CACHE/cur/FP1C-VAL-B912-r2-final.md` | `33b4fb8eb0b6a3e2` | `9772de7d8e219fb0` | 7 |
+
+Each original is kept beside its integrated copy as `<name>.pre-N4.md`, and the cache manifest lists both. The w5 writer finals are unchanged. The export-staging import E stays `431d6759`, as the sheet requires.
