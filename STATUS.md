@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:33 UTC · Visual plugin authoring
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit 4c6e149 adds a shared author palette and templates after runtime pin 0ee2e6e. All three editors negotiate v2 programs. Studio has live block editing and single-edit keep or cancel. Examples now include Copper, Newsprint and Scatter. Matching SHA-256 for all 25 packages on both machines. Static inspection only.
+
 ## 15 December 2026 · 16:25 UTC · Animation and clip analysis
 
 [Source checkpoint](docs/system/plan/design/BUILD-10H.md). Kit 7fce9f8 adds Drift after Pulse. EffectCraft 40a901247 bakes particle curves. FilmCraft 9cad002f meters a clip and writes exposure keys. PhotoCraft 57c0c1cbe shares the pin. The 22 package hashes and local heads match across hosts. Runtime validation remains deferred.
