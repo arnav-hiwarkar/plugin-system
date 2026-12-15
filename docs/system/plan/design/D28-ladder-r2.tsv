@@ -1,0 +1,301 @@
+id	rung_r1	rung_r2	class	choice	reason
+AE001	recipe	recipe	determined		Fixed graph uses band, mix, gate, over
+AE002	recipe	reducer	move up		Tracking the holdout requires a durable analysis record
+AE003	recipe	recipe	determined		Fixed graph uses grade, band, mix, gate
+AE004	reducer	reducer	guest code		Planar track job writes a record
+AE005	reducer	reducer	guest code		Roto tool and path_mask node
+AE006	recipe	reducer	move up		Perspective tracking produces the bindings consumed by the pin
+AE007	recipe	reducer	move up		Tracked clone follows an analysis record across frames
+AE008	recipe	reducer	move up		Fitting lens curvature derives parameters from marked source geometry
+AE009	recipe	recipe	determined		Fixed screen distance on the scoped keying slice
+AE010	recipe	program	move up		User assembled private stack needs a request dependent layer list
+AE011	reducer	reducer	guest code		Mesh track job writes a record
+AE012	recipe	recipe	determined		Fixed graph uses band, grade, mix
+AE013	recipe	reducer	move up		Run bounded matte analysis as a staged tiled job
+AE014	recipe	reducer	move up		Compute masks in an explicitly staged model job
+AE015	recipe	reducer	move up		Bake model depth to an explicit reusable output
+AE016	program	program	guest code		Host particles kernel maps state to next state
+AE017	node	gap	gap		Persistent grid needs an unavailable live camera feed
+AE018	node	node	guest code		Stroke drawn along a declared mask path under the camera
+AE019	recipe	gap	gap		Imported meshes require scene camera and light offers
+AE020	node	node	guest code		Points from declared path refs
+AE021	program	program	guest code		Simulation state and a user-wired emitter graph
+AE022	node	node	guest code		T0 Mesh handle
+AE023	node	node	guest code		Ray-marched volume shader
+AE024	node	node	guest code		Sphere shader with two declared textures and a declared scene light
+AE025	reducer	reducer	guest code		Stage bounded work before guarded adoption
+AE026	node	node	guest code		Flare shader driven by a declared light
+AE027	node	node	guest code		Ghost shader
+AE028	recipe	node	move up		Rasterize and measure a bounded authored path
+AE029	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+AE030	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+AE031	node	node	guest code		Depth layer port
+AE032	recipe	recipe	determined		Fixed graph uses grade, curve
+AE033	recipe	recipe	determined		Fixed graph uses levels, grade
+AE034	recipe	recipe	one choice	Extend	Table lookup needs an explicit out of domain policy
+AE035	recipe	recipe	determined		Fixed graph uses band, soft, mix
+AE036	node	node	guest code		Fixed-window zonal deflicker is a node
+AE037	reducer	reducer	guest code		Profile command stores a noise profile
+AE038	recipe	program	move up		Motion estimation and retime need admitted multipass reads
+AE039	recipe	program	move up		Shutter integration needs a bounded global motion solve
+AE040	node	node	guest code		Two inputs
+AE041	node	program	move up		Flow guided temporal filtering needs a declared multipass solve
+AE042	node	node	guest code		Field metadata on the port
+AE043	recipe	recipe	determined		Fixed graph uses soft, mix, edge, detail, blur
+AE044	recipe	reducer	move up		Bake the bounded denoising model in a staged job
+AE045	recipe	reducer	move up		Upscale uses a staged model job and output extent
+AE046	recipe	reducer	move up		Chained inference runs through an explicit staged job
+AE047	recipe	recipe	one choice	Clear	Current sample channel slide uses explicit warp edge intent
+AE048	recipe	recipe	one choice	Clear	Warp needs an explicit outside sample policy
+AE049	node	node	guest code		Seeded block displacement is a node
+AE050	node	reducer	move up		Bake geodesic distance before rendering the reveal
+AE051	node	program	move up		Guided flow requires a sealed solve before warping
+AE052	recipe	node	move up		Endpoint constrained bending needs custom spatial math
+AE053	reducer	reducer	guest code		Rig setup proposes controllers, parenting and expressions
+AE054	reducer	reducer	guest code		Builds shape limb and controls
+AE055	reducer	reducer	guest code		Reads five keyed poses and proposes a controller with expressions
+AE056	reducer	reducer	guest code		Rig construction from artwork and guides
+AE057	reducer	reducer	guest code		Curve panel applies a normalised ease to selected key segments
+AE058	reducer	reducer	guest code		Key ease and value transfer from the snapshot
+AE059	reducer	reducer	guest code		Proposes expressions on keyed properties
+AE060	reducer	reducer	guest code		Layer, key and marker offsets as one proposal
+AE061	reducer	reducer	guest code		Palette links
+AE062	reducer	reducer	guest code		Split and merge shape groups from the snapshot with temporary ids
+AE063	reducer	reducer	guest code		Tree copy with remapped references in one proposal
+AE064	reducer	reducer	guest code		Lift nested layers with composed transforms and timing
+AE065	reducer	reducer	guest code		Job reads alpha bounds of every frame, then proposes the crop
+AE066	reducer	reducer	guest code		Tag sets kept in store data
+AE067	reducer	reducer	guest code		Mask split to named layers and precomps
+AE068	reducer	reducer	guest code		Group data and proposals
+AE069	reducer	reducer	guest code		Setup proposes expressions on a text rectangle
+AE070	reducer	reducer	guest code		Word layout and camera keys from markers
+AE071	reducer	reducer	guest code		Glyph comps laid out as layers
+AE072	node	node	guest code		Motion modifier: shifted-time samples of the inherited value by a parameter expression
+AE073	node	node	guest code		Value-to-text formatting as a pure function feeding host text
+AE074	reducer	reducer	guest code		Parses SRT or WebVTT and proposes text layers and boxes
+AE075	reducer	reducer	guest code		Row editor and overlap fix are reducer
+AE076	reducer	reducer	guest code		Dock of curve, pivot and palette tools
+AE077	reducer	reducer	guest code		Widget grid panel
+AE078	reducer	reducer	guest code		Favourite launcher
+AE079	reducer	reducer	guest code		Search palette and snapshot gallery
+AE080	reducer	reducer	guest code		Toolbars as store data
+AE081	reducer	reducer	guest code		Code editor must be a host widget
+AE082	reducer	reducer	guest code		Saved button programs interpreted by the reducer as app-command lists
+AE083	reducer	program	move up		Branches observe private edits before final adoption
+AE084	declared	declared	determined		Pinned assets and exposed fields need only metadata
+AE085	declared	reducer	move up		Applying across overlapping layers commits a document edit
+AE086	reducer	reducer	guest code		Local pack browse and insert are reducer
+AE087	declared	declared	determined		Pinned assets and exposed fields need only metadata
+AE088	blocked	gap	gap		Cross application bridge unavailable under current permissions
+AE089	blocked	gap	gap		Required remote service needs unavailable network access
+AE090	reducer	reducer	guest code		Tagged sound browser
+AE091	blocked	gap	gap		Required remote service needs unavailable network access
+AE092	program	program	guest code		Demux and decode provider keeps reference frames across calls
+AE093	reducer	reducer	guest code		Reads shape layers and keys and writes JSON
+AE094	reducer	reducer	guest code		Import proposes shape layers
+AE095	program	program	guest code		Encoder provider with inter-frame state and muxed sound
+AE096	reducer	reducer	guest code		Queues the work area and encodes a GIF as a job
+AE097	reducer	program	move up		Prepare variants privately and await qualified renders before adoption
+AE098	blocked	gap	gap		Background process and remote monitoring permissions unavailable
+AE099	reducer	reducer	guest code		Render-queue naming and settings from labels
+AE100	reducer	reducer	guest code		Read-only checks over the snapshot
+PR001	reducer	reducer	guest code		Search palette
+PR002	reducer	reducer	guest code		Folder scan and bin import
+PR003	reducer	reducer	guest code		Nested clip expanded with the parent's keyed effects
+PR004	reducer	reducer	guest code		Saved clip group placed and replaced in sync
+PR005	reducer	reducer	guest code		Time accumulates in reducer state on activity events
+PR006	reducer	reducer	guest code		Pivot change with compensating position keys
+PR007	reducer	reducer	guest code		Frame read and clipboard write
+PR008	declared	declared	determined		Shortcut binds an existing command; invocation still checks grants
+PR009	reducer	reducer	guest code		Export destination defaults as settings and proposals
+PR010	reducer	reducer	guest code		Sequence markers moved onto clips
+PR011	reducer	reducer	guest code		Beat detection job over the audio
+PR012	recipe	recipe	one choice	Clear	Warp needs an explicit outside sample policy
+PR013	reducer	reducer	guest code		Reads tracked mask keys and proposes overlay position keys
+PR014	reducer	reducer	guest code		Key ease transfer and bounce
+PR015	reducer	reducer	guest code		Microphone level analysis job
+PR016	reducer	reducer	guest code		Silence analysis job
+PR017	reducer	reducer	guest code		Analysis job
+PR018	reducer	reducer	guest code		Audio correlation job with drift fit
+PR019	reducer	reducer	guest code		Titles from caption cues
+PR020	declared	declared	determined		Pinned assets and exposed fields need only metadata
+PR021	reducer	reducer	guest code		Overlap transition built by proposal
+PR022	recipe	recipe	one choice	Clear	Warp needs an explicit outside sample policy
+PR023	recipe	reducer	move up		Place the matching sound with an undoable cut edit
+PR024	reducer	reducer	guest code		Import parses cues into a hold-keyed text parameter
+PR025	reducer	reducer	guest code		Broadcast subtitle import, placement check panel, burn-in recipe
+PR026	reducer	reducer	guest code		Designer panel
+PR027	recipe	node	move up		Render bounded declared glyph outlines using pinned font data
+PR028	recipe	node	move up		Shape declared glyph inputs and rasterize within fixed bounds
+PR029	reducer	reducer	guest code		Designer panel
+PR030	node	node	guest code		Clip-duration clock to formatted text as a pure function
+PR031	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PR032	recipe	recipe	one choice	Inside	Light composition needs an explicit coverage policy
+PR033	reducer	reducer	guest code		Planar track job
+PR034	node	node	guest code		Author bounded math over declared inputs
+PR035	recipe	recipe	determined		Fixed graph uses grade, curve
+PR036	recipe	recipe	one choice	Extend	Table lookup needs an explicit out of domain policy
+PR037	recipe	gap	gap		Calibrated sensor source signal offers are missing
+PR038	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PR039	recipe	node	move up		Grade through an explicitly implemented bounded transfer pair
+PR040	recipe	recipe	determined		Fixed graph uses curve
+PR041	reducer	reducer	guest code		Profile a patch, then admit the bounded temporal companion
+PR042	recipe	recipe	determined		Fixed graph uses band, soft, mix
+PR043	node	node	guest code		Fixed-window zonal deflicker is a node
+PR044	reducer	reducer	guest code		Motion analysis job writes a record
+PR045	reducer	reducer	guest code		Orientation analysis job
+PR046	recipe	program	move up		Retime needs bounded flow, occlusion and sampled neighbour planning
+PR047	recipe	program	move up		Estimate motion before integrating the shutter
+PR048	node	program	move up		Register temporal neighbours before rejecting motion matched outliers
+PR049	node	program	move up		Register stereo inputs before analysing and matching the pair
+PR050	node	node	guest code		Field-aware interpolation
+PR051	node	program	move up		Plan a bounded multiscale fill over the permitted demand
+PR052	recipe	recipe	determined		Fixed graph uses soft, mix
+PR054	recipe	recipe	determined		Fixed graph uses band, mix, gate
+PR055	recipe	reducer	move up		Bake the subject matte using a staged model job
+PR056	recipe	reducer	move up		Identify faces via a staged analysis job before masking
+PR057	node	node	guest code		Depth image port
+PR058	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PR059	recipe	recipe	determined		Fixed graph uses field, paint, edge, mix
+PR060	reducer	reducer	guest code		Proposes a sequence of stills with pan and zoom keys
+PR061	reducer	program	move up		Live black and white estimates require a frame reduction
+PR062	recipe	recipe	determined		Fixed graph uses ramp, paint, blur, warp, light
+PR063	recipe	gap	gap		Required third track binding lacks a qualified FilmCraft offer
+PR064	recipe	recipe	one choice	Inside	Light composition needs an explicit coverage policy
+PR065	recipe	recipe	determined		Fixed graph uses grade, ramp, mix
+PR066	node	node	guest code		Page-curl geometry shader over FromTo
+PR067	recipe	recipe	determined		Explicit RGB distance or luma metric drives the grade mask
+PR068	recipe	recipe	one choice	Inside	Light composition needs an explicit coverage policy
+PR069	recipe	recipe	determined		Fixed graph uses edge, paint, mix
+PR070	node	node	guest code		A seeded network is a node
+PR071	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PR072	recipe	recipe	determined		Fixed graph uses grade, curve
+PR073	recipe	recipe	determined		Fixed graph uses edge, detail, mix, band, blur
+PR074	declared	declared	determined		Pinned assets and exposed fields need only metadata
+PR075	reducer	reducer	guest code		Local embedding index job
+PR076	reducer	reducer	guest code		Local transcription job
+PR077	program	program	guest code		Speech cleanup carries model and envelope state per block
+PR078	program	program	guest code		Three live gains over a separation model
+PR079	program	program	guest code		Band reconstruction model on the audio thread
+PR080	program	program	guest code		Noise estimate, equaliser and compressor state per block
+PR081	program	program	guest code		Real-time dereverberation state
+PR082	reducer	gap	gap		Lossless trim lacks sufficient codec and container byte access
+PR083	blocked	gap	gap		Requires the licensed native decoder
+PR084	program	program	guest code		Multi-stream demux and decode provider
+PR085	program	program	guest code		Alpha and multi-track encode provider
+PR086	program	program	guest code		GXF import and MOV export providers
+PR087	blocked	gap	gap		Requires a proprietary codec and hardware encoder
+PR089	blocked	gap	gap		Required remote service needs unavailable network access
+PR090	blocked	gap	gap		Required remote service needs unavailable network access
+PR091	blocked	gap	gap		Required remote service needs unavailable network access
+PR092	blocked	gap	gap		Required remote service needs unavailable network access
+PR093	blocked	gap	gap		Required remote service needs unavailable network access
+PR095	blocked	gap	gap		Required remote service needs unavailable network access
+PR096	blocked	gap	gap		Required remote service needs unavailable network access
+PR097	blocked	gap	gap		External daemon access unavailable under current permissions
+PR098	blocked	gap	gap		Required remote service needs unavailable network access
+PR099	blocked	gap	gap		Required remote service needs unavailable network access
+PR100	blocked	gap	gap		Required remote service needs unavailable network access
+PR101	node	program	move up		Reduce row profiles across a bounded frame window
+PR102	reducer	reducer	guest code		Queues a render of the intermediate, then replaces and compresses
+PR103	reducer	reducer	guest code		Transcript words to keyed graphics
+PC001	recipe	reducer	move up		Run bounded model denoise as an explicit staged job
+PC002	reducer	reducer	guest code		Document resize is an edit
+PC003	recipe	recipe	determined		Fixed graph uses grade, curve
+PC004	recipe	recipe	one choice	Extend	Table lookup needs an explicit out of domain policy
+PC005	recipe	recipe	one choice	Clear	Warp needs an explicit outside sample policy
+PC007	recipe	reducer	move up		Stage sky segmentation before compositing the replacement
+PC008	recipe	recipe	determined		Fixed graph uses grade, curve
+PC009	reducer	reducer	guest code		Resize and tiled export
+PC010	recipe	recipe	determined		Supplied local smoothing excludes model inference
+PC011	recipe	reducer	move up		Stage face parsing before applying local treatments
+PC012	recipe	recipe	one choice	Halo	Finite leak plate fixes Clear; choose coverage for the mapped light
+PC013	reducer	reducer	guest code		Document resize with a custom resampling node
+PC014	recipe	node	move up		Compute bounded distance and lighting with custom math
+PC015	recipe	recipe	determined		Fixed graph uses band, soft, mix
+PC016	recipe	recipe	determined		Fixed graph uses soft
+PC017	recipe	recipe	determined		Fixed graph uses curve, grain
+PC018	reducer	reducer	guest code		Landmark analysis record
+PC019	reducer	reducer	guest code		One-shot auto is a command
+PC020	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PC021	recipe	reducer	move up		Run model restoration in a staged job
+PC022	recipe	reducer	move up		Bake model derived corrections into an explicit layer
+PC023	reducer	reducer	guest code		Proposes texture and tone layers from blur and arithmetic
+PC025	reducer	reducer	guest code		Profile command reads a T0 patch
+PC026	node	program	move up		Seal multipass frequency deconvolution before final filtering
+PC027	recipe	recipe	one choice	Clear	Warp needs an explicit outside sample policy
+PC028	node	node	guest code		Projection maths
+PC029	node	node	guest code		Generator shader from seeded noise
+PC030	recipe	node	move up		Authored ordered dither or halftone needs custom sampling
+PC031	recipe	recipe	determined		Fixed graph uses grade, curve
+PC032	recipe	recipe	determined		Fixed graph uses edge, paint, blur
+PC033	node	node	guest code		Paint kernel
+PC034	reducer	reducer	guest code		Colour strokes through a tool
+PC035	node	node	guest code		Selection coverage port
+PC036	reducer	reducer	guest code		Keep and drop strokes
+PC037	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PC038	recipe	recipe	determined		Fixed single image shoulder with no adaptive reduction
+PC039	reducer	reducer	guest code		Document resize and infer job
+PC040	recipe	recipe	determined		Fixed graph uses grade, soft, sum
+PC041	recipe	recipe	determined		Fixed graph uses grade, curve
+PC042	recipe	recipe	determined		Fixed graph uses grade, curve
+PC043	recipe	recipe	determined		Fixed graph uses grade, curve
+PC044	recipe	recipe	determined		Fixed graph uses edge, detail, mix, blur
+PC045	recipe	node	move up		Guided smoothing needs local coefficient windows
+PC046	recipe	recipe	one choice	Extend	Table lookup needs an explicit out of domain policy
+PC047	node	node	guest code		Custom glow trace shader
+PC052	reducer	reducer	guest code		Masks from brightness_curve written to the document
+PC053	reducer	reducer	guest code		Mask generators and saved actions
+PC054	reducer	reducer	guest code		Luminosity mask buttons
+PC055	reducer	reducer	guest code		Masks and exposure blending layers
+PC056	reducer	reducer	guest code		Seeded random stacks of native adjustment layers
+PC057	reducer	reducer	guest code		Configurable buttons run proposal lists
+PC058	reducer	reducer	guest code		Samples tones from the snapshot and proposes gradient-map layers
+PC059	reducer	reducer	guest code		Builds frequency-separation and dodge-and-burn layer setups
+PC060	reducer	reducer	guest code		One-click layer setups for 8 and 16 bit
+PC061	reducer	reducer	guest code		Helper layers and check views
+PC062	reducer	reducer	guest code		Batch resize, sharpen and export
+PC063	reducer	reducer	guest code		Colour wheel view and canvas HUD set the foreground colour
+PC064	reducer	reducer	guest code		Colour wheel view with gamut mask
+PC065	reducer	reducer	guest code		Mixer bars view
+PC066	reducer	reducer	guest code		Adds swatches from a bundled book
+PC068	reducer	reducer	guest code		Per-sample stroke filter with state per gesture
+PC069	declared	declared	determined		Pinned assets and exposed fields need only metadata
+PC074	reducer	reducer	guest code		Particle state lives in gesture state with ticks
+PC075	reducer	reducer	guest code		Frame add, duplicate and step
+PC076	reducer	reducer	guest code		Cel and exposure operations
+PC077	reducer	reducer	guest code		Small files decode in one step
+PC078	reducer	reducer	guest code		Layered import and export
+PC079	reducer	reducer	guest code		PNG encode from a paged snapshot read
+PC080	reducer	reducer	guest code		Still WebP in one step
+PC081	reducer	reducer	guest code		Mip generation and block compression as a job writing one file
+PC082	reducer	reducer	guest code		Local quantiser on export
+PC083	reducer	reducer	guest code		Batch export of layers and groups
+PC084	reducer	reducer	guest code		Slices exported at several scales
+PC093	blocked	gap	gap		Controller device access is host only
+PC094	blocked	gap	gap		Controller device access is host only
+PC095	blocked	gap	gap		Controller device access is host only
+PC097	reducer	reducer	guest code		Local-model fill is a job with sealed choices
+PC098	reducer	reducer	guest code		Local-model inpaint is a job with sealed choices
+PC101	reducer	reducer	guest code		One variant per run is one proposal
+PC102	reducer	reducer	guest code		Traces artwork and writes a font file
+PC103	reducer	reducer	guest code		Guides from selection or artboard bounds
+PC104	recipe	recipe	one choice	Halo	Light composition needs an explicit coverage policy
+PC105	reducer	reducer	guest code		Local asset viewer spins supplied views without stock lookup
+PC106	reducer	reducer	guest code		Grid layers and plane warp with T0 Quad handles
+PC107	reducer	reducer	guest code		Builds matching adjustment and shadow layers from pixel reads
+PC108	recipe	recipe	determined		Fixed graph uses blur, detail
+PC109	recipe	reducer	move up		Run the pinned model before adopting the new layer
+PC110	recipe	reducer	move up		Compute connected repairs through staged tile work
+PC111	recipe	recipe	determined		Fixed graph uses band, mix, gate, spill
+PC112	reducer	reducer	guest code		SVG import and export as vector shapes
+PC113	recipe	recipe	determined		Fixed single image shoulder with no custom luminance reduction
+PC114	reducer	reducer	guest code		Command computes a transfer LUT from both images
+PC115	declared	declared	determined		Pinned assets and exposed fields need only metadata
+PC116	reducer	reducer	guest code		Astro masks written to the document
+PC117	recipe	recipe	determined		Fixed graph uses band, soft, mix
+PC118	reducer	reducer	guest code		Search panel
+PC120	reducer	reducer	guest code		Smart object with T0 Mesh warp
+PC121	reducer	reducer	guest code		Pattern rename
+PC122	reducer	reducer	guest code		Browser over a local texture pack
+PC123	recipe	recipe	determined		Fixed graph uses band, grade, mix

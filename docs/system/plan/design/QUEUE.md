@@ -192,8 +192,11 @@ cannot do, and why. PK-GUIDE then PK-AU2, the author guide and an unseen-plugin 
 
 ## Integration owed by the integrator
 
-1. Record the returned files marked † with integrator notes, and the three After Effects pass 3 files.
-2. Refresh the LIMITS cells those returns made stale; record under L-056 the split-range verdict from R31c.
+1. Done at 08:57: the files marked † above (except the packet closing sets) and the After Effects pass 3 files
+   are recorded; stale LIMITS cells refreshed; the split-range verdict from R31c is under L-056.
+2. Record the packet closing sets after their RV reviews: PK-VAL, PK-STORE, PK-SOUND, PK-FIRST, PK-FC, PK-PC,
+   PK-FOOT, PK-FOUND, PK-REL, PK-CONSIST, PK-GAPMAP, PK-CASES-AE, PK-CASES-PC, PK-TOP-AE, PK-EC, PK-EDIT-R, PK-SIG-R,
+   A11. All had returned by 08:57. Astra votes on nine of them in A12 (sent 08:56).
 3. The two-lead vote record, after A11.
 4. Atlas redraw from [ATL2](ATL2-board-specs.md), checked against PK-ATLAS's private copy.
 5. The hourly owner update and the 09:00 planning gate.
