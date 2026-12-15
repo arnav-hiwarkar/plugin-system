@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 15:47 UTC · Active source checkpoint
+
+[Local heads and deferred checks](docs/system/plan/design/BUILD-10H.md). Kit `febfd89` adds named author programs, package sliders, starter and fork commands, and Grade in all three editors. EffectCraft `358165940`, FilmCraft `deda0b30` and PhotoCraft `840455950` pin this kit. All 14 package hashes match across hosts. No builds or tests for these changes.
+
 ## 15 December 2026 · 15:24 UTC · Phase 1 source integrated
 
 [Handoff, exact revisions and deferred checks](docs/system/plan/design/BUILD-10H.md). Local Mac and Archbox branches match for kit `e179b6c`, EffectCraft `20df74328`, FilmCraft `da7c3808` and PhotoCraft `bdb009f12`. Recipe API 1.2 connects explicit consent to one native target, a private preview and one undoable adoption. The three reference packages and six authored variations match across hosts. Warm kit checks and static inspection only. Editor builds, tests, runtime and recovery checks await Ash’s direction.
