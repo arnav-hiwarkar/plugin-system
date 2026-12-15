@@ -145,3 +145,51 @@ Telecast uses 360 lines, 0.495 depth and 1.04 gain. Radiance uses a radius-12 te
 | 2160 | Radiance / Glow LumaVeil | 11.53 | 16.75 | 80 | 7,971,174 |
 
 At a private 384-pixel preview width Telecast matched the CPU exactly on GPU. All six glow comparisons fell back to CPU at peak differences of 1.192–2.384 × 10⁻⁷ in linear values before Strength. All eight adopted previews matched the CPU bytes. Studio's separate RGB8 samples matched for all four. See `v3-results.json`, `v3-preview.tsv`, `perf3-*.bench` and `measured3-*.metrics` in the same temporary directory.
+
+## Diffusion on the original chart
+
+Kit `efe7337`, EffectCraft `f6cd54347`, same host profile as the previous local measurements. Aureole uses perceptual diffusion at radius 12, threshold 0.5 and gain 2. Firelight stacks two linear passes. Four saves per case produced identical bytes. Both Off images matched the official CLI. The First and Warm columns include PNG encoding and use the same method as above.
+
+| Height | Local case | Uncached median ms | First ms | Warm ms | Peak MiB |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 8.35 | 46.16 | 24.97 | 104.55 |
+| 1080 | Aureole | 71.82 | 165.36 | 78.55 | 140.70 |
+| 1080 | Firelight | 70.74 | 143.75 | 57.66 | 138.11 |
+| 2160 | Off | 26.18 | 122.11 | 76.42 | 318.42 |
+| 2160 | Aureole | 292.15 | 508.94 | 203.62 | 456.09 |
+| 2160 | Firelight | 290.74 | 511.01 | 205.34 | 463.38 |
+
+| Height | Local / original settings | Mean absolute byte error | RMS | Max | Changed pixels |
+|---|---|---:|---:|---:|---:|
+| 1080 | Aureole / Glow LumaVeil | 0.372 | 0.735 | 19 | 943,333 |
+| 2160 | Aureole / Glow LumaVeil | 0.322 | 0.684 | 20 | 3,234,266 |
+
+These errors describe a chart used to select the response. The different colors and checker sizes in the next experiment were held out. Firelight has no matched original. The 384-pixel editor comparisons all retained CPU results. Peak linear differences before Strength were 1.431 × 10⁻⁶ for Aureole and 3.576 × 10⁻⁷ for Firelight. Studio independently matched its 15 RGB8 examples across CPU and GPU after sharing the transfer table. See `v4-results.json`, `v4-preview.tsv`, `perf4-*.bench` and `measured4-*.metrics` in the same temporary location.
+
+## Second chart with settings frozen
+
+Kit `09c8ac8`, EffectCraft `643c216fd`, same official host and plugins. A cool radial ramp and narrow blue checks replace the warm gradient and white squares. Settings were frozen before creating the second input. The two hosts agreed exactly with effects off. There was one distinct frame across four PNG saves in each of the 12 sessions. The original modules ran only in the restricted official CLI.
+
+| Height | Local / original subset | Mean absolute byte error | RMS | Max | Changed pixels |
+|---|---|---:|---:|---:|---:|
+| 1080 | Aureole / Glow LumaVeil | 0.227 | 0.635 | 6 | 430,460 |
+| 2160 | Aureole / Glow LumaVeil | 0.142 | 0.482 | 8 | 1,275,999 |
+| 1080 | Telecast / CRT LinePair | 0.856 | 1.230 | 5 | 1,675,006 |
+| 2160 | Telecast / CRT LinePair | 0.816 | 1.234 | 4 | 5,371,311 |
+
+| Height | Host | Case | First ms | Warm ms | Peak MiB |
+|---|---|---|---:|---:|---:|
+| 1080 | Official | Off | 118.80 | 12.98 | 91.3 |
+| 1080 | Official | LinePair | 1254.50 | 14.10 | 221.2 |
+| 1080 | Official | LumaVeil | 5694.22 | 13.96 | 342.8 |
+| 1080 | Local | Off | 2325.63 | 49.96 | 105.4 |
+| 1080 | Local | Telecast | 108.05 | 57.99 | 138.0 |
+| 1080 | Local | Aureole | 140.42 | 58.33 | 138.7 |
+| 2160 | Official | Off | 69.11 | 32.20 | 307.6 |
+| 2160 | Official | LinePair | 4845.62 | 35.32 | 818.7 |
+| 2160 | Official | LumaVeil | 10916.53 | 35.51 | 844.9 |
+| 2160 | Local | Off | 191.58 | 153.24 | 321.7 |
+| 2160 | Local | Telecast | 329.54 | 169.55 | 450.8 |
+| 2160 | Local | Aureole | 455.88 | 174.11 | 454.2 |
+
+First includes process startup, any module load and PNG output. The first local Off run was an outlier after rebuilding the binary. Warm measures repeat saves of the same frame. These observations do not establish a playback speedup or equivalence on footage. Neither package reproduces all settings of the original. See `holdout.log`, `holdout-results.json` and `hold-*.metrics` in the temporary directory.
