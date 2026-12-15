@@ -4,7 +4,7 @@
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
 Current text: [FP1 revision 3](FP1-first-working-path-r3.md) (sha256 `c6513e29f6748a27…`). Revision 2 (Astra) applied all twelve items of the first review. The second review [RV2-FP1](RV2-FP1-first-path-recheck.md) (Sol) left six residuals, each given as exact text, and confirmed the ballot count. The lead applied those six as written; nothing else changed. Both leads signed revision 3 with no exceptions ([V09](V09-first-path-vote.md)). It is joint design. It approves no implementation, release or owner decision. First revision: [FP1](FP1-first-working-path.md) (`24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
-Contract [revision 2](D04-contract.md) stays in force.
+**Contract:** both leads signed [revision 5](D04-contract-r5c-candidate.md) (r5c) by 10:18 as the base contract for the first private picture ([V10](V10-base-contract-vote.md)), after two independent reviews. [Revision 2](D04-contract.md) governs everything outside it.
 
 **What the author does.** Scaffold `glow`. Edit one file, `src/lib.rs`: 13 lines, 4 of them written by hand, with one
 control, `strength` 0 to 1. Pack it once. Drop the same file into EffectCraft, FilmCraft and PhotoCraft. In each
