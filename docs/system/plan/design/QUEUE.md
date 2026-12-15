@@ -46,9 +46,9 @@ PhotoCraft. It reuses PK-REL, PK-GUIDE, AU1 (AU2 when written), PK-PERF, PK-CHAI
 
 | Row | Owner | Output | State at 09:21 |
 |---|---|---|---|
-| FP1 · reduce to the first working path: steps, author file, smallest shared guarantees, per-editor native changes with pin, prerequisite, rollback and pass/fail check; three buckets (blocks the first private picture · design in parallel now · before a supporting release); optional families (temporal, edits, AI, audio, GPU) each with a real example and what would force a base change; removed-from-base list; stale and alpha guide tests | Astra Medium, Mac | `FP1-final.md` | Running |
+| FP1 · reduce to the first working path: steps, author file, smallest shared guarantees, per-editor native changes with pin, prerequisite, rollback and pass/fail check; three buckets (blocks the first private picture · design in parallel now · before a supporting release); optional families (temporal, edits, AI, audio, GPU) each with a real example and what would force a base change; removed-from-base list; stale and alpha guide tests | Astra Medium, Mac | `FP1-final.md` | Returned 09:26: [FP1](FP1-first-working-path.md), sha256 `24418803ccf476f3…`. 9 steps, 6 shared guarantees, 13 lines (4 authored), native changes EC 4, FC 3, PC 3 (2 each block the first picture); A15 lines A 27, B 23, C 36; Astra countersigns all 16 V07 rulings. Summary at the top of the [design entry](README.md) |
 | CP1 · every full-frame copy, conversion and sync, plugin path against the built-in path per editor; second plugin (box blur with padding) as challenge; independent parity, latency and memory gate before any speed claim | Sol Medium, Archbox | `CP1-final.md` | Running |
-| Fresh review of FP1 | Sol Medium (other family) | | After FP1 |
+| Fresh review of FP1 | RV-FP1, Sol Medium (other family), Mac | `RV-FP1-final.md` | Running from 09:28 on the exact bytes |
 | Fresh review of CP1 | Astra Medium (other family) | | After CP1 |
 | Contract revision 5 | Astra Medium | applies bucket A only | After FP1's buckets; replaces the earlier plan to fold all R04d changes into one revision |
 

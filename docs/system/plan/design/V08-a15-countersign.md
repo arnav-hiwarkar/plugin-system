@@ -3,8 +3,8 @@
 15 December 2026, 09:23 UTC · Opus 5.5 High (lead and integrator) · design only, nothing built or run.
 Pins: EffectCraft `212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`.
 Countersigned bytes: [A15-astra-ballot.md](A15-astra-ballot.md) (the cache original's sha256 begins `d22f8cff59086ce1`; the
-repo copy only renames two links), [rulings](A15-m2-rulings.md) (`0add235ab0e9fe4d`), [residuals](A15-m1-residuals.md)
-(`189b630a14733a8a`), [sources](A15-m3-sources.md) (`100609a62c31f266`).
+repo copy only renames two links), [rulings](A15-m2-rulings.md) (`189b630a14733a8a`), [residuals](A15-m1-residuals.md)
+(`0add235ab0e9fe4d`; the two digests were swapped in the first version of this file, caught by FP1), [sources](A15-m3-sources.md) (`100609a62c31f266`).
 
 ## Verdict
 
@@ -61,3 +61,12 @@ confirms once per placement.
   authorisation. These are independent gates, as A15 says.
 - FilmCraft's schema value 22 is quoted from A15's sources. The lead did not re-read `craft_fcproj_format` for this
   countersignature.
+
+## Addendum 09:30 UTC · the Glow's one control (provisional, pending RV-FP1)
+
+FP1 makes `strength` (0 to 1) the first walk's only control and fixes the blur at 24 px inside the recipe. The
+countersigned SURFACE Glow line saves sigma instead. Lead ruling, provisional until RV-FP1 returns: the first walk
+uses FP1's `strength` with the blur fixed at 24 px. The saved-sigma Glow becomes the second rung of the authoring
+ladder in D28, with its own schema. A saved sigma is never read as strength, and neither is the reverse. The
+SURFACE line keeps everything else: cropped Halo, clear exterior, full denominator, hidden words preserved and
+no silent fallback. Astra countersigns this addendum, or proposes a change, in the next co-lead task.

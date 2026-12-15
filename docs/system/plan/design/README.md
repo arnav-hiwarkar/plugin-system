@@ -1,5 +1,76 @@
 # Design the SDK across three editors
 
+## First working path · candidate, under independent review (09:30 UTC)
+
+Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
+Full text: [FP1](FP1-first-working-path.md) (Astra, sha256 `24418803ccf476f3…`). Fresh review RV-FP1 (Sol) is running.
+Contract [revision 2](D04-contract.md) stays in force.
+
+**What the author does.** Scaffold `glow`. Edit one file, `src/lib.rs`: 13 lines, 4 of them written by hand, with one
+control, `strength` 0 to 1. Pack it once. Drop the same file into EffectCraft, FilmCraft and PhotoCraft. In each
+editor, read `inspect`, enable that exact build, choose Try Glow and see the preview. Then Apply, undo, save and
+reopen, disable, and update to a second build ([FP1 steps 1–9](FP1-first-working-path.md#one-walk-across-successive-gates)).
+Steps 1–5 are the first private picture. Steps 6–9 follow per editor.
+
+**What runs.** The Glow is a closed recipe of host operations (bright pass, blur, light). The host runs it with its
+own kernels and makes no guest copy of the frame. Running Wasmtime guest code is the next rung, not the base
+([REL revision 2, P1](packets/REL/PK-REL-r2.md)).
+
+**Six shared guarantees** ([FP1](FP1-first-working-path.md#a--six-shared-guarantees-one-veto-each)). Each one stops one
+concrete wrong picture:
+1. The kit validates the closed recipe.
+2. The editor freezes the request it was given.
+3. The editor binds the visible offer to the resolved profile, or refuses it by name.
+4. The kit admits all work against the host's limits first.
+5. The kit evaluates privately and checks the result.
+6. The editor re-checks at every hand-off and fences on revoke, so no stale pixels survive.
+
+**What each editor changes for the first private picture.** Bucket A rows of [FP1](FP1-first-working-path.md#native-changes-by-editor-owner):
+
+| Editor | Changes | What a check must show |
+|---|---|---|
+| EffectCraft | E1: bind the source frame before padding. E2: show Working Gamma, encode once, skip the legacy GPU quantiser | A smaller layer crops the halo. A gamma of 2.4 is refused |
+| FilmCraft | F1: fetch the full CPU frame, no proxies. F2: plain SDR 709 only, no second mask mix | Half preview of a checker gives .5. Wide gamut is refused |
+| PhotoCraft | P1: resolve the profile strictly, with no fallback. P2: built-in sRGB RGB U8 only; check alpha before storing and after reload | After a working-RGB change, only an untagged twin goes STALE. A 0 → .001 alpha change under the lock is refused |
+
+Later rows, still designed: EC E3 and E4 (placement carrier; the export writer truncates an existing movie at open),
+FC F3 (carrier) and PC P3 (Apply history and save). Each row has a rollback and a pass/fail check.
+
+**Still blocking a first private picture.**
+- Owner authority to build and run installed editors ([L-049](LIMITS.md)).
+- Each editor's source-line gate G and its P0 native fences.
+- The kit's closed-recipe validator and host kernels.
+- RV-FP1's verdict.
+- The lead's ruling on `strength` against A15's saved-sigma example (provisional ruling in [V08](V08-a15-countersign.md)).
+
+**Designed in parallel now (bucket B).** Metadata planning, the validity and route reconciliation, the coverage
+audit, the older-reader carrier (PK-N1-CARRIER), and five optional families:
+- temporal echo;
+- rename clips together;
+- AI subject matte;
+- stereo master gain;
+- GPU blur.
+
+Each family names the observation that would force a change to the base.
+
+**Removed from the base.** Moved to a later phase, not dropped:
+- saved results and history;
+- export through the kit (P5);
+- durable placements until the reader proof (P3);
+- protected footage;
+- temporal reads (P7);
+- structured edits (P8);
+- models, audio and GPU;
+- peer picks and reductions;
+- generated assets;
+- other templates;
+- PSD, selection mix and nested display (owner decisions).
+
+Of the 86 countersigned ballot lines, 27 block the first picture, 23 can be designed now and 36 come before a release.
+
+**Speed.** No speed claim. CP1 (Sol, Archbox) is mapping every copy, conversion and sync against the built-in path, and
+specifying an independent parity, latency and memory gate.
+
 **Design run · 15 December 2026.** Fable 5.2 and Astra 6.3 share architectural authority as equal leads (from 07:47 UTC Astra runs at Medium effort, with at most two Fable agents and Medium workers, on the owner's word). The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.
 
 **Start here** → [live queue](QUEUE.md) · [launch and role prompts](PROMPTS.md) · [architecture brief](BRIEF.md) · [baseline and evidence](BASELINE.md) · [300 cases](cases.tsv) · [editable FigCraft map](Atlas.figcraft). The [previous synthesis](../README.md) and [ledger](../LEDGER.md) preserve earlier decisions, objections and owners. Don't read every worker report before starting.
