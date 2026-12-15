@@ -1,6 +1,6 @@
 # Design the SDK across three editors
 
-## First working path · candidate, revision 2 in progress (09:41 UTC)
+## First working path · candidate, revision 2 in progress (09:34 UTC)
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
 Full text: [FP1](FP1-first-working-path.md) (Astra, sha256 `24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
@@ -41,7 +41,7 @@ FC F3 (carrier) and PC P3 (Apply history and save). Each row has a rollback and 
 - Each editor's source-line gate G and its P0 native fences.
 - The kit's closed-recipe validator and host kernels.
 - FP1 revision 2 and its recheck.
-- Astra's countersignature of the one control: `strength`, with the blur fixed at 24 px (the lead countersigned at 09:40, [V08](V08-a15-countersign.md)).
+- Astra's countersignature of the one control: `strength`, with the blur fixed at 24 px (the lead countersigned by 09:34, [V08](V08-a15-countersign.md)).
 
 **Designed in parallel now (bucket B).** Metadata planning, the validity and route reconciliation, the coverage
 audit, the older-reader carrier (PK-N1-CARRIER), and five optional families:

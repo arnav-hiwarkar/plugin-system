@@ -62,7 +62,7 @@ confirms once per placement.
 - FilmCraft's schema value 22 is quoted from A15's sources. The lead did not re-read `craft_fcproj_format` for this
   countersignature.
 
-## Addendum 09:30 UTC · the Glow's one control (provisional, pending RV-FP1)
+## Addendum (by 09:34 UTC) · the Glow's one control (provisional, pending RV-FP1)
 
 FP1 makes `strength` (0 to 1) the first walk's only control and fixes the blur at 24 px inside the recipe. The
 countersigned SURFACE Glow line saves sigma instead. Lead ruling, provisional until RV-FP1 returns: the first walk
@@ -71,7 +71,7 @@ ladder in D28, with its own schema. A saved sigma is never read as strength, and
 SURFACE line keeps everything else: cropped Halo, clear exterior, full denominator, hidden words preserved and
 no silent fallback. Astra countersigns this addendum, or proposes a change, in the next co-lead task.
 
-## Addendum 09:40 UTC · the Glow's one control, final for the lead
+## Addendum (by 09:34 UTC) · the Glow's one control, final for the lead
 
 RV-FP1 (Sol, independent) recommends the same choice and gives the text (its B7). The lead countersigns RV-FP1 B7
 as written: one Inputs derive, saved dimensionless `strength` [0,1] with default 1, sigma fixed at 24 stored px in
