@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:29 UTC · Gradients and selected pixel displacement
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin fedc689, EffectCraft 9fbb840bb, FilmCraft 55fcbf91 and PhotoCraft 7833084a2. Gradient files transfer between RGB effects, light paths and 3D tints. PhotoCraft profile v2 adds selected offset samples at API 1.18, private detail comparison and smaller writes. 49 editable recipe pairs and eight references. All 57 hashes match. Static checks and local dependency metadata only. Next source slice is additional typed inputs from the existing Pulse meter.
+
 ## 15 December 2026 · 18:15 UTC · Transitions and editor compatibility
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit 2824a1a, EffectCraft ad6c731ea, FilmCraft 5c863b84 and PhotoCraft 33dc76292. The SDK, Studio and CLI turn variations into editable transitions and can share repeated blocks. Crossfade, Contrail and Handover bring the examples to 42 editable pairs and eight reference packages. The four native pickers and targeted exports share versioned adapter profiles. The evaluator shares bound calculations. All 50 hashes agree. No builds, tests or performance measurements. Next source slice is an editable multi-stop gradient tool for grades, raster effects and lights.
