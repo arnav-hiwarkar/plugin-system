@@ -177,7 +177,7 @@ signed text: kit crate work needs O0, not O2.
 | # | Owed | When |
 |---|---|---|
 | P1 | Native selection revision so that Enable binds to the selection (A5), in all three editors (section 4a; [L-004](LIMITS.md), [L-058](LIMITS.md)) | Before Enable is wired in each editor |
-| P2 | External compile of the unchanged recipe (section 3) | Passes at kit `5ba7437`. Clean checkout confirmation still owed for VB2 D3 |
+| P2 | External compile of the unchanged recipe (section 3) | Repeated from a clean Git archive of kit `5ba7437`. The isolated `glow_from_a_separate_crate` test passed offline, including the negative control and strength metadata |
 | P3 | Local kit CLI, package reader and CPU Glow | Exercised through Inspect at kit `5ba7437` |
 | P4 | Independent Glow reference agrees before native finish | Twelve CPU planes match. EC word `0x3efeff00` and all native finishes still need editor proof |
 | P5 | Off import, Match, Enable and keyboard routes in installed EC, FC and PC | After O2 |
