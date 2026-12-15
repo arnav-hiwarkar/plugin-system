@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 19:07 UTC · Discrete package controls and six priorities
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). All four native pickers and Studio use recipe API 1.21. Press and Chair bring the total to 69 matching package hashes on Mac and Archbox. Old profiles reject discrete parameters. Continue the six source priorities through 00:42 UTC. No compilation, execution or tests.
+
 ## 15 December 2026 · 18:59 UTC · Portable fragments and template search
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin 68cf18e, EffectCraft 32b624623, FilmCraft 18f6401b and PhotoCraft f0242cef8. Four portable calculation files expand into ordinary bounded fields. The template browser previews variations before replacing a draft. Quay, Rebound, Crest and Screenprint bring the library to 59 editable pairs and eight references. All 67 package hashes match. No builds, tests or launches. Next source slice is author-defined discrete controls across the native pickers.
