@@ -17,6 +17,8 @@ VB2-dependent guide changes go to GUIDE-r8 **after** AU8; GUIDE-r7c stays frozen
 
 Mandatory Match before every local Enable, including direct and queued activation, is already signed (V11).
 
+> **Label correction by 11:57 UTC (supervisor 11:55).** D3's "compiles unchanged" holds **on paper only**: the 13-line, 343-byte recipe type-checks against the specified prelude in review. RV2-PK-KIT-SDK-PRELUDE-DESIGN (`bbb4504c4387691f…`) lines 100 and 106 say compiling it from a separate dependent crate is still owed, and there is no installed evidence. The signed decision is unchanged; only this label is corrected.
+
 ## A · First working path (Mac)
 
 | # | Review (final) | SHA-256 | Adopts | Still owed | Lead | Astra |
