@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:15 UTC · Transitions and editor compatibility
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit 2824a1a, EffectCraft ad6c731ea, FilmCraft 5c863b84 and PhotoCraft 33dc76292. The SDK, Studio and CLI turn variations into editable transitions and can share repeated blocks. Crossfade, Contrail and Handover bring the examples to 42 editable pairs and eight reference packages. The four native pickers and targeted exports share versioned adapter profiles. The evaluator shares bound calculations. All 50 hashes agree. No builds, tests or performance measurements. Next source slice is an editable multi-stop gradient tool for grades, raster effects and lights.
+
 ## 15 December 2026 · 18:04 UTC · Named variations
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Kit 1d60531, EffectCraft 78d6356a3, FilmCraft 9717b73e and PhotoCraft 686f2ab1a match on both hosts. Studio, craft-ext and the Rust SDK can collect named control sets into one package. Try Duet for all three, Transit for Beacon, Impression for Portrait and Panel for Dialogue. All 47 package hashes match. Local dependency metadata, diffs and formatting only. Compile, regeneration and runtime checks remain deferred.
