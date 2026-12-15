@@ -50,9 +50,13 @@ climbs only as far as the plugin needs; each rung adds one idea and the host kee
 **Workflow from first file to recovery (proposed beyond the signed steps).**
 
 1. `new` scaffolds; the author edits one file.
-2. `build` seals; `test` runs the sealed build against independent expected data and prints one line.
-3. `inspect` shows what the package is and needs, in each editor's words, before anything is enabled.
-4. `pack` replays the frozen inputs and publishes exactly the tested bytes (signed, VB2 D1).
+2. `build` seals; `test` runs the sealed build against independent expected data and prints one line. The
+   author copies that line before packing (signed, E01).
+3. `pack` replays the frozen inputs, publishes exactly the tested bytes and prints the package path (signed,
+   VB2 D1).
+4. `inspect <path pack printed>` shows what the package is and needs before anything is enabled (signed, r5c
+   lines 241 to 253). *Corrected by 13:29 UTC: this page first listed inspect before pack, which a first-time
+   author cannot do because no package path exists yet.*
 5. In each editor: import Off, Match, Enable, Try. Later tranches add Apply, undo, save and reopen.
 6. **Debug:** every refusal is a named reason with a repair, never wrong pixels; an error stops export.
 7. **Update:** a new build is a new digest. Nothing retargets silently; the user reviews and migrates live
