@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 15:24 UTC · Phase 1 source integrated
+
+[Handoff, exact revisions and deferred checks](docs/system/plan/design/BUILD-10H.md). Local Mac and Archbox branches match for kit `e179b6c`, EffectCraft `20df74328`, FilmCraft `da7c3808` and PhotoCraft `bdb009f12`. Recipe API 1.2 connects explicit consent to one native target, a private preview and one undoable adoption. The three reference packages and six authored variations match across hosts. Warm kit checks and static inspection only. Editor builds, tests, runtime and recovery checks await Ash’s direction.
+
 ## 15 December 2026 · 14:42 UTC · Phase 1 handoff
 
 [Source, pins and priorities](docs/system/plan/design/BUILD-10H.md). Kit 269d937 on Mac and Archbox. All three forks now contain bundled operation paths. The .craftplugin files exist and identify the corresponding operations. Connecting reviewed files to explicit, consented editor invocation is next. Final editor checks and builds are deferred at the owner’s request.

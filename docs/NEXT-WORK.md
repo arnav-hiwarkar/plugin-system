@@ -1,5 +1,9 @@
 # Plugin system work queue
 
+**15 December 2026.** Start with the [Phase 1 source handoff](system/plan/design/BUILD-10H.md).
+The local kit and editor changes are integrated. Builds, tests and editor walks await Ash’s direction.
+The older design queue below records open proof obligations.
+
 **13 December 2026.** The [24 design passes](system/work-plan.md#record-of-completed-work)
 are complete. The [API 4 proposal](system/README.md) is ready for implementation planning.
 No delivery gate has passed. The sequence below applies when implementation is authorized.
