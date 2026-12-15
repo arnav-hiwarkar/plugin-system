@@ -269,6 +269,14 @@ Raster and FilmCraft are ready for vote on their first review with three text am
 **A15** (Astra) turns every residual into exact vote text, so no thread needs another writer round; the lead
 countersigns. Residuals that need a mechanism are marked "needs design" and go back to a reserve packet.
 
+**A15 returned 09:22; countersigned by the lead 09:23 ([V08](V08-a15-countersign.md)).** 86 lines across 17 threads:
+12 decided, 64 proposed (now joint design text), 8 owner, 2 needs design ([ballot](A15-astra-ballot.md),
+[rulings](A15-m2-rulings.md)). Lead recomputed PR051 (matches) and the Glow denominator, which matches only with
+binary32 exp summed left to right; the method goes into D28. Countersigning does not put a line in the base. FP1's
+buckets decide that. Reserve: PK-N1-CARRIER (older-reader carrier for writable placements, design in parallel now)
+and PK-MOV-TOL (parked behind the base). Strongest counterexample: FilmCraft's older reader silently drops a
+placement when a sibling Blur changes, so durable placement writes stay withheld where an older reader can strip them.
+
 ## Ballot reconciliation · nine closing sets (VR1, 09:10 UTC)
 
 A scribe (Sol Medium) set Fable's ballot [V05](V05-closing-set-votes.md) beside Astra's (A12, 137 votes) without
