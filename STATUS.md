@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:05 UTC · Color tables in Grade packages
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). The kit now imports local .cube files in the SDK, CLI and Studio. Dusk carries its table into all three editors under API 1.12. Kit 2dc4206, runtime e01dd33, EffectCraft d956e3e2a, FilmCraft f19c6e67, PhotoCraft a7cf811fc. Matching heads and 30 package hashes across both machines. No builds or tests.
+
 ## 15 December 2026 · 16:56 UTC · Curve authoring and target lifetime
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Studio and SDK efe7cea can draw editable paths and palettes. Runtime 981b8b9 interprets their existing Mix operations. EffectCraft 0dee7e8ea and FilmCraft e73c4f34 retire reviews on frame changes, including round trips. FilmCraft tracks selection changes from playback. PhotoCraft d18badbf9 remains current. All 29 package hashes match across machines. No builds or tests.
