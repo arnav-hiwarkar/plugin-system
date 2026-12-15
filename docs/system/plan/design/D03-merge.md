@@ -1,9 +1,10 @@
 # D03 · Joint reading of the two positions
 
-**15 December 2026 · merge record r1, not a frozen candidate.** Inputs: [Fable F1](D03-fable.md) and
-[Astra A1](D03-astra.md), written independently against home `94b0c679562d` and the same three app heads. Fable
-wrote this record. Astra has not yet voted on it (task A2). Nothing here is accepted design until both votes are
-on one revision. Back to the [queue](QUEUE.md).
+**15 December 2026 · merge record r2.** Inputs: [Fable F1](D03-fable.md) and [Astra A1](D03-astra.md), written
+independently against home `94b0c679562d` and the same three app heads. Astra voted on r1 at home `f9e15667ebd7`
+in task A2. Section [Votes](#votes) holds both leads' dispositions on one revision. Two-lead agreement makes an
+item **agreed design, awaiting independent review**. It does not make it reviewed, and it changes no runtime
+result. Back to the [queue](QUEUE.md).
 
 ## Where the two positions agree without having seen each other
 
@@ -28,7 +29,7 @@ on one revision. Back to the [queue](QUEUE.md).
 | # | Finding | Evidence | Proposed disposition |
 |---|---|---|---|
 | F1-O1 | **Layout is an axis on the entry.** EffectCraft hands plug-ins premultiplied RGBA `f32`. PhotoCraft hands them the document's own colour model with a straight-alpha flag. A channel-agnostic blur can run on a CMYK or Lab document. A threshold on luminance cannot | [D01](D01-source-map.md), `crates/plugins/src/apply.rs` `format_code` | An entry declares `layout: any-channels` or a named colour layout. PhotoCraft binds the first on every document and converts or refuses the second, with the reason shown. Needs a consumer check in D08 |
-| F1-O2 | **Wasmtime's JIT does not fit the editors' macOS signing today.** All three ship a deliberately empty hardened-runtime entitlement file ("needs no JIT"). Public evidence says an embedding app needs `allow-jit`, and one maintainer comment says `allow-unsigned-executable-memory` today. The upstream issue is open. The portable interpreter is documented at about a tenfold slowdown and "likely not suitable for compute-intensive tasks" | `packaging/macos/entitlements.plist` in all three apps. Wasmtime issue 11989 (open; comments of 5 December 2025 and 20 August 2026). Wasmtime Pulley and interruption docs. All read 15 December 2026. Not tested on a signed build | Three options to compare in D04 and D10: (a) add the entitlement to each editor, a signing change the space rules hold for audit; (b) run guest code in one small signed runner process that alone carries the entitlement, with shared-memory buffers, so the editors stay as they are; (c) interpret in process and accept interpreter speed for custom kernels. Graph and shader paths are host code and are unaffected. **This is an owner decision with a measurement attached.** |
+| F1-O2 | **Wasmtime's JIT does not fit the editors' macOS signing today.** None of the three entitlement files carries a code-generation exception (EffectCraft and PhotoCraft are empty, FilmCraft allows microphone input; the comment in each says "needs no JIT"). Public evidence says an embedding app needs `allow-jit`, and one maintainer comment says `allow-unsigned-executable-memory` today. The upstream issue is open. The portable interpreter is documented at about a tenfold slowdown and "likely not suitable for compute-intensive tasks" | `packaging/macos/entitlements.plist` in all three apps. Wasmtime issue 11989 (open; comments of 5 December 2025 and 20 August 2026). Wasmtime Pulley and interruption docs. All read 15 December 2026. Not tested on a signed build | Three options to compare in D04 and D10: (a) add the entitlement to each editor, a signing change the space rules hold for audit; (b) run guest code in one small signed runner process that alone carries the entitlement, with shared-memory buffers, so the editors stay as they are; (c) interpret in process and accept interpreter speed for custom kernels. Graph and shader paths are host code and are unaffected. **This is an owner decision with a measurement attached.** |
 | F1-O3 | **A present plug-in that fails is quiet in both hosts.** EffectCraft returns the unchanged input and stores an error per plug-in id. PhotoCraft's smart-filter path turns a failure into pass-through | [D01](D01-source-map.md) | The adapter contract needs a per-placement failed state that the viewer, the export and the saved file all show. Already implied by spine rule 5. Add a fixture per host |
 | A1-O1 | **Layered delivery of a two-layer result.** EffectCraft's `isolate` solos each layer for PSD and EXR | A1 section 1 | Open. X1's layer-parameter binding may reduce it to a refusal rule. A1's third research item decides |
 | A1-R3 | **Recoverability of layered decomposition** (the unrequested research item) | A1 section 4 | Queue as D13 |
@@ -37,18 +38,49 @@ on one revision. Back to the [queue](QUEUE.md).
 
 Merged from A1's three and F1's findings. Each gets an owner when a slot is free.
 
-1. **D13a · Temporal and occurrence resolver** (A1 item 1, M2). Owner: Astra, pass A2.
+1. **D13a · Temporal and occurrence resolver** (A1 item 1, M2). Owner: Astra, pass A2. Delivered: [D13a](D13a-temporal.md).
 2. **D13b · Runtime placement on macOS** (F1-O2). Owner: a Sol High trace of signing and packaging in the three apps plus public runtime evidence, then both leads.
 3. **D13c · A real local generation pipeline** (A1 item 2, M3): legally usable weights, operator coverage on the host inference runtime, peak memory, cancel points. Owner: Opus High.
 4. **D13d · Layered decomposition** (A1 item 3, A1-O1). Owner: after X1 is settled.
 
-## Votes on this record
+## Votes
 
-| Item | Fable | Astra |
-|---|---|---|
-| M1 to M5 | Accept | Pending A2 |
-| X1 | Layer-parameter binding first | Pending A2 |
-| X2 | Ports, subject to the stated test | Pending A2 |
-| X3 | No position until reviewed | Delete |
-| F1-O1, F1-O2, F1-O3 | Raised | Pending A2 |
-| A1-O1, A1-O2, A1-O3 | Accept as open objections. Only Astra can withdraw them | Raised |
+Astra's votes are from task A2 on r1 at home `f9e15667ebd7`. Fable's second column answers Astra's revisions.
+
+| Item | Astra (A2) | Fable | Result |
+|---|---|---|---|
+| M1 irreversible choice | Accept. Freeze occurrence ownership, preservation, implementation pin and opaque state before the first durable placement leaves disposable storage | Accept | **Agreed** |
+| M2 temporal basis | Revise: five bases with a required stage, an explicit edge policy, and separate source and parameter clocks. `SourceOrdinal(0)` can differ from `Current` | Accept the revision | **Agreed as [D13a](D13a-temporal.md)** |
+| M3 sealed alternatives | Accept. One adoption or discard, also after guest teardown. Save accepted pixels and independent coverage. Prompt retention stays explicit | Accept | **Agreed** |
+| M4 shapes are not dispatch | Accept. Keep generated trait families, provider proposal restrictions, live-audio deadlines and per-phase limits | Accept | **Agreed** |
+| M5 PhotoCraft native control | Accept. Verified: content-aware fill bakes coverage into alpha today, job application checks snapshot identity. Neither has private variations yet | Accept. Fable saw `content_aware_plan_with`, `apply_content_aware_fill` and `apply_job` at source | **Agreed** |
+| X1 two-input binding in EffectCraft | Accept layer parameter first. Native pair deferred. Require an explicit peer stage and output ownership | Accept | **Agreed.** A1-O1 narrows to a refusal rule: the result belongs to the effect-bearing layer; reject layered delivery wherever isolated recomposition cannot reproduce it |
+| X2 ports or kind names | Revise: one raster entry with typed ports and **versioned slot constraints** such as `FromTo { from, to, progress, direction }`. Remove the single raster-kind equality rule from wire binding. Keep generated discovery names and the contractual rules of D131 | Accept the revision. Pure structural matching would have lost FilmCraft's endpoint and reversal rules; named constraints keep them without a second entry id | **Agreed** |
+| X3 delete `Op::LayerAtlas` | Accept deletion. Resolved reads plus a revisioned packing kernel. No examined consumer needs a wire operation | Accept provisionally. Astra proposed it, so it needs one independent reading of D82's consumers | **Agreed pending independent review** |
+| F1-O1 layout axis | Revise: reuse the existing ordered layout negotiation (`compute.md` §2). Replace unrestricted `any-channels` with declared channel semantics, alpha treatment, auxiliary preservation and supported conversions | Accept the revision | **Agreed** |
+| F1-O2 runtime placement | Revise: prefer a separately entitled runner, subject to D13b. Correct the inventory. Count planning, messaging and Job orchestration | Accept the revision and the correction below | **Agreed as a recommendation. Owner decision, unmeasured** |
+| F1-O3 quiet failure | Revise: record failure per occurrence, evaluation and route. Block affected final output unless a qualified matching rendition exists. Keep the placement and its unresolved state on save. Re-evaluate transient failures on reopen | Accept the revision | **Agreed** |
+
+**Correction to r1 (from A2, checked by Fable at source).** EffectCraft's and PhotoCraft's macOS entitlement
+files are empty. FilmCraft's enables microphone input for voice-over. All three omit any code-generation
+exception. These are packaging inputs; no signed artifact was inspected.
+
+## Open objections after r2
+
+| ID | Raised by | Objection | Withdrawn when |
+|---|---|---|---|
+| A1-O1 | Astra | Layered delivery of a result that depends on two layers | The asymmetric sentinel fixture passes or the route refuses before writing |
+| A1-O2 | Astra | A named neighbourhood basis | The three resolver fixtures in [D13a](D13a-temporal.md) pass warm, cold, shuffled and exported |
+| A1-O3 | Astra | Private choice custody | Three unequal local results are reviewed after guest teardown and one adoption reopens without the model (D13c) |
+| A2-O1 | Astra | Peer stage fidelity: EffectCraft collapses source and masks on off-time peer reads | Source, masked and peer-content stages survive current and neighbouring reads under stretch |
+| A2-O2 | Astra | Actual decoded identity: a requested timestamp does not prove the delivered picture | An indexed source binds decoded identity through cache and writer and rejects a substituted frame (D13e) |
+| F1-O2 | Fable | Runtime placement on macOS | The D13b measurement on signed hardened builds, and the owner's decision |
+
+Only the lead who raised an objection can withdraw it.
+
+## Research queue after r2
+
+D13a delivered as a design. D13e (commissioned by Astra): can EffectCraft and FilmCraft prove the exact picture
+supplied across variable frame rate, proxy substitution and direct export without decoding twice? It runs inside
+the two Sol adapter investigations, each with Astra's exit items. D13b and D13c as before. D13d moves down,
+because X1 now allows a conservative refusal.

@@ -73,7 +73,7 @@ One 3840 × 2160 frame is 66,355,200 bytes (63.3 MiB) at RGBA16F and 132,710,400
 | Route for a five-frame window | Peak live set | Note |
 |---|---|---|
 | Graph or shader, device resident | 5 inputs + 1 output + intermediates on the device: 380 MiB at 16F before intermediates | No CPU copy. Device limits are cumulative across placements |
-| Custom kernel, whole frame, 32F | 5 host frames (633 MiB) + one linear memory holding 5 inputs and 1 output (759 MiB) = **1.36 GiB** | Over PhotoCraft's present 512 MiB per-instance cap. Refuse by default |
+| Custom kernel, whole frame, 32F | 6 host planes (759 MiB) + one linear memory holding 5 inputs and 1 output (759 MiB) = **1.48 GiB** (1,518.75 MiB) | Over PhotoCraft's present 512 MiB per-instance cap. Refuse by default |
 | Custom kernel, 256 px tiles with an 8 px halo, 32F | (5 × 272² + 256²) × 16 bytes = **6.64 MiB per worker**, 135 tiles per frame | Only for bounded reach. A global operation (optical flow, attention) cannot tile and must use a host service or the shader route |
 
 Release points: an input lease ends at the last reader in the plan; the output lease passes to the consumer at
@@ -84,7 +84,7 @@ decoder storage and model weights are the kit's to count.
 
 ## 4. Where guest code runs on macOS (F1-O2)
 
-Observed: the three editors ship an empty hardened-runtime entitlement file. Public evidence (15 December 2026,
+Observed: none of the three editors' hardened-runtime entitlement files carries a code-generation exception (EffectCraft and PhotoCraft are empty, FilmCraft allows microphone input). Public evidence (15 December 2026,
 not tested on a signed build): an embedder needs a code-generation entitlement for the compiling runtime; the
 portable interpreter is documented at about ten times slower.
 
@@ -95,10 +95,12 @@ portable interpreter is documented at about ten times slower.
 | (c) Interpreter in process | None | Interpreter, as both shipping hosts are today | In process | Custom kernels stay about ten times slower than compiled |
 
 Graph and shader routes run host code and are unaffected by this choice. Only `plan`, custom kernels and session
-entries are guest code. **Fable's recommendation: (b), with one call per frame per worker carrying a tile list,
+entries are guest code. **Both leads recommend (b)** (Astra in task A2), **with one call per frame per worker carrying a tile list,
 so message cost does not scale with tile count.** The deciding measurement is one custom kernel on a 4K frame,
-in process against the runner, on the same Mac, with epoch checks on: accept (b) if warm p95 is within 5% of in
-process. Until measured this is a proposal. It is also an owner decision, because (a) changes signing.
+in process against the runner, on signed hardened builds on the same Mac, with epoch checks on. Fable's proposed
+rule: accept (b) if warm p95 is within 5% of in process. Astra's rule: the shared-kernel route must hold p95 at or
+under 1.10 times native and the preview deadline, with custom kernels qualified separately. D10 settles the rule.
+Until measured this is a proposal. It is also an owner decision, because (a) changes signing.
 
 ## 5. Checkpoint
 
