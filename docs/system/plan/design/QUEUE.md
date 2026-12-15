@@ -226,7 +226,7 @@ Astra's merged text (A13) returned: `D04-contract-r4-candidate.md`, 776 to 764 l
 `47edf7e1352fdc4a…`; no split left on the seven rows of [V04](V04-contract-r3-vote.md); R04c change 3 still open.
 [Revision 2](D04-contract.md) stays in force. Sent 09:13: independent review **R04d** (Sol Medium) on those exact
 bytes, and **A14** (Astra) to countersign the lead's changed texts in [V06](V06-reconciliation-answers.md) and list
-any V06 line the candidate lacks. The candidate is recorded here after R04d.
+any V06 line the candidate lacks. The candidate is recorded here after R04d. **Lead check of section 8.3, 09:14:** the PhotoCraft row (line 471) matches A13-m2b word for word; the zero-alpha sentence from PK-SIG-R is at line 498 and its fixture F9 at line 662; EffectCraft and FilmCraft rows match the clause. Not yet checked by the lead: asynchronous publication in section 2 against PK-VAL (R04d covers it).
 
 ## Stopped threads · 09:14 UTC
 
