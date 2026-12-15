@@ -36,6 +36,22 @@ separate counts), **06 Where guest code runs** (the tenfold figure and the "unaf
 **07 First reviews** (what ten independent checks found). Unchanged, byte-identical exports: 01 System,
 02 Workflows, 04 Request life cycle, 05 Where pixels leave. Frames 04 and 05 still carry the page mark "/ 06".
 
+## Routing from 09:08 UTC (owner)
+
+This replaces every earlier model rule in this file. The lead and sole integrator is **Opus 5.5 High** (Fable
+handed over at 09:10). **Astra 6.3 Medium** stays the equal co-lead. No new Fable agents. Every new assignment,
+including manager replacements, routine reviews, research and revisions, goes to Astra or Sol Medium, with the
+reviewer from the other family. At most **two Opus Medium workers at once across both machines**, for hard
+cross-checks only, besides the lead and the two managers. Seats: 10 workers running on Archbox and 10 to 15 on the
+Mac, through integration. Running assignments finish under their old model. The managers apply this from 09:10.
+
+**Reserve, ahead of the GAP1 fallback** (`PACKETS-3.md` in the private cache, sha256 begins `8eb3981c5d62281f`):
+one packet per split line of the ballot reconciliation (export authorisation in EffectCraft, the FilmCraft K-13
+edge, PhotoCraft's patch order, storage lines, PhotoCraft view lines, sound scope, ordinary duplicate, and the
+rest), and five plain author journeys on paper: scaffold to `inspect` and preview; one permission; preview,
+Apply, undo, save and reopen; errors; a version 2 update. Each prefers a simpler host-owned rule and flags any
+hidden cost or authority.
+
 ## How work moves now
 
 1. **Packets, not single tasks.** Until 08:40 a task was one question and took about 7 minutes (median of 61
@@ -203,6 +219,25 @@ transcription error, [LIMITS](LIMITS.md) P-018). The chain below runs on one rev
 | Contract clause for PhotoCraft's default document | Astra, in A13 (`A13-m2b`) | Running |
 | Second review, bound to the revision 2 bytes, walking preview, change of working space, Apply | RV2-PK-FIRST (Archbox) | Queued behind revision 2 |
 | Rechecks on that same revision: `inspect` output, stale handling in the runtime, the PhotoCraft adapter, EffectCraft and FilmCraft controls, the guide fixture, the release gate | Packet PK-CHAIN-GLOW | Queued behind the second review and A13 |
+
+## Ballot reconciliation · nine closing sets (VR1, 09:10 UTC)
+
+A scribe (Sol Medium) set Fable's ballot [V05](V05-closing-set-votes.md) beside Astra's (A12, 137 votes) without
+judging. Of 67 lines: **37 decided, 7 decided with one shared sentence, 20 split, 3 voted by one lead only.**
+Astra's 70 further votes (seven sound lines, eleven EffectCraft lines, eight structured-edit lines, 32 on AM1) and
+rulings on the twelve consistency conflicts wait for the lead's answer. Three cross-checks found the texts
+inconsistent:
+
+1. **EffectCraft export.** At `212e73e0a0af` the disk branch opens the target with `File::create`
+   (`crates/export/src/out.rs:26`, reached from `crates/export/src/pipeline.rs:1006`), which empties an existing
+   movie before any final check. A check at `finish` would refuse success only after yesterday's file is lost.
+   Both leads already sign private staging and a guarded commit on the shared sheets. Checked by the lead.
+2. **FilmCraft P5.** The FilmCraft closing set keeps K-13 in P7; the release plan makes K-13 a predecessor of
+   FC.P4 in P5. Astra sides with the FilmCraft set; Fable abstained pending one patch graph.
+3. **PhotoCraft order.** The PhotoCraft set lands F0 before A and V with E before B; the release plan uses a stand-in
+   and separates V and E around B, which would form a cycle once V and E merge.
+
+Each split goes to a reserve packet; product questions go to the owner sheet.
 
 ## Integration owed by the integrator
 

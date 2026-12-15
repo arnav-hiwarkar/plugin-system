@@ -1,6 +1,6 @@
 # Register · every limit, finding, suggestion and process problem, in one place
 
-15 December 2026 · checkpoint 7 · last verified 09:03 UTC · integrator Fable. This is the single register for the
+15 December 2026 · checkpoint 7 · last verified 09:10 UTC · integrator Opus 5.5 High (Fable until 09:10). This is the single register for the
 three-editor plugin design and its path to the rest of the suite. Nothing is tracked anywhere else: the
 [queue](QUEUE.md) holds dispatch only, and the chapters hold evidence.
 
@@ -227,6 +227,7 @@ Ideas, not defects. Each needs a workflow that wants it and a test that could ki
 | P-016 | Two contract-level drafts written in parallel (D41, D42) landed with seven conflicts | R42 | Neither can be revised alone | One shared amendment owned by both leads before either is revised | Fable, Astra | Open |
 | P-017 | Workers still write temporary files outside their one allowed path and report it | R18b, D48 | None found afterwards; both report deletion | Same as P-004; briefs repeat the rule | Fable | Open |
 | P-018 | A manager's ledger recorded a digest (90fa4ffd…) that matches no file; the reviewer noticed and reviewed the bytes on disk | First-picture closing set, 08:55 to 09:00 | None: the reviewed bytes are sha256 `e3880673b484dd48…`, the same on both machines, confirmed by Fable at 09:03 | Managers compute each digest by command when they write a ledger line or a brief; each second review names its revision 2 file by full digest | Fable, managers | Open; flagged by the supervisor |
+| P-019 | Two closing sets and the release plan disagree on patch order (FilmCraft K-13, PhotoCraft F0, V and E) and each was voted on separately | Ballot reconciliation VR1, 09:10 | Leads voted on lines that cannot all hold | One patch graph that every adapter closing set and the release plan cite by line; reserve packets PK-SPLIT-K13 and PK-SPLIT-PCORDER | Lead, managers | Open |
 
 ## Claims withdrawn
 
