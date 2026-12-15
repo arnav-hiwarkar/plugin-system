@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:32 UTC · Field geometry and lighting
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both hosts share kit 3d43e6e, EffectCraft 35a95bf3e, FilmCraft c2d5df94 and PhotoCraft f80f7916d. API 1.13 brings seven geometry and shading operations, weighted admission and review summaries to native adapters. Try Orrery, Velvet, Dapple and Locket. All 36 package hashes match between machines. CLI reproduction and runtime checks remain deferred.
+
 ## 15 December 2026 · 17:23 UTC · Branch extraction and portable brush presets
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Inspect and extract intermediate results in Studio or the author SDK. Editor adapters use the same fixed-size ZIP framing at 4b4f440. Kit 14c5068 adds author-only pressure baking and pack composition. EffectCraft 22e852446, FilmCraft a2d79053 and PhotoCraft 2a71d2535 match on both machines. Static inspection and metadata only. Next source slice targets reusable procedural shape and lighting operations.
