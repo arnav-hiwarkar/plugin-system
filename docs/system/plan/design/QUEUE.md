@@ -228,6 +228,17 @@ Astra's merged text (A13) returned: `D04-contract-r4-candidate.md`, 776 to 764 l
 bytes, and **A14** (Astra) to countersign the lead's changed texts in [V06](V06-reconciliation-answers.md) and list
 any V06 line the candidate lacks. The candidate is recorded here after R04d. **Lead check of section 8.3, 09:14:** the PhotoCraft row (line 471) matches A13-m2b word for word; the zero-alpha sentence from PK-SIG-R is at line 498 and its fixture F9 at line 662; EffectCraft and FilmCraft rows match the clause. Not yet checked by the lead: asynchronous publication in section 2 against PK-VAL (R04d covers it).
 
+## Votes on the nine closing sets · settled at 09:16 UTC
+
+Astra countersigned every changed or joined text of [V06](V06-reconciliation-answers.md) ([A14](A14-astra-countersign.md)).
+Of the 67 V05 lines, **60 are decided by both leads** and **7 go to the owner**: PSD export of plugin layers,
+the selection-edge mix in PhotoCraft, when nested layers are checked, what shows while they are unchecked,
+flatten and pass-through for unknown dependencies, loss of GPU export in FilmCraft projects with a plugin, and
+how compiled plugins are signed. Both leads abstain on an eighth: how long old plugin revisions must keep working.
+The owner rows, in plain words with both recommendations, are in [A14 owner rows](A14-m2-owner.md). The contract
+text these votes need is listed in [A14 contract deltas](A14-m3-contract.md) and is applied with R04d's changes
+into the next contract candidate; the current candidate's bytes stay untouched while R04d reviews them.
+
 ## Stopped threads · 09:14 UTC
 
 Seventeen packet threads ran closing set, review, revision 2 and second review, then stopped; they are recorded in
