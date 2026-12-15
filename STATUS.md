@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:50 UTC · Portable color pickers
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). All three editor adapters now accept Tritone with three authored RGB controls. Kit 981b8b9, EffectCraft e4eee28bc, FilmCraft c2cbff39, PhotoCraft d18badbf9. Matching heads and 27 package hashes on both hosts. Static inspection only.
+
 ## 15 December 2026 · 16:45 UTC · PhotoCraft preview and output
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). PhotoCraft 558ce646b can stage a separate raster copy for Portrait and Grade. Before and after thumbnails come from the same pass. The worker can reuse an immutable input and low band from the same grant. Kit pin 06500cb, EffectCraft 74a93aba5, FilmCraft 7ba0909b. Matching local heads and 26 package hashes on Mac and Archbox. Runtime qualification pending.
