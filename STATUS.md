@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 19:29 UTC · Authoring native rig and marker defaults
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). API 1.23, Studio paired handles, a focus tool for Portrait and package-bound native defaults for Carousel and Minutes are integrated in source. 65 editable examples plus eight reference packages match on Mac and Archbox. Source checks and dependency metadata only. No build or test results.
+
 ## 15 December 2026 · 19:23 UTC · Six implementation areas
 
 [Handoff](docs/system/plan/design/BUILD-10H.md) records commits, permissions, deferred verification and the updated parallelism instruction. Three scoped editor delegates finished. Recipe API 1.22 and all three native pins match on Mac and Archbox. All 71 package hashes agree. The separate Iris worker and optional Studio GPU backend remain experiments. No builds, tests, CI or launches.
