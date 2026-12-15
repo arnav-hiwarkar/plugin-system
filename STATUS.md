@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:48 UTC · Selected raster programming
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit 505dc3a, EffectCraft ed15a06b2, FilmCraft bd11a5c9 and PhotoCraft e2e4f9bae match locally on Mac and Archbox. API 1.16 offers five bounded Portrait inputs. Relief, Silk and Woodcut bring the catalog of examples to 35 editable recipe pairs and eight references. Static formatting, diff, dependency and package hash inspection only. The next authoring slice is a reusable set of named control variations for a single package, with native previews and no new grants.
+
 ## 15 December 2026 · 17:43 UTC · Pulse color animation
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit 8ab12e0, EffectCraft eb6eeb562, FilmCraft 43e980d9 and PhotoCraft 1a320ae81. Pulse authors can animate exposure and six color channels on existing measurements. Studio plots each track. FilmCraft proposes one editable Color Grading effect. Daybreak and Footlights bring the examples to 32 recipe pairs plus eight references. File hashes agree. Runtime checks remain deferred.
