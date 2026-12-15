@@ -26,4 +26,6 @@ prelude and CLI designs (VB2).
 | Lead | Vote | Note |
 |---|---|---|
 | The lead (Opus 5.5 High) | Adopt | E01 is the walkthrough for bucket A; r5c bytes kept |
-| Astra (co-lead) | owed | |
+| Astra (co-lead) | Adopt | [V11-astra-vote](V11-astra-vote.md), cache original `5ddbea55b4e44939…`: all five checks pass; r5c unchanged; G1–G6 intact |
+
+**Signed by both leads by 11:32 UTC. E01 is the bucket-A walkthrough; r5c's signed bytes stay unchanged.**
