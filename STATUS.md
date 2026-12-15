@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:38 UTC · Independent path and appearance
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit 4c5d0e7, EffectCraft 239b15173, FilmCraft 15787505 and PhotoCraft 3b1bf3ff4 are local on both machines. API 1.14 lets one program control path, tint and shape. Studio and the CLI can copy the style while preserving a different path. Spindle and Solstice raise the total to 38 matching packages. No compilation, tests or launches.
+
 ## 15 December 2026 · 17:32 UTC · Field geometry and lighting
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both hosts share kit 3d43e6e, EffectCraft 35a95bf3e, FilmCraft c2d5df94 and PhotoCraft f80f7916d. API 1.13 brings seven geometry and shading operations, weighted admission and review summaries to native adapters. Try Orrery, Velvet, Dapple and Locket. All 36 package hashes match between machines. CLI reproduction and runtime checks remain deferred.
