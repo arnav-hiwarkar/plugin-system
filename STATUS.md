@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 14:42 UTC · Phase 1 handoff
+
+[Source, pins and priorities](docs/system/plan/design/BUILD-10H.md). Kit 269d937 on Mac and Archbox. All three forks now contain bundled operation paths. The .craftplugin files exist and identify the corresponding operations. Connecting reviewed files to explicit, consented editor invocation is next. Final editor checks and builds are deferred at the owner’s request.
+
 ## 15 December 2026 · 14:32 UTC · local editor integration
 
 [Development handoff](docs/system/plan/design/BUILD-10H.md) · [Nine workflows](docs/system/plan/design/NINE.md). Kit 7963c95 includes the shared review crate, pressure brush packs and nine CPU examples. The separate Wasmtime experiment ran a grade on 4,578 pixels. FilmCraft and PhotoCraft have engine review APIs. Receipt matches stay Off. Work is underway on Beacon, Dialogue and Portrait. No installed proof or publication.
