@@ -190,6 +190,20 @@ specifications for hardening patches that need no plugin code. PK-LIFE, install,
 remove for a local plugin. PK-ERRORS, one catalogue of refusals. PK-HONEST, two pages on what the system can and
 cannot do, and why. PK-GUIDE then PK-AU2, the author guide and an unseen-plugin walk that uses only the guide.
 
+## Same-revision chain · the first picture
+
+Found at 09:00 by the supervisor and by the closing set's own review: the first-picture text assigned sRGB to an
+untagged PhotoCraft document, which the editor reads in its working RGB, and treated the locked Background as a
+refusal. Reviewed bytes of the closing set: sha256 `e3880673b484dd48…` (the ledger's `90fa4ffd…` was a
+transcription error, [LIMITS](LIMITS.md) P-018). The chain below runs on one revision each, in order.
+
+| Step | Owner | State at 09:03 |
+|---|---|---|
+| Closing set revision 2 | PK-FIRST-r2 (Sol, Archbox) | Running |
+| Contract clause for PhotoCraft's default document | Astra, in A13 (`A13-m2b`) | Running |
+| Second review, bound to the revision 2 bytes, walking preview, change of working space, Apply | RV2-PK-FIRST (Archbox) | Queued behind revision 2 |
+| Rechecks on that same revision: `inspect` output, stale handling in the runtime, the PhotoCraft adapter, EffectCraft and FilmCraft controls, the guide fixture, the release gate | Packet PK-CHAIN-GLOW | Queued behind the second review and A13 |
+
 ## Integration owed by the integrator
 
 1. Done at 08:57: the files marked † above (except the packet closing sets) and the After Effects pass 3 files
