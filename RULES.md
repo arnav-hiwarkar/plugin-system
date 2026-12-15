@@ -71,6 +71,18 @@ so; the change goes here with its date.
     (`~/.config/craft/catalogue.key`); only the owner's key signs the catalogue.
 27. Status lives in files, not in chat: `STATUS.md` here is updated when a branch lands or a decision is made.
 
+## 2026-12-15 · Three-editor design run only
+
+The owner supersedes rule 22's team size for this run. Fable 5.2 High and Astra 6.3 High jointly
+allocate about 10–15 concurrent agents across Mac and Archbox, including leads, managers and
+reviewers. Run independent streams in parallel with dedicated discovery, capability audit and gap
+resolution. Keep one clear brief per task, one writer per checkout and independent review.
+Local design branches and commits in plugins-home and private transfers between these two
+machines are authorized. Use the projectash project branch as integration base under the
+15 December main snapshot decision. See the [operating plan](docs/system/plan/design/PARALLEL.md).
+This exception covers research, design and diagrams only. Machine build limits, clean-room
+constraints, publication restrictions and owner decisions remain unchanged.
+
 ## 2026-11-29, run-1129 only
 
 These owner changes hold for run-1129 and end with it. Everything above still holds where these are silent.
