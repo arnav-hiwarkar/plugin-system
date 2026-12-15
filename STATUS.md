@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:04 UTC · Named variations
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit 1d60531, EffectCraft 78d6356a3, FilmCraft 9717b73e and PhotoCraft 686f2ab1a match on both hosts. Studio, craft-ext and the Rust SDK can collect named control sets into one package. Try Duet for all three, Transit for Beacon, Impression for Portrait and Panel for Dialogue. All 47 package hashes match. Local dependency metadata, diffs and formatting only. Compile, regeneration and runtime checks remain deferred.
+
 ## 15 December 2026 · 17:48 UTC · Selected raster programming
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Kit 505dc3a, EffectCraft ed15a06b2, FilmCraft bd11a5c9 and PhotoCraft e2e4f9bae match locally on Mac and Archbox. API 1.16 offers five bounded Portrait inputs. Relief, Silk and Woodcut bring the catalog of examples to 35 editable recipe pairs and eight references. Static formatting, diff, dependency and package hash inspection only. The next authoring slice is a reusable set of named control variations for a single package, with native previews and no new grants.
