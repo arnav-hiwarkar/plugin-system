@@ -16,6 +16,15 @@ The owner wants the deepest feasible design for all three editors. The [rule 22 
 | Archbox | 3 | Discovery manager, capability auditor and gap resolution architect with separate evidence |
 | Archbox | 1 | Independent technical challenge such as web runtime parity, temporal identity or inference feasibility |
 
+## Keep both teams active
+
+The 07:47 UTC owner clarification keeps the standing targets in force during integration and review. Aim for 10 active on Archbox and 12 on the Mac within its 10–15 range. Include the leads on their own machines. Additional short checks can exceed those targets.
+
+- Keep ready assignments for each machine in the existing [queue](QUEUE.md). Prepare the next questions before a group finishes. Each needs a distinct decision, pinned evidence, owner and exit.
+- On completion, reconcile returns and launches on that machine, then dispatch the next Medium assignments before a long integration pass. Reserve pending launches once to avoid duplicates. Report only executing agents as active.
+- If a draft is still being integrated, use available workers for independent source checks, counterexamples, release dependencies or review reconciliation on pinned inputs. Preserve writer and reviewer separation. Keep other streams moving.
+- If a machine cannot refill, record its shortfall, cause and next opportunity. Keep the other machine staffed. Recheck on the next completion or provider recovery. The two-Fable limit still applies.
+
 ## Model allocation
 
 Fable 5.2 High integrates and votes alongside Astra 6.3 Medium. Use Astra Medium for independent architecture, synthesis and research leadership, Sol 6.2 Medium for source traces, calculations and review, and Opus 5.5 Medium for focused design alternatives, author experience and independent critique. Send most assignments to Astra and Sol. Keep the same evidence and closure criteria for all models.

@@ -79,8 +79,9 @@ Fable 5.2 High and Astra 6.3 Medium share architectural authority. Across Mac an
 Use Astra 6.3 Medium and Sol 6.2 Medium for most assignments, with Opus 5.5 Medium for focused
 design, writing and review. All new non-Fable assignments use Medium, including short tasks.
 Preserve independent discovery, capability audits and review. Maintain the rule 22 exception
-of about 10 on Archbox plus 10–15 on Mac when useful independent work is ready. Count extra
-short assignments separately. Batch related questions and avoid duplicate effort.
+of about 10 running on Archbox plus 10–15 running on Mac throughout the design run, including
+integration and review. The 07:47 UTC clarification keeps both teams staffed at Medium for
+most work. Refill each machine on task completion. Count extra short assignments separately.
 Keep one clear brief per task, one writer per checkout and independent review.
 Local design branches and commits in plugins-home and private transfers between these two
 machines are authorized. Use the projectash project branch as integration base under the
