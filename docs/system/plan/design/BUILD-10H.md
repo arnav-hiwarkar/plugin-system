@@ -8,10 +8,10 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
-| plugins-craft-extensions | 269d937 | `09c8ac8e6fe6a9b03dd6c80293d92b142039b197` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `643c216fdd440a16835c0ca1578cd913632c68fa` | Beacon, embedded Grade, Formation and Drift |
-| plugins-filmcraft | 3103c45a | `47a3d257c7e41276d7870860cd5bcd366e467468` | Dialogue shot list, project LUT and Pulse keys |
-| plugins-photocraft | 9bead524b | `3e20cc8313ffda57a8cb500c12dcf0352cbe803a` | Portrait, Grade, optional raster copies and sparse Mend layers |
+| plugins-craft-extensions | 269d937 | `0bb467b6524c0c5a2010b551b44a8a15786b86be` | Reader, writer, SDK, Studio, grants, kernels and examples |
+| plugins-effectcraft | 9c9bebe27 | `a664b0d7261cf419189fedb573e2283e07c8c076` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `f06e3e65970bd917a6f405cb47d9424ab0842620` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-photocraft | 9bead524b | `33a090f10a89a6f8cc84e64d23ce6f4aae781baf` | Portrait, Grade, optional raster copies and sparse Mend layers |
 
 ## Six development priorities · 15 December 19:02 UTC onward
 
@@ -116,6 +116,16 @@ RippleTime and Upbeat shift, Relay sequences, Headroom and Countdown trim, KeyWa
 
 Mac local builds succeeded for all three desktops and EffectCraft CLI. The focused tests passed for EffectCraft (one effect and 18 engine cases, including eight Timing modes, stale selection, collisions, composition scrub, Undo and reopen), FilmCraft (two integration and two unit cases), PhotoCraft (seven cases). No Archbox builds. Human use of the new controls remains open.
 
+## 23:43 UTC · API 1.34 and native catalog verification
+
+All three local app builds and locks now use kit 0bb467b. Version 14 enables optical stacks with Lens and Grain in Layer, Clip and Selection. Dialogue stays at v9. Try Porthole, SilverDust, Glasshouse and Darkroom. Use the kit's examples/recipes directory for 120 JSON and package pairs, examples/reference for ten more binary packages. All 130 SHA-256s match Archbox. No published kit revision.
+
+Kit bd2d948 adds paired authoring with craft-ext create Glasshouse --id studio.verify.crt --for effectcraft and craft-ext verify studio.verify.crt.json studio.verify.crt.craftplugin --for effectcraft. Studio opens editable sources with --open or a drop, forks imported packages, and saves a matching pair with Save for editor. Kit 9361b68 previews bound passes individually. Return to Full Stack before export. Kit e0ed960 parallelizes diffusion horizontal work in bounded batches. See [measured times and limits](LOCAL-VERIFY.md).
+
+Mac CLI verification covered all 198 advertised template and editor pairs. Targeted engine and effect tests passed in EffectCraft (20 tests including 81 native template cases), PhotoCraft (8 including 59) and FilmCraft (4 unit and 2 integration including 48 clip and 10 microphone templates). The corpus packs fresh IDs and grants fixture-only consent in private sessions. Outlier and Blink refuse an unchanged shot and correct an encoded one-frame exposure dip. Alternating embedded microphones generate real cuts, preserving audio. These tests exercise history and saved content. They do not confirm a human clicked Enable. Only test dependencies add authoring to the engines.
+
+Mac test logs under /tmp/craft-phase1-1444.gQtWpP include ec-all-corpus, pc-all-corpus, fc-all-corpus4, f-glass-integration, lab-final (14 field, 23 lab and 10 additional), cli-glass-final (8), glass-studio-final (6), and author-suite/verified-v5.tsv. Check the full-resolution Lens and Grain cost next. The matching CPU path remains authoritative whenever GPU float results differ.
+
 ## Author and use
 
 The standalone native editor is in `plugins-craft-extensions/studio/` with a separate manifest, lockfile and [usage guide](../../../../../plugins-craft-extensions/studio/README.md). Choose a starter, edit the defaults or program, inspect a generated sample or choose local preview media, save source and export. Studio includes a brush pack editor and a faceted Formation preview with an orbit control. Use Templates to choose any of the ninety-three examples. Edit blocks connects earlier outputs, editable RGB pickers and sliders, previews a valid edit and keeps or cancels the whole program. Add appearance extends an existing Formation or Beacon path. Reuse program → Copy appearance transfers the tint and shape branches for the same operation. Preview selected block isolates an intermediate output. Extract selected branch keeps its dependencies and controls. Undo and redo share 32 valid source snapshots. Forked axis sliders need Edit JSON. Draw curve generates six Mix operations for editable paths or palettes. Open a .cube for a neutral Grade or attach one before an existing program. Studio and craft-ext export baked cubes. Edit blocks → Reuse program… can replace or blend programs and chain RGB outputs. Studio accepts a bounded local PNG or JPEG, or a paired 48 kHz PCM16 WAV for Dialogue. Preview media stays out of sources and exports. Use Brush pack → Append brushes… to reuse presets from a source or package. Bake all presets at a chosen pressure to create a mouse-compatible copy. Review shows the program version, work per sample and Portrait selection limit before enable. No desktop launch or compilation yet.
@@ -189,7 +199,7 @@ Choose the bundled file explicitly or open a local file. Review its identity, pe
 
 ## Local dependencies
 
-Use the same git URL and exact revision for all the app's shared crates. The pin 09c8ac8e6fe6a9b03dd6c80293d92b142039b197 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
+Use the same git URL and exact revision for all the app's shared crates. The pin 0bb467b6524c0c5a2010b551b44a8a15786b86be exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
 
 ```sh
 export RUSTUP_TOOLCHAIN=stable CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_LFS_SKIP_SMUDGE=1

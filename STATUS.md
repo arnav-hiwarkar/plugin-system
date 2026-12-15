@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 23:43 UTC · Lens, grain and the full template catalog
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). All 198 supported template and editor combinations passed CLI verification and native fixtures. Mac and Archbox share 130 packages. [Render samples and limits](docs/system/plan/design/LOCAL-VERIFY.md).
+
 ## 15 December 2026 · 23:15 UTC · Eight native timing operations and two reference charts
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). API 1.33 and three editor pins synchronized. 126 packages, local desktops built, 30 targeted native tests passed. [Second chart and diffusion measurements](docs/system/plan/design/LOCAL-VERIFY.md) compare two editable approximations to isolated website subsets. Next up is exact CPU rendering performance.
