@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 20:19 UTC · API 1.25 and rounds 2–4
+
+[Handoff](docs/system/plan/design/BUILD-10H.md) records the seven priorities, exact heads, limits and deferred checks. All three editors pin 6264b19. Mac and Archbox agree on 72 editable pairs and eight reference packages. Local color classification, generated C++17 authoring, two donors, native geometry and audio edits have source implementations. GPU paths are opt-in and WebAssembly remains a separate experiment. Static checks only. All current delegates finished. The original window continues.
+
 ## 15 December 2026 · 19:29 UTC · Authoring native rig and marker defaults
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). API 1.23, Studio paired handles, a focus tool for Portrait and package-bound native defaults for Carousel and Minutes are integrated in source. 65 editable examples plus eight reference packages match on Mac and Archbox. Source checks and dependency metadata only. No build or test results.
