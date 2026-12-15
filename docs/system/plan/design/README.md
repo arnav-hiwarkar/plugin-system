@@ -1,9 +1,9 @@
 # Design the SDK across three editors
 
-## First working path · revision 3, co-lead vote running (09:40 UTC)
+## First working path · agreed by both leads (09:42 UTC)
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
-Current text: [FP1 revision 3](FP1-first-working-path-r3.md) (sha256 `c6513e29f6748a27…`). Revision 2 (Astra) applied all twelve items of the first review. The second review [RV2-FP1](RV2-FP1-first-path-recheck.md) (Sol) left six residuals, each given as exact text, and confirmed the ballot count. The lead applied those six as written; nothing else changed. Astra now checks the change and votes. First revision: [FP1](FP1-first-working-path.md) (`24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
+Current text: [FP1 revision 3](FP1-first-working-path-r3.md) (sha256 `c6513e29f6748a27…`). Revision 2 (Astra) applied all twelve items of the first review. The second review [RV2-FP1](RV2-FP1-first-path-recheck.md) (Sol) left six residuals, each given as exact text, and confirmed the ballot count. The lead applied those six as written; nothing else changed. Both leads signed revision 3 with no exceptions ([V09](V09-first-path-vote.md)). It is joint design. It approves no implementation, release or owner decision. First revision: [FP1](FP1-first-working-path.md) (`24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
 Contract [revision 2](D04-contract.md) stays in force.
 
 **What the author does.** Scaffold `glow`. Edit one file, `src/lib.rs`: 13 lines, 4 of them written by hand, with one
@@ -40,7 +40,7 @@ FC F3 (carrier) and PC P3 (Apply history and save). Each row has a rollback and 
 - Owner authority to build and run installed editors ([L-049](LIMITS.md)).
 - Each editor's source-line gate G and its P0 native fences.
 - The kit's closed-recipe validator and host kernels.
-- The two-lead vote on revision 3.
+- The independent fixed-partition expected-pixel set (D28-O1) and the restore veto at the first Apply.
 
 
 **Designed in parallel now (bucket B).** Metadata planning, the validity and route reconciliation, the coverage
@@ -77,7 +77,7 @@ The gate before any speed claim:
 - **Speed:** paired installed trials. "Faster" needs p95 at or below 0.95× the built-in.
 - **Memory:** peak at or below 1.10× native.
 
-An independent verifier runs it. The review [RV-CP1](RV-CP1-copy-map-review.md) adds one rule before the thresholds apply: each timed run must be proved to be a fresh, full-size evaluation. A warm cache hit, a half-size image scaled up, or a hidden profiler readback must each be rejected. It also corrects CP1's blur size to 24 px. Current text: [CP1 revision 3](CP1-copy-map-and-gate-r3.md). The second review reproduced every figure, and its one residual (the private witness uses one worker and one partition) is applied. It goes to the same two-lead vote as the first working path. **Export** is a separate release check, not part of the first picture: EffectCraft
+An independent verifier runs it. The review [RV-CP1](RV-CP1-copy-map-review.md) adds one rule before the thresholds apply: each timed run must be proved to be a fresh, full-size evaluation. A warm cache hit, a half-size image scaled up, or a hidden profiler readback must each be rejected. It also corrects CP1's blur size to 24 px. Current text: [CP1 revision 3](CP1-copy-map-and-gate-r3.md). The second review reproduced every figure, and its one residual (the private witness uses one worker and one partition) is applied. Both leads signed it as the companion speed gate ([V09](V09-first-path-vote.md)). No speed claim is made until an installed qualification passes. **Export** is a separate release check, not part of the first picture: EffectCraft
 truncates an existing movie when it opens the file ([L-035](LIMITS.md)).
 
 **Design run · 15 December 2026.** Fable 5.2 and Astra 6.3 share architectural authority as equal leads (from 07:47 UTC Astra runs at Medium effort, with at most two Fable agents and Medium workers, on the owner's word). The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.

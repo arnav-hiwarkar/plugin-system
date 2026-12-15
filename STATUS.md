@@ -2,6 +2,7 @@
 
 ## 15 December 2026 · Three-editor design run
 
+- **09:43 UTC · first working path agreed (design only).** Both leads signed [FP1-r3](docs/system/plan/design/FP1-first-working-path-r3.md) and its speed gate [CP1-r3](docs/system/plan/design/CP1-copy-map-and-gate-r3.md) ([V09](docs/system/plan/design/V09-first-path-vote.md)), after two independent reviews each. The base is one author file of 13 lines with one `strength` control and one preview of a Glow, the same package in EffectCraft, FilmCraft and PhotoCraft. It rests on six shared guarantees and two native changes per editor. No speed claim. Nothing is built; the owner's go-ahead to build and run installed editors (L-049) is still needed.
 - **08:53 UTC checkpoint 7.** 22 Medium design workers sent on two machines (12 Mac, 10 Archbox) with a staffing
   manager on each, after the pool fell to one agent at 08:30. 171 design files are committed on `plugin-system`
   (home `1ac31f9` plus this commit); **0 chapters are accepted** and nothing has run in an editor. On paper, 30
