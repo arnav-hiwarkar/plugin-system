@@ -9,8 +9,8 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
 | plugins-craft-extensions | 269d937 | `3f07cfefd12074ee87e60c6f61e7fce6f55552f8` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `d2333aa0b60d9f5df95f535689cb16e51f5f3adf` | Beacon, embedded Grade, Formation and Drift |
-| plugins-filmcraft | 3103c45a | `cee08aaed657d90f48593c6a50e5e011b9b255c2` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-effectcraft | 9c9bebe27 | `7cb834a5930c1b5466503986a8b9520b05e687f3` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `33cf833e53cb4c68d63968ae72d85013471efff4` | Dialogue shot list, project LUT and Pulse keys |
 | plugins-photocraft | 9bead524b | `f284e60bbc806c4bb4b984d66fdfc5b3ca161a4f` | Portrait, Grade, optional raster copies and sparse Mend layers |
 
 ## Six development priorities · 15 December 19:02 UTC onward
@@ -90,6 +90,15 @@ The 21:49 implementation gate opened Ash’s authorized local validation phase. 
 - FilmCraft db66140a fixed the private reader rejecting every still and enforces the existing 64 MiB ceiling. A real PNG exercised the first and last frame, stale preview refusal, Strength, Apply, one undo, redo and native reopen. Both engine review tests passed on cee08aae.
 - PhotoCraft 22b3d870a fixed a missing color trait. 4736c3a2c fixed an RGB-only test assumption and 91e11c8a5 verified that two explicit donor approvals leave both source layers intact. All seven selection tests passed on the f284e60bb dependency set. The three editor branches and the kit match Archbox. Desktop rebuilds are underway on the shared pin.
 - Mac evidence is under `/tmp/craft-phase1-1444.gQtWpP`. The matrices subdirectory holds the two charts, 26 applied projects, preview.tsv, measured1-results.json and fresh1-results.json. The official 0.26.0 CLI ran only the two verified session-local website modules in isolated profiles with network denied. Effect-off pixels matched. The four looks differ, so these samples cannot establish a like-for-like speedup. Next measure the updated local transfers, verify output stability and check the two remaining desktop launches.
+
+## Verification update · 22:35 UTC
+
+[Optical comparison, versions, controls, timing, memory and fidelity](LOCAL-VERIFY.md). Six uncached effects improved at both sizes in the same local build profile. LinePair at 4K fell from 504.84 to 150.13 ms median. Both builds returned identical PNG bytes across 26 outputs, their two controls and six cache-purge sessions. The website effects are visually different. Local repeated PNG saves were slower than the official release. The timings cannot establish a speed ratio between implementations.
+
+- The CLI, Studio with GPU preview, and all three desktop apps built locally. All three editors opened fresh temporary profiles and exited. The EffectCraft human consent click, long sessions and a real save/reopen through each UI still need manual verification. FilmCraft was rebuilt again after the Pulse fix.
+- The Mac targeted set passed 6 field, 33 lab, 10 recipe review, 7 CLI, 3 Studio, 16 EffectCraft, 4 FilmCraft and 7 PhotoCraft tests. This includes the tethered 3D chain in 7cb834a59, Pulse file replacement between worker and preview in 68a4154f and separate mic and Volume permissions in 33cf833e. Linked selection must leave only one audio destination. These are scoped tests, not suite-wide results.
+- Rebuilt 99 JSONs byte for byte in `packs6` and inspected 108 Off. Rust Halo produced the same bytes directly and through the CLI. Generated C++17 Trio compiled locally and produced a valid two-donor package. The local swatch fit produced a portable three-editor Grade. Sources and packages are in the Mac temporary `authors` directory under the run root. Current binaries are `target/debug/craft-ext`, `studio/target/debug/craft-plugin-studio` in the kit, and each editor's `target/debug/<app>`. Keep them local.
+- The next priority is restoring the apparent scan spacing across resolution changes and improving the bright-pass response. Use new opt-in versioned controls. Preserve existing recipes and the baseline evidence.
 
 ## Author and use
 

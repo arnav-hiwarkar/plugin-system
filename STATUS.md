@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 22:35 UTC · Desktop, authoring and performance evidence
+
+[Measured results](docs/system/plan/design/LOCAL-VERIFY.md) and [handoff](docs/system/plan/design/BUILD-10H.md). Same 26 rendered images after transfer optimization. Rust and C++17 author tools, three private editor launches, 86 scoped checks and 108 Off imports. The original CRT pattern scales by display height. The current local pattern uses a fixed source pitch. New controls should preserve old files.
+
 ## 15 December 2026 · 22:28 UTC · Local editor tests and optical comparisons
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). The source gate opened local verification. All three apps built on Mac, and the latest shared kit 3f07cfe is pinned in EffectCraft d2333aa0b, FilmCraft cee08aae and PhotoCraft f284e60bb on both hosts. All 24 targeted editor checks passed on this pin. Desktop rebuilds, fresh-profile launches and transfer timings continue. No automated grants, publication or release.
