@@ -8,10 +8,10 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
-| plugins-craft-extensions | 269d937 | `3f07cfefd12074ee87e60c6f61e7fce6f55552f8` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `7cb834a5930c1b5466503986a8b9520b05e687f3` | Beacon, embedded Grade, Formation and Drift |
-| plugins-filmcraft | 3103c45a | `33cf833e53cb4c68d63968ae72d85013471efff4` | Dialogue shot list, project LUT and Pulse keys |
-| plugins-photocraft | 9bead524b | `f284e60bbc806c4bb4b984d66fdfc5b3ca161a4f` | Portrait, Grade, optional raster copies and sparse Mend layers |
+| plugins-craft-extensions | 269d937 | `dd86d734f87ea73ceb78cbfe14702c31e45ffef4` | Reader, writer, SDK, Studio, grants, kernels and examples |
+| plugins-effectcraft | 9c9bebe27 | `74a22ac814c65d4d271ff3af523bd8abedbaa7c7` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `2733e63ea2eb8510b1861e811f972488861f9753` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-photocraft | 9bead524b | `e38cbdbf326f4cf8d1b84507db5812755805a8c7` | Portrait, Grade, optional raster copies and sparse Mend layers |
 
 ## Six development priorities · 15 December 19:02 UTC onward
 
@@ -100,6 +100,12 @@ The 21:49 implementation gate opened Ash’s authorized local validation phase. 
 - Rebuilt 99 JSONs byte for byte in `packs6` and inspected 108 Off. Rust Halo produced the same bytes directly and through the CLI. Generated C++17 Trio compiled locally and produced a valid two-donor package. The local swatch fit produced a portable three-editor Grade. Sources and packages are in the Mac temporary `authors` directory under the run root. Current binaries are `target/debug/craft-ext`, `studio/target/debug/craft-plugin-studio` in the kit, and each editor's `target/debug/<app>`. Keep them local.
 - The next priority is restoring the apparent scan spacing across resolution changes and improving the bright-pass response. Use new opt-in versioned controls. Preserve existing recipes and the baseline evidence.
 
+## 22:54 UTC · new optical passes and whole-layer physics
+
+- API 1.30 in d866b4e adds normalized line screens and soft glow. EffectCraft 7716cef21, FilmCraft b8952d98 and PhotoCraft 2f350b9db built on Mac with opt-in GPU features. All 27 scoped native checks passed. See [chart comparisons](LOCAL-VERIFY.md) for the eight new projects. Telecast fits the reviewed CRT settings within five byte levels. Radiance still shows a different light response. GPU parity depends on the image and precision.
+- API 1.31 in dd86d73 adds planar disc simulation. EffectCraft 74a22ac81 uses approved 2D pivots for Ricochet and PlumbLine. FilmCraft 2733e63e and PhotoCraft e38cbdbf3 keep their clip and selection limits. New Studio and CLI builds, all 12 author checks, all three Studio preview checks and 17 EffectCraft native checks passed. The first author run lacked the two new archives and the engine needed explicit iteration over its shared selection. Both reruns passed. 105 editable pairs rebuild identically, another nine reference archives import Off, and all 114 hashes match Archbox. The v11 layer host is the only target for disc contacts. No collision outlines or angular solver.
+- Next, qualify desktop refreshes and investigate perceptual glow in the same host. Keep CPU adoption on numeric mismatch. No extra workers, build services, publishing or user profile edits. The original local verification authorization remains active.
+
 ## Author and use
 
 The standalone native editor is in `plugins-craft-extensions/studio/` with a separate manifest, lockfile and [usage guide](../../../../../plugins-craft-extensions/studio/README.md). Choose a starter, edit the defaults or program, inspect a generated sample or choose local preview media, save source and export. Studio includes a brush pack editor and a faceted Formation preview with an orbit control. Use Templates to choose any of the ninety-three examples. Edit blocks connects earlier outputs, editable RGB pickers and sliders, previews a valid edit and keeps or cancels the whole program. Add appearance extends an existing Formation or Beacon path. Reuse program → Copy appearance transfers the tint and shape branches for the same operation. Preview selected block isolates an intermediate output. Extract selected branch keeps its dependencies and controls. Undo and redo share 32 valid source snapshots. Forked axis sliders need Edit JSON. Draw curve generates six Mix operations for editable paths or palettes. Open a .cube for a neutral Grade or attach one before an existing program. Studio and craft-ext export baked cubes. Edit blocks → Reuse program… can replace or blend programs and chain RGB outputs. Studio accepts a bounded local PNG or JPEG, or a paired 48 kHz PCM16 WAV for Dialogue. Preview media stays out of sources and exports. Use Brush pack → Append brushes… to reuse presets from a source or package. Bake all presets at a chosen pressure to create a mouse-compatible copy. Review shows the program version, work per sample and Portrait selection limit before enable. No desktop launch or compilation yet.
@@ -173,7 +179,7 @@ Choose the bundled file explicitly or open a local file. Review its identity, pe
 
 ## Local dependencies
 
-Use the same git URL and exact revision for all the app's shared crates. The pin 3f07cfefd12074ee87e60c6f61e7fce6f55552f8 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
+Use the same git URL and exact revision for all the app's shared crates. The pin dd86d734f87ea73ceb78cbfe14702c31e45ffef4 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
 
 ```sh
 export RUSTUP_TOOLCHAIN=stable CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_LFS_SKIP_SMUDGE=1

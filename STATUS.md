@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 22:54 UTC · Line screens, soft glow and disc contacts
+
+[Handoff](docs/system/plan/design/BUILD-10H.md) and [measured results](docs/system/plan/design/LOCAL-VERIFY.md). API 1.31, four matching source heads, 114 Off imports. Whole-layer physics survived selection reordering checks, undo and reopening. Original CRT and Glow subsets still differ in output. Verification continues locally.
+
 ## 15 December 2026 · 22:35 UTC · Desktop, authoring and performance evidence
 
 [Measured results](docs/system/plan/design/LOCAL-VERIFY.md) and [handoff](docs/system/plan/design/BUILD-10H.md). Same 26 rendered images after transfer optimization. Rust and C++17 author tools, three private editor launches, 86 scoped checks and 108 Off imports. The original CRT pattern scales by display height. The current local pattern uses a fixed source pitch. New controls should preserve old files.
