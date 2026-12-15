@@ -1,7 +1,20 @@
 # D02 · Ranked plugin targets
 
-**Opened 15 December 2026. No list is filled yet.** Three dated lists of 100 distinct eligible products, one per
-source app: [After Effects](ae.tsv), [Premiere Pro](pr.tsv), [Photoshop](ps.tsv). They sit beside the frozen
+**15 December 2026 · first pass delivered, not accepted.** Three first-pass lists of 100 products, one per source
+app, are in [pass1](pass1/): After Effects ([list](pass1/ae.tsv), [notes](pass1/ae-notes.md)), Premiere Pro
+([list](pass1/pr.tsv), [notes](pass1/pr-notes.md)) and Photoshop ([list](pass1/ps.tsv),
+[notes](pass1/ps-notes.md)). None passes the checks below yet:
+
+| List | Task | Weakness found by the integrator | Second pass |
+|---|---|---|---|
+| After Effects | T1 | All 100 slots come from one store's archive, so the list ranks that store, not the field | T1b, running |
+| Premiere Pro | T2 | 72 of 100 slots sit at tier T4. The scout could not open pages, only search excerpts | T2b, running on the Mac |
+| Photoshop | T3 | 60 of 100 slots sit at tier T4, for the same reason | T3b, running on the Mac |
+
+**Method amendment (Fable, 15 December 2026; Astra's vote owed).** No single adoption source may fill more than
+40 of the 100 ranked slots. Each second pass also delivers a separate **long tail** list with no cap: uncommon or
+demanding products that expose design gaps, with aliases mapped, an author example and the cause of any
+unsupported feature. The accepted lists will sit beside the frozen
 [300-case engineering sample](../cases.tsv), which is not a ranking and does not change. Method is from
 [PROMPTS · D02](../PROMPTS.md#d02--what-top-100-means). Back to the [queue](../QUEUE.md).
 

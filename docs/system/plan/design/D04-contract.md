@@ -151,7 +151,7 @@ magnitude slower.
 |---|---|---|---|---|
 | (a) Entitlement in each editor | Signing configuration in three apps, held for audit by the space rules | Compiled | In process: a guest that exhausts memory pressures the editor | Weakens the hardened runtime of the whole editor |
 | (b) One small signed **runner** process that alone has the entitlement | None to editor signing. Editors talk to the runner over a local channel with shared-memory buffers | Compiled | Process boundary. Kill ends guest work. It does **not** revoke host work already accepted | A second executable to package, sign and qualify. Staging copies. Unmeasured |
-| (c) Interpreter in process | None | Interpreter, as both shipping hosts are today | In process | Custom kernels stay about ten times slower than compiled |
+| (c) Interpreter in process | None | Interpreter, as both shipping hosts are today | In process | Custom kernels stay slower than compiled. Outside guidance suggests about ten times. No editor measurement exists, so the ratio is withdrawn as a claim ([register](LIMITS.md#claims-withdrawn)) |
 
 Graph and shader routes run host code for pixels, but their **planning is guest code** and is charged to this
 choice too, as are session entries and Job orchestration. **Both leads recommend (b)**, with one call per frame per

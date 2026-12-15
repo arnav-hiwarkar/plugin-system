@@ -34,7 +34,9 @@ Six steps, five concepts (package, entry, parameters, plan, fixture). Counted ag
 3. `craft-ext test` runs the plan on the fake host against the fixture and a deliberately failing example.
 4. `craft-ext dev --app effectcraft` loads the build into a private test profile with synthetic media. No grant
    is implied (BRIEF artist row).
-5. The author adds `#[param(animated)]` and sees keys, scrubbing and undo with no further code.
+5. The author adds a parameter field and sees keys, scrubbing and undo with no further code. Parameters animate
+   by default ([sdk §4.4](../../sdk.md#44-animation)); an earlier draft named an attribute that does not exist
+   (found by task C3).
 6. `craft-ext pack` writes `glow.craftplugin`. `craft-ext offers glow.craftplugin` prints, per editor, hosted or
    not hosted and why.
 
