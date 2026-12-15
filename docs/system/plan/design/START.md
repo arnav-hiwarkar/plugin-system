@@ -1,5 +1,7 @@
 # Developer start page · Craft plugin system
 
+**15 Dec · Local implementation** — [Current build and ownership](BUILD-10H.md) · [Nine reference workflows](NINE.md). Earlier pins below record the design baseline.
+
 15 December 2026 · written 12:51 UTC by the lead, updated 13:05 UTC after the owner's 13:00 decision · pins: kit `7c9c70be34e1`, EffectCraft (EC) `212e73e0a0af`,
 FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`.
 

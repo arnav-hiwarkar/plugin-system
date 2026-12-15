@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 14:32 UTC · local editor integration
+
+[Development handoff](docs/system/plan/design/BUILD-10H.md) · [Nine workflows](docs/system/plan/design/NINE.md). Kit 7963c95 includes the shared review crate, pressure brush packs and nine CPU examples. The separate Wasmtime experiment ran a grade on 4,578 pixels. FilmCraft and PhotoCraft have engine review APIs. Receipt matches stay Off. Work is underway on Beacon, Dialogue and Portrait. No installed proof or publication.
+
 ## 15 December 2026 · local kit development
 
 **13:54 UTC · [First author workflow](docs/system/plan/design/START.md).** Kit `5ba7437` creates, builds,

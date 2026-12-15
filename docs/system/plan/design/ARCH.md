@@ -1,5 +1,7 @@
 # Rolling SDK architecture and roadmap
 
+**15 Dec · Local implementation** — [Current build and ownership](BUILD-10H.md) · [Nine reference workflows](NINE.md). Earlier pins below record the design baseline.
+
 15 December 2026 · written 13:05 UTC by the lead · pins: kit `7c9c70be34e1`, EffectCraft (EC) `212e73e0a0af`,
 FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`. Developers start at [START](START.md); this page is
 the map above it: how the SDK stays small, how it grows in releases, and what the product lists need from it.

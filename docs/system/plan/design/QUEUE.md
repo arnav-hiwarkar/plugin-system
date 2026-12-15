@@ -1,5 +1,7 @@
 # Three-editor design queue
 
+**15 Dec · Local implementation** — [Current build and ownership](BUILD-10H.md) · [Nine reference workflows](NINE.md). Earlier pins below record the design baseline.
+
 **Closing state · 15 December 2026 · written 12:49 UTC · team changed by the owner at 12:43 UTC.** The team is now one
 Fable 5.2 High lead (sole writer and integrator) and two Astra 6.3 High design slots started directly by the lead,
 with no children. Both staffing managers and every worker under them were cancelled at 12:44; a listing at 12:46

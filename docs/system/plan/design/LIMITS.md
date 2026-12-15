@@ -1,5 +1,7 @@
 # Register · every limit, finding, suggestion and process problem, in one place
 
+**15 Dec 14:32 UTC · L-046 / L-058 update.** [Local kit and app work](BUILD-10H.md) supersedes the design snapshot for these two items. The fixed recipe CLI works locally and the shared decoder can compare the package with the author receipt. FilmCraft and PhotoCraft import remains Off. The next check is still a fresh selection-bound grant, refused on a changed target. Neither bundled CPU examples nor the isolated Wasmtime experiment grant an imported package permission to run.
+
 15 December 2026 · checkpoint 7 · last verified 12:30 UTC · integrator Opus 5.5 High (Fable until 09:10). This is the single register for the
 three-editor plugin design and its path to the rest of the suite. Nothing is tracked anywhere else: the
 [queue](QUEUE.md) holds dispatch only, and the chapters hold evidence.
