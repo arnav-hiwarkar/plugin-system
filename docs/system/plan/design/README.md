@@ -77,7 +77,7 @@ The gate before any speed claim:
 - **Speed:** paired installed trials. "Faster" needs p95 at or below 0.95× the built-in.
 - **Memory:** peak at or below 1.10× native.
 
-An independent verifier runs it. **Export** is a separate release check, not part of the first picture: EffectCraft
+An independent verifier runs it. The review [RV-CP1](RV-CP1-copy-map-review.md) adds one rule before the thresholds apply: each timed run must be proved to be a fresh, full-size evaluation. A warm cache hit, a half-size image scaled up, or a hidden profiler readback must each be rejected. It also corrects CP1's blur size to 24 px. Revision 2 is in progress. **Export** is a separate release check, not part of the first picture: EffectCraft
 truncates an existing movie when it opens the file ([L-035](LIMITS.md)).
 
 **Design run · 15 December 2026.** Fable 5.2 and Astra 6.3 share architectural authority as equal leads (from 07:47 UTC Astra runs at Medium effort, with at most two Fable agents and Medium workers, on the owner's word). The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.
