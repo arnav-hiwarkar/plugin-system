@@ -1,0 +1,301 @@
+id	name	kind	task	source	baseline	changed_file_refs
+AE001	Boris FX Sapphire	suite	Build a keyed composite and two-input transition from reusable effects	https://borisfx.com/products/sapphire/	partial	E-10,E-11,E-12,E-13,E-27
+AE002	Boris FX Continuum	suite	Limit restoration with a tracked holdout and emit particles along its animated contour	https://borisfx.com/products/continuum/	partial	E-10,E-11,E-12,E-13,E-27,E-29
+AE003	Red Giant Universe	suite	Browse a library, apply an analog treatment and a keyed two-source transition	https://www.maxon.net/en/product-detail/red-giant/universe	paper	E-10,E-11,E-12,E-13
+AE004	Boris FX Mocha Pro	plugin	Track a plane, patch a moving obstruction from distant clean frames and refine the matte	https://borisfx.com/products/mocha-pro/	partial	E-10,E-11,E-12,E-13
+AE005	Boris FX Silhouette	plugin	Rotoscope an articulated silhouette and retouch moving defects with timed paint	https://borisfx.com/products/silhouette/	paper	E-10,E-11,E-12,E-13
+AE006	Red Giant King Pin Tracker	plugin	Track a sign in perspective and pin replacement art to four corners	https://www.maxon.net/en/product-detail/red-giant/vfx/king-pin-tracker	paper	E-10,E-11,E-12,E-13
+AE007	Red Giant Spot Clone Tracker	plugin	Clone a small clean region over a blemish while following its track	https://www.maxon.net/en/product-detail/red-giant/vfx/spot-clone-tracker	paper	E-10,E-11,E-12,E-13
+AE008	Red Giant Lens Distortion Matcher	plugin	Fit lens curvature, undistort a plate, then restore curvature after an insert	https://www.maxon.net/en/product-detail/red-giant/vfx/lens-distortion-matcher	paper	E-10,E-11,E-12,E-13
+AE009	Red Giant Primatte Keyer	plugin	Sample foreground and background colors to key a screen and refine transparency	https://www.maxon.net/en/product-detail/red-giant/vfx/primatte-keyer	paper	E-10,E-11,E-12,E-13
+AE010	Red Giant Supercomp	plugin	Apply a regional correction to lower inputs in a private stack and wrap their light onto a foreground	https://help.maxon.net/rg/en-us/Content/html/03-Supercomp_layers.html	paper	E-10,E-11,E-12,E-13
+AE011	Lockdown 4	plugin	Track a deforming surface, attach art in mesh coordinates and export the motion	https://aescripts.com/lockdown/	paper	E-10,E-11,E-12,E-13
+AE012	Composite Brush	plugin	Brush samples of a color family, preserve exceptions and recolor or key the selection	https://aescripts.com/composite-brush/	paper	E-10,E-11,E-12,E-13
+AE013	Goodbye Greenscreen 2	plugin	Isolate people in ordinary footage without a screen and return a soft foreground matte	https://aescripts.com/goodbye-greenscreen/	partial	-
+AE014	Blace 2	plugin	Detect faces or bodies locally and obscure each region in video	https://aescripts.com/blace/	partial	-
+AE015	Depth Scanner 2	plugin	Estimate depth from a sequence and use the result to drive a fog pass	https://aescripts.com/depth-scanner/	partial	E-10,E-11,E-12,E-13
+AE016	Trapcode Particular	plugin	Emit textured sprites from a moving layer and evolve them under forces in the composition camera	https://www.maxon.net/en/product-detail/red-giant/particles-and-3d/trapcode-particular	partial	E-10,E-11,E-12,E-13,E-27,E-29
+AE017	Trapcode Form	plugin	Displace a persistent particle grid with audio and project it onto a supplied model through the live camera	https://www.maxon.net/en/product-detail/red-giant/particles-and-3d/form	partial	E-10,E-11,E-12,E-13
+AE018	Trapcode 3D Stroke	plugin	Reveal a tapered three-dimensional stroke along an animated mask	https://help.maxon.net/rg/en-us/Content/html/04-3D-Stroke-interface-overview.html	partial	E-10,E-11,E-12,E-13,E-27
+AE019	Video Copilot Element 3D	plugin	Texture imported 3D meshes, replicate them as groups and place them under composition lights	https://www.videocopilot.net/products/element2/	partial	E-10,E-11,E-12,E-13,E-27
+AE020	Rowbyte Plexus	plugin	Build an animated network from points on text or paths using distance thresholds	https://www.rowbyte.com/plexus	partial	E-10,E-11,E-12,E-13,E-27
+AE021	Superluminal Stardust	plugin	Connect emitters and forces to a volumetric render under the composition camera	https://superluminal.tv/user-guide	partial	E-10,E-11,E-12,E-13,E-27,E-29
+AE022	Mettle FreeForm Pro	plugin	Subdivide a textured layer, displace it with a height map and match the moving composition camera	https://www.mettle.com/product/freeform-pro/	partial	E-10,E-11,E-12,E-13
+AE023	Nebulosity	plugin	Render a colored noise volume shaped by ramps and layer masks through the composition camera	https://aescripts.com/nebulosity/	partial	E-10,E-11,E-12,E-13,E-27
+AE024	Video Copilot Orb	plugin	Wrap day and night textures on a sphere and rotate the terminator using a scene light	https://www.videocopilot.net/orb/	partial	E-10,E-11,E-12,E-13,E-27
+AE025	Newton 4	plugin	Turn selected layers into rigid bodies, solve collisions and bake transforms	https://aescripts.com/newton/	paper	-
+AE026	Video Copilot Optical Flares	plugin	Design multiple lens elements and trigger a flare from a moving composition light	https://www.videocopilot.net/products/opticalflares/	partial	E-10,E-11,E-12,E-13
+AE027	Red Giant Real Lens Flares	plugin	Drive optical ghosts from a tracked composition light and an animated lens grime texture	https://www.maxon.net/en/product-detail/red-giant/vfx/real-lens-flares	partial	E-10,E-11,E-12,E-13
+AE028	Video Copilot Saber	plugin	Draw a bright energy core around live text or mask outlines and animate its reveal	https://www.videocopilot.net/blog/2016/03/new-plug-in-saber-now-available-100-free/	partial	E-10,E-11,E-12,E-13
+AE029	Deep Glow 2	plugin	Spread highlights over multiple scales with channel-specific radii and lens dirt	https://aescripts.com/deep-glow/	paper+converted	E-10,E-11,E-12,E-13
+AE030	Red Giant Optical Glow	plugin	Add optical falloff around bright features without clipping highlights	https://www.maxon.net/en/product-detail/red-giant/blurs-and-glows/optical-glow	paper	E-10,E-11,E-12,E-13
+AE031	Frischluft Lenscare	suite	Use a depth pass to defocus near and far regions around a chosen focal plane	https://frischluft.com/lenscare/	paper	E-10,E-11,E-12,E-13
+AE032	Magic Bullet Looks	plugin	Reorder grading tools in a dedicated editor and inspect scopes before accepting	https://www.maxon.net/en/product-detail/red-giant/color/magicbullet-looks	partial	E-10,E-11,E-12,E-13,E-27
+AE033	Magic Bullet Colorista	plugin	Guide black point, white point, midtone and saturation corrections non-destructively	https://help.maxon.net/rg/en-us/Content/html/01-Colorista-magic-bullet-colorista.html	paper	E-10,E-11,E-12,E-13
+AE034	FilmConvert Nitrate	plugin	Map a camera profile to film stock and vary grain response across exposure ranges	https://www.filmconvert.com/nitrate	paper	E-10,E-11,E-12,E-13
+AE035	Digital Anarchy Beauty Box Video	plugin	Identify skin tones and smooth texture locally without softening surrounding details	https://digitalanarchy.com/beauty-box-video/	paper	E-10,E-11,E-12,E-13
+AE036	Digital Anarchy Flicker Free	plugin	Suppress exposure pulsing in timelapse or LED footage while preserving motion	https://digitalanarchy.com/tutorials/flicker-free/	paper	E-10,E-11,E-12,E-13
+AE037	Neat Video Reduce Noise	plugin	Profile sensor noise in a flat patch and denoise across an adjustable temporal window	https://www.neatvideo.com/features	partial	E-10,E-11,E-12,E-13
+AE038	RE:Vision Twixtor	plugin	Interpolate fractional source times on a speed curve with conventional and learned motion estimation	https://revisionfx.com/products/twixtor/	partial	E-10,E-11,E-12,E-13
+AE039	RE:Vision ReelSmart Motion Blur	plugin	Estimate motion per pixel and integrate it across a virtual shutter	https://revisionfx.com/products/rsmb/	paper	E-10,E-11,E-12,E-13
+AE040	RE:Vision RE:Flex	plugin	Morph moving subjects using corresponding animated native mask splines	https://revisionfx.com/products/reflex/	partial	E-10,E-11,E-12,E-13
+AE041	RE:Vision DE:Noise	plugin	Denoise moving material with spatial detail protection and temporal correspondence	https://revisionfx.com/products/denoise/	paper	E-10,E-11,E-12,E-13
+AE042	RE:Vision FieldsKit	suite	Reconstruct full frames from alternating video fields and change field cadence	https://revisionfx.com/products/fieldskit/	partial	E-10,E-11,E-12,E-13
+AE043	RE:Vision SmoothKit	suite	Smooth selected detail while preserving strong edges and sharpening other features	https://revisionfx.com/products/smoothkit/	paper	E-10,E-11,E-12,E-13
+AE044	RE:Vision REZup	suite	Enhance detail in place or resize with the separate learned reconstruction effect	https://revisionfx.com/products/rezup/	partial	E-10,E-11,E-12,E-13
+AE045	ScaleUp	plugin	Enlarge low-resolution footage at high scale while enhancing edges	https://aescripts.com/scaleup/	partial	-
+AE046	Neural Enhancement Suite	suite	Combine learned cleanup and super-resolution on degraded footage	https://aescripts.com/neural-enhancement-suite/	partial	-
+AE047	Video Copilot Twitch	plugin	Synchronize brief exposure, channel slide and time-offset bursts	https://www.videocopilot.net/products/twitch/features/	paper	E-10,E-11,E-12,E-13
+AE048	Video Copilot Heat Distortion	plugin	Animate windblown refractive ripples over a plate	https://www.videocopilot.net/products/heatdistortion/	paper	E-10,E-11,E-12,E-13
+AE049	Rowbyte Data Glitch 2	plugin	Introduce localized digital corruption with seeded displaced image blocks	https://aescripts.com/data-glitch/	paper	E-10,E-11,E-12,E-13
+AE050	AutoFill 2	plugin	Propagate a reveal inside layer boundaries and connect disconnected regions	https://aescripts.com/autofill/	partial	E-10,E-11,E-12,E-13
+AE051	loopFlow	plugin	Animate a looping flow through a still using two mask guides	https://aescripts.com/loopflow/	partial	E-10,E-11,E-12,E-13
+AE052	Bendio	plugin	Bend a layer with rigid endpoints and generate nulls that follow attachment points	https://aescripts.com/bendio/	paper	E-10,E-11,E-12,E-13
+AE053	Duik	script	Rig a character with reusable controllers, parenting and live inverse kinematics	https://duik.org/	partial	-
+AE054	Battle Axe Rubberhose 3	script	Build a bendy shape limb from two controls and bake or restore its path animation	https://battleaxe.co/rubberhose/docs/power	partial	-
+AE055	Joysticks 'n Sliders	script	Blend five consecutive keyed poses of numeric properties through a two-axis controller	https://aescripts.com/joysticks-n-sliders/	paper	-
+AE056	Limber 2	script	Turn artwork and bend guides into a controllable articulated limb	https://aescripts.com/limber/	partial	-
+AE057	Flow	panel	Apply a saved normalized easing curve to segments with different lengths and amplitudes	https://aescripts.com/flow/	paper	-
+AE058	EaseCopy	script	Transfer selected eases while preserving values, or transfer values while preserving ease	https://aescripts.com/easecopy/	paper	-
+AE059	Ease and Wizz	script	Apply reusable bounce or elastic interpolation to existing property keys	https://aescripts.com/ease-and-wizz/	partial	-
+AE060	Rift	script	Stagger layers, shift keys and sequence markers with independent in and out handling	https://aescripts.com/rift/	paper	-
+AE061	Ray Dynamic Color 2	panel	Link fills across a project to live palette swatches and recolor them together	https://aescripts.com/ray-dynamic-color/	paper	-
+AE062	Explode Shape Layers 3	script	Split shape groups into layers and merge them back without changing appearance	https://aescripts.com/explode-shape-layers/	paper	-
+AE063	True Comp Duplicator	script	Duplicate a composition tree while preserving internal sharing and remapping controls	https://aescripts.com/true-comp-duplicator/	paper	-
+AE064	Un-PreCompose	plugin	Lift layers from a nested composition into its parent with transforms, timing and effects intact	https://aescripts.com/un-precompose/	partial	-
+AE065	Auto Crop 3	plugin	Crop to the union of individual layer alpha across the composition duration	https://aescripts.com/auto-crop/	partial	E-11,E-13
+AE066	Zorro	script	Tag layers in overlapping sets, recall a set and isolate its members	https://aescripts.com/zorro-the-layer-tagger/	paper	-
+AE067	Mask & Layer Splitter	script	Split masks into separate named layers and offset the resulting cropped precomps	https://aescripts.com/mask-and-layer-splitter/	partial	E-13
+AE068	Workflower 2.5	panel	Organize layer groups and restrict an adjustment to chosen members	https://aescripts.com/workflower/	paper	-
+AE069	Pins & Boxes	script	Anchor graphics to a live text rectangle and resize the background as copy changes	https://docs.mamoworld.com/ebook/content47.html	partial	-
+AE070	TypeMonkey	script	Arrange words, aim a camera at each occurrence and retime the moves by sliding markers	https://aescripts.com/typemonkey/	paper	-
+AE071	Font Manager	panel	Create an animated typeface from glyph compositions and lay out multiline text with automatic kerning	https://aescripts.com/font-manager/	paper	-
+AE072	TextDelay	plugin	Offset inherited animation by character, word or line while retaining easing	https://aescripts.com/textdelay/	partial	E-10,E-11,E-12,E-13
+AE073	Digit Fiddler	plugin	Animate one counter slider and format its value as currency, time or percent	https://aescripts.com/digit-fiddler/	partial	-
+AE074	pt_ImportSubtitles	script	Import timecoded SRT or WebVTT captions with optional background boxes	https://aescripts.com/pt_importsubtitles/	paper	-
+AE075	Subtitle Pro	panel	Edit subtitle rows, resolve overlaps and retrieve subtitles from a pasted video link	https://aescripts.com/subtitle-pro/	partial	-
+AE076	Motion Studio	panel	Collect easing curves, pivot tools, palettes and script actions in one dock	https://mtmograph.com/products/motion	partial	-
+AE077	Motion Tools Pro	panel	Assemble a custom grid of interactive widgets and reusable expression actions	https://aescripts.com/motion-tools-pro/	partial	-
+AE078	MoBar	panel	Organize favorite effects, scripts and reusable tool groups in custom panels	https://www.motionape.com/mobar	partial	-
+AE079	Video Copilot FX Console	panel	Invoke a shortcut search for effects and manage a gallery of frame snapshots	https://www.videocopilot.net/blog/2016/10/new-workflow-plug-in-fx-console-is-now-available/	paper	E-11,E-13
+AE080	KBar3	panel	Share custom toolbars with independently configured effect, preset and script buttons	https://aescripts.com/kbar/	partial	-
+AE081	Expressionist	panel	Edit an expression with multiple cursors, apply to many properties and inspect errors	https://aescripts.com/expressionist/	partial	-
+AE082	Automation Toolkit Free	panel	Design reusable automation buttons through a visual programming interface	https://aescripts.com/automation-toolkit/	partial	-
+AE083	Automation Blocks	panel	Author a visual program with variables, conditional branches and repeated project edits	https://docs.mamoworld.com/automation-blocks/block-reference/loops/	blocked	-
+AE084	Mister Horse Animation Composer	panel	Browse personal compositions and animation previews, then apply an editable in or out animation	https://misterhorse.com/animation-composer-for-after-effects	partial	E-13
+AE085	Motion Bro	panel	Find a local transition preset and place it across two overlapping layers	https://motionbro.com/	partial	E-10,E-11,E-12,E-13
+AE086	AEJuice Pack Manager	panel	Preview purchased assets, download selected packs and drag items into the composition	https://aejuice.com/product/pack-manager/	partial	-
+AE087	Maxon Studio	panel	Browse editable templates, replace footage and tune exposed controls in a dashboard	https://www.maxon.net/en/product-detail/red-giant/maxon-studio	paper	-
+AE088	Battle Axe Overlord	integration	Push editable layers directly between a design app and an open compositor	https://battleaxe.co/overlord	blocked	-
+AE089	Wander	panel	Search remote stock providers and insert an image, GIF or video directly into a project	https://mtmograph.com/products/wander	blocked	-
+AE090	Boombox Studio	panel	Find and audition a tagged sound, then align its internal cue point with the playhead	https://mtmograph.com/products/boombox	partial	-
+AE091	GEOlayers 3	panel	Search geographic datasets, fetch map tiles and animate a route over the changing basemap	https://aescripts.com/geolayers/	blocked	-
+AE092	Autokroma Influx	plugin	Decode a Matroska video directly as footage without intermediate transcoding	https://www.autokroma.com/Influx/	partial	E-11
+AE093	Bodymovin	integration	Export editable animated shape layers to a web animation JSON file	https://aescripts.com/bodymovin/	paper	-
+AE094	LottieFiles for After Effects	integration	Import editable Lottie animation, export a dotLottie package and preview the delivered result	https://lottiefiles.com/plugins/after-effects	partial	-
+AE095	Autokroma AfterCodecs	plugin	Encode a render-queue item to a software-compressed MOV with synchronized sound	https://www.autokroma.com/AfterCodecs/	paper	-
+AE096	GifGun 2	panel	Turn a selected work area into an optimized looping GIF with one action	https://extrabite.io/products/gifgun/	partial	-
+AE097	Dataclay Templater	plugin	Substitute rows of text and footage into a template and render separately named versions	https://support.dataclay.com/templater/content/how_to/output/rendering_versioned_video_in_a_batch_process.htm	partial	-
+AE098	BG Renderer MAX	panel	Run parallel background renders and monitor them remotely while continuing work	https://aescripts.com/bg-renderer/	blocked	-
+AE099	QueueMaster	script	Map composition labels to versioned output names and render settings	https://aescripts.com/queuemaster/	partial	-
+AE100	PreFlight	script	Check for spelling errors, accidental solos and muted tracks before rendering	https://aescripts.com/preflight/	paper	-
+PR001	Knights Excalibur	panel	Search actions and bind a chain of effect and preset operations to a shortcut	https://knightsoftheeditingtable.com/excalibur	partial	F-04,F-05,F-33
+PR002	Knights Watchtower	panel	Import new files from a watched folder into matching bins without deleting removed sources	https://knightsoftheeditingtable.com/watchtower	partial	F-02,F-05,F-25,F-36
+PR003	Knights Grave Robber	panel	Expand a nested clip into child clips with the parent's keyed effects reapplied	https://knightsoftheeditingtable.com/grave-robber	partial	F-02,F-04,F-05,F-06,F-07,F-22
+PR004	Knights Quiver	panel	Place a shortcut's saved group of clips at a target and replace material in sync	https://knightsoftheeditingtable.com/quiver	partial	F-02,F-05,F-06
+PR005	Knights Chronicler	panel	Accumulate time per active sequence with idle cutoff and export a log	https://knightsoftheeditingtable.com/chronicler	partial	F-02,F-05,F-33,F-36
+PR006	Knights Anchor	panel	Change the pivot of an animated transform while preserving the picture throughout the motion	https://knightsoftheeditingtable.com/anchor	partial	F-02,F-05,F-34
+PR007	Knights Arrow	panel	Copy the current video frame to the image clipboard and paste a still	https://knightsoftheeditingtable.com/arrow	host-only	F-30,F-34,F-41
+PR008	Knights Spell Book	panel	Trigger compatible extension commands from shortcuts and external control surfaces	https://knightsoftheeditingtable.com/spell-book	partial	F-04,F-05,F-33,F-34
+PR009	Knights Compass	panel	Set project-relative default destinations for frame and media exports	https://knightsoftheeditingtable.com/compass	partial	F-26,F-27,F-28,F-30,F-31
+PR010	EditingTools Timeline to Clip Marker Converter	panel	Move sequence notes onto clips on a chosen track and optionally remove originals	https://en.editingtools.io/plugins/timeline-to-clip-marker/	partial	F-02,F-05
+PR011	BeatEdit for Premiere Pro	panel	Detect beats in a music track and write a selected beat grid as timeline markers	https://aescripts.com/beatedit-for-premiere-pro/	partial	F-02,F-05,F-35
+PR012	Drag Zoom Pro	panel	Draw a rectangle on footage to animate a punch-in	https://aescripts.com/drag-zoom-pro-for-adobe-premiere-pro/	paper	F-02,F-05,F-23,F-34
+PR013	Kamil Pekala Motion Tracker for Premiere Pro	panel	Bake positions from an existing tracked mask onto an overlay on a uniquely mapped interval	https://creatorstoolbox.com/products/motion-tracker-for-premiere-pro	paper	F-02,F-05,F-31,F-35
+PR014	Easify	panel	Transfer speed curves between keys, apply a bounce and edit a clip speed ramp	https://aescripts.com/easify/	partial	F-02,F-05,F-34
+PR015	AutoPod	suite	Choose camera angles from simultaneous podcast microphones while keeping a continuous mix	https://www.autopod.fm/	partial	F-02,F-05,F-06,F-07,F-35
+PR016	FireCut	panel	Detect pauses, cut them and add timed zooms and chapter markers	https://www.firecut.ai/	partial	F-02,F-05,F-06,F-20,F-35
+PR017	AutoCut	panel	Preview pause removals with separate start and end margins and ripple linked dialogue and cues	https://knowledge.autocut.com/en/article/what-are-the-autocut-silences-settings-c1d975/	paper	F-02,F-05,F-06,F-35
+PR018	Red Giant PluralEyes panel	panel	Synchronize unedited camera and recorder takes on separate tracks by sound and correct clock drift	https://help.maxon.net/rg/en-us/Content/html/Pluraleyes-export-via-pluraleyes-4-panel.html	partial	F-02,F-05,F-25,F-35
+PR019	Captioneer	panel	Generate editable animated titles from timed captions and refresh them after a cue correction	https://www.captioneer.com/	partial	F-02,F-05,F-20
+PR020	Mister Horse Animation Composer for Premiere	panel	Browse graphic and sound elements and apply animated text with editable timing	https://misterhorse.com/animation-composer-for-premiere	paper	F-02,F-05,F-36
+PR021	Motion Bro	panel	Apply an overlap transition pack and rebuild it after trimming a source	https://motionbro.com/plugin/	partial	F-02,F-05,F-14,F-27,F-36
+PR022	Gal Toolkit Extension	panel	Browse title elements and apply directional pan or shake transitions at a cut	https://premieregal.com/buytoolkit	paper	F-05,F-14,F-27,F-34,F-36
+PR023	Phantazma Premiere Pro FX	panel	Preview a configured look and place its matching sound element on the cut	https://videohive.net/item/premiere-pro-fx-plugin-extension-of-video-effects-transitions-animations-sounds-music/39498974	paper	F-02,F-05,F-11,F-27,F-34,F-36
+PR024	FxFactory Caption Burner	plugin	Read timed WebVTT or SRT captions and burn styled cues into picture	https://fxfactory.com/info/captionburner/	partial	F-05,F-26,F-27,F-30
+PR025	EZTitles Plug-in for Adobe Premiere	plugin	Import broadcast subtitles, check placement and burn the styled result	https://eztitles.com/Webhelp/Plugins/AdobePremierePro/check_safe_area.htm	partial	F-26,F-27,F-34
+PR026	NewBlue Titler Pro	plugin	Design an animated extruded title with editable text and protected intro	https://newbluefx.com/products/titling/titler-pro/	partial	F-27,F-34
+PR027	Yanobox Motype 2	plugin	Animate a title entrance and emit light trails only from a selected part of the moving text	https://fxfactory.com/info/motype/	partial	F-11,F-27,F-34
+PR028	Manifesto	plugin	Scroll a long credit roll vertically or animate a horizontal crawl	https://fxfactory.com/info/manifesto/	paper	F-05,F-23,F-27
+PR029	proDAD Heroglyph V5 Pro	plugin	Build a lower third and animated travel route with lettering	https://www.prodad.com/Video-Title-Design/Heroglyph-v5-113151%2Cl-us.html	partial	F-05,F-27,F-34
+PR030	FxFactory Easy Counter	plugin	Animate a countdown relative to the title clip’s duration	https://fxfactory.com/info/easycounter/	partial	F-27
+PR031	Boris FX Sapphire	suite	Build a glow and flare recipe, publish one threshold and preview a single active child	https://borisfx.com/products/sapphire/	paper	F-04,F-11,F-12,F-23,F-27,F-34
+PR032	Boris FX Continuum	suite	Combine a tracked selective effect with a flare dissolve and 3D title	https://borisfx.com/products/continuum/	partial	F-04,F-11,F-14,F-27,F-35
+PR033	Boris FX Mocha Pro	plugin	Track a planar patch and remove an object by sampling clean plates elsewhere in the shot	https://borisfx.com/products/mocha-pro/	partial	F-11,F-12,F-25,F-27,F-35
+PR034	Red Giant Universe	suite	Build a six-point palette from both clips at a selected frame offset, choose a style and randomize point motion	https://help.maxon.net/uni/en-us/Content/html/spectralicious-transition.html	paper	F-14,F-23,F-27,F-34
+PR035	Red Giant Magic Bullet Looks	plugin	Reorder two predefined grading tools and audition their result on the active shot	https://help.maxon.net/rg/en-us/Content/html/14-MBL-tool-chain.html	paper	F-04,F-11,F-12,F-16,F-23,F-27,F-34
+PR036	FilmConvert Nitrate	plugin	Choose a supplied camera profile and film stock, then vary grain with film gauge	https://www.filmconvert.com/nitrate	paper	F-04,F-11,F-12,F-16,F-25,F-27
+PR037	FilmConvert CineMatch	plugin	Map two different camera sensors into a matching target profile	https://www.filmconvert.com/plugin/cinematch	paper	F-11,F-12,F-16,F-25,F-27
+PR038	Dehancer Pro	plugin	Apply a film response, halation and grain to high-contrast highlights	https://www.dehancer.com/features	paper	F-11,F-12,F-16,F-23,F-27
+PR039	Synthetic Aperture Color Finesse (historical listing)	plugin	Apply tonal curves and color correction in a chosen color space	https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html	paper	F-04,F-11,F-16,F-27
+PR040	Frischluft FreshCurves	plugin	Edit channel curves independently with fine control over tonal remapping	https://www.frischluft.com/curves/	paper	F-04,F-11,F-16,F-27,F-31
+PR041	Neat Video	plugin	Profile a flat patch at 1080p and apply a five-frame motion-aware spatial and temporal denoise	https://www.neatvideo.com/support/quick-start-guide-pr	paper	F-11,F-12,F-25,F-27,F-35
+PR042	Digital Anarchy Beauty Box Video	plugin	Automatically isolate moving skin tones and smooth blemishes while preserving facial detail	https://digitalanarchy.com/beauty-box-video/	partial	F-11,F-12,F-25,F-27,F-35
+PR043	Digital Anarchy Flicker Free	plugin	Suppress periodic exposure flicker in time-lapse footage without softening motion	https://digitalanarchy.com/tutorials/flicker-free/	paper	F-11,F-12,F-25,F-27
+PR044	proDAD Mercalli V2 Pro	plugin	Stabilize a 1080p shot and compensate rolling shutter from per-frame motion estimates	https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html	partial	F-11,F-25,F-27,F-35
+PR045	CyberLink VR Stabilizer (Windows)	plugin	Suppress orientation jitter on a 1920 × 960 equirectangular panorama	https://www.cyberlink.com/store/adobe-plug-in/buy_en_US.html	paper	F-11,F-12,F-25,F-27,F-35
+PR046	RE:Vision Twixtor	plugin	Map output time to variable-rate source frames and synthesize intermediate motion	https://revisionfx.com/products/twixtor/premiere-pro/	partial	F-02,F-06,F-11,F-25,F-27
+PR047	RE:Vision ReelSmart Motion Blur	plugin	Estimate flow across a moving subject and integrate blur over a simulated shutter	https://revisionfx.com/products/rsmb/premiere-pro/	paper	F-11,F-12,F-25,F-27
+PR048	RE:Vision DE:Noise	plugin	Use frame-to-frame tracking to reject isolated film dirt while preserving motion	https://revisionfx.com/products/denoise/premiere-pro/	paper	F-11,F-12,F-25,F-27
+PR049	RE:Vision RE:Match Pro	plugin	Register synchronized stereo views and reconcile color and reflections while respecting occlusions	https://revisionfx.com/products/rematch/premiere-pro/	partial	F-02,F-11,F-12,F-25,F-27
+PR050	RE:Vision FieldsKit	suite	Deinterlace alternating fields into progressive motion at twice the input frame rate	https://revisionfx.com/products/fieldskit/premiere-pro/	partial	F-11,F-25,F-27
+PR051	RE:Vision RE:Fill	plugin	Fill holes marked by transparency in a picture using surrounding pixels	https://revisionfx.com/products/refill/premiere-pro/	paper	F-11,F-12,F-16,F-27
+PR052	RE:Vision SmoothKit	suite	Soften a region adaptively while preserving nearby high-contrast detail	https://revisionfx.com/products/smoothkit/premiere-pro/	paper	F-04,F-11,F-12,F-16,F-27
+PR054	ROBUSKEY for Video	plugin	Extract a green-screen subject while retaining partially transparent glass	https://www.robuskey.com/video-plugin/en/	paper	F-04,F-11,F-12,F-16,F-27
+PR055	FxFactory Background Remover	plugin	Isolate a foreground subject without an explicit screen color	https://fxfactory.com/info/backgroundremover/	partial	F-11,F-12,F-16,F-25,F-27,F-35
+PR056	FxFactory Face Blur	plugin	Track selected faces or objects through motion and apply pixelation	https://fxfactory.com/info/faceblur/	partial	F-02,F-11,F-25,F-27,F-35
+PR057	Frischluft Lenscare	suite	Simulate depth-dependent defocus using a focus plane and depth image	https://www.frischluft.com/lenscare/	partial	F-02,F-11,F-12,F-16,F-25,F-27
+PR058	Frischluft Flair	suite	Add multichannel shine and sparkle around high-intensity details	https://www.frischluft.com/flair/	paper	F-11,F-12,F-16,F-27
+PR059	FxFactory Pro	suite	Combine an animated nebula generator and edge treatment with a transition at a cut	https://fxfactory.com/info/fxfactorypro/	paper	F-04,F-11,F-12,F-14,F-17,F-27
+PR060	FxFactory Photo Montage	plugin	Arrange HDR stills into a sequence with automatic pan-and-zoom framing	https://fxfactory.com/info/photomontage/	partial	F-02,F-05,F-16,F-25,F-27,F-35,F-36
+PR061	FxFactory Auto Balancer	plugin	Estimate black and white points across a frame and adjust temperature and tint separately	https://fxfactory.com/info/autobalancer/	paper	F-11,F-12,F-16,F-27
+PR062	FxFactory Light Show	suite	Sweep light, spill and local distortion across an existing title on a padded transparent canvas	https://fxfactory.com/help/lightshow/	paper	F-04,F-11,F-12,F-16,F-27
+PR063	Wipology	plugin	Animate a user-selected video track along the edge of a wipe between two other shots	https://fxfactory.com/help/wipology/69E7B329-F896-4391-A5A6-C010EDCC0393.localized/49461AA3-F7C6-4A01-9AA1-C789B9D2BC39.localized/	partial	F-02,F-12,F-14,F-25,F-27,F-34
+PR064	Pixelan DissolveMaster	plugin	Choose a soft directional dissolve, blur dissolve or highlight flash at a cut	https://pixelan.com/dissolvemaster/intro.htm	paper	F-14,F-16,F-27
+PR065	Pixelan SpiceMaster	plugin	Reveal a grade across two synchronized opaque copies of one shot with an animated soft mask	https://pixelan.com/sm25/smh/atv001.htm	paper	F-02,F-04,F-11,F-12,F-16,F-27
+PR066	Pixelan 3D Six-Pack	suite	Bend the outgoing frame into a curling page to expose the incoming shot	https://www.pixelan.com/3d/intro.htm	paper	F-14,F-16,F-27
+PR067	Pixelan FilmTouch 2 Pro	plugin	Protect a picked color or luminance range while applying a film treatment	https://pixelan.com/filmtouch/intro.htm	paper	F-11,F-12,F-16,F-27
+PR068	proDAD VitaScene V5 Pro	suite	Keyframe the light treatment of a transition between graded clips	https://www.prodad.com/Video-Effects-Transitions/VitaScene-V5-PRO-103685%2Cl-us.html	paper	F-04,F-11,F-14,F-16,F-27
+PR069	NewBlue Transitions 3 Ultimate (historical)	suite	Turn an outgoing shot into pencil outlines that resolve into the next shot	https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html	paper	F-14,F-16,F-27
+PR070	Yanobox Nodes 4	plugin	Animate a private spatial network of connected labels and graphic shapes	https://fxfactory.com/info/nodes/	paper	F-17,F-27
+PR071	FilmConvert Hazy	plugin	Diffuse intense highlights using independent spread and intensity settings	https://www.filmconvert.com/plugin/hazy	paper+converted	F-11,F-12,F-16,F-27,F-28
+PR072	Cinema Grade Pro	plugin	Adjust a tone directly on picture while visually matching against a second shot side by side	https://www.cinemagrade.com/	paper	F-02,F-04,F-11,F-16,F-23,F-27,F-34
+PR073	Digital Anarchy Samurai Sharpen	plugin	Sharpen selected details with edge strength and shadow or highlight protection	https://www.redsharknews.com/review-samurai-sharpen-is-a-smart-way-to-sharpen-your-video-footage	paper	F-04,F-11,F-12,F-16,F-23,F-27
+PR074	AEJuice Pack Manager	panel	Choose editable graphics or a prerendered clip for a pack animation	https://aejuice.com/blog/improve-render-speed-premiere-pro/	paper	F-02,F-05,F-25,F-31,F-36
+PR075	Jumper	panel	Index footage offline and retrieve matching shots using a phrase or reference image	https://getjumper.io/	partial	F-02,F-25,F-35,F-36,F-44
+PR076	PrimCut	panel	Transcribe speech locally, review repeated takes and trim a duplicate sequence using manual overrides	https://www.primcut.app/blog/remove-bad-takes-premiere-pro	partial	F-02,F-05,F-06,F-20,F-35,F-44
+PR077	Boris FX CrumplePop	suite	Clean speech by reducing room noise, plosives and clothing rustle on a clip	https://borisfx.com/products/crumplepop/	partial	F-22,F-35,F-46
+PR078	Clear (Antinode Audio, formerly Supertone)	plugin	Adjust direct voice, vocal reverb and ambience with three live gains in one insert	https://antinodeaudio.com/clear	partial	F-22,F-35,F-46
+PR079	Accentize dxRevive	plugin	Reconstruct missing speech bands and clean compressed call audio	https://fxfactory.com/info/dxrevive/	partial	F-22,F-35,F-46
+PR080	Accentize DialogueEnhance	plugin	Estimate noise and automatically equalize and compress spoken dialogue	https://fxfactory.com/info/dialogueenhance/	paper	F-22,F-46
+PR081	Accentize DeRoom	plugin	Estimate room size and suppress reverberant speech tails in real time	https://fxfactory.com/info/deroom/	partial	F-22,F-35,F-46
+PR082	Autokroma PlumePack	panel	Consolidate a project by losslessly trimming used source intervals plus handles and relinking the copy	https://www.autokroma.com/PlumePack/	partial	F-02,F-07,F-25,F-31,F-39
+PR083	Autokroma BRAW Studio	suite	Decode Blackmagic RAW, edit master development settings and regenerate proxies	https://www.autokroma.com/BRAW_Studio/	blocked	F-25
+PR084	Autokroma Influx	plugin	Decode a non-native codec in a multi-stream container and preserve distinct audio streams	https://www.autokroma.com/Influx	partial	F-02,F-25
+PR085	Autokroma AfterCodecs	plugin	Export marker ranges and support both alpha-bearing video and separate audio-track delivery	https://www.autokroma.com/AfterCodecs/Main_Features/	partial	F-22,F-26,F-27,F-28
+PR086	Drastic MediaReactor	suite	Import a broadcast GXF source and export a selected MOV stream combination	https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html	partial	F-25,F-26,F-27,F-28
+PR087	Cinegy Video Codec Plugin Pack	suite	Edit Daniel2 media and use NVIDIA hardware to export H.264 or HEVC on Windows	https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/plug-ins.html	blocked	F-25,F-26,F-28,F-43
+PR089	Motion Array Marketplace Extension	integration	Browse the full subscription marketplace and download a chosen asset inside Premiere	https://motionarray.com/integrations/adobe/	blocked	F-36,F-44
+PR090	Epidemic Sound Adobe Plugin	integration	Audition soundtrack choices from a signed-in library and place a selected track in the edit	https://www.epidemicsound.com/plugins/adobe/	blocked	F-36,F-44
+PR091	Storyblocks Adobe Plugin	integration	Filter a stock library by asset type and download licensed footage into the active project	https://www.storyblocks.com/adobe-creative-cloud-plugin	blocked	F-36,F-44
+PR092	Artlist Library Extension	integration	Preview music in sync with playback and download separate stems from a cloud library	https://help.artlist.io/hc/en-us/articles/29671537279901-Using-the-Artlist-Library-extension	blocked	F-22,F-36,F-44
+PR093	Soundstripe for Adobe Premiere	integration	Replace a watermarked music preview with a licensed version while retaining edits	https://www.soundstripe.com/adobe-premiere	blocked	F-02,F-25,F-44
+PR095	iconik Adobe Panel	integration	Search indexed assets, bring in proxies or originals and save the project back to a collection	https://www.iconik.io/integrations/adobe-premiere-pro	blocked	F-25,F-36,F-44
+PR096	IPV Curator panel	integration	Override the configured default and import a managed subclip as a proxy or full-resolution rendition	https://help.ipv.com/docs/how-to-import-assets-into-an-adobe-project	blocked	F-02,F-25,F-36,F-44
+PR097	LucidLink Panel for Premiere Pro	integration	Pin sequence media or proxies, or cache used clip ranges with handles without pinning them	https://support.lucidlink.com/hc/en-us/articles/31125292192909-LucidLink-Panel-for-Premiere-Pro	blocked	F-02,F-25,F-39,F-44
+PR098	Runway for Premiere Pro	integration	Restyle a timeline clip through a cloud service and import the duration-matched result	https://help.runwayml.com/hc/en-us/articles/55121421123987-Using-Runway-Plugins-in-Adobe-Premiere-Pro	blocked	F-02,F-25,F-34,F-44
+PR099	Higgsfield for Premiere Pro	integration	Sketch a change directly on a frame and request a generated edit of the selected clip	https://higgsfield.ai/plugins/premiere-pro	blocked	F-02,F-23,F-34,F-44
+PR100	Topaz Labs for Premiere	integration	Enhance a selected timeline clip in the cloud and place the result one video track above it	https://docs.topazlabs.com/topaz-video/topaz-panel	blocked	F-02,F-05,F-25,F-34,F-44
+PR101	RE:Vision DEFlicker	plugin	Remove drifting bands without dimming a fixed stripe	https://revisionfx.com/products/deflicker/premiere-pro/	paper	F-11,F-12,F-16,F-25,F-27,F-35
+PR102	Battle Axe Anubis	plugin	Compress a timeline after rendering the approved intermediate	https://help.battleaxe.co/anubis/export-preset-premiere.html	paper	F-26,F-27,F-28,F-39,F-40
+PR103	SubMachine	plugin	Turn timed transcript words into editable animated graphics	https://submachine.gitbook.io/submachine/what-is-submachine	paper	F-02,F-05,F-20,F-27,F-31,F-34
+PC001	Topaz Photo AI (Topaz Labs)	plugin	One-pass denoise, sharpen and upscale of a photo layer from the Filter menu	https://www.topazlabs.com/topaz-photo	partial	PC-03,PC-04,PC-05,PC-13,PC-22,PC-27
+PC002	Topaz Gigapixel (Topaz Labs)	plugin	Enlarge an image 2-6x before print	https://www.topazlabs.com/topaz-gigapixel	partial	PC-03,PC-04,PC-05,PC-13,PC-22
+PC003	Nik Collection (DxO)	suite	Control-point local adjustments, B&W conversion and film looks applied as smart filters	https://www.dxo.com/nik-collection/	paper	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-27
+PC004	DxO FilmPack	plugin	Apply analog film emulation and grain to a photo	https://www.dxo.com/dxo-filmpack/	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC005	DxO ViewPoint	plugin	Correct keystone and volume deformation in architecture and wide-angle shots	https://www.dxo.com/dxo-viewpoint/	partial	PC-01,PC-04,PC-05,PC-06,PC-13,PC-22
+PC007	Luminar Neo (Skylum)	plugin	AI sky replacement, relight and portrait tools on a layer	https://skylum.com/luminar-neo	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-27
+PC008	ON1 Effects	plugin	Stack filters with per-filter masks and blend modes in one dialog	https://www.on1.com/products/effects/	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-27
+PC009	ON1 Resize AI	plugin	Upscale and tile for large-format print	https://www.on1.com/products/resize-ai/	partial	PC-03,PC-04,PC-05,PC-13,PC-21,PC-22
+PC010	ON1 NoNoise AI	plugin	Remove luminance and colour noise with live before/after	https://www.on1.com/products/nonoise-ai/	partial	PC-01,PC-05,PC-06,PC-13,PC-20
+PC011	ON1 Portrait AI	plugin	Face-aware skin smoothing and eye/teeth retouch	https://www.on1.com/products/portrait-ai/	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13
+PC012	Exposure (Exposure Software)	plugin	Film stock looks with bokeh, light leaks and grain	https://exposure.software/	partial	PC-01,PC-05,PC-06,PC-13,PC-20
+PC013	Blow Up (Exposure Software)	plugin	Sharp enlargement for print	https://exposure.software/blowup/	paper	PC-03,PC-04,PC-05,PC-13,PC-22
+PC014	Eye Candy (Exposure Software)	plugin	Bevel, chrome, fire and glass effects on text or shapes	https://exposure.software/eye-candy/	paper	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-24
+PC015	Portraiture (Imagenomic)	plugin	Skin smoothing with auto skin-tone mask	https://www.imagenomic.com/Products/Portraiture	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-20,PC-27
+PC016	Noiseware (Imagenomic)	plugin	Noise reduction with profiles	https://www.imagenomic.com/Products/Noiseware	paper	PC-01,PC-05,PC-06,PC-13
+PC017	Realgrain (Imagenomic)	plugin	Film grain and tonal emulation	https://www.imagenomic.com/Products/Realgrain	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC018	PortraitPro (Anthropics)	plugin	Slider-driven face reshaping and makeup	https://www.anthropics.com/portraitpro/	partial	PC-01,PC-05,PC-06,PC-13
+PC019	Perfectly Clear (EyeQ)	plugin	Automatic exposure, colour and skin correction for batches	https://www.eyeq.photos/perfectlyclear	partial	PC-01,PC-05,PC-06,PC-13,PC-21
+PC020	Optics (Boris FX)	plugin	Cinematic lens flares, light rays and film looks	https://borisfx.com/products/optics/	paper	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13
+PC021	Retouch4me Heal	plugin	Auto-remove blemishes while keeping skin texture	https://retouch4.me/blog/new-plugin-retouch4me-heal-was-just-released	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13
+PC022	Retouch4me Dodge & Burn	plugin	Even skin light and shadow automatically	https://retouch4.me/products/retouch-plugins/102	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13
+PC023	Retouch4me Frequency Separation	plugin	Split skin into texture and tone layers	https://retouch4.me/frequencyseparation	paper	PC-03,PC-04,PC-15
+PC025	Neat Image	plugin	Profile-based noise reduction from a picked flat patch	https://www.neatimage.com/	paper	PC-01,PC-05,PC-06,PC-13
+PC026	Focus Magic	plugin	Recover detail from out-of-focus or motion-blurred photos	https://www.focusmagic.com/	paper	PC-01,PC-05,PC-06,PC-13
+PC027	Flood (Flaming Pear)	plugin	Add a water surface with waves and reflection	https://www.flamingpear.com/flood-2.html	paper	PC-01,PC-05,PC-06,PC-13
+PC028	Flexify (Flaming Pear)	plugin	Reproject equirectangular panoramas into other projections	https://www.flamingpear.com/flexify-2.html	paper	PC-01,PC-05,PC-06,PC-13,PC-22
+PC029	LunarCell (Flaming Pear)	plugin	Generate planets and textures from noise	https://www.flamingpear.com/lunarcell.html	paper	PC-01,PC-04,PC-05,PC-06,PC-13
+PC030	India Ink (Flaming Pear)	plugin	Convert photo into halftone or dither patterns	https://www.flamingpear.com/india-ink.html	paper	PC-01,PC-05,PC-06,PC-13
+PC031	Filter Forge	plugin	Build and apply node-graph filters and seamless textures	https://www.filterforge.com/	partial	PC-01,PC-05,PC-06,PC-13
+PC032	AKVIS Sketch	plugin	Turn a photo into pencil or charcoal drawing	https://akvis.com/en/sketch/index.php	paper	PC-01,PC-05,PC-06,PC-13
+PC033	AKVIS OilPaint	plugin	Oil-painting effect with stroke direction hints	https://akvis.com/en/oilpaint/index.php	paper	PC-01,PC-05,PC-06,PC-13
+PC034	AKVIS Coloriage	plugin	Colourise B&W photos from rough colour strokes	https://akvis.com/en/coloriage/index.php	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC035	AKVIS Retoucher	plugin	Restore scratches and fill defects	https://akvis.com/en/retoucher/index.php	paper+converted	PC-01,PC-03,PC-04,PC-05,PC-06,PC-08,PC-13,PC-27
+PC036	AKVIS SmartMask	plugin	Cut out objects with keep/drop strokes	https://akvis.com/en/smartmask/index.php	paper	PC-03,PC-04,PC-15,PC-27
+PC037	AKVIS LightShop	plugin	Add light, glow and star effects	https://akvis.com/en/lightshop/index.php	paper	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13
+PC038	AKVIS HDRFactory	plugin	Single-image and bracket HDR tone mapping	https://akvis.com/en/hdrfactory/index.php	partial	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-20
+PC039	AKVIS Magnifier	plugin	AI upscale and resize	https://akvis.com/en/magnifier/index.php	partial	PC-03,PC-04,PC-05,PC-13,PC-22
+PC040	AKVIS Noise Buster	plugin	Denoise with separate luma/chroma	https://akvis.com/en/noise-buster/index.php	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC041	Harry's Filters (The Plugin Site)	plugin	Free collection of fun distortion and colour effects	https://www.thepluginsite.com/products/harrysfilters/index.htm	paper	PC-01,PC-05,PC-06,PC-13
+PC042	Plugin Galaxy (The Plugin Site)	plugin	Many effects with random preset exploration	https://www.thepluginsite.com/products/plugingalaxy/index.htm	paper	PC-01,PC-05,PC-06,PC-13
+PC043	ColorWasher (The Plugin Site)	plugin	Colour correction and white balance in one dialog	https://www.thepluginsite.com/products/photowiz/colorwasher/index.htm	paper	PC-01,PC-05,PC-06,PC-15,PC-20
+PC044	FocalBlade (The Plugin Site)	plugin	Edge-aware sharpening with masks	https://www.thepluginsite.com/products/photowiz/focalblade/index.htm	paper	PC-01,PC-05,PC-06,PC-13,PC-27
+PC045	LightMachine (The Plugin Site)	plugin	Fix lighting, shadows and highlights	https://www.thepluginsite.com/products/photowiz/lightmachine/index.htm	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC046	ColorStyler (The Plugin Site)	plugin	Colour-grading looks and photo filters	https://www.thepluginsite.com/products/photowiz/colorstyler/index.htm	paper	PC-01,PC-05,PC-06,PC-15,PC-20
+PC047	Fractalius (Redfield Plugins)	plugin	Fractal glow artwork from photos	https://www.redfieldplugins.com/	paper	PC-01,PC-05,PC-06,PC-13
+PC052	Lumenzia (Greg Benz)	plugin	Build luminosity, zone and colour masks with live preview	https://gregbenzphotography.com/lumenzia/	partial	PC-03,PC-04,PC-06,PC-15,PC-27
+PC053	TK9 (Tony Kuyper)	plugin	Generate luminosity, hue, saturation and edge masks plus actions	https://goodlight.us/writing/tk9/tk9.html	partial	PC-03,PC-04,PC-06,PC-11,PC-15,PC-27
+PC054	TK Lum Mask (Tony Kuyper)	plugin	Beginner luminosity-mask panel	https://exchange.adobe.com/apps/cc/83b6b487/tk-luminosity-mask	paper	PC-03,PC-04,PC-06,PC-15,PC-27
+PC055	Raya Pro (Jimmy McIntyre)	plugin	Luminosity masks, exposure blending and finishing	https://raya-pro.com/	paper	PC-03,PC-04,PC-15,PC-27
+PC056	Infinite Color (Infinite Tools)	plugin	Randomised colour-grade stacks of adjustment layers	https://fstoppers.com/product/infinite-color-streamlined-bespoke-color-grading	partial	PC-04,PC-11
+PC057	Infinite Retouch (Infinite Tools)	plugin	Configurable retouch workflow buttons	https://fstoppers.com/product/infinite-retouch-fully-configurable-all-encompassing-image-editing-workflow	partial	PC-04,PC-11
+PC058	Infinite Unify (Infinite Tools)	plugin	Gradient-map based tone and colour equalising	https://fstoppers.com/product/infinite-unify-smart-gradient-mapping-equalizing-tone-and-color	paper	PC-03,PC-04,PC-15,PC-20
+PC059	Beauty Retouch panel (Retouching Academy)	plugin	Frequency separation, dodge & burn setups and visual aids	https://retouchingacademylab.com/br-uxp/	partial	PC-03,PC-04,PC-09,PC-15,PC-27
+PC060	Profileschool Retouching Panel	plugin	One-click 8/16-bit frequency split, D&B and white balance	https://exchange.adobe.com/creativecloud/plugindetails.html/app/cc/b591bce5	paper	PC-03,PC-04,PC-15,PC-20
+PC061	Retouching Toolkit	plugin	Retouch helpers for skin, colour and checks	https://retouchingtoolkit.com/	partial	PC-04,PC-11
+PC062	Web Sharp Pro (Greg Benz)	plugin	Resize, sharpen, frame and export for web and HDR formats in batch	https://gregbenzphotography.com/web-sharp-pro-panel	paper	PC-05,PC-13,PC-16,PC-20,PC-21,PC-22
+PC063	MagicPicker (Anastasiy)	plugin	Colour wheel and HUD picker for painting	https://anastasiy.com/magicpicker	partial	PC-10,PC-15,PC-20
+PC064	Coolorus	plugin	Painter-style colour wheel with gamut mask	https://coolorus.com/	paper	PC-10,PC-15,PC-20
+PC065	Mixer Bars UXP	plugin	Blend two colours into bars to pick intermediate tones	https://exchange.adobe.com/creativecloud/plugindetails.html/app/cc/756f3079	paper	PC-10,PC-15,PC-20
+PC066	Pantone Connect	integration	Find and add brand spot colours to swatches	https://helpx.adobe.com/photoshop/kb/pantone-color-books-photoshop.html	partial	PC-10,PC-15,PC-20
+PC068	Lazy Nezumi Pro	plugin	Stabilise and shape brush strokes (smoothing, rulers, perspective)	https://lazynezumi.com/	partial	PC-04,PC-09,PC-10,PC-24
+PC069	Brusherator	plugin	One-click brush and tool preset grid	https://brusherator-manual.readthedocs.io/	paper	PC-10,PC-26
+PC074	ParticleShop (Corel)	plugin	Particle brushes (fur, smoke, light) painted in a plugin canvas	https://www.painterartist.com/en/product/particleshop/	partial	PC-03,PC-04,PC-09,PC-10,PC-13
+PC075	AnimDessin2	script	Frame-by-frame drawing: add, duplicate and step frames with onion skin	https://motionographer.com/2014/06/02/ps-animation-gamechanger/	partial	PC-04
+PC076	Animator's Toolbar Pro (PD Creative Tools)	plugin	Panel for 2D animation steps, cels and exposure	https://exchange.adobe.com/publisher/cc/b642ffcf-2bd7-49d9-97b3-b0c62e072860/pd-creative-tools	partial	PC-04
+PC077	Exr-IO (3D-io)	plugin	Open and save multilayer EXR with Cryptomatte	https://www.cgchannel.com/2022/03/3d-io-releases-exr-io-2-0-for-photoshop/	partial	PC-05,PC-06,PC-15,PC-20
+PC078	ProEXR (fnord)	plugin	Layered EXR import/export for compositing pipelines	https://www.fnordware.com/ProEXR/	paper	PC-05,PC-06,PC-15,PC-20
+PC079	SuperPNG (fnord)	plugin	Save 16-bit PNG with alpha and compression choices	https://www.softpedia.com/get/Multimedia/Graphic/Graphic-Plugins/SuperPNG.shtml	paper	PC-05,PC-13,PC-16,PC-20
+PC080	WebPShop (WebM Project)	plugin	Open and save WebP including animation	https://github.com/webmproject/WebPShop	partial	PC-05,PC-06,PC-15
+PC081	NVIDIA Texture Tools Exporter	plugin	Export DDS/KTX with mipmaps and BCn compression for games	https://developer.nvidia.com/texture-tools-exporter	paper	PC-05,PC-13,PC-15,PC-16
+PC082	TinyPNG for Photoshop	integration	Compress PNG/JPEG on export	https://tinypng.com/photoshop	partial	PC-05,PC-13,PC-16,PC-20
+PC083	Layer Exporter Pro	plugin	Batch-export layers and groups to PNG, JPEG, WebP, AVIF, PDF	https://akmia51.gumroad.com/l/layerep	partial	PC-05,PC-13,PC-16,PC-21
+PC084	Cutterman	plugin	Slice and export UI assets at multiple scales	https://www.cutterman.cn/	partial	PC-05,PC-13,PC-16
+PC093	Loupedeck	integration	Hardware dials mapped to the active tool and adjustment	https://loupedeck.com/	host-only	-
+PC094	TourBox	integration	Controller knobs for brush size, zoom and history	https://www.tourboxtech.com/	host-only	-
+PC095	Monogram Creative Console	integration	Modular sliders mapped to editor parameters	https://monogramcc.com/	host-only	-
+PC097	ComfyUI for Adobe Photoshop	integration	Generative fill of a selection through a local ComfyUI backend	https://github.com/NimaNzrii/comfyui-photoshop	blocked	PC-03
+PC098	Auto-Photoshop-StableDiffusion-Plugin	integration	Prompted inpaint and outpaint driven by selections	https://github.com/AbdullahAlfaraj/Auto-Photoshop-StableDiffusion-Plugin	blocked	PC-03
+PC101	Batch-Replace Smart Objects: Mockups In Bulk	plugin	Produce variants of one mockup with a different placed image in each run	https://exchange.adobe.com/apps/cc/8e3097ba/batch-replace-	paper	PC-04,PC-05,PC-08,PC-13,PC-15,PC-21
+PC102	Fontself Maker	plugin	Turn drawn artwork into an installable OpenType font	https://www.fontself.com/make-fonts-on-desktop	paper	PC-05,PC-13,PC-16,PC-24
+PC103	GuideGuide	plugin	Lay out measurement guides relative to a selection or artboard	https://guideguide.me/photoshop	paper	PC-04
+PC104	Dehancer Photo	plugin	Preview a film stock with grain and halation before applying the look	https://www.dehancer.com/shop/dehancer-photo	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC105	PixelSquid	plugin	Spin a stock object until its view fits a composite	https://blog.pixelsquid.com/maximizing-your-workflow-with-the-updated-pixelsquid-plugin-for-adobe-photoshop/	paper	PC-04,PC-08,PC-15
+PC106	Perspective Tools V2	plugin	Generate perspective grids and warp a layer into or out of a plane	https://kritskiy.gumroad.com/l/PT2	paper	PC-01,PC-05,PC-06,PC-13,PC-24
+PC107	PiXimperfect Compositing	plugin	Match a cutout's perspective, colour and contact shadow to a background	https://picture-instruments.com/products/?id=46&lang=en	partial	PC-01,PC-03,PC-05,PC-06,PC-13,PC-20
+PC108	Fixel Detailizer 3	plugin	Boost one spatial frequency range while leaving others unchanged	https://fixelalgorithms.co/products/detailizer3/	paper	PC-01,PC-05,PC-06,PC-13
+PC109	StarXTerminator	plugin	Build a starless deep-sky working layer for nebula adjustments	https://www.rc-astro.com/software/sxt/	partial	PC-01,PC-04,PC-05,PC-06,PC-13
+PC110	BackscatterXTerminator	plugin	Clean suspended particle specks from an underwater photograph	https://www.goaskerin.com/bsxt-support/	paper	PC-01,PC-05,PC-06,PC-13
+PC111	EZ Green Screen	plugin	Key a photographed subject and suppress reflected green spill	https://ezgreenscreen.com/ez-green-screen-plugin.php	paper	PC-01,PC-03,PC-04,PC-05,PC-06,PC-13,PC-27
+PC112	SVG Layers	plugin	Round-trip an SVG as individually editable vector shapes	https://www.svglayers.com/	partial	PC-05,PC-06,PC-15,PC-24
+PC113	Photomatix Tone Mapping Plugin	plugin	Tone-map a merged 32-bit HDR image inside Photoshop	https://www.hdrsoft.com/support/faq-tone-mapping-plugin.html	paper	PC-01,PC-05,PC-06,PC-13,PC-20
+PC114	NBP ColourMapX	plugin	Transfer the colour mood of a reference photograph to a working image	https://support.proedu.com/en/articles/8871322-why-doesn-t-colourmapx-work	paper	PC-01,PC-03,PC-05,PC-06,PC-13,PC-20
+PC115	MagicSquire	plugin	Organize brush groups and preview presets by the shape of their strokes	https://anastasiy.com/magicsquire	partial	PC-09,PC-10,PC-26
+PC116	Astro Panel	plugin	Build and refine masks for an astrophotography edit in Photoshop	https://astropanel.it/help/	paper	PC-03,PC-04,PC-15,PC-27
+PC117	Beauty Box Photo	plugin	Smooth skin automatically while preserving detail elsewhere	https://digitalanarchy.com/downloads/photoshop/	partial	PC-01,PC-05,PC-06,PC-13
+PC118	ActionBrowser 2	plugin	Find a saved Photoshop action and launch it by name	https://actionbrowser.pixelsucht.net/en/	partial	PC-04,PC-11
+PC120	Mesh Generator	plugin	Fit a replaceable mockup onto a surface with irregular geometry	https://exchange.adobe.com/apps/cc/75c068d6/mesh-generator	partial	PC-01,PC-05,PC-06,PC-13
+PC121	Renamy 2	plugin	Bulk-rename layers using the old name as part of the pattern	https://stotskii.gumroad.com/l/renamy2	paper	PC-04
+PC122	Infinite Texture	plugin	Browse similar high-resolution textures and place one in a composite	https://picture-instruments.com/products/index.php?id=81&lang=en	partial	PC-04,PC-08,PC-15
+PC123	Color Cone	plugin	Remap a sampled colour range toward a chosen target shade	https://picture-instruments.com/products/index.php?id=10&lang=en	paper	PC-01,PC-05,PC-06,PC-15,PC-20

@@ -1,5 +1,14 @@
 # Status
 
+## 15 December 2026 · Three-editor design run
+
+Start with the [design brief and live queue](docs/system/plan/design/README.md). The owner requested a
+Fable 5.2 High and Astra 6.3 High design partnership covering EffectCraft, FilmCraft and PhotoCraft,
+shared SDK and host changes, phased releases, and later suite portability. Local packages only.
+The existing [API 4 record](docs/system/plan/README.md) remains the evidence baseline.
+Recheck the 55 integration points in changed files against the [current snapshots](docs/system/plan/design/BASELINE.md).
+No implementation, distribution work, publication or approval of ADR 0003 is implied. No host gate has passed.
+
 ## 13 December 2026 · P5: one entry point, eight gating rows, method audited
 
 Final synthesis, 14 December 00:20 UTC: the engagement closed with no worker running. Read the
