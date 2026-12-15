@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 23:15 UTC · Eight native timing operations and two reference charts
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). API 1.33 and three editor pins synchronized. 126 packages, local desktops built, 30 targeted native tests passed. [Second chart and diffusion measurements](docs/system/plan/design/LOCAL-VERIFY.md) compare two editable approximations to isolated website subsets. Next up is exact CPU rendering performance.
+
 ## 15 December 2026 · 22:54 UTC · Line screens, soft glow and disc contacts
 
 [Handoff](docs/system/plan/design/BUILD-10H.md) and [measured results](docs/system/plan/design/LOCAL-VERIFY.md). API 1.31, four matching source heads, 114 Off imports. Whole-layer physics survived selection reordering checks, undo and reopening. Original CRT and Glow subsets still differ in output. Verification continues locally.

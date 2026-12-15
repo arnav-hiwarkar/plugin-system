@@ -8,10 +8,10 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
-| plugins-craft-extensions | 269d937 | `dd86d734f87ea73ceb78cbfe14702c31e45ffef4` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `74a22ac814c65d4d271ff3af523bd8abedbaa7c7` | Beacon, embedded Grade, Formation and Drift |
-| plugins-filmcraft | 3103c45a | `2733e63ea2eb8510b1861e811f972488861f9753` | Dialogue shot list, project LUT and Pulse keys |
-| plugins-photocraft | 9bead524b | `e38cbdbf326f4cf8d1b84507db5812755805a8c7` | Portrait, Grade, optional raster copies and sparse Mend layers |
+| plugins-craft-extensions | 269d937 | `09c8ac8e6fe6a9b03dd6c80293d92b142039b197` | Reader, writer, SDK, Studio, grants, kernels and examples |
+| plugins-effectcraft | 9c9bebe27 | `643c216fdd440a16835c0ca1578cd913632c68fa` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `47a3d257c7e41276d7870860cd5bcd366e467468` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-photocraft | 9bead524b | `3e20cc8313ffda57a8cb500c12dcf0352cbe803a` | Portrait, Grade, optional raster copies and sparse Mend layers |
 
 ## Six development priorities · 15 December 19:02 UTC onward
 
@@ -106,6 +106,16 @@ The 21:49 implementation gate opened Ash’s authorized local validation phase. 
 - API 1.31 in dd86d73 adds planar disc simulation. EffectCraft 74a22ac81 uses approved 2D pivots for Ricochet and PlumbLine. FilmCraft 2733e63e and PhotoCraft e38cbdbf3 keep their clip and selection limits. New Studio and CLI builds, all 12 author checks, all three Studio preview checks and 17 EffectCraft native checks passed. The first author run lacked the two new archives and the engine needed explicit iteration over its shared selection. Both reruns passed. 105 editable pairs rebuild identically, another nine reference archives import Off, and all 114 hashes match Archbox. The v11 layer host is the only target for disc contacts. No collision outlines or angular solver.
 - Next, qualify desktop refreshes and investigate perceptual glow in the same host. Keep CPU adoption on numeric mismatch. No extra workers, build services, publishing or user profile edits. The original local verification authorization remains active.
 
+## Diffusion and timeline authoring · 23:15 UTC
+
+Kit `efe7337` added API 1.32 diffusion in all three optical adapters. The CPU uses exact-order separable filtering with a 48-row working band and causal checkpoints. The optional GPU uses a shared transfer table. Native comparison keeps CPU on any component difference. Aureole and Firelight are editable. [Independent chart results and limits](LOCAL-VERIFY.md) include cold and repeat saves, peak RSS and errors against two website subsets.
+
+Kit `09c8ac8` adds Timing for EffectLayerV13 only. FilmClipV12, FilmDialogueV9 and PhotoSelectionV12 refuse it. There are 116 editable recipes and ten reference packages, with 126 matching hashes on Mac and Archbox. From the kit checkout run `target/debug/craft-ext from RippleTime --id studio.example.my-stagger` in an empty working directory using the binary's absolute path, edit the generated source and use `pack` with `--for effectcraft`. In Effect → Plugin Package choose the file with the first target at the playhead, review the ordered targets, enable once, inspect changes and scrub the composition privately. Apply writes one history entry. Undo or changing the targets requires fresh review.
+
+RippleTime and Upbeat shift, Relay sequences, Headroom and Countdown trim, KeyWave offsets transform keys, GlideKeys sets temporal ease and EchoEase or EchoValue copies one attribute from the first selected key. Up to 32 layers or 128 ordered transform keys, 4,096 keys per track. No scripts, clipboard, arbitrary properties or overwrite on collisions. [Layer Shifter](https://plugincraft.vercel.app/plugins/layer-shifter-64de09) and [EaseSmith](https://plugincraft.vercel.app/plugins/easesmith-2db1f4) supplied workflow references only. No third-party JSX was run.
+
+Mac local builds succeeded for all three desktops and EffectCraft CLI. The focused tests passed for EffectCraft (one effect and 18 engine cases, including eight Timing modes, stale selection, collisions, composition scrub, Undo and reopen), FilmCraft (two integration and two unit cases), PhotoCraft (seven cases). No Archbox builds. Human use of the new controls remains open.
+
 ## Author and use
 
 The standalone native editor is in `plugins-craft-extensions/studio/` with a separate manifest, lockfile and [usage guide](../../../../../plugins-craft-extensions/studio/README.md). Choose a starter, edit the defaults or program, inspect a generated sample or choose local preview media, save source and export. Studio includes a brush pack editor and a faceted Formation preview with an orbit control. Use Templates to choose any of the ninety-three examples. Edit blocks connects earlier outputs, editable RGB pickers and sliders, previews a valid edit and keeps or cancels the whole program. Add appearance extends an existing Formation or Beacon path. Reuse program → Copy appearance transfers the tint and shape branches for the same operation. Preview selected block isolates an intermediate output. Extract selected branch keeps its dependencies and controls. Undo and redo share 32 valid source snapshots. Forked axis sliders need Edit JSON. Draw curve generates six Mix operations for editable paths or palettes. Open a .cube for a neutral Grade or attach one before an existing program. Studio and craft-ext export baked cubes. Edit blocks → Reuse program… can replace or blend programs and chain RGB outputs. Studio accepts a bounded local PNG or JPEG, or a paired 48 kHz PCM16 WAV for Dialogue. Preview media stays out of sources and exports. Use Brush pack → Append brushes… to reuse presets from a source or package. Bake all presets at a chosen pressure to create a mouse-compatible copy. Review shows the program version, work per sample and Portrait selection limit before enable. No desktop launch or compilation yet.
@@ -179,7 +189,7 @@ Choose the bundled file explicitly or open a local file. Review its identity, pe
 
 ## Local dependencies
 
-Use the same git URL and exact revision for all the app's shared crates. The pin dd86d734f87ea73ceb78cbfe14702c31e45ffef4 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
+Use the same git URL and exact revision for all the app's shared crates. The pin 09c8ac8e6fe6a9b03dd6c80293d92b142039b197 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
 
 ```sh
 export RUSTUP_TOOLCHAIN=stable CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_LFS_SKIP_SMUDGE=1
