@@ -68,8 +68,17 @@ Each family names the observation that would force a change to the base.
 
 Of the 86 countersigned ballot lines, 27 block the first picture, 23 can be designed now and 36 come before a release.
 
-**Speed.** No speed claim. CP1 (Sol, Archbox) is mapping every copy, conversion and sync against the built-in path, and
-specifying an independent parity, latency and memory gate.
+**Speed.** No speed claim yet ([CP1](CP1-copy-map-and-gate.md), under review by RV-CP1). The host-recipe Glow
+makes no guest copy of the frame, and adds no CPU↔GPU transfer or wait. On paper it moves fewer bytes than today's native
+glows and blurs: 70 MB less in EffectCraft at 1080p, 929 MB less in FilmCraft at 1080p, 312 MB less in PhotoCraft at 12 MP.
+Those native effects use different algorithms, so the comparison only counts once a built-in entry of the same recipe exists.
+The gate before any speed claim:
+- **Parity:** stored pixels exact; display within 1 code.
+- **Speed:** paired installed trials. "Faster" needs p95 at or below 0.95× the built-in.
+- **Memory:** peak at or below 1.10× native.
+
+An independent verifier runs it. **Export** is a separate release check, not part of the first picture: EffectCraft
+truncates an existing movie when it opens the file ([L-035](LIMITS.md)).
 
 **Design run · 15 December 2026.** Fable 5.2 and Astra 6.3 share architectural authority as equal leads (from 07:47 UTC Astra runs at Medium effort, with at most two Fable agents and Medium workers, on the owner's word). The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.
 
