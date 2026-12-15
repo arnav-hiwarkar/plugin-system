@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:39 UTC · Shared brush packs
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Kit d9d7d80 and all three editor pins match across machines. Shade adds a painted light holdout to EffectCraft 9be93f774. Author a common pressure-independent pack for PhotoCraft and EffectCraft. FilmCraft c8a9d83d does not opt into mask painting. PhotoCraft c793cad45 keeps pressure input. All 26 package hashes match. Builds and runtime checks remain deferred.
+
 ## 15 December 2026 · 16:33 UTC · Visual plugin authoring
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Kit 4c6e149 adds a shared author palette and templates after runtime pin 0ee2e6e. All three editors negotiate v2 programs. Studio has live block editing and single-edit keep or cancel. Examples now include Copper, Newsprint and Scatter. Matching SHA-256 for all 25 packages on both machines. Static inspection only.
