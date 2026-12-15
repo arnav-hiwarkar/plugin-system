@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:56 UTC · Curve authoring and target lifetime
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Studio and SDK efe7cea can draw editable paths and palettes. Runtime 981b8b9 interprets their existing Mix operations. EffectCraft 0dee7e8ea and FilmCraft e73c4f34 retire reviews on frame changes, including round trips. FilmCraft tracks selection changes from playback. PhotoCraft d18badbf9 remains current. All 29 package hashes match across machines. No builds or tests.
+
 ## 15 December 2026 · 16:50 UTC · Portable color pickers
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). All three editor adapters now accept Tritone with three authored RGB controls. Kit 981b8b9, EffectCraft e4eee28bc, FilmCraft c2cbff39, PhotoCraft d18badbf9. Matching heads and 27 package hashes on both hosts. Static inspection only.
