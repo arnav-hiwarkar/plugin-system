@@ -1,13 +1,17 @@
 # Developer start page · Craft plugin system
 
-15 December 2026 · written 12:51 UTC by the lead · pins: kit `7c9c70be34e1`, EffectCraft (EC) `212e73e0a0af`,
+15 December 2026 · written 12:51 UTC by the lead, updated 13:05 UTC after the owner's 13:00 decision · pins: kit `7c9c70be34e1`, EffectCraft (EC) `212e73e0a0af`,
 FilmCraft (FC) `9a5b06ca4b9f`, PhotoCraft (PC) `f488dbacd4bb`.
 
-**State in one paragraph.** The design for the first working path is signed by both leads and is on paper only.
-Nothing has been built, compiled or run in an installed editor, and this page authorises no code, build or push:
-starting development is the owner's decision. What exists is enough to start the kit side today with a failing
-test first. The editor side has an agreed order and one native prerequisite in each editor (section 4a). Everything after the
-first private picture is designed in outline and is not ready to code (section 6).
+**State in one paragraph.** The design for the first working path is signed by both leads. **At 13:00 UTC the
+owner allowed initial local kit development in parallel with design:** the SDK facade and the pure Core rules
+(section 3), by two separate developers this page does not track. Nothing has been run in an installed editor,
+and installed runs, pushes and any other new authority remain not allowed. The editor side has an agreed order
+and one native prerequisite in each editor (section 4a). Everything after the first private picture is designed
+in outline and is not ready to code (section 6).
+
+**The map above this page is [ARCH](ARCH.md):** how the SDK stays small and grows in releases, the capability
+families, permissions, performance gates, and what the 300 ranked target products need from it.
 
 ## 1. What gets built first
 
@@ -49,8 +53,8 @@ name files and Rust items, binding where they quote signed text):
 
 ## 3. Start here: the first independent crate test
 
-This needs no product decision, no installed editor and nothing that is held; it needs only the owner's word to
-start development at all (section 5, O0). Checked independently by [DEV-KIT-SLICE](packets/DEV/DEV-KIT-SLICE.md).
+This needs no product decision, no installed editor and nothing that is held; the owner
+allowed it at 13:00 UTC (section 5, O0). Checked independently by [DEV-KIT-SLICE](packets/DEV/DEV-KIT-SLICE.md).
 At the kit pin the workspace has two
 crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1.90, `unsafe_code = "forbid"`
 (`Cargo.toml` at the pin). None of `craft-plugin`, `craft-plugin-derive`, `craft-ext` or `craft-glow-host` exists.
@@ -138,7 +142,7 @@ PhotoCraft's Match check sits at the shared dispatch reached by both `execute` a
 
 | # | Choice | Default now | Blocks |
 |---|---|---|---|
-| O0 | Start development of the kit slice (section 3). The design run was authorised for research and design only | Not started | Everything; nothing else is needed for SDK and Core |
+| O0 | Start development of the kit slice (section 3) | **Decided by the owner at 13:00 UTC on 15 December: yes**, initial local kit development (SDK and pure Core only) in parallel with design. Test, Match, explicit Enable and installed qualification stay in the plan. No installed runs, pushes or new authorities | Nothing now. A wider scope (Read, CLI, editors) needs the owner again |
 | O1 | Match by pasting the test line, or a capture-once handoff from the passing test (H′) | Paste | Nothing; changes 27 actions to 23 for all three editors |
 | O2 | Allow scoped checks in installed editors (clears the L-049 hold) | Not asked yet | Phase 2 installed proof and every installed row |
 | O3 | Interim interpreter, signing authority, hardened build (OD-5) | Open | Nothing in phases 0 and 1 |
@@ -188,9 +192,12 @@ chapter to be closed first, not infer it from the Glow path.
   calls a staged swap object "Y", which elsewhere means the reserved, never-tested twin; use a distinct ordinary
   package for the staged mismatch and keep reserved Y out of Test. Three locators in the implementation order
   stop short: use kit CLI handoff lines 165 to 169 for New and Build, 170 to 173 for Test, 177 to 179 for Inspect.
-- **The implementation order needs one revision** (from DEV-ADAPTER-CHECK): add the three native selection units
-  ahead of Review EC, Review FC and Review PC. It was reviewed as ready before this was known. Section 4a governs
-  until it is revised.
+- **Corrections to the implementation order** (it was reviewed as ready before these were known; this page
+  governs where they differ, and no further revision of that file is planned): (1) its first line, "Owner
+  clearance first", applies to installed work only; kit development was allowed by the owner at 13:00. (2) Each
+  editor gets a native selection-revision unit ahead of its Review unit (section 4a). (3) Read and every later
+  kit unit wait on the package format (LD1); its dependency graph lists an "approved carrier" as an input, and
+  none is approved yet.
 - **Nothing here is accepted in the sense of [QUALITY](QUALITY.md)**: acceptance needs installed proof, and none
   exists.
 
