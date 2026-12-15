@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:40 UTC · Pulse measurements and author sequences
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin 55d7838, EffectCraft ec26027fd, FilmCraft e746e1d6 and PhotoCraft 8a686dba7. API 1.19 adds opt-in color, tonal range and shot inputs for Pulse. Studio accepts explicit local sequences and keeps a synchronized frame cursor. FilmCraft reuses the consented readings and shows measurements on hover. Cast, Rangefinder and Refrain bring the library to 52 editable pairs and eight references. All 60 package hashes agree. Only source inspection, rustfmt and local metadata. Next is native 3D motion for Formation.
+
 ## 15 December 2026 · 18:29 UTC · Gradients and selected pixel displacement
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin fedc689, EffectCraft 9fbb840bb, FilmCraft 55fcbf91 and PhotoCraft 7833084a2. Gradient files transfer between RGB effects, light paths and 3D tints. PhotoCraft profile v2 adds selected offset samples at API 1.18, private detail comparison and smaller writes. 49 editable recipe pairs and eight references. All 57 hashes match. Static checks and local dependency metadata only. Next source slice is additional typed inputs from the existing Pulse meter.
