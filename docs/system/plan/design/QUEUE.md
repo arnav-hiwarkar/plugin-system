@@ -218,7 +218,7 @@ transcription error, [LIMITS](LIMITS.md) P-018). The chain below runs on one rev
 | Closing set revision 2 | PK-FIRST-r2 (Sol, Archbox) | Returned 09:06, sha256 `5d79e3abf108d32c…`: PhotoCraft binds the resolved document profile; a stale preview is refused |
 | Contract clause for PhotoCraft's default document | Astra, A13 (`A13-m2b`, sha256 `02b2907ed58e1348…`) | Returned: never assign sRGB; profile digest, working space and profile revision in the binding; locked Background keeps position and alpha |
 | Second review on the revision 2 bytes | RV2-PK-FIRST (Opus Medium, Archbox) | Returned 09:10, sha256 `e65b9d0d0c3c75e8…`: **ready for a vote**; 6 walks, 0 wrong; preview, change of working space and Apply give STALE with zero writes; four wording changes. It ran before A13-m2b existed |
-| Six rechecks on one revision: `inspect`, runtime stale handling, PhotoCraft adapter, EffectCraft and FilmCraft controls, guide fixture, release gate | PK-CHAIN-GLOW (Sol Medium, Mac) | Sent 09:13, bound by full digest to the r4 candidate, A13-m2b and PK-FIRST-r2 |
+| Six rechecks on one revision: `inspect`, runtime stale handling, PhotoCraft adapter, EffectCraft and FilmCraft controls, guide fixture, release gate | PK-CHAIN-GLOW (Sol Medium, Mac) | Returned 09:18: **revise**; 16 findings, 5 blocking. The lead ruled on each in [V07](V07-first-picture-rulings.md); edits go into one revision after R04d, then the comparison repeats |
 
 ## Contract · merged candidate r4
 

@@ -66,3 +66,4 @@ the votes are in [V05](../V05-closing-set-votes.md), [V06](../V06-reconciliation
 | SURFACE | [RV-PK-SURFACE](SURFACE/RV-PK-SURFACE.md) | `5af1c0302a03ba24` | 09:07 |
 | SURFACE | [PK-SURFACE-r2](SURFACE/PK-SURFACE-r2.md) | `73cf1f7aa3748f2f` | 09:10 |
 | SURFACE | [RV2-PK-SURFACE](SURFACE/RV2-PK-SURFACE.md) | `fa1cbeea49bb39ee` | 09:13 |
+| FIRST | [PK-CHAIN-GLOW](FIRST/PK-CHAIN-GLOW.md) | `4d4f3701e2e6de5a` | 09:18 |
