@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 17:16 UTC · Reusable programs and local samples
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). SDK, Studio and CLI combine fields. Estuary reuses Portrait math in Grade. Ribbon maps a light path onto native 3D cubes. Studio accepts bounded local photos and paired WAV samples. FilmCraft adjusts detection using cached microphone energies. Matching kit and pin e269bdb, EffectCraft 0b66d0598, FilmCraft df43e9e9, PhotoCraft ff8ffdb7f. All 32 package hashes match. Source and metadata review only.
+
 ## 15 December 2026 · 17:05 UTC · Color tables in Grade packages
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). The kit now imports local .cube files in the SDK, CLI and Studio. Dusk carries its table into all three editors under API 1.12. Kit 2dc4206, runtime e01dd33, EffectCraft d956e3e2a, FilmCraft f19c6e67, PhotoCraft a7cf811fc. Matching heads and 30 package hashes across both machines. No builds or tests.
