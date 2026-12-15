@@ -193,3 +193,18 @@ Kit `09c8ac8`, EffectCraft `643c216fd`, same official host and plugins. A cool r
 | 2160 | Local | Aureole | 455.88 | 174.11 | 454.2 |
 
 First includes process startup, any module load and PNG output. The first local Off run was an outlier after rebuilding the binary. Warm measures repeat saves of the same frame. These observations do not establish a playback speedup or equivalence on footage. Neither package reproduces all settings of the original. See `holdout.log`, `holdout-results.json` and `hold-*.metrics` in the temporary directory.
+
+## Shared diffusion on four CPU workers
+
+Compare EffectCraft `643c216fd` (kit `09c8ac8`) with `96602e531` (kit `e0ed960`) on the original chart. Both CLIs used identical development and kernel optimization flags and four Rayon workers. Three independent CLI processes per case and build ran five uncached frames each. The process order alternated. Columns show the median of three frame medians and the median peak process RSS. No encoding in this timing. Each new four-save series matched the original serial PNG hash. An independent kit test compares every float bit, including fractional alpha, signed and HDR values and partial bands.
+
+| Height | Case | Serial ms | Parallel ms | Serial MiB | Parallel MiB |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 6.47 | 8.08 | 94.38 | 94.39 |
+| 1080 | Aureole | 71.83 | 52.54 | 128.03 | 128.14 |
+| 1080 | Firelight | 71.01 | 59.30 | 127.91 | 128.09 |
+| 2160 | Off | 26.03 | 26.00 | 284.23 | 284.20 |
+| 2160 | Aureole | 296.45 | 212.72 | 415.31 | 415.39 |
+| 2160 | Firelight | 300.21 | 245.83 | 415.23 | 415.38 |
+
+The two effects had lower medians. The 1080 Off control varied by 1.61 ms between builds. None of these effects achieved 24 fps at native resolution. The kit schedules independent rows and the final transfer in batches up to 65,536 pixels, preserving vertical recurrence order and scratch limits. This experiment measures EffectCraft only. See `sweep-comparison.json`, `sweep-*.bench` and `sweep-*.metrics` in the temporary directory.
