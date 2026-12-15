@@ -8,10 +8,10 @@ All repositories use `plugin-system`. The starting revisions are the Mac handoff
 
 | Repository | Start | Local HEAD | Scope |
 |---|---|---|---|
-| plugins-craft-extensions | 269d937 | `d9d7d8096b45aa2c5f4892e92a4b92c2f814fe32` | Reader, writer, SDK, Studio, grants, kernels and examples |
-| plugins-effectcraft | 9c9bebe27 | `9be93f774182ce6e8145d313acf42ab94f23060c` | Beacon, embedded Grade, Formation and Drift |
-| plugins-filmcraft | 3103c45a | `c8a9d83d03e2083a40fb945bb3a86b62b2c346e6` | Dialogue shot list, project LUT and Pulse keys |
-| plugins-photocraft | 9bead524b | `c793cad45d23f3f4ac0bf47678f4896736fd9fd0` | Portrait, Grade and sparse Mend layers |
+| plugins-craft-extensions | 269d937 | `06500cb7e00136ec74988b986c41a7eddfb3355c` | Reader, writer, SDK, Studio, grants, kernels and examples |
+| plugins-effectcraft | 9c9bebe27 | `74a93aba50a2dd6c3722e0bda58afee8ca6039e3` | Beacon, embedded Grade, Formation and Drift |
+| plugins-filmcraft | 3103c45a | `7ba0909b353b7ffe399fefa7157475c9cf0ce887` | Dialogue shot list, project LUT and Pulse keys |
+| plugins-photocraft | 9bead524b | `558ce646bd5521210292500174033ac06ac5770e` | Portrait, Grade, optional raster copies and sparse Mend layers |
 
 ## Author and use
 
@@ -34,25 +34,25 @@ The kit holds the eight reference files in `examples/reference/` and eighteen so
 
 Grade uses a bounded 17³ display RGB table. EffectCraft accepts simple unmanaged, sRGB and Rec.709 working spaces with hard clipping. FilmCraft requires standard Rec.709. PhotoCraft processes numeric RGB8 under the selection. Color equivalence, LUT persistence and interpolation need native checks.
 
-Choose the bundled file explicitly or open a local file. Review its identity, permission and target while Off. Enable in the editor for this target only. Cancel discards the private result. Apply consumes the grant inside the native edit path. Undo to remove that edit. After an error, stale selection, edit, undo or reimport, reopen and review again. Saving uses native project properties, timeline spans or pixels. No package grant is serialized. Portrait is excluded from Actions playback. Existing native Beacons can still be copied.
+Choose the bundled file explicitly or open a local file. Review its identity, permission and target while Off. Enable in the editor for this target only. Cancel discards the private result. Apply consumes the grant inside the native edit path. Undo to remove that edit. After an error, stale selection, edit, undo or reimport, reopen and review again. PhotoCraft offers Apply to a new raster copy on a plain, unlinked layer before Enable. That option hides the original. Show original pixels compares both previews. Saving uses native project properties, timeline spans or pixels. No package grant is serialized. Portrait is excluded from Actions playback. Existing native Beacons can still be copied.
 
 ## Decisions and limits
 
 - Recipe API 1.10 supports author IDs and versioned settings, brush resources and finite three-component math. New compositions can use projections, lighting or conditional microphone rules without editor code changes. New kinds of native data or edits still need an adapter. Fields v2 require an explicit adapter capability. The compiler keeps the original v1 math on legacy programs. Each app selects its native workload and the shared Grade adapter. Formation uses bounded solid instances. External geometry, textures and camera access remain out of scope. The other [lab workloads](NINE.md) remain experiments.
 - A digest identifies bytes only. Glow remains receipt-only. There is no installation, arbitrary code or network permission. Keep the import-free Wasmtime experiment separate pending process isolation, resource accounting and cancellation decisions.
-- Desktop worker admission is bounded. Some native work can finish after Cancel. Beacon previews one scaled CPU frame. Shade accepts a static layer-relative holdout painted on a separate 256-sample grid. EffectCraft declines pressure-required packs. Dialogue previews a shot list and uses the editor's observed media generation. On-disk changes need native refresh. Portrait works within 8192 pixels per side, 24 Mi pixels and a field work limit. Web preview can block. Latency, memory, localization and recovery need editor verification.
+- Desktop worker admission is bounded. Some native work can finish after Cancel. Beacon previews one scaled CPU frame. Shade accepts a static layer-relative holdout painted on a separate 256-sample grid. EffectCraft declines pressure-required packs. Dialogue previews a shot list and uses the editor's observed media generation. On-disk changes need native refresh. Portrait works within 8192 pixels per side, 24 Mi pixels and a field work limit. Portrait and Grade may retain up to 32 MiB of input, selection and low-band data for another preview inside the same grant. Web preview can block. Latency, memory, localization and recovery need editor verification.
 - Warm kit checks ended at e179b6c. Subsequent work has only formatting, diff review, package hashes and local Cargo feature resolution. The Mac dependency trees select the requested workloads for each editor. Cargo reports existing unused dependency patches. No editor compilation, test results, measured performance or coverage credit in this pass.
 
 ## Verification only when Ash authorizes it
 
 1. Resolve the local kit as below. Build the kit CLI and Studio separately. Exercise blocks, reconnect after insert or reorder, cancel and undo, v2 refusal on older adapters, constant chains and partial rows, starter creation, invalid source, fork, slider edits, saving, reload and matching package bytes in both tools. Run targeted SDK, review, field, brush and lab checks and tests. Pack copies of all eighteen JSON files into an empty directory. Compare them with the committed examples, inspect all 26 and reject malformed, mismatched and over-budget inputs.
 2. Check and build each engine, UI and desktop target on the intended machine. Run the focused engine and adapter tests. Exercise cancellation during work, a second identical import, wrong host, selection A → B → A, Undo and Redo, document switch, automated input and failed reads. Require no write and no history step on refusal.
-3. Walk the three menus with real projects. Compare preview and adopted result, check one Undo and Redo, save and reopen without the package, then verify fresh consent. Check the same pressure-independent brush pack in Shade and Portrait, scaled offsets and Holdout Strength, nonlinear color and animated keys, media refresh and audio continuity, transparent edges and pressure. Scrub particles forward and backward across the one-second checkpoints. Inspect exposure at cuts, missing frames and dark frames. Exercise crash recovery separately.
+3. Walk the three menus with real projects. Compare preview and adopted result, check one Undo and Redo, save and reopen without the package, then verify fresh consent. Check the same pressure-independent brush pack in Shade and Portrait, scaled offsets and Holdout Strength, nonlinear color and animated keys, media refresh and audio continuity, transparent edges and pressure. Scrub particles forward and backward across the one-second checkpoints. Inspect exposure at cuts, missing frames and dark frames. Change brush, gain and radius across the PhotoCraft reuse threshold. Compare staged pixels with a fresh render, verify copy visibility and undo, and check spill errors. Exercise crash recovery separately.
 4. Profile representative large inputs on both machines. Record peak memory, latency and cancellation delay before extending the capability set. Keep [coverage](coverage/coverage-summary.md) and [roadmap](ARCH.md) claims separate from source progress.
 
 ## Local dependencies
 
-Use the same git URL and exact revision for all the app's shared crates. The pin d9d7d8096b45aa2c5f4892e92a4b92c2f814fe32 exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
+Use the same git URL and exact revision for all the app's shared crates. The pin 06500cb7e00136ec74988b986c41a7eddfb3355c exists locally only. For a fresh resolution point just that dependency to this checkout for the duration of the command. Run from the workspace root before changing into an app.
 
 ```sh
 export RUSTUP_TOOLCHAIN=stable CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_LFS_SKIP_SMUDGE=1

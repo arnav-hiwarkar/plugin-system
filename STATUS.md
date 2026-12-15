@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 16:45 UTC · PhotoCraft preview and output
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). PhotoCraft 558ce646b can stage a separate raster copy for Portrait and Grade. Before and after thumbnails come from the same pass. The worker can reuse an immutable input and low band from the same grant. Kit pin 06500cb, EffectCraft 74a93aba5, FilmCraft 7ba0909b. Matching local heads and 26 package hashes on Mac and Archbox. Runtime qualification pending.
+
 ## 15 December 2026 · 16:39 UTC · Shared brush packs
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Kit d9d7d80 and all three editor pins match across machines. Shade adds a painted light holdout to EffectCraft 9be93f774. Author a common pressure-independent pack for PhotoCraft and EffectCraft. FilmCraft c8a9d83d does not opt into mask painting. PhotoCraft c793cad45 keeps pressure input. All 26 package hashes match. Builds and runtime checks remain deferred.
