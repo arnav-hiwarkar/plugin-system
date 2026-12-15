@@ -227,3 +227,22 @@ Mac local EffectCraft a664b0d72 with 0bb467b kit. Same chart, same development b
 | 2160 | Darkroom | 246.11 | 578.24 | 315.74 | 482.55 |
 
 Separate private previews verified Apply, undo, redo and project reopening. All eight float comparisons retained the CPU result. The largest absolute difference before Strength was 4.172e-7. Studio's signed odd-size tiles also kept CPU in six comparisons, with peak 1.907e-6. RGB8 comparison can report a match when float results differ. No claim of GPU acceleration for these native renders. Local raw measurements are under matrices/v5-results.json and matrices/v5-preview.tsv in the scratch directory above.
+
+## Parallel lens and grain · 23:50 UTC
+
+EffectCraft a664b0d72 against 8bbb9da2a. Both use the same toolchain, dev flags and four Rayon workers. Only the Lens and Grain schedule changed from kit 0bb467b to 4e632c7. Three pairs of processes alternated first position by round and resolution on each saved project. Each value is the median across the three process medians of five uncached scale-one renders. Memory is the median process peak for these renders. The additional save run matched the earlier PNG SHA-256 for every case. The raw data is in matrices/bands-comparison.json.
+
+| Height | Case | Earlier ms | Banded ms | Earlier MiB | Banded MiB |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 6.61 | 6.63 | 94.42 | 94.16 |
+| 1080 | Porthole | 62.71 | 44.81 | 126.45 | 127.25 |
+| 1080 | SilverDust | 38.68 | 37.76 | 126.41 | 126.20 |
+| 1080 | Glasshouse | 82.61 | 63.24 | 128.41 | 128.20 |
+| 1080 | Darkroom | 62.64 | 60.71 | 128.25 | 128.11 |
+| 2160 | Off | 26.42 | 26.08 | 284.28 | 283.98 |
+| 2160 | Porthole | 261.65 | 184.54 | 411.30 | 412.02 |
+| 2160 | SilverDust | 160.35 | 152.16 | 411.08 | 410.97 |
+| 2160 | Glasshouse | 340.39 | 263.18 | 415.72 | 416.53 |
+| 2160 | Darkroom | 252.63 | 249.64 | 415.56 | 415.30 |
+
+The largest reductions were on the lens workloads. Small differences on grain and Off could reflect run variance. Only SilverDust at 1080 came in below 41.67 ms among active cases. An uncached synthetic frame alone cannot establish playback rate.
