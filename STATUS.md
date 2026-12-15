@@ -2,6 +2,13 @@
 
 ## 15 December 2026 · Three-editor design run
 
+- **07:20 UTC checkpoint 5.** 20 to 23 design agents on two machines (owner: about 10 on Archbox in addition to
+  10 to 15 on the Mac). 27 drafts and reviews are committed on `plugin-system`; **0 chapters are accepted** and
+  nothing has run in an editor. Ten independent checks came back and each says revise. The single list of what
+  the design cannot do yet is [LIMITS](docs/system/plan/design/LIMITS.md) (35 rows, three claims withdrawn by
+  Fable, Astra's vote owed). Live seats, review backlog and owner decisions:
+  [QUEUE](docs/system/plan/design/QUEUE.md). Atlas frames 03 and 06 redrawn, 07 added.
+
 Start with the [design brief and live queue](docs/system/plan/design/README.md). The owner requested a
 Fable 5.2 High and Astra 6.3 High design partnership covering EffectCraft, FilmCraft and PhotoCraft,
 shared SDK and host changes, phased releases, and later suite portability. Local packages only.

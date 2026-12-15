@@ -1,135 +1,218 @@
 # Three-editor design queue
 
-**Checkpoint 3b · 15 December 2026, 07:00 UTC · wave 3 running, 15 agents.** Integration branch `plugin-system` in
-plugins-home. Inputs for wave 3 are home `919f5175d62d`; quality rules arrived at `66db6e5`. Heads unchanged and
-clean: EffectCraft `212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`, old kit `7c9c70be34e1`,
-craft-libs `51a9d4eea55d`. Operating rules: [PARALLEL](PARALLEL.md) and [QUALITY](QUALITY.md). The owner's
-15 December steering (more agents, both machines, three standing challenge roles, improvers and checkers, research
-beyond the 100) was checked against the owner's own messages before it was applied.
+**Checkpoint 5 · 15 December 2026 · last verified 07:20 UTC · rolling hand-offs · 20 agents running: 10 on the
+Mac, 10 on Archbox; the Mac is being refilled to 13.** Integration branch `plugin-system` in plugins-home; frozen input for current briefs is home `946c1c9`
+(local ref `design/three-editor/parallel-946c1c9` on both machines). Heads unchanged and clean: EffectCraft
+`212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`, kit snapshot `7c9c70be34e1` (a clean 40-file
+tree), craft-libs `51a9d4eea55d`. The old kit and its known defects are at kit commit `68bd8c3e27f5`. Operating
+rules: [PARALLEL](PARALLEL.md) and [QUALITY](QUALITY.md). Known limits: [LIMITS](LIMITS.md).
 
-One live row per ID. Only Fable writes this checkout, dispatches tasks and updates projectash. Workers write to a
-private scratch path and return a summary. Fable checks each artifact, commits it by named path on `plugin-system`
-and keeps a local ref `design/<stream>/<unit>` at the reviewed revision. Nothing is pushed.
+**Honest state.** Nothing has run in an installed host. **0 chapters are accepted.** 27 drafts and reviews are
+committed. Ten independent checks have returned; every one says "revise" for most of what it read. "Delivered"
+means a draft was checked for form and sampled citations and committed. "Accepted" needs an independent review and
+both leads' votes on the same revision.
 
-## Live team · wave 3
+**Team size (owner, 07:04 UTC, checked against the owner's own message).** About 10 agents on Archbox in addition
+to 10 to 15 on the Mac, counted per machine, more Fable and Opus High, Astra an equal lead, Sol on independent
+checks, Opus Medium for bounded tasks only. Work runs to at least 16 December 00:57 UTC. A supervisor in the
+starting thread reviews every 30 minutes and reports to the owner every hour. Planning gates for integrated
+outputs: 09:00, 11:00, 13:00, 15:00, 17:00, 19:00, 21:00 UTC. From 22:00 UTC the seats turn to one whole-design
+challenge and the resumable hand-off.
 
-Dispatched between 06:35 and 06:44 UTC. Count includes Fable. Upper bound 15.
+Only Fable writes this checkout, dispatches tasks and updates projectash. Workers write to a private scratch path
+and return a summary. Fable checks each artifact, commits it by named path and keeps a local ref
+`design/<stream>/<unit>` at the reviewed revision. Nothing is pushed. No app code, builds or publication.
 
-| Task | Owner role | Model | Machine | Owns (exclusive output) | Independent check planned | Exit |
+## Atlas
+
+[Atlas.figcraft](Atlas.figcraft) has seven frames. Changed at checkpoint 5: **03 Design team** (two machines,
+separate counts), **06 Where guest code runs** (the tenfold figure and the "unaffected" claim removed), and new
+**07 First reviews** (what ten independent checks found). Unchanged, byte-identical exports: 01 System,
+02 Workflows, 04 Request life cycle, 05 Where pixels leave. Frames 04 and 05 still carry the page mark "/ 06".
+
+## How work moves now
+
+1. **Rolling, not waves.** A freed seat is refilled at once from the ready list. Reviews go before new drafts.
+2. **Checked input block** (from the [factory review](P01-factory-review.md), adopted 07:05 UTC). Every brief
+   starts with commits, paths and the contract revision in force, each checked by command at dispatch time.
+3. **A reviewer is named before a draft is dispatched.** The reviewer is a different model or a fresh context.
+4. **Contract in force:** [D04 r2](D04-contract.md). D08, D13b, D13c, D14 and D15 were written against r1 and owe
+   a delta check before acceptance; each review brief asks for it.
+5. **Slow tasks** report interim evidence or a blocker at a 30-minute checkpoint. Sound work is not cancelled for
+   its age.
+
+## Live seats
+
+Times are UTC on 15 December, from the machine clock at dispatch. Every brief since 07:05 starts with a checked
+input block. Archbox agents cannot open web pages, so they hold source reviews and traces.
+
+### Mac · 10 at 07:20 (9 delegates and the integrator), refilling to 13
+
+| ID | Owner | Owns | Exit | Reviewer | Depends on | Sent |
 |---|---|---|---|---|---|---|
-| F | Lead, integration, author experience, patch order | Fable 5.2 High | Mac | This queue, [D04](D04-contract.md), D09 author guide, Atlas, STATUS | Fresh Fable High reviewer (FR1) | Closure list in [README](README.md#what-permits-closure) |
-| A5 | Lead, feasibility, research allocation | Astra 6.3 High | Mac | D21 output receipts and writer evidence, D11 freeze order, vote on D04 r2 and D10 as recorded | Independent skeptic on D21 | Types, competing design, one negative fixture per editor |
-| H1 | EffectCraft host designer | Sol 6.2 High | Mac | D06 adapter, removals, patch order. Verdicts on A2-O1 and D13e-EC | Second-writer trace by another model | Each patch step names files and a failing check |
-| H2 | FilmCraft host designer | Sol 6.2 High | Mac | D07 adapter from nothing, `FromTo`, speed ramps, D13e-FC, F-01, F-42, audio | Second-writer trace | Same, plus verdicts on ramps and decoded identity |
-| H3 | PhotoCraft host designer | Opus 5.5 High | Mac | D08 adapter, smart filters, cached-surface provenance, jobs, 15 unread seam files | Second-writer trace | Same, plus verdict on A1-O3 |
-| T1 | After Effects scout (was P1) | Opus 5.5 Medium | Mac | `targets/ae.tsv` and notes | Ten-row break attempt by a different scout | 100 distinct products, tiers, three workflows each |
-| T2 | Premiere Pro scout | Opus 5.5 Medium | Archbox | `targets/pr.tsv` and notes | Same | Same |
-| T3 | Photoshop scout | Opus 5.5 Medium | Archbox | `targets/ps.tsv` and notes | Same | Same |
-| C1 | Runtime, permissions, lifecycle | Opus 5.5 High | Mac | D13b contract: runner, enforcement points, local install and consent | State-model walk (disable, deny, cancel, reopen) | One enforcement point and one failing case per permission family |
-| C2 | GPU, memory, performance | Sol 6.2 High | Mac | D14 routes and memory schedule, D13f, independent reading of X3 | Performance and QA checker (PQ1) | Reproducible numbers, D13f schedule or unsupported profile, X3 verdict |
-| C3 | UI, accessibility, SDK ergonomics | Opus 5.5 High | Mac | D15 contract, two complete author sources | Keyboard-only and rapid-edit walk | Seven interfaces each routed or gapped |
-| J1 | Local model jobs (flexible slot) | Opus 5.5 High | Mac | D13c: inference host, weights, licences, job contract | Licence and fixture recheck | One fill traced from selection to reopened document |
-| DM1 | Discovery manager | Opus 5.5 High | Archbox | D16: 28+ families, six deep briefs, ten deeper questions | Leads rank the briefs | No family credited without case IDs |
-| CA1 | Independent capability auditor | Sol 6.2 High | Mac | D17: 18 behaviours walked through real hosts, limits register | Leads answer each rejected claim | 15 ranked limits, three claims to withdraw |
-| GR1 | Gap resolution architect | Opus 5.5 High | Mac | D18: G1 two-layer and layered delivery, G2 format and codec plugins, G3 script and automation, G4 service-backed features | Fresh recheck per closure | Each gap closed on paper, open with an experiment, or blocked and preserved |
+| F | Fable 5.2 High, lead and integrator | This queue, LIMITS, D04 r3, D09 author guide, Atlas, STATUS | Closure list in [README](README.md#what-permits-closure) | Final whole-design challenge | All | 06:14 |
+| A6 | Astra 6.3 High, equal lead | D25 cross-contract decisions: answers to R19 with D19 r2 amendment text, answers to R10 with D10 r2, ten votes, an owner and recovery question for each of the 23 shallow or missing families, next portfolio | Every finding has a disposition; amendment text exact enough to apply | Fable votes; D27 and R22 test two of its choices | R19, R10, R03, D22, D18, R08 | 07:06 |
+| D24 | Opus 5.5 High | One time map for pictures, sound, handles and transitions (L-008, L-009) | Three inventories, three worked disagreements, six fixtures with numbers | RT13a's reviewer, then Astra | D07, D13a, D22 | 07:06 |
+| D27 | Fresh Fable 5.2 High | Where parameter values live: native lanes or the placement record. The storage choice both leads call irreversible | A cited census cell per type and editor, twelve events walked for both designs, verdict with amendment text | Sol skeptic, ready | D19, R19, R03, D22 | 07:07 |
+| D28 | Fresh Fable 5.2 High | The authoring ladder (recipe, node, reducer, optional plan) against all 300 cases | Every case classified with its forcing feature, three effects written twice, verdict | Astra, then an unseen-plugin walk | R03, D04 r2, cases | 07:11 |
+| D08r2 | Opus 5.5 High | D08 revision 2 against contract r2 and R08 | Zero known citation mismatches, complete writer table, a response per R08 finding | Sol recheck, ready | R08, R19, D05a | 07:11 |
+| PH1 | Opus 5.5 High | D11 release plan: one patch graph, phases, three orderings, experiments, upgrade and rollback | Every host patch in the graph; each phase with entry evidence, exit test, rollback | Fable High, ready | D06 to D08, freeze order, R03, R19, R10 | 07:11 |
+| D29 | Opus 5.5 High | Learned models: what the inference contract can host against what products need | 25 models with primary pages, operator table, ranked contract additions | RL-style licence check, ready | D13c, D05a | 07:11 |
+| T1b | Opus 5.5 Medium | After Effects second pass: ranked 100 with at most 40 per source, plus long tail | Checks in [targets](targets/README.md) | RT1 breaker, ready | pass 1 | 06:46–06:58 |
+| T3b | Opus 5.5 Medium | Photoshop second pass, same | Same | RT3 breaker, ready | pass 1 | 06:46–06:58 |
 
-Scratch paths: Mac and Archbox `~/.cache/craft-design/w3/<task>/` and `~/.cache/craft-design/d02/`. Archbox
-workers read every input by commit, never from that machine's older working tree.
+Open Mac seats are filled from the ready list below as this checkpoint is committed.
 
-**Accountable owners** ([QUALITY](QUALITY.md#put-people-on-outcomes)). Architecture: Fable and Astra. Product and
-research: Astra, with T1 to T3 and DM1. SDK and developer experience: Fable, with C3. Runtime and permissions: C1,
-answering to Astra. Native editors: H1, H2, H3, answering to Fable for patch order. UI and accessibility: C3.
-Performance and graphics: C2, against [D10](D10-evidence.md). Testing and honest limits: CA1, then PQ1. Gap
-closure: GR1. Integration and quality: Fable.
+### Archbox · 10
+
+Observed before the last four were sent (07:10 UTC): 4,875 MiB available of 7,784, swap 2,942 of 3,891 MiB in
+use, about 200 to 270 MiB per agent process. Checked again at each checkpoint; if available memory falls under
+1,500 MiB the newest tasks are held and re-queued here.
+
+| ID | Owner | Owns | Exit | Depends on | Sent |
+|---|---|---|---|---|---|
+| RH2 | Opus 5.5 High | R07 second-writer and wrong-picture trace of [D07](D07-filmcraft.md), the encoder hand-off, the 387-path inventory by exact blob comparison | 45 citations, two writers, three verdicts with numbers | D07, D21 | 07:09 |
+| RC1 | Sol 6.2 High | R13b state-model walk of [D13b](D13b-runtime-permissions.md) and the three gate defects (L-025) | Transition table with no empty enforcement cell, eleven sequences | D13b, R10 | 07:09 |
+| RU1 | Opus 5.5 High | R15 keyboard-only and rapid-edit walk of [D15](D15-ui-session.md); verdict on C3-O1 | Seven interfaces walked, four rapid-edit cases for three designs | D15, R03 | 07:09 |
+| RT13a | Sol 6.2 High | R13a review of the temporal resolver [D13a](D13a-temporal.md); five bases against three | Fourteen attack cases with numbers, identity traced in two editors | D13a, R03 | 07:09 |
+| R22 | Sol 6.2 High | Skeptic on [D22](D22-derived-data.md): relink, survival in three formats, schemas, trim rule | Nine events per editor, two schemas field by field | D22, R19 | 07:09 |
+| R18 | Opus 5.5 High | Recheck of [D18](D18-gap-resolutions.md): thirteen break attempts on recomposition, the registration table, twenty operations | A verdict per gap and per objection | D18 | 07:09 |
+| PX1 | Opus 5.5 High | D30 PhotoCraft document surface: stored, readable, writable (from D05a) | Join with no empty cell, twenty cases walked, fifteen ranked additions | D05a, sdk | 07:12 |
+| PS2 | Opus 5.5 High | R19b second, independent reading of autosave deletion, renumbering, duplicate; id spaces; four fixes | Three defects confirmed or corrected with code | R19, D19 | 07:12 |
+| RD20 | Opus 5.5 High | R20 can the host capture every value a guest observes ([D20](D20-saved-results.md))? | 25 channels, a counterexample per missed channel, a ten-line rule | D20, kit | 07:12 |
+| ST1 | Sol 6.2 High | S01 seven source traces: generated media, media-read gate, PhotoCraft clipboard, FilmCraft gate seam, gesture undo, shared-library pins, scheduling lanes | An answer, evidence and consequence per trace | pins | 07:12 |
+
+Scratch paths: `~/.cache/craft-design/w4/<task>/` and `~/.cache/craft-design/d02b/` on the machine that runs the
+task. Archbox reads design docs by commit `946c1c9` and private drafts from a copied folder; results are fetched by
+a private copy.
+
+**Accountable owners** ([QUALITY](QUALITY.md#put-people-on-outcomes)). Architecture: Fable and Astra, with D27
+and D28. Product and research: Astra, with the three scouts, D29 and the family table in D25. SDK and developer
+experience: Fable, with D28 and RU1. UX and accessibility: RU1. Runtime and permissions: RC1, WB1. Performance:
+the R10 author's findings, answered by Astra. Testing and evidence: Astra (D10, D21), with RD20. App domains: RH1
+(EffectCraft), RH2 and D24 (FilmCraft), D08r2 and PX1 (PhotoCraft). Persistence: PS2 and D27. Release planning:
+PH1. Integration: Fable. Factory: the process reviewer of each gate.
 
 ### Task IDs for resumption
 
-All share the prefix `node:delegated-task:command%3Amcp%3A7cc3a425-44b6-49ff-b9ed-23136177ed58%3A`. Mac tasks
-continue `delegate-task%3A<id>`, Archbox tasks `remote-delegate%3A<id>`.
+Prefix `node:delegated-task:command%3Amcp%3A7cc3a425-44b6-49ff-b9ed-23136177ed58%3A`, then `delegate-task%3A` (Mac) or `remote-delegate%3A` (Archbox) and:
 
-| Task | ID |
-|---|---|
-| A5 | `a24b8844-8598-4f85-98e6-f9329f4c7878` (A4 `1167006a-534c-4a9b-8858-89795c7c6b82` delivered) |
-| H1 | `c1aff395-a8ed-4566-968b-ab7be8be7abc` |
-| H2 | `29e1e7a1-36e9-4cc2-b61f-b02193a206a4` |
-| H3 | `9e16c403-979a-4755-95c2-99b59e15796f` |
-| T1 | `40f887dd-2963-4de6-a198-c253dafbca6d` |
-| T2 | `0eaa21b0-7688-44c9-bb1d-590f1885747e` (Archbox) |
-| T3 | `57de23a1-1858-4a60-b9b4-bab90f738406` (Archbox) |
-| C1 | `6a7a314d-2593-4af8-9195-de9e4f71ce8a` |
-| C2 | `3c7ac35a-1a2b-46dd-aecb-31f3047dc970` |
-| C3 | `731aed38-49a6-4dbf-ac91-815a30e91bb2` |
-| J1 | `de6f43d9-4f7f-47b0-a297-6f9b74a52246` |
-| DM1 | `ad3b59fc-5d6a-4b13-94ff-3aafecb29e73` (Archbox) |
-| CA1 | `6d2a1c5b-2dc7-478b-b429-3ad896adfec6` |
-| GR1 | `5b671401-78db-402c-89fa-ff509ac427a6` |
+| ID | Suffix | ID | Suffix |
+|---|---|---|---|
+| A6 | `ee81dc55-a392-465c-a0ed-cdb2063334ff` | RH2 | `15a3f82a-f924-4a83-bdfb-bb89f149a19f` |
+| D24 | `75fdb030-b3c9-4ba7-84bd-73f8c10bb702` | RC1 | `82dba12d-c1b4-4abb-9bb9-1d0437272960` |
+| D27 | `434c2525-3bd3-409f-8c83-9b967ffa2bf4` | RU1 | `7b208fea-532c-4f7b-99e7-06c31185ab89` |
+| D28 | `2d7e1dd9-9425-436f-9c43-d9a9ff771ec8` | RT13a | `688a4b71-c634-4123-bd55-4f8baaaa3517` |
+| WB1 | `07fc30f7-cd81-4d48-85bc-3f87f5ca15b5` | R22 | `575a9fd3-c1d5-4acc-9bc1-605e23cbe161` |
+| D08r2 | `495c04f8-15f6-4abd-8b12-9f4944bdce0c` | R18 | `4655a895-8841-4e12-9dfc-908f5ebd0858` |
+| PH1 | `0941fab8-47cb-4c81-9184-f83c657edb81` | PX1 | `b843f26c-d274-4a1e-b2b4-d4f9df817d44` |
+| D29 | `290fbe8b-bae8-41fc-aba9-2424e61f7945` | PS2 | `b30b83fa-0df3-4799-a791-228bd77f174c` |
+| RH1 | `f8992e91-f0b6-4867-8ac3-434db60a66e5` | RD20 | `97a4a8a8-82f4-4eb6-afcd-2fddab3eb7d4` |
+| T1b | `10051e71-d3d9-4db0-ac12-99f28dc0fa74` | ST1 | `aec81371-94a8-4f22-8857-ae211aeda035` |
+| T3b | `91fe9611-a82f-4c7e-b43b-d2c25f96c3ce` | | |
 
-## Ready queue · fill each freed slot from the top
+## Review backlog · delivered against accepted
 
-Rotation keeps the total at 10 to 15. An author is never their own checker. Order agreed with Astra in A4: the
-D19 skeptic, then D13d split out of GR1 when its inventory arrives, then the D05 crosswalk, then D11. The owner's
-standing improvers and checkers ([QUALITY](QUALITY.md)) interleave with those. Stop ranking a target once its
-identity, workflow and evidence tier are adequate; spend that capacity on unsupported advanced workflows.
+A chapter is accepted only after its review and both leads' votes. Reviews are dispatched before new drafts.
 
-| Next | Role | Model | Question | Starts when |
+| Chapter | Author | Delivered | Review | Result | Next | Accepted |
+|---|---|---|---|---|---|---|
+| [D03 merge r2](D03-merge.md) | F3, A2 | wave 2 | [R03](R03-simplification.md) 07:04 | Revise: nine of ten | Leads answer (A6, D04 r3); D27, D28 test the two largest changes | No |
+| [D04 r2](D04-contract.md) | F4, A3 | 06:45 | [R03](R03-simplification.md), [R10](R10-performance-check.md) | Revise §1 to §4 | r3 by Fable after A6, D27, D28 | No |
+| [D06 EffectCraft](D06-effectcraft.md) | H1 | 06:46–06:54 | [R06](R06-d06-review.md) 07:16 | Revise seven of nine sections; seven unlisted paths; cutover unsafe as written | **Ready: D06 revision 2** | No |
+| [D07 FilmCraft](D07-filmcraft.md) | H2 | 06:46–06:54 | RH2 running | — | — | No |
+| [D08 PhotoCraft](D08-photocraft.md) | H3 | 06:46–06:54 | [R08](R08-d08-review.md) 07:04 | Revise all; §9 blocked | D08r2 running; WB1 running | No |
+| [D10 evidence](D10-evidence.md) | A3 | 06:45 | [R10](R10-performance-check.md) 07:01 | Revise | Astra answers in A6 | No |
+| [D13a temporal](D13a-temporal.md) | A2 | wave 2 | RT13a running | — | — | No |
+| [D13b runtime, permissions](D13b-runtime-permissions.md) | C1 | 06:46–06:54 | [R10](R10-performance-check.md) (numbers); RC1 running | Four numbers do not hold | r2 after RC1 | No |
+| [D13c model jobs](D13c-model-jobs.md) | J1 | 06:46–06:54 | [R13c](R13c-licences.md) 07:13 | Four licence or size claims contradicted | r2 after D29 | No |
+| [D14 GPU and memory](D14-gpu-memory.md) | C2 | 06:46–06:54 | [R10](R10-performance-check.md) | Revise: the five-frame fit depends on a counting rule | Ruling in A6, then owner | No |
+| [D15 UI and session](D15-ui-session.md) | C3 | 06:46–06:54 | RU1 running | — | — | No |
+| [D16 discovery](D16-discovery.md) | DM1 | 06:46–06:54 | A6 assigns the 23 families | — | — | No |
+| [D17 capability audit](D17-capability-audit.md) | CA1 | 06:46–06:54 | Leads answer: [LIMITS](LIMITS.md#claims-withdrawn) | Fable accepts three withdrawals | Astra in A6 | No |
+| [D05a partial audit](D05a-partial-audit.md) | CA2 | 07:10 | **Ready: Sol sample of ten** | — | — | No |
+| [D18 gap resolutions](D18-gap-resolutions.md) | GR1 | 07:02 | R18 running; [R13c](R13c-licences.md) | Two codec statements contradicted | — | No |
+| [D19 placement record](D19-placement-record.md) | A4 | 06:55 | [R19](R19-d19-review.md) 07:01 | Revise six of seven; §4 blocks any durable write | A6 answers; PS2 and D27 running | No |
+| [D20 saved results](D20-saved-results.md) | D20 | 06:55 | [D23](D23-lease-evidence.md) (delivery); RD20 running | All three editors must withhold delivery today | — | No |
+| [D21 receipts](D21-receipts.md) | A5 | 06:55 | [D23](D23-lease-evidence.md) 07:08 | Split by route | Astra answers; RH2 running | No |
+| [D22 derived data](D22-derived-data.md) | D22 | 06:59 | R22 running | — | Astra votes in A6 | No |
+| [D26 web build](D26-web-runtime.md) | WB1 | 07:14 | **Ready: primary-page check of its browser facts** | — | Owner decision 7 | No |
+| [D23 lease evidence](D23-lease-evidence.md) | D23 | 07:08 | **Ready: fault-injection design check** | — | — | No |
+| [P01 factory review](P01-factory-review.md) | PI1 | 07:00 | PI2 at the 09:00 gate | Change adopted 07:05 | — | — |
+| [targets pass 1](targets/README.md) | T1–T3 | 06:46–06:54 | Integrator | Failed its checks | Second pass | No |
+| [targets pass 2, Premiere Pro](targets/pass2/pr-notes.md) | T2b | 07:10 | **Ready: RT2 breaker** | 37 of 100 slots still lack evidence | — | No |
+
+Open reviews with no reviewer running: D05a, D23, Premiere list. They take the next seats.
+
+## Ready list · next seat takes the top row
+
+| Order | ID | Work | Model and machine | Exit |
 |---|---|---|---|---|
-| PS1 | Independent persistence and recovery skeptic | Opus 5.5 High | Attack [D19](D19-placement-record.md) against all three pinned formats: alternate readers, checkpoint cleanup, historical extraction, cross-document remapping (A4-O1, A4-O3). Astra's first pick | First slot |
-| D20 | Fresh investigator: saved results with the guest gone | Sol 6.2 High | Smallest host-readable dependency description that lets the host decide whether a saved rendition still answers the request, a counterexample that defeats it, native consumers in three editors, cost (A4-O2). Dynamic fallback delivery stays blocked until this reports | Second slot |
-| PI1 | Process improver | Opus 5.5 High | Waves 1 to 3: time from assignment to first useful result and to accepted decision, duplicated work, blocked time, review backlog, rework, stale evidence, machine use. One reversible change and how to tell if it helped | First slot |
-| FR1 | Fresh architecture and simplification reviewer | Fable 5.2 High | Challenge the major cross-host decisions in [D03 merge r2](D03-merge.md) and [D04 r2](D04-contract.md) without the leads' reasoning | First slot |
-| PQ1 | Independent performance and QA checker | Sol 6.2 High | Recompute [D10](D10-evidence.md) and D14: bytes, copies, synchronisation, tail assumptions, matched native controls, targets against evidence | C2 delivered |
-| CA2 | Capability auditor, second pass | Opus 5.5 High | The 33 partial cases with no `missing:` operation (EffectCraft 9, FilmCraft 3, PhotoCraft 21, reproduced from the [joins](../joins/README.md)). Find the real limit or evidence gap in each. Keep the old grade until reviewed | First slot |
-| DI1 | Design improver | Fable 5.2 High or Opus 5.5 High | One hard workflow, a simpler or faster competing route, concepts and copies counted, one case where it loses. Sol reconstructs the cost | CA1 or C3 delivered |
-| LT1–LT3 | Long-tail researchers, one per source app | Opus 5.5 Medium | Real plugins outside the ranked 100 that expose a new requirement. No size cap. Aliases mapped, overlap with the sample kept explicit | Each scout delivered |
-| RT1–RT3 | Ranked-list breakers | Opus 5.5 Medium | Ten rows per list: break identity, host edition and tier | Each scout delivered |
-| X5a–c | D05 crosswalk, three batches | Opus 5.5 High and Medium | Each of the 300 cases and each new target: route or gap, owner, phase, deciding experiment, falsifiable check | Host chapters delivered |
-| R-H1–3 | Second-writer traces | A model other than the author's | Trace a writer or path the host chapter's proposed test misses | Each host chapter delivered |
-| PH1 | D11 phase and dependency graph | Opus 5.5 High | Freeze order, shared dependencies that block otherwise independent patches, rollback | Host and contract chapters delivered |
-| SU1 | Path to the other Craft apps | Sol 6.2 High | Which shared boundary breaks first in VectorCraft, AniCraft, SoundCraft and DesignCraft | PH1 started |
-| GD1 | Unseen-plugin walk | Opus 5.5 High | An unfamiliar author builds an unseen workflow in all three hosts using only the D09 guide | D09 drafted |
-| GR2, DM2 | Next gap and discovery passes | Rotate models | Fed by CA1, DM1 and each chapter's requested investigations | Previous pass delivered |
+| 0 | D06r2 | EffectCraft chapter revised against R06 and contract r2: seven missing paths, a tighter P8, a safe cutover | Opus High, Mac | A response per R06 finding |
+| 1 | RT2 | Breaker for the Premiere second pass: the cap applied in alphabetical order, Neat Video's tier, CINEPUNCH against PR023, AutoPod, Magic Bullet Looks | Sol High, Mac | Ten rows attacked on identity, host and tier |
+| 2 | R05a | Sample of ten from the partial audit, and the 21 PhotoCraft evidence cells that cite an older commit, rechecked at the pin | Sol High, Mac or Archbox | Each row confirmed or corrected |
+| 3 | R23 | Design check of the lease fault-injection fixture for FilmCraft H.264 | Opus High | The fixture rejects stale same-index planes and passes the valid control, on paper |
+| 4 | R27, R26, R08b | Skeptics for D27, D26 and D08 r2 when each lands | Sol High | Cheapest wrong implementation per claim |
+| 5 | B2–B6 | Discovery briefs: colour encoding on ports, placements on a source, analysis of final output, channel sets and deep samples, templates across editors. Re-scoped by A6's family table | Opus High | Each: a route or a gap with cause, owner and deciding test |
+| 6 | LT-PR | The 23 new requirements from the Premiere long tail (growing files, IMF packages, insert-patching a master, live sync, deck control) mapped to routes or limits | Opus High | Each requirement has a route or a LIMITS row |
+| 7 | X5 | D05 crosswalk of all 300 cases and the ranked targets to routes or gaps, by editor, after D28's classification | Opus Medium × 3, Archbox | Every case id has a route or a LIMITS row |
+| 8 | DI1 | Architecture improver after A6, D27, D28: one simplification with its cost | Fable High | Checked against R03 |
+| 9 | GD1 | Unseen-plugin walk through three adapters using only the author guide (after D09) | Fresh Fable High | The closure walk in the README |
+| 10 | SU1 | Path to the other Craft apps | Opus Medium | Adapter obligations per app class |
+| 11 | PI2 | Process reviewer for the 09:00 gate: did the checked input block work? | Sol High | Counts against the factory review's success and failure lines |
+| 12 | AT1 | Atlas frame specifications (time map, saved-result reuse, writer hand-off, storage choice, phase graph) as text for the integrator to draw | Opus Medium | One specification per frame, every label sourced |
 
-## Limits and next actions
+## First freeze order
 
-Honest state on 15 December 2026: **nothing in this design has run in an installed host. The best grade any
-capability holds is "expressible on paper".** Each limit keeps its original claim until evidence and an
-independent review change it. Cause classes: SDK operation, host change, policy, hardware, licensing, external
-dependency, missing information.
+From Astra's task A5. It is dependency order, not a schedule. An earlier escape pulls its prerequisites forward.
+The numbers are the "Phase" column of [LIMITS](LIMITS.md).
 
-| ID | Limit today | Artist-visible effect | Cause | Owner | Next action |
-|---|---|---|---|---|---|
-| L-01 | FilmCraft `source_time_at` ignores time-remap keyframes (`crates/project/src/track.rs:193`) | A temporal effect on a speed-ramped clip reads the wrong neighbours | Host change | H2 | Smallest and general native change, verdict in D07 |
-| L-02 | A requested timestamp does not prove which picture was decoded (A2-O2) | Wrong frame under variable frame rate, proxy swap or direct export, with no error | Host change | H1, H2 | D13e trace and one wrong-picture rejection per editor |
-| L-03 | EffectCraft collapses source and masked stages on off-time peer reads (A2-O1) | A two-input effect sees the wrong version of the other layer | Host change | H1 | Trace `layer_input` and `layer_at`, verdict |
-| L-04 | No compiled guest code on signed macOS builds as packaged today (F1-O2) | Custom kernels run about ten times slower, or not at all | External dependency, owner policy on signing | C1 | Runner contract; experiment D13b needs its own authorisation |
-| L-05 | Five-frame 3 × 3 at UHD is 373,248,000 device visits against a cap of 268,435,456 | An advanced temporal filter is refused at UHD | Policy (budget), SDK operation | C2 | D13f: a legal schedule or a precise unsupported profile |
-| L-06 | A whole-frame 32F custom kernel at UHD needs 1,392 to 1,519 MiB of named planes | Refused by default | Hardware, policy | C2 | Memory schedule, tiling or host-service route |
-| L-07 | A result that depends on two layers cannot be delivered as separate layers (A1-O1) | Layered export refuses or bakes | Host change | GR1 | Native pair occurrence design, D13d |
-| L-08 | Service-backed generation and other online features (PC097, PC098) | Not available | Policy: no guest network | GR1, J1 | Stays blocked. State what a future policy decision would have to cover |
-| L-09 | Local generative fill has no chosen inference host, weights route or checked licences | No generative fill yet | External dependency, licensing | J1 | D13c and the smallest proving experiment |
-| L-10 | No proven kind for third-party format and codec plugins | No importer or exporter plugins | SDK operation, licensing | GR1 | G2 |
-| L-11 | Session context depth for script and automation plugins is unproven | Large script family not hostable | SDK operation, host change | GR1 | G3: first twenty document operations per editor |
-| L-12 | Both shipping hosts pass through unchanged pixels when a plugin fails | A missing or failed effect looks like a finished frame | Host change | H1, H3 | State per occurrence × generation × route; export blocks |
-| L-13 | PhotoCraft composes from a cached smart surface whose key has no package or grant generation | A revoked or changed filter can still show | Host change | H3 | Provenance through surfaces, stages, prefixes and textures |
-| L-14 | 33 of 140 partial cases name no missing operation | Coverage looks better than the evidence | Missing information | CA2 | Audit each, starting with PC002, PR014, AE037 |
-| L-15 | The consumer census is a positive list (A3-O1) | An unlisted path can show or write a stale result | Missing information | H1, H2, H3 | Complete per editor with a stale-result fixture each |
-| L-16 | No ranked target list exists yet, and no public install counts were found | "Top 100" may be a prioritised shortlist | Missing information | T1, T2, T3 | Lists with slots lacking evidence counted |
-
-CA1's register will replace or extend this table with ranked L-numbers.
+| Order | What binds, and when | Evidence needed first | Blocked by |
+|---|---|---|---|
+| 1 | Evidence domains, native controls and consumer identities, at the first accepted comparison | Independent stale, wrong-plane and missing-device controls | A3-O1 |
+| 2 | Occurrence, read clocks, stages, layout and coverage, at the shared compositor proof | Nested, reversed, neighbouring and substituted samples compared | A1-O2, A2-O1, A2-O2 |
+| 3 | Wire major, descriptor revision, registry floor, pin and typed ports, when separately built packages must work together | Archived reader, incompatible package, generated binding and canonical-vector tests | X3 independent reading |
+| 4 | Slot constraint names and semantic profiles, when written to disk or published to authors | Endpoint reversal, masks, layout and unsupported bindings reviewed | A1-O1, A1-O2, A2-O1 |
+| 5 | Ownership, state framing, asset closure, migration and recovery, at the **first escape from disposable storage** | Prior-reader refusal, interrupted replace, historical cleanup, clipboard and queue recovery | A4-O1, A4-O3 |
+| 6 | Permission identifiers, shown purpose, remembered scope and revocation, at the first real consent | Accessibility, denial, changed package and stale-sheet review | D13b review, A3-O1 |
+| 7 | Execution placement, budgets and retirement, at the first supported runtime profile | Signed four-arm experiment, D13f ledger, measured peaks and cancellation | F1-O2, A3-O2, A3-O3 |
+| 8 | Receipt semantics at the compositor proof; durable schema and journal before the first recoverable output hand-off | Independent substitution, drain, sidecar and restart tests | A2-O2, A5-O1, A5-O2 |
+| 9 | Rendition reuse, transferable projections and accepted generated pixels, when offered as recoverable results | Host-only dependency replay, layered reopen, adopt-once checks | A4-O2, A4-O3, A1-O1, A1-O3 |
+| 10 | Public compatibility windows and retirement, at the first supported release or the removal of a predecessor | D05 coverage, independent replay, D10 replacement evidence, owner approval | Every open objection that applies |
 
 ## Open objections
 
-Only the lead who raised an objection can withdraw it. Details are in the [merge record](D03-merge.md#open-objections-after-r2)
-and [D04](D04-contract.md#6-open-objections).
+Only the lead who raised an objection can withdraw it. Details are in the
+[merge record](D03-merge.md#open-objections-after-r2), [D04](D04-contract.md#6-open-objections),
+[D19](D19-placement-record.md) and [D21](D21-receipts.md).
 
-A1-O1 layered delivery of a two-layer result. A1-O2 named neighbourhood basis. A1-O3 private choice custody.
-A2-O1 peer stage fidelity. A2-O2 actual decoded identity. A3-O1 inputs fixed before declared needs and incomplete
-consumer identity. A3-O2 memory subtotals. A3-O3 one comparison cannot settle runtime placement. A4-O1 recovery completeness: an older reader must not
-rewrite or prune any new-format carrier. A4-O2 dynamic rendition validity: the host must establish the full
-dependency fingerprint without the missing guest, or the final route refuses. A4-O3 transferable ownership:
-copying a historical cut remaps every placement, endpoint, key and peer with no accidental rebinding. F1-O2 runtime
-placement on macOS (owner decision). X3 (delete `Op::LayerAtlas`) is agreed by both leads and waits for C2's
-independent reading. No candidate is frozen.
+| ID | Objection | Withdrawn when | Working on it |
+|---|---|---|---|
+| A1-O1 | Layered delivery of a two-layer result | A pair design or a refusal rule per format is reviewed | GR1 |
+| A1-O2 | Named neighbourhood basis | Basis is typed and one cross-editor fixture agrees | RT13a ready |
+| A1-O3 | Private choice custody | Candidate set, lease and one adoption are reviewed | RL1, RH3 |
+| A2-O1 | Peer stage fidelity (fails at the EffectCraft pin per D06) | Stage markers survive off-time reads under stretch | RH1 |
+| A2-O2 | Actual decoded identity | One wrong-picture rejection per editor | RH1, RH2, D23 |
+| A3-O1 | Inputs fixed before declared needs; consumer identity incomplete | Three stale-result fixtures, then each listed consumer's own check | RH1, RH2, RH3 |
+| A3-O2 | Memory subtotals | Peak ledger agrees with an independent count (12 or 18 planes) | PQ1 |
+| A3-O3 | One comparison cannot settle runtime placement | Four-arm experiment designed and authorised | PQ1, owner decision 5 |
+| A4-O1 | An older reader must not rewrite or prune a new carrier | Prior-reader refusal shown per carrier | PS1 |
+| A4-O2 | A saved result's validity without the guest | Observation record reviewed; dynamic final delivery stays refused | D20 delivered, D23, RD20 ready |
+| A4-O3 | Copying a historical cut must remap every placement, endpoint, key and peer | Transfer fixture with no accidental rebinding | PS1 |
+| A5-O1 | Prepared-plane substitution at the encoder | Both direct routes reject substituted backing at codec acceptance, including pending retry and pass changes | D23, RH2 |
+| A5-O2 | Incomplete publication | Failures and restart across member moves reconcile exact destinations with no false success | D23 |
+| F1-O2 | Runtime placement on macOS | Owner decision 5 and the signed experiment | Owner |
+| C3-O1 | Triggers cannot answer a canvas tool's per-frame feedback (raised by task C3, carried by Fable) | Declaration tier reviewed, or a trigger design passes the rapid-edit walk | RU1 ready, A6 vote |
+| X3 | Delete `Op::LayerAtlas`: both leads agree; the independent reading (C2) says revise | Leads answer C2's reading | A6, Fable |
+| GR1-O1 | D04's layered-delivery row is wrong on both halves: one-input effects are not safe and two-input results can be exact (raised by task GR1, carried by Fable) | R18's break attempts settle it | R18 |
+| GR1-O2 | `io.codec` is listed at level L2 for all three editors, but none has a codec-level hook | Registration table confirms or corrects | R18 |
+| GR1-O3 | EffectCraft's `engine.batch` and script sockets must not become a plugin path | Gate walk shows them closed | RC1, ST1 |
+| GR1-O4 | Slowness and faults are counted the same by `call.overruns` | A separate degraded preview state is accepted or refused under the no-silent-quality-loss rule | R18, A6 |
+| GR1-O5 | A raw clip with a sidecar needs two file pickers | A permissions ruling on sidecar sets | RC1, A6 |
+| R19-O1 | D19 §4 blocks any durable write: older builds delete newer autosaves by name (raised by task PS1, carried by Fable; one passage confirmed by the integrator) | A recovery location older builds do not prune, shown at the pins | A6, PS2 |
+| R10-O1 | The five-frame UHD schedule fits the device cap only under a counting rule the limits chapter does not state | A ruling by both leads, then the owner | A6 |
+
+No candidate is frozen.
 
 ### Cross-stream objection protocol (Astra A4, accepted by Fable)
 
@@ -154,63 +237,95 @@ line earlier. Both leads agree. The freeze list is in [D19 section 7](D19-placem
 
 ## Delivered
 
-| Task | Voice | Output |
-|---|---|---|
-| F1, A1 | Fable, Astra | Independent positions: [Fable](D03-fable.md), [Astra](D03-astra.md) |
-| S1, F2 | Sol, Fable | [Source map](D01-source-map.md) for the three editors. Astra's A3 corrected three generalisations; see [D04 section 2](D04-contract.md#2-every-consumer-of-pixels-per-editor) |
-| F3, A2 | Fable, Astra | [Merge record r2](D03-merge.md) with both votes. [D13a temporal resolver](D13a-temporal.md) |
-| A4 | Astra | Allocation vote (accept wave 3, revised wave 4 order), objection protocol, [D19 placement record and version boundaries](D19-placement-record.md) |
-| F4, A3 | Fable, Astra | [D04 r2](D04-contract.md). [D10 performance and evidence standard](D10-evidence.md) with the D13b experiment plan |
+"Delivered" is a checked draft on the branch, not an accepted design.
+
+| Time (UTC) | Task | Voice | Output |
+|---|---|---|---|
+| waves 1–2 | F1, A1 | Fable, Astra | Independent positions: [Fable](D03-fable.md), [Astra](D03-astra.md) |
+| waves 1–2 | S1, F2 | Sol, Fable | [Source map](D01-source-map.md) |
+| waves 1–2 | F3, A2 | Fable, Astra | [Merge record r2](D03-merge.md), [D13a temporal resolver](D13a-temporal.md) |
+| 06:45 | F4, A3 | Fable, Astra | [D04 r2](D04-contract.md), [D10 evidence standard](D10-evidence.md) |
+| 06:55 | A4 | Astra | [D19 placement record](D19-placement-record.md), objection protocol |
+| 06:46–06:54 | H1, H2, H3 | Sol, Sol, Opus | [D06](D06-effectcraft.md), [D07](D07-filmcraft.md), [D08](D08-photocraft.md) |
+| 06:46–06:54 | C1, C2, C3 | Opus, Sol, Opus | [D13b](D13b-runtime-permissions.md), [D14](D14-gpu-memory.md), [D15](D15-ui-session.md) |
+| 06:46–06:54 | J1, DM1, CA1 | Opus, Opus, Sol | [D13c](D13c-model-jobs.md), [D16](D16-discovery.md), [D17](D17-capability-audit.md) |
+| 06:46–06:54 | T1, T2, T3 | Opus Medium | [First-pass target lists](targets/README.md), not accepted |
+| 06:55 | D20 | Sol | [D20 saved results](D20-saved-results.md) |
+| 06:55 | A5 | Astra | [D21 output receipts](D21-receipts.md), the freeze order above, votes on D04 r2 and D10 |
+| 07:00 | PI1 | Opus | [P01 factory review](P01-factory-review.md) |
+| 06:59 | D22 | Opus | [D22 derived data](D22-derived-data.md) |
+| 07:01 | PQ1, PS1 | Opus, Opus | [R10 performance check](R10-performance-check.md), [R19 review of D19](R19-d19-review.md) |
+| 07:02 | GR1 | Opus | [D18 gap resolutions](D18-gap-resolutions.md) |
+| 07:04 | FR1, RH3 | Fable, Sol | [R03 simplification review](R03-simplification.md), [R08 review of D08](R08-d08-review.md) |
+| 07:08 | D23 | Sol | [D23 lease evidence](D23-lease-evidence.md) |
+| 07:10 | CA2, T2b | Opus, Opus Medium | [D05a partial audit](D05a-partial-audit.md), [Premiere second pass](targets/pass2/pr-notes.md) |
+| 07:13 | RL1 | Opus Medium | [R13c licences and pack sizes](R13c-licences.md) |
+| 07:14 | WB1 | Opus | [D26 plug-ins in the PhotoCraft web build](D26-web-runtime.md) |
+| 07:16 | RH1 | Fable | [R06 review of D06](R06-d06-review.md) |
 
 ## Work rows
 
-| ID | Work and independent question | Required output | State |
-|---|---|---|---|
-| D01 | Where does a user's output actually come from? | Current source map, disputed assumptions, per-app replacement inventory | Active · census continues in H1, H2, H3 |
-| D02 | What do professionals actually use, and what class did the census overlook? | Three ranked lists, a long tail beyond them, provenance, exclusions, coverage delta | Active · T1, T2, T3 running; LT and RT queued |
-| D03 | Which abstraction can be removed? | Two API sketches and a merged contract | Agreed r2, awaiting independent review (FR1) |
-| D04 | Life cycle, capabilities, memory, execution, failure and recovery | Versioned contracts, state diagrams, budget equations, denial tests | Active · [r2](D04-contract.md); C1, C2, C3 own the three contracts |
-| D05 | Map every case and target to app changes | Crosswalk by ID with route or gap, phase, refusal | Open · X5 and CA2 queued |
-| D06 | EffectCraft design | Symbols, patch graph, fixtures, exit gates | Active · H1 |
-| D07 | FilmCraft design | The same, including direct writers, transitions, temporal evidence | Active · H2 |
-| D08 | PhotoCraft design | The same, with editable and flattened results, offline fill, withheld services | Active · H3 |
-| D09 | Can an unfamiliar developer solve a withheld workflow? | Minimal complete examples, diagnostics, tooling, version compatibility | Active · Fable drafting; GD1 queued |
-| D10 | Performance and evidence requirements | Per-route controls, thresholds, contrary results, pending experiments | [Astra's proposal recorded](D10-evidence.md) · PQ1 queued |
-| D11 | Releasable increments and dependency-ordered patches | Sequencing, upgrade and rollback plan, owner choices | Open · PH1 queued |
-| D12 | Reconstruct, audit and reconcile everything | Two lead dispositions, independent reviews, diagrams, readouts, residuals | Open |
-| D13a | Temporal and occurrence resolver | Types, native symbols, edge rules, fixtures | [Delivered as a design](D13a-temporal.md) · independent review owed |
-| D13b | Runtime placement on macOS, permissions, lifecycle | Options, deciding measurement, owner sheet | Active · C1; [experiment plan](D10-evidence.md#d13b--signed-hardened-macos-experiment) |
-| D13c | A real local generation pipeline | Pipeline, licences, memory, cancel points, unavailable list | Active · J1 |
-| D13d | Can a two-input result survive a layered export? | Refusal or bake rule per format, or a native pair design | Active · GR1 G1 |
-| D13e | Can EffectCraft and FilmCraft prove the exact picture supplied? | One traced source per editor, one wrong-picture rejection, costs | Active · inside H1 and H2 |
-| D13f | Does a non-separable five-frame filter fit the device budget at UHD? | A legal schedule and fixture, or an unsupported profile | Active · inside C2 |
-| D14–D18 | New chapters from wave 3 | GPU and memory, UI and ergonomics, discovery, capability audit, gap resolutions | Active · C2, C3, DM1, CA1, GR1 |
-| D19 | Durable placement record and version boundaries | Types, native carriers, upgrade, recovery, transfer, fixtures, freeze gate | [Astra's draft](D19-placement-record.md) · PS1 queued |
-| D20 | Can the host tell that a saved result still answers the request when the guest is gone? | Dependency description, counterexample, cost | Open · queued. Astra calls this the hardest unanswered question |
-| D21 | Output receipts and writer evidence | One receipt definition across the three editors' writers | Active · A5 |
+| ID | Work and independent question | State |
+|---|---|---|
+| D01 | Where does a user's output actually come from? | Delivered. The per-editor census continues in D06 to D08 and their reviews |
+| D02 | What do professionals actually use, and what did the census overlook? | First pass failed its checks. Premiere second pass and long tail delivered; the other two running |
+| D03 | Which abstraction can be removed? | Agreed r2. [R03](R03-simplification.md) says revise |
+| D04 | Life cycle, capabilities, memory, execution, failure and recovery | r2. r3 owed after A6, D27, D28 |
+| D05 | Map every case and target to app changes | [D05a](D05a-partial-audit.md) delivered. X5 ready after D28 |
+| D06–D08 | The three host designs | Delivered. RH1 and RH2 running. D08 reviewed, revision 2 running |
+| D09 | Can an unfamiliar developer solve a withheld workflow? | Fable drafting. GD1 after it |
+| D10 | Performance and evidence requirements | Delivered. [R10](R10-performance-check.md) says revise. r2 in A6 |
+| D11 | Releasable increments and dependency-ordered patches | Freeze order delivered. PH1 running |
+| D12 | Reconstruct, audit and reconcile everything | From 22:00 UTC |
+| D13a–f | Temporal resolver, runtime placement, model jobs, layered delivery, decoded identity, device budget | a, b, c delivered. d in GR1. e fails at both pins per D06 and D07, in review. f fits on paper only as a host kernel ([D14](D14-gpu-memory.md)) |
+| D14–D17 | GPU and memory, UI and session, discovery, capability audit | Delivered. Reviews as in the backlog |
+| D18 | Gap resolutions | GR1 running |
+| D19–D21 | Placement record, saved results, output receipts | Delivered and reviewed once each. D19 r2 in A6 |
+| D22 | Derived data as a result kind | Delivered. R22 running |
+| D23 | Lease evidence at the writer hand-off | Delivered: split by route |
+| D24 | One time map for pictures, audio and handles | Running |
+| D25 | Cross-contract decisions after the first reviews | Running (A6) |
+| D26 | Plug-ins in the PhotoCraft web build | Running (WB1) |
+| D27 | Where parameter values live | Running |
+| D28 | The authoring ladder against 300 cases | Running |
+| D29 | Learned models against the inference contract | Running |
+| D30 | PhotoCraft document surface | Running (PX1) |
 
-Dependencies constrain closure. At the end of each pass ask which newly discovered requirement would change a
-contract. Give it a fresh ID, parent and stopping criterion. A new required primitive reopens the affected
-contract and its dependent reviews.
+Dependencies constrain closure. A new required primitive reopens the affected contract and its dependent reviews.
 
 ## Factory timeline
 
-Kept for the process improver. Times are UTC on 15 December 2026, read from the machine clock or from message stamps.
+Times are UTC on 15 December 2026, from the machine clock, message stamps or file times.
 
 | Time | Event |
 |---|---|
 | 06:14 | Run starts at home `94b0c679562d`. Wave 1: A1 (Astra), S1 (Sol), Fable |
-| not recorded | A1 and S1 delivered. Wave 2: A2 (Astra), P1 now T1 (Opus Medium). A2 delivered. A3 dispatched |
-| 06:31 | Owner lifts the three-agent ceiling (relayed to this run a few minutes later) |
-| 06:35–06:44 | A3 delivered. Wave 3 dispatched: 13 new tasks, 3 of them on Archbox |
-| 06:45 | Checkpoint 3 |
-| ~06:55 | A4 delivered (about 15 minutes after dispatch). A5 dispatched to keep the co-lead active |
+| not recorded | A1 and S1 delivered. Wave 2: A2, T1. A2 delivered. A3 dispatched |
+| 06:31 | Owner lifts the three-agent ceiling |
+| 06:35–06:44 | A3 delivered. Wave 3 dispatched: 13 tasks, 3 on Archbox |
+| 06:45 | Checkpoint 3, home `f39d383` |
+| 06:46–06:54 | All 13 wave 3 results written (file times, from the factory review) |
+| 06:46–06:58 | Wave 4 dispatched as seats freed: A5, PS1, D20, FR1, D22, T1b, T2b, T3b, CA2, PQ1, PI1, RH3, RH1 |
+| 06:55 | D20 and A5 (D21) written. Checkpoint 3b, home `7c1762d`, at about 06:57 |
+| 06:57 | Owner sets the 18-hour time box and allows up to 10 seats on Archbox |
+| 07:00 | D23 dispatched. PI1 written |
+| 07:01–07:04 | R10, R19, R03 written; GR1 (D18) written; R08 fetched from Archbox. Six seats free at once |
+| 07:04 | Checkpoint 4, home `e837f7e`: nine wave 3 chapters, D20, D21, P01, LIMITS, first-pass lists. Owner sets separate targets: about 10 on Archbox plus 10 to 15 on the Mac |
+| 07:06–07:07 | A6, D24, WB1, RL1, D27 sent on the Mac |
+| 07:08 | D23 written. Snapshot ref `946c1c9` on both machines |
+| 07:09 | RH2, RC1, RU1, RT13a, R22, R18 sent on Archbox. CA2 fetched 07:10. T2b written 07:10 |
+| 07:11–07:12 | D08r2, D28, PH1, D29 sent on the Mac; PX1, PS2, RD20, ST1 on Archbox. 23 agents |
+| 07:13 | RL1 written (7 minutes from dispatch) |
+| 07:14–07:16 | WB1 (D26) and RH1 (R06) written |
+| 07:20 | Checkpoint 5: D18, D22, D23, D26, D05a, R03, R06, R08, R10, R19, R13c, the Premiere second pass and three Atlas boards committed |
 
-Delivery times for waves 1 and 2 were not written down when they happened. From wave 3 on, each delivery is logged
-here with its time.
+**Measured by the factory review.** Assignment to a result voted by both leads: 13 to 18 minutes for D03 r2, the
+only such decision. D04 has had no vote by both leads on one revision. Ten of fourteen wave 3 briefs carried an
+unchecked input. Integration lagged delivery by 14 results at 06:56. No rework has been caused yet.
 
-Known waste so far: one factual error in Fable's r1 (entitlement files) caught by Astra's read, costing one
-correction commit; T1 has run through two waves with no intermediate return.
+**Known waste.** One factual error in Fable's D04 r1 (entitlement files). The wrong kit commit in every wave 3
+brief. Eight chapters written against D04 r1 while r2 was minutes away. Two scouts sent to a machine whose
+agents could not open pages.
 
 ## Checkpoint format
 
@@ -230,8 +345,17 @@ evidence from an installed host can change delivery status.
 4. Reconcile ADR 0003, its proposed amendments, targeted CI, writable shared dependency destination, format
    reservation, review timing and any future publishing scope. Keep each as a later explicit decision. An
    architecture choice grants no authority to implement or push.
-5. Runtime placement on macOS (L-04): a separately signed runner, an entitlement in each editor, or the
-   interpreter. Both leads recommend the runner. It needs a measurement on signed builds, which is its own
-   authorisation.
-6. The no-network policy keeps service-backed features blocked (L-08). The design records what a later policy
-   decision would have to specify. It proposes no exception.
+5. Runtime placement on macOS (L-007): a separately signed runner, an entitlement in each editor, or the
+   interpreter. Both leads recommend the runner. The runner may need a broader entitlement than first assumed.
+   Deciding needs a measurement on signed builds, which is its own authorisation.
+6. The no-network rule keeps service-backed features blocked (L-017). The design records what a later decision
+   would have to specify. It proposes no exception.
+7. PhotoCraft's web build runs plug-ins today (L-024). No runtime option in D04 covers a browser. Choose between
+   a browser guest tier, a reduced web offer, or no plug-ins on the web. Task WB1 prepares the options.
+8. Local generative fill (L-018): which model licences are acceptable, and whether the 4 GiB pack cap and the
+   quarter-of-RAM pool may be raised for it.
+9. The device-visit limit (L-014): does a tap read from workgroup memory count as a visit? Under the limits chapter's
+   present wording the five-frame UHD filter needs 373,248,000 to 1,907,712,000 visits against a cap of
+   268,435,456. The leads give a ruling in D25; raising or redefining the cap is the owner's call.
+10. Recovery (R19-O1): new builds must write plugin work where older builds will not prune it. The options and
+    what the artist sees after a crash or a rollback are being compared in task PS2.
