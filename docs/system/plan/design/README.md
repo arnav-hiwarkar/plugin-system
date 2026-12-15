@@ -1,6 +1,6 @@
 # Design the SDK across three editors
 
-**Design run · 15 December 2026.** Fable 5.2 High and Astra 6.3 High share architectural authority. The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.
+**Design run · 15 December 2026.** Fable 5.2 and Astra 6.3 share architectural authority as equal leads (from 07:47 UTC Astra runs at Medium effort, with at most two Fable agents and Medium workers, on the owner's word). The owner wants authors to be able to build original equivalents of the workflows people use in After Effects, Premiere Pro and Photoshop. Start fresh from Storytold main snapshots, keep prior evidence, and design all three adapters now. Implementation, approval and publishing are separate decisions.
 
 **Start here** → [live queue](QUEUE.md) · [launch and role prompts](PROMPTS.md) · [architecture brief](BRIEF.md) · [baseline and evidence](BASELINE.md) · [300 cases](cases.tsv) · [editable FigCraft map](Atlas.figcraft). The [previous synthesis](../README.md) and [ledger](../LEDGER.md) preserve earlier decisions, objections and owners. Don't read every worker report before starting.
 

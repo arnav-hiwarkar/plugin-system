@@ -2,7 +2,15 @@
 
 ## 15 December 2026 · Three-editor design run
 
-- **07:20 UTC checkpoint 5.** 20 to 23 design agents on two machines (owner: about 10 on Archbox in addition to
+- **08:55 UTC checkpoint 7.** 22 Medium design workers sent on two machines (12 Mac, 10 Archbox) with a staffing
+  manager on each, after the pool fell to one agent at 08:30. 171 design files are committed on `plugin-system`
+  (home `1ac31f9` plus this commit); **0 chapters are accepted** and nothing has run in an editor. On paper, 30
+  of 600 product rows are routed, 83 need a named native change, 406 are gaps, 65 are excluded and 16 unknown.
+  The contract revision 3 is a candidate and its review says it is not ready for a vote. Limits register:
+  [LIMITS](docs/system/plan/design/LIMITS.md) (rows to L-061, 3,830 extracted findings). Seats, threads and the
+  packet backlog: [QUEUE](docs/system/plan/design/QUEUE.md).
+- **07:17 UTC checkpoint 5** (first stamped 07:20). 20 to 23 design agents on two machines (owner: about 10 on
+  Archbox in addition to
   10 to 15 on the Mac). 27 drafts and reviews are committed on `plugin-system`; **0 chapters are accepted** and
   nothing has run in an editor. Ten independent checks came back and each says revise. The single list of what
   the design cannot do yet is [LIMITS](docs/system/plan/design/LIMITS.md) (35 rows, three claims withdrawn by

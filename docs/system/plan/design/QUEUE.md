@@ -1,27 +1,33 @@
 # Three-editor design queue
 
-**Checkpoint 5 · 15 December 2026 · last verified 07:20 UTC · rolling hand-offs · 20 agents running: 10 on the
-Mac, 10 on Archbox; the Mac is being refilled to 13.** Integration branch `plugin-system` in plugins-home; frozen input for current briefs is home `946c1c9`
-(local ref `design/three-editor/parallel-946c1c9` on both machines). Heads unchanged and clean: EffectCraft
-`212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`, kit snapshot `7c9c70be34e1` (a clean 40-file
-tree), craft-libs `51a9d4eea55d`. The old kit and its known defects are at kit commit `68bd8c3e27f5`. Operating
-rules: [PARALLEL](PARALLEL.md) and [QUALITY](QUALITY.md). Known limits: [LIMITS](LIMITS.md).
+**Checkpoint 7 · 15 December 2026 · last verified 08:55 UTC · rolling packets · 22 workers sent: 12 on the Mac
+and 10 on Archbox, plus one staffing manager on each and the integrator.** Integration branch `plugin-system` in
+plugins-home. The frozen input for current briefs is home `1ac31f9` (local ref
+`design/three-editor/verified6-1ac31f9`, read on both machines at 08:51) plus a flat snapshot of newer reports
+with a digest manifest in the private work cache. Heads unchanged and clean when last read at 07:49: EffectCraft
+`212e73e0a0af`, FilmCraft `9a5b06ca4b9f`, PhotoCraft `f488dbacd4bb`, kit snapshot `7c9c70be34e1`, craft-libs
+`51a9d4eea55d`, SoundCraft `5497ed5a0b3b`, WordCraft `26fd9123a6e3`. Operating rules: [PARALLEL](PARALLEL.md) and
+[QUALITY](QUALITY.md). Known limits: [LIMITS](LIMITS.md).
 
-**Honest state.** Nothing has run in an installed host. **0 chapters are accepted.** 27 drafts and reviews are
-committed. Ten independent checks have returned; every one says "revise" for most of what it read. "Delivered"
-means a draft was checked for form and sampled citations and committed. "Accepted" needs an independent review and
-both leads' votes on the same revision.
+**Honest state.** Nothing has run in an installed host. **0 chapters are accepted.** 171 files are committed in
+this folder. Every independent check returned so far says revise or block for most of what it read. The
+contract revision 3 is a candidate, and its independent review says it is not ready for a vote. Coverage on
+paper, from the crosswalk of 600 product rows: 30 routed, 83 need a named native change, 406 are gaps, 65 are
+excluded by policy, 16 are unknown. The first Glow example is refused today in EffectCraft's default composition
+and in 8-bit PhotoCraft documents; an amendment that would lift this is written and not yet reviewed.
+"Delivered" means a draft was checked for form and sampled citations and committed. "Accepted" needs an
+independent review and both leads' votes on the same revision.
 
-**Team size (owner, 07:04 UTC, checked against the owner's own message).** About 10 agents on Archbox in addition
-to 10 to 15 on the Mac, counted per machine, more Fable and Opus High, Astra an equal lead, Sol on independent
-checks, Opus Medium for bounded tasks only. Work runs to at least 16 December 00:57 UTC. A supervisor in the
-starting thread reviews every 30 minutes and reports to the owner every hour. Planning gates for integrated
-outputs: 09:00, 11:00, 13:00, 15:00, 17:00, 19:00, 21:00 UTC. From 22:00 UTC the seats turn to one whole-design
-challenge and the resumable hand-off.
+**Team size (owner's own messages, each read in the starting thread).** 07:04: about 10 agents on Archbox in
+addition to 10 to 15 on the Mac. 07:43 and 07:46: at most two Fable agents, Opus Medium, Astra Medium and Sol
+Medium for the rest, and still 10 on Archbox and 10 to 15 on the Mac. 08:30: keep those numbers constantly. The
+supervisor counts running workers only: a manager waiting on its workers is not counted. Work runs to at least
+16 December 00:57 UTC. A supervisor in the starting thread reviews every 30 minutes, reports to the owner every
+hour and runs a separate staffing check. Planning gates for integrated outputs: 09:00, 11:00, 13:00, 15:00,
+17:00, 19:00, 21:00 UTC. From 22:00 UTC the seats turn to one whole-design challenge and the resumable hand-off.
 
-Only Fable writes this checkout, dispatches tasks and updates projectash. Workers write to a private scratch path
-and return a summary. Fable checks each artifact, commits it by named path and keeps a local ref
-`design/<stream>/<unit>` at the reviewed revision. Nothing is pushed. No app code, builds or publication.
+Only Fable writes this checkout and updates projectash. Workers write to a private folder and return a summary.
+Fable checks each artifact and commits it by named path. Nothing is pushed. No app code, builds or publication.
 
 ## Atlas
 
@@ -32,135 +38,165 @@ separate counts), **06 Where guest code runs** (the tenfold figure and the "unaf
 
 ## How work moves now
 
-1. **Rolling, not waves.** A freed seat is refilled at once from the ready list. Reviews go before new drafts.
-2. **Checked input block** (from the [factory review](P01-factory-review.md), adopted 07:05 UTC). Every brief
-   starts with commits, paths and the contract revision in force, each checked by command at dispatch time.
-3. **A reviewer is named before a draft is dispatched.** The reviewer is a different model or a fresh context.
-4. **Contract in force:** [D04 r2](D04-contract.md). D08, D13b, D13c, D14 and D15 were written against r1 and owe
-   a delta check before acceptance; each review brief asks for it.
-5. **Slow tasks** report interim evidence or a blocker at a 30-minute checkpoint. Sound work is not cancelled for
-   its age.
+1. **Packets, not single tasks.** Until 08:40 a task was one question and took about 7 minutes (median of 61
+   assignments, supervisor's count). Twenty seats then emptied faster than one integrator could refill them
+   while also recording results ([LIMITS](LIMITS.md) row P-014). A packet now takes one thread, meaning a draft
+   plus every review of it, and works four to six linked milestones to a closing set with a vote sheet. Each
+   milestone is written to disk as it is finished.
+2. **One shared worker file.** `.projectash/design-worker-1215.md` in the workspace root on both machines
+   (sha256 `335546c4…b3d0`, installed by the supervisor) holds the rules, pins and evidence standards. A brief is
+   then four lines: that file, the packet sheet and section, the output folder, the bans.
+3. **Extra staffing work, marked as such.** Two staffing managers, MGR-MAC and MGR-ARCH (Opus Medium), each start
+   and replace read-only workers on their own machine when a completion wakes them. Both confirmed at 08:47 that
+   a delegate can start its own workers. Each keeps a ledger and a running note of where packets disagree. They
+   do not integrate, vote or write this checkout. This is overhead bought to keep seats full; it is not design
+   output. The integrator sends a manager one line when a directly started packet ends, because that completion
+   does not wake the manager.
+4. **A review follows each closing set.** RV-<packet>, by a different model family from the writer.
+5. **Contract in force:** [D04 r2](D04-contract.md). Revision 3 is a candidate; see the upstream change below.
+   Packets write against r2 and state their r3 delta.
+6. **Small snapshots.** The integrator commits by named path between starts and no longer holds a checkpoint
+   until a wave is fully recorded.
 
-## Live seats
+Private work cache, outside every repository, on both machines: `cur/` (flat snapshot and manifest), `w5/<id>/`
+(one folder per task), `pk/` (packet sheets `PACKETS.md`, sha256 begins `0407f4e1315b6408`, and `PACKETS-2.md`,
+begins `d05ccbc22a90eeaf`, and the two ledgers). The integrator copies between machines with a no-overwrite sync.
 
-Times are UTC on 15 December, from the machine clock at dispatch. Every brief since 07:05 starts with a checked
-input block. Archbox agents cannot open web pages, so they hold source reviews and traces.
+## Upstream change · D04 r2 to candidate r3
 
-### Mac · 10 at 07:20 (9 delegates and the integrator), refilling to 13
+**State at 08:55: candidate, not in force.** [D04 r2](D04-contract.md) stays the contract until both leads vote
+on one text. The candidate, its review and Astra's votes are in the private cache and are recorded at the next
+snapshot.
 
-| ID | Owner | Owns | Exit | Reviewer | Depends on | Sent |
-|---|---|---|---|---|---|---|
-| F | Fable 5.2 High, lead and integrator | This queue, LIMITS, D04 r3, D09 author guide, Atlas, STATUS | Closure list in [README](README.md#what-permits-closure) | Final whole-design challenge | All | 06:14 |
-| A6 | Astra 6.3 High, equal lead | D25 cross-contract decisions: answers to R19 with D19 r2 amendment text, answers to R10 with D10 r2, ten votes, an owner and recovery question for each of the 23 shallow or missing families, next portfolio | Every finding has a disposition; amendment text exact enough to apply | Fable votes; D27 and R22 test two of its choices | R19, R10, R03, D22, D18, R08 | 07:06 |
-| D24 | Opus 5.5 High | One time map for pictures, sound, handles and transitions (L-008, L-009) | Three inventories, three worked disagreements, six fixtures with numbers | RT13a's reviewer, then Astra | D07, D13a, D22 | 07:06 |
-| D27 | Fresh Fable 5.2 High | Where parameter values live: native lanes or the placement record. The storage choice both leads call irreversible | A cited census cell per type and editor, twelve events walked for both designs, verdict with amendment text | Sol skeptic, ready | D19, R19, R03, D22 | 07:07 |
-| D28 | Fresh Fable 5.2 High | The authoring ladder (recipe, node, reducer, optional plan) against all 300 cases | Every case classified with its forcing feature, three effects written twice, verdict | Astra, then an unseen-plugin walk | R03, D04 r2, cases | 07:11 |
-| D08r2 | Opus 5.5 High | D08 revision 2 against contract r2 and R08 | Zero known citation mismatches, complete writer table, a response per R08 finding | Sol recheck, ready | R08, R19, D05a | 07:11 |
-| PH1 | Opus 5.5 High | D11 release plan: one patch graph, phases, three orderings, experiments, upgrade and rollback | Every host patch in the graph; each phase with entry evidence, exit test, rollback | Fable High, ready | D06 to D08, freeze order, R03, R19, R10 | 07:11 |
-| D29 | Opus 5.5 High | Learned models: what the inference contract can host against what products need | 25 models with primary pages, operator table, ranked contract additions | RL-style licence check, ready | D13c, D05a | 07:11 |
-| T1b | Opus 5.5 Medium | After Effects second pass: ranked 100 with at most 40 per source, plus long tail | Checks in [targets](targets/README.md) | RT1 breaker, ready | pass 1 | 06:46–06:58 |
-| T3b | Opus 5.5 Medium | Photoshop second pass, same | Same | RT3 breaker, ready | pass 1 | 06:46–06:58 |
+| Item | Result | Next owner |
+|---|---|---|
+| Candidate r3 (Fable, 08:2x) | Base in seven lines; four steps (Freeze, Bound, Run, Hand off) and end-once; twelve removals; twelve fixtures; nine reversal conditions; six stated differences from Astra | A11 |
+| Independent review R04c (Opus Medium) | **Not ready for a vote.** Coverage blocked; removals, votes and reversal conditions accepted; all else revise. Five required changes | A11, then Fable |
+| Astra's votes A10 | 26 agree, 11 agree with a change, 9 disagree, 3 abstain. Accepts four steps with seven ordered gates. Twenty sentences ready to countersign | Fable countersigns or dissents in the vote record |
+| Coverage claim | Candidate said 60 to 94 of 406 gap rows gain a named interface (estimate). R04c says 13 to 47 (estimate), and no row works until its chapter is rewritten and checked | A11 M4, PK-GAPMAP |
 
-Open Mac seats are filled from the ready list below as this checkpoint is committed.
+Checks on what the change touches, each with an owner:
 
-### Archbox · 10
+| Affected | What the review found | Check and owner |
+|---|---|---|
+| SDK examples | Four listings name 8 things the candidate never defines; its Glow operations differ from [D41](D41-host-operations.md); extent, halo, pixel aspect and preview input missing; concept count 18 to 20 against a claimed 17 | A11 M2; PK-FIRST; PK-SURFACE |
+| Runtime | Some rechecks and reasons have two homes, others none: job review generation, child scratch tickets, crash recovery of a half-written output set | A11 M1 |
+| Hosts | Stale adapter statements: EffectCraft four, FilmCraft three, PhotoCraft four | A11 M3; PK-EC, PK-FC, PK-PC |
+| Release gates | P0 hardening should not wait for the vote; P1 needs a guest entry above the first rung; saved reuse belongs to P5 to P7; edits at P8; live audio at P9 | A11 M5; PK-REL |
+| Signal and operations | Seven conflicts between D41 and D42 settled on paper by AM1 (unreviewed) | PK-SIG-R |
 
-Observed before the last four were sent (07:10 UTC): 4,875 MiB available of 7,784, swap 2,942 of 3,891 MiB in
-use, about 200 to 270 MiB per agent process. Checked again at each checkpoint; if available memory falls under
-1,500 MiB the newest tasks are held and re-queued here.
+No chapter is rewritten against r3 until the vote. Votes also owed by both leads, on the same revision each:
+D25 V1 to V10, D33, D23, D27 with D19. Two reviews say hold the storage and validity votes (R19e, R40b); the
+closing sets PK-STORE and PK-VAL answer them.
 
-| ID | Owner | Owns | Exit | Depends on | Sent |
-|---|---|---|---|---|---|
-| RH2 | Opus 5.5 High | R07 second-writer and wrong-picture trace of [D07](D07-filmcraft.md), the encoder hand-off, the 387-path inventory by exact blob comparison | 45 citations, two writers, three verdicts with numbers | D07, D21 | 07:09 |
-| RC1 | Sol 6.2 High | R13b state-model walk of [D13b](D13b-runtime-permissions.md) and the three gate defects (L-025) | Transition table with no empty enforcement cell, eleven sequences | D13b, R10 | 07:09 |
-| RU1 | Opus 5.5 High | R15 keyboard-only and rapid-edit walk of [D15](D15-ui-session.md); verdict on C3-O1 | Seven interfaces walked, four rapid-edit cases for three designs | D15, R03 | 07:09 |
-| RT13a | Sol 6.2 High | R13a review of the temporal resolver [D13a](D13a-temporal.md); five bases against three | Fourteen attack cases with numbers, identity traced in two editors | D13a, R03 | 07:09 |
-| R22 | Sol 6.2 High | Skeptic on [D22](D22-derived-data.md): relink, survival in three formats, schemas, trim rule | Nine events per editor, two schemas field by field | D22, R19 | 07:09 |
-| R18 | Opus 5.5 High | Recheck of [D18](D18-gap-resolutions.md): thirteen break attempts on recomposition, the registration table, twenty operations | A verdict per gap and per objection | D18 | 07:09 |
-| PX1 | Opus 5.5 High | D30 PhotoCraft document surface: stored, readable, writable (from D05a) | Join with no empty cell, twenty cases walked, fifteen ranked additions | D05a, sdk | 07:12 |
-| PS2 | Opus 5.5 High | R19b second, independent reading of autosave deletion, renumbering, duplicate; id spaces; four fixes | Three defects confirmed or corrected with code | R19, D19 | 07:12 |
-| RD20 | Opus 5.5 High | R20 can the host capture every value a guest observes ([D20](D20-saved-results.md))? | 25 channels, a counterexample per missed channel, a ten-line rule | D20, kit | 07:12 |
-| ST1 | Sol 6.2 High | S01 seven source traces: generated media, media-read gate, PhotoCraft clipboard, FilmCraft gate seam, gesture undo, shared-library pins, scheduling lanes | An answer, evidence and consequence per trace | pins | 07:12 |
+## Live seats · 08:55 UTC
 
-Scratch paths: `~/.cache/craft-design/w4/<task>/` and `~/.cache/craft-design/d02b/` on the machine that runs the
-task. Archbox reads design docs by commit `946c1c9` and private drafts from a copied folder; results are fetched by
-a private copy.
+Sent means the start call returned. Running counts are the supervisor's to verify. Every worker is Medium.
 
-**Accountable owners** ([QUALITY](QUALITY.md#put-people-on-outcomes)). Architecture: Fable and Astra, with D27
-and D28. Product and research: Astra, with the three scouts, D29 and the family table in D25. SDK and developer
-experience: Fable, with D28 and RU1. UX and accessibility: RU1. Runtime and permissions: RC1, WB1. Performance:
-the R10 author's findings, answered by Astra. Testing and evidence: Astra (D10, D21), with RD20. App domains: RH1
-(EffectCraft), RH2 and D24 (FilmCraft), D08r2 and PX1 (PhotoCraft). Persistence: PS2 and D27. Release planning:
-PH1. Integration: Fable. Factory: the process reviewer of each gate.
+### Mac · 12 workers, the manager and the integrator
 
-### Task IDs for resumption
-
-Prefix `node:delegated-task:command%3Amcp%3A7cc3a425-44b6-49ff-b9ed-23136177ed58%3A`, then `delegate-task%3A` (Mac) or `remote-delegate%3A` (Archbox) and:
-
-| ID | Suffix | ID | Suffix |
-|---|---|---|---|
-| A6 | `ee81dc55-a392-465c-a0ed-cdb2063334ff` | RH2 | `15a3f82a-f924-4a83-bdfb-bb89f149a19f` |
-| D24 | `75fdb030-b3c9-4ba7-84bd-73f8c10bb702` | RC1 | `82dba12d-c1b4-4abb-9bb9-1d0437272960` |
-| D27 | `434c2525-3bd3-409f-8c83-9b967ffa2bf4` | RU1 | `7b208fea-532c-4f7b-99e7-06c31185ab89` |
-| D28 | `2d7e1dd9-9425-436f-9c43-d9a9ff771ec8` | RT13a | `688a4b71-c634-4123-bd55-4f8baaaa3517` |
-| WB1 | `07fc30f7-cd81-4d48-85bc-3f87f5ca15b5` | R22 | `575a9fd3-c1d5-4acc-9bc1-605e23cbe161` |
-| D08r2 | `495c04f8-15f6-4abd-8b12-9f4944bdce0c` | R18 | `4655a895-8841-4e12-9dfc-908f5ebd0858` |
-| PH1 | `0941fab8-47cb-4c81-9184-f83c657edb81` | PX1 | `b843f26c-d274-4a1e-b2b4-d4f9df817d44` |
-| D29 | `290fbe8b-bae8-41fc-aba9-2424e61f7945` | PS2 | `b30b83fa-0df3-4799-a791-228bd77f174c` |
-| RH1 | `f8992e91-f0b6-4867-8ac3-434db60a66e5` | RD20 | `97a4a8a8-82f4-4eb6-afcd-2fddab3eb7d4` |
-| T1b | `10051e71-d3d9-4db0-ac12-99f28dc0fa74` | ST1 | `aec81371-94a8-4f22-8857-ae211aeda035` |
-| T3b | `91fe9611-a82f-4c7e-b43b-d2c25f96c3ce` | | |
-
-## Review backlog · delivered against accepted
-
-A chapter is accepted only after its review and both leads' votes. Reviews are dispatched before new drafts.
-
-| Chapter | Author | Delivered | Review | Result | Next | Accepted |
-|---|---|---|---|---|---|---|
-| [D03 merge r2](D03-merge.md) | F3, A2 | wave 2 | [R03](R03-simplification.md) 07:04 | Revise: nine of ten | Leads answer (A6, D04 r3); D27, D28 test the two largest changes | No |
-| [D04 r2](D04-contract.md) | F4, A3 | 06:45 | [R03](R03-simplification.md), [R10](R10-performance-check.md) | Revise §1 to §4 | r3 by Fable after A6, D27, D28 | No |
-| [D06 EffectCraft](D06-effectcraft.md) | H1 | 06:46–06:54 | [R06](R06-d06-review.md) 07:16 | Revise seven of nine sections; seven unlisted paths; cutover unsafe as written | **Ready: D06 revision 2** | No |
-| [D07 FilmCraft](D07-filmcraft.md) | H2 | 06:46–06:54 | RH2 running | — | — | No |
-| [D08 PhotoCraft](D08-photocraft.md) | H3 | 06:46–06:54 | [R08](R08-d08-review.md) 07:04 | Revise all; §9 blocked | D08r2 running; WB1 running | No |
-| [D10 evidence](D10-evidence.md) | A3 | 06:45 | [R10](R10-performance-check.md) 07:01 | Revise | Astra answers in A6 | No |
-| [D13a temporal](D13a-temporal.md) | A2 | wave 2 | RT13a running | — | — | No |
-| [D13b runtime, permissions](D13b-runtime-permissions.md) | C1 | 06:46–06:54 | [R10](R10-performance-check.md) (numbers); RC1 running | Four numbers do not hold | r2 after RC1 | No |
-| [D13c model jobs](D13c-model-jobs.md) | J1 | 06:46–06:54 | [R13c](R13c-licences.md) 07:13 | Four licence or size claims contradicted | r2 after D29 | No |
-| [D14 GPU and memory](D14-gpu-memory.md) | C2 | 06:46–06:54 | [R10](R10-performance-check.md) | Revise: the five-frame fit depends on a counting rule | Ruling in A6, then owner | No |
-| [D15 UI and session](D15-ui-session.md) | C3 | 06:46–06:54 | RU1 running | — | — | No |
-| [D16 discovery](D16-discovery.md) | DM1 | 06:46–06:54 | A6 assigns the 23 families | — | — | No |
-| [D17 capability audit](D17-capability-audit.md) | CA1 | 06:46–06:54 | Leads answer: [LIMITS](LIMITS.md#claims-withdrawn) | Fable accepts three withdrawals | Astra in A6 | No |
-| [D05a partial audit](D05a-partial-audit.md) | CA2 | 07:10 | **Ready: Sol sample of ten** | — | — | No |
-| [D18 gap resolutions](D18-gap-resolutions.md) | GR1 | 07:02 | R18 running; [R13c](R13c-licences.md) | Two codec statements contradicted | — | No |
-| [D19 placement record](D19-placement-record.md) | A4 | 06:55 | [R19](R19-d19-review.md) 07:01 | Revise six of seven; §4 blocks any durable write | A6 answers; PS2 and D27 running | No |
-| [D20 saved results](D20-saved-results.md) | D20 | 06:55 | [D23](D23-lease-evidence.md) (delivery); RD20 running | All three editors must withhold delivery today | — | No |
-| [D21 receipts](D21-receipts.md) | A5 | 06:55 | [D23](D23-lease-evidence.md) 07:08 | Split by route | Astra answers; RH2 running | No |
-| [D22 derived data](D22-derived-data.md) | D22 | 06:59 | R22 running | — | Astra votes in A6 | No |
-| [D26 web build](D26-web-runtime.md) | WB1 | 07:14 | **Ready: primary-page check of its browser facts** | — | Owner decision 7 | No |
-| [D23 lease evidence](D23-lease-evidence.md) | D23 | 07:08 | **Ready: fault-injection design check** | — | — | No |
-| [P01 factory review](P01-factory-review.md) | PI1 | 07:00 | PI2 at the 09:00 gate | Change adopted 07:05 | — | — |
-| [targets pass 1](targets/README.md) | T1–T3 | 06:46–06:54 | Integrator | Failed its checks | Second pass | No |
-| [targets pass 2, Premiere Pro](targets/pass2/pr-notes.md) | T2b | 07:10 | **Ready: RT2 breaker** | 37 of 100 slots still lack evidence | — | No |
-
-Open reviews with no reviewer running: D05a, D23, Premiere list. They take the next seats.
-
-## Ready list · next seat takes the top row
-
-| Order | ID | Work | Model and machine | Exit |
+| ID | Model | Owns | Sent | Task suffix |
 |---|---|---|---|---|
-| 0 | D06r2 | EffectCraft chapter revised against R06 and contract r2: seven missing paths, a tighter P8, a safe cutover | Opus High, Mac | A response per R06 finding |
-| 1 | RT2 | Breaker for the Premiere second pass: the cap applied in alphabetical order, Neat Video's tier, CINEPUNCH against PR023, AutoPod, Magic Bullet Looks | Sol High, Mac | Ten rows attacked on identity, host and tier |
-| 2 | R05a | Sample of ten from the partial audit, and the 21 PhotoCraft evidence cells that cite an older commit, rechecked at the pin | Sol High, Mac or Archbox | Each row confirmed or corrected |
-| 3 | R23 | Design check of the lease fault-injection fixture for FilmCraft H.264 | Opus High | The fixture rejects stale same-index planes and passes the valid control, on paper |
-| 4 | R27, R26, R08b | Skeptics for D27, D26 and D08 r2 when each lands | Sol High | Cheapest wrong implementation per claim |
-| 5 | B2–B6 | Discovery briefs: colour encoding on ports, placements on a source, analysis of final output, channel sets and deep samples, templates across editors. Re-scoped by A6's family table | Opus High | Each: a route or a gap with cause, owner and deciding test |
-| 6 | LT-PR | The 23 new requirements from the Premiere long tail (growing files, IMF packages, insert-patching a master, live sync, deck control) mapped to routes or limits | Opus High | Each requirement has a route or a LIMITS row |
-| 7 | X5 | D05 crosswalk of all 300 cases and the ranked targets to routes or gaps, by editor, after D28's classification | Opus Medium × 3, Archbox | Every case id has a route or a LIMITS row |
-| 8 | DI1 | Architecture improver after A6, D27, D28: one simplification with its cost | Fable High | Checked against R03 |
-| 9 | GD1 | Unseen-plugin walk through three adapters using only the author guide (after D09) | Fresh Fable High | The closure walk in the README |
-| 10 | SU1 | Path to the other Craft apps | Opus Medium | Adapter obligations per app class |
-| 11 | PI2 | Process reviewer for the 09:00 gate: did the checked input block work? | Sol High | Counts against the factory review's success and failure lines |
-| 12 | AT1 | Atlas frame specifications (time map, saved-result reuse, writer hand-off, storage choice, phase graph) as text for the integrator to draw | Opus Medium | One specification per frame, every label sourced |
+| F | Fable 5.2, lead and integrator | This queue, LIMITS, STATUS, the vote record, the repository atlas | 06:14 | — |
+| A11 | Astra, equal lead | Amendment set for the contract candidate: one home per obligation, Glow and inspect rebased, sockets replaced, coverage restated, release mapping, the split questions | 08:47 | `0bdb47af-201a-4fdc-90b8-9dad800bd563` |
+| MGR-MAC | Opus | Staffing and cross-packet notes for the Mac | 08:46 | `19b50946-7f3c-4bce-a644-afb1aee626bb` |
+| PK-CASES-AE | Sol | Closure table, 100 EffectCraft-list cases | 08:47 | `10650c4f-e1b3-4c03-a67b-85edf77e565e` |
+| PK-CASES-PC | Sol | Closure table, 100 PhotoCraft-list cases | 08:47 | `ab41d9e5-a892-4ee3-82af-8cb77f9341d5` |
+| PK-GAPMAP | Sol | A package and an owner for each of 600 crosswalk rows | 08:47 | `5a18256c-f8d6-49ba-a14a-ff2ea7fa721b` |
+| PK-REL | Astra | Release plan revision 2 | 08:47 | `b8a591d0-0519-4247-854d-6d2eb19712ac` |
+| PK-FOUND | Astra | Common foundation revision 2 | 08:47 | `4f1c9cf2-0d8b-4b6b-9434-a1ce38d3c8e0` |
+| PK-CONSIST | Sol | Cross-chapter consistency audit | 08:48 | `afad0add-0788-4945-8e94-a58ca80d2f0a` |
+| PK-SIG-R | Opus | Review of the operations and signal amendment | 08:51 | `815499e4-1fac-4285-a2fa-e5d487fe4917` |
+| PK-TOP-AE | Sol | Verdict and reason for each of the top 100 After Effects products | 08:51 | `f545c8eb-3b0c-4b00-a823-95a34b5dff9c` |
+| PK-FIXTURES | Sol | One catalogue of fixtures and deciding experiments | 08:51 | `2e8d0e3e-ba25-4e92-90ea-feec07d86348` |
+| PK-EC | Opus | Review of the EffectCraft adapter revision 3 | 08:47 | started by MGR-MAC; id in its ledger |
+| PK-ATLAS | Opus | FigCraft boards redrawn in a private copy | 08:47 | started by MGR-MAC; id in its ledger |
+
+### Archbox · 10 workers and the manager
+
+Archbox agents cannot open web pages. Available memory was about 4 GiB of 7 at 08:44 with no workers running.
+
+| ID | Model | Owns | Sent | Task suffix |
+|---|---|---|---|---|
+| MGR-ARCH | Opus | Staffing and cross-packet notes for Archbox | 08:46 | `efca91c0-0f60-4edb-9ae7-82c1715f93d7` |
+| PK-VAL | Astra | Validity and output routes, closing set | 08:47 | `329098e2-8cf5-4a91-9131-8a1f0aeaf6c2` |
+| PK-STORE | Astra | Placement record, closing set. **Returned 08:52** | 08:47 | `d4ffe404-4c1e-4253-9ad5-071cf61ff026` |
+| PK-FC | Sol | FilmCraft adapter, closing set | 08:47 | `529646f0-7b36-4f78-bda1-1ab0d40327df` |
+| PK-PC | Opus | PhotoCraft adapter, closing set | 08:47 | `423ea5f0-1a9c-49e9-ac5a-62b2779c7f03` |
+| PK-FIRST | Sol | First picture in each editor's default document | 08:47 | `40554c4e-870f-46fc-9635-01ccb30aaaf6` |
+| PK-SOUND | Astra | Sound: host gain and EQ first. **Returned 08:52** | 08:47 | `6eb677e8-29b9-40f9-9e91-a600819a7dd6` |
+| PK-FOOT | Sol | Cross-editor footage, closing set | 08:51 | `722af118-70c2-4de6-9f5e-5aa68dc75b17` |
+| PK-STROKE | Sol | Stroke protocol, closing set | 08:48 | started by MGR-ARCH; id in its ledger |
+| PK-EDIT-R | Opus | Review of structured edits revision 2 | 08:48 | started by MGR-ARCH; id in its ledger |
+| PK-RASTER | Sol | Whole-image raster work, revision 2 | 08:48 | started by MGR-ARCH; id in its ledger |
+
+Task id prefix: `node:delegated-task:command%3Amcp%3A7cc3a425-44b6-49ff-b9ed-23136177ed58%3A`, then `delegate-task%3A` (Mac) or `remote-delegate%3A` (Archbox) and the suffix.
+The seat tables of checkpoint 5 are in home commit `1ac31f9`.
+
+**Accountable owners** ([QUALITY](QUALITY.md#put-people-on-outcomes)). Architecture: Fable and Astra (A11, the
+vote record). SDK and developer experience: Fable, with PK-FIRST, PK-SURFACE and the guide packets. Runtime and
+permissions: PK-PERM, PK-PERF. Testing and evidence: PK-VAL, PK-FIXTURES. App domains: PK-EC (EffectCraft), PK-FC
+(FilmCraft), PK-PC (PhotoCraft). Persistence: PK-STORE. Release planning: PK-REL. Product and research: the
+PK-TOP and PK-CASES packets. Other Craft apps: PK-FOUND. Integration: Fable. Factory: PI2 at the next gate.
+
+## Threads · newest draft against newest check
+
+A chapter is accepted only after its review and both leads' votes. No row below is accepted. Files marked †
+have returned and are in the private cache; they are recorded here at the next snapshot.
+
+| Thread | Newest draft | Newest check | What the check says | Closing work |
+|---|---|---|---|---|
+| Contract | r3 candidate † | R04c †, A10 votes † | Not ready for a vote; five required changes | A11, then the vote record |
+| Host operations and signal | [D41](D41-host-operations.md), [D42](D42-signal-identity.md), AM1 † | [R41](R41-host-operations-review.md), [R42](R42-signal-identity-review.md) | D42 section 5 blocked; default refuses 151 of 300 cases. AM1 proposes 0 refusals with 151 confirmations; unreviewed | PK-SIG-R, PK-FIRST |
+| Validity | [D40 r2](D40-validity-rule-r2.md) | R40b † | Revise fields and roots; emission and upgrade portability blocked | PK-VAL |
+| Output routes | [D47](D47-output-routes.md) | R47 † | "What enforces it" blocked; 14 of 50 hand-offs are not terminal | PK-VAL |
+| Placement record | D19 r4 † | R19e † | Hold the storage vote; sections 3 and 5 block | PK-STORE returned †; RV-PK-STORE |
+| EffectCraft adapter | D06 r3 † | none yet | 7 routed, 17 native changes, 76 gaps of 100 (writer's count) | PK-EC |
+| FilmCraft adapter | D07 r3 † | R07c † | Blocked for a vote; 15 of 27 sampled path citations wrong | PK-FC |
+| PhotoCraft adapter | D08 r3 † | R08c † | Write-back blocked; 0 ordinary routes, 19 native, 81 gaps of 100 | PK-PC |
+| Permissions | D13b r3 † | R13f † | Hold the vote; dispatch and revocation blocked | PK-PERM |
+| Stroke protocol | [D15 r3](D15-stroke-protocol-r3.md) | R15c † | Numbers match; release qualification blocked | PK-STROKE |
+| Gap resolutions | [D18 r2](D18-gap-resolutions-r2.md) | [R18b](R18b-gap-r2-recheck.md) | Crosswalk counts blocked; 372 of 487 unresolved rows are in no gap | PK-GAPMAP |
+| Authoring ladder | D28 r2 † | R28b † | "Simple enough? No." Blind agreement 39 of 60 | PK-FIRST, PK-SURFACE |
+| Text | D31 r3 † | R31c † | One break cannot close; case mapping refuses in a first release | PK-TEXT |
+| Sound | D32 r3 † | R32c † | Numbers match; ship host gain and EQ first | PK-SOUND returned †; RV-PK-SOUND |
+| Cross-editor footage | [D34 r2](D34-cross-editor-footage-r2.md) | R34b † | Revise before freezing; three working cells lose some support | PK-FOOT |
+| Generated media | D43 r2 † | [R43](R43-generated-media-review.md) on r1 | r2 unreviewed | PK-GEN-R |
+| Structured edits | D44 r2 † | R44 † on r1 | r2 unreviewed | PK-EDIT-R |
+| Whole-image raster | [D45](D45-global-raster.md) | R45 † | 40 recomputed checks match; ledgers and reach conditions owed | PK-RASTER |
+| Peer inputs | D46 r2 † | R46 † on r1 | r2 unreviewed | PK-PEER-R |
+| Model custody | [D48](D48-model-custody.md) | R48 † | Sections 3, 5 and 9 block; 2 of 39 rows route | PK-MODEL |
+| Common foundation | [D35](D35-common-foundation.md), [D37](D37-common-life-cycle.md) | [R35](R35-foundation-review.md), [R36](R36-probes-vs-foundation.md) | Revise | PK-FOUND |
+| Release plan | [D11](D11-release-plan.md) | [R11](R11-release-review.md) | Phase cycles; route evidence insufficient | PK-REL |
+| Owner decision sheet | [OD1](OD1-owner-decisions.md) | OD2 † | Keep 17, reword 12, merge 1, add 6 | PK-OWNER |
+| Target lists | pass 3: [Premiere Pro](targets/pass3/pr-notes.md), [Photoshop](targets/pass3/ps-notes.md), After Effects † | [RT1](RT1-target-challenge.md) | After Effects tiers now 54, 26, 11, 9 | PK-TOP-AE, -PR, -PS |
+
+Older rows (D05a, D13a, D13c, D14, D16, D17, D20 to D27, D29, D30, D33) are unchanged since checkpoint 5 and are
+in home commit `1ac31f9`. PK-TIME, PK-PERF, PK-D30, PK-D33 and PK-D2022 take them up.
+
+## Packet backlog · what the managers start next
+
+| Holder | In order |
+|---|---|
+| MGR-ARCH | PK-MODEL, PK-TEXT, PK-PERM, PK-CASES-PR, PK-REG7a, PK-REG7b, PK-D30, PK-D33, PK-TIME, PK-PERF, PK-TOP-PR, PK-LIFE, PK-ERRORS; PK-D2022 after PK-VAL; PK-GUIDE after PK-FIRST; PK-P0-FC after PK-FC; PK-P0-PC after PK-PC |
+| MGR-MAC | PK-OWNER, PK-REG7c, PK-PEER-R, PK-GEN-R, PK-SURFACE, PK-TOP-PS, PK-P0-EC; PK-COV after the three register packets; PK-AU2 after PK-GUIDE; PK-HONEST after the three case tables and PK-GAPMAP |
+| Either | RV-<packet> on each closing set as it lands. Then ten ranked questions in [GAP1](GAP1-capability-packages.md#next-assignments-in-order): ranks 1 to 5 on Archbox, 6 to 10 on the Mac |
+| Leads only | The contract vote record; this queue, LIMITS and STATUS; the repository atlas; anything that writes outside the private cache; any push |
+
+What the less obvious packets are: PK-FIRST, a first picture in each editor's default document in five actions
+or fewer. PK-SURFACE, every name an author must know, on one page, with the smallest set that keeps every routed
+case. PK-TOP, a plain verdict and reason for each of the top 100 products per editor. PK-P0, hand-off
+specifications for hardening patches that need no plugin code. PK-LIFE, install, consent, disable, upgrade and
+remove for a local plugin. PK-ERRORS, one catalogue of refusals. PK-HONEST, two pages on what the system can and
+cannot do, and why. PK-GUIDE then PK-AU2, the author guide and an unseen-plugin walk that uses only the guide.
+
+## Integration owed by the integrator
+
+1. Record the returned files marked † with integrator notes, and the three After Effects pass 3 files.
+2. Refresh the LIMITS cells those returns made stale; record under L-056 the split-range verdict from R31c.
+3. The two-lead vote record, after A11.
+4. Atlas redraw from [ATL2](ATL2-board-specs.md), checked against PK-ATLAS's private copy.
+5. The hourly owner update and the 09:00 planning gate.
 
 ## First freeze order
 
@@ -317,7 +353,14 @@ Times are UTC on 15 December 2026, from the machine clock, message stamps or fil
 | 07:11–07:12 | D08r2, D28, PH1, D29 sent on the Mac; PX1, PS2, RD20, ST1 on Archbox. 23 agents |
 | 07:13 | RL1 written (7 minutes from dispatch) |
 | 07:14–07:16 | WB1 (D26) and RH1 (R06) written |
-| 07:20 | Checkpoint 5: D18, D22, D23, D26, D05a, R03, R06, R08, R10, R19, R13c, the Premiere second pass and three Atlas boards committed |
+| 07:17 | Checkpoint 5 (first stamped 07:20, three minutes ahead of the clock): D18, D22, D23, D26, D05a, R03, R06, R08, R10, R19, R13c, the Premiere second pass and three Atlas boards committed |
+| 07:43–07:47 | Owner: at most two Fable agents, Medium for the rest, still 10 on Archbox and 10 to 15 on the Mac |
+| 08:27–08:38 | Checkpoint 6, home `1ac31f9`: 118 files added, the findings table at 3,830 rows, LIMITS rows L-050 to L-061 and P-011 to P-017. Nothing was committed between 07:17 and 08:38 |
+| 08:30 | Owner asks why seats keep dropping. At 08:30:30 only the integrator was running; nine jobs had ended within about five minutes (supervisor's count) |
+| 08:40–08:42 | Packet sheet, flat snapshot and sync script made in the private cache. Archbox at 0 workers |
+| 08:46–08:48 | Two managers and 13 packet workers sent. Both managers confirm at 08:47 that a delegate can start workers |
+| 08:51 | Second packet sheet; four more workers; manager queues extended. 22 workers sent |
+| 08:52 | PK-SOUND and PK-STORE return about five minutes after dispatch: packets from Astra Medium still finish fast, so refill stays with the managers |
 
 **Measured by the factory review.** Assignment to a result voted by both leads: 13 to 18 minutes for D03 r2, the
 only such decision. D04 has had no vote by both leads on one revision. Ten of fourteen wave 3 briefs carried an
