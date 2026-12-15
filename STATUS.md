@@ -9,6 +9,13 @@ The existing [API 4 record](docs/system/plan/README.md) remains the evidence bas
 Recheck the 55 integration points in changed files against the [current snapshots](docs/system/plan/design/BASELINE.md).
 No implementation, distribution work, publication or approval of ADR 0003 is implied. No host gate has passed.
 
+- 15 Dec, 06:45 UTC · checkpoint 3. Both leads voted on one merged contract ([merge record r2](docs/system/plan/design/D03-merge.md)).
+  [D04 r2](docs/system/plan/design/D04-contract.md) takes Astra's revisions; [D10](docs/system/plan/design/D10-evidence.md)
+  records the proposed performance and evidence standard. Wave 3 runs 15 agents on the Mac and Archbox under the
+  owner's 15 December amendment. Live roles, limits and next actions are in the
+  [queue](docs/system/plan/design/QUEUE.md). Nothing has run in an installed host: every capability is at best
+  expressible on paper.
+
 ## 13 December 2026 · P5: one entry point, eight gating rows, method audited
 
 Final synthesis, 14 December 00:20 UTC: the engagement closed with no worker running. Read the
