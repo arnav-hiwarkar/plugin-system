@@ -36,6 +36,26 @@ separate counts), **06 Where guest code runs** (the tenfold figure and the "unaf
 **07 First reviews** (what ten independent checks found). Unchanged, byte-identical exports: 01 System,
 02 Workflows, 04 Request life cycle, 05 Where pixels leave. Frames 04 and 05 still carry the page mark "/ 06".
 
+## First working path · owner 09:17 UTC
+
+The owner asked for a simple, fast base designed quickly, then branching out. Design only; no new parallel spec.
+The next integration puts a short first working path at the top of the [design entry](README.md): one author file,
+one control (strength), one preview, one identical current-image Glow package in EffectCraft, FilmCraft and
+PhotoCraft. It reuses PK-REL, PK-GUIDE, AU1 (AU2 when written), PK-PERF, PK-CHAIN-GLOW, [V07](V07-first-picture-rulings.md),
+[R04c](R04c-contract-r3-review.md) and [R04d](R04d-contract-r4-review.md).
+
+| Row | Owner | Output | State at 09:21 |
+|---|---|---|---|
+| FP1 · reduce to the first working path: steps, author file, smallest shared guarantees, per-editor native changes with pin, prerequisite, rollback and pass/fail check; three buckets (blocks the first private picture · design in parallel now · before a supporting release); optional families (temporal, edits, AI, audio, GPU) each with a real example and what would force a base change; removed-from-base list; stale and alpha guide tests | Astra Medium, Mac | `FP1-final.md` | Running |
+| CP1 · every full-frame copy, conversion and sync, plugin path against the built-in path per editor; second plugin (box blur with padding) as challenge; independent parity, latency and memory gate before any speed claim | Sol Medium, Archbox | `CP1-final.md` | Running |
+| Fresh review of FP1 | Sol Medium (other family) | | After FP1 |
+| Fresh review of CP1 | Astra Medium (other family) | | After CP1 |
+| Contract revision 5 | Astra Medium | applies bucket A only | After FP1's buckets; replaces the earlier plan to fold all R04d changes into one revision |
+
+Checked by the lead at 09:20: PhotoCraft `crates/engine-core/src/cmd/color_cmds.rs:508-523` at `f488dbacd4bb`
+resolves an untagged RGB or Grayscale document in the working space and a tagged document by its embedded
+profile, which matches PK-CHAIN-GLOW's tagged/untagged split and V07 ruling 1.
+
 ## Routing from 09:08 UTC (owner)
 
 This replaces every earlier model rule in this file. The lead and sole integrator is **Opus 5.5 High** (Fable
@@ -218,7 +238,7 @@ transcription error, [LIMITS](LIMITS.md) P-018). The chain below runs on one rev
 | Closing set revision 2 | PK-FIRST-r2 (Sol, Archbox) | Returned 09:06, sha256 `5d79e3abf108d32c…`: PhotoCraft binds the resolved document profile; a stale preview is refused |
 | Contract clause for PhotoCraft's default document | Astra, A13 (`A13-m2b`, sha256 `02b2907ed58e1348…`) | Returned: never assign sRGB; profile digest, working space and profile revision in the binding; locked Background keeps position and alpha |
 | Second review on the revision 2 bytes | RV2-PK-FIRST (Opus Medium, Archbox) | Returned 09:10, sha256 `e65b9d0d0c3c75e8…`: **ready for a vote**; 6 walks, 0 wrong; preview, change of working space and Apply give STALE with zero writes; four wording changes. It ran before A13-m2b existed |
-| Six rechecks on one revision: `inspect`, runtime stale handling, PhotoCraft adapter, EffectCraft and FilmCraft controls, guide fixture, release gate | PK-CHAIN-GLOW (Sol Medium, Mac) | Returned 09:18: **revise**; 16 findings, 5 blocking. The lead ruled on each in [V07](V07-first-picture-rulings.md); edits go into one revision after R04d, then the comparison repeats |
+| Six rechecks on one revision: `inspect`, runtime stale handling, PhotoCraft adapter, EffectCraft and FilmCraft controls, guide fixture, release gate | PK-CHAIN-GLOW (Sol Medium, Mac) | Returned 09:18: **revise**; 16 findings, 5 blocking. The lead ruled on each in [V07](V07-first-picture-rulings.md). From 09:21 the V07 edits go into FP1 (first working path) rather than a separate revision; the comparison repeats on FP1's bytes |
 
 ## Contract · merged candidate r4
 
@@ -226,7 +246,7 @@ Astra's merged text (A13) returned: `D04-contract-r4-candidate.md`, 776 to 764 l
 `47edf7e1352fdc4a…`; no split left on the seven rows of [V04](V04-contract-r3-vote.md); R04c change 3 still open.
 [Revision 2](D04-contract.md) stays in force. Sent 09:13: independent review **R04d** (Sol Medium) on those exact
 bytes, and **A14** (Astra) to countersign the lead's changed texts in [V06](V06-reconciliation-answers.md) and list
-any V06 line the candidate lacks. The candidate is recorded here after R04d. **Lead check of section 8.3, 09:14:** the PhotoCraft row (line 471) matches A13-m2b word for word; the zero-alpha sentence from PK-SIG-R is at line 498 and its fixture F9 at line 662; EffectCraft and FilmCraft rows match the clause. Not yet checked by the lead: asynchronous publication in section 2 against PK-VAL (R04d covers it).
+any V06 line the candidate lacks. The candidate is recorded here after R04d. **R04d returned 09:20: hold the vote** ([R04d](R04d-contract-r4-review.md)); all 24 V04 clauses present and all eight withdrawals gone; V06 partly integrated; three required changes (one guarded publication action, apply V06 as one delta, finish the small SDK reference). Counterexample: EffectCraft's movie writer truncates an existing file at open (`crates/export/src/out.rs:26`). Revision 2 stays in force; FP1 buckets the three changes. **Lead check of section 8.3, 09:14:** the PhotoCraft row (line 471) matches A13-m2b word for word; the zero-alpha sentence from PK-SIG-R is at line 498 and its fixture F9 at line 662; EffectCraft and FilmCraft rows match the clause. Not yet checked by the lead: asynchronous publication in section 2 against PK-VAL (R04d covers it).
 
 ## Votes on the nine closing sets · settled at 09:16 UTC
 
