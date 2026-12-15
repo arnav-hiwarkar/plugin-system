@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 20:51 UTC · Round 6 integrated, capability work first
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Mac and Archbox have matching kit f17af5e, EffectCraft 4fe8e4c1e, PhotoCraft a72f02023 and FilmCraft 6f2c94a9. All workers finished. API 1.26 adds authorized Volume envelopes and shared preview reuse. 81 matching archives. Static checks only. Ash requires missing capabilities and integration before any build, test, launch or benchmark. Keep them deferred at deadline if gaps remain.
+
 ## 15 December 2026 · 20:19 UTC · API 1.25 and rounds 2–4
 
 [Handoff](docs/system/plan/design/BUILD-10H.md) records the seven priorities, exact heads, limits and deferred checks. All three editors pin 6264b19. Mac and Archbox agree on 72 editable pairs and eight reference packages. Local color classification, generated C++17 authoring, two donors, native geometry and audio edits have source implementations. GPU paths are opt-in and WebAssembly remains a separate experiment. Static checks only. All current delegates finished. The original window continues.
