@@ -1,19 +1,28 @@
 # Parallel design operations · 15 December 2026
 
-The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. Count active agents across both machines once, including managers and reviewers. Aim for 10–15 while independent work exists. Fable and Astra jointly move capacity to the hardest unanswered questions. Never pad the team with duplicate work or spend a whole wave waiting on a single report.
+The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, for 20–25 concurrent agents during independent work. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Do not interrupt useful existing tasks just to change the model mix.
 
 ## A starting allocation for the leads to change
 
-| Concurrent group | People | Initial deliverable |
+| Machine | People | Responsibility |
 |---|---:|---|
-| Fable High and Astra High | 2 | Each designs independently and manages a portfolio. Fable owns author experience, integration and patch order. Astra owns feasibility, discovery, disputed claims and research allocation. Both vote |
-| Host designers | 3 | One each for EffectCraft, FilmCraft, PhotoCraft. Sol High or Opus High. Trace advanced behavior, native source, removals, recovery and writer evidence |
-| Product research | 3 | Opus Medium per ecosystem. One doubles as research coordinator for selection and deduplication. Dated target rankings and advanced workflows with contrary evidence |
-| Shared contracts | 3 | Runtime, permissions and lifecycle. GPU, memory and performance. UI, accessibility and SDK ergonomics. Sol High or Opus High. Each designs one complete contract and reviews a different group's assumptions |
-| Continuous challenges | 3 | Discovery, honest capability audit, and resolution of missing capabilities. Different owners for each role. Rotate fresh independent reviewers as decisions freeze |
-| Flexible assignment | 0–1 | A high-impact problem identified by the leads, such as model jobs, a new workflow class, layered interchange, versioning or independent reproduction |
+| Mac | 2 | Fable High and Astra High design independently, manage complementary portfolios and vote |
+| Mac | 3 | Editor leads own EffectCraft, FilmCraft and PhotoCraft native changes, removals, fixtures and patch order |
+| Mac | 3 | Shared architecture for runtime and permissions, GPU and memory, UI and author ergonomics |
+| Mac | 2 | Developer guide and FigCraft interaction flows, plus integration readiness and release dependencies |
+| Mac | 0–5 | Shift to high-risk disputes, performance recomputation, migration, accessibility and process improvement as needed |
+| Archbox | 3 | One per source ecosystem to verify primary evidence, underrepresented products and the long tail |
+| Archbox | 3 | Independent reviewers tracing the three host chapters through different actual consumers |
+| Archbox | 3 | Discovery manager, capability auditor and gap resolution architect with separate evidence |
+| Archbox | 1 | Independent technical challenge such as web runtime parity, temporal identity or inference feasibility |
 
-These are portfolios, not permanent titles. A manager has an actual design assignment. Managers partition the next work, identify collisions and request assignments from Fable. Fable tracks the global count and dispatches through T3. Keep room for independent reviewers. On a genuine capacity limit keep highest-value tasks running, record the actual constraint and refill from the ready queue on completion. No nested uncontrolled dispatch, polling or silent model switches.
+Favor multiple Fable 5.2 High and Opus 5.5 High agents for original architecture, deep research, counterdesigns and independent review. Preserve equal Astra 6.3 High leadership and Sol 6.2 High technical investigation. Use Opus Medium for bounded extraction. Choose new work from actual uncovered decisions and protect reviewer independence. Avoid duplicating ongoing assignments.
+
+Managers own outcomes and request assignments through Fable. On a real resource or provider constraint record the observed shortfall by machine, preserve useful work and refill from the ready queue on completion. No uncontrolled child spawning, polling loops or silent model substitutions.
+
+## Reporting
+
+The initiating thread checks every 30 minutes and delivers an owner summary every hour during the supervised window. Keep the canonical queue current with exact input and output revisions, actual counts per host, reviewer, next decision and blockers. At meaningful changes update the native FigCraft document, list changed frame names and identify the decision each frame explains. Preserve missing or unreviewed routes explicitly. The supervisor shows changed frames and links the editable source. Do not create a second schedule.
 
 ## Three persistent questions
 

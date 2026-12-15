@@ -4,7 +4,7 @@
 
 ## Put people on outcomes
 
-Fable and Astra divide ownership, then choose specialists and independent checkers for the actual risks. Use Opus 5.5 Medium extensively for product investigation and evidence collection, Opus 5.5 High for deep domain design and independent counterproposals, Sol 6.2 High for exact calculations and consumer traces. Fable 5.2 High designs throughout and a fresh Fable High reviewer challenges major cross-host decisions. Astra 6.3 High designs and commissions research as an equal. Roles rotate within the agreed 10–15, including both leads. An author cannot be their own checker.
+Fable and Astra divide ownership, then choose specialists and independent checkers for the actual risks. Favor Fable 5.2 High and Opus 5.5 High for deep design, open-ended research and independent counterproposals. Use Sol 6.2 High for calculations and consumer traces. Reserve Opus Medium for bounded evidence collection. Fable 5.2 High designs throughout and a fresh Fable High reviewer challenges major cross-host decisions. Astra 6.3 High designs and commissions research as an equal. Rotate roles across 10–15 Mac agents and 10 additional Archbox agents, counting each lead once. An author cannot be their own checker.
 
 | Accountable owner | Minimum answer | Independent challenge |
 |---|---|---|
