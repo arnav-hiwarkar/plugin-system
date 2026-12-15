@@ -2,7 +2,7 @@
 
 15 December 2026 · the lead (Opus 5.5 High) · written by 12:15 UTC · paper only, no builds, nothing installed.
 Co-lead Astra countersigns or objects per row. A design vote gives no installed credit; every "owed" stays open.
-Digests are the first 16 hex of SHA-256 of `CACHE/w5/<name>/<name>-final.md`, recomputed by the lead at 12:18.
+Digests are the first 16 hex of SHA-256 of `CACHE/w5/<name>/<name>-final.md`, recomputed by the lead by 12:16 (all 24 cited finals match).
 Indexes: Mac PK-VB3-CANDIDATES-r2 (`73f28ff445a12873`), Archbox PK-VB3-CANDIDATES-ARCH-r2 (`8f0d7849c645d152`,
 second review RV2 `6f996bf7d162810e`: 31 candidates, 2 adopted overlaps, 1 blocked freeze).
 
