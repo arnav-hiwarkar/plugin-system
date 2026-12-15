@@ -1,0 +1,119 @@
+# EffectCraft local optical comparison
+
+15 December 2026 · Apple M5, 24 GiB, macOS 27.2.1, arm64. All timings come from one Mac. No builds or other benchmark sessions ran concurrently. These are samples from synthetic charts, with one process per case at each resolution.
+
+## What ran
+
+* [EffectCraft 0.26.0](https://github.com/storytold/effectcraft/releases/tag/v0.26.0), the official stable macOS universal CLI at the time of the run. SHA-256 of the published ZIP verified as `07bab56824ada3801cefee396beb901b275196fcbe9da80dc967744dc1703a90`. The installed app was untouched.
+* The official CLI loaded only [CRTCraft 1.0.0](https://plugincraft.vercel.app/plugins/crtcraft-30f695) and [GlowCraft 1.0.1](https://plugincraft.vercel.app/plugins/glowcraft-ccbf4c) into throwaway processes. Both reported API 1. The two import-free modules matched the reviewed inputs. No JSX, installs or persistent approvals. Each CLI ran inside a deny-by-default sandbox with local fixture and system reads, private output and profile directories, and no network.
+* Website archive digests were `fe9e2239b0b6dee596b13274d0c8346a1d9729fee6f363290973a70cd8f1aad5` for CRT and `00dd4c4ea977b20021755d36b362d5c5945a5f843eeb2c51f1140eccb9d4a3c1` for Glow. Module SHA-256 values were `c432e99c1c5d54dd588651106900ccb7e791a73362346ba10e6d1adb88e98444` and `88a5f23d7275f68dae56b75cf49e154387534c7681e16618247ee787b8d7a3a7`.
+* Local EffectCraft 0.26.0 used the dev build, kit `7be6982` and editor `0154e085c` for the first pass. The editor's optimized render profile and opt-level 3 overrides for craft-field, craft-plugin-lab and craft-pixel-gpu were enabled. Both processes had four Rayon threads. Local projects stored a reviewed native Optical Stack. No legacy loader ran in the local build.
+* One 24 fps, 8-bit non-linear composition per resolution, a solid with a gradient ramp and checkerboard, frame zero, scale one, opaque PNG output. 1080 means 1920 × 1080 and 2160 means 3840 × 2160. Each local fixture imported one explicitly named example Off, enabled only the selected synthetic layer, compared a repeated private preview, applied, undid, redid and reopened the native project with no package in the session. This exercises the engine. It does not verify a human consent click.
+
+## Matching and limits
+
+The two effect-off images match byte for byte at both resolutions. All 26 local package outputs and all eight website outputs changed pixels. Each produced one identical PNG across four same-frame saves. None of the four effect pairs matches pixel for pixel. Keep the following controls and algorithm differences with any performance results.
+
+* **LinePair.** CRTCraft scanlines 55, grid 3, noise, sharpness, glow, glitches, TV borders, curvature, vignette, chroma, flicker and grain size off. Other website controls at defaults. The local recipe uses a two-pixel pitch at 55% scan, zero grille and split. The original has its own style processing and sampling.
+* **LumaVeil.** GlowCraft glow mode 1, blend mode 1, radius 12, exposure 1, threshold 50, smooth 0, scene gamma 1 and intensity 100. Other controls at defaults. Local threshold 0.5, radius 12, hard knee and unit gain use a linear-light rolling box. Matching these settings does not reproduce the original light response.
+* **Airwave and SoftPrism.** Stress workloads alongside the two originals at defaults. The local CRT chain lacks the full TV distortion and noise model. The four-level local bloom differs in radius, tone and falloff. These have no matched speed ratio.
+* **Other examples.** Standalone local checks only. The same synthetic chart does not measure real footage, decoding, motion, playback, GPU throughput or interactive latency.
+
+## Original and local outputs
+
+Mean absolute error, root mean square error and peak error compare the original to the first local build on decoded 8-bit RGB. Units are channel values from 0 to 255. No rescaling or alpha matching. The second local build is checked separately below.
+
+| Height | Example | Mean absolute | RMS | Peak | Pixels differing |
+|---:|---|---:|---:|---:|---:|
+| 1080 | Airwave | 60.67 | 79.04 | 251 | 2,073,600 |
+| 1080 | LinePair | 23.39 | 29.66 | 80 | 2,073,600 |
+| 1080 | LumaVeil | 38.00 | 44.91 | 89 | 2,073,430 |
+| 1080 | Off | 0.00 | 0.00 | 0 | 0 |
+| 1080 | SoftPrism | 18.90 | 21.72 | 47 | 2,073,600 |
+| 2160 | Airwave | 56.91 | 76.49 | 251 | 8,294,389 |
+| 2160 | LinePair | 22.42 | 29.60 | 76 | 6,912,000 |
+| 2160 | LumaVeil | 33.68 | 43.26 | 89 | 7,960,739 |
+| 2160 | Off | 0.00 | 0.00 | 0 | 0 |
+| 2160 | SoftPrism | 20.04 | 23.09 | 52 | 8,294,400 |
+
+## Same-frame output with and without cache reuse
+
+Times in milliseconds. First measures a fresh process through the first PNG timestamp. The official process loads the website module, applies it and sets controls. The local process opens a previously baked project. Startup differs, and OS caches were not flushed. Repeated saves are the median interval across the next three outputs, including PNG encoding and writes. The fresh column is a separate four-save session that clears the editor memory cache between saves and reports the median of those three intervals. Peak RSS in MiB is for the first session from macOS time -l. Empty cells indicate unmeasured runs. The unusually high initial local Off time is retained. Same-frame cache hits cannot stand in for effect throughput.
+
+| Height | Process | Example | First | Repeated | Fresh | Peak RSS |
+|---:|---|---|---:|---:|---:|---:|
+| 1080 | Official | Off | 96.29 | 8.74 | 13.23 | 90.5 |
+| 1080 | Local A | Off | 2231.74 | 25.80 | 31.15 | 104.4 |
+| 1080 | Local B | Off | 49.22 | 26.95 | 30.54 | 104.5 |
+| 1080 | Official | LinePair | 1208.33 | 9.78 | 1163.73 | 220.4 |
+| 1080 | Local A | LinePair | 178.63 | 36.99 | 163.61 | 136.8 |
+| 1080 | Local B | LinePair | 89.78 | 37.93 | 73.36 | 137.1 |
+| 1080 | Official | LumaVeil | 11574.86 | 14.05 | 11558.57 | 345.0 |
+| 1080 | Local A | LumaVeil | 213.84 | 64.55 | 195.2 | 137.8 |
+| 1080 | Local B | LumaVeil | 131.70 | 73.14 | 116.11 | 138.2 |
+| 1080 | Official | Airwave | 4171.84 | 16.42 |  | 244.9 |
+| 1080 | Local A | Airwave | 210.31 | 48.85 |  | 137.6 |
+| 1080 | Local B | Airwave | 123.69 | 53.01 |  | 138.0 |
+| 1080 | Official | SoftPrism | 11892.39 | 16.06 |  | 344.1 |
+| 1080 | Local A | SoftPrism | 228.77 | 54.11 |  | 137.5 |
+| 1080 | Local B | SoftPrism | 144.69 | 59.79 |  | 137.9 |
+| 2160 | Official | Off | 54.53 | 19.02 | 38.46 | 304.1 |
+| 2160 | Local A | Off | 116.32 | 75.58 | 98.34 | 318.1 |
+| 2160 | Local B | Off | 122.30 | 75.68 | 97.93 | 318.4 |
+| 2160 | Official | LinePair | 4700.32 | 23.88 | 4713.78 | 814.1 |
+| 2160 | Local A | LinePair | 646.89 | 121.84 | 623.93 | 446.1 |
+| 2160 | Local B | LinePair | 287.18 | 122.05 | 263.3 | 446.5 |
+| 2160 | Official | LumaVeil | 16890.12 | 33.97 | 16304.08 | 852.9 |
+| 2160 | Local A | LumaVeil | 690.88 | 133.23 | 661.03 | 448.0 |
+| 2160 | Local B | LumaVeil | 339.20 | 144.56 | 317.75 | 448.4 |
+| 2160 | Official | Airwave | 16793.17 | 57.38 |  | 895.9 |
+| 2160 | Local A | Airwave | 738.20 | 138.66 |  | 448.9 |
+| 2160 | Local B | Airwave | 386.28 | 152.12 |  | 449.4 |
+| 2160 | Official | SoftPrism | 17429.35 | 43.33 |  | 847.0 |
+| 2160 | Local A | SoftPrism | 863.44 | 167.90 |  | 452.4 |
+| 2160 | Local B | SoftPrism | 474.76 | 178.77 |  | 452.8 |
+
+## Local transfer optimization
+
+A uses the serial transfer. B uses editor `d2333aa0b` and the existing EffectCraft worker pool for decoding and encoding at 65,536 pixels and above. Kit 3f07cfe processes the private decoded allocation in place. Both use the same original input, working-space conversion, CPU optical kernels and cancellation rules. The native CLI bench command at time 0 and scale 1 captured five uncached CPU renders per case. Medians in milliseconds exclude startup and PNG output. The official CLI can run this command on the effect-off chart only because it loads the modules in a separate session. Those controls were 6.25 ms and 23.78 ms.
+
+| Example | 1080 A | 1080 B | 2160 A | 2160 B |
+|---|---:|---:|---:|---:|
+| Off | 6.52 | 8.03 | 25.34 | 26.57 |
+| LinePair | 127.46 | 36.32 | 504.84 | 150.13 |
+| LumaVeil | 134.31 | 44.10 | 537.38 | 184.23 |
+| Airwave | 145.00 | 57.00 | 582.81 | 229.65 |
+| SoftPrism | 159.76 | 69.59 | 640.51 | 286.39 |
+| ColdPress | 161.44 | 72.78 | 640.52 | 290.57 |
+| Chisel | 146.86 | 59.37 | 588.17 | 231.99 |
+
+## Additional local fixtures
+
+Each A/B pair produced identical PNG bytes at both resolutions, including the effect-off controls and the 13 recipes. The following unpaired examples report local B only. The change column is mean absolute RGB byte difference from the corresponding local Off image.
+
+| Height | Example | First ms | Repeated ms | Peak MiB | Change |
+|---:|---|---:|---:|---:|---:|
+| 1080 | Afterlight | 132.75 | 72.06 | 138.3 | 6.34 |
+| 1080 | Chisel | 129.74 | 58.74 | 138.0 | 16.37 |
+| 1080 | ColdPress | 159.10 | 73.51 | 138.6 | 34.74 |
+| 1080 | Etch | 85.32 | 29.06 | 136.6 | 9.85 |
+| 1080 | Halation | 148.11 | 72.12 | 139.0 | 10.03 |
+| 1080 | LightMap | 137.06 | 57.63 | 137.9 | 23.60 |
+| 1080 | Nightwire | 263.98 | 189.13 | 159.3 | 35.67 |
+| 1080 | Phosphor | 231.05 | 171.08 | 157.3 | 22.95 |
+| 1080 | Scanline | 191.50 | 141.15 | 155.5 | 25.06 |
+| 2160 | Afterlight | 340.24 | 144.70 | 448.6 | 5.41 |
+| 2160 | Chisel | 377.74 | 132.06 | 448.0 | 10.39 |
+| 2160 | ColdPress | 513.69 | 208.08 | 458.5 | 22.00 |
+| 2160 | Etch | 263.99 | 79.18 | 445.2 | 5.01 |
+| 2160 | Halation | 431.60 | 168.52 | 451.9 | 9.07 |
+| 2160 | LightMap | 460.14 | 184.97 | 450.7 | 13.38 |
+| 2160 | Nightwire | 991.16 | 733.75 | 526.5 | 25.17 |
+| 2160 | Phosphor | 841.92 | 638.85 | 519.8 | 21.43 |
+| 2160 | Scanline | 707.23 | 541.23 | 513.8 | 25.06 |
+
+## Interpretation and files
+
+The optimized transfer reduced each of the six measured effect medians at both sizes. At 4K the Off control rose by 1.23 ms. Local PNG cache hits were slower than the official binary. Different build profiles, startup paths and visuals prevent attributing a timing ratio to the plugin system alone. Even the fastest measured local 4K effect remains above a 24 fps frame budget of 41.7 ms. Recheck animated input, real footage and memory pressure before choosing a playback path.
+
+The local Mac directory `/tmp/craft-phase1-1444.gQtWpP/matrices` holds the matching inputs and outputs. Use `measured1-results.json` for all 38 original sessions, `fresh1-results.json` for memory purges, `perf1-*.bench` and `perf2-*.bench` for renderer breakdowns, and `measured2-*.metrics`, `fresh2-*.metrics` and `after.log` for updated byte checks. These are temporary local files. No third-party modules or application binaries are checked into this repository. The 26 project fixtures contain native data only.
