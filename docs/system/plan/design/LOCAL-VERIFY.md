@@ -208,3 +208,22 @@ Compare EffectCraft `643c216fd` (kit `09c8ac8`) with `96602e531` (kit `e0ed960`)
 | 2160 | Firelight | 300.21 | 245.83 | 415.23 | 415.38 |
 
 The two effects had lower medians. The 1080 Off control varied by 1.61 ms between builds. None of these effects achieved 24 fps at native resolution. The kit schedules independent rows and the final transfer in batches up to 65,536 pixels, preserving vertical recurrence order and scratch limits. This experiment measures EffectCraft only. See `sweep-comparison.json`, `sweep-*.bench` and `sweep-*.metrics` in the temporary directory.
+
+## Lens and grain · 15 December 23:42 UTC
+
+Mac local EffectCraft a664b0d72 with 0bb467b kit. Same chart, same development build flags, no simultaneous builds. Four independent optics workloads. No website counterpart was measured here. Each uncached value is the median of five renders at scale 1. First and warm saves include PNG encoding in a separate process. Peak is process memory in that save run. Every repeat gave one output digest per case. Off decoded identically to the stable Off chart. All eight active outputs differed from Off.
+
+| Height | Case | Uncached ms | First PNG ms | Warm PNG ms | Peak MiB |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 8.09 | 47.96 | 25.73 | 104.45 |
+| 1080 | Porthole | 62.95 | 122.85 | 44.92 | 137.20 |
+| 1080 | SilverDust | 37.94 | 116.39 | 63.92 | 140.44 |
+| 1080 | Glasshouse | 81.84 | 216.37 | 121.79 | 154.56 |
+| 1080 | Darkroom | 60.78 | 165.09 | 91.09 | 142.14 |
+| 2160 | Off | 26.06 | 122.15 | 76.79 | 318.23 |
+| 2160 | Porthole | 260.26 | 423.40 | 134.23 | 446.64 |
+| 2160 | SilverDust | 155.16 | 407.28 | 229.25 | 472.95 |
+| 2160 | Glasshouse | 334.91 | 781.76 | 427.67 | 503.84 |
+| 2160 | Darkroom | 246.11 | 578.24 | 315.74 | 482.55 |
+
+Separate private previews verified Apply, undo, redo and project reopening. All eight float comparisons retained the CPU result. The largest absolute difference before Strength was 4.172e-7. Studio's signed odd-size tiles also kept CPU in six comparisons, with peak 1.907e-6. RGB8 comparison can report a match when float results differ. No claim of GPU acceleration for these native renders. Local raw measurements are under matrices/v5-results.json and matrices/v5-preview.tsv in the scratch directory above.
