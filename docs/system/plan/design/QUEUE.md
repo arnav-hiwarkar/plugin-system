@@ -213,12 +213,20 @@ untagged PhotoCraft document, which the editor reads in its working RGB, and tre
 refusal. Reviewed bytes of the closing set: sha256 `e3880673b484dd48…` (the ledger's `90fa4ffd…` was a
 transcription error, [LIMITS](LIMITS.md) P-018). The chain below runs on one revision each, in order.
 
-| Step | Owner | State at 09:03 |
+| Step | Owner | State at 09:13 |
 |---|---|---|
-| Closing set revision 2 | PK-FIRST-r2 (Sol, Archbox) | Running |
-| Contract clause for PhotoCraft's default document | Astra, in A13 (`A13-m2b`) | Running |
-| Second review, bound to the revision 2 bytes, walking preview, change of working space, Apply | RV2-PK-FIRST (Archbox) | Queued behind revision 2 |
-| Rechecks on that same revision: `inspect` output, stale handling in the runtime, the PhotoCraft adapter, EffectCraft and FilmCraft controls, the guide fixture, the release gate | Packet PK-CHAIN-GLOW | Queued behind the second review and A13 |
+| Closing set revision 2 | PK-FIRST-r2 (Sol, Archbox) | Returned 09:06, sha256 `5d79e3abf108d32c…`: PhotoCraft binds the resolved document profile; a stale preview is refused |
+| Contract clause for PhotoCraft's default document | Astra, A13 (`A13-m2b`, sha256 `02b2907ed58e1348…`) | Returned: never assign sRGB; profile digest, working space and profile revision in the binding; locked Background keeps position and alpha |
+| Second review on the revision 2 bytes | RV2-PK-FIRST (Opus Medium, Archbox) | Returned 09:10, sha256 `e65b9d0d0c3c75e8…`: **ready for a vote**; 6 walks, 0 wrong; preview, change of working space and Apply give STALE with zero writes; four wording changes. It ran before A13-m2b existed |
+| Six rechecks on one revision: `inspect`, runtime stale handling, PhotoCraft adapter, EffectCraft and FilmCraft controls, guide fixture, release gate | PK-CHAIN-GLOW (Sol Medium, Mac) | Sent 09:13, bound by full digest to the r4 candidate, A13-m2b and PK-FIRST-r2 |
+
+## Contract · merged candidate r4
+
+Astra's merged text (A13) returned: `D04-contract-r4-candidate.md`, 776 to 764 lines, sha256
+`47edf7e1352fdc4a…`; no split left on the seven rows of [V04](V04-contract-r3-vote.md); R04c change 3 still open.
+[Revision 2](D04-contract.md) stays in force. Sent 09:13: independent review **R04d** (Sol Medium) on those exact
+bytes, and **A14** (Astra) to countersign the lead's changed texts in [V06](V06-reconciliation-answers.md) and list
+any V06 line the candidate lacks. The candidate is recorded here after R04d.
 
 ## Ballot reconciliation · nine closing sets (VR1, 09:10 UTC)
 
