@@ -1,9 +1,9 @@
 # Design the SDK across three editors
 
-## First working path · candidate, under independent review (09:30 UTC)
+## First working path · candidate, revision 2 in progress (09:41 UTC)
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
-Full text: [FP1](FP1-first-working-path.md) (Astra, sha256 `24418803ccf476f3…`). Fresh review RV-FP1 (Sol) is running.
+Full text: [FP1](FP1-first-working-path.md) (Astra, sha256 `24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
 Contract [revision 2](D04-contract.md) stays in force.
 
 **What the author does.** Scaffold `glow`. Edit one file, `src/lib.rs`: 13 lines, 4 of them written by hand, with one
@@ -40,8 +40,8 @@ FC F3 (carrier) and PC P3 (Apply history and save). Each row has a rollback and 
 - Owner authority to build and run installed editors ([L-049](LIMITS.md)).
 - Each editor's source-line gate G and its P0 native fences.
 - The kit's closed-recipe validator and host kernels.
-- RV-FP1's verdict.
-- The lead's ruling on `strength` against A15's saved-sigma example (provisional ruling in [V08](V08-a15-countersign.md)).
+- FP1 revision 2 and its recheck.
+- Astra's countersignature of the one control: `strength`, with the blur fixed at 24 px (the lead countersigned at 09:40, [V08](V08-a15-countersign.md)).
 
 **Designed in parallel now (bucket B).** Metadata planning, the validity and route reconciliation, the coverage
 audit, the older-reader carrier (PK-N1-CARRIER), and five optional families:

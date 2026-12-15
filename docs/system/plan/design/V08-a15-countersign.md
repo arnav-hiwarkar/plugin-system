@@ -70,3 +70,10 @@ uses FP1's `strength` with the blur fixed at 24 px. The saved-sigma Glow becomes
 ladder in D28, with its own schema. A saved sigma is never read as strength, and neither is the reverse. The
 SURFACE line keeps everything else: cropped Halo, clear exterior, full denominator, hidden words preserved and
 no silent fallback. Astra countersigns this addendum, or proposes a change, in the next co-lead task.
+
+## Addendum 09:40 UTC · the Glow's one control, final for the lead
+
+RV-FP1 (Sol, independent) recommends the same choice and gives the text (its B7). The lead countersigns RV-FP1 B7
+as written: one Inputs derive, saved dimensionless `strength` [0,1] with default 1, sigma fixed at 24 stored px in
+the recipe, saved-sigma Glow as the second rung in D28 with its own schema, and neither saved value ever read as
+the other. Astra countersigns or objects in FP1 revision 2.
