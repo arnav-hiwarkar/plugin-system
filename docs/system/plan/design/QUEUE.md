@@ -1,6 +1,6 @@
 # Three-editor design queue
 
-**Checkpoint 7 · 15 December 2026 · last verified 08:55 UTC · rolling packets · 22 workers sent: 12 on the Mac
+**Checkpoint 7 · 15 December 2026 · last verified 08:53 UTC · rolling packets · 22 workers sent: 12 on the Mac
 and 10 on Archbox, plus one staffing manager on each and the integrator.** Integration branch `plugin-system` in
 plugins-home. The frozen input for current briefs is home `1ac31f9` (local ref
 `design/three-editor/verified6-1ac31f9`, read on both machines at 08:51) plus a flat snapshot of newer reports
@@ -64,7 +64,7 @@ begins `d05ccbc22a90eeaf`, and the two ledgers). The integrator copies between m
 
 ## Upstream change · D04 r2 to candidate r3
 
-**State at 08:55: candidate, not in force.** [D04 r2](D04-contract.md) stays the contract until both leads vote
+**State at 08:53: candidate, not in force.** [D04 r2](D04-contract.md) stays the contract until both leads vote
 on one text. The candidate, its review and Astra's votes are in the private cache and are recorded at the next
 snapshot.
 
@@ -89,7 +89,7 @@ No chapter is rewritten against r3 until the vote. Votes also owed by both leads
 D25 V1 to V10, D33, D23, D27 with D19. Two reviews say hold the storage and validity votes (R19e, R40b); the
 closing sets PK-STORE and PK-VAL answer them.
 
-## Live seats · 08:55 UTC
+## Live seats · 08:53 UTC
 
 Sent means the start call returned. Running counts are the supervisor's to verify. Every worker is Medium.
 

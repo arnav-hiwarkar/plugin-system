@@ -2,7 +2,7 @@
 
 ## 15 December 2026 · Three-editor design run
 
-- **08:55 UTC checkpoint 7.** 22 Medium design workers sent on two machines (12 Mac, 10 Archbox) with a staffing
+- **08:53 UTC checkpoint 7.** 22 Medium design workers sent on two machines (12 Mac, 10 Archbox) with a staffing
   manager on each, after the pool fell to one agent at 08:30. 171 design files are committed on `plugin-system`
   (home `1ac31f9` plus this commit); **0 chapters are accepted** and nothing has run in an editor. On paper, 30
   of 600 product rows are routed, 83 need a named native change, 406 are gaps, 65 are excluded and 16 unknown.
