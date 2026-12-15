@@ -76,7 +76,7 @@ crates, `ext-core` and `ext-store`; members are `crates/*`, edition 2024, Rust 1
 
 **Where this slice ends.** Before any serialized package bytes are accepted. Reading real bytes, truncation of a
 real file and package identity belong to the Read unit, which waits for the package format decision (section 5,
-L1). A typed in-memory test is not proof of byte validation and must not be reported as such.
+LD1). A typed in-memory test is not proof of byte validation and must not be reported as such.
 
 This closes the correction recorded against VB2 D3: the recipe has only been type-checked on paper, and the
 compile from a separate crate is still owed. Files and signatures: [SDK and Glow handoff](packets/DEV/PK-HANDOFF-SDK-GLOW-r3.md)
@@ -89,7 +89,7 @@ build the kit from a Git revision, so a local kit edit is invisible to an editor
 
 | Phase | Units | Needs first | Proof it can earn |
 |---|---|---|---|
-| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: **blocked on L1**. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | L1 (package format) for Read onward. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
+| 0 · Kit author path | SDK and Core rules: startable now. New and Build grammar: after SDK and Core, with a concrete template pin. Host arithmetic: after Core. Read and seal: **blocked on LD1**. Artifact Build and Inspect: after Read. Test: after Build, Read and Host. Pack: after Test | LD1 (package format) for Read onward. Independent Glow oracle data for Test (owned by QA, VB3 V3-2) | Crate tests. No editor credit |
 | 1 · Review in each editor | A native selection revision in each engine, then Off import, Match and Enable with A5; EC first, then FC, then PC | The engine unit needs nothing from the kit and can start now. Review needs phase 0 through Pack and the merged kit pin | Engine tests (section 4a). Installed walk stays owed |
 | 2 · Private Try | Kit Guard, host load and admission, native recipient per editor (EC configure and ROOT, FC staging and present, PC scratch) | Phase 1; owner item O2 for anything run in an installed editor | First private picture, per editor |
 | 3 · Apply and durability | In-session Apply and undo, save and reopen, writers, disable, update (FP1 steps 6 to 9) | Phase 2 and each route's own gate; shared atomic helper merged and pinned | Per gate, per editor |
@@ -152,7 +152,7 @@ signed text: kit crate work needs O0, not O2.
 
 | # | Decision | On the table | Blocks |
 |---|---|---|---|
-| L1 | The Glow package format ("carrier") and how the schema ID is encoded. The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | A deliberately small ZIP profile: one disk, stored entries, fixed member set, no extras or comments ([format sheet](packets/DEV/PK-GLOW1-FORMAT-OPTIONS-r2.md)). Decide with the kit owner when Read starts | Read, artifact Build, Inspect, Test, Pack. Not SDK or Core |
+| LD1 | The Glow package format ("carrier") and how the schema ID is encoded (LD1 is a lead decision; it is not the Match route called L1 in [LIMITS](LIMITS.md) L-046). The old manifest parser cannot be reused: it requires `plugin.wasm`, and the old unpack and store paths install and enable, which an Off import must not do | A deliberately small ZIP profile: one disk, stored entries, fixed member set, no extras or comments ([format sheet](packets/DEV/PK-GLOW1-FORMAT-OPTIONS-r2.md)). Decide with the kit owner when Read starts | Read, artifact Build, Inspect, Test, Pack. Not SDK or Core |
 
 **Deferred proof (decided on paper, owed in practice).**
 
