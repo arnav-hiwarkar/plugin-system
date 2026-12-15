@@ -1,9 +1,9 @@
 # Design the SDK across three editors
 
-## First working path · candidate, revision 2 in progress (09:34 UTC)
+## First working path · revision 2, second review running (09:36 UTC)
 
 Design on paper. Nothing here has been built or run. Owner, 09:17 UTC: get a simple, fast base, then branch out.
-Full text: [FP1](FP1-first-working-path.md) (Astra, sha256 `24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
+Current text: [FP1 revision 2](FP1-first-working-path-r2.md) (Astra, sha256 `542ab5d27049b966…`). It applies every item of the first review, and Astra raised no objection. The second review RV2-FP1 (Sol) is running. First revision: [FP1](FP1-first-working-path.md) (`24418803ccf476f3…`). The fresh review [RV-FP1](RV-FP1-first-path-review.md) (Sol) says revise with exact text: 7 blocking findings, all six guarantees kept, four things removed from the first trial. FP1 revision 2 (Astra) applies that text.
 Contract [revision 2](D04-contract.md) stays in force.
 
 **What the author does.** Scaffold `glow`. Edit one file, `src/lib.rs`: 13 lines, 4 of them written by hand, with one
@@ -40,8 +40,8 @@ FC F3 (carrier) and PC P3 (Apply history and save). Each row has a rollback and 
 - Owner authority to build and run installed editors ([L-049](LIMITS.md)).
 - Each editor's source-line gate G and its P0 native fences.
 - The kit's closed-recipe validator and host kernels.
-- FP1 revision 2 and its recheck.
-- Astra's countersignature of the one control: `strength`, with the blur fixed at 24 px (the lead countersigned by 09:34, [V08](V08-a15-countersign.md)).
+- The second review of FP1 revision 2.
+
 
 **Designed in parallel now (bucket B).** Metadata planning, the validity and route reconciliation, the coverage
 audit, the older-reader carrier (PK-N1-CARRIER), and five optional families:
@@ -66,7 +66,7 @@ Each family names the observation that would force a change to the base.
 - other templates;
 - PSD, selection mix and nested display (owner decisions).
 
-Of the 86 countersigned ballot lines, 27 block the first picture, 23 can be designed now and 36 come before a release.
+Of the 86 countersigned ballot lines, revision 2 puts 30 as blocking the first picture, 21 as designable now and 35 as needed before a release (the second review recounts). The one control is agreed by both leads: `strength` 0 to 1, with the blur fixed at 24 px ([V08](V08-a15-countersign.md)). For steps 1 to 5 an author meets 19 concepts.
 
 **Speed.** No speed claim yet ([CP1](CP1-copy-map-and-gate.md), under review by RV-CP1). The host-recipe Glow
 makes no guest copy of the frame, and adds no CPU↔GPU transfer or wait. On paper it moves fewer bytes than today's native
