@@ -228,6 +228,16 @@ Astra's merged text (A13) returned: `D04-contract-r4-candidate.md`, 776 to 764 l
 bytes, and **A14** (Astra) to countersign the lead's changed texts in [V06](V06-reconciliation-answers.md) and list
 any V06 line the candidate lacks. The candidate is recorded here after R04d.
 
+## Stopped threads · 09:14 UTC
+
+Seventeen packet threads ran closing set, review, revision 2 and second review, then stopped; they are recorded in
+[packets](packets/README.md). Second reviews say **ready for vote** for the first picture and the signal amendment
+(after a two-sentence delta), and give text-only residuals for most others: validity (9 of 11 lines ready),
+storage, sound, footage, foundation, release plan, EffectCraft, structured edits, peer inputs, owner sheet.
+Raster and FilmCraft are ready for vote on their first review with three text amendments each. Sent 09:14:
+**A15** (Astra) turns every residual into exact vote text, so no thread needs another writer round; the lead
+countersigns. Residuals that need a mechanism are marked "needs design" and go back to a reserve packet.
+
 ## Ballot reconciliation · nine closing sets (VR1, 09:10 UTC)
 
 A scribe (Sol Medium) set Fable's ballot [V05](V05-closing-set-votes.md) beside Astra's (A12, 137 votes) without
