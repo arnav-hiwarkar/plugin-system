@@ -1,6 +1,6 @@
 # Improving the design and the team
 
-15 December 2026 · Owner addition to [parallel operations](PARALLEL.md). Apply during every wave. Keep results in the [current queue](QUEUE.md) and the relevant design chapters. Preserve earlier evidence. This is a research and design assignment. Real editor benchmarks, implementation, publication and policy changes have separate gates.
+15 December 2026 · Owner addition to [parallel operations](PARALLEL.md). Apply during every wave. Keep dispatch in the [queue](QUEUE.md), evidence in chapters and all findings and suggestions in the [single register](LIMITS.md). Preserve earlier evidence. This is a research and design assignment. Real editor benchmarks, implementation, publication and policy changes have separate gates.
 
 ## Put people on outcomes
 
@@ -47,3 +47,11 @@ For example, PC002 checks sixfold width and corner alignment. A simple interpola
 Give the reviewer the exact candidate, device and build assumptions, matched native algorithm, quality reference and workload. Cover an interactive knob edit, a long temporal sequence, a masked high-bit-depth image, a GPU-resident chain, a memory-constrained fallback, background model inference and final export. Separate cold start, warm behavior and cancellation. A 60 fps target gives the **whole** host about 16.67 ms per frame. Subtract the rest of the measured pipeline before allocating plugin time. Include CPU and GPU overlap and queue depth. Do not add percentile values from different samples to claim a frame percentile.
 
 Report each route's proposed ceilings, measured values if any, p50/p95/p99 with sample counts, misses, total time, peak live bytes, allocations, transfers, readbacks, compilation and synchronization. Require paired end-to-end native comparisons at equal quality with uncertainty and adverse inputs. Explain what happens when each budget is exceeded. Separate estimates, isolated probes and real app measurements. If evidence is absent, specify the exact experiment and the design choice that depends on it. No release credit for a benchmark plan.
+
+## Close the loop on every finding
+
+Use [FOUNDATIONS](FOUNDATIONS.md) before freezing shared decisions, introducing a host profile or promising cross-host support in a release. Repeat the affected cases when the contract changes. Use the [next question prompt](PROMPTS.md#suggest-the-next-useful-question) for the gaps that remain.
+
+The integrator keeps one [register](LIMITS.md) for architecture, native gaps, evidence, diagrams, documentation and factory issues, with opportunities in a separate section there. Keep stable IDs. For each material finding record the affected workflow, consequence and phase, exact source or report section and candidate revision, evidence grade, accountable owner, status, next deciding check and disposition. A grouped entry must map every related finding to a location and preserve any different owners or outcomes. A queue entry, a completed assignment or a revised drawing alone cannot close an issue.
+
+At handoff compare every new report's findings with the register in both directions. Explain merged, rejected or superseded points and link their evidence. Flag missing mappings. Retain original objections. To close, link the change and a fresh independent result on the changed revision. A design correction may close a contradiction while leaving runtime proof outstanding. Reopen on regression or conflicting evidence. Use the same IDs in decisions, drawings, release gates and hourly summaries. Never copy the backlog into a second file.

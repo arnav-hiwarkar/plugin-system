@@ -1,6 +1,6 @@
 # Parallel design operations · 15 December 2026
 
-The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, for 20–25 concurrent agents during independent work. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Do not interrupt useful existing tasks just to change the model mix.
+The owner wants the deepest feasible design for all three editors. The [rule 22 amendment](../../../../RULES.md) and this packet replace the single specialist queue, including earlier prompts and diagrams. Keep one [live queue](QUEUE.md) and one design. The owner clarified the two budgets at 07:04 UTC. Maintain **10 agents on Archbox plus 10–15 on the Mac**, including both leads, as the standing team. The later owner clarification allows additional short tasks above either target. Refill each machine separately. Count actual executing tasks once, excluding completed, queued and duplicated cross-machine listings. Do not interrupt useful existing tasks just to change the model mix.
 
 ## A starting allocation for the leads to change
 
@@ -19,6 +19,12 @@ The owner wants the deepest feasible design for all three editors. The [rule 22 
 Favor multiple Fable 5.2 High and Opus 5.5 High agents for original architecture, deep research, counterdesigns and independent review. Preserve equal Astra 6.3 High leadership and Sol 6.2 High technical investigation. Use Opus Medium for bounded extraction. Choose new work from actual uncovered decisions and protect reviewer independence. Avoid duplicating ongoing assignments.
 
 Managers own outcomes and request assignments through Fable. On a real resource or provider constraint record the observed shortfall by machine, preserve useful work and refill from the ready queue on completion. No uncontrolled child spawning, polling loops or silent model substitutions.
+
+## Additional parallel work
+
+Keep both leads and the senior authors on deep problems. At each handoff ask which uncertainties can be settled independently now. Issue short assignments alongside the main work, including disproofs of a shared assumption, single-source checks, a missing consumer, a diagram mismatch or a cost calculation. See [prompts](PROMPTS.md#suggest-the-next-useful-question). Give each a unique question, exact input revision, one return channel, a named recipient and a decision it could change. Use one queue row with a task map for a group. Fold in useful returns immediately, without waiting for siblings.
+
+Size the extra work to the independent questions and available integration capacity on each host. No fixed count or token quota for this work. If returns go unread, prioritize a second reader or split synthesis by subject. If machines or providers are constrained, record the evidence and keep time-critical reviews moving. Never use more workers to manufacture agreement. Record actual standing and additional workers separately, and mark unknown roles as unknown.
 
 ## Reporting
 

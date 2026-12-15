@@ -74,8 +74,10 @@ so; the change goes here with its date.
 ## 2026-12-15 · Three-editor design run only
 
 The owner supersedes rule 22's team size for this run. Fable 5.2 High and Astra 6.3 High jointly
-allocate about 10 concurrent agents on Archbox **plus** 10–15 on the Mac (20–25 total), as
-clarified by the owner at 07:04 UTC. Count leads and reviewers on their own machines. Favor
+allocate about 10 concurrent agents on Archbox **plus** 10–15 on the Mac as the standing team. The owner also authorizes
+additional focused research and checking tasks above both counts. Count these separately,
+keep substantial roles staffed and assign each finding to one integrator. Count leads and
+reviewers on their own machines. Favor
 Fable 5.2 High and Opus 5.5 High for substantial parallel tasks. Keep Astra 6.3 High as equal
 co-lead and Sol 6.2 High for independent specialist work. Run independent streams in parallel with dedicated discovery, capability audit and gap
 resolution. Keep one clear brief per task, one writer per checkout and independent review.
