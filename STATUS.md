@@ -1,5 +1,9 @@
 # Status
 
+## 15 December 2026 · 18:59 UTC · Portable fragments and template search
+
+[Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin 68cf18e, EffectCraft 32b624623, FilmCraft 18f6401b and PhotoCraft f0242cef8. Four portable calculation files expand into ordinary bounded fields. The template browser previews variations before replacing a draft. Quay, Rebound, Crest and Screenprint bring the library to 59 editable pairs and eight references. All 67 package hashes match. No builds, tests or launches. Next source slice is author-defined discrete controls across the native pickers.
+
 ## 15 December 2026 · 18:48 UTC · Animated 3D formations
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). Both machines have kit and app pin d6fe356, EffectCraft 4d48c5f06, FilmCraft 93cda251 and PhotoCraft 543276d44. Recipe API 1.20 provides an independent time coordinate. Studio and craft-ext can add an orbit to an authored path. EffectCraft can inspect the new solids at a chosen pose and bake their motion into one native edit. Turntable, Cadence and Blossom bring the examples to 55 editable pairs and eight references. All 63 hashes match. No builds, tests or launches. Next source slice is reusable author blocks with named inputs and explicit connections, expanded within the existing field limit.
