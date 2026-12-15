@@ -1,0 +1,47 @@
+id	name	list	need	core	local_substitute	note
+AE094	LottieFiles for Adobe After Effects	AE	Review, approval or publishing services	no	Export and preview Lottie locally.	Online library and account upload are optional.
+AE086	AEJuice Pack Manager	AE	Asset or stock libraries	no	Browse and place already downloaded packs.	New packs require fetching; the row explicitly describes offline use.
+AE075	Subtitle Pro	AE case	Asset or stock libraries	no	Edit and export local subtitle rows.	Pasted-link subtitle retrieval is the external step.
+AE086	AEJuice Pack Manager	AE case	Asset or stock libraries	no	Preview and place already downloaded packs.	Ranked behavior confirms offline use after a download.
+AE089	Wander	AE case	Asset or stock libraries	yes	none	Search and insertion are tied to remote stock providers.
+AE091	GEOlayers 3	AE case	Asset or stock libraries	yes	none	Live geographic search and map tiles require a remote source.
+AE098	BG Renderer MAX	AE case	Render farms or remote render monitoring	no	Run parallel background renders locally.	Remote monitoring is requested; transport and farm submission are unspecified.
+PR092	Artlist Library Extension	PR	Asset or stock libraries	yes	none	Library playback, licensed tracks and stem downloads.
+PR016	FireCut	PR	Cloud inference or processing	no	Cut pauses and use prepared timed cues.	Cloud-only profanity and repetition work waits; the simpler case remains local.
+PR059	FxFactory Pro	PR	Licence activation or account sign-in	no	Run installed effects with valid local entitlement, if supplied.	Store manages licences and updates outside the host; offline grace unknown.
+PR095	iconik Adobe Panel	PR	Collaboration and sync	yes	none	Managed proxy search, relink and project check-in depend on a service.
+PR096	IPV Curator for Adobe	PR	Asset or stock libraries	yes	none	Managed proxy, full-resolution rendition and lock depend on the service.
+PR097	LucidLink Panel for Premiere Pro	PR	Collaboration and sync	yes	none	Already cached playback survives; new range pinning depends on service or daemon.
+PR089	Motion Array Marketplace Extension	PR	Asset or stock libraries	yes	none	Browse and fetch assets from the subscription marketplace.
+T-PR-016	Strawberry (Projective)	PR	Collaboration and sync	yes	none	Checkout, shared revisions and check-in need a shared authority.
+T-PR-017	Simon Says Transcription Extension for Premiere Pro	PR	Cloud inference or processing	yes	none	Audio upload, returned transcript and translation require hosted processing.
+T-PR-019	Wipster Extension for Premiere Pro	PR	Review, approval or publishing services	yes	none	Share the cut and retrieve version-bound reviewer markers.
+T-PR-008	Dropbox Replay for Premiere Pro	PR	Review, approval or publishing services	yes	none	Sign-in, review upload and marker return require the service.
+PR090	Epidemic Sound Adobe Plugin	PR	Asset or stock libraries	yes	none	Signed-in music catalogue and channel entitlement.
+PR099	Higgsfield for Premiere Pro	PR	Cloud inference or processing	yes	none	Cloud generation and return of selected-clip variants.
+T-PR-020	Kollaborate Adobe Panel	PR	Review, approval or publishing services	yes	none	A self-hosted endpoint is required; LAN deployment is conditional.
+PR091	Storyblocks Adobe Plugin	PR	Asset or stock libraries	yes	none	Search and download licensed stock footage.
+PR100	Topaz Labs for Premiere (Topaz Panel)	PR	Cloud inference or processing	yes	none	Cloud panel uses credits; local enhancement by another tool is a substitute workflow.
+PR089	Motion Array Marketplace Extension	PR case	Asset or stock libraries	yes	none	The case explicitly downloads from the subscription catalogue.
+PR090	Epidemic Sound Adobe Plugin	PR case	Asset or stock libraries	yes	none	Audition and placement use a signed-in music library.
+PR091	Storyblocks Adobe Plugin	PR case	Asset or stock libraries	yes	none	Licensed stock search and download.
+PR092	Artlist Library Extension	PR case	Asset or stock libraries	yes	none	Cloud library audition and separate stem downloads.
+PR093	Soundstripe for Adobe Premiere	PR case	Asset or stock libraries	yes	none	Existing preview edits survive; licensed substitution requires service.
+PR095	iconik Adobe Panel	PR case	Collaboration and sync	yes	none	Indexed proxies and originals plus remote project check-in.
+PR096	IPV Curator panel	PR case	Asset or stock libraries	yes	none	The case requests a managed rendition of a subclip.
+PR097	LucidLink Panel for Premiere Pro	PR case	Collaboration and sync	yes	none	Case asks to pin or cache new ranges; already cached media can play.
+PR098	Runway for Premiere Pro	PR case	Cloud inference or processing	yes	none	Cloud restyle and duration-matched import.
+PR099	Higgsfield for Premiere Pro	PR case	Cloud inference or processing	yes	none	Sketch-guided hosted generation; matched target and D13c identify backend.
+PR100	Topaz Labs for Premiere	PR case	Cloud inference or processing	yes	none	The requested operation explicitly enhances footage in the cloud.
+PC001	Topaz Photo (formerly Topaz Photo AI; Photo filter in Topaz Studio)	PS	Fonts or model downloads	no	Run denoise and sharpen with installed models.	Failure case names a model download; new models can be installed from licensed files if available.
+PC002	Topaz Gigapixel	PS	Fonts or model downloads	no	Upscale using installed model weights.	New model choices may need a download; large-output VRAM is a separate limit.
+PC066	Pantone Connect	PS	Asset or stock libraries	yes	none	Existing swatches remain usable in the editor; licensed lookup requires sign-in.
+PC098	Auto-Photoshop-StableDiffusion-Plugin	PS	Local-network or loopback companions	yes	none	Existing workflow calls a local backend; local model jobs can do different inpaint or outpaint work.
+PC097	ComfyUI for Adobe Photoshop	PS	Local-network or loopback companions	yes	none	Local graph backend returns pixels and live previews; a local model job is a different workflow.
+PC122	Infinite Texture	PS	Asset or stock libraries	yes	none	Discovery of similar downloadable textures is central; offline library behavior is unestablished.
+PC066	Pantone Connect	PS case	Asset or stock libraries	yes	none	Matching target identifies the brand palette lookup as a signed-in service.
+PC082	TinyPNG for Photoshop	PS case	Cloud inference or processing	yes	none	Long-tail behavior identifies remote compression and offline or quota failure.
+PC097	ComfyUI for Adobe Photoshop	PS case	Local-network or loopback companions	yes	none	Local ComfyUI server is required for the original graph integration.
+PC098	Auto-Photoshop-StableDiffusion-Plugin	PS case	Local-network or loopback companions	yes	none	D13c identifies the backend as a local web UI server.
+PC105	PixelSquid	PS case	Asset or stock libraries	yes	none	Long-tail behavior identifies licensed streamed stock views; a static asset is only a handoff.
+PC122	Infinite Texture	PS case	Asset or stock libraries	yes	none	Matching target identifies downloadable textures; arbitrary local placement is a different workflow.

@@ -1,0 +1,301 @@
+case_id	app	basic_tier	hardest_tier	forcing_feature	note
+AE001	AE	recipe	program	user-edited graph	key and FromTo transition are recipes; a reusable builder walks a saved child graph (E5)
+AE002	AE	recipe	program	state across frames	restoration under a mask port is a recipe; contour particles need a state stream (E3); track is a job
+AE003	AE	recipe	reducer	custom UI	treatment and FromTo transition are recipes; the library browser is a panel
+AE004	AE	reducer	program	data-dependent reads	planar track job writes a record; removal reads clean frames chosen by the solve (E4)
+AE005	AE	reducer	program	data-dependent reads	roto tool and path_mask node; clone paint reads a per-stroke source frame (E4)
+AE006	AE	recipe	reducer	long job	T0 Quad handle and warp; the perspective track is a job writing a record
+AE007	AE	recipe	reducer	long job	offset clone recipe with T0 points; following the blemish needs a track job
+AE008	AE	recipe	reducer	document edits	lens kernel both ways; fit is a command that proposes the coefficient from T0 lines
+AE009	AE	recipe	node	custom maths	screen_key recipe with T0 pick; a polyhedral colour key is one custom shader
+AE010	AE	recipe	program	parameter-dependent read set	light wrap over two declared layers is a recipe; the private stack is a layer list (E1)
+AE011	AE	reducer	reducer	long job	mesh track job writes a record; warp reads it at the current time; motion export is file io
+AE012	AE	recipe	reducer	canvas gesture	hsl_range key recipe; brushed samples accumulate in placement data through a tool
+AE013	AE	recipe	program	state across frames	infer(matte) recipe; video matting models carry recurrent state (E3); model pack L-018
+AE014	AE	recipe	reducer	long job	infer mask and mosaic recipe; per-identity tracking is an analysis job with a record
+AE015	AE	recipe	reducer	long job	infer(depth) named output feeds a fog recipe; a sequence-stable depth bake is a job (L-019)
+AE016	AE	program	program	state across frames	host particles kernel maps state to next state; needs a declared state stream (E3)
+AE017	AE	node	node	custom maths	stateless grid; sound window, mesh asset and camera are declared ports; D17 EC5 rates capability unavailable
+AE018	AE	node	node	custom maths	stroke drawn along a declared mask path under the camera
+AE019	AE	recipe	reducer	custom UI	raster3d with mesh asset and light ports; group and scene setup needs a panel
+AE020	AE	node	node	custom maths	points from declared path refs; bin, sort and draw passes are static
+AE021	AE	program	program	state across frames	simulation state (E3) and a user-wired emitter graph (E5); needs both extensions to move
+AE022	AE	node	node	custom maths	T0 Mesh handle; displaced mesh draw with a declared height-map layer and camera
+AE023	AE	node	node	custom maths	ray-marched volume shader; ramps and mask layers are declared ports
+AE024	AE	node	node	custom maths	sphere shader with two declared textures and a declared scene light
+AE025	AE	reducer	reducer	long job	stepped job simulates from the snapshot with state in its cursor and proposes baked keys
+AE026	AE	node	reducer	custom UI	flare shader driven by a declared light; the element designer is a panel
+AE027	AE	node	node	custom maths	ghost shader; tracked light and grime texture are declared ports
+AE028	AE	recipe	node	custom maths	path_mask, blur and add_light recipe; core distortion and flicker need a shader
+AE029	AE	recipe	recipe	-	highlights, multi-scale blur, add_light and a declared dirt layer; scale count fixed at a maximum
+AE030	AE	recipe	recipe	-	highlights, blur and tone-mapped add_light
+AE031	AE	node	node	custom maths	depth layer port; variable-radius gather with parameter reach; device visits bound the bokeh radius
+AE032	AE	recipe	program	user-edited graph	a preset look is a recipe; a user-reordered tool chain is a saved graph (E5); the editor is a panel
+AE033	AE	recipe	reducer	custom UI	lift_gamma_gain and curves with T0 pick; the guided step-by-step chooser is a panel
+AE034	AE	recipe	recipe	-	lut3d assets and noise mixed by a luma curve
+AE035	AE	recipe	reducer	document edits	hsl_range mask and bilateral; Analyse Frame is a command that reads pixels and proposes the range
+AE036	AE	node	program	parameter-dependent read set	fixed-window zonal deflicker is a node; the time radius parameter sets the window (E1)
+AE037	AE	reducer	program	parameter-dependent read set	profile command stores a noise profile; the adjustable temporal window needs E1
+AE038	AE	recipe	node	custom maths	declared time map gives the bracket; flow and frame_blend recipe; custom occlusion handling
+AE039	AE	recipe	recipe	-	motion_vectors and motion_blur over declared neighbours
+AE040	AE	node	node	custom maths	two inputs; warp field computed from declared mask spline pairs
+AE041	AE	node	node	custom maths	window up to two frames each side chosen by an enum; flow-guided custom filter
+AE042	AE	node	node	custom maths	field metadata on the port; cadence phase is a parameter expression on the time map
+AE043	AE	recipe	node	custom maths	bilateral or guided with edges is a recipe; custom edge-preserving kernel
+AE044	AE	recipe	reducer	long job	infer recipe in place; resize needs Extent; a heavy model runs as a bake job (nn.time)
+AE045	AE	recipe	reducer	long job	infer upscale; a model beyond call.elapsed becomes a job (L-019 store)
+AE046	AE	recipe	reducer	long job	chained infer nodes; bake job for sequences; model pack L-018
+AE047	AE	recipe	program	parameter-dependent read set	exposure and slide bursts are seeded expressions; time-offset bursts move the read (E1)
+AE048	AE	recipe	recipe	-	fractal noise drives warp and blur
+AE049	AE	node	program	feedback	seeded block displacement is a node; mosh smear reads the previous output (E3)
+AE050	AE	node	reducer	long job	geodesic reveal as a pure node needs a global solve each frame; baking the distance map is a job
+AE051	AE	node	node	custom maths	flow field from two declared mask guides; two phase-shifted warps blended
+AE052	AE	recipe	reducer	document edits	T0 points and warp; generating follower nulls is a proposal
+AE053	AE	reducer	reducer	document edits	rig setup proposes controllers, parenting and expressions; IK is a pure expression function
+AE054	AE	reducer	reducer	document edits	builds shape limb and controls; bake and restore are proposals
+AE055	AE	reducer	reducer	document edits	reads five keyed poses and proposes a controller with expressions
+AE056	AE	reducer	reducer	document edits	rig construction from artwork and guides
+AE057	AE	reducer	reducer	document edits	curve panel applies a normalised ease to selected key segments
+AE058	AE	reducer	reducer	document edits	key ease and value transfer from the snapshot
+AE059	AE	reducer	reducer	document edits	proposes expressions on keyed properties; bounce is a pure expression function
+AE060	AE	reducer	reducer	document edits	layer, key and marker offsets as one proposal
+AE061	AE	reducer	reducer	document edits	palette links; recolour re-runs the reducer on a palette change event
+AE062	AE	reducer	reducer	document edits	split and merge shape groups from the snapshot with temporary ids
+AE063	AE	reducer	reducer	document edits	tree copy with remapped references in one proposal
+AE064	AE	reducer	reducer	document edits	lift nested layers with composed transforms and timing
+AE065	AE	reducer	reducer	long job	job reads alpha bounds of every frame, then proposes the crop
+AE066	AE	reducer	reducer	document edits	tag sets kept in store data; isolate is a proposal
+AE067	AE	reducer	reducer	document edits	mask split to named layers and precomps
+AE068	AE	reducer	reducer	document edits	group data and proposals; in-timeline group rows are not hostable (Lane cut in D15)
+AE069	AE	reducer	reducer	document edits	setup proposes expressions on a text rectangle; live resize is the host expression engine
+AE070	AE	reducer	reducer	document edits	word layout and camera keys from markers; a marker change re-runs the reducer
+AE071	AE	reducer	reducer	document edits	glyph comps laid out as layers; kerning computed in the reducer
+AE072	AE	node	node	custom maths	motion modifier: shifted-time samples of the inherited value by a parameter expression
+AE073	AE	node	node	custom maths	value-to-text formatting as a pure function feeding host text
+AE074	AE	reducer	reducer	file or clipboard io	parses SRT or WebVTT and proposes text layers and boxes
+AE075	AE	reducer	blocked	network (policy)	row editor and overlap fix are reducer; retrieval from a pasted link needs network
+AE076	AE	reducer	reducer	custom UI	dock of curve, pivot and palette tools; each action is a proposal
+AE077	AE	reducer	reducer	custom UI	widget grid panel; D17 EC3 expressible on paper
+AE078	AE	reducer	reducer	custom UI	favourite launcher; can only start app commands and its own entries
+AE079	AE	reducer	reducer	custom UI	search palette and snapshot gallery; snapshots need a frame read
+AE080	AE	reducer	reducer	custom UI	toolbars as store data; arbitrary script buttons are not hosted
+AE081	AE	reducer	reducer	custom UI	code editor must be a host widget; apply-to-many is one proposal
+AE082	AE	reducer	reducer	document edits	saved button programs interpreted by the reducer as app-command lists
+AE083	AE	reducer	program	read-after-write edits	branches on document state after its own edits; needs step proposals (E6); baseline blocked
+AE084	AE	declared	reducer	custom UI	animation presets are assets; the preview browser over personal comps is a panel
+AE085	AE	declared	reducer	document edits	transition presets are assets; placing one across two layers is a proposal
+AE086	AE	reducer	blocked	network (policy)	local pack browse and insert are reducer; pack download needs network
+AE087	AE	declared	reducer	custom UI	templates with published controls are assets; the dashboard is a panel
+AE088	AE	blocked	blocked	external app bridge (policy)	needs the transfer family between two running apps
+AE089	AE	blocked	blocked	network (policy)	remote stock search; a local-folder variant would be a reducer
+AE090	AE	reducer	reducer	custom UI	tagged sound browser; audition needs a host audio preview; cue alignment is a proposal
+AE091	AE	blocked	blocked	network (policy)	map tile fetch; an offline tile pack variant would be a reducer with file io
+AE092	AE	program	program	stream codec state	demux and decode provider keeps reference frames across calls; pinned instance
+AE093	AE	reducer	reducer	file or clipboard io	reads shape layers and keys and writes JSON
+AE094	AE	reducer	reducer	file or clipboard io	import proposes shape layers; export writes a package; preview is a panel
+AE095	AE	program	program	stream codec state	encoder provider with inter-frame state and muxed sound; pinned instance
+AE096	AE	reducer	reducer	long job	queues the work area and encodes a GIF as a job
+AE097	AE	reducer	program	read-after-write edits	per row: substitute, render, rename, repeat; needs step proposals (E6)
+AE098	AE	blocked	blocked	process spawn and network (policy)	background render processes and remote monitoring
+AE099	AE	reducer	reducer	document edits	render-queue naming and settings from labels
+AE100	AE	reducer	reducer	custom UI	read-only checks over the snapshot; results listed in a panel
+PR001	PR	reducer	reducer	custom UI	search palette; a bound chain is a list of app commands in one proposal
+PR002	PR	reducer	reducer	file or clipboard io	folder scan and bin import; watching needs a background hook
+PR003	PR	reducer	reducer	document edits	nested clip expanded with the parent's keyed effects
+PR004	PR	reducer	reducer	document edits	saved clip group placed and replaced in sync
+PR005	PR	reducer	reducer	file or clipboard io	time accumulates in reducer state on activity events; log export; needs an idle timer hook
+PR006	PR	reducer	reducer	document edits	pivot change with compensating position keys
+PR007	PR	reducer	reducer	file or clipboard io	frame read and clipboard write; baseline host-only
+PR008	PR	declared	blocked	device input (policy)	shortcut-to-command binding is declared; control surfaces need the devices family
+PR009	PR	reducer	reducer	document edits	export destination defaults as settings and proposals
+PR010	PR	reducer	reducer	document edits	sequence markers moved onto clips
+PR011	PR	reducer	reducer	long job	beat detection job over the audio; grid written as markers
+PR012	PR	recipe	reducer	canvas gesture	T0 Rect handle on a transform recipe; keying native motion from a drawn box is a tool
+PR013	PR	reducer	reducer	document edits	reads tracked mask keys and proposes overlay position keys
+PR014	PR	reducer	reducer	document edits	key ease transfer and bounce; speed ramp edit limited by L-008
+PR015	PR	reducer	reducer	long job	microphone level analysis job; proposes multicam cuts
+PR016	PR	reducer	reducer	long job	silence analysis job; proposes cuts, zoom keys and markers
+PR017	PR	reducer	reducer	long job	analysis job; preview list in a panel; ripple proposal keeps links
+PR018	PR	reducer	reducer	long job	audio correlation job with drift fit; proposes clip offsets and speed
+PR019	PR	reducer	reducer	document edits	titles from caption cues; a cue change event re-runs the reducer
+PR020	PR	declared	reducer	custom UI	graphic, text and sound presets are assets; the browser is a panel
+PR021	PR	reducer	reducer	document edits	overlap transition built by proposal; a trim event rebuilds it
+PR022	PR	recipe	reducer	custom UI	pan and shake transitions are FromTo recipes; the element browser is a panel
+PR023	PR	recipe	reducer	document edits	the look is a recipe; placing the matching sound at the cut is a proposal
+PR024	PR	reducer	reducer	file or clipboard io	import parses cues into a hold-keyed text parameter; burn-in is a text_mask recipe
+PR025	PR	reducer	reducer	file or clipboard io	broadcast subtitle import, placement check panel, burn-in recipe
+PR026	PR	reducer	program	user-edited graph	designer panel; a scene with a variable number of text objects is a saved graph (E5)
+PR027	PR	recipe	program	feedback	text entrance is a recipe; light trails accumulate from the previous output (E3)
+PR028	PR	recipe	recipe	-	text_mask and a time-driven transform
+PR029	PR	reducer	program	user-edited graph	designer panel; route and lettering objects form a saved scene graph (E5)
+PR030	PR	node	node	custom maths	clip-duration clock to formatted text as a pure function
+PR031	PR	recipe	program	user-edited graph	glow and flare recipe; a builder with a published threshold walks a saved child graph (E5)
+PR032	PR	recipe	reducer	long job	flare dissolve is a FromTo recipe; the tracked selective effect needs a track job
+PR033	PR	reducer	program	data-dependent reads	planar track job; removal reads clean plates chosen by the solve (E4)
+PR034	PR	node	node	custom maths	six point taps on mips of both clips at a parameter frame offset; seeded motion
+PR035	PR	recipe	reducer	custom UI	two tools in two orders is an enum switch; the dedicated editor is a panel
+PR036	PR	recipe	recipe	-	camera and stock lut assets; noise scaled by gauge
+PR037	PR	recipe	recipe	-	matrix, lut and transfer per camera profile asset
+PR038	PR	recipe	recipe	-	film curve, highlights with red blur halation, noise grain
+PR039	PR	recipe	recipe	-	colour_space and curves
+PR040	PR	recipe	recipe	-	per-channel curves with T0 curve editors
+PR041	PR	reducer	reducer	document edits	profile command reads a T0 patch; fixed five-frame node; its admission is the D13f question
+PR042	PR	recipe	reducer	document edits	hsl_range and bilateral follow the colour; Analyse Frame is a command
+PR043	PR	node	program	parameter-dependent read set	fixed-window zonal deflicker is a node; the time radius sets the window (E1)
+PR044	PR	reducer	reducer	long job	motion analysis job writes a record; per-row warp node reads a record window
+PR045	PR	reducer	reducer	long job	orientation analysis job; equirectangular reprojection node
+PR046	PR	recipe	node	custom maths	declared time map bracket; flow and frame_blend; FilmCraft speed ramps limited by L-008
+PR047	PR	recipe	recipe	-	motion_vectors and motion_blur
+PR048	PR	node	node	custom maths	fixed one-frame window each side; flow-matched outlier rejection
+PR049	PR	node	program	content reduction	flow-registered local match is a node; global colour match needs statistics (E2)
+PR050	PR	node	node	custom maths	field-aware interpolation; double rate needs a retime slot with a parameter time map
+PR051	PR	node	node	custom maths	pull-push fill; global reach needs host-tiled pyramid kernels
+PR052	PR	recipe	node	custom maths	bilateral or guided recipe; custom adaptive kernel
+PR054	PR	recipe	node	custom maths	screen_key recipe; a glass translucency model is a custom shader
+PR055	PR	recipe	program	state across frames	infer(matte) recipe; recurrent video matting state (E3); model pack L-018
+PR056	PR	recipe	reducer	long job	infer mask and pixelate recipe; selected faces need a track job and record
+PR057	PR	node	node	custom maths	depth image port; variable-radius gather
+PR058	PR	recipe	recipe	-	highlights, directional_blur and add_light per channel
+PR059	PR	recipe	recipe	-	fractal generator, edges and a FromTo mix
+PR060	PR	reducer	reducer	document edits	proposes a sequence of stills with pan and zoom keys; framing from a saliency read
+PR061	PR	reducer	program	content reduction	one-shot Analyse command sets levels; a live per-frame estimate needs a reduction (E2)
+PR062	PR	recipe	recipe	-	ramp-masked light, blur and warp; bounds grow by reach
+PR063	PR	recipe	recipe	-	FromTo plus a declared third track port; host binding partial per D17 FC6
+PR064	PR	recipe	recipe	-	FromTo mix with ramp, blur or highlight flash chosen by enum
+PR065	PR	recipe	recipe	-	grade mixed through an animated ramp mask
+PR066	PR	node	node	custom maths	page-curl geometry shader over FromTo
+PR067	PR	recipe	recipe	-	hsl_range protection mask mixed with a film treatment
+PR068	PR	recipe	recipe	-	keyed light treatment over FromTo
+PR069	PR	recipe	recipe	-	edges and mix over FromTo progress
+PR070	PR	node	program	user-edited graph	a seeded network is a node; user-authored labels and links are a saved scene graph (E5)
+PR071	PR	recipe	recipe	-	highlights, blur and add_light
+PR072	PR	recipe	reducer	canvas gesture	the grade is a recipe; drag-on-picture samples the pixel and proposes the tone edit
+PR073	PR	recipe	recipe	-	edges mask, unsharp convolve and tonal protection curves
+PR074	PR	declared	reducer	custom UI	pack items are assets; the chooser is a panel
+PR075	PR	reducer	reducer	long job	local embedding index job; search panel; model pack L-018
+PR076	PR	reducer	reducer	long job	local transcription job; take review panel; trim proposals
+PR077	PR	program	program	live audio	speech cleanup carries model and envelope state per block; an offline bake would be a job
+PR078	PR	program	program	live audio	three live gains over a separation model; pinned instance
+PR079	PR	program	program	live audio	band reconstruction model on the audio thread
+PR080	PR	program	program	live audio	noise estimate, equaliser and compressor state per block
+PR081	PR	program	program	live audio	real-time dereverberation state
+PR082	PR	reducer	reducer	long job	per-source trim job needs container byte access; relink is a proposal
+PR083	PR	blocked	blocked	vendor SDK or hardware (policy)	decoder SDK is native and licensed; the settings panel alone is a reducer
+PR084	PR	program	program	stream codec state	multi-stream demux and decode provider; D17 FC4 partial
+PR085	PR	program	program	stream codec state	alpha and multi-track encode provider; marker-range queueing is a reducer
+PR086	PR	program	program	stream codec state	GXF import and MOV export providers
+PR087	PR	blocked	blocked	vendor SDK or hardware (policy)	proprietary codec and hardware encoder
+PR089	PR	blocked	blocked	network (policy)	marketplace browse and download
+PR090	PR	blocked	blocked	network (policy)	signed-in library audition and placement
+PR091	PR	blocked	blocked	network (policy)	stock filter and licensed download
+PR092	PR	blocked	blocked	network (policy)	synced audition and stem download
+PR093	PR	blocked	blocked	network (policy)	licensed replacement download; the relink alone is a reducer
+PR095	PR	blocked	blocked	network (policy)	asset search and project save to a remote collection
+PR096	PR	blocked	blocked	network (policy)	managed subclip import from a server
+PR097	PR	blocked	blocked	local service (policy)	talks to a file-system daemon; the local-service family is refused
+PR098	PR	blocked	blocked	network (policy)	cloud restyle and import
+PR099	PR	blocked	blocked	network (policy)	the sketch tool alone is a reducer; generation is a cloud call
+PR100	PR	blocked	blocked	network (policy)	cloud enhance and placement
+PR101	PR	node	node	custom maths	band-wise row statistics in Bands mode over a fixed frame window
+PR102	PR	reducer	reducer	long job	queues a render of the intermediate, then replaces and compresses
+PR103	PR	reducer	reducer	document edits	transcript words to keyed graphics
+PC001	PS	recipe	reducer	long job	infer denoise and sharpen at size is a recipe; upscale resizes the document as a job; model pack L-018
+PC002	PS	reducer	reducer	long job	document resize is an edit; tiled infer job
+PC003	PS	recipe	reducer	canvas gesture	B&W and film looks are recipes; control points are T0 points with custom on-canvas sliders
+PC004	PS	recipe	recipe	-	curves, lut3d and noise
+PC005	PS	recipe	reducer	document edits	transform and lens with T0 line handles; auto line detection and crop are a command
+PC007	PS	recipe	reducer	long job	infer(sky mask) and composite with a sky asset; relight and layer output run as a job
+PC008	PS	recipe	program	user-edited graph	one filter is a recipe; a user stack with per-filter masks and blends is a saved graph (E5)
+PC009	PS	reducer	reducer	long job	resize and tiled export
+PC010	PS	recipe	recipe	-	infer or bilateral; before and after is the host preview; model pack L-018
+PC011	PS	recipe	reducer	long job	infer(face parsing) masks and smoothing; per-face controls need an analysis record
+PC012	PS	recipe	node	custom maths	looks, leaks and grain are recipes; shaped bokeh is a custom gather
+PC013	PS	reducer	reducer	document edits	document resize with a custom resampling node
+PC014	PS	recipe	node	custom maths	distance and light_alpha bevel; chrome, fire and glass are shaders
+PC015	PS	recipe	reducer	document edits	hsl_range and bilateral; the auto skin mask is a command reading pixels once
+PC016	PS	recipe	node	custom maths	bilateral with preset profiles; wavelet bands are custom
+PC017	PS	recipe	recipe	-	noise and curves
+PC018	PS	reducer	reducer	long job	landmark analysis record; the slider warp node reads it
+PC019	PS	reducer	program	content reduction	one-shot auto is a command; as a live smart filter it needs a histogram (E2); batch is a job
+PC020	PS	recipe	node	custom maths	rays and looks are recipes; flare elements are shaders
+PC021	PS	recipe	reducer	document edits	infer recipe; the result lands as a new layer (one adoption)
+PC022	PS	recipe	reducer	document edits	infer recipe; the result is a new dodge-and-burn layer
+PC023	PS	reducer	reducer	document edits	proposes texture and tone layers from blur and arithmetic
+PC025	PS	reducer	reducer	document edits	profile command reads a T0 patch; the denoise node uses the stored profile
+PC026	PS	node	node	custom maths	deconvolution through fft kernels with a custom inverse filter
+PC027	PS	recipe	node	custom maths	flip, fractal warp and ramp are a recipe; ring ripples are a shader
+PC028	PS	node	node	custom maths	projection maths; a changed output size is a document edit
+PC029	PS	node	node	custom maths	generator shader from seeded noise
+PC030	PS	recipe	node	custom maths	quantize and dither kernels; custom halftone screens
+PC031	PS	recipe	program	user-edited graph	a library filter is a recipe asset; the user-built node graph is a saved graph (E5)
+PC032	PS	recipe	node	custom maths	edges and blur recipe; hatching strokes are custom
+PC033	PS	node	reducer	canvas gesture	paint kernel; stroke direction hints are drawn with a tool into placement data
+PC034	PS	reducer	reducer	canvas gesture	colour strokes through a tool; the propagation solve runs as a job
+PC035	PS	node	node	custom maths	selection coverage port; non-local search needs wide reach; natively a job (M5)
+PC036	PS	reducer	reducer	canvas gesture	keep and drop strokes; matte node; D17 PC2 expressible on paper
+PC037	PS	recipe	node	custom maths	glow is a recipe; star and flare elements are shaders
+PC038	PS	recipe	reducer	file or clipboard io	tone_map on one image; a bracket merge reads several files in a command
+PC039	PS	reducer	reducer	long job	document resize and infer job
+PC040	PS	recipe	recipe	-	colour_space split and bilateral per plane
+PC041	PS	recipe	node	custom maths	colour effects are recipes; novelty distortions are shaders
+PC042	PS	recipe	node	custom maths	random preset exploration is T0 presets and seed; some effects need shaders
+PC043	PS	recipe	recipe	-	matrix and curves with T0 pick
+PC044	PS	recipe	recipe	-	edges mask and convolve
+PC045	PS	recipe	recipe	-	guided base and curves for shadows and highlights
+PC046	PS	recipe	recipe	-	lut3d and curves presets
+PC047	PS	node	node	custom maths	custom glow trace shader
+PC052	PS	reducer	reducer	document edits	masks from brightness_curve written to the document; live preview needs a modal page (D15 section 5)
+PC053	PS	reducer	reducer	document edits	mask generators and saved actions; action replay is L-015
+PC054	PS	reducer	reducer	document edits	luminosity mask buttons
+PC055	PS	reducer	reducer	document edits	masks and exposure blending layers
+PC056	PS	reducer	reducer	document edits	seeded random stacks of native adjustment layers
+PC057	PS	reducer	reducer	document edits	configurable buttons run proposal lists
+PC058	PS	reducer	reducer	document edits	samples tones from the snapshot and proposes gradient-map layers
+PC059	PS	reducer	reducer	document edits	builds frequency-separation and dodge-and-burn layer setups
+PC060	PS	reducer	reducer	document edits	one-click layer setups for 8 and 16 bit
+PC061	PS	reducer	reducer	document edits	helper layers and check views
+PC062	PS	reducer	reducer	long job	batch resize, sharpen and export; replay partial per D17 PC5
+PC063	PS	reducer	reducer	custom UI	colour wheel view and canvas HUD set the foreground colour
+PC064	PS	reducer	reducer	custom UI	colour wheel view with gamut mask
+PC065	PS	reducer	reducer	custom UI	mixer bars view
+PC066	PS	reducer	reducer	document edits	adds swatches from a bundled book; the cloud library is blocked
+PC068	PS	reducer	reducer	canvas gesture	per-sample stroke filter with state per gesture; latency unmeasured (R03 4.4)
+PC069	PS	declared	reducer	custom UI	brush and tool presets are assets; the grid is a panel
+PC074	PS	reducer	reducer	canvas gesture	particle state lives in gesture state with ticks; per-dab traffic is the R03 4.4 loss
+PC075	PS	reducer	reducer	document edits	frame add, duplicate and step; onion skin needs a host overlay of neighbour frames
+PC076	PS	reducer	reducer	document edits	cel and exposure operations
+PC077	PS	reducer	program	stream codec state	small files decode in one step; large multilayer files need staged output (E6)
+PC078	PS	reducer	program	stream codec state	layered import and export; staged output for large files (E6)
+PC079	PS	reducer	reducer	file or clipboard io	PNG encode from a paged snapshot read
+PC080	PS	reducer	program	stream codec state	still WebP in one step; animation frames need staged output (E6)
+PC081	PS	reducer	reducer	file or clipboard io	mip generation and block compression as a job writing one file
+PC082	PS	reducer	reducer	file or clipboard io	local quantiser on export; the cloud service variant is blocked
+PC083	PS	reducer	reducer	long job	batch export of layers and groups
+PC084	PS	reducer	reducer	file or clipboard io	slices exported at several scales
+PC093	PS	blocked	blocked	device input (policy)	hardware dials need the devices family; baseline host-only
+PC094	PS	blocked	blocked	device input (policy)	controller knobs need the devices family; baseline host-only
+PC095	PS	blocked	blocked	device input (policy)	modular sliders need the devices family; baseline host-only
+PC097	PS	reducer	blocked	network (policy)	local-model fill is a job with sealed choices (L-018); a service backend is blocked (L-017)
+PC098	PS	reducer	blocked	network (policy)	local-model inpaint is a job with sealed choices (L-018); a service backend is blocked (L-017)
+PC101	PS	reducer	program	read-after-write edits	one variant per run is one proposal; a batch needs step proposals (E6)
+PC102	PS	reducer	reducer	file or clipboard io	traces artwork and writes a font file; glyph grid panel
+PC103	PS	reducer	reducer	document edits	guides from selection or artboard bounds
+PC104	PS	recipe	recipe	-	film curve, halation and grain in the host preview
+PC105	PS	reducer	reducer	custom UI	spin viewer over a local image-sequence asset; the cloud catalogue is blocked
+PC106	PS	reducer	reducer	document edits	grid layers and plane warp with T0 Quad handles
+PC107	PS	reducer	reducer	document edits	builds matching adjustment and shadow layers from pixel reads
+PC108	PS	recipe	recipe	-	difference of blurs with arithmetic gain
+PC109	PS	recipe	reducer	long job	infer recipe; the result is a new layer through a tiled job; model pack L-018
+PC110	PS	recipe	reducer	long job	infer or median with components; tiled job on large frames
+PC111	PS	recipe	recipe	-	screen_key and despill
+PC112	PS	reducer	reducer	file or clipboard io	SVG import and export as vector shapes
+PC113	PS	recipe	program	content reduction	host tone_map is a recipe; a custom operator needs log-average luminance (E2); D17 PC4
+PC114	PS	reducer	reducer	document edits	command computes a transfer LUT from both images; a recipe applies it
+PC115	PS	declared	reducer	custom UI	brush groups are assets; stroke-shape previews need a panel
+PC116	PS	reducer	reducer	document edits	astro masks written to the document
+PC117	PS	recipe	reducer	document edits	hsl_range and bilateral; the automatic mask is a command reading pixels
+PC118	PS	reducer	reducer	custom UI	search panel; launching an action is an app command (L-015)
+PC120	PS	reducer	reducer	document edits	smart object with T0 Mesh warp
+PC121	PS	reducer	reducer	document edits	pattern rename
+PC122	PS	reducer	reducer	custom UI	browser over a local texture pack; the cloud catalogue is blocked
+PC123	PS	recipe	recipe	-	hsl_range and matrix with T0 pick
