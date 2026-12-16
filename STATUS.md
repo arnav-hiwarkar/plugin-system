@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Phase 6 on Mac
+
+[GlowCraft comparison and editor changes](docs/system/plan/design/PHASE6.md) · [Local packages and projects](../phase6-local/README.md). Kit 0390eb4, EffectCraft beb6afe59, PhotoCraft ac134691e, FilmCraft 7aefe4a0. Three desktop builds and 273 focused tests passed. The official host saved repeats faster. The local build saved changed charts faster. The new glow controls persist as native keys.
+
 ## 16 December 2026 · Phase 5 on Mac
 
 [Results and remaining work](docs/system/plan/design/PHASE5.md) · [141 editable packages](../phase5-local/README.md). Kit d67f98d, EffectCraft 600710552, PhotoCraft 01031005d, FilmCraft cca88558. Three desktop builds, 302 focused tests and all 241 compatible engine fixtures passed. All 48 static exports and eight animated comparison pairs matched. The animated 4K CPU fixture fell from 558 to 312 ms per frame. Real-time playback, other GPUs and live executable plugins remain open.

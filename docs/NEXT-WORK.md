@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**16 December 2026 · Phase 6.** [Mac results and verification gaps](system/plan/design/PHASE6.md). Profile repeated PNG saves with effects off, dynamic 4K footage, GPU differences and long cold audio seeks. Check correction, consent and cancellation interactively. Keep executable imports out of editors.
+
 **16 December 2026 · Phase 5.** [Verified Mac builds and limits](system/plan/design/PHASE5.md). Profile dynamic optical stacks and the cost of retaining unique layers across forward, reverse and loop playback. Verify on a second GPU, test end-to-end artist consent and correction in all three apps, and compare long echo seeks to full mixed exports. Keep untrusted guests out of the editors.
 
 **16 December 2026 · Phase 4.** Use the [current three-editor build and test results](system/plan/design/PHASE4.md). FilmCraft now processes approved JSON audio chains on clips. Exercise long seeks, mixed exports, animated 4K cache misses, second-device GPU precision and actual HDR display behavior. Confirm user-driven consent through save and reopen. Keep the synthetic WebAssembly worker separate from editor media.
