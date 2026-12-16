@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**17 December 2026 · Phase 10.** Start from the [native encoder and profiling handoff](system/plan/design/PHASE10.md). Preserve the local pins. Measure mixed footage with synchronized audio, compare total memory including device resources, and check Windows DX12 and hardware AV1 on a compatible device. Use the tagged Phase 10 references for quality comparisons. Earlier untagged FFmpeg scores can depend on input order.
+
 **16 December 2026 · Phase 9.** Use the [render and encoder handoff](system/plan/design/PHASE9.md). Prioritize long mixed footage and six-worker AV1 selection, Windows hardware AV1, physical HDR checks and desktop encoder-menu interaction. Use the retained Phase 9 reports for baseline timing, cancellation and memory.
 
 **16 December 2026 · Phase 8.** See [movie output evidence](system/plan/design/PHASE8.md). Check Auto renderer choices on longer moving footage, encoder stalls, total host and helper memory, calibrated HDR and the FilmCraft standalone CLI. Preserve explicit encoder opt-ins, CPU verification and host-only permissions.

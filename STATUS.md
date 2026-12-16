@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 10 on Mac
+
+[Shared native hardware export and author profiling](docs/system/plan/design/PHASE10.md) · [Local builds and evidence](../phase10-local/README.md). Kit 66ccdc2, app pin 03d6944, EffectCraft 17b469d77 and FilmCraft f0fa41f0. Both desktops exported H.264 and HEVC through VideoToolbox and AV1 through opt-in SVT. 80 focused tests passed, 61 timed runs and 78 retained movies decoded. GPU conversion accelerated some jobs. CPU rendering used more memory but finished the glow example sooner. No Windows run, hardware AV1 or release work.
+
 ## 16 December 2026 · Phase 9 on Mac
 
 [Auto rendering and encoder recovery](docs/system/plan/design/PHASE9.md) · [Movies and measurements](../phase9-local/README.md). Kit 2e220bc, EffectCraft 436b98734, FilmCraft bea75c82. Both desktop apps and CLIs built locally. 93 focused test executions passed and 75 videos decoded. VideoToolbox H.264 and HEVC and software SVT-AV1 worked on the M5. No hardware AV1 on this host. Auto is sensitive to worker count and scene content.
