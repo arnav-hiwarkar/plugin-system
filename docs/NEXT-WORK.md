@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**16 December 2026 · Phase 7.** Use the [latest Mac evidence and gaps](system/plan/design/PHASE7.md). Prioritize real moving inputs, memory limits and a second GPU. Keep CPU verification, per-target consent and the separate isolated experiment.
+
 **16 December 2026 · Phase 6.** [Mac results and verification gaps](system/plan/design/PHASE6.md). Profile repeated PNG saves with effects off, dynamic 4K footage, GPU differences and long cold audio seeks. Check correction, consent and cancellation interactively. Keep executable imports out of editors.
 
 **16 December 2026 · Phase 5.** [Verified Mac builds and limits](system/plan/design/PHASE5.md). Profile dynamic optical stacks and the cost of retaining unique layers across forward, reverse and loop playback. Verify on a second GPU, test end-to-end artist consent and correction in all three apps, and compare long echo seeks to full mixed exports. Keep untrusted guests out of the editors.
