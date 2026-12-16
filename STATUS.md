@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Three Mac editors
+
+[Phase 4 handoff](docs/system/plan/design/PHASE4.md) · [139 editable packages](../phase4-local/README.md). Shared runtime 17a1548, kit d4c5697, EffectCraft d9b3004e9, PhotoCraft 0213defa7, FilmCraft 267cf733. All three desktop builds and 281 targeted tests passed. Native fixtures covered 235 compatible combinations. All 48 replayed PNGs matched. The isolated two-pass worker remains experimental. See the handoff for hardware limits and unfinished real-project checks.
+
 ## 16 December 2026 · Mac authoring and rendering
 
 [Phase 3 measurements, current builds and commits](docs/system/plan/design/PHASE3.md) · [131 examples and projects](../phase3-local/README.md). The three editors use kit 6da6108. Studio and the CLI are at 3b1b2c9. Local builds and 237 targeted tests passed. All 221 supported combinations ran in engine fixtures and all 172 other combinations were refused by the verifier. EffectCraft matched 192 timed outputs and 48 final replays. GPU precision fallbacks and human workflows remain open.
