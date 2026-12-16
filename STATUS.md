@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Phase 9 on Mac
+
+[Auto rendering and encoder recovery](docs/system/plan/design/PHASE9.md) · [Movies and measurements](../phase9-local/README.md). Kit 2e220bc, EffectCraft 436b98734, FilmCraft bea75c82. Both desktop apps and CLIs built locally. 93 focused test executions passed and 75 videos decoded. VideoToolbox H.264 and HEVC and software SVT-AV1 worked on the M5. No hardware AV1 on this host. Auto is sensitive to worker count and scene content.
+
 ## 16 December 2026 · Phase 8 on Mac
 
 [GPU rendering and encoding](docs/system/plan/design/PHASE8.md) · [Movies, usage and measurements](../phase8-local/README.md). Kit 3e97a11 with docs 7a0b5e7, EffectCraft 88bfac14d, FilmCraft eff9d2a3 and PhotoCraft ef2ed4b62. Three desktop launches, 43 timed exports and 57 decoded MP4s. VideoToolbox and SVT-AV1 ran on the M5. CPU or GPU compositing won depending on the optical stack.
