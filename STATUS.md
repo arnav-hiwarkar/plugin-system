@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Mac plugin workspaces
+
+[Phase 2 handoff](docs/system/plan/design/PHASE2.md) · [Try the examples](../phase2-local/README.md). Studio and three editors built locally. API 1.36, 156 targeted tests passed, 213 native template combinations and 48 matching EffectCraft frame exports. Live guest execution and full production and platform coverage remain open.
+
 ## 16 December 2026 · Local Phase 1 handoff
 
 [Builds, exact local commits and remaining checks](docs/system/plan/design/BUILD-10H.md) · [Try a package](docs/system/plan/design/TRY-PHASE1.md) · [EffectCraft comparisons](docs/system/plan/design/LOCAL-VERIFY.md). All eight rounds are integrated. Mac and Archbox share the pinned source and 133 packages. The Mac passed 35 targeted native tests, including coverage of 207 template and editor pairs. Manual UI consent, playback, recovery and Linux runtime checks remain open. No push or release.

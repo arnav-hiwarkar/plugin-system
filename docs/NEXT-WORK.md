@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**16 December 2026 · Mac workspaces.** Use the [current support and verification matrix](system/plan/design/PHASE2.md). Next check live consent, docking, interruption and real high-depth projects. Other platforms and additional host adapters remain open. AI integration is deferred.
+
 **16 December 2026.** Start with the [Phase 1 handoff](system/plan/design/BUILD-10H.md) and [local walkthrough](system/plan/design/TRY-PHASE1.md).
 The local build hold ended after capability integration on 15 December. Mac builds, targeted engine tests and [render comparisons](system/plan/design/LOCAL-VERIFY.md) have run. Next, exercise the human consent controls, recovery, real media and platform-specific backends before making performance or release claims. Keep the unsupported paths in the handoff explicit.
 The older design queue below records open proof obligations.
