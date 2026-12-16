@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**16 December 2026 · Phase 8.** See [movie output evidence](system/plan/design/PHASE8.md). Check Auto renderer choices on longer moving footage, encoder stalls, total host and helper memory, calibrated HDR and the FilmCraft standalone CLI. Preserve explicit encoder opt-ins, CPU verification and host-only permissions.
+
 **16 December 2026 · Phase 7.** Use the [latest Mac evidence and gaps](system/plan/design/PHASE7.md). Prioritize real moving inputs, memory limits and a second GPU. Keep CPU verification, per-target consent and the separate isolated experiment.
 
 **16 December 2026 · Phase 6.** [Mac results and verification gaps](system/plan/design/PHASE6.md). Profile repeated PNG saves with effects off, dynamic 4K footage, GPU differences and long cold audio seeks. Check correction, consent and cancellation interactively. Keep executable imports out of editors.

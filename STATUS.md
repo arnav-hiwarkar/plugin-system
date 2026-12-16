@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Phase 8 on Mac
+
+[GPU rendering and encoding](docs/system/plan/design/PHASE8.md) · [Movies, usage and measurements](../phase8-local/README.md). Kit 3e97a11 with docs 7a0b5e7, EffectCraft 88bfac14d, FilmCraft eff9d2a3 and PhotoCraft ef2ed4b62. Three desktop launches, 43 timed exports and 57 decoded MP4s. VideoToolbox and SVT-AV1 ran on the M5. CPU or GPU compositing won depending on the optical stack.
+
 ## 16 December 2026 · Phase 7 on Mac
 
 [Three-editor results](docs/system/plan/design/PHASE7.md) · [146 editable packages](../phase7-local/README.md). Kit b3a1efd, EffectCraft 75b53872c, PhotoCraft 1d9e0e4fc, FilmCraft 09387946. Three desktop builds and launches, 358 tests passed. Cached 4K MovingGlow fell to 117 ms per frame with a 127 MiB peak memory increase. Uncached playback and changed-input saves show no speedup.
