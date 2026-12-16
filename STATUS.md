@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Phase 5 on Mac
+
+[Results and remaining work](docs/system/plan/design/PHASE5.md) · [141 editable packages](../phase5-local/README.md). Kit d67f98d, EffectCraft 600710552, PhotoCraft 01031005d, FilmCraft cca88558. Three desktop builds, 302 focused tests and all 241 compatible engine fixtures passed. All 48 static exports and eight animated comparison pairs matched. The animated 4K CPU fixture fell from 558 to 312 ms per frame. Real-time playback, other GPUs and live executable plugins remain open.
+
 ## 16 December 2026 · Three Mac editors
 
 [Phase 4 handoff](docs/system/plan/design/PHASE4.md) · [139 editable packages](../phase4-local/README.md). Shared runtime 17a1548, kit d4c5697, EffectCraft d9b3004e9, PhotoCraft 0213defa7, FilmCraft 267cf733. All three desktop builds and 281 targeted tests passed. Native fixtures covered 235 compatible combinations. All 48 replayed PNGs matched. The isolated two-pass worker remains experimental. See the handoff for hardware limits and unfinished real-project checks.
