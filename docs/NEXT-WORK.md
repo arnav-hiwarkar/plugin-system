@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**17 December 2026 · Phase 11.** Use the [HDR and GPU handoff](system/plan/design/PHASE11.md) and [retained projects](../../phase11-local/README.md). Check Windows AV1 and mixed-vendor Main 10 hardware first. Follow with camera-native HDR, longer memory and sync runs, and GPU spatial stacks. Compare each renderer to its own baseline. The Glow CPU and GPU PNGs already differed before Phase 11.
+
 **17 December 2026 · Phase 10.** Start from the [native encoder and profiling handoff](system/plan/design/PHASE10.md). Preserve the local pins. Measure mixed footage with synchronized audio, compare total memory including device resources, and check Windows DX12 and hardware AV1 on a compatible device. Use the tagged Phase 10 references for quality comparisons. Earlier untagged FFmpeg scores can depend on input order.
 
 **16 December 2026 · Phase 9.** Use the [render and encoder handoff](system/plan/design/PHASE9.md). Prioritize long mixed footage and six-worker AV1 selection, Windows hardware AV1, physical HDR checks and desktop encoder-menu interaction. Use the retained Phase 9 reports for baseline timing, cancellation and memory.

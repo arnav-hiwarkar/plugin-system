@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 11 on Mac
+
+[HEVC Main 10 and GPU effects](docs/system/plan/design/PHASE11.md) · [Local results and editable projects](../phase11-local/README.md). Kit 43dbb2c, EffectCraft 2f71badad and FilmCraft 109fc597. Both apps exported PQ and HLG via VideoToolbox. The 109 focused test names passed. The 48-frame Screen and TilesGlow GPU jobs took 43% and 14% less time respectively. Mixed 24-second H.264 times stayed flat. Physical Windows AV1 and calibrated HDR checks remain open.
+
 ## 17 December 2026 · Phase 10 on Mac
 
 [Shared native hardware export and author profiling](docs/system/plan/design/PHASE10.md) · [Local builds and evidence](../phase10-local/README.md). Kit 66ccdc2, app pin 03d6944, EffectCraft 17b469d77 and FilmCraft f0fa41f0. Both desktops exported H.264 and HEVC through VideoToolbox and AV1 through opt-in SVT. 80 focused tests passed, 61 timed runs and 78 retained movies decoded. GPU conversion accelerated some jobs. CPU rendering used more memory but finished the glow example sooner. No Windows run, hardware AV1 or release work.
