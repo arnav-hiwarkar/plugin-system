@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Local Phase 1 handoff
+
+[Builds, exact local commits and remaining checks](docs/system/plan/design/BUILD-10H.md) · [Try a package](docs/system/plan/design/TRY-PHASE1.md) · [EffectCraft comparisons](docs/system/plan/design/LOCAL-VERIFY.md). All eight rounds are integrated. Mac and Archbox share the pinned source and 133 packages. The Mac passed 35 targeted native tests, including coverage of 207 template and editor pairs. Manual UI consent, playback, recovery and Linux runtime checks remain open. No push or release.
+
 ## 15 December 2026 · 23:43 UTC · Lens, grain and the full template catalog
 
 [Handoff](docs/system/plan/design/BUILD-10H.md). All 198 supported template and editor combinations passed CLI verification and native fixtures. Mac and Archbox share 130 packages. [Render samples and limits](docs/system/plan/design/LOCAL-VERIFY.md).
