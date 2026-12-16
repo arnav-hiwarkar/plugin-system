@@ -1,5 +1,9 @@
 # Status
 
+## 16 December 2026 · Mac authoring and rendering
+
+[Phase 3 measurements, current builds and commits](docs/system/plan/design/PHASE3.md) · [131 examples and projects](../phase3-local/README.md). The three editors use kit 6da6108. Studio and the CLI are at 3b1b2c9. Local builds and 237 targeted tests passed. All 221 supported combinations ran in engine fixtures and all 172 other combinations were refused by the verifier. EffectCraft matched 192 timed outputs and 48 final replays. GPU precision fallbacks and human workflows remain open.
+
 ## 16 December 2026 · Mac plugin workspaces
 
 [Phase 2 handoff](docs/system/plan/design/PHASE2.md) · [Try the examples](../phase2-local/README.md). Studio and three editors built locally. API 1.36, 156 targeted tests passed, 213 native template combinations and 48 matching EffectCraft frame exports. Live guest execution and full production and platform coverage remain open.

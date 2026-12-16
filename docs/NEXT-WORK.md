@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**16 December 2026 · Phase 3.** Start from the [Mac launch commands and coverage](system/plan/design/PHASE3.md). Exercise explicit consent, panel docking, Apply, Undo and project reopening with real inputs. Check HDR and proof profiles, busy media volumes and cancellation. Benchmark native playback separately from encoded frame saves. Verify signed float precision on a second GPU before changing fallback policy. Keep DSP offline and executable guests outside editors.
+
 **16 December 2026 · Mac workspaces.** Use the [current support and verification matrix](system/plan/design/PHASE2.md). Next check live consent, docking, interruption and real high-depth projects. Other platforms and additional host adapters remain open. AI integration is deferred.
 
 **16 December 2026.** Start with the [Phase 1 handoff](system/plan/design/BUILD-10H.md) and [local walkthrough](system/plan/design/TRY-PHASE1.md).
