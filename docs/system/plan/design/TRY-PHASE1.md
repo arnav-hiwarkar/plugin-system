@@ -44,3 +44,7 @@ In each editor, Cancel or change the target before trying Apply. Stale work must
 [Editable templates and packages](../../../../../plugins-craft-extensions/examples/recipes) · [Reference packages](../../../../../plugins-craft-extensions/examples/reference) · [Additional author examples](../../../../../phase1-local/author) · [Native projects](../../../../../phase1-local/projects) · [Frames](../../../../../phase1-local/frames) · [Measurements](../../../../../phase1-local/measurements)
 
 The phase1-local directory and debug builds are Mac working files outside the Git history. The examples in the kit are tracked on both hosts. [Build handoff](BUILD-10H.md) records commits and dependency resolution. [Verification record](LOCAL-VERIFY.md) separates native, website and local measurements. The engine fixtures use explicit fixture grants. No automation accepts human consent in the dialogs.
+
+## What the dialogs look like
+
+The Mac desktop captures show [EffectCraft](../../../../../phase1-local/frames/EffectCraft-package.png), [FilmCraft](../../../../../phase1-local/frames/FilmCraft-package.png) and [PhotoCraft](../../../../../phase1-local/frames/PhotoCraft-package.png) before a grant. Use the local [comparison](../../../../../phase1-local/results.html) to slide between title frames and change the measurement resolution. The [file guide](../../../../../phase1-local/README.md) lists the fixture projects and author sources.

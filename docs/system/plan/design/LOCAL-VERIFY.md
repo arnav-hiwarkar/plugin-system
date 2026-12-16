@@ -246,3 +246,71 @@ EffectCraft a664b0d72 against 8bbb9da2a. Both use the same toolchain, dev flags 
 | 2160 | Darkroom | 252.63 | 249.64 | 415.56 | 415.30 |
 
 The largest reductions were on the lens workloads. Small differences on grain and Off could reflect run variance. Only SilverDust at 1080 came in below 41.67 ms among active cases. An uncached synthetic frame alone cannot establish playback rate.
+
+## 16 December · gradient contours and the final transfer comparison
+
+These runs use the same Apple M5 and local EffectCraft 0.26.0 dev profile as the other paired CLI runs. The previous revision is d84ba011b with kit 46ee405. The final revision is 178a694cb with kit bc3b24d. Both have the contour pass. This comparison measures local changes only. The editor CLI was built alongside the GPU-enabled desktop. The uncached CPU composition benchmark uses four Rayon workers and one frame, at time zero, scale one.
+
+The title control TypeOff shows editable text. Cutline follows its alpha contour. The chart control Off has the ramp and checkerboard. Textured adds a SilverDust optical stack before a second TraceLight stack on that chart. Linear cases use a separate project with sRGB working space and linearization switched on, still at 8 bits per channel. They do not measure HDR playback.
+
+### Gradient frames before the transfer change
+
+The separate save command starts a process and writes four PNGs. First includes process startup. Warm is the median interval between subsequent writes of that same frame, which can include cache reuse. Peak includes the save process. The author-combined Grit example is separate from the 123 packaged templates.
+
+| Height | Project | First ms | Warm ms | Peak MiB | Pixels changed vs control |
+|---|---|---:|---:|---:|---:|
+| 1080 | Off | 46.62 | 25.65 | 104.3 | 0 |
+| 1080 | TraceLight | 85.44 | 27.98 | 136.5 | 2,073,600 |
+| 1080 | NeonWeave | 212.44 | 120.33 | 143.2 | 2,073,600 |
+| 1080 | Grit | 172.87 | 95.84 | 144.0 | 2,073,449 |
+| 1080 | TypeOff | 45.67 | 25.26 | 119.3 | 0 |
+| 1080 | Cutline | 74.89 | 28.86 | 187.0 | 131,038 |
+| 2160 | Off | 122.01 | 76.98 | 318.2 | 0 |
+| 2160 | TraceLight | 264.86 | 78.62 | 445.2 | 8,294,400 |
+| 2160 | NeonWeave | 776.27 | 443.55 | 493.8 | 8,294,400 |
+| 2160 | Grit | 572.97 | 307.64 | 481.2 | 8,289,842 |
+| 2160 | TypeOff | 113.25 | 83.55 | 378.9 | 0 |
+| 2160 | Cutline | 219.63 | 93.26 | 638.9 | 507,834 |
+
+### Final paired frame timings
+
+The initial attempt to combine input reads, decoding and validation made encoded Porthole slower at 4K, from 191.37 to 204.02 ms. A second trial kept the indexed reader for linear inputs and restored row conversion for encoded inputs. The final encoded path reuses a conversion only within runs of up to 16 pixels that match bit for bit, including signed zero. Timing a chart with many flat patches favors that shortcut. The title and grain cases check two other patterns.
+
+Three paired processes alternate order by cycle and resolution. Each time is the median of the three process medians of five uncached full-frame renders. Each memory figure is the median of three process peaks. Each save column comes from a separate four-PNG process. No other builds or benchmark workloads ran concurrently.
+
+| Height | Project | Prior ms | Final ms | Prior MiB | Final MiB | First save ms | Warm save ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1080 | LinearOff | 24.40 | 23.19 | 94.47 | 94.23 | 62.44 | 40.64 |
+| 1080 | LinearTraceLight | 33.81 | 32.26 | 126.44 | 126.28 | 75.36 | 45.06 |
+| 1080 | LinearSilverDust | 28.51 | 27.07 | 126.53 | 126.34 | 105.44 | 78.19 |
+| 1080 | Textured | 75.24 | 68.58 | 126.59 | 126.39 | 149.03 | 63.68 |
+| 1080 | Off | 6.54 | 6.67 | 94.45 | 94.16 | 46.45 | 25.80 |
+| 1080 | Porthole | 46.49 | 36.43 | 127.58 | 127.33 | 100.18 | 44.95 |
+| 1080 | SilverDust | 38.68 | 28.95 | 126.58 | 126.28 | 108.20 | 62.84 |
+| 1080 | TraceLight | 44.06 | 34.56 | 126.50 | 126.20 | 77.10 | 27.89 |
+| 1080 | NeonWeave | 86.65 | 74.74 | 128.30 | 128.00 | 205.39 | 117.72 |
+| 1080 | Grit | 64.31 | 54.59 | 128.45 | 128.30 | 168.70 | 95.45 |
+| 1080 | TypeOff | 5.87 | 6.03 | 109.23 | 109.20 | 46.42 | 24.91 |
+| 1080 | Cutline | 28.64 | 30.69 | 176.92 | 176.86 | 76.52 | 29.06 |
+| 1080 | Glasshouse | 66.37 | 55.37 | 128.45 | 128.23 | 192.20 | 120.25 |
+| 1080 | Darkroom | 64.19 | 53.04 | 128.36 | 128.12 | 153.95 | 87.98 |
+| 2160 | LinearOff | 95.38 | 96.22 | 284.36 | 284.08 | 185.63 | 148.24 |
+| 2160 | LinearTraceLight | 141.21 | 132.43 | 411.20 | 411.14 | 234.80 | 155.68 |
+| 2160 | LinearSilverDust | 116.84 | 111.60 | 411.36 | 411.16 | 375.86 | 297.89 |
+| 2160 | Textured | 318.29 | 281.61 | 411.36 | 411.12 | 522.89 | 222.52 |
+| 2160 | Off | 27.17 | 27.03 | 284.28 | 283.98 | 124.74 | 77.49 |
+| 2160 | Porthole | 195.08 | 157.17 | 412.34 | 412.08 | 339.16 | 132.63 |
+| 2160 | SilverDust | 159.89 | 119.18 | 411.31 | 411.03 | 368.36 | 230.20 |
+| 2160 | TraceLight | 181.11 | 115.14 | 411.23 | 411.02 | 227.54 | 84.72 |
+| 2160 | NeonWeave | 341.47 | 299.77 | 415.56 | 415.30 | 766.98 | 440.39 |
+| 2160 | Grit | 268.94 | 225.32 | 416.81 | 417.52 | 562.70 | 306.20 |
+| 2160 | TypeOff | 14.51 | 14.74 | 344.23 | 344.03 | 113.19 | 83.09 |
+| 2160 | Cutline | 104.93 | 110.60 | 604.06 | 603.98 | 226.18 | 93.13 |
+| 2160 | Glasshouse | 271.75 | 229.65 | 416.77 | 416.59 | 683.30 | 424.26 |
+| 2160 | Darkroom | 254.83 | 213.61 | 415.62 | 415.39 | 560.96 | 307.45 |
+
+Every final PNG hash matched the earlier full-resolution fixture. Both linear and textured projects have prior-build reference renders. For older charts the reference is the saved v5 or v6 fixture. Most active cases were faster. Cutline went from 28.64 to 30.69 ms at 1080p and 104.93 to 110.60 ms at 4K. Its transparent title has the largest 4K process peak, about 604 MiB. Profile sparse alpha and per-pixel validation separately before changing this path again. No active 4K case fits 41.67 ms. A repeated still does not establish playback speed.
+
+The final local CLI replayed Off, Aureole and Telecast on the second chart at both sizes. All six matched the earlier local PNG hashes. This preserves the reported errors against the frozen official results without rerunning the third-party modules. Both Off controls matched exactly. The two optical recreations remain approximations. No website binary was used for the gradient outline, motion or simulation cases.
+
+The Mac [measurement folder](../../../../../phase1-local/measurements) has the raw data. See indexed-comparison.json for the rejected attempt, linear-comparison.json for the intermediate path, flat-comparison.json for the final paired runs, final-saves.json for process startup and output and final-holdout.json for the second chart. The [interactive comparison](../../../../../phase1-local/results.html) shows the encoded projects. The GPU preview probes are separate. Small float differences triggered CPU fallback on the v6 gradient probes. No throughput credit goes to a discarded candidate.

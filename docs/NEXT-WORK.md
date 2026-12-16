@@ -1,7 +1,7 @@
 # Plugin system work queue
 
-**15 December 2026.** Start with the [Phase 1 source handoff](system/plan/design/BUILD-10H.md).
-Ash extended active source work through 16 December 00:42 UTC. Continue author tools and additional native operations. Builds, tests and editor walks await Ash’s direction.
+**16 December 2026.** Start with the [Phase 1 handoff](system/plan/design/BUILD-10H.md) and [local walkthrough](system/plan/design/TRY-PHASE1.md).
+The local build hold ended after capability integration on 15 December. Mac builds, targeted engine tests and [render comparisons](system/plan/design/LOCAL-VERIFY.md) have run. Next, exercise the human consent controls, recovery, real media and platform-specific backends before making performance or release claims. Keep the unsupported paths in the handoff explicit.
 The older design queue below records open proof obligations.
 
 **13 December 2026.** The [24 design passes](system/work-plan.md#record-of-completed-work)
