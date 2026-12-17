@@ -2,6 +2,8 @@
 
 [SDK roadmap through 1.2 and beyond](native-run/roadmap.md) · [Capability register](native-run/capabilities.tsv). These are proposed release gates. Runtime verification is pending.
 
+**17 December 2026 · Integrated native source.** Use the [matched SDK and editor revisions](native-run/ledger.md). Next verify compilation and focused regressions before desktop checks. Begin with the [close and recovery contract](native-run/first-release.md#close-and-recovery-contract), then run the [author and stress cases](native-run/conformance.md). Measure cold and warm operation costs separately. Additional example production and release preparation remain deferred.
+
 **17 December 2026 · Public development workspace.** Use the [current repositories](../REPOS.md). All three apps resolve their original SDK commits from the public SDK. The older source decision below is closed. Clean-machine builds, the desktop verification matrix and release preparation remain separate work.
 
 **17 December 2026 · Phase 15.** [Try the new collection](../../plugins-craft-extensions/docs/showcase.md). Use the three local development editors on real projects to review access, preview, cancel, re-enable, apply, undo and reopen. Check CurtainCall word selectors, InfinityMarquee depth, PresenterBed Volume keys, SteadyInterior at cuts, BracketBridge donor order and BackdropPatch strokes. Compare final optical renders with previews at native resolution. Refresh the local v1 candidate after the kit source decision. Keep publishing separate.

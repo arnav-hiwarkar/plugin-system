@@ -4,7 +4,7 @@
 
 [First release proposal](docs/native-run/first-release.md) · [Roadmap](docs/native-run/roadmap.md) · [298 capability decisions](docs/native-run/capabilities.tsv) · [30 reference workflows](docs/native-run/conformance.md)
 
-At 12:07 UTC all three editor feature branches use SDK `f793ebcff`. The [source ledger](docs/native-run/ledger.md) records exact revisions. Start with twelve featured packages in four suites. Saved native results, Studio graph import, explicit record migration, reviewed presets and local compatibility checks are ready for source review. Compilation, runtime behavior and performance remain unverified. The proposal keeps managed distribution separate.
+The coordinated source on `integration/native-1217` pins all three editors to SDK `3cc277478`. The [source ledger](docs/native-run/ledger.md) lists exact revisions and verification limits. Start with twelve featured packages in four suites. The source includes saved-result recovery, bidirectional graph conversion for five tool shapes, interactive controls, checked package reads and cooperative preview cancellation. Compilation, runtime behavior and performance remain unverified. Managed distribution is a separate decision.
 
 [166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [55 new example pairs](docs/native-run/examples.tsv)
 

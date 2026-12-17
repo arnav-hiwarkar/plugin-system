@@ -2,6 +2,16 @@
 
 Build one editable plugin package and use it in a supported Craft editor. This is the independent development workspace for the SDK, EffectCraft, FilmCraft and PhotoCraft. All five repositories use **`plugin-system`** as their default branch.
 
+## Native integration snapshot
+
+For the coordinated editor and SDK source, use [the matched revisions](docs/native-run/ledger.md) on `integration/native-1217`. Begin with the [four starter suites](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/integration/native-1217/examples/suites) and [twelve proposed first-release packages](docs/native-run/first-release.md). Compilation, project round trips, output parity and performance still need verification.
+
+- [Plan the SDK through 1.2 and beyond](docs/native-run/roadmap.md) and inspect the [298 capability decisions](docs/native-run/capabilities.tsv).
+- [Check the independent author boundary](docs/native-run/conformance.md) for 30 workflows and 15 demanding cases.
+- [Implement a host adapter](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/integration/native-1217/docs/host-lifecycle.md) with explicit consent, cancellation and project recovery.
+
+## Earlier showcase
+
 [Browse 30 examples](showcase/README.md) · [Author guide](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/plugin-system/docs/plugin-author-path.md) · [Open the SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk) · [Project status](STATUS.md)
 
 | EffectCraft · CabinetSignal | FilmCraft · TideAndBrass | PhotoCraft · LinenScreen |

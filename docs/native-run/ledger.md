@@ -2,6 +2,45 @@
 
 The work in this branch is for source review. No compilation, runtime tests, performance measurements, installations or desktop sessions are part of this pass. Existing runtime evidence applies only to the exact earlier builds. Keep plugin execution data-only. No new implicit permissions, foreign loaders, AI or network access.
 
+## Matched source snapshot
+
+Use `integration/native-1217` across the five repositories. The same commits are on `feature/native-entries-1217`. The earlier timestamps below record the history of the work. The first release remains a proposal. No default branch, distribution package or release number has changed.
+
+| Repository | Exact revision | Start here |
+|---|---|---|
+| [SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/3cc277478823d44f054b795b751d32aacfd2d8cb) | `3cc277478823d44f054b795b751d32aacfd2d8cb` | [Studio](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/3cc277478823d44f054b795b751d32aacfd2d8cb/studio) and [four starter suites](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/3cc277478823d44f054b795b751d32aacfd2d8cb/examples/suites) |
+| [EffectCraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft/tree/00d9a93c326aea5da6a266b04a3906b560a16788) | `00d9a93c326aea5da6a266b04a3906b560a16788` | Effect → Plugin Package… and Plugin Workspace → Inspect Saved Results |
+| [FilmCraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft/tree/d9c03454bd2157ff381061c836c49234443b390f) | `d9c03454bd2157ff381061c836c49234443b390f` | Clip → Package Wipe…, Audio Chain…, Shorten Pauses… or Generate Loop… |
+| [PhotoCraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft/tree/45c558885e548e4c60e224292b98def9821900b5) | `45c558885e548e4c60e224292b98def9821900b5` | Filter → Plugins → Plugin Package… on an eligible document |
+
+**First use.** Start from the suites folder alone. Select First Light or the collection for the current editor. Open one entry, review access, preview privately and apply to a project copy. Confirm a single Undo restores the prior result. Each entry begins with access off. [First release proposal](first-release.md) lists the twelve tasks. [SDK roadmap](roadmap.md) gives version decisions and saved-result limits.
+
+### Changes after the eighth checkpoint
+
+- A library refresh compares the selected path, member and suite. It keeps one prior descriptor for retries, reports progress and requires an explicit choice after losing a selection. File reads check both the open handle and final path. Consent and adoption still verify content. Byte-only imports are snapshots.
+- All native shared preview entry points use a 30-second result deadline. A stopped task discards queued success. Studio keeps the latest pending sample. A worker can outlive dismissal and retain its slot. Web work runs inline.
+- Studio and the CLI recover editable graphs for five supported compositions. They regenerate step names and check the compiled package byte for byte. The editor receives one typed operation. A graph cannot widen one selection-only curve into a whole-clip adjustment.
+- EffectCraft preserves hidden package settings on Reset, flags animated texture recipes as unchecked and retains bounded unknown surface data. FilmCraft protects audio rack position and bypass on exact edits, checks saved wipe identity and refuses ambiguous recovery. PhotoCraft distinguishes unsupported Pattern records before offering regeneration.
+
+### Evidence and open gates
+
+The three editor manifests and locks refer to one SDK revision. Static inspection counted 24 manifest references and 22 SDK package records across the three locks. The Windows dependency edges match each editor's starting lock. Formatting checks covered 374 changed Rust files. The SDK GPU root retains only the formatting differences already present on the starting branch. Git whitespace checks passed.
+
+The [original inventory](baseline.tsv) matches all 186 archive hashes and all 176 available source hashes. The [55 additional pairs](examples.tsv) match their stored declarations. Each of the four suite archives contains its three listed entries in order. Three upgrade pairs for SilkHelix, WindowSweep and MintIslands retain their IDs and advance from 1.0.0 to 1.1.0. Those numbers describe the examples.
+
+| Assessment | Source finding |
+|---|---|
+| [298 capabilities](capabilities.tsv) | 104 wired within the stated scope, 96 partial, 51 host-owned, 24 gaps and 23 excluded |
+| [166 artist workflows](workflows.tsv) | 16 scoped implementations, 90 partial, 21 host-only and 39 deferred |
+| [52 contribution types](types.tsv) | 28 scoped implementations, 21 partial, one deferred and two excluded |
+| [19 reference goals](targets.tsv) | 15 bounded implementations, one partial glow goal and three excluded goals. Sparse HDR agreement still needs device evidence. |
+| [Reference listings](sites.tsv) | 15 listings and four overlapping article references, all partial |
+| [Author conformance](conformance.md) | 30 workflow assessments and 15 stress cases for later execution |
+
+These assessments overlap. An implemented subset is evidence of a source path, with no claim of full product parity. Defer further examples, demos and gallery work until the core checks have run.
+
+**Next verification.** Build the four exact source revisions on a clean machine when executable checks are authorized. Run the SDK, Studio, CLI and editor regressions. Exercise late picker and preview delivery across a document switch and confirmed quit, offline reopening, explicit migration, rollback and failed publication. Compare preview, playback and export with CPU references and measure cold and warm memory, frame and audio behavior. A source check proves none of those runtime outcomes. Keep signing and distribution separate.
+
 ## 07:25 UTC · Entry contracts
 
 All five feature branches start at the verified public project heads. The working branch is `feature/native-entries-1217`. Consolidate changes for review on `integration/native-1217`. Keep the default branches stable until executable verification.
@@ -20,7 +59,7 @@ The workflow table preserves the starting assessment. New evidence is recorded s
 
 ## 07:38 UTC · Six-hour plan
 
-The current window ends at 13:21 UTC, with 12:21 onward reserved for completing plugins. All 16 native reference workflows are in scope. Keep the 166 workflows, 52 contribution decisions, four overlapping article cases and 15 separate site listings traceable. No percentage threshold substitutes for the acceptance criteria.
+The earlier window ending at 13:21 UTC was superseded by a 13:00 UTC engineering handoff. Additional example work was deferred. All 16 native reference workflows are in scope. Keep the 166 workflows, 52 contribution decisions, four overlapping article cases and 15 separate site listings traceable. No percentage threshold substitutes for the acceptance criteria.
 
 The SDK card changes are in `7e0dedc` and `d222e26`. Three original card pairs have checked carrier lengths, member names, CRCs and source payloads. EffectCraft `62eab4a8b`, FilmCraft `65313dfe6` and PhotoCraft `66e09447f` add a native template review each. Review identified a synchronous PhotoCraft preview, superseded EffectCraft preview identity, repeated mapping discovery and a stale FilmCraft chooser. Fixes and library integration are in progress. Consumer pins have not yet moved.
 
