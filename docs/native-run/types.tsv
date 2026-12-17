@@ -1,53 +1,53 @@
-id	type	destination	goal	current
-1	Commands and actions	Shared · EC → all	Open a reviewed entry from search. A command cannot approve itself.	unassessed
-2	Scripts and automation	Shared · all	Compile a bounded typed edit plan offline. No string dispatch to editor commands.	unassessed
-3	Macros and workflows	Shared · EC, FC	Combine two operations in one proposal, detect conflicts and forbid undeclared effects.	unassessed
-4	Dockable panels	Shared view + native dock · EC	Reopen an inspector with UI state only. Reacquire its target.	unassessed
-5	Floating windows	Native · EC, PC	Detach a host-mounted view. Closing its last surface cancels outstanding work.	unassessed
-6	Custom workspaces	Native · all	Restore permitted panel positions on a smaller display. Keep host review controls accessible.	unassessed
-7	Menus and toolbars	Shared descriptors · all	Use approved slots with host-resolved shortcuts. Report collisions.	unassessed
-8	Custom editing tools	Native · PC	One pressure stroke preview with a single final result. Losing capture cancels.	unassessed
-9	Viewport overlays and gizmos	Shared drawing · EC, PC	Render a tracked quad with hit testing and keyboard equivalent. Clip to view.	unassessed
-10	Image and video effects	Shared · all	Preserve one Grade across the three native pipelines. Compare on equivalent working pixels.	unassessed
-11	GPU compute effects	Shared plan + native device · EC	Submit compatible passes on the current device. Decline unsupported precision before output.	unassessed
-12	Image and media generators	Shared · PC, EC	Generate a small transparent pattern from a declared extent with no source read.	unassessed
-13	Masks and selection algorithms	Shared plane + native destination · PC	Create a named alpha channel with explicit polarity. Distinguish saving from selecting.	unassessed
-14	Blend modes and compositing	Shared · PC, EC	Two approved premultiplied planes with known bounds. Test HDR emission at zero alpha.	unassessed
-15	Adjustment types	Native · PC	Write a masked native curve adjustment. Do not flatten a requested live adjustment.	unassessed
-16	Custom layer types	Native · EC, PC	Embed a frozen procedural layer with a verified bake. Preserve unknown records.	unassessed
-17	Custom persistent objects	Shared envelope + native persistence · EC	Duplicate a rig, assign new instance IDs, retain resource links, reopen and roll back an upgrade.	unassessed
-18	Custom property types	Shared · EC, FC	Add a typed point with units, defaults, interpolation and copy semantics. Reject incompatible keys.	unassessed
-19	Custom inspectors	Shared · all	Bind labels and controls by stable IDs. A translated label cannot redirect a property.	unassessed
-20	Node graph operators	Shared · Studio	Expand a pinned subgraph to existing blocks. Report cycles and post-expansion cost.	unassessed
-21	Render engines	Provider · EC	First qualify an owned offline scene renderer with explicit planes, color and headless fallback.	unassessed
-22	Analysis processors	Shared artifacts · EC, FC	Generate a corrected track or measured regions. Report invalid segments and source revisions.	unassessed
-23	AI inference providers	Deferred	Excluded. A generic analysis type does not authorize models or background services.	unassessed
-24	Importers	Shared bounded source + native mapping · EC	Transfer a chosen track file into typed data. No follow-on directory reads.	unassessed
-25	Exporters	Shared sink + native confirmation · FC	Export approved markers with a collision check and a verified completion report.	unassessed
-26	Codec providers	Provider · FC, EC	Host-selected encoder probe, encode and drain. Reject incorrect profile, bit depth or color tags.	unassessed
-27	Asset providers	Shared · all	Index local approved folders or bundles. Recheck asset digests at placement.	unassessed
-28	Templates and presets	Shared · all	Update a published text slot and badge in native instances. Never substitute by matching a label.	unassessed
-29	Cloud and storage connectors	Provider · deferred	Keep packages offline. Local chosen resources do not authorize cloud synchronization.	unassessed
-30	Collaboration providers	Provider · deferred	Start with a portable review report. Accounts, uploads and invitations remain outside plugins.	unassessed
-31	Background jobs	Shared · all	A cancellable job reports progress and returns a provisional artifact. A revoked job cannot publish.	unassessed
-32	Hardware integrations	Provider · FC	Approved device service owns device lifetime. Handle disconnect without corrupting the project.	unassessed
-33	Animation and easing providers	Shared curves + native keys · EC	Preview editable temporal handles, preserve units, duplicate times and unsupported interpolation restrictions.	unassessed
-34	Expression functions	Native evaluator · EC	Start with pure functions on supplied values, deterministic dependencies and cost. Refuse cycles.	unassessed
-35	Physics and simulation	Shared state + native bake · EC	Fixed steps, bounded event queues and deterministic seek. Compare against a sequential bake.	unassessed
-36	Rigging and constraints	Native · EC	Two-bone constraint with preserved pose at control handoff. Reject singular or cyclic rigs.	unassessed
-37	Geometry and mesh generators	Shared geometry · EC	Stable instances of one approved mesh. Cap expanded triangles, topology changes and resource bytes.	unassessed
-38	Material and lighting providers	Native scene · EC	Reference one approved material and light. Isolate shared-asset edits from per-instance edits.	unassessed
-39	Tracking and optical flow	Shared results · EC, FC	Carry coordinate basis, model, confidence and direction. A reduced model or lost interval stays visible.	unassessed
-40	Temporal processors	Shared window · FC, EC	Read bounded same-shot neighbors. State edge, repeated-frame and hold policies.	unassessed
-41	Audio DSP plugins	Shared blocks + native mixer · FC	Package one existing chain with explicit latency, tail and seek behavior before adding custom realtime code.	unassessed
-42	Timeline operators	Native edits · FC, EC	Remove chosen quiet intervals or move selected keys. Expand linked effects and review actual changed objects.	unassessed
-43	Transitions	Shared pair · FC, EC	Bind A and B independently. Test missing handles, reverse, endpoints and final export.	unassessed
-44	Media sources	Provider · FC	Begin with a host-generated frame source with defined clock and seek. Capture rights are separate.	unassessed
-45	Caption and transcription providers	Shared tokens + native cues · FC	Use existing timed words. Flag a cue crossing a deletion. No transcription service implied.	unassessed
-46	External preview transmitters	Provider · FC	Dedicated selected output, bounded queue and disconnect behavior. Keep UI overlays private.	unassessed
-47	Export controllers	Shared job + native queue · EC, FC	Propose an export preset and range. The user chooses output and confirms dispatch separately.	unassessed
-48	Brush engines	Native stroke + shared inputs · PC	Deterministic pressure and tilt samples over sparse tiles. Discard predictions on final paint.	unassessed
-49	Procedural texture providers	Shared field · PC, EC	Generate seamless color and data maps. Verify seams in every plane separately.	unassessed
-50	Colour management extensions	Native policy · all	Publish read-only working and display descriptors. No arbitrary replacement of a document profile.	unassessed
-51	Custom metadata providers	Shared bounded record · all	Attach typed provenance to accepted outputs. Preserve unknown records and omit private paths.	unassessed
-52	Project validators and migration tools	Shared inspection + native writes · all	Scan a chosen project for missing definitions. Migrate on a copy with a reviewable rollback.	unassessed
+id	type	destination	goal	current	source
+1	Commands and actions	Shared · EC → all	Open a reviewed entry from search. A command cannot approve itself.	implemented	Folder library and aliases open an Off review.
+2	Scripts and automation	Shared · all	Compile a bounded typed edit plan offline. No string dispatch to editor commands.	partial	Offline formulas emit bounded expressions. Generic edit scripts are unavailable.
+3	Macros and workflows	Shared · EC, FC	Combine two operations in one proposal, detect conflicts and forbid undeclared effects.	deferred	No shared batch of write scopes with conflict resolution.
+4	Dockable panels	Shared view + native dock · EC	Reopen an inspector with UI state only. Reacquire its target.	implemented	EffectCraft Plugin Workspace, fresh target on review.
+5	Floating windows	Native · EC, PC	Detach a host-mounted view. Closing its last surface cancels outstanding work.	partial	Studio has a detachable preview. Native floating support varies by editor.
+6	Custom workspaces	Native · all	Restore permitted panel positions on a smaller display. Keep host review controls accessible.	partial	Studio workspace snapshots and EffectCraft docks. No shared editor workspace format.
+7	Menus and toolbars	Shared descriptors · all	Use approved slots with host-resolved shortcuts. Report collisions.	partial	Host menus and alias search. No general shortcut registration.
+8	Custom editing tools	Native · PC	One pressure stroke preview with a single final result. Losing capture cancels.	implemented	SoftWeave has approved pressure, tilt and cancellation.
+9	Viewport overlays and gizmos	Shared drawing · EC, PC	Render a tracked quad with hit testing and keyboard equivalent. Clip to view.	partial	PinFollow correction controls and PhotoCraft point handles. Keyboard coverage varies.
+10	Image and video effects	Shared · all	Preserve one Grade across the three native pipelines. Compare on equivalent working pixels.	implemented	Shared Grade and Optical Stack paths. Host profile and size bounds apply.
+11	GPU compute effects	Shared plan + native device · EC	Submit compatible passes on the current device. Decline unsupported precision before output.	partial	Resident EffectCraft optical paths and CPU fallback. Device parity is unverified.
+12	Image and media generators	Shared · PC, EC	Generate a small transparent pattern from a declared extent with no source read.	implemented	MintIslands creates transparent pattern tiles without image reads.
+13	Masks and selection algorithms	Shared plane + native destination · PC	Create a named alpha channel with explicit polarity. Distinguish saving from selecting.	implemented	ChannelProof creates a named alpha channel with explicit polarity.
+14	Blend modes and compositing	Shared · PC, EC	Two approved premultiplied planes with known bounds. Test HDR emission at zero alpha.	partial	ScreenPair is authorable. Native mapping under integration.
+15	Adjustment types	Native · PC	Write a masked native curve adjustment. Do not flatten a requested live adjustment.	deferred	A live adjustment needs a native masked layer.
+16	Custom layer types	Native · EC, PC	Embed a frozen procedural layer with a verified bake. Preserve unknown records.	partial	Material maps use native layers and channels. No embedded generator for later changes.
+17	Custom persistent objects	Shared envelope + native persistence · EC	Duplicate a rig, assign new instance IDs, retain resource links, reopen and roll back an upgrade.	partial	Native rig keys persist without reusable rig instance identity.
+18	Custom property types	Shared · EC, FC	Add a typed point with units, defaults, interpolation and copy semantics. Reject incompatible keys.	partial	Stable numeric controls and XY point pairs. No custom time-varying property record.
+19	Custom inspectors	Shared · all	Bind labels and controls by stable IDs. A translated label cannot redirect a property.	implemented	Control IDs, conditional views, curves, path and shape panels.
+20	Node graph operators	Shared · Studio	Expand a pinned subgraph to existing blocks. Report cycles and post-expansion cost.	partial	SeaGlass graph and expression expansion. No version-pinned nested subgraphs.
+21	Render engines	Provider · EC	First qualify an owned offline scene renderer with explicit planes, color and headless fallback.	partial	Native host renderers and reviewed image passes only.
+22	Analysis processors	Shared artifacts · EC, FC	Generate a corrected track or measured regions. Report invalid segments and source revisions.	implemented	PinFollow and HoldSteady provide loss reporting and editable corrections.
+23	AI inference providers	Deferred	Excluded. A generic analysis type does not authorize models or background services.	excluded	AI providers are outside scope.
+24	Importers	Shared bounded source + native mapping · EC	Transfer a chosen track file into typed data. No follow-on directory reads.	partial	HarborTitles reads an approved timed text file. No track-file workflow.
+25	Exporters	Shared sink + native confirmation · FC	Export approved markers with a collision check and a verified completion report.	partial	ProofFrame binds one destination. Marker file export is pending.
+26	Codec providers	Provider · FC, EC	Host-selected encoder probe, encode and drain. Reject incorrect profile, bit depth or color tags.	partial	Host encoder selection and native metadata guards. No plugin-provided codec binary.
+27	Asset providers	Shared · all	Index local approved folders or bundles. Recheck asset digests at placement.	implemented	Folder library verifies the selected file before review.
+28	Templates and presets	Shared · all	Update a published text slot and badge in native instances. Never substitute by matching a label.	implemented	GuestCard, LeagueScore and SpeakerBadge target native instance controls.
+29	Cloud and storage connectors	Provider · deferred	Keep packages offline. Local chosen resources do not authorize cloud synchronization.	excluded	Network and cloud privileges are outside scope.
+30	Collaboration providers	Provider · deferred	Start with a portable review report. Accounts, uploads and invitations remain outside plugins.	deferred	Offline review interchange remains open.
+31	Background jobs	Shared · all	A cancellable job reports progress and returns a provisional artifact. A revoked job cannot publish.	implemented	Cancellable preview tasks and staged ProofFrame output.
+32	Hardware integrations	Provider · FC	Approved device service owns device lifetime. Handle disconnect without corrupting the project.	partial	Pen input and host encoder services. No device extension service.
+33	Animation and easing providers	Shared curves + native keys · EC	Preview editable temporal handles, preserve units, duplicate times and unsupported interpolation restrictions.	implemented	GlideKeys and EchoEase retain native editable interpolation.
+34	Expression functions	Native evaluator · EC	Start with pure functions on supplied values, deterministic dependencies and cost. Refuse cycles.	implemented	Bounded expression graph and offline numerical formulas.
+35	Physics and simulation	Shared state + native bake · EC	Fixed steps, bounded event queues and deterministic seek. Compare against a sequential bake.	implemented	BlockFall and Crosswind bake ordered poses and events.
+36	Rigging and constraints	Native · EC	Two-bone constraint with preserved pose at control handoff. Reject singular or cyclic rigs.	partial	ReachArm solves planar chains. Controller handoff preservation requires further work.
+37	Geometry and mesh generators	Shared geometry · EC	Stable instances of one approved mesh. Cap expanded triangles, topology changes and resource bytes.	implemented	TidalPlane and SilkHelix generate native meshes. EC keeps positions and triangles.
+38	Material and lighting providers	Native scene · EC	Reference one approved material and light. Isolate shared-asset edits from per-instance edits.	partial	Formation uses host materials. No separate scoped lighting rig.
+39	Tracking and optical flow	Shared results · EC, FC	Carry coordinate basis, model, confidence and direction. A reduced model or lost interval stays visible.	partial	PinFollow and HoldSteady solve perspective. Dense flow is separate.
+40	Temporal processors	Shared window · FC, EC	Read bounded same-shot neighbors. State edge, repeated-frame and hold policies.	implemented	DustGuard uses a shot-bounded window with defined edge handling.
+41	Audio DSP plugins	Shared blocks + native mixer · FC	Package one existing chain with explicit latency, tail and seek behavior before adding custom realtime code.	implemented	VoiceLift and RoomReturn use native Audio Chain processing and export.
+42	Timeline operators	Native edits · FC, EC	Remove chosen quiet intervals or move selected keys. Expand linked effects and review actual changed objects.	implemented	SilenceLift edits linked tracks. GlideKeys edits native keys.
+43	Transitions	Shared pair · FC, EC	Bind A and B independently. Test missing handles, reverse, endpoints and final export.	partial	WindowSweep supports a centered cut in FilmCraft and solid overlap in EffectCraft.
+44	Media sources	Provider · FC	Begin with a host-generated frame source with defined clock and seek. Capture rights are separate.	partial	Native procedural layers and particles. Capture devices unavailable.
+45	Caption and transcription providers	Shared tokens + native cues · FC	Use existing timed words. Flag a cue crossing a deletion. No transcription service implied.	partial	HarborTitles inserts timed cues. SilenceLift refuses affected unsupported caption edits.
+46	External preview transmitters	Provider · FC	Dedicated selected output, bounded queue and disconnect behavior. Keep UI overlays private.	deferred	No external preview transmitter.
+47	Export controllers	Shared job + native queue · EC, FC	Propose an export preset and range. The user chooses output and confirms dispatch separately.	implemented	ReviewMovie creates an unchecked EC item or reversible FC settings. Dispatch stays manual.
+48	Brush engines	Native stroke + shared inputs · PC	Deterministic pressure and tilt samples over sparse tiles. Discard predictions on final paint.	implemented	SoftWeave samples pen properties and applies one mask edit.
+49	Procedural texture providers	Shared field · PC, EC	Generate seamless color and data maps. Verify seams in every plane separately.	implemented	MintIslands creates RGBA, height and normal planes.
+50	Colour management extensions	Native policy · all	Publish read-only working and display descriptors. No arbitrary replacement of a document profile.	partial	Profile-bound native review, no editable profile replacement or common descriptor.
+51	Custom metadata providers	Shared bounded record · all	Attach typed provenance to accepted outputs. Preserve unknown records and omit private paths.	deferred	No persisted shared provenance record.
+52	Project validators and migration tools	Shared inspection + native writes · all	Scan a chosen project for missing definitions. Migrate on a copy with a reviewable rollback.	deferred	No shared project migration and rollback tool.

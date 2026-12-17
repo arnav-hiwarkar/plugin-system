@@ -2,7 +2,7 @@
 
 ## 17 December 2026 · Native SDK and three editor integrations
 
-[Source ledger and coverage](docs/native-run/ledger.md). Typed template cards now have editable examples, a Studio designer, CLI commands and three native review paths. Integration and dependency alignment are ongoing. This pass is static only.
+[Source ledger](docs/native-run/ledger.md) · [166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [31 new example pairs](docs/native-run/examples.tsv). At the 08:33 UTC checkpoint all three feature branches pin SDK `23bb1d6`. The editor changes cover local package discovery, explicit review, native scene, clip and selection edits and QOI stills. Static inspection only. Keep the defaults unchanged through executable verification.
 
 ## 17 December 2026 · Public development workspace
 

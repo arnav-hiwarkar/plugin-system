@@ -1,20 +1,20 @@
 id	reference	current	examples	boundary
-S01	PrimeCraft	partial	Relay, EchoEase	Some timing and easing actions. No general command dashboard.
+S01	PrimeCraft	partial	Relay, EchoEase, library aliases	Reviewed package actions and easing. The library cannot execute arbitrary editor commands.
 S02	GlowCraft	partial	Aureole, Firelight, SoftPrism	Measured one glow configuration. No full set of lens iris modes or finishing controls.
-S03	SubtitleCraft	deferred	—	No package operation creates subtitle layers from narration or SRT.
-S04	FlowCraft	partial	EchoEase, GlideKeys	Selected key timing and easing. No equivalent freehand easing panel.
-S05	Auto Beat Marker	deferred	—	No EffectCraft plugin input for beat detection on audio.
+S03	SubtitleCraft	partial	HarborTitles	Chosen SRT cues become timed text. No transcription.
+S04	FlowCraft	partial	GlideKeys	Editable Bézier handles and adjustable velocity for eligible keys. No freehand graph drawing.
+S05	Auto Beat Marker	partial	Downstroke	PCM16 WAV transient candidates create markers. No metrical beat or tempo model.
 S06	BOUNCraft	partial	Ricochet, PlumbLine	Baked layer motion and contacts. No arbitrary property expression generator.
 S07	CRTCraft	partial	Telecast, Airwave	Scanlines and analog treatment. The earlier comparison used a scanline subset.
 S08	TypeFlow	partial	Cascade, Curtain	Segmented text and staggered motion. No complete preset collection.
 S09	EC Neon Outline	partial	Cutline, TraceLight	Edge detection and light spread. No direct pixel comparison.
-S10	Gravity Craft	partial	Ricochet, Lanyard	Constrained bodies, floor and springs. No general constraint editor or buoyancy.
-S11	ShakeCraft	deferred	—	No dedicated camera-shake or transition authoring operation.
+S10	Gravity Craft	partial	BlockFall, Pendulum	Rectangle contacts and joints with native keys. No fluid or buoyancy model.
+S11	ShakeCraft	partial	HandheldShift	Seeded precomposition motion and timed impulses with separate composition blur approval. No camera solve.
 S12	Layer Shifter	partial	RippleTime, Relay, KeyWave	Layer and keyframe operations on bounded selections.
 S13	EaseSmith	partial	EchoEase, EchoValue	Copy temporal easing or a value between supported transform keys.
 S14	TextCraft	partial	Cascade, Curtain	Character or word motion. No general 3D type styling tool.
-S15	SapphireCraft	deferred	—	Individual visual building blocks do not establish suite or transition parity.
-EC-23	Animation Composer	partial	Cascade, GlideKeys	Reusable motion segments and a searchable preset library remain incomplete.
+S15	SapphireCraft	partial	WindowSweep, Aureole, Telecast	Selected native transitions and optical passes only.
+EC-23	Animation Composer	partial	Cascade, GlideKeys, local library	Searchable actions and native timing controls. No multi-segment preset sequencer.
 EC-33	ReelSmart Motion Blur	host-only	—	No package motion-vector blur yet.
-EC-40	FX Console	partial	Local library	Search routes packages to approval. Full editor actions and global shortcuts remain open.
-EC-55	Mocha Import Plus	partial	PinFollow, HoldSteady	Translation tracker only. Corrected perspective and linked edits remain open.
+EC-40	FX Console	partial	Local library and aliases	Named actions route to review. Global editor shortcuts remain open.
+EC-55	Mocha Import Plus	partial	PinFollow, HoldSteady	Four-point manual corrections and stabilization with baked corner keys. No foreign tracking project reader.

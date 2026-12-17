@@ -33,3 +33,22 @@ The current [workflow ledger](workflows.tsv) has 166 distinct IDs. The starting 
 The [reference criteria](targets.tsv) distinguish bounded native outcomes from broader feature parity. [Contribution types](types.tsv) track the 52 interface decisions. A status of implemented refers to source for the listed scope only. The [baseline checksums](baseline.tsv) cover all 186 previous package files and 176 linked sources from SDK 2f25cf98dc. The ten reference packages have no editable JSON pair. All hashes still matched at this checkpoint. The 52 previously recorded showcase routes are historical metadata. [New checksums](examples.tsv) cover three card and eighteen tool pairs. Static inspection compared the carrier lengths, member names, CRCs and JSON bytes. Author and editor execution is still required.
 
 SDK `9361ca6` includes catalog discovery, timing curves, frame and cue plans, tracking, shape contacts, paths and image output. SDK `2509b71` adds typed tools and request-specific adoption tickets. CLI and Studio authoring are in `4301308`. EffectCraft `359c5ea63`, FilmCraft `c409b704` and PhotoCraft `16e4e70250` incorporate the first review fixes and add curve, audio and mask workflows respectively. Where the handler is unavailable, the library leaves the entry unavailable. Pins and native integration are in progress.
+
+## 08:33 UTC · First aligned native tool checkpoint
+
+All four code repositories have verified `feature/native-entries-1217` heads. The SDK was pushed before updating the three consumers. The manifest and lockfile edits replace only the SDK revision. The release and default branches are unchanged.
+
+| Repository | Source commit | Try after compilation |
+|---|---|---|
+| [SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/23bb1d603b3072dea10ebb655162721b869d5b97) | `23bb1d603b3072dea10ebb655162721b869d5b97` | Studio → Tool designer, or `craft-ext tool new emitter --id org.example.fireflies` |
+| [EffectCraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft/tree/022f7c8e2865af58792835a0b29f692238d1bdc7) | `022f7c8e2865af58792835a0b29f692238d1bdc7` | Effect → Plugin Package… → Crosswind, ReachArm, TidalPlane or PinFollow |
+| [FilmCraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft/tree/b0a4ad04973fb773598d7eee3bfb790c577166cd) | `b0a4ad04973fb773598d7eee3bfb790c577166cd` | Clip → Shorten Pauses… with SilenceLift, or Temporal Repair… with DustGuard |
+| [PhotoCraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft/tree/d11c954a59d6497bab10ed84ee8f8b66124a1c91) | `d11c954a59d6497bab10ed84ee8f8b66124a1c91` | Filter → Plugins → Plugin Package… → ToneSplit, SoftWeave, ChannelProof or MintIslands |
+
+The original 186 packages and 176 paired sources retain their prior hashes. The [additional examples](examples.tsv) include three cards and 28 tools. Each new package has one stored `craft.v1` member with a checked CRC and payload matching the compact source JSON. ScreenPair at this revision is authorable only. A matching archive does not establish Rust parser acceptance.
+
+The [workflow assessment](workflows.tsv) gives a concrete source path or named example and the remaining gap for each row. It distinguishes 12 implemented scoped workflows, 80 partial paths, 30 underlying editor features awaiting a package route and 44 deferred workflows. The 16 [flagship criteria](targets.tsv) are narrower than full reference products. A single implementation can satisfy one such criterion while covering only part of a product. The [site crosswalk](sites.tsv) counts the overlapping article rows once in the workflow set.
+
+Review fixes include refusing incomplete source frames, checking the approved directory and staged content before publishing new images, rejecting linked cuts at fractional frame edges, invalidating old identical previews, checking the active selection epoch and interrupting cue file reads. The local image writer requires a trusted destination supporting hard links. No runtime or timing results are inferred from these checks.
+
+Next, integrate layer blending, editable curves, keying, pixel sorting, variable timing and motion analysis. Recheck every host route against the package descriptor. Later verification must cover consent refusal, stale targets, cancellation, exact output, undo, reopening without the package and exports with missing media.
