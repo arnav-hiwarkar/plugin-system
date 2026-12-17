@@ -15,7 +15,7 @@ This is a proposed support boundary. The [source ledger](ledger.md) records what
 | All three | GuestCard | Bind a headline and badge to an existing template | Editable local text and visibility, unchanged master |
 | EffectCraft | GlideKeys | Adjust easing on selected keys | Native key handles and timing |
 | EffectCraft | PinFollow | Correct a drifting four-point track | Corner Pin keys and an option to save a reusable track separately |
-| EffectCraft | Crosswind | Emit particles from a line or mask | Deterministic layers, animation and event markers |
+| EffectCraft | Crosswind | Emit particles from a line and scrub backward | One shape layer with editable animation and event markers |
 | FilmCraft | WindowSweep | Review a wipe with handles on both shots | A transition that plays and exports across the cut |
 | FilmCraft | PodcastPace | Choose camera cuts from approved microphones | Editable cuts with the approved timing |
 | FilmCraft | VoiceLift | Clean a dialogue clip and compare the mix | Saved processing in playback and export |
@@ -37,10 +37,12 @@ The SDK [examples](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/feat
 
 ## Close and recovery contract
 
+Use the [host lifecycle guide](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/integration/native-1217/docs/host-lifecycle.md) to reproduce the cases below. They are acceptance criteria. Some readers have narrower preservation limits, listed in the [roadmap](roadmap.md#saved-results-and-their-limits).
+
 | Event | Expected behavior |
 |---|---|
 | Cancel a save or quit prompt | Keep the current project and edits usable. |
-| Switch documents, replace a package, revoke access or confirm close | Invalidate pending proposals before the next result can land. Stop private jobs and audition, clear overlays, release input handles and discard staged files. |
+| Switch documents, replace a package, revoke access or confirm close | Retire pending proposals, request worker cancellation, stop owned auditions and clear overlays. Ignore late wakes and discard private stages. Workers can retain a slot and handles until they return. |
 | Quit while writing | Protect existing destinations. Never publish an unapproved or incomplete result. Handle already committed export jobs through the application's normal export policy. |
 | Save, autosave or recover after a crash | Persist accepted native output only. Store no preview pixels as approval, no live grants and no worker handles. Treat temporary data as disposable. |
 | Reopen after uninstall or upgrade | Show the native result. Explain stale bindings. Offer a fresh, explicit review for compatible regeneration. Preserve unsupported state when saving again. |

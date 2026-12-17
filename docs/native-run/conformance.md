@@ -9,7 +9,7 @@ This is a source assessment for [release planning](first-release.md). **Author**
 | 3 | Blend | Partial | ScreenPair chooses built-in equations in EffectCraft and PhotoCraft. A new blend equation or FilmCraft integration needs a handler. |
 | 4 | Shared color | Author | Chromapath uses the Grade contract. Confirm identical source assumptions and display transforms. |
 | 5 | Command palette | Host | Library aliases lead to review. Check conflicts, changed files and disabled actions. |
-| 6 | Macro builder | Partial | Compile a typed graph to one PhotoCraft selection, channel or finishing edit, one FilmCraft cut-and-comment edit, or a procedural tile cycle in either movie editor. Arbitrary sequences need more adapters. |
+| 6 | Macro builder | Partial | Compile a typed graph to one PhotoCraft selection, channel or finishing edit, one FilmCraft cut-and-comment edit, or a procedural tile cycle in either movie editor. Export any of the five supported tools back to steps and check identical package bytes. Standalone Curves and arbitrary sequences are outside this conversion. |
 | 7 | Asset browser | Partial | Shared local folder and PhotoCraft PlacePrint. Dynamic providers require new support. |
 | 8 | Media import | New | Reading approved PNGs or transferring paths does not register a decoder. Require bounded probe and decode plus relink. |
 | 9 | Batch delivery | Partial | ReviewMovie prepares native settings. Multi-job submission, recovery and output approval remain distinct tasks. |
@@ -35,6 +35,26 @@ This is a source assessment for [release planning](first-release.md). **Author**
 | 29 | Texture layer | Author | MintIslands generates color, relief and normal channels. Verify regeneration after manual edits, duplication and uninstall. |
 | 30 | Document batch | New | Require a frozen list of documents, per-item review, cancellation and a report of partial completion. |
 
-## Demanding cases that keep the SDK honest
+## Fifteen stress cases for the first supported set
 
-Exercise a mesh with materials, deterministic particles, an articulated rig, collision baking, graph reuse, corrected tracking, HDR stacks, a velocity editor, linked multicam cuts, multi-action undo, uninterrupted audio, protected delivery, local retouching, regenerable textures and pressure-sensitive drawing. For each case, require an editable example, a constrained input that must be refused, and recovery from interruption. A native implementation of a specific behavior does not imply an author can add a new class of behavior.
+Each row names an existing source path or package and a future check. The IDs refer to the [capability register](capabilities.tsv). Use a private project copy. Repeat the edit after cancelling a pending preview, then repeat after closing and reopening. Check that only the newly approved result can be adopted. No run or measurement is recorded here.
+
+| Case | Starting point | What to verify before promotion |
+|---|---|---|
+| 01 · Mesh and material | TidalPlane, then StudioRim · C139, C146 | Use separate reviews. Change material and lighting on the isolated object. Undo lighting without changing geometry. Refuse an existing light rig. |
+| 02 · Particle seek | Crosswind · C152, C160 | Compare ordered births, poses and event markers on a reverse scrub and a linear bake with the same seed. Cancel at the limit without leaving a layer. |
+| 03 · Articulated rig | ReachArm · C151 | Sweep through the reach limit. Check bend continuity and angle unwrapping. Refuse a repeated role or cyclic dependency. |
+| 04 · Collision bake | BlockFall · C155, C158 | Compare contact order and native keys across runs. Refuse an unsupported body shape. Check fast crossings separately because contacts are discrete. |
+| 05 · Graph reuse | Dusk subgraph and authored operation graphs · C042, C102 | Refuse a changed definition or loop. Export a supported tool to steps and recompile byte for byte. Reject standalone Curves as a selection-only graph. |
+| 06 · Corrected tracking | PinFollow · C244, C245 | Correct a lost point, export the track, reopen and drive a separate Position target. Preserve its initial offset. Refuse mismatched rate, geometry or existing keys. |
+| 07 · HDR stack | Aureole · C095, C288 | Compare CPU and accelerated output on a sparse highlight over a dark ramp, fractional alpha and hidden RGB. Verify fallback on insufficient GPU budget. |
+| 08 · Velocity controls | GlideKeys · C121, C134 | Compare numeric and handle edits, including reset. Check selected keys and untouched neighboring tangents after Undo and Redo. |
+| 09 · Linked multicamera cuts | PodcastPace · C173, C188 | Check overlapping speech, ties, approved microphones and locked tracks. Verify cut timing without shifting linked audio or changing unrelated gain. |
+| 10 · Multi-step undo | JoinNotes and SoftProof · C073, C074 | Introduce a marker conflict or invalid adjustment before Apply. Require no partial edit. Undo a valid linked edit or adjustment stack in one step. |
+| 11 · Audio continuity | VoiceLift and RoomTone · C197, C204 | Compare a linear render, a cold seek and export. Check bypass and rack order after re-edit. Reject a stale spectral source and measure any cold-start stall. |
+| 12 · Protected delivery | ReviewMovie and ProofFrame · C261, C269 | Confirm settings review never dispatches a render. In a separate still export, change the playhead or occupy the approved path after staging. Keep the existing file. |
+| 13 · Local repair | ToneSplit · C209, C211 | Work across a selection edge and transparent pixels. Compare coverage, before and after, then reopen the correction layer and edit its mask. |
+| 14 · Regeneration | MintIslands · C064, C228 | Change one normal channel before regeneration and refuse replacement. Recover a clean original without the package, then approve a compatible upgrade and undo it. |
+| 15 · Pen replay | SoftWeave · C223, C224 | Compare deterministic replay with pressure and tilt. Change selection coverage and reject reuse. Attempt stroke 65 after loading 64 and keep Undo available. |
+
+Record the editor and SDK commits, package digest, platform, input identity, settings, expected result and observed result. Record cold and warm costs separately for rendering and audio. A pass for one handler covers only its documented limits.
