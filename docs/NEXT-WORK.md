@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**17 December 2026 · Phase 12.** Start with [the controlled projects](../../phase12-local/README.md) and [implementation notes](system/plan/design/PHASE12.md). Profile Relay peak memory, sparse-emitter drift, FilmCraft surface sharing and Main 10 P010. Retain Steps as an untagged negative control. Verify camera inputs, calibrated HDR and Windows on real hardware when available.
+
 **17 December 2026 · Phase 11.** Use the [HDR and GPU handoff](system/plan/design/PHASE11.md) and [retained projects](../../phase11-local/README.md). Check Windows AV1 and mixed-vendor Main 10 hardware first. Follow with camera-native HDR, longer memory and sync runs, and GPU spatial stacks. Compare each renderer to its own baseline. The Glow CPU and GPU PNGs already differed before Phase 11.
 
 **17 December 2026 · Phase 10.** Start from the [native encoder and profiling handoff](system/plan/design/PHASE10.md). Preserve the local pins. Measure mixed footage with synchronized audio, compare total memory including device resources, and check Windows DX12 and hardware AV1 on a compatible device. Use the tagged Phase 10 references for quality comparisons. Earlier untagged FFmpeg scores can depend on input order.

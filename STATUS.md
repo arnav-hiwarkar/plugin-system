@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 12 on Mac
+
+[Resident bloom and shared surfaces](docs/system/plan/design/PHASE12.md) · [24 local project files and results](../phase12-local/README.md) · [First plugin](../phase12-local/START-HERE.md). Kit 46bd4fb and EffectCraft c8df7fb38. Twelve focused hardware tests passed. The five-layer scene averaged 1.99 seconds versus 9.01. Four 120-second exports kept every sync cue. Tagged PQ and HLG charts stayed within one code. Display calibration and camera footage remain unverified.
+
 ## 17 December 2026 · Phase 11 on Mac
 
 [HEVC Main 10 and GPU effects](docs/system/plan/design/PHASE11.md) · [Local results and editable projects](../phase11-local/README.md). Kit 43dbb2c, EffectCraft 2f71badad and FilmCraft 109fc597. Both apps exported PQ and HLG via VideoToolbox. The 109 focused test names passed. The 48-frame Screen and TilesGlow GPU jobs took 43% and 14% less time respectively. Mixed 24-second H.264 times stayed flat. Physical Windows AV1 and calibrated HDR checks remain open.
