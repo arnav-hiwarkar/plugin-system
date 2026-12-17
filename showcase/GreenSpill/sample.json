@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Allowance",
+    "Cleanup",
+    "Light return"
+  ],
+  "id": "studio.showcase.fc.greenspill",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "27f7fc4b3e56b551e5673b1bc13f44fc841a368d780e8fcb6d6afd579fd79798",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "17³ table · numeric SDR RGB · CPU",
+    "changed_pixels": 14456,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

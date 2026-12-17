@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Slide time",
+    "Bow",
+    "Hold",
+    "Fade end"
+  ],
+  "id": "studio.showcase.ec.curtaincall",
+  "input": "Studio generated sample",
+  "operation": "Motion",
+  "package_sha256": "74658eb7da2e3f4d74e052bf76a19738dd25dacdb6c11fb62f4225ed008c9adc",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "Five sample layers · pose 17 of 33 · position and opacity",
+    "changed_pixels": 8050,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

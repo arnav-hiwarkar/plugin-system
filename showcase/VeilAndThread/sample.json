@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Veil",
+    "Light floor",
+    "Spread",
+    "Thread"
+  ],
+  "id": "studio.showcase.fc.veilandthread",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "22f4847cd2f62164340fc9e8589588c552f13882cf19f810fe1b95087f79a08d",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "2 of 2 optical passes · linear sRGB · CPU",
+    "changed_pixels": 66251,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

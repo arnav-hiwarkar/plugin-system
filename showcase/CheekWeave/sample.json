@@ -1,0 +1,22 @@
+{
+  "controls": [
+    "Color cleanup",
+    "Pore softness"
+  ],
+  "id": "studio.showcase.pc.cheekweave",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "bb2c3e1c6b18397cb00ca0ed11301b4671b4d2ee59c022e70d4702ff5109af5f",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "34229 of 82944 covered pixels changed · RGB8 · CPU",
+    "changed_pixels": 34229,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

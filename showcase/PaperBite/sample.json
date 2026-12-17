@@ -1,0 +1,25 @@
+{
+  "controls": [
+    "Noise floor",
+    "Bite",
+    "Dark edges",
+    "Light edges",
+    "Halo cap"
+  ],
+  "id": "studio.showcase.pc.paperbite",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "50acd0078a2a750b0105f93de01d00147c8901d5f57f3caf73702b3a71ed1856",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "33795 of 82944 covered pixels changed · RGB8 · CPU",
+    "changed_pixels": 33795,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

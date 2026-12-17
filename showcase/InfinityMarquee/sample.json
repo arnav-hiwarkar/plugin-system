@@ -1,0 +1,16 @@
+{
+  "controls": [
+    "Laps",
+    "Loop height",
+    "Overpass"
+  ],
+  "id": "studio.showcase.ec.infinitymarquee",
+  "input": "Studio generated sample",
+  "operation": "Formation",
+  "package_sha256": "36a54df976e59f2ee91f561da5a0ae64f60a367a4faa2d84fe1ef8197ee2c973",
+  "result": {
+    "image": "scene.png",
+    "kind": "scene"
+  },
+  "schema": "craft.sample.1"
+}

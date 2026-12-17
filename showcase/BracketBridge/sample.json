@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Shadow boundary",
+    "Light boundary",
+    "Open shade",
+    "Save lights"
+  ],
+  "id": "studio.showcase.pc.bracketbridge",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "b1935168386f9564b8ce88cfa3c4e6dba92030caae9d5936f105ecbc2f8fc3eb",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "34301 of 82944 covered pixels changed · aligned bright and dark references · CPU",
+    "changed_pixels": 34301,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

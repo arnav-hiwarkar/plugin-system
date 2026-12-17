@@ -1,0 +1,25 @@
+{
+  "controls": [
+    "Sprite detail",
+    "Line depth",
+    "Dot mask",
+    "Misalignment",
+    "Compensation"
+  ],
+  "id": "studio.showcase.ec.cabinetsignal",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "dc8a8850450e91efed2e026a50ace7b9b1ba0e5db71b4a28e598fba93c1869a4",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "3 of 3 optical passes · linear sRGB · CPU",
+    "changed_pixels": 82942,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

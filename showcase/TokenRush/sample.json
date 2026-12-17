@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Pickup",
+    "Recoil",
+    "Idle size",
+    "Idle light"
+  ],
+  "id": "studio.showcase.ec.tokenrush",
+  "input": "Studio generated sample",
+  "operation": "Drift",
+  "package_sha256": "95791c59ab0e36ba2ecefb9da11c0efb6fc6102c3630605c72f9c50618d2b7d2",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "132 particles · 0.91 s · linear channels clipped for display",
+    "changed_pixels": 4643,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

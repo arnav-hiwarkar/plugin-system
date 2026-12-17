@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Print pivot",
+    "Density",
+    "Highlight color",
+    "Silver"
+  ],
+  "id": "studio.showcase.fc.silverretain",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "8a4e8e7fffbe07ee63aaf53b840725bcd38bd9da6439cc67b8aedee58b9e3c91",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "17³ table · numeric SDR RGB · CPU",
+    "changed_pixels": 82834,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

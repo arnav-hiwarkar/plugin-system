@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Crossover",
+    "Sea",
+    "Brass"
+  ],
+  "id": "studio.showcase.fc.tideandbrass",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "e283183cd662bb80ee8c2ff20fc7e9c9e48f38ec40cf8100a65b21926fe1e3b3",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "17³ table · numeric SDR RGB · CPU",
+    "changed_pixels": 75694,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

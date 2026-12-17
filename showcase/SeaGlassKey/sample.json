@@ -1,0 +1,25 @@
+{
+  "controls": [
+    "Cyan floor",
+    "Feather",
+    "Background color",
+    "Shift water",
+    "Toward green"
+  ],
+  "id": "studio.showcase.pc.seaglasskey",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "f0a8f7dd138a4c5e90ee68375384701cd2c1559d8c95f93d0aaa82aa4ec51405",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "17³ table · numeric SDR RGB · CPU",
+    "changed_pixels": 81514,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

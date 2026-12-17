@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Hairpin",
+    "Reach",
+    "Lane gap"
+  ],
+  "id": "studio.showcase.ec.switchback",
+  "input": "Studio generated sample",
+  "operation": "Beacon",
+  "package_sha256": "c91e017f47e9ddf4a6df72a03c9a924305011bbf61760308d46b24fb426359fa",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "Light at 176, 75 · linear channels clipped for display",
+    "changed_pixels": 10875,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

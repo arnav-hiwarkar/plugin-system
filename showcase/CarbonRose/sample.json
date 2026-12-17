@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Middle gray",
+    "Midtone paper",
+    "Curve weight",
+    "Ink mix"
+  ],
+  "id": "studio.showcase.pc.carbonrose",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "1e0dc6ce61608e53d754145b9a0ab955fca04ad4eecff14754dc5ba7717f407f",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "17³ table · numeric SDR RGB · CPU",
+    "changed_pixels": 82944,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

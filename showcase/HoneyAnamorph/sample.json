@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Light",
+    "Warm share",
+    "Highlight gate",
+    "Stretch"
+  ],
+  "id": "studio.showcase.ec.honeyanamorph",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "63da7b7d6235b2d5a75c267f8eb701e2b99cd4d6cdb6837063cd2880b0089ffa",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "2 of 2 optical passes · linear sRGB · CPU",
+    "changed_pixels": 4743,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

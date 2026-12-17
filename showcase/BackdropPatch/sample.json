@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Protect color",
+    "Cast removal",
+    "Patch light"
+  ],
+  "id": "studio.showcase.pc.backdroppatch",
+  "input": "Studio generated sample",
+  "operation": "Mend",
+  "package_sha256": "4fc60a80c55a338dc7d314a120403cba5df259e5b5c2f8e113d5dcf3c2f3c7b9",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "322 painted pixels · opaque scan",
+    "changed_pixels": 314,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Clear time",
+    "Ripple",
+    "Stay visible"
+  ],
+  "id": "studio.showcase.ec.charmtoss",
+  "input": "Studio generated sample",
+  "operation": "Motion",
+  "package_sha256": "5975cffbdfaad238900b8a43f1d6a3147d1e463957412a4384f076e1defa35c7",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "Five disc pivots · pose 17 of 33 · floor and contacts before entrance offsets",
+    "changed_pixels": 1444,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

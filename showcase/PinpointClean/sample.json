@@ -1,0 +1,22 @@
+{
+  "controls": [
+    "Outlier threshold",
+    "Repair"
+  ],
+  "id": "studio.showcase.pc.pinpointclean",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "dcb26edd782bdc64e9da9e7021b469d8f84b62b60cb58df43a3eea2f846dbc7e",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "149 of 82944 covered pixels changed · test specks · CPU",
+    "changed_pixels": 149,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

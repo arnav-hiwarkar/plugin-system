@@ -1,0 +1,23 @@
+{
+  "controls": [
+    "Angle",
+    "Threads",
+    "Cross ink"
+  ],
+  "id": "studio.showcase.pc.linenscreen",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "95b3676bf8182d2efec8b4e88d7ef933336f804d5e451deee8082b0e347e61dc",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "82944 of 82944 covered pixels changed · RGB8 · CPU",
+    "changed_pixels": 82944,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

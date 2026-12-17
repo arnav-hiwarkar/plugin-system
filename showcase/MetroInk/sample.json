@@ -1,0 +1,26 @@
+{
+  "controls": [
+    "Neon",
+    "Reject detail",
+    "Feather",
+    "Spill",
+    "Aura",
+    "Quiet texture"
+  ],
+  "id": "studio.showcase.ec.metroink",
+  "input": "Studio generated sample",
+  "operation": "Grade",
+  "package_sha256": "e4f0ae6f5f85259351ea990cfa46b670cde87840fa3626e217f2ef07253978c8",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "3 of 3 optical passes · linear sRGB · CPU",
+    "changed_pixels": 82923,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

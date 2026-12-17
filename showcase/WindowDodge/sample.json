@@ -1,0 +1,26 @@
+{
+  "controls": [
+    "Pool X",
+    "Pool Y",
+    "Rotation",
+    "Stretch",
+    "Spread",
+    "Light"
+  ],
+  "id": "studio.showcase.pc.windowdodge",
+  "input": "Studio generated sample",
+  "operation": "Portrait",
+  "package_sha256": "aca306e686d943783e7113f1845602ec18e60dec5687c3dec84b4fcd016ea637",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "21583 of 82944 covered pixels changed · RGB8 · CPU",
+    "changed_pixels": 21583,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

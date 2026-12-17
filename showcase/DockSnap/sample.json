@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Impact",
+    "Landing inset",
+    "Rebound",
+    "Fade time"
+  ],
+  "id": "studio.showcase.ec.docksnap",
+  "input": "Studio generated sample",
+  "operation": "Motion",
+  "package_sha256": "6577c2c3702997e5b07d2d616f62a0b28d85d21c0d337ae47a3ad015eff4bc7a",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "Five sample layers · pose 17 of 33 · position and opacity",
+    "changed_pixels": 10724,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}

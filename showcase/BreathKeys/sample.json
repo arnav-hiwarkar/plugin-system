@@ -1,0 +1,24 @@
+{
+  "controls": [
+    "Changeover",
+    "Outer ease",
+    "Center hold",
+    "Release bias"
+  ],
+  "id": "studio.showcase.ec.breathkeys",
+  "input": "Studio generated sample",
+  "operation": "Timing",
+  "package_sha256": "bb6f40c5e5fed646c20180b62b1f2fa52d0a9ac5734eda855ea43f5d0c236e5f",
+  "result": {
+    "after": "after.png",
+    "before": "before.png",
+    "caption": "Ease selected keys · six sample items · 48f spans · 24/60%  42/53%  71/42%  71/42%  42/53%  24/60%",
+    "changed_pixels": 22532,
+    "kind": "picture",
+    "size": [
+      384,
+      216
+    ]
+  },
+  "schema": "craft.sample.1"
+}
