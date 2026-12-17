@@ -57,10 +57,10 @@ jobs:
         run: cargo build --locked --keep-going -p "$EDITOR" -p "$EDITOR-cli"
       - name: Test EffectCraft engine, media, rendering and UI
         if: "!cancelled() && github.repository == 'arnav-hiwarkar/plugin-system-effectcraft'"
-        run: cargo test --locked --no-fail-fast --keep-going -p effectcraft-engine -p effectcraft-media -p effectcraft-render -p effectcraft-ui-egui
+        run: cargo test --locked --no-fail-fast -p effectcraft-engine -p effectcraft-media -p effectcraft-render -p effectcraft-ui-egui
       - name: Test FilmCraft engine, media, rendering and UI
         if: "!cancelled() && github.repository == 'arnav-hiwarkar/plugin-system-filmcraft'"
-        run: cargo test --locked --no-fail-fast --keep-going -p filmcraft-engine -p filmcraft-media -p filmcraft-render -p filmcraft-ui-egui
+        run: cargo test --locked --no-fail-fast -p filmcraft-engine -p filmcraft-media -p filmcraft-render -p filmcraft-ui-egui
       - name: Test PhotoCraft engine and UI
         if: "!cancelled() && github.repository == 'arnav-hiwarkar/plugin-system-photocraft'"
-        run: cargo test --locked --no-fail-fast --keep-going -p photocraft-engine-core -p photocraft-engine -p photocraft-ui-egui
+        run: cargo test --locked --no-fail-fast -p photocraft-engine-core -p photocraft-engine -p photocraft-ui-egui
