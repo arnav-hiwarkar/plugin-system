@@ -1,9 +1,35 @@
-# Repositories
+# Plugin development repositories
 
-All new repos exist on both servers with the same name: GitHub `arnav-hiwarkar/<name>` (public) and Forgejo
-`ash/<name>` (private, `forgejo:ash/<name>.git`). Created 2026-11-28.
+The five public repositories below are the active source for the project as of 17 December 2026. Each has its own history. The default branch is `plugin-system`. Other apps and the catalog remain in their original repositories.
 
-## Current
+| Repository | Local folder | Role |
+|---|---|---|
+| [plugin-system](https://github.com/arnav-hiwarkar/plugin-system) | `plugins-home` | Project home, examples, plans and verification |
+| [plugin-system-sdk](https://github.com/arnav-hiwarkar/plugin-system-sdk) | `plugins-craft-extensions` | Studio, command-line tools, package format, review, shared computation |
+| [plugin-system-effectcraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft) | `plugins-effectcraft` | Motion, geometry, light, optical effects and export |
+| [plugin-system-filmcraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft) | `plugins-filmcraft` | Grading, shot analysis, multicamera editing, audio and export |
+| [plugin-system-photocraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft) | `plugins-photocraft` | Selection effects, reference layers, retouching and repair |
+
+## Fresh workspace
+
+Run these in an empty parent folder. Keep just the lines for the repositories you need. The destination names match paths in the project notes.
+
+```sh
+git clone https://github.com/arnav-hiwarkar/plugin-system.git plugins-home
+git clone https://github.com/arnav-hiwarkar/plugin-system-sdk.git plugins-craft-extensions
+git clone https://github.com/arnav-hiwarkar/plugin-system-effectcraft.git plugins-effectcraft
+git clone https://github.com/arnav-hiwarkar/plugin-system-filmcraft.git plugins-filmcraft
+git clone https://github.com/arnav-hiwarkar/plugin-system-photocraft.git plugins-photocraft
+```
+
+Fresh clones use `origin` for the new repository. In the original shared projectash clones, the local `plugin-system` branch tracks `plugin-work/plugin-system` for pull and push. The old `origin` is shared with other projects and retains its old address. Check `git remote -v`, `git branch -vv` and `git rev-parse --abbrev-ref '@{push}'` before changing a shared clone. Do not publish this project to the older origin.
+
+The app manifests and lockfiles select exact commits from the public SDK. Update the SDK first, then update each consuming editor deliberately and verify its locked dependency graph. Keep Storytold repositories read-only for this work.
+
+## Historical repository map from November 2026
+
+The following table describes the old mirrors and archive branches.
+
 
 | Repo | Upstream (read-only) | Branches | What |
 |---|---|---|---|

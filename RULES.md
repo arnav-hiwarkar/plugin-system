@@ -3,6 +3,10 @@
 These hold for every person and agent working on the Craft plugin system. A rule changes only when the owner says
 so; the change goes here with its date.
 
+## 17 December 2026 · active repositories
+
+The owner chose [five new public repositories](REPOS.md) for the plugin project, retaining the project branches and their commit histories. Use `plugin-system` as the integration branch in each. This supersedes the earlier branch, worktree and remote layout below for these five repositories. In the existing projectash workspace use the branch-specific `plugin-work` remote. Fresh clones use their new origin. The old mirrors and Storytold remain read-only for this work. Publication of these branches does not authorize releases, signing, CI or future pushes without the owner's direction.
+
 ## What we are building
 
 1. **One plugin system: ours.** The Craft plugin kit (repo `plugins-craft-extensions`, branch `plugins`) is the

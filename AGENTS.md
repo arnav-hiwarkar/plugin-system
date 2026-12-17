@@ -1,9 +1,6 @@
 # artCraft/plugins: workspace brief
 
-This folder is the workspace for the Craft plugin system. It is the `plugins-home` repo (rules, status, plans,
-memory, agents, tools) with every product repo cloned inside it and ignored by git. Each product repo keeps its own
-history and pushes to its own remotes. Claude, Codex and Gemini agents all read this file. Claude also loads
-[CLAUDE.md](CLAUDE.md), which imports this file.
+The [current repository map](REPOS.md) and dated change in [RULES.md](RULES.md) govern the five active plugin repositories. Each repository uses its own `plugin-system` branch. The older nested checkout and landing procedures below are historical. Check the branch and remote before changing anything. Keep work on the owner's account.
 
 ## Read first
 

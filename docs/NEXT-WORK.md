@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**17 December 2026 · Public development workspace.** Use the [current repositories](../REPOS.md). All three apps resolve their original SDK commits from the public SDK. The older source decision below is closed. Clean-machine builds, the desktop verification matrix and release preparation remain separate work.
+
 **17 December 2026 · Phase 15.** [Try the new collection](../../plugins-craft-extensions/docs/showcase.md). Use the three local development editors on real projects to review access, preview, cancel, re-enable, apply, undo and reopen. Check CurtainCall word selectors, InfinityMarquee depth, PresenterBed Volume keys, SteadyInterior at cuts, BracketBridge donor order and BackdropPatch strokes. Compare final optical renders with previews at native resolution. Refresh the local v1 candidate after the kit source decision. Keep publishing separate.
 
 **17 December 2026 · Phase 14.** [Source handoff and checks](system/plan/design/PHASE14.md). Decide the approved kit source and update the editor pins together before a clean build. Verify import through reopen on final desktops, Windows hardware, camera footage and calibrated HDR. Keep the history bundle private.

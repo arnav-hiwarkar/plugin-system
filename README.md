@@ -1,10 +1,38 @@
-# Craft plugin system: home
+# Craft plugin system
 
-Start with the [API 4 design](docs/system/README.md), the [22 app plans](docs/system/apps/README.md)
-and the [implementation roadmap](docs/system/roadmap.md). The [design review](docs/system/work-plan.md)
-is complete. No API 4 host has passed a delivery gate. See [status](STATUS.md) for evidence and
-[next work](docs/NEXT-WORK.md) for the first implementation proofs. Use the
-[project baselines](docs/redesign/BASELINES.md) for local revisions and archive references.
+Build one editable plugin package and use it in a supported Craft editor. This is the independent development workspace for the SDK, EffectCraft, FilmCraft and PhotoCraft. All five repositories use **`plugin-system`** as their default branch.
+
+[Browse 30 examples](showcase/README.md) · [Author guide](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/plugin-system/docs/plugin-author-path.md) · [Open the SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk) · [Project status](STATUS.md)
+
+| EffectCraft · CabinetSignal | FilmCraft · TideAndBrass | PhotoCraft · LinenScreen |
+|---|---|---|
+| ![CRT screen](showcase/CabinetSignal/after.png) | ![Split tone](showcase/TideAndBrass/after.png) | ![Halftone](showcase/LinenScreen/after.png) |
+
+Studio samples use generated inputs. Each [example](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/plugin-system/docs/showcase.md) includes editable JSON and a matching data-only `.craftplugin`. Use the plugin development builds linked below. Standard upstream releases may use different plugin formats.
+
+## Start here
+
+| Repository | Local folder | Role |
+|---|---|---|
+| [plugin-system](https://github.com/arnav-hiwarkar/plugin-system) | `plugins-home` | Project home, examples, plans and verification |
+| [plugin-system-sdk](https://github.com/arnav-hiwarkar/plugin-system-sdk) | `plugins-craft-extensions` | Studio, command-line tools, package format, review, shared computation |
+| [plugin-system-effectcraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft) | `plugins-effectcraft` | Motion, geometry, light, optical effects and export |
+| [plugin-system-filmcraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft) | `plugins-filmcraft` | Grading, shot analysis, multicamera editing, audio and export |
+| [plugin-system-photocraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft) | `plugins-photocraft` | Selection effects, reference layers, retouching and repair |
+
+1. **Try a package.** Select the target first. Open **Effect → Plugin Package…** in EffectCraft, **Clip → Color Grade Plugin…** or **Clip → Multi-Camera → Dialogue…** in FilmCraft, or **Filter → Plugins → Plugin Package…** in PhotoCraft.
+2. **Review the request.** Imports start Off. Check the package identity and requested access, enable for the selected target, then preview. Cancel discards the proposal. Apply makes a native undoable edit.
+3. **Make a variation.** In [Studio](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/plugin-system/studio), open **Templates… → Browse and preview… → Showcase**, choose an editor and start from an example. Give the copy your own ID before exporting.
+
+## Development
+
+Clone the SDK and whichever editor you need from the table. Use the [checkout guide](REPOS.md) to reproduce the workspace with its historical folder names. The editors resolve their exact SDK commits from GitHub. A sibling checkout alone does not change the dependency.
+
+These repositories preserve the development history of the project. The three editors and SDK retain their respective upstream histories and licenses. This is a source workspace. No release, installer or signed catalog is published here.
+
+## Design and earlier work
+
+See the [API design](docs/system/README.md), [app plans](docs/system/apps/README.md), [implementation roadmap](docs/system/roadmap.md), [next work](docs/NEXT-WORK.md) and [project baselines](docs/redesign/BASELINES.md). Earlier documents may refer to archived branches, internal paths or local benchmark artifacts.
 
 | Read | For |
 |---|---|
