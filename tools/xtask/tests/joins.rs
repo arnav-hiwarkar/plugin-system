@@ -335,15 +335,50 @@ fn a_seam_needs_a_pinned_revision_and_a_relative_path() {
 #[test]
 fn seam_symbols_are_checked_at_their_pinned_revision() {
     let fixture = Fixture::new("git");
-    let workspace = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
-    let rev = "9142d805d089049b8842f7b1358a1a86bd8a1cc1";
+    let workspace = fixture.0.parent().unwrap();
+    let repo = workspace.join("plugins-home");
+    fs::create_dir_all(repo.join("tools/xtask/src")).unwrap();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&repo)
+            .args([
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    };
+    git(&["init", "--object-format=sha1"]);
+    let source = repo.join("tools/xtask/src/main.rs");
+    fs::write(&source, "fn main() {}").unwrap();
+    git(&["add", "tools/xtask/src/main.rs"]);
+    git(&["commit", "-m", "Pinned symbol"]);
+    let revision = git(&["rev-parse", "HEAD"]);
+    let rev = revision.trim();
+    fs::write(source, "fn joins_did_not_exist_at_this_revision() {}").unwrap();
+    git(&["commit", "-am", "Change symbol after pin"]);
     let write = |symbol: &str| {
         fs::write(
             fixture.0.join("seams.tsv"),
             format!("{SEAMS}\nS-01\teffectcraft\tplugins-home\t{rev}\ttools/xtask/src/main.rs\t{symbol}\tRuns\tnone\tS\tlow\n"),
         )
         .unwrap();
-        xtask(&["seams", fixture.0.to_str().unwrap(), workspace])
+        xtask(&[
+            "seams",
+            fixture.0.to_str().unwrap(),
+            workspace.to_str().unwrap(),
+        ])
     };
     let found = write("fn main()");
     assert!(
