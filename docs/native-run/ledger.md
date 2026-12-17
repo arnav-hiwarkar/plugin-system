@@ -125,3 +125,18 @@ Studio inspects ordered operation graphs before conversion. Tool inspection reus
 The three desktop editors support saving and reviewing exact-build presets. The picker captures the intended location before confirmation. PhotoCraft uses the same file checks for saved strokes. EffectCraft retires a suspended picker when its workspace closes. FilmCraft handles native Save replies for frame proofs and review notes and retires old loop caches on project replacement. Unix output staging uses the original folder handle for creation, publication and cleanup. The only added dependency edge is the review crate's use of the already locked rustix package on Unix.
 
 Static checks rejoined all 298 capability rows and cited paths. The register counts 104 wired, 96 partial, 51 host-owned, 24 gaps and 23 excluded. The 186 original archives, 176 available sources, 55 new pairs and four suites were rechecked. No app or test ran. Check interrupted dialogs, output cleanup, old projects, native playback, export and user-visible latency on actual builds before release.
+
+## 12:07 UTC · Eighth aligned checkpoint
+
+| Repository | Verified feature head |
+|---|---|
+| SDK | `f793ebcffe91a8acf4132dfd544855ecd3202fee` |
+| EffectCraft | `0c129a98c79a3fbfb2d4a8d3024600c82c4029fa` |
+| FilmCraft | `e99babbdac14f660c83340e71d5b4c51abcf2022` |
+| PhotoCraft | `7abe1cfc9f1d90acb83af3391af4e9766b4a8a75` |
+
+A recipient profile reports package compatibility separately from support for editing newly saved records. Record readers use exact schema numbers. A snapshot that predates those keys leaves support unknown. All three editors use named color resets and numeric RGB entry. Tile and Cycle now connect through a private texture in the operation compiler. The movie editors consume the resulting native loop.
+
+EffectCraft retires obsolete draft frames and withholds private package content from automated UI and screenshot requests. FilmCraft bounds cached generated loops to four recent sources per pool. Playback and export use separate pools. Active references and transient working memory require measurement. Retiring a plugin picker owner also retires that ticket. PhotoCraft supports exact Pattern recovery from a scanned library and rejects old chooser replies after replacing a review in the same document.
+
+All 298 capability IDs and source locations were checked again. The original 186 archives and 176 available sources still match the recorded digests. All 55 additional pairs and four suites passed static integrity checks. No builds or runtime results are implied.

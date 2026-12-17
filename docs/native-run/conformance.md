@@ -9,7 +9,7 @@ This is a source assessment for [release planning](first-release.md). **Author**
 | 3 | Blend | Partial | ScreenPair chooses built-in equations in EffectCraft and PhotoCraft. A new blend equation or FilmCraft integration needs a handler. |
 | 4 | Shared color | Author | Chromapath uses the Grade contract. Confirm identical source assumptions and display transforms. |
 | 5 | Command palette | Host | Library aliases lead to review. Check conflicts, changed files and disabled actions. |
-| 6 | Macro builder | Partial | Compile a typed graph to one PhotoCraft selection, channel or finishing edit, or one FilmCraft cut-and-comment edit. Arbitrary sequences need more adapters. |
+| 6 | Macro builder | Partial | Compile a typed graph to one PhotoCraft selection, channel or finishing edit, one FilmCraft cut-and-comment edit, or a procedural tile cycle in either movie editor. Arbitrary sequences need more adapters. |
 | 7 | Asset browser | Partial | Shared local folder and PhotoCraft PlacePrint. Dynamic providers require new support. |
 | 8 | Media import | New | Reading approved PNGs or transferring paths does not register a decoder. Require bounded probe and decode plus relink. |
 | 9 | Batch delivery | Partial | ReviewMovie prepares native settings. Multi-job submission, recovery and output approval remain distinct tasks. |
