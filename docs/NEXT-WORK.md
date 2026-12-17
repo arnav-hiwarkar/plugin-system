@@ -1,5 +1,7 @@
 # Plugin system work queue
 
+**17 December 2026 · Phase 14.** [Source handoff and checks](system/plan/design/PHASE14.md). Decide the approved kit source and update the editor pins together before a clean build. Verify import through reopen on final desktops, Windows hardware, camera footage and calibrated HDR. Keep the history bundle private.
+
 **17 December 2026 · Phase 13.** [Reproduce the measured runs](../../phase13-local/README.md) and see [the review fixes](system/plan/design/PHASE13.md). Next focus on compensated tent costs. Keep exact lossless controls, distinguish the measured lossy deltas and recheck the untagged negative controls. FilmCraft HDR still uses host input. Calibrated display, real camera and Windows checks require suitable hardware.
 
 **17 December 2026 · Phase 12.** Start with [the controlled projects](../../phase12-local/README.md) and [implementation notes](system/plan/design/PHASE12.md). Profile Relay peak memory, sparse-emitter drift, FilmCraft surface sharing and Main 10 P010. Retain Steps as an untagged negative control. Verify camera inputs, calibrated HDR and Windows on real hardware when available.

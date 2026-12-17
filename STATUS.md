@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 14 on Mac
+
+[Local v1 preparation](docs/system/plan/design/PHASE14.md) · [12 starter examples](../phase14-local/starter/START-HERE.md) · [Export evidence](../phase14-local/README.md). Kit eaf6bed, EffectCraft 9c4ddec2f, FilmCraft 99188c20 and PhotoCraft 70e97f680. All 144 example pairs rebuilt and 48 focused checks passed. Local review only. Unpublished kit dependencies still block distribution.
+
 ## 17 December 2026 · Phase 13 on Mac
 
 [Changes and limits](docs/system/plan/design/PHASE13.md) · [Benchmarks](../phase13-local/README.md) · [Try two plugins](../phase13-local/START-HERE.md). Kit c3ca484, EffectCraft 9ee6c3e8a, FilmCraft 5457985f and PhotoCraft df9474dc2. 67 distinct focused tests passed. The three lossless glow comparisons agree on all 144 frames. Relay peak process memory fell from 5,974 to 1,811 MiB on the final run. Precise bloom still costs time on short scenes. Shared FilmCraft SDR surfaces reduced memory with little timing change. HDR evidence is digital only.
