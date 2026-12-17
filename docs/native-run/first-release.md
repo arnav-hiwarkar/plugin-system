@@ -1,5 +1,7 @@
 # First release proposal · Native plugins
 
+[SDK roadmap through 1.2 and beyond](roadmap.md) · [Capability register](capabilities.tsv). These are proposed release gates. Runtime verification is pending.
+
 Start with **12 featured packages**. Give each editor three shared starting points and three specialist tools. Put search, favorites, command aliases, review, progress and cancellation in the host. Keep additional examples in a separate developer gallery so artists can find useful tools immediately.
 
 This is a proposed support boundary. The [source ledger](ledger.md) records what exists. None of the current changes have passed an executable release gate.

@@ -68,4 +68,30 @@ The 47 new pairs are three cards and 44 tools. The same byte checks passed for e
 
 Independent source reviews led to tighter frame reads, refusal of incompatible trims, checks on changed media and staged comment files, PNG color declaration checks and consistent manual and automatic alignment bounds. FilmCraft spectral processing is limited to ten seconds and can stall on first playback. EffectCraft motion bakes are limited to 24 frames and 4,194,304 output pixels. PhotoCraft float exposure merging requires three aligned-size linear sRGB layers, and display review remains SDR.
 
-Next work covers approved two-shot color matching, connected alpha reveals, lighting controls and remaining authoring and lifecycle gaps. Keep source acceptance separate from executable checks.
+## 10:22 UTC · Third aligned checkpoint
+
+| Repository | Verified feature revision |
+|---|---|
+| SDK | `241a2880c267bfb39d33c5c9ac62f2a535c4809d` |
+| EffectCraft | `462697f4398ce67b5a68931d30bc9eb7e96212d1` |
+| FilmCraft | `a2e56fc26ac9c385580b9f449d4f830736aa7152` |
+| PhotoCraft | `32b8e92f96fc68009acaa499c8a2f0f77e6ea155` |
+
+This group added independent suite entries, 52 card and tool pairs, named capability checks, saved-instance recovery, lifecycle cleanup, and two bounded multi-step edits. PhotoCraft SoftProof composes a mask, optional retouch and editable curves. FilmCraft JoinNotes combines linked pause cuts with individually reviewed marker and caption changes. EffectCraft PinFollow can write Position keys on a separate destination. The four starter suites group twelve existing packages. Count each underlying package only once.
+
+Editor dependencies were aligned after verifying the SDK branch. Static checks confirmed the previous package inventory and the new pairs. Playback, performance, GPU equivalence, keyboard access and close/reopen cases await execution.
+
+## 10:52 UTC · Fourth aligned checkpoint
+
+The following four revisions were verified on `feature/native-entries-1217`. All three app updates changed the SDK revision in their manifests and locks without changing unrelated dependency edges.
+
+| Repository | Source revision | Scope to exercise |
+|---|---|---|
+| [SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/9c94ac36b2b9344e544548badc1ea3c040c175b7) | `9c94ac36b2b9344e544548badc1ea3c040c175b7` | Profiles, compare, optical region queries, preview timeouts and inspection-only startup |
+| [EffectCraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft/tree/f69f451ba3f9e2ff4bf5f6a50e6e86a6d140b7a7) | `f69f451ba3f9e2ff4bf5f6a50e6e86a6d140b7a7` | Composition checks and isolated mesh upgrades |
+| [FilmCraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft/tree/f8fc55b1328647568d53350c8abf10f6b90428d9) | `f8fc55b1328647568d53350c8abf10f6b90428d9` | Sequence checks, saved wipe updates, reader identity, bounded GIF review and stale cache refusal |
+| [PhotoCraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft/tree/51e23cd6810f1f74ee9660576e1904594b56bf1b) | `51e23cd6810f1f74ee9660576e1904594b56bf1b` | Document checks, Pattern update previews and preservation of artist edits |
+
+The [53 new card and tool pairs](examples.tsv) include CleanSlate for read-only document checks. The original 186 archives and 176 available sources retain their baseline hashes. Archive integrity and compact declarations matched the editable files. The [four suites](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/9c94ac36b2b9344e544548badc1ea3c040c175b7/examples/suites) match all twelve original member declarations in order. Three separate [update exercises](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/9c94ac36b2b9344e544548badc1ea3c040c175b7/examples/updates) use the same IDs with higher package versions. These are revisions of existing tools.
+
+The [298 capability decisions](capabilities.tsv) cover 96 wired paths, 98 partial paths, 51 host features, 30 gaps and 23 exclusions at this checkpoint. The [roadmap](roadmap.md) defines the proposed support gates for 1.0, 1.1, 1.2 and later work. These counts are based on source and metadata only. Builds, end-to-end author checks, real editor interaction, interrupted close, cross-platform playback and memory measurements are outstanding. Fingerprints for streamed media sample file contents. Files with matching metadata and unchanged sampled regions can evade detection.
