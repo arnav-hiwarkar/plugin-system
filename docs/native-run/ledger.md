@@ -95,3 +95,18 @@ The following four revisions were verified on `feature/native-entries-1217`. All
 The [53 new card and tool pairs](examples.tsv) include CleanSlate for read-only document checks. The original 186 archives and 176 available sources retain their baseline hashes. Archive integrity and compact declarations matched the editable files. The [four suites](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/9c94ac36b2b9344e544548badc1ea3c040c175b7/examples/suites) match all twelve original member declarations in order. Three separate [update exercises](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/9c94ac36b2b9344e544548badc1ea3c040c175b7/examples/updates) use the same IDs with higher package versions. These are revisions of existing tools.
 
 The [298 capability decisions](capabilities.tsv) cover 96 wired paths, 98 partial paths, 51 host features, 30 gaps and 23 exclusions at this checkpoint. The [roadmap](roadmap.md) defines the proposed support gates for 1.0, 1.1, 1.2 and later work. These counts are based on source and metadata only. Builds, end-to-end author checks, real editor interaction, interrupted close, cross-platform playback and memory measurements are outstanding. Fingerprints for streamed media sample file contents. Files with matching metadata and unchanged sampled regions can evade detection.
+
+## 11:09 and 11:26 UTC · Aligned feature revisions
+
+| Repository | Fifth checkpoint | Sixth checkpoint |
+|---|---|---|
+| SDK | `3017ccbeae6c98df30a9bc3fe1912456780749ff` | `4374ead3382d485d558b707ed949cc7ce21777ae` |
+| EffectCraft | `5fd924bb35aff95443085ce85320bbd26f9e3d19` | `e00750a5aa1d7d17ef8e3d1bae8ac404651560fa` |
+| FilmCraft | `85b7b1db85e764f8e42d295d5c675e63cec08d01` | `ae4f04bbd9523c90f8a01541d3612ea9860bfa09` |
+| PhotoCraft | `f5869c45efcf6968f0744b85ce3543d0381b4080` | `cb0f37f2369d6ddf3841879b1a3b9265ff3f2e2a` |
+
+The fifth checkpoint introduced explicit local library copies, scoped numeric preferences, narrowly approved removal, reviewed preview health and WindowSweep record migration. The sixth adds final file and suite checks, typed graph compilation, loop settings, authored lathe profiles, scoped stroke reuse and corrections to preview accounting. The three editor manifests and lock sources point at the corresponding SDK commit. Each remote feature head was read back after pushing.
+
+Review found that one curve could change the destination of a selection graph. One-layer stacks now require PhotoCraft with `tool.curve_stack` level 2. Prior multi-layer stacks retain level 1. Dense editable declarations can use compact formatting within the same byte limit. Other corrections cover incompatible geometry updates, rejected stroke input, outstanding picker ownership, generated clip pixel aspect, cache eviction and Undo.
+
+The [capability register](capabilities.tsv) now has 102 wired, 98 partial, 51 host-owned, 24 gaps and 23 excluded. [55 new example pairs](examples.tsv) include ClearCue and ClearDraft. The original 186 archives and 176 available sources retain their hashes. Four suites contain twelve featured entries. Verification covers source inspection, formatting, metadata and archive integrity. Compilation, interactive behavior, device parity and measured performance remain open.

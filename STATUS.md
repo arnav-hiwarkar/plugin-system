@@ -4,9 +4,9 @@
 
 [First release proposal](docs/native-run/first-release.md) · [Roadmap](docs/native-run/roadmap.md) · [298 capability decisions](docs/native-run/capabilities.tsv) · [30 reference workflows](docs/native-run/conformance.md)
 
-At 10:52 UTC the three editor feature branches use SDK `9c94ac36b`. The [source ledger](docs/native-run/ledger.md) records exact revisions. Start with twelve featured packages in four suites. Saved native results, explicit version updates, local compatibility checks and read-only inspection are ready for source review. Compilation, runtime behavior and performance remain unverified. The proposal keeps managed distribution separate.
+At 11:26 UTC all three editor feature branches use SDK `4374ead33`. The [source ledger](docs/native-run/ledger.md) records exact revisions. Start with twelve featured packages in four suites. Saved native results, typed edit graphs, explicit record migration, local compatibility checks and reviewed cleanup are ready for source review. Compilation, runtime behavior and performance remain unverified. The proposal keeps managed distribution separate.
 
-[166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [53 new example pairs](docs/native-run/examples.tsv)
+[166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [55 new example pairs](docs/native-run/examples.tsv)
 
 ## 17 December 2026 · Public development workspace
 

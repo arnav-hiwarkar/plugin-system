@@ -4,7 +4,7 @@
 
 Start with **12 featured packages**. Give each editor three shared starting points and three specialist tools. Put search, favorites, command aliases, review, progress and cancellation in the host. Keep additional examples in a separate developer gallery so artists can find useful tools immediately.
 
-This is a proposed support boundary. The [source ledger](ledger.md) records what exists. None of the current changes have passed an executable release gate.
+This is a proposed support boundary. The [source ledger](ledger.md) records what exists. None of the current changes have passed an executable release gate. Keep the featured set fixed during integration. Additional examples, demo projects and gallery work belong after the core gates.
 
 ## What artists get
 
