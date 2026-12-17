@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 13 on Mac
+
+[Changes and limits](docs/system/plan/design/PHASE13.md) · [Benchmarks](../phase13-local/README.md) · [Try two plugins](../phase13-local/START-HERE.md). Kit c3ca484, EffectCraft 9ee6c3e8a, FilmCraft 5457985f and PhotoCraft df9474dc2. 67 distinct focused tests passed. The three lossless glow comparisons agree on all 144 frames. Relay peak process memory fell from 5,974 to 1,811 MiB on the final run. Precise bloom still costs time on short scenes. Shared FilmCraft SDR surfaces reduced memory with little timing change. HDR evidence is digital only.
+
 ## 17 December 2026 · Phase 12 on Mac
 
 [Resident bloom and shared surfaces](docs/system/plan/design/PHASE12.md) · [24 local project files and results](../phase12-local/README.md) · [First plugin](../phase12-local/START-HERE.md). Kit 46bd4fb and EffectCraft c8df7fb38. Twelve focused hardware tests passed. The five-layer scene averaged 1.99 seconds versus 9.01. Four 120-second exports kept every sync cue. Tagged PQ and HLG charts stayed within one code. Display calibration and camera footage remain unverified.
