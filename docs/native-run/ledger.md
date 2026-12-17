@@ -110,3 +110,18 @@ The fifth checkpoint introduced explicit local library copies, scoped numeric pr
 Review found that one curve could change the destination of a selection graph. One-layer stacks now require PhotoCraft with `tool.curve_stack` level 2. Prior multi-layer stacks retain level 1. Dense editable declarations can use compact formatting within the same byte limit. Other corrections cover incompatible geometry updates, rejected stroke input, outstanding picker ownership, generated clip pixel aspect, cache eviction and Undo.
 
 The [capability register](capabilities.tsv) now has 102 wired, 98 partial, 51 host-owned, 24 gaps and 23 excluded. [55 new example pairs](examples.tsv) include ClearCue and ClearDraft. The original 186 archives and 176 available sources retain their hashes. Four suites contain twelve featured entries. Verification covers source inspection, formatting, metadata and archive integrity. Compilation, interactive behavior, device parity and measured performance remain open.
+
+## 11:48 UTC · Seventh aligned checkpoint
+
+| Repository | Verified feature head |
+|---|---|
+| SDK | `2e7c4e680a4eb3d49073934ec813e0d83e47cc02` |
+| EffectCraft | `2922156aedfd13d5aebe6a69131b223239e6524f` |
+| FilmCraft | `79b3e130c9417d2250845f9ca929cf64ab6c9447` |
+| PhotoCraft | `ecdf1f7a4adeb840c8270046ddfd94d7ff465688` |
+
+Studio inspects ordered operation graphs before conversion. Tool inspection reuses one display report for an unchanged draft and validates again on save. The shared SDK offers a bounded lifecycle event history to the host. Asynchronous card previews now carry individual request identities. A failed retry cannot revive an earlier preview with identical values.
+
+The three desktop editors support saving and reviewing exact-build presets. The picker captures the intended location before confirmation. PhotoCraft uses the same file checks for saved strokes. EffectCraft retires a suspended picker when its workspace closes. FilmCraft handles native Save replies for frame proofs and review notes and retires old loop caches on project replacement. Unix output staging uses the original folder handle for creation, publication and cleanup. The only added dependency edge is the review crate's use of the already locked rustix package on Unix.
+
+Static checks rejoined all 298 capability rows and cited paths. The register counts 104 wired, 96 partial, 51 host-owned, 24 gaps and 23 excluded. The 186 original archives, 176 available sources, 55 new pairs and four suites were rechecked. No app or test ran. Check interrupted dialogs, output cleanup, old projects, native playback, export and user-visible latency on actual builds before release.
