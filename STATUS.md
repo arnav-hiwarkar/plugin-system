@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Native SDK and three editor integrations
+
+[Source ledger and coverage](docs/native-run/ledger.md). Typed template cards now have editable examples, a Studio designer, CLI commands and three native review paths. Integration and dependency alignment are ongoing. This pass is static only.
+
 ## 17 December 2026 · Public development workspace
 
 [Repository map](REPOS.md) · [30 examples](showcase/README.md) · [sdk `2f25cf98d`](https://github.com/arnav-hiwarkar/plugin-system-sdk/commit/2f25cf98dc223cc8ee1e3046d1aacccdd6c57da5) · [effectcraft `6111030df`](https://github.com/arnav-hiwarkar/plugin-system-effectcraft/commit/6111030df2e75b816a7d1f3c25ff6aa1f6a22324) · [filmcraft `8f03631ea`](https://github.com/arnav-hiwarkar/plugin-system-filmcraft/commit/8f03631ea966a0f1e739eb50ce461baa1b878428) · [photocraft `87b9fca06`](https://github.com/arnav-hiwarkar/plugin-system-photocraft/commit/87b9fca062b109c6227876e46587100300ccc70f). The public repositories preserve the full project branch histories. The apps now resolve the SDK from the new source. Locked Cargo dependency checks passed online and offline with the existing revisions. The following dated sections describe earlier local checkpoints. Relative links to local proof folders require the original workspace.

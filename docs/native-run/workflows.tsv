@@ -1,0 +1,167 @@
+id	editor	reference	baseline	family	current	native_goal
+EC-01	EffectCraft	Sapphire	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+EC-02	EffectCraft	Continuum	P	Tracks and measurements	partial	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-03	EffectCraft	Trapcode Particular	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-04	EffectCraft	Trapcode Form	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-05	EffectCraft	Trapcode Mir	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-06	EffectCraft	Element 3D	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-07	EffectCraft	Optical Flares	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-08	EffectCraft	Deep Glow 2	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+EC-09	EffectCraft	Universe	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+EC-10	EffectCraft	VC Saber	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+EC-11	EffectCraft	Plexus	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-12	EffectCraft	Stardust	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-13	EffectCraft	Duik Ángela	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-14	EffectCraft	RubberHose	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-15	EffectCraft	Limber	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-16	EffectCraft	Joysticks 'n Sliders	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-17	EffectCraft	Newton	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-18	EffectCraft	Flow	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-19	EffectCraft	Motion 4	P	Actions and libraries	partial	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+EC-20	EffectCraft	EaseCopy	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+EC-21	EffectCraft	Ease and Wizz	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-22	EffectCraft	Deekay Tool	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-23	EffectCraft	Animation Composer	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-24	EffectCraft	AutoFill	N	Images and masks	deferred	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+EC-25	EffectCraft	BAO Bones	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-26	EffectCraft	DUIK animation tools	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+EC-27	EffectCraft	Mocha Pro	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-28	EffectCraft	Lockdown	N	Tracks and measurements	deferred	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-29	EffectCraft	SynthEyes	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-30	EffectCraft	Silhouette	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-31	EffectCraft	RE:Match	N	Tracks and measurements	deferred	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+EC-32	EffectCraft	Twixtor	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+EC-33	EffectCraft	ReelSmart Motion Blur	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+EC-34	EffectCraft	Neat Video	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+EC-35	EffectCraft	Primatte Keyer	H	Images and masks	host-only	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+EC-36	EffectCraft	Magic Bullet	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+EC-37	EffectCraft	Pixel Sorter	N	New operator or isolated compute	deferred	Prove a bounded reference kernel and memory footprint. Prefer shared native operators for repeated workloads.
+EC-38	EffectCraft	Datamosh	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+EC-39	EffectCraft	KBar	N	Actions and libraries	deferred	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+EC-40	EffectCraft	FX Console	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+EC-41	EffectCraft	Overlord	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-42	EffectCraft	GEOlayers	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-43	EffectCraft	Ray Dynamic Color	N	Editable objects	deferred	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-44	EffectCraft	GifGun	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-45	EffectCraft	Bodymovin	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-46	EffectCraft	Anubis	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-47	EffectCraft	True Comp Duplicator	N	Editable objects	deferred	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-48	EffectCraft	Motion Tools Pro	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-49	EffectCraft	Cyclops	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+EC-50	EffectCraft	AEJuice	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+EC-51	EffectCraft	Mister Horse	P	Actions and libraries	partial	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+EC-52	EffectCraft	Motion Bro	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+EC-53	EffectCraft	KeyCloner	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+EC-54	EffectCraft	Rift	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+EC-55	EffectCraft	Mocha Import Plus	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+FC-01	FilmCraft	Boris FX Sapphire	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-02	FilmCraft	Boris FX Continuum	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-03	FilmCraft	Red Giant Universe	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-04	FilmCraft	Magic Bullet Looks	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+FC-05	FilmCraft	FilmConvert Nitrate	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+FC-06	FilmCraft	CineMatch	H	Images and masks	host-only	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+FC-07	FilmCraft	Dehancer	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+FC-08	FilmCraft	Neat Video	N	Two sources and time	deferred	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-09	FilmCraft	Twixtor	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-10	FilmCraft	ReelSmart Motion Blur	N	Two sources and time	deferred	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-11	FilmCraft	Film Impact	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-12	FilmCraft	NewBlue TotalFX	P	Two sources and time	partial	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-13	FilmCraft	FxFactory	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-14	FilmCraft	RE:Vision DE:Noise	N	Two sources and time	deferred	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-15	FilmCraft	AutoPod	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+FC-16	FilmCraft	AutoCut	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-17	FilmCraft	FireCut	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-18	FilmCraft	TimeBolt	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-19	FilmCraft	BeatEdit	N	Tracks and measurements	deferred	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+FC-20	FilmCraft	Captioneer	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-21	FilmCraft	Captioneer-style templates	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-22	FilmCraft	Jumper	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+FC-23	FilmCraft	StoryToolkitAI	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+FC-24	FilmCraft	Topaz Video	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+FC-25	FilmCraft	Simon Says	H	Tracks and measurements	host-only	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+FC-26	FilmCraft	Excalibur	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+FC-27	FilmCraft	Watchtower	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+FC-28	FilmCraft	Grave Robber	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+FC-29	FilmCraft	PlumePack	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+FC-30	FilmCraft	Post Haste	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+FC-31	FilmCraft	Animation Composer	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+FC-32	FilmCraft	Motion Bro	H	Two sources and time	host-only	Bind both ranges and map clocks before authorizing requested frames. Save a reproducible render plan.
+FC-33	FilmCraft	AEJuice	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-34	FilmCraft	Frame.io	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-35	FilmCraft	MASV	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-36	FilmCraft	iconik	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-37	FilmCraft	EditShare integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-38	FilmCraft	FabFilter	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-39	FilmCraft	iZotope RX	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-40	FilmCraft	iZotope Ozone	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-41	FilmCraft	Waves	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-42	FilmCraft	CrumplePop	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-43	FilmCraft	Soundtoys	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-44	FilmCraft	Accentize	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-45	FilmCraft	Krotos	N	Audio and transport	deferred	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-46	FilmCraft	Acon Digital Restoration Suite	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-47	FilmCraft	Cedar	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-48	FilmCraft	Valhalla DSP	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-49	FilmCraft	ERA Bundle	H	Audio and transport	host-only	Offer selected PCM and typed results. Admit offline work separately from prepared real-time processors.
+FC-50	FilmCraft	Autokroma Influx	H	Separate provider work	host-only	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-51	FilmCraft	Autokroma AfterCodecs	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+FC-52	FilmCraft	Autokroma BRAW Studio	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-53	FilmCraft	RED SDK integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-54	FilmCraft	Blackmagic DeckLink	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-55	FilmCraft	AJA	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-56	FilmCraft	NDI	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-57	FilmCraft	NewTek integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-58	FilmCraft	Loupedeck	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-59	FilmCraft	Stream Deck	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+FC-60	FilmCraft	Render management integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+PC-01	PhotoCraft	Nik Color Efex	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+PC-02	PhotoCraft	Nik Silver Efex	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+PC-03	PhotoCraft	Nik Analog Efex	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+PC-04	PhotoCraft	Nik Viveza	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-05	PhotoCraft	Nik HDR Efex	P	Tracks and measurements	partial	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+PC-06	PhotoCraft	Topaz Gigapixel	H	Deferred model work	host-only	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-07	PhotoCraft	Topaz Photo	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-08	PhotoCraft	DxO PureRAW	H	Separate provider work	host-only	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+PC-09	PhotoCraft	Luminar Neo	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-10	PhotoCraft	Boris FX Optics	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-11	PhotoCraft	Exposure X7	A	Existing scoped package	implemented	Lock its current result and the behaviors it must refuse. Wider suite features stay open.
+PC-12	PhotoCraft	ON1 Effects	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-13	PhotoCraft	Imagenomic Portraiture	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-14	PhotoCraft	Imagenomic Noiseware	P	Tracks and measurements	partial	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+PC-15	PhotoCraft	Neat Image	P	Tracks and measurements	partial	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+PC-16	PhotoCraft	Digital Anarchy Beauty Box	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-17	PhotoCraft	Filter Forge	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-18	PhotoCraft	Retouch4me Heal	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-19	PhotoCraft	Retouch4me Dodge & Burn	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-20	PhotoCraft	Retouch4me Portrait Volumes	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-21	PhotoCraft	Retouch4me Fabric	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-22	PhotoCraft	Beauty Retouch Panel	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-23	PhotoCraft	Infinite Retouch	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-24	PhotoCraft	Infinite Color	P	Editable objects	partial	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-25	PhotoCraft	Lumenzia	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-26	PhotoCraft	TK Panels	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-27	PhotoCraft	Raya Pro	P	Tracks and measurements	partial	Return revision-bound analysis with confidence and correction controls. Verify against known motion or a reference measurement.
+PC-28	PhotoCraft	Portraiture	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-29	PhotoCraft	Easy Panel	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-30	PhotoCraft	Lazy Nezumi Pro	H	Images and masks	host-only	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-31	PhotoCraft	Coolorus	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+PC-32	PhotoCraft	MagicPicker	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+PC-33	PhotoCraft	BrushBox	H	Actions and libraries	host-only	Register a searchable host action or local asset entry. Require a fresh target and native review for each use.
+PC-34	PhotoCraft	GrutBrushes	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-35	PhotoCraft	Filter Forge	P	Images and masks	partial	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-36	PhotoCraft	PatterNodes	P	Scenes and dynamics	partial	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+PC-37	PhotoCraft	Substance 3D integrations	N	Scenes and dynamics	deferred	Model stable instances, paths, constraints and deterministic sampling. Bake native objects before retaining custom state.
+PC-38	PhotoCraft	GuideGuide	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-39	PhotoCraft	Fontself Maker	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+PC-40	PhotoCraft	Fontself	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+PC-41	PhotoCraft	GuideGuide	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-42	PhotoCraft	Zeplin integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+PC-43	PhotoCraft	Shutterstock integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+PC-44	PhotoCraft	Adobe Stock-style integrations	N	Separate provider work	deferred	Needs an independently reviewed provider or platform, device or service integration. Keep outside ordinary package permissions.
+PC-45	PhotoCraft	ComfyUI integrations	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-46	PhotoCraft	Stable Diffusion integrations	N	Deferred model work	deferred	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-47	PhotoCraft	Remove.bg integrations	H	Deferred model work	host-only	Keep model or semantic services outside this scope. Some manual paths exist.
+PC-48	PhotoCraft	QR code generators	N	Images and masks	deferred	Add typed color, alpha and coverage ports plus editable results. Preserve profiles and selection bounds.
+PC-49	PhotoCraft	Mockup generators	H	Editable objects	host-only	Propose exact changes to selected keys, layers, guides, titles or linked clips. Recheck references and adopt atomically.
+PC-50	PhotoCraft	Batch processing panels	H	Local assets and output	host-only	Use a host picker, bounded data or an explicit destination and an independently confirmed write.
+PC-51	PhotoCraft	Sprite-sheet generators	N	Local assets and output	deferred	Use a host picker, bounded data or an explicit destination and an independently confirmed write.

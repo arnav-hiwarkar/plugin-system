@@ -1,0 +1,20 @@
+id	goal	editor	cases	criterion	current	source
+R01	Universal Glow	EC FC PC	EC-08 FC-01 PC-10	Sparse HDR highlights, alpha and mixed passes with CPU fallback.	partial	Aureole / optical stack
+R02	Animation Curve Studio	EC	EC-18 EC-20 EC-53 EC-54	Velocity and handles on selected native keys. A preset-only time shift is partial.	implemented	GlideKeys / handle editor 359c5ea63
+R03	Character Rigging Toolkit	EC	EC-13 EC-14 EC-15 EC-22 EC-25 EC-26	An actual two-bone constraint with a stable bend and a bake. Merely sampling positions is partial.	partial	ReachArm / solver
+R04	Physics Studio	EC	EC-17	Shape contacts, repeatable fixed steps and editable native tracks. Proxy-only bounces are partial.	partial	Pendulum / convex solver
+R05	Particle Engine	EC	EC-03 EC-04 EC-11 EC-12	Controllable spawning, forces and reproducible ordered events. A higher count alone earns no credit.	partial	Crosswind / emitter
+R06	Universal Transition Pack	FC EC	FC-11 FC-01 EC-09	Two independently admitted source views across a real cut. Varying two parameters within a filter is partial.	partial	WindowSweep / two read slots
+R07	Intelligent Timeline Editor	FC	FC-15 FC-16 FC-17 FC-18	Linked picture and audio changes with the expanded affected set shown before consent.	partial	SilenceLift / planner
+R08	Audio Cleanup	FC	FC-38 FC-39 FC-46	Package-authorable audio processing that reaches native playback and export. A separate JSON path alone is partial.	implemented	VoiceLift / FilmCraft c409b704
+R09	Professional Retouching	PC	PC-13 PC-18 PC-19 PC-22	A user-directed repair with a native separate result and editable coverage. Keep model requests excluded.	partial	Mend / separate layer
+R10	Luminosity Masking	PC	PC-25 PC-26 PC-29	A native saved mask or named channel. Distinguish save and load intersection. A darker pixel is insufficient.	implemented	BrightPlate / masks 16e4e70250
+R11	Procedural Brush Engine	PC	PC-30 PC-34	Actual pressure-sensitive stroke input, stable replay and cancel with no residual dabs.	partial	Portrait / pressure coverage
+R12	Universal Asset Browser	EC FC PC	EC-50 EC-51 FC-31 PC-33	Local only. Discover, preview inertly, review and apply. Handle changed files and missing references.	partial	Library / fresh file review
+R13	Command Palette	EC FC PC	EC-39 EC-40 FC-26	User-defined action routed through the same grant flow. A fixed menu item alone is partial.	partial	Library / focused search and Enter
+R14	Media Format Extension	FC EC	EC-44 EC-45 EC-46 FC-51	A narrow local typed output with reviewed destination and collision behavior. No foreign plugin loading.	partial	ProofFrame / local QOI writer
+R15	Custom Node Editor	SDK	EC-12 PC-17 PC-35	Connect named typed nodes, cost expansion, reject cycles and emit a usable package.	partial	Studio / expression blocks
+R16	Cross-App Art Transfer	EC PC	EC-41 PC-36	Transfer chosen native paths and transforms with destination consent. A shared look alone is partial.	partial	RibbonTransfer / cubic path contract
+R17	Local AI Provider	Deferred		No AI integration.	excluded	Outside scope
+R18	OpenFX Bridge	Excluded		No external plugin imports.	excluded	Outside scope
+R19	Audio Standards Bridge	Excluded		No external plugin imports.	excluded	Outside scope

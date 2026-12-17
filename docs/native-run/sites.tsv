@@ -1,0 +1,20 @@
+id	reference	current	examples	boundary
+S01	PrimeCraft	partial	Relay, EchoEase	Some timing and easing actions. No general command dashboard.
+S02	GlowCraft	partial	Aureole, Firelight, SoftPrism	Measured one glow configuration. No full set of lens iris modes or finishing controls.
+S03	SubtitleCraft	deferred	—	No package operation creates subtitle layers from narration or SRT.
+S04	FlowCraft	partial	EchoEase, GlideKeys	Selected key timing and easing. No equivalent freehand easing panel.
+S05	Auto Beat Marker	deferred	—	No EffectCraft plugin input for beat detection on audio.
+S06	BOUNCraft	partial	Ricochet, PlumbLine	Baked layer motion and contacts. No arbitrary property expression generator.
+S07	CRTCraft	partial	Telecast, Airwave	Scanlines and analog treatment. The earlier comparison used a scanline subset.
+S08	TypeFlow	partial	Cascade, Curtain	Segmented text and staggered motion. No complete preset collection.
+S09	EC Neon Outline	partial	Cutline, TraceLight	Edge detection and light spread. No direct pixel comparison.
+S10	Gravity Craft	partial	Ricochet, Lanyard	Constrained bodies, floor and springs. No general constraint editor or buoyancy.
+S11	ShakeCraft	deferred	—	No dedicated camera-shake or transition authoring operation.
+S12	Layer Shifter	partial	RippleTime, Relay, KeyWave	Layer and keyframe operations on bounded selections.
+S13	EaseSmith	partial	EchoEase, EchoValue	Copy temporal easing or a value between supported transform keys.
+S14	TextCraft	partial	Cascade, Curtain	Character or word motion. No general 3D type styling tool.
+S15	SapphireCraft	deferred	—	Individual visual building blocks do not establish suite or transition parity.
+EC-23	Animation Composer	partial	Cascade, GlideKeys	Reusable motion segments and a searchable preset library remain incomplete.
+EC-33	ReelSmart Motion Blur	host-only	—	No package motion-vector blur yet.
+EC-40	FX Console	partial	Local library	Search routes packages to approval. Full editor actions and global shortcuts remain open.
+EC-55	Mocha Import Plus	partial	PinFollow, HoldSteady	Translation tracker only. Corrected perspective and linked edits remain open.
