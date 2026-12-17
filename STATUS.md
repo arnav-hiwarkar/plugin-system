@@ -1,5 +1,7 @@
 # Status
 
+[First release proposal](docs/native-run/first-release.md) · [30 reference workflows](docs/native-run/conformance.md). Prioritize safe shutdown, missing packages and native results, with 12 proposed featured packages. Verification remains pending.
+
 ## 17 December 2026 · Native SDK and three editor integrations
 
 [Source ledger](docs/native-run/ledger.md) · [166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [47 new example pairs](docs/native-run/examples.tsv). At the 08:59 UTC checkpoint all three editor feature branches pin SDK `302c37d`. The editor changes include local package discovery, native scene and timeline edits, ordered adjustments, motion analysis, offline audio cleanup and reviewed local files. Static inspection only. Default branches remain unchanged.
