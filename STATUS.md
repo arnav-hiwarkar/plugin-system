@@ -1,5 +1,9 @@
 # Status
 
+## 17 December 2026 · Phase 15 on Mac
+
+[Artist guide](../plugins-craft-extensions/docs/showcase.md) · [Offline gallery](../phase15-local/Craft-Showcase/index.html) · [Local archive](../phase15-local/Craft-Showcase.zip). Kit c43fbfb and 6008350 add 30 editable packages, ten per editor, the Showcase filter and Studio’s headless sample command. All 174 pairs rebuilt and negotiated with their pickers. Ten focused tests passed. All 30 new sources produced repeatable samples and fresh ID variants. All four archives passed extraction, digest and per-editor checks. Six optical stacks repeated at 640 × 360 on synthetic CPU inputs. The existing local desktop adapters remain unchanged. These are author-tool checks only. The Phase 14 candidate predates this collection.
+
 ## 17 December 2026 · Phase 14 on Mac
 
 [Local v1 preparation](docs/system/plan/design/PHASE14.md) · [12 starter examples](../phase14-local/starter/START-HERE.md) · [Export evidence](../phase14-local/README.md). Kit eaf6bed, EffectCraft 9c4ddec2f, FilmCraft 99188c20 and PhotoCraft 70e97f680. All 144 example pairs rebuilt and 48 focused checks passed. Local review only. Unpublished kit dependencies still block distribution.
