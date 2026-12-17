@@ -3,7 +3,7 @@ S01	PrimeCraft	partial	Relay, EchoEase, library aliases	Reviewed package actions
 S02	GlowCraft	partial	Aureole, Firelight, SoftPrism	Measured one glow configuration. No full set of lens iris modes or finishing controls.
 S03	SubtitleCraft	partial	HarborTitles	Chosen SRT cues become timed text. No transcription.
 S04	FlowCraft	partial	GlideKeys	Editable Bézier handles and adjustable velocity for eligible keys. No freehand graph drawing.
-S05	Auto Beat Marker	partial	Downstroke	PCM16 WAV transient candidates create markers. No metrical beat or tempo model.
+S05	Auto Beat Marker	partial	Downstroke, MeasureLine	Transient detection plus tempo, phase, half and double time and marker corrections on a chosen PCM16 WAV. No automatic downbeat labels.
 S06	BOUNCraft	partial	Ricochet, PlumbLine	Baked layer motion and contacts. No arbitrary property expression generator.
 S07	CRTCraft	partial	Telecast, Airwave	Scanlines and analog treatment. The earlier comparison used a scanline subset.
 S08	TypeFlow	partial	Cascade, Curtain	Segmented text and staggered motion. No complete preset collection.
@@ -15,6 +15,6 @@ S13	EaseSmith	partial	EchoEase, EchoValue	Copy temporal easing or a value betwee
 S14	TextCraft	partial	Cascade, Curtain	Character or word motion. No general 3D type styling tool.
 S15	SapphireCraft	partial	WindowSweep, Aureole, Telecast	Selected native transitions and optical passes only.
 EC-23	Animation Composer	partial	Cascade, GlideKeys, local library	Searchable actions and native timing controls. No multi-segment preset sequencer.
-EC-33	ReelSmart Motion Blur	host-only	—	No package motion-vector blur yet.
+EC-33	ReelSmart Motion Blur	partial	ShutterTrace	Bakes shutter blur using adjacent SDR movie frames with confidence and cut checks. Small bounded range.
 EC-40	FX Console	partial	Local library and aliases	Named actions route to review. Global editor shortcuts remain open.
-EC-55	Mocha Import Plus	partial	PinFollow, HoldSteady	Four-point manual corrections and stabilization with baked corner keys. No foreign tracking project reader.
+EC-55	Mocha Import Plus	partial	PinFollow, HoldSteady	Four corrected corners, stabilization and track exchange in the native format. Reuse requires matching geometry and rate.

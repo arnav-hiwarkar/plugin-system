@@ -2,7 +2,7 @@
 
 ## 17 December 2026 · Native SDK and three editor integrations
 
-[Source ledger](docs/native-run/ledger.md) · [166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [31 new example pairs](docs/native-run/examples.tsv). At the 08:33 UTC checkpoint all three feature branches pin SDK `23bb1d6`. The editor changes cover local package discovery, explicit review, native scene, clip and selection edits and QOI stills. Static inspection only. Keep the defaults unchanged through executable verification.
+[Source ledger](docs/native-run/ledger.md) · [166 workflows](docs/native-run/workflows.tsv) · [52 contribution types](docs/native-run/types.tsv) · [47 new example pairs](docs/native-run/examples.tsv). At the 08:59 UTC checkpoint all three editor feature branches pin SDK `302c37d`. The editor changes include local package discovery, native scene and timeline edits, ordered adjustments, motion analysis, offline audio cleanup and reviewed local files. Static inspection only. Default branches remain unchanged.
 
 ## 17 December 2026 · Public development workspace
 

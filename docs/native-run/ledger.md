@@ -52,3 +52,20 @@ The [workflow assessment](workflows.tsv) gives a concrete source path or named e
 Review fixes include refusing incomplete source frames, checking the approved directory and staged content before publishing new images, rejecting linked cuts at fractional frame edges, invalidating old identical previews, checking the active selection epoch and interrupting cue file reads. The local image writer requires a trusted destination supporting hard links. No runtime or timing results are inferred from these checks.
 
 Next, integrate layer blending, editable curves, keying, pixel sorting, variable timing and motion analysis. Recheck every host route against the package descriptor. Later verification must cover consent refusal, stale targets, cancellation, exact output, undo, reopening without the package and exports with missing media.
+
+## 08:59 UTC · Second aligned checkpoint
+
+Each remote feature branch was checked against its commit. The three editor manifest and lock changes replace only the SDK revision. The public working branch remains `feature/native-entries-1217`.
+
+| Repository | Commit | Where to start |
+|---|---|---|
+| [SDK](https://github.com/arnav-hiwarkar/plugin-system-sdk/tree/302c37df56d19ccfc722b661ba701afc4215760f) | `302c37df56d19ccfc722b661ba701afc4215760f` | Studio → Tool designer or the [typed tool guide](https://github.com/arnav-hiwarkar/plugin-system-sdk/blob/302c37df56d19ccfc722b661ba701afc4215760f/docs/tool-authoring.md) |
+| [EffectCraft](https://github.com/arnav-hiwarkar/plugin-system-effectcraft/tree/e18c6cc7e0e0dc1aa74fb14205c482fe8bc5cb9c) | `e18c6cc7e0e0dc1aa74fb14205c482fe8bc5cb9c` | Effect → Plugin Package… → RepeatKeys, BranchScene or WindowSweep |
+| [FilmCraft](https://github.com/arnav-hiwarkar/plugin-system-filmcraft/tree/1da1f6a3f913c6107a92bbd0d9576cb6528cb7f1) | `1da1f6a3f913c6107a92bbd0d9576cb6528cb7f1` | Clip → Audio Chain… → MainsCut or RoomTone, Captions and Markers… → SendNotes |
+| [PhotoCraft](https://github.com/arnav-hiwarkar/plugin-system-photocraft/tree/9fe6262bcec672d85b18871c019dd9d7a5056eed) | `9fe6262bcec672d85b18871c019dd9d7a5056eed` | Filter → Plugins → Plugin Package… → PlacePrint, DayWindow or ProtectSkies |
+
+The 47 new pairs are three cards and 44 tools. The same byte checks passed for every archive and source, including unchanged previous files. The Dusk subgraph digest matches its definitions. The 166 rows now show 16 scoped implementations, 87 partial, 23 host-only and 40 deferred. Of the 16 native flagship criteria, 15 have a source path for the bounded outcome. Sparse HDR glow parity remains open. None of these counts measures runtime reliability or commercial feature parity.
+
+Independent source reviews led to tighter frame reads, refusal of incompatible trims, checks on changed media and staged comment files, PNG color declaration checks and consistent manual and automatic alignment bounds. FilmCraft spectral processing is limited to ten seconds and can stall on first playback. EffectCraft motion bakes are limited to 24 frames and 4,194,304 output pixels. PhotoCraft float exposure merging requires three aligned-size linear sRGB layers, and display review remains SDR.
+
+Next work covers approved two-shot color matching, connected alpha reveals, lighting controls and remaining authoring and lifecycle gaps. Keep source acceptance separate from executable checks.
